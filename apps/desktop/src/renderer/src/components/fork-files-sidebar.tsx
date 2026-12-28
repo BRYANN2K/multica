@@ -226,6 +226,11 @@ export function ForkFilesSidebar() {
     return () => window.clearTimeout(timer);
   }, [open, selectedProject, searchQuery, browseRef]);
 
+  const bareBranchOptions = useMemo(() => {
+    if (!bareRefs?.ok) return [];
+    return [...new Set([...bareRefs.localBranches, ...bareRefs.remoteBranches])];
+  }, [bareRefs]);
+
   if (!open) return null;
 
   const openFileTab = (relPath: string) => {
@@ -282,11 +287,6 @@ export function ForkFilesSidebar() {
     setSelectedProject(value);
     setSearchQuery("");
   };
-
-  const bareBranchOptions = useMemo(() => {
-    if (!bareRefs?.ok) return [];
-    return [...new Set([...bareRefs.localBranches, ...bareRefs.remoteBranches])];
-  }, [bareRefs]);
 
   const badge = sourceBadgeLabel(activeSource);
   const projectPathSet = new Set(projectSources.map((p) => p.path));
