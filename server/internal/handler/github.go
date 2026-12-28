@@ -86,7 +86,8 @@ type GitHubPullRequestResponse struct {
 	PRUpdatedAt     string  `json:"pr_updated_at"`
 	// LinkSource explains why the PR is on the issue: "manual", "title",
 	// "branch", or "auto" (an older rule). Only set on the issue PR list.
-	LinkSource string `json:"link_source,omitempty"`
+	LinkSource  string `json:"link_source,omitempty"`
+	DiffHeadSHA string `json:"diff_head_sha,omitempty"`
 	// Mergeable state mirrors GitHub's REST `mergeable_state` field, retained
 	// for compatibility. The card now reads the richer GraphQL fields below.
 	MergeableState *string `json:"mergeable_state"`
@@ -1344,10 +1345,15 @@ func (h *Handler) ListPullRequestsForIssue(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	out := make([]GitHubPullRequestResponse, 0, len(rows))
+	member, _ := middleware.MemberFromContext(r.Context())
+	diffEnabled := h.PRRefresh.Enabled() && githubFeaturesEnabled(ws) && member.Role != "guest"
 	for _, row := range rows {
 		// Local gh-synced PRs (installation_id == 0) carry their own snapshots
 		// pushed by local daemons even when no GitHub App is configured.
 		resp := issuePullRequestRowToResponse(row, h.PRRefresh.Enabled() || row.InstallationID == 0)
+		if diffEnabled && row.InstallationID > 0 {
+			resp.DiffHeadSHA = row.HeadSha
+		}
 		resp.LinkSource = prLinkSource(row.LinkedByType, identifier, row.Title, row.Branch.String)
 		out = append(out, resp)
 		// Page-visit trigger (MUL-5265): if this card's snapshot is missing or
