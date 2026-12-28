@@ -1,4 +1,5 @@
 import { ipcRenderer } from "electron";
+import * as runs from "../shared/fork-runs";
 import * as tickets from "../shared/fork-tickets";
 import * as ipc from "../shared/fork-workbench";
 
@@ -66,6 +67,15 @@ export const forkWorkbenchApi: ipc.ForkWorkbenchApi = {
     update: (ref, patch) => ipcRenderer.invoke(tickets.FORK_TICKET_UPDATE, ref, patch),
     comment: (ref, body) => ipcRenderer.invoke(tickets.FORK_TICKET_COMMENT, ref, body),
     search: (query) => ipcRenderer.invoke(tickets.FORK_TICKET_SEARCH, query),
+  },
+
+  runs: {
+    can: (root, sha) => ipcRenderer.invoke(runs.FORK_RUN_CAN, root, sha),
+    list: () => ipcRenderer.invoke(runs.FORK_RUN_LIST),
+    start: (request) => ipcRenderer.invoke(runs.FORK_RUN_START, request),
+    stop: (key) => ipcRenderer.invoke(runs.FORK_RUN_STOP, key),
+    log: (key) => ipcRenderer.invoke(runs.FORK_RUN_LOG, key),
+    onChange: listen(runs.FORK_RUNS_EVENT),
   },
 
   listTerminalTargets: () => ipcRenderer.invoke(ipc.FORK_TERMINAL_LIST_TARGETS),

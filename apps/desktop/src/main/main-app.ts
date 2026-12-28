@@ -31,6 +31,7 @@ import { setupForkWorkbench } from "./fork-workbench";
 import { attachForkBrowserGuest, setupForkBrowserBridge } from "./fork-browser-bridge";
 import { followPageLinks, openAppLink, setupForkLinks } from "./fork-links";
 import { setupForkTickets } from "./fork-tickets";
+import { setupForkRuns } from "./fork-runs";
 import { setupForkTerminalBridge } from "./fork-terminal-bridge";
 import { configureLinuxFileDialogs } from "./linux-file-dialog";
 import { openExternalSafely, downloadURLSafely } from "./external-url";
@@ -1592,6 +1593,7 @@ function startPrimaryInstance(): void {
     setupForkBrowserBridge(() => mainWindows.mostRecent());
     setupForkLinks(() => mainWindows.mostRecent());
     setupForkTickets();
+    setupForkRuns(() => BrowserWindow.getAllWindows());
     setupForkTerminalBridge(() => mainWindows.mostRecent());
 
     // Registered after the updater and daemon gates, so a quit they hold

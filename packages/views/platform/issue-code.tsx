@@ -1,5 +1,5 @@
 import { createContext, useContext, type ComponentType, type ReactNode } from "react";
-import type { GitHubPullRequest } from "@multica/core/types";
+import type { GitHubPullRequest, IssueEnvironment } from "@multica/core/types";
 
 /** What the host adds to the pull requests section of an issue. */
 export interface IssueCodeSection {
@@ -21,6 +21,13 @@ export interface PullRequestCode {
   files: ReactNode;
 }
 
+/** What the host runs itself, among the environments of an issue. */
+export interface IssueRuns {
+  /** How many are up. */
+  live: number;
+  rows: ReactNode;
+}
+
 /**
  * A host that can read code itself, such as Desktop with the repository on the
  * same machine. Without one, pull requests open where they are hosted.
@@ -33,6 +40,9 @@ export interface IssueCode {
   open: ((issueId: string, pr: GitHubPullRequest) => void) | null;
   /** The tickets of other trackers an issue covers. */
   Tickets: ComponentType<{ issueId: string }> | null;
+  useRuns: (issueId: string) => IssueRuns | null;
+  /** Environments folded away under a line of their own. */
+  passing: { matches: (env: IssueEnvironment, now: number) => boolean; label: (count: number) => string } | null;
 }
 
 const Context = createContext<IssueCode>({
@@ -40,6 +50,8 @@ const Context = createContext<IssueCode>({
   usePullRequest: () => null,
   open: null,
   Tickets: null,
+  useRuns: () => null,
+  passing: null,
 });
 /** Give it one value for its whole life: rows call its hooks. */
 export const IssueCodeProvider = Context.Provider;

@@ -80,6 +80,7 @@ export {
   useIssueCode,
   type IssueCode,
   type IssueCodeSection,
+  type IssueRuns,
   type PullRequestCode,
   IssueTickets,
 } from "./issue-code";

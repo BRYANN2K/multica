@@ -570,6 +570,8 @@ describe("PullRequestList in a host that reads code", () => {
     }),
     open,
     Tickets: null,
+    useRuns: () => null,
+    passing: null,
   };
   const renderHosted = () =>
     render(

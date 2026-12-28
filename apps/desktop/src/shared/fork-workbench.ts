@@ -4,6 +4,7 @@
 // - Browser tabs and the agent browser bridge
 // - Terminals (local, Kubernetes, SSH, custom) and the agent terminal bridge
 
+import type { ForkRunsApi } from "./fork-runs";
 import type { ForkTicketsApi } from "./fork-tickets";
 
 export const FORK_WORKBENCH_LIST_PROJECTS = "fork-workbench:list-projects";
@@ -451,6 +452,7 @@ export interface ForkWorkbenchApi {
   onOpenLink: (callback: (link: ForkLink) => void) => Unsubscribe;
 
   tickets: ForkTicketsApi;
+  runs: ForkRunsApi;
 
   listTerminalTargets: () => Promise<ForkTerminalTarget[]>;
   listTerminalPods: () => Promise<ForkTerminalTarget[]>;
