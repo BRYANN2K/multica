@@ -386,10 +386,10 @@ func (q *Queries) CreateIssueWakeup(ctx context.Context, arg CreateIssueWakeupPa
 
 const createWakeupTask = `-- name: CreateWakeupTask :one
 WITH enqueue_agent AS MATERIALIZED (
-    SELECT a.id, COALESCE(a.runtime_id, $25::uuid) AS runtime_id
+    SELECT a.id, COALESCE(a.runtime_id, $26::uuid) AS runtime_id
     FROM agent a
     WHERE a.id = $1
-      AND lock_task_owner_rows(a.id, $2, COALESCE(a.runtime_id, $25::uuid))
+      AND lock_task_owner_rows(a.id, $2, COALESCE(a.runtime_id, $26::uuid))
     FOR KEY SHARE OF a
 )
 INSERT INTO agent_task_queue (
@@ -427,11 +427,14 @@ SELECT
     -- run that registered it, so it keeps that run's step: a status change it
     -- makes after someone else moved the issue is refused like the run's own
     -- would be. A wakeup a member registered starts from the issue's status.
+    -- The caller names the step itself when the issue has since been handed to
+    -- the woken agent: the step is that agent's work, whoever moved it there.
     COALESCE(
+        $24::text,
         (SELECT s.workflow_step FROM agent_task_queue s WHERE s.id = $19 AND s.issue_id = $2),
         (SELECT i.status FROM issue i WHERE i.id = $2)
     ),
-    COALESCE($24::uuid, gen_random_uuid())
+    COALESCE($25::uuid, gen_random_uuid())
 FROM enqueue_agent
 WHERE $4::uuid IS NULL OR EXISTS (
     SELECT 1 FROM comment
@@ -468,6 +471,7 @@ type CreateWakeupTaskParams struct {
 	RerunOfTaskID        pgtype.UUID   `json:"rerun_of_task_id"`
 	TriggerEvidenceKind  pgtype.Text   `json:"trigger_evidence_kind"`
 	TriggerEvidenceRefID pgtype.UUID   `json:"trigger_evidence_ref_id"`
+	WorkflowStep         pgtype.Text   `json:"workflow_step"`
 	ID                   pgtype.UUID   `json:"id"`
 	RuntimeID            pgtype.UUID   `json:"runtime_id"`
 }
@@ -520,6 +524,7 @@ func (q *Queries) CreateWakeupTask(ctx context.Context, arg CreateWakeupTaskPara
 		arg.RerunOfTaskID,
 		arg.TriggerEvidenceKind,
 		arg.TriggerEvidenceRefID,
+		arg.WorkflowStep,
 		arg.ID,
 		arg.RuntimeID,
 	)

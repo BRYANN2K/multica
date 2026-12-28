@@ -55,6 +55,8 @@ export type InboxItemType =
   | "agent_question"
   // Dismissed without an answer. The existing personal action stays in Inbox.
   | "question_follow_up"
+  // An agent stopped at its workflow step, twice, without moving the issue on.
+  | "step_stalled"
   | "app_action_reminder"
   | "app_connect_requested"
   | "app_action_result";

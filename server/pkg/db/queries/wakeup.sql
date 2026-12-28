@@ -385,7 +385,10 @@ SELECT
     -- run that registered it, so it keeps that run's step: a status change it
     -- makes after someone else moved the issue is refused like the run's own
     -- would be. A wakeup a member registered starts from the issue's status.
+    -- The caller names the step itself when the issue has since been handed to
+    -- the woken agent: the step is that agent's work, whoever moved it there.
     COALESCE(
+        sqlc.narg(workflow_step)::text,
         (SELECT s.workflow_step FROM agent_task_queue s WHERE s.id = sqlc.narg(delegated_from_task_id) AND s.issue_id = sqlc.narg(issue_id)),
         (SELECT i.status FROM issue i WHERE i.id = sqlc.narg(issue_id))
     ),

@@ -54,6 +54,9 @@ func statusMapBrief(in BriefInput) string {
 	case step.HandsOff():
 		fmt.Fprintf(&b, "You are handling the %q step of %s.\n", in.statusName(in.StatusKey), in.IssueIdentifier)
 		writeStepInstructions(&b, in, step)
+		if step.RoutesWork() {
+			b.WriteString(stepHoldRule)
+		}
 	}
 	// A status without a handler needs no introduction: the runtime rules
 	// say its work stays with the assignee (MUL-8231).
@@ -120,6 +123,11 @@ func writeStatusMapEntry(b *strings.Builder, in BriefInput, s Step) {
 // instructions picks the next status. Instructions may name no status at all,
 // so it never asks them to (MUL-11131).
 const routeByInstructionsRule = "Follow the step instructions for this outcome. If they don't cover it, choose the listed status that best fits the issue. Referenced statuses are suggestions."
+
+// stepHoldRule is what an agent's run owes its step besides the work: the
+// status never advances by itself, so an issue left here needs a reason that
+// will resume it (service.ResumeStalledStep).
+const stepHoldRule = "Before this run ends, move the issue on, or leave what will resume it here: a blocker, a wakeup, or a question to a person. An issue left with none of them gets one follow-up run, then a member is told.\n"
 
 // movesIssue reports whether the brief's reader is the one who moves the
 // issue on from its step: not an observer, not a run whose step someone else
