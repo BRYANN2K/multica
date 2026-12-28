@@ -45,3 +45,4 @@ export { GlobalShortcuts } from "./global-shortcuts";
 export { PreferenceSaveFailureToast } from "./preference-save-failure-toast";
 export { NewIssueButton, SearchButton, openCreateIssueForPath } from "./global-actions";
 export { NavigationProgress } from "./navigation-progress";
+export { PanelDisclosure } from "./panel-nav";
