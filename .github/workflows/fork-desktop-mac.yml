@@ -1,0 +1,104 @@
+name: Fork Desktop (macOS arm64) & CLI
+
+# Fork-only workflow for BRYANN2K/multica (dedicated filename avoids conflicts
+# when merging/rebasing upstream/main).
+# Produces:
+#   - multica-desktop-mac-arm64 artifact (ad-hoc signed macOS arm64 .dmg / .zip)
+#   - multica-cli-binaries artifact (darwin/arm64 + linux/amd64 CLI binaries)
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-desktop-mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  desktop-mac-arm64:
+    if: github.repository_owner == 'BRYANN2K'
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "~1.27.4"
+          check-latest: true
+          cache-dependency-path: server/go.sum
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck desktop and views
+        run: pnpm --filter @multica/views typecheck && pnpm --filter @multica/desktop typecheck
+
+      - name: Package Desktop (macOS arm64, ad-hoc signed)
+        working-directory: apps/desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: node scripts/package.mjs --mac --arm64 --publish never
+
+      - name: Upload macOS arm64 Desktop artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: multica-desktop-mac-arm64
+          path: |
+            apps/desktop/dist/*.dmg
+            apps/desktop/dist/*.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  cli-binaries:
+    if: github.repository_owner == 'BRYANN2K'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "~1.27.4"
+          check-latest: true
+          cache-dependency-path: server/go.sum
+
+      - name: Build CLI binaries (darwin/arm64 + linux/amd64)
+        working-directory: server
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          LDFLAGS="-s -w -X main.version=fork-${SHORT_SHA} -X main.commit=${GITHUB_SHA} -X main.date=${BUILD_DATE}"
+          mkdir -p ../dist-cli
+          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -ldflags "${LDFLAGS}" -o ../dist-cli/multica-darwin-arm64 ./cmd/multica
+          CGO_ENABLED=0 GOOS=linux  GOARCH=amd64 go build -ldflags "${LDFLAGS}" -o ../dist-cli/multica-linux-amd64  ./cmd/multica
+          (cd ../dist-cli && sha256sum multica-darwin-arm64 multica-linux-amd64 > SHA256SUMS.txt)
+
+      - name: Upload CLI binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: multica-cli-binaries
+          path: dist-cli/*
+          if-no-files-found: error
+          retention-days: 14
