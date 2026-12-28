@@ -1,8 +1,8 @@
-// Fork-only IPC channels and types for the Orca-style Desktop Workbench:
-// - Right-docked Project Files panel + Full-page File viewer tab
-// - Local & Worktree Git Diffs (Working tree, Branch vs Base, Commit)
-// - Standalone Browser tabs + Agent Browser Bridge
-// - Dynamic Interactive Terminals (Local / K8s / SSH / Custom) + Agent Terminal Bridge
+// Fork-only IPC channels and types for the Desktop Workbench:
+// - Files panel (tree, content search, changes) and the file viewer tab
+// - Code review of a local checkout, an agent worktree or a bare git cache
+// - Browser tabs and the agent browser bridge
+// - Terminals (local, Kubernetes, SSH, custom) and the agent terminal bridge
 
 export const FORK_WORKBENCH_LIST_PROJECTS = "fork-workbench:list-projects";
 export const FORK_WORKBENCH_RESOLVE_PROJECT = "fork-workbench:resolve-project";
@@ -12,8 +12,11 @@ export const FORK_WORKBENCH_LIST_DIR = "fork-workbench:list-dir";
 export const FORK_WORKBENCH_SEARCH_FILES = "fork-workbench:search-files";
 export const FORK_WORKBENCH_READ_FILE = "fork-workbench:read-file";
 export const FORK_WORKBENCH_LIST_REFS = "fork-workbench:list-refs";
-export const FORK_WORKBENCH_GIT_DIFF = "fork-workbench:git-diff";
-export const FORK_WORKBENCH_BURNER_PREVIEWS = "fork-workbench:burner-previews";
+export const FORK_WORKBENCH_CHANGES = "fork-workbench:changes";
+export const FORK_WORKBENCH_FILE_DIFF = "fork-workbench:file-diff";
+export const FORK_WORKBENCH_STATUS = "fork-workbench:status";
+export const FORK_WORKBENCH_GREP = "fork-workbench:grep";
+export const FORK_WORKBENCH_LOCAL_SERVERS = "fork-workbench:local-servers";
 
 export const FORK_BROWSER_REGISTER_TAB = "fork-browser:register-tab";
 export const FORK_BROWSER_UNREGISTER_TAB = "fork-browser:unregister-tab";
@@ -23,7 +26,9 @@ export const FORK_BROWSER_CLOSE_TAB_EVENT = "fork-browser:close-tab";
 export const FORK_BROWSER_GET_LOGS = "fork-browser:get-logs";
 
 export const FORK_TERMINAL_LIST_TARGETS = "fork-terminal:list-targets";
+export const FORK_TERMINAL_LIST_PODS = "fork-terminal:list-pods";
 export const FORK_TERMINAL_ADD_TARGET = "fork-terminal:add-target";
+export const FORK_TERMINAL_REMOVE_TARGET = "fork-terminal:remove-target";
 export const FORK_TERMINAL_SPAWN = "fork-terminal:spawn";
 export const FORK_TERMINAL_WRITE = "fork-terminal:write";
 export const FORK_TERMINAL_RESIZE = "fork-terminal:resize";
@@ -42,7 +47,10 @@ export interface ForkProjectEntry {
   branch: string | null;
   remoteKey?: string | null;
   source: "custom" | "worktree" | "bare" | "projects";
+  /** Identifier of the issue an agent worktree was made for, when its folder names one. */
   worktreeTask?: string;
+  /** Agent worktrees only: when the folder was last touched. */
+  updatedAt?: number;
 }
 
 export interface ForkResolveProjectRequest {
@@ -61,26 +69,30 @@ export interface ForkFileReadResult {
   ok: boolean;
   error?: string;
   relativePath: string;
+  /** Empty when the file comes from a bare git cache. */
   fullPath: string;
   binary?: boolean;
+  /** Set for image files small enough to draw. */
+  imageDataUrl?: string;
   truncated?: boolean;
   size: number;
   lineCount: number;
   content: string;
 }
 
-export type ForkGitDiffMode = "working" | "branch" | "commit";
-
 export interface ForkGitCommitEntry {
   sha: string;
   shortSha: string;
   subject: string;
+  author: string;
   relativeDate: string;
 }
 
 export interface ForkGitRefsResult {
   ok: boolean;
   error?: string;
+  isBare: boolean;
+  /** Empty when HEAD is detached. */
   currentBranch: string;
   defaultBase: string;
   localBranches: string[];
@@ -88,32 +100,77 @@ export interface ForkGitRefsResult {
   recentCommits: ForkGitCommitEntry[];
 }
 
-export interface ForkGitDiffFile {
+/** Head value that means "the checkout as it is on disk", uncommitted work included. */
+export const FORK_WORKTREE_HEAD = "WORKTREE";
+
+/** What a review compares. */
+export type ForkReviewScope =
+  | { kind: "working"; area: "all" | "staged" | "unstaged" }
+  | { kind: "branch"; base: string; head: string }
+  | { kind: "commit"; sha: string };
+
+export type ForkChangeStatus = "M" | "A" | "D" | "R" | "?" | "U";
+
+export interface ForkChangedFile {
   path: string;
   previousPath?: string;
-  status: "M" | "A" | "D" | "R" | "?";
+  status: ForkChangeStatus;
   additions: number;
   deletions: number;
   binary: boolean;
-  patch: string;
+  submodule?: boolean;
+  /** Changes whenever the content on either side does. */
+  signature: string;
 }
 
-export interface ForkGitDiffResult {
+export interface ForkChangesResult {
   ok: boolean;
   error?: string;
-  mode: ForkGitDiffMode;
-  branch: string;
-  baseRef: string;
-  headRef: string;
+  /** Short shas of both ends. `headSha` is empty when the head is the checkout on disk. */
+  baseSha: string;
   headSha: string;
-  files: ForkGitDiffFile[];
+  files: ForkChangedFile[];
 }
 
-export interface ForkBurnerPreview {
+export interface ForkFileDiffRequest {
+  projectRoot: string;
+  scope: ForkReviewScope;
+  file: Pick<ForkChangedFile, "path" | "previousPath" | "status">;
+  ignoreWhitespace: boolean;
+}
+
+export type ForkFileDiffResult =
+  /** `patch` is a unified diff carrying the whole file as context. */
+  | { kind: "patch"; patch: string }
+  /** A file git does not track yet. */
+  | { kind: "added"; content: string }
+  /** `patch` comes with images that are also text, i.e. SVG. */
+  | { kind: "image"; before: string | null; after: string | null; patch?: string }
+  | { kind: "binary" }
+  | { kind: "too-large"; bytes: number }
+  | { kind: "error"; error: string };
+
+/** Working-tree state of a checkout, for marking the file tree. */
+export type ForkStatusMap = Record<string, ForkChangeStatus>;
+
+export interface ForkGrepMatch {
+  path: string;
+  line: number;
+  text: string;
+}
+
+export interface ForkGrepResult {
+  matches: ForkGrepMatch[];
+  truncated: boolean;
+  error?: string;
+}
+
+/** A dev server listening on this machine, or a running sandbox preview. */
+export interface ForkLocalServer {
   name: string;
   url: string;
   port: number;
-  status: string;
+  source: "sandbox" | "process";
 }
 
 export interface ForkBrowserTabAnnotation {
@@ -152,6 +209,15 @@ export interface ForkBrowserLogsResult {
   network: ForkBrowserNetworkEntry[];
 }
 
+export interface ForkBrowserRegistration {
+  tabId: string;
+  webContentsId: number;
+  url: string;
+  title: string;
+  /** The tab in front. Agents drive it when they name no page. */
+  active: boolean;
+}
+
 export interface ForkBrowserOpenTabEvent {
   tabId: string;
   url: string;
@@ -160,14 +226,11 @@ export interface ForkBrowserOpenTabEvent {
 export type ForkTerminalTargetKind = "local" | "k8s" | "ssh" | "custom";
 
 export interface ForkTerminalTarget {
+  /** `local`, `ssh:<host>`, `k8s:<cluster>:<namespace>:<pod>` or `custom:<id>`. */
   id: string;
   label: string;
   kind: ForkTerminalTargetKind;
   detail: string;
-  command: string;
-  args: string[];
-  cwd?: string;
-  env?: Record<string, string>;
 }
 
 export interface ForkTerminalSpawnRequest {
@@ -187,9 +250,76 @@ export interface ForkTerminalSpawnResult {
   cwd?: string;
 }
 
+/** Output is numbered so a view that replays the buffer never draws a chunk twice. */
+export interface ForkTerminalData {
+  termId: string;
+  data: string;
+  seq: number;
+}
+
+export interface ForkTerminalSnapshot {
+  exists: boolean;
+  running: boolean;
+  exitCode: number | null;
+  targetLabel: string;
+  cwd: string;
+  buffer: string;
+  /** Number of the last chunk contained in `buffer`. */
+  seq: number;
+}
+
 export interface ForkTerminalOpenTabEvent {
   termId: string;
   targetId: string;
   title?: string;
   cwd?: string;
+}
+
+type Unsubscribe = () => void;
+
+/** `window.desktopAPI.forkWorkbench`: one definition for the preload and the renderer. */
+export interface ForkWorkbenchApi {
+  listProjects: () => Promise<ForkProjectEntry[]>;
+  resolveProjectSources: (req: ForkResolveProjectRequest) => Promise<ForkProjectEntry[]>;
+  fetchRepo: (projectRoot: string) => Promise<{ ok: boolean; error?: string }>;
+  addProjectDir: () => Promise<{ ok: boolean; path?: string; cancelled?: boolean }>;
+
+  listDir: (projectRoot: string, relPath: string, ref?: string) => Promise<ForkDirEntry[]>;
+  searchFiles: (projectRoot: string, query: string, ref?: string) => Promise<string[]>;
+  readFile: (projectRoot: string, relPath: string, ref?: string) => Promise<ForkFileReadResult>;
+  grep: (projectRoot: string, query: string, ref?: string) => Promise<ForkGrepResult>;
+
+  listGitRefs: (projectRoot: string) => Promise<ForkGitRefsResult>;
+  listChanges: (
+    projectRoot: string,
+    scope: ForkReviewScope,
+    ignoreWhitespace: boolean,
+  ) => Promise<ForkChangesResult>;
+  readFileDiff: (request: ForkFileDiffRequest) => Promise<ForkFileDiffResult>;
+  readStatus: (projectRoot: string) => Promise<ForkStatusMap>;
+
+  listLocalServers: () => Promise<ForkLocalServer[]>;
+  registerBrowserTab: (payload: ForkBrowserRegistration) => Promise<{ ok: boolean }>;
+  unregisterBrowserTab: (tabId: string) => Promise<{ ok: boolean }>;
+  syncBrowserAnnotations: (
+    tabId: string,
+    annotations: ForkBrowserTabAnnotation[],
+  ) => Promise<{ ok: boolean }>;
+  getBrowserLogs: (webContentsId: number) => Promise<ForkBrowserLogsResult>;
+  onOpenBrowserTab: (callback: (payload: ForkBrowserOpenTabEvent) => void) => Unsubscribe;
+  onCloseBrowserTab: (callback: (payload: { tabId: string }) => void) => Unsubscribe;
+
+  listTerminalTargets: () => Promise<ForkTerminalTarget[]>;
+  listTerminalPods: () => Promise<ForkTerminalTarget[]>;
+  addTerminalTarget: (label: string, commandLine: string) => Promise<ForkTerminalTarget>;
+  removeTerminalTarget: (id: string) => Promise<void>;
+  spawnTerminal: (req: ForkTerminalSpawnRequest) => Promise<ForkTerminalSpawnResult>;
+  getTerminalSnapshot: (termId: string) => Promise<ForkTerminalSnapshot>;
+  killTerminal: (termId: string) => Promise<{ ok: boolean }>;
+  writeTerminal: (termId: string, data: string) => void;
+  resizeTerminal: (termId: string, cols: number, rows: number) => void;
+  onTerminalData: (callback: (payload: ForkTerminalData) => void) => Unsubscribe;
+  onTerminalExit: (callback: (payload: { termId: string; exitCode: number }) => void) => Unsubscribe;
+  onOpenTerminalTab: (callback: (payload: ForkTerminalOpenTabEvent) => void) => Unsubscribe;
+  onCloseTerminalTab: (callback: (payload: { termId: string }) => void) => Unsubscribe;
 }

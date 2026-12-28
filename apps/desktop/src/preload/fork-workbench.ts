@@ -1,0 +1,59 @@
+import { ipcRenderer } from "electron";
+import * as ipc from "../shared/fork-workbench";
+
+function listen<T>(channel: string) {
+  return (callback: (payload: T) => void) => {
+    const handler = (_event: Electron.IpcRendererEvent, payload: T) => callback(payload);
+    ipcRenderer.on(channel, handler);
+    return () => {
+      ipcRenderer.removeListener(channel, handler);
+    };
+  };
+}
+
+export const forkWorkbenchApi: ipc.ForkWorkbenchApi = {
+  listProjects: () => ipcRenderer.invoke(ipc.FORK_WORKBENCH_LIST_PROJECTS),
+  resolveProjectSources: (req) => ipcRenderer.invoke(ipc.FORK_WORKBENCH_RESOLVE_PROJECT, req),
+  fetchRepo: (projectRoot) => ipcRenderer.invoke(ipc.FORK_WORKBENCH_FETCH_REPO, projectRoot),
+  addProjectDir: () => ipcRenderer.invoke(ipc.FORK_WORKBENCH_ADD_PROJECT),
+
+  listDir: (projectRoot, relPath, ref) =>
+    ipcRenderer.invoke(ipc.FORK_WORKBENCH_LIST_DIR, { projectRoot, relPath, ref }),
+  searchFiles: (projectRoot, query, ref) =>
+    ipcRenderer.invoke(ipc.FORK_WORKBENCH_SEARCH_FILES, { projectRoot, query, ref }),
+  readFile: (projectRoot, relPath, ref) =>
+    ipcRenderer.invoke(ipc.FORK_WORKBENCH_READ_FILE, { projectRoot, relPath, ref }),
+  grep: (projectRoot, query, ref) =>
+    ipcRenderer.invoke(ipc.FORK_WORKBENCH_GREP, { projectRoot, query, ref }),
+
+  listGitRefs: (projectRoot) => ipcRenderer.invoke(ipc.FORK_WORKBENCH_LIST_REFS, projectRoot),
+  listChanges: (projectRoot, scope, ignoreWhitespace) =>
+    ipcRenderer.invoke(ipc.FORK_WORKBENCH_CHANGES, { projectRoot, scope, ignoreWhitespace }),
+  readFileDiff: (request) => ipcRenderer.invoke(ipc.FORK_WORKBENCH_FILE_DIFF, request),
+  readStatus: (projectRoot) => ipcRenderer.invoke(ipc.FORK_WORKBENCH_STATUS, projectRoot),
+
+  listLocalServers: () => ipcRenderer.invoke(ipc.FORK_WORKBENCH_LOCAL_SERVERS),
+  registerBrowserTab: (payload) => ipcRenderer.invoke(ipc.FORK_BROWSER_REGISTER_TAB, payload),
+  unregisterBrowserTab: (tabId) => ipcRenderer.invoke(ipc.FORK_BROWSER_UNREGISTER_TAB, tabId),
+  syncBrowserAnnotations: (tabId, annotations) =>
+    ipcRenderer.invoke(ipc.FORK_BROWSER_SYNC_ANNOTATIONS, { tabId, annotations }),
+  getBrowserLogs: (webContentsId) => ipcRenderer.invoke(ipc.FORK_BROWSER_GET_LOGS, webContentsId),
+  onOpenBrowserTab: listen(ipc.FORK_BROWSER_OPEN_TAB_EVENT),
+  onCloseBrowserTab: listen(ipc.FORK_BROWSER_CLOSE_TAB_EVENT),
+
+  listTerminalTargets: () => ipcRenderer.invoke(ipc.FORK_TERMINAL_LIST_TARGETS),
+  listTerminalPods: () => ipcRenderer.invoke(ipc.FORK_TERMINAL_LIST_PODS),
+  addTerminalTarget: (label, commandLine) =>
+    ipcRenderer.invoke(ipc.FORK_TERMINAL_ADD_TARGET, { label, commandLine }),
+  removeTerminalTarget: (id) => ipcRenderer.invoke(ipc.FORK_TERMINAL_REMOVE_TARGET, id),
+  spawnTerminal: (req) => ipcRenderer.invoke(ipc.FORK_TERMINAL_SPAWN, req),
+  getTerminalSnapshot: (termId) => ipcRenderer.invoke(ipc.FORK_TERMINAL_GET_BUFFER, termId),
+  killTerminal: (termId) => ipcRenderer.invoke(ipc.FORK_TERMINAL_KILL, termId),
+  writeTerminal: (termId, data) => ipcRenderer.send(ipc.FORK_TERMINAL_WRITE, { termId, data }),
+  resizeTerminal: (termId, cols, rows) =>
+    ipcRenderer.send(ipc.FORK_TERMINAL_RESIZE, { termId, cols, rows }),
+  onTerminalData: listen(ipc.FORK_TERMINAL_DATA_EVENT),
+  onTerminalExit: listen(ipc.FORK_TERMINAL_EXIT_EVENT),
+  onOpenTerminalTab: listen(ipc.FORK_TERMINAL_OPEN_TAB_EVENT),
+  onCloseTerminalTab: listen(ipc.FORK_TERMINAL_CLOSE_TAB_EVENT),
+};

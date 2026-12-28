@@ -5,7 +5,7 @@
 // browser tabs — create/list/close tabs, navigate, capture accessibility/DOM
 // snapshots with @e1/@e2 refs, click, fill, type, keypress, hover, scroll,
 // eval JS, wait, screenshot, inspect console/network logs, and read human DOM
-// annotations left by Bryan in Multica Desktop.
+// annotations left by a person in Multica Desktop.
 
 import { BrowserWindow, ipcMain, session, webContents, type WebContents } from "electron";
 import { randomBytes } from "node:crypto";
@@ -13,6 +13,7 @@ import { chmod, mkdir, writeFile } from "node:fs/promises";
 import http from "node:http";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
+import { parseGrabReport } from "../shared/element-grab/parse-grab-report";
 import { PREVIEW_PARTITION } from "./preview-capture";
 import {
   FORK_BROWSER_CLOSE_TAB_EVENT,
@@ -62,25 +63,20 @@ function pushRing<T>(map: Map<number, T[]>, wcId: number, entry: T): void {
   }
 }
 
-function consoleLevelName(level: number): ForkBrowserConsoleEntry["level"] {
-  if (level >= 3) return "error";
-  if (level === 2) return "warn";
-  if (level === 1) return "info";
-  return "log";
-}
-
 /** Attach console/network capture to any preview webview guest. */
 export function attachForkBrowserGuest(guest: WebContents): void {
   const wcId = guest.id;
   if (attachedWebContents.has(wcId)) return;
   attachedWebContents.add(wcId);
 
-  guest.on("console-message", (_event, level, message, line, sourceId) => {
+  guest.on("console-message", ({ level, message, lineNumber, sourceId }) => {
+    // The annotate script reports to the host through the console.
+    if (parseGrabReport(message)) return;
     pushRing(consoleLogsByWc, wcId, {
-      level: consoleLevelName(level),
-      message: String(message).slice(0, 2000),
-      source: String(sourceId || ""),
-      line: Number(line) || 0,
+      level: level === "warning" ? "warn" : level,
+      message: message.slice(0, 2000),
+      source: sourceId,
+      line: lineNumber,
       ts: Date.now(),
     });
   });
@@ -575,6 +571,7 @@ export function setupForkBrowserBridge(getWindow: () => BrowserWindow | null): v
       tabIdByWebContentsId.delete(existing.webContentsId);
       tabsById.delete(tabId);
     }
+    annotationsByTab.delete(tabId);
     if (activeBrowserTabId === tabId) activeBrowserTabId = null;
     return { ok: true };
   });
