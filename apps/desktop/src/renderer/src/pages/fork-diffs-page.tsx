@@ -1,14 +1,13 @@
-// Fork-only Local & Worktree Git Diffs viewer page for Multica Desktop (Orca-style).
-// Discovers both active Multica agent worktrees AND local projects, supports:
-//   - Working tree (staged + unstaged + untracked)
-//   - Branch vs base (pick ANY local or origin/* branch against ANY base!)
-//   - Commit (inspect any of the last 25 commits)
-//   - Split / Unified view, filename filter, Copy Patch, Open in Editor
+// Fork-only Project-Scoped Git Diffs viewer page for Multica Desktop (Orca-style).
+// Automatically follows the active Multica project (Local checkout, active agent
+// worktrees of that project, or Multica's local bare Git cache for K3s projects),
+// with 1-click Fetch and smart non-empty default mode (Working tree / Branch / Commit).
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   Copy,
+  Download,
   ExternalLink,
   FolderPlus,
   GitBranch,
@@ -22,9 +21,11 @@ import type {
   ForkGitDiffMode,
   ForkGitDiffResult,
   ForkGitRefsResult,
-  ForkProjectEntry,
 } from "@shared/fork-workbench";
 import { useForkWorkbenchStore } from "@/stores/fork-workbench-store";
+
+const SHOW_ALL_SENTINEL = "__fork_diffs_show_all__";
+const SCOPE_TO_PROJECT_SENTINEL = "__fork_diffs_scope_project__";
 
 interface ParsedDiffLine {
   kind: "hunk" | "add" | "del" | "context" | "meta";
@@ -101,6 +102,16 @@ function toSplitRows(lines: ParsedDiffLine[]): SplitRow[] {
   return rows;
 }
 
+function pickFeatureBranch(refs: ForkGitRefsResult): string | null {
+  const baseNorm = refs.defaultBase.replace(/^origin\//, "");
+  const isBase = (b: string) => {
+    const norm = b.replace(/^origin\//, "");
+    return norm === baseNorm || norm === "HEAD";
+  };
+  const candidates = [...refs.localBranches, ...refs.remoteBranches];
+  return candidates.find((b) => !isBase(b)) ?? null;
+}
+
 const STATUS_BADGE: Record<ForkGitDiffFile["status"], string> = {
   M: "text-warning",
   A: "text-success",
@@ -110,10 +121,17 @@ const STATUS_BADGE: Record<ForkGitDiffFile["status"], string> = {
 };
 
 export function ForkDiffsPage() {
+  const activeProjectTitle = useForkWorkbenchStore((s) => s.activeMulticaProjectTitle);
+  const projectSources = useForkWorkbenchStore((s) => s.projectSources);
+  const projectSourcesLoading = useForkWorkbenchStore((s) => s.projectSourcesLoading);
+  const allSources = useForkWorkbenchStore((s) => s.allSources);
+  const setAllSources = useForkWorkbenchStore((s) => s.setAllSources);
+  const showAllSources = useForkWorkbenchStore((s) => s.showAllSources);
+  const setShowAllSources = useForkWorkbenchStore((s) => s.setShowAllSources);
   const selectedProject = useForkWorkbenchStore((s) => s.selectedProjectPath);
   const setSelectedProject = useForkWorkbenchStore((s) => s.setSelectedProjectPath);
+  const bumpSourcesVersion = useForkWorkbenchStore((s) => s.bumpSourcesVersion);
 
-  const [projects, setProjects] = useState<ForkProjectEntry[]>([]);
   const [refs, setRefs] = useState<ForkGitRefsResult | null>(null);
   const [mode, setMode] = useState<ForkGitDiffMode>("working");
   const [baseRef, setBaseRef] = useState("");
@@ -121,22 +139,30 @@ export function ForkDiffsPage() {
   const [viewMode, setViewMode] = useState<"split" | "unified">("split");
   const [diffResult, setDiffResult] = useState<ForkGitDiffResult | null>(null);
   const [loading, setLoading] = useState(false);
+  const [fetching, setFetching] = useState(false);
   const [filter, setFilter] = useState("");
   const [selectedPath, setSelectedPath] = useState("");
   const [defaultOpenerId, setDefaultOpenerId] = useState<string | null>(null);
 
-  const loadProjects = useCallback(async () => {
-    const list = (await window.desktopAPI.forkWorkbench.listProjects()).filter((p) => p.isGitRepo);
-    setProjects(list);
-    const current = useForkWorkbenchStore.getState().selectedProjectPath;
-    if (!current || !list.some((p) => p.path === current)) {
-      const first = list[0]?.path || "";
-      if (first) setSelectedProject(first);
+  // Track which project path we have already auto-initialized a smart default mode for,
+  // so manual user switches between Working / Branch / Commit are never overridden.
+  const initTokenRef = useRef(0);
+  const manualModeRef = useRef(false);
+
+  const loadAllSources = useCallback(async () => {
+    try {
+      const list = await window.desktopAPI.forkWorkbench.listProjects();
+      setAllSources(list);
+    } catch {
+      // ignore
     }
-  }, [setSelectedProject]);
+  }, [setAllSources]);
 
   useEffect(() => {
-    void loadProjects();
+    if (showAllSources) void loadAllSources();
+  }, [showAllSources, loadAllSources]);
+
+  useEffect(() => {
     void window.desktopAPI
       .listLocalFileOpeners()
       .then((res) => {
@@ -144,20 +170,114 @@ export function ForkDiffsPage() {
         if (preferred) setDefaultOpenerId(preferred.id);
       })
       .catch(() => {});
-  }, [loadProjects]);
+  }, []);
+
+  const gitProjectSources = useMemo(
+    () => projectSources.filter((p) => p.isGitRepo),
+    [projectSources],
+  );
+  const activeSource = useMemo(
+    () =>
+      projectSources.find((p) => p.path === selectedProject) ??
+      allSources.find((p) => p.path === selectedProject) ??
+      null,
+    [projectSources, allSources, selectedProject],
+  );
+  const isBare = Boolean(activeSource?.isBare || activeSource?.source === "bare");
+
+  // Smart initialization whenever the selected source changes:
+  // Never land on a blank "No changes in working tree" screen when we have
+  // a real branch diff or recent commit ready to show!
+  const initializeSource = useCallback(async (projectPath: string, bare: boolean) => {
+    const token = ++initTokenRef.current;
+    manualModeRef.current = false;
+    setLoading(true);
+    setDiffResult(null);
+    setFilter("");
+
+    try {
+      const r = await window.desktopAPI.forkWorkbench.listGitRefs(projectPath);
+      if (token !== initTokenRef.current) return;
+      setRefs(r);
+      if (!r.ok) {
+        setLoading(false);
+        return;
+      }
+
+      const defaultBase = r.defaultBase || "main";
+      const featureBranch = pickFeatureBranch(r);
+      const latestCommit = r.recentCommits[0]?.sha || "HEAD";
+
+      // 1. Non-bare repos: check working tree first; if it has dirty files, show them!
+      if (!bare) {
+        const workingDiff = await window.desktopAPI.forkWorkbench.getGitDiff(
+          projectPath,
+          "working",
+        );
+        if (token !== initTokenRef.current) return;
+        if (workingDiff.ok && workingDiff.files.length > 0) {
+          setMode("working");
+          setBaseRef(defaultBase);
+          setHeadRef("HEAD");
+          setDiffResult(workingDiff);
+          setSelectedPath(workingDiff.files[0]?.path ?? "");
+          return;
+        }
+      }
+
+      // 2. Try branch diff (current non-base branch or latest feature branch vs defaultBase)
+      const branchHead =
+        !bare &&
+        r.currentBranch &&
+        r.currentBranch !== "HEAD" &&
+        r.currentBranch !== defaultBase.replace(/^origin\//, "")
+          ? "HEAD"
+          : featureBranch;
+
+      if (branchHead) {
+        const branchDiff = await window.desktopAPI.forkWorkbench.getGitDiff(
+          projectPath,
+          "branch",
+          defaultBase,
+          branchHead,
+        );
+        if (token !== initTokenRef.current) return;
+        if (branchDiff.ok && branchDiff.files.length > 0) {
+          setMode("branch");
+          setBaseRef(defaultBase);
+          setHeadRef(branchHead);
+          setDiffResult(branchDiff);
+          setSelectedPath(branchDiff.files[0]?.path ?? "");
+          return;
+        }
+      }
+
+      // 3. Fall back to latest commit so the user immediately sees real diffs
+      const commitDiff = await window.desktopAPI.forkWorkbench.getGitDiff(
+        projectPath,
+        "commit",
+        undefined,
+        latestCommit,
+      );
+      if (token !== initTokenRef.current) return;
+      setMode("commit");
+      setBaseRef(defaultBase);
+      setHeadRef(latestCommit);
+      setDiffResult(commitDiff);
+      setSelectedPath(commitDiff.files[0]?.path ?? "");
+    } finally {
+      if (token === initTokenRef.current) setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    if (!selectedProject) return;
-    setBaseRef("");
-    setHeadRef("");
-    void window.desktopAPI.forkWorkbench.listGitRefs(selectedProject).then((r) => {
-      setRefs(r);
-      if (r.ok) {
-        setBaseRef(r.defaultBase);
-        setHeadRef("HEAD");
-      }
-    });
-  }, [selectedProject]);
+    if (!selectedProject) {
+      setRefs(null);
+      setDiffResult(null);
+      return;
+    }
+    void initializeSource(selectedProject, isBare);
+  }, [selectedProject, isBare, initializeSource]);
 
   const loadDiff = useCallback(async () => {
     if (!selectedProject) return;
@@ -178,9 +298,11 @@ export function ForkDiffsPage() {
     }
   }, [selectedProject, mode, baseRef, headRef]);
 
+  // Only trigger reactive diff fetch when the user manually changed mode / baseRef / headRef
   useEffect(() => {
+    if (!manualModeRef.current || !selectedProject) return;
     void loadDiff();
-  }, [loadDiff]);
+  }, [loadDiff, selectedProject]);
 
   const filteredFiles = useMemo(() => {
     const term = filter.trim().toLowerCase();
@@ -204,45 +326,146 @@ export function ForkDiffsPage() {
   const handleAddFolder = async () => {
     const res = await window.desktopAPI.forkWorkbench.addProjectDir();
     if (res.ok && res.path) {
-      await loadProjects();
+      setShowAllSources(true);
+      await loadAllSources();
+      bumpSourcesVersion();
       setSelectedProject(res.path);
     }
   };
 
-  const worktrees = projects.filter((p) => p.source === "worktree");
-  const repos = projects.filter((p) => p.source !== "worktree");
+  const handleFetch = async () => {
+    if (!selectedProject || fetching) return;
+    setFetching(true);
+    try {
+      const res = await window.desktopAPI.forkWorkbench.fetchRepo(selectedProject);
+      if (res.ok) {
+        toast.success("Fetched latest git refs");
+        bumpSourcesVersion();
+        await initializeSource(selectedProject, isBare);
+      } else {
+        toast.error(res.error || "Git fetch failed");
+      }
+    } finally {
+      setFetching(false);
+    }
+  };
+
+  const handleSelectSource = (value: string) => {
+    if (value === SHOW_ALL_SENTINEL) {
+      setShowAllSources(true);
+      void loadAllSources();
+      return;
+    }
+    if (value === SCOPE_TO_PROJECT_SENTINEL) {
+      setShowAllSources(false);
+      if (gitProjectSources[0]) {
+        setSelectedProject(gitProjectSources[0].path);
+      }
+      return;
+    }
+    setSelectedProject(value);
+  };
+
+  const availableModes: ForkGitDiffMode[] = isBare
+    ? ["branch", "commit"]
+    : ["working", "branch", "commit"];
+
   const allBranches = useMemo(
-    () => [...new Set(["HEAD", ...(refs?.localBranches ?? []), ...(refs?.remoteBranches ?? [])])],
-    [refs],
+    () => [
+      ...new Set([
+        ...(isBare ? [] : ["HEAD"]),
+        ...(refs?.localBranches ?? []),
+        ...(refs?.remoteBranches ?? []),
+      ]),
+    ],
+    [refs, isBare],
   );
+
+  const projectPathSet = new Set(gitProjectSources.map((p) => p.path));
+  const otherGitSources = allSources.filter(
+    (p) => p.isGitRepo && !projectPathSet.has(p.path),
+  );
+  const otherWorktrees = otherGitSources.filter((p) => p.source === "worktree");
+  const otherRepos = otherGitSources.filter((p) => p.source !== "worktree");
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
       {/* Top toolbar */}
       <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-1.5">
-        <GitBranch className="size-4 text-muted-foreground" />
+        <div className="flex items-center gap-1.5">
+          <GitBranch className="size-4 text-muted-foreground" />
+          {activeProjectTitle && (
+            <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">
+              {activeProjectTitle}
+            </span>
+          )}
+        </div>
+
         <select
           value={selectedProject}
-          onChange={(e) => setSelectedProject(e.target.value)}
+          onChange={(e) => handleSelectSource(e.target.value)}
           className="h-7 max-w-xs rounded-md border border-border bg-card px-2 text-xs font-medium text-foreground outline-none focus:border-primary/50"
         >
-          {worktrees.length > 0 && (
-            <optgroup label="Active Agent Worktrees">
-              {worktrees.map((p) => (
+          {!selectedProject && (
+            <option value="">
+              {projectSourcesLoading ? "Resolving repo…" : "No repo matched"}
+            </option>
+          )}
+          {gitProjectSources.length > 0 && (
+            <optgroup label={activeProjectTitle || "Active Project"}>
+              {gitProjectSources.map((p) => (
                 <option key={p.path} value={p.path}>
-                  {p.name} ({p.branch || "detached"})
+                  {p.name}
+                  {p.branch ? ` (${p.branch})` : ""}
                 </option>
               ))}
             </optgroup>
           )}
-          <optgroup label="Local Projects">
-            {repos.map((p) => (
-              <option key={p.path} value={p.path}>
-                {p.name} ({p.branch || "detached"})
-              </option>
-            ))}
-          </optgroup>
+          {showAllSources ? (
+            <>
+              {otherWorktrees.length > 0 && (
+                <optgroup label="Other Agent Worktrees">
+                  {otherWorktrees.map((p) => (
+                    <option key={p.path} value={p.path}>
+                      {p.name}
+                      {p.branch ? ` (${p.branch})` : ""}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {otherRepos.length > 0 && (
+                <optgroup label="Other Repositories">
+                  {otherRepos.map((p) => (
+                    <option key={p.path} value={p.path}>
+                      {p.name}
+                      {p.branch ? ` (${p.branch})` : ""}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {gitProjectSources.length > 0 && (
+                <option value={SCOPE_TO_PROJECT_SENTINEL}>
+                  ↩ Scope back to {activeProjectTitle || "active project"}
+                </option>
+              )}
+            </>
+          ) : (
+            <option value={SHOW_ALL_SENTINEL}>Show all repositories…</option>
+          )}
         </select>
+
+        {selectedProject && (
+          <button
+            type="button"
+            onClick={() => void handleFetch()}
+            disabled={fetching}
+            className="flex h-7 items-center gap-1 rounded-md border border-border px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
+            title="Git fetch latest branches & commits"
+          >
+            <Download className={cn("size-3", fetching && "animate-pulse")} />
+            <span>Fetch</span>
+          </button>
+        )}
 
         <button
           type="button"
@@ -253,16 +476,22 @@ export function ForkDiffsPage() {
           <FolderPlus className="size-3.5" />
         </button>
 
-        {/* Mode toggle: Working tree / Branch / Commit */}
+        {/* Mode toggle: Working tree (non-bare only) / Branch / Commit */}
         <div className="flex items-center rounded-md border border-border bg-muted/40 p-0.5 text-xs">
-          {(["working", "branch", "commit"] as const).map((m) => (
+          {availableModes.map((m) => (
             <button
               key={m}
               type="button"
               onClick={() => {
+                manualModeRef.current = true;
                 setMode(m);
                 if (m === "commit" && refs?.recentCommits[0] && (!headRef || headRef === "HEAD")) {
                   setHeadRef(refs.recentCommits[0].sha);
+                } else if (m === "branch" && refs?.ok) {
+                  if (!baseRef) setBaseRef(refs.defaultBase);
+                  if (!headRef || refs.recentCommits.some((c) => c.sha === headRef)) {
+                    setHeadRef(pickFeatureBranch(refs) || allBranches[0] || "HEAD");
+                  }
                 }
               }}
               className={cn(
@@ -282,7 +511,10 @@ export function ForkDiffsPage() {
           <div className="flex items-center gap-1 text-xs">
             <select
               value={baseRef || refs.defaultBase}
-              onChange={(e) => setBaseRef(e.target.value)}
+              onChange={(e) => {
+                manualModeRef.current = true;
+                setBaseRef(e.target.value);
+              }}
               className="h-7 max-w-44 rounded-md border border-border bg-card px-1.5 font-mono text-[11px] text-foreground outline-none"
               title="Base branch"
             >
@@ -294,8 +526,11 @@ export function ForkDiffsPage() {
             </select>
             <span className="text-muted-foreground">←</span>
             <select
-              value={headRef || "HEAD"}
-              onChange={(e) => setHeadRef(e.target.value)}
+              value={headRef || allBranches[0] || "HEAD"}
+              onChange={(e) => {
+                manualModeRef.current = true;
+                setHeadRef(e.target.value);
+              }}
               className="h-7 max-w-52 rounded-md border border-border bg-card px-1.5 font-mono text-[11px] text-foreground outline-none"
               title="Compare branch (local or origin/*)"
             >
@@ -312,7 +547,10 @@ export function ForkDiffsPage() {
         {mode === "commit" && refs?.ok && (
           <select
             value={headRef || refs.recentCommits[0]?.sha || "HEAD"}
-            onChange={(e) => setHeadRef(e.target.value)}
+            onChange={(e) => {
+              manualModeRef.current = true;
+              setHeadRef(e.target.value);
+            }}
             className="h-7 max-w-72 rounded-md border border-border bg-card px-2 font-mono text-[11px] text-foreground outline-none"
           >
             {refs.recentCommits.map((c) => (
@@ -353,8 +591,12 @@ export function ForkDiffsPage() {
           <button
             type="button"
             onClick={() => {
-              void loadProjects();
-              void loadDiff();
+              bumpSourcesVersion();
+              if (manualModeRef.current) {
+                void loadDiff();
+              } else if (selectedProject) {
+                void initializeSource(selectedProject, isBare);
+              }
             }}
             className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
             title="Refresh diffs"
@@ -381,7 +623,27 @@ export function ForkDiffsPage() {
           </div>
 
           <div className="flex-1 overflow-y-auto py-1">
-            {loading && !diffResult ? (
+            {!selectedProject ? (
+              <div className="space-y-2 p-3 text-xs text-muted-foreground">
+                <p>
+                  No repository matched for{" "}
+                  <span className="font-medium text-foreground">
+                    {activeProjectTitle || "this project"}
+                  </span>
+                  .
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAllSources(true);
+                    void loadAllSources();
+                  }}
+                  className="rounded-md border border-border bg-background px-2 py-1 text-left text-[11px] font-medium text-foreground hover:bg-muted"
+                >
+                  Show all repositories →
+                </button>
+              </div>
+            ) : loading && !diffResult ? (
               <p className="p-3 text-xs text-muted-foreground">Loading git diff…</p>
             ) : diffResult && !diffResult.ok ? (
               <p className="p-3 text-xs text-destructive">{diffResult.error}</p>
@@ -395,32 +657,18 @@ export function ForkDiffsPage() {
                       ? `${diffResult?.baseRef} ← ${diffResult?.headRef}.`
                       : "selected commit."}
                 </p>
-                {mode === "working" && (
-                  <div className="flex flex-col gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMode("branch");
-                        const otherBranch = refs?.remoteBranches.find(
-                          (b) => b !== refs.defaultBase && !b.endsWith(`/${refs.currentBranch}`),
-                        );
-                        if (otherBranch) setHeadRef(otherBranch);
-                      }}
-                      className="rounded-md border border-border bg-background px-2 py-1 text-left text-[11px] font-medium text-foreground hover:bg-muted"
-                    >
-                      Compare another branch →
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMode("commit");
-                        if (refs?.recentCommits[0]) setHeadRef(refs.recentCommits[0].sha);
-                      }}
-                      className="rounded-md border border-border bg-background px-2 py-1 text-left text-[11px] font-medium text-foreground hover:bg-muted"
-                    >
-                      Inspect latest commit →
-                    </button>
-                  </div>
+                {mode !== "commit" && refs?.recentCommits[0] && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      manualModeRef.current = true;
+                      setMode("commit");
+                      setHeadRef(refs.recentCommits[0]!.sha);
+                    }}
+                    className="rounded-md border border-border bg-background px-2 py-1 text-left text-[11px] font-medium text-foreground hover:bg-muted"
+                  >
+                    Inspect latest commit →
+                  </button>
                 )}
               </div>
             ) : (
@@ -464,7 +712,7 @@ export function ForkDiffsPage() {
           {!activeFile ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
               <GitBranch className="size-8 opacity-40" />
-              <p>Select a changed file, worktree, branch, or commit to inspect diffs.</p>
+              <p>Select a changed file, branch, or commit to inspect diffs.</p>
             </div>
           ) : (
             <>
@@ -492,7 +740,7 @@ export function ForkDiffsPage() {
                     <Copy className="size-3" />
                     Patch
                   </button>
-                  {defaultOpenerId && selectedProject && (
+                  {!isBare && defaultOpenerId && selectedProject && (
                     <button
                       type="button"
                       onClick={() =>

@@ -64,6 +64,7 @@ import type {
   ForkGitDiffResult,
   ForkGitRefsResult,
   ForkProjectEntry,
+  ForkResolveProjectRequest,
   ForkTerminalOpenTabEvent,
   ForkTerminalSpawnRequest,
   ForkTerminalSpawnResult,
@@ -315,10 +316,17 @@ interface DesktopAPI {
   /** Fork-only Orca-style Desktop Workbench (Browser bridge + Local Files + Git Diffs). */
   forkWorkbench: {
     listProjects: () => Promise<ForkProjectEntry[]>;
+    resolveProjectSources: (req: ForkResolveProjectRequest) => Promise<ForkProjectEntry[]>;
+    fetchRepo: (projectRoot: string) => Promise<{ ok: boolean; error?: string }>;
     addProjectDir: () => Promise<{ ok: boolean; path?: string; cancelled?: boolean }>;
-    listDir: (projectRoot: string, relPath?: string, showHidden?: boolean) => Promise<ForkDirEntry[]>;
-    searchFiles: (projectRoot: string, query: string) => Promise<string[]>;
-    readFile: (projectRoot: string, relPath: string) => Promise<ForkFileReadResult>;
+    listDir: (
+      projectRoot: string,
+      relPath?: string,
+      showHidden?: boolean,
+      ref?: string,
+    ) => Promise<ForkDirEntry[]>;
+    searchFiles: (projectRoot: string, query: string, ref?: string) => Promise<string[]>;
+    readFile: (projectRoot: string, relPath: string, ref?: string) => Promise<ForkFileReadResult>;
     listGitRefs: (projectRoot: string) => Promise<ForkGitRefsResult>;
     getGitDiff: (
       projectRoot: string,

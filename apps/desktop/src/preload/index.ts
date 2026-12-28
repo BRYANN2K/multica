@@ -153,11 +153,13 @@ import {
   FORK_TERMINAL_WRITE,
   FORK_WORKBENCH_ADD_PROJECT,
   FORK_WORKBENCH_BURNER_PREVIEWS,
+  FORK_WORKBENCH_FETCH_REPO,
   FORK_WORKBENCH_GIT_DIFF,
   FORK_WORKBENCH_LIST_DIR,
   FORK_WORKBENCH_LIST_PROJECTS,
   FORK_WORKBENCH_LIST_REFS,
   FORK_WORKBENCH_READ_FILE,
+  FORK_WORKBENCH_RESOLVE_PROJECT,
   FORK_WORKBENCH_SEARCH_FILES,
   type ForkBrowserLogsResult,
   type ForkBrowserOpenTabEvent,
@@ -169,6 +171,7 @@ import {
   type ForkGitDiffResult,
   type ForkGitRefsResult,
   type ForkProjectEntry,
+  type ForkResolveProjectRequest,
   type ForkTerminalOpenTabEvent,
   type ForkTerminalSpawnRequest,
   type ForkTerminalSpawnResult,
@@ -642,14 +645,23 @@ const desktopAPI = {
   forkWorkbench: {
     listProjects: (): Promise<ForkProjectEntry[]> =>
       ipcRenderer.invoke(FORK_WORKBENCH_LIST_PROJECTS),
+    resolveProjectSources: (req: ForkResolveProjectRequest): Promise<ForkProjectEntry[]> =>
+      ipcRenderer.invoke(FORK_WORKBENCH_RESOLVE_PROJECT, req),
+    fetchRepo: (projectRoot: string): Promise<{ ok: boolean; error?: string }> =>
+      ipcRenderer.invoke(FORK_WORKBENCH_FETCH_REPO, projectRoot),
     addProjectDir: (): Promise<{ ok: boolean; path?: string; cancelled?: boolean }> =>
       ipcRenderer.invoke(FORK_WORKBENCH_ADD_PROJECT),
-    listDir: (projectRoot: string, relPath = "", showHidden = false): Promise<ForkDirEntry[]> =>
-      ipcRenderer.invoke(FORK_WORKBENCH_LIST_DIR, { projectRoot, relPath, showHidden }),
-    searchFiles: (projectRoot: string, query: string): Promise<string[]> =>
-      ipcRenderer.invoke(FORK_WORKBENCH_SEARCH_FILES, { projectRoot, query }),
-    readFile: (projectRoot: string, relPath: string): Promise<ForkFileReadResult> =>
-      ipcRenderer.invoke(FORK_WORKBENCH_READ_FILE, { projectRoot, relPath }),
+    listDir: (
+      projectRoot: string,
+      relPath = "",
+      showHidden = false,
+      ref?: string,
+    ): Promise<ForkDirEntry[]> =>
+      ipcRenderer.invoke(FORK_WORKBENCH_LIST_DIR, { projectRoot, relPath, showHidden, ref }),
+    searchFiles: (projectRoot: string, query: string, ref?: string): Promise<string[]> =>
+      ipcRenderer.invoke(FORK_WORKBENCH_SEARCH_FILES, { projectRoot, query, ref }),
+    readFile: (projectRoot: string, relPath: string, ref?: string): Promise<ForkFileReadResult> =>
+      ipcRenderer.invoke(FORK_WORKBENCH_READ_FILE, { projectRoot, relPath, ref }),
     listGitRefs: (projectRoot: string): Promise<ForkGitRefsResult> =>
       ipcRenderer.invoke(FORK_WORKBENCH_LIST_REFS, projectRoot),
     getGitDiff: (

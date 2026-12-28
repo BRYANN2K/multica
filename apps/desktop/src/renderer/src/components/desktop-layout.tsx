@@ -75,6 +75,8 @@ import { TabBar } from "./tab-bar";
 import { TabContent } from "./tab-content";
 import { WindowOverlay } from "./window-overlay";
 import { ForkFilesSidebar } from "./fork-files-sidebar";
+import { ForkProjectContextSync } from "./fork-project-context-sync";
+import { ForkWorkbenchControls } from "./fork-workbench-controls";
 import {
   UpdatePromptCornerCard,
   UpdatePromptProvider,
@@ -139,10 +141,11 @@ function MainTopBar() {
       />
       <div
         data-slot="main-top-bar-content"
-        className="relative z-10 flex h-full min-w-0 max-w-full items-center"
+        className="relative z-10 flex h-full min-w-0 flex-1 items-center"
       >
         <TabBar />
       </div>
+      <ForkWorkbenchControls />
     </header>
   );
 }
@@ -316,10 +319,11 @@ function DesktopV1TopBar() {
       <motion.div
         {...slide}
         data-slot="main-top-bar-content"
-        className="relative z-10 flex h-full min-w-0 max-w-full items-center"
+        className="relative z-10 flex h-full min-w-0 flex-1 items-center"
       >
         <TabBar v1 />
       </motion.div>
+      <ForkWorkbenchControls />
     </header>
   );
 }
@@ -709,6 +713,7 @@ export function DesktopShell() {
                     />
                   )}
                   {slug && <DesktopTrayTasksBridge slug={slug} />}
+                  {slug && <ForkProjectContextSync />}
                   {/* Keep one stable tree around MainCanvas/TabContent so
                       toggling v1 <-> classic only swaps surrounding chrome
                       without unmounting the active page or dropping drafts. */}

@@ -5,6 +5,8 @@
 // - Dynamic Interactive Terminals (Local / K8s / SSH / Custom) + Agent Terminal Bridge
 
 export const FORK_WORKBENCH_LIST_PROJECTS = "fork-workbench:list-projects";
+export const FORK_WORKBENCH_RESOLVE_PROJECT = "fork-workbench:resolve-project";
+export const FORK_WORKBENCH_FETCH_REPO = "fork-workbench:fetch-repo";
 export const FORK_WORKBENCH_ADD_PROJECT = "fork-workbench:add-project";
 export const FORK_WORKBENCH_LIST_DIR = "fork-workbench:list-dir";
 export const FORK_WORKBENCH_SEARCH_FILES = "fork-workbench:search-files";
@@ -36,9 +38,16 @@ export interface ForkProjectEntry {
   name: string;
   path: string;
   isGitRepo: boolean;
+  isBare?: boolean;
   branch: string | null;
-  source: "custom" | "worktree" | "projects";
+  remoteKey?: string | null;
+  source: "custom" | "worktree" | "bare" | "projects";
   worktreeTask?: string;
+}
+
+export interface ForkResolveProjectRequest {
+  repoUrls: string[];
+  localDirs: string[];
 }
 
 export interface ForkDirEntry {

@@ -1,5 +1,5 @@
 // Fork-only Electron main handlers for the Orca-style Project Files,
-// Worktree + Local Git Diffs, Git Refs, and live Burner sandbox preview discovery.
+// Worktree + Local + Bare-Cache Git Diffs, Git Refs, and live Burner preview discovery.
 // Strictly read-only on project files; uses execFile (never shell) for git/sbx.
 
 import { BrowserWindow, dialog, ipcMain } from "electron";
@@ -18,11 +18,13 @@ import { basename, join, relative, resolve, sep } from "node:path";
 import {
   FORK_WORKBENCH_ADD_PROJECT,
   FORK_WORKBENCH_BURNER_PREVIEWS,
+  FORK_WORKBENCH_FETCH_REPO,
   FORK_WORKBENCH_GIT_DIFF,
   FORK_WORKBENCH_LIST_DIR,
   FORK_WORKBENCH_LIST_PROJECTS,
   FORK_WORKBENCH_LIST_REFS,
   FORK_WORKBENCH_READ_FILE,
+  FORK_WORKBENCH_RESOLVE_PROJECT,
   FORK_WORKBENCH_SEARCH_FILES,
   type ForkBurnerPreview,
   type ForkDirEntry,
@@ -33,6 +35,7 @@ import {
   type ForkGitDiffResult,
   type ForkGitRefsResult,
   type ForkProjectEntry,
+  type ForkResolveProjectRequest,
 } from "../shared/fork-workbench";
 
 const execFileAsync = promisify(execFile);
@@ -40,6 +43,8 @@ const execFileAsync = promisify(execFile);
 const CONFIG_PATH = join(homedir(), ".multica", "fork-workbench.json");
 const MAX_READ_BYTES = 512 * 1024;
 const MAX_GIT_BUFFER = 16 * 1024 * 1024;
+const SAFE_REF_RE = /^[A-Za-z0-9._/~^@-]+$/;
+
 const IGNORED_DIRS = new Set([
   ".git",
   "node_modules",
@@ -96,13 +101,87 @@ async function runGit(cwd: string, args: string[], timeoutMs = 15_000): Promise<
   return stdout;
 }
 
-async function probeGitBranch(dir: string): Promise<{ isGitRepo: boolean; branch: string | null }> {
-  try {
-    const out = await runGit(dir, ["rev-parse", "--abbrev-ref", "HEAD"], 2500);
-    return { isGitRepo: true, branch: out.trim() || null };
-  } catch {
-    return { isGitRepo: false, branch: null };
+async function runGitBuffer(cwd: string, args: string[], timeoutMs = 15_000): Promise<Buffer> {
+  const { stdout } = await execFileAsync("git", ["--no-pager", ...args], {
+    cwd,
+    timeout: timeoutMs,
+    maxBuffer: MAX_GIT_BUFFER,
+    encoding: "buffer",
+    env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
+  });
+  return stdout;
+}
+
+function normalizeRepoKey(rawUrl: string | null | undefined): string | null {
+  if (!rawUrl) return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+  // Matches https://github.com/owner/repo(.git) or git@github.com:owner/repo(.git)
+  const m = trimmed.match(/[:/]([^/:]+\/[^/]+?)(?:\.git)?\/?$/);
+  return m ? m[1]!.toLowerCase() : null;
+}
+
+function sanitizeGitRef(ref: string | undefined, fallback: string): string {
+  const clean = (ref ?? "").trim();
+  if (!clean) return fallback;
+  if (!SAFE_REF_RE.test(clean) || clean.startsWith("-")) {
+    throw new Error(`Invalid git ref: ${clean}`);
   }
+  return clean;
+}
+
+async function probeGitRepo(dir: string): Promise<{
+  isGitRepo: boolean;
+  isBare: boolean;
+  branch: string | null;
+  remoteKey: string | null;
+}> {
+  try {
+    const bareOut = (await runGit(dir, ["rev-parse", "--is-bare-repository"], 2000)).trim();
+    const isBare = bareOut === "true";
+    let branch: string | null = null;
+    try {
+      branch = (await runGit(dir, ["rev-parse", "--abbrev-ref", "HEAD"], 2000)).trim() || null;
+    } catch {
+      branch = null;
+    }
+    let remoteKey: string | null = null;
+    try {
+      const origin = (await runGit(dir, ["remote", "get-url", "origin"], 2000)).trim();
+      remoteKey = normalizeRepoKey(origin);
+    } catch {
+      remoteKey = null;
+    }
+    return { isGitRepo: true, isBare, branch, remoteKey };
+  } catch {
+    return { isGitRepo: false, isBare: false, branch: null, remoteKey: null };
+  }
+}
+
+async function isBareRepo(projectRoot: string): Promise<boolean> {
+  try {
+    return (await runGit(projectRoot, ["rev-parse", "--is-bare-repository"], 2000)).trim() === "true";
+  } catch {
+    return false;
+  }
+}
+
+async function resolveDefaultBrowseRef(cwd: string): Promise<string> {
+  for (const ref of ["HEAD", "dev", "main", "master", "origin/dev", "origin/main", "origin/master"]) {
+    try {
+      await runGit(cwd, ["rev-parse", "--verify", "--quiet", `${ref}^{tree}`], 2000);
+      return ref;
+    } catch {
+      // try next
+    }
+  }
+  const refs = (
+    await runGit(cwd, ["for-each-ref", "--sort=-committerdate", "--format=%(refname:short)", "refs/heads", "refs/remotes/origin"])
+  )
+    .split("\n")
+    .map((s) => s.trim())
+    .filter((s) => s && s !== "origin/HEAD");
+  return refs[0] || "HEAD";
 }
 
 async function assertContainedPath(projectRoot: string, relPath: string): Promise<string> {
@@ -167,11 +246,10 @@ async function discoverMulticaWorktrees(): Promise<
         const issueMatch = taskDir.match(/^([a-z]+-\d+)/i);
         const taskLabel = issueMatch ? issueMatch[1]!.toUpperCase() : taskDir.slice(0, 14);
 
-        // Check if workdir itself is a git repo or contains child repo folders
-        const selfGit = await probeGitBranch(workdir);
-        if (selfGit.isGitRepo) {
+        const selfGit = await probeGitRepo(workdir);
+        if (selfGit.isGitRepo && !selfGit.isBare) {
           found.push({
-            name: `${taskLabel} · ${taskDir.slice(0, 16)}`,
+            name: `Worktree · ${taskLabel}`,
             path: workdir,
             taskLabel,
             mtimeMs: workdirStat.mtimeMs,
@@ -187,10 +265,10 @@ async function discoverMulticaWorktrees(): Promise<
         }
         for (const child of children) {
           const childPath = join(workdir, child);
-          const childGit = await probeGitBranch(childPath);
-          if (childGit.isGitRepo) {
+          const childGit = await probeGitRepo(childPath);
+          if (childGit.isGitRepo && !childGit.isBare) {
             found.push({
-              name: `${taskLabel} · ${child}`,
+              name: `Worktree · ${taskLabel} (${child})`,
               path: childPath,
               taskLabel,
               mtimeMs: workdirStat.mtimeMs,
@@ -201,12 +279,47 @@ async function discoverMulticaWorktrees(): Promise<
     }
   }
 
-  // Newest worktrees first, cap to 15 most recent so dropdown stays crisp
   found.sort((a, b) => b.mtimeMs - a.mtimeMs);
-  return found.slice(0, 15);
+  return found.slice(0, 20);
 }
 
-async function listProjects(): Promise<ForkProjectEntry[]> {
+async function discoverMulticaBareCaches(): Promise<Array<{ name: string; path: string }>> {
+  const found: Array<{ name: string; path: string }> = [];
+  const home = homedir();
+  let homeEntries: string[] = [];
+  try {
+    homeEntries = await readdir(home);
+  } catch {
+    return found;
+  }
+
+  for (const wsRootName of homeEntries.filter((n) => n.startsWith("multica_workspaces"))) {
+    const reposRoot = join(home, wsRootName, ".repos");
+    let wsDirs: string[] = [];
+    try {
+      wsDirs = (await readdir(reposRoot)).filter((n) => !n.startsWith("."));
+    } catch {
+      continue;
+    }
+    for (const wsDir of wsDirs) {
+      const dirPath = join(reposRoot, wsDir);
+      let gitDirs: string[] = [];
+      try {
+        gitDirs = (await readdir(dirPath)).filter((n) => n.endsWith(".git"));
+      } catch {
+        continue;
+      }
+      for (const gitDir of gitDirs) {
+        const full = join(dirPath, gitDir);
+        const cleanName = gitDir.replace(/-[0-9a-f]{12}\.git$/i, "").replace(/\.git$/i, "");
+        found.push({ name: `${cleanName} (Git cache)`, path: full });
+      }
+    }
+  }
+  return found;
+}
+
+async function listAllSources(): Promise<ForkProjectEntry[]> {
   const customDirs = await loadSavedDirs();
   const seen = new Set<string>();
   const entries: ForkProjectEntry[] = [];
@@ -223,13 +336,15 @@ async function listProjects(): Promise<ForkProjectEntry[]> {
       const st = await stat(real);
       if (!st.isDirectory()) return;
       seen.add(real);
-      const gitInfo = await probeGitBranch(real);
+      const gitInfo = await probeGitRepo(real);
       entries.push({
         name: overrideName || basename(real),
         path: real,
         isGitRepo: gitInfo.isGitRepo,
+        isBare: gitInfo.isBare,
         branch: gitInfo.branch,
-        source,
+        remoteKey: gitInfo.remoteKey,
+        source: gitInfo.isBare ? "bare" : source,
         worktreeTask,
       });
     } catch {
@@ -241,13 +356,11 @@ async function listProjects(): Promise<ForkProjectEntry[]> {
     await addCandidate(dir, "custom");
   }
 
-  // Include active Multica agent worktrees!
   const worktrees = await discoverMulticaWorktrees();
   for (const wt of worktrees) {
     await addCandidate(wt.path, "worktree", wt.name, wt.taskLabel);
   }
 
-  // Always include Obsidian vault if present
   await addCandidate(join(homedir(), "Documents", "obsidian-vault"), "projects");
 
   const projectsRoot = join(homedir(), "Documents", "Projects");
@@ -262,11 +375,16 @@ async function listProjects(): Promise<ForkProjectEntry[]> {
     // Projects dir optional
   }
 
+  const bareCaches = await discoverMulticaBareCaches();
+  for (const b of bareCaches) {
+    await addCandidate(b.path, "bare", b.name);
+  }
+
   entries.sort((a, b) => {
     const rank = (s: ForkProjectEntry["source"]) =>
-      s === "custom" ? 0 : s === "worktree" ? 1 : 2;
+      s === "custom" ? 0 : s === "projects" ? 1 : s === "worktree" ? 2 : 3;
     if (a.source !== b.source) return rank(a.source) - rank(b.source);
-    if (a.source === "worktree") return 0; // preserve recency order
+    if (a.source === "worktree") return 0;
     const ia = PINNED_PROJECT_ORDER.indexOf(a.name);
     const ib = PINNED_PROJECT_ORDER.indexOf(b.name);
     if (ia !== -1 || ib !== -1) {
@@ -274,19 +392,96 @@ async function listProjects(): Promise<ForkProjectEntry[]> {
       if (ib === -1) return -1;
       return ia - ib;
     }
-    if (a.isGitRepo !== b.isGitRepo) return a.isGitRepo ? -1 : 1;
     return a.name.localeCompare(b.name);
   });
 
   return entries;
 }
 
+/**
+ * Resolve ONLY the local checkouts, active Multica worktrees, and bare git caches
+ * that belong to the currently selected Multica project (matched by local_directory
+ * path or normalized GitHub `owner/repo` origin).
+ */
+async function resolveProjectSources(req: ForkResolveProjectRequest): Promise<ForkProjectEntry[]> {
+  const all = await listAllSources();
+  const wantedKeys = new Set(
+    (req.repoUrls ?? []).map((u) => normalizeRepoKey(u)).filter((k): k is string => Boolean(k)),
+  );
+  const wantedDirs = new Set<string>();
+  for (const d of req.localDirs ?? []) {
+    try {
+      wantedDirs.add(await realpath(d));
+    } catch {
+      // ignore missing path
+    }
+  }
+
+  const matched = all.filter((entry) => {
+    if (wantedDirs.has(entry.path)) return true;
+    if (entry.remoteKey && wantedKeys.has(entry.remoteKey)) return true;
+    // Also match common repo aliases like diazo <-> doop if remoteKey matches bare cache name
+    if (entry.isBare && wantedKeys.size > 0) {
+      const repoNames = [...wantedKeys].map((k) => k.split("/")[1] || "");
+      const bareBase = entry.name.replace(/\s*\(Git cache\)$/i, "").toLowerCase();
+      if (repoNames.includes(bareBase)) return true;
+    }
+    return false;
+  });
+
+  // Priority: Local checkout first, then active Worktrees of this project, then Bare Git cache
+  const priority = (e: ForkProjectEntry) =>
+    e.source === "projects" || e.source === "custom"
+      ? 0
+      : e.source === "worktree"
+        ? 1
+        : 2;
+  matched.sort((a, b) => priority(a) - priority(b));
+  return matched;
+}
+
 async function listDirectory(
   projectRoot: string,
   relPath = "",
   showHidden = false,
+  ref?: string,
 ): Promise<ForkDirEntry[]> {
   const rootReal = await realpath(resolve(projectRoot));
+  if (await isBareRepo(rootReal)) {
+    const treeRef = sanitizeGitRef(ref, await resolveDefaultBrowseRef(rootReal));
+    const cleanRel = relPath.replace(/^\/+|\/+$/g, "");
+    const targetSpec = cleanRel ? `${treeRef}:${cleanRel}` : `${treeRef}^{tree}`;
+    const out = await runGit(rootReal, ["ls-tree", "-l", targetSpec]);
+    const results: ForkDirEntry[] = [];
+    for (const line of out.split("\n")) {
+      if (!line.trim()) continue;
+      // Format: <mode> <type> <object> <size>\t<name>
+      const tabIdx = line.indexOf("\t");
+      if (tabIdx === -1) continue;
+      const meta = line.slice(0, tabIdx).trim().split(/\s+/);
+      const name = line.slice(tabIdx + 1).trim();
+      const type = meta[1];
+      const size = meta[3] && meta[3] !== "-" ? Number(meta[3]) || 0 : 0;
+      if (!name) continue;
+      if (!showHidden && name.startsWith(".") && name !== ".github" && name !== ".env.example") {
+        continue;
+      }
+      if (type === "tree" && IGNORED_DIRS.has(name)) continue;
+      const relativePath = cleanRel ? `${cleanRel}/${name}` : name;
+      results.push({
+        name,
+        relativePath,
+        kind: type === "tree" ? "dir" : "file",
+        size,
+      });
+    }
+    results.sort((a, b) => {
+      if (a.kind !== b.kind) return a.kind === "dir" ? -1 : 1;
+      return a.name.localeCompare(b.name);
+    });
+    return results;
+  }
+
   const dirReal = await assertContainedPath(rootReal, relPath);
   const dirents = await readdir(dirReal, { withFileTypes: true });
   const results: ForkDirEntry[] = [];
@@ -326,10 +521,26 @@ async function listDirectory(
   return results;
 }
 
-async function searchFiles(projectRoot: string, query: string): Promise<string[]> {
+async function searchFiles(projectRoot: string, query: string, ref?: string): Promise<string[]> {
   const needle = query.trim().toLowerCase();
   if (!needle) return [];
   const rootReal = await realpath(resolve(projectRoot));
+
+  if (await isBareRepo(rootReal)) {
+    const treeRef = sanitizeGitRef(ref, await resolveDefaultBrowseRef(rootReal));
+    const out = await runGit(rootReal, ["ls-tree", "-r", "--name-only", treeRef]);
+    const matches: string[] = [];
+    for (const line of out.split("\n")) {
+      const rel = line.trim();
+      if (!rel) continue;
+      if (rel.toLowerCase().includes(needle)) {
+        matches.push(rel);
+        if (matches.length >= 120) break;
+      }
+    }
+    return matches;
+  }
+
   const matches: string[] = [];
   let visited = 0;
   const MAX_VISITED = 6000;
@@ -364,9 +575,48 @@ async function searchFiles(projectRoot: string, query: string): Promise<string[]
   return matches;
 }
 
-async function readProjectFile(projectRoot: string, relPath: string): Promise<ForkFileReadResult> {
+async function readProjectFile(
+  projectRoot: string,
+  relPath: string,
+  ref?: string,
+): Promise<ForkFileReadResult> {
   try {
-    const fullPath = await assertContainedPath(projectRoot, relPath);
+    const rootReal = await realpath(resolve(projectRoot));
+    if (await isBareRepo(rootReal)) {
+      const treeRef = sanitizeGitRef(ref, await resolveDefaultBrowseRef(rootReal));
+      const cleanRel = relPath.replace(/^\/+/, "");
+      if (cleanRel.includes("..")) throw new Error("Invalid relative path");
+      const raw = await runGitBuffer(rootReal, ["show", `${treeRef}:${cleanRel}`]);
+      const slice = raw.subarray(0, MAX_READ_BYTES);
+      const truncated = raw.length > MAX_READ_BYTES;
+      const probe = slice.subarray(0, 8192);
+      if (probe.includes(0)) {
+        return {
+          ok: true,
+          relativePath: cleanRel,
+          fullPath: "",
+          binary: true,
+          truncated: false,
+          size: raw.length,
+          lineCount: 0,
+          content: "",
+        };
+      }
+      const content = slice.toString("utf-8");
+      const lineCount = content.length === 0 ? 0 : content.split("\n").length;
+      return {
+        ok: true,
+        relativePath: cleanRel,
+        fullPath: "",
+        binary: false,
+        truncated,
+        size: raw.length,
+        lineCount,
+        content,
+      };
+    }
+
+    const fullPath = await assertContainedPath(rootReal, relPath);
     const st = await stat(fullPath);
     if (!st.isFile()) {
       return {
@@ -461,13 +711,26 @@ async function resolveDefaultBaseRef(cwd: string, currentBranch: string): Promis
       // try next
     }
   }
+  for (const ref of candidates) {
+    try {
+      await runGit(cwd, ["rev-parse", "--verify", "--quiet", ref], 2000);
+      return ref;
+    } catch {
+      // try next
+    }
+  }
   return "HEAD~1";
 }
 
 async function listGitRefs(projectRoot: string): Promise<ForkGitRefsResult> {
   try {
     const cwd = await realpath(resolve(projectRoot));
-    const currentBranch = (await runGit(cwd, ["rev-parse", "--abbrev-ref", "HEAD"])).trim();
+    let currentBranch = "HEAD";
+    try {
+      currentBranch = (await runGit(cwd, ["rev-parse", "--abbrev-ref", "HEAD"])).trim();
+    } catch {
+      currentBranch = await resolveDefaultBrowseRef(cwd);
+    }
     const defaultBase = await resolveDefaultBaseRef(cwd, currentBranch);
     const localOut = await runGit(cwd, [
       "for-each-ref",
@@ -481,8 +744,10 @@ async function listGitRefs(projectRoot: string): Promise<ForkGitRefsResult> {
       "--format=%(refname:short)",
       "refs/remotes/origin",
     ]);
+    const logRef = await resolveDefaultBrowseRef(cwd);
     const logOut = await runGit(cwd, [
       "log",
+      logRef,
       "-n",
       "25",
       "--format=%H%x09%h%x09%cr%x09%s",
@@ -492,7 +757,7 @@ async function listGitRefs(projectRoot: string): Promise<ForkGitRefsResult> {
       .split("\n")
       .map((s) => s.trim())
       .filter((s) => s && s !== "origin/HEAD" && s !== "origin")
-      .slice(0, 50);
+      .slice(0, 60);
     const recentCommits: ForkGitCommitEntry[] = logOut
       .split("\n")
       .filter(Boolean)
@@ -580,17 +845,6 @@ function parseNameStatusAndDiff(nameStatus: string, diffOut: string): ForkGitDif
   return files;
 }
 
-const SAFE_REF_RE = /^[A-Za-z0-9._/~^@-]+$/;
-
-function sanitizeGitRef(ref: string | undefined, fallback: string): string {
-  const clean = (ref ?? "").trim();
-  if (!clean) return fallback;
-  if (!SAFE_REF_RE.test(clean) || clean.startsWith("-")) {
-    throw new Error(`Invalid git ref: ${clean}`);
-  }
-  return clean;
-}
-
 async function getGitDiff(
   projectRoot: string,
   mode: ForkGitDiffMode = "working",
@@ -599,10 +853,20 @@ async function getGitDiff(
 ): Promise<ForkGitDiffResult> {
   try {
     const cwd = await realpath(resolve(projectRoot));
-    const branch = (await runGit(cwd, ["rev-parse", "--abbrev-ref", "HEAD"])).trim();
-    const headSha = (await runGit(cwd, ["rev-parse", "--short", "HEAD"])).trim();
+    const bare = await isBareRepo(cwd);
+    const defaultRef = await resolveDefaultBrowseRef(cwd);
+    let branch = defaultRef;
+    try {
+      branch = (await runGit(cwd, ["rev-parse", "--abbrev-ref", "HEAD"])).trim();
+    } catch {
+      branch = defaultRef;
+    }
+    const headSha = (await runGit(cwd, ["rev-parse", "--short", defaultRef])).trim();
 
     if (mode === "working") {
+      if (bare) {
+        return { ok: true, mode, branch, baseRef: defaultRef, headRef: "working", headSha, files: [] };
+      }
       const statusOut = await runGit(cwd, ["status", "--porcelain=v1", "-uall"]);
       const diffOut = await runGit(cwd, ["diff", "HEAD"]);
       const patchMap = splitUnifiedPatches(diffOut);
@@ -646,7 +910,7 @@ async function getGitDiff(
     }
 
     if (mode === "commit") {
-      const targetCommit = sanitizeGitRef(explicitHeadRef, "HEAD");
+      const targetCommit = sanitizeGitRef(explicitHeadRef, defaultRef);
       const nameStatus = await runGit(cwd, [
         "diff-tree",
         "--no-commit-id",
@@ -677,7 +941,7 @@ async function getGitDiff(
     }
 
     // Branch mode: diff baseRef...headRef
-    const headRef = sanitizeGitRef(explicitHeadRef, "HEAD");
+    const headRef = sanitizeGitRef(explicitHeadRef, defaultRef);
     const defaultBase = await resolveDefaultBaseRef(cwd, headRef === "HEAD" ? branch : headRef);
     const baseRef = sanitizeGitRef(explicitBaseRef, defaultBase);
     const nameStatus = await runGit(cwd, ["diff", "--name-status", `${baseRef}...${headRef}`]);
@@ -695,6 +959,16 @@ async function getGitDiff(
       headSha: "",
       files: [],
     };
+  }
+}
+
+async function fetchRepo(projectRoot: string): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const cwd = await realpath(resolve(projectRoot));
+    await runGit(cwd, ["fetch", "--all", "--prune"], 25_000);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
   }
 }
 
@@ -725,7 +999,15 @@ async function listBurnerPreviews(): Promise<ForkBurnerPreview[]> {
 }
 
 export function setupForkWorkbench(getWindow: () => BrowserWindow | null): void {
-  ipcMain.handle(FORK_WORKBENCH_LIST_PROJECTS, () => listProjects());
+  ipcMain.handle(FORK_WORKBENCH_LIST_PROJECTS, () => listAllSources());
+
+  ipcMain.handle(FORK_WORKBENCH_RESOLVE_PROJECT, (_event, req: ForkResolveProjectRequest) =>
+    resolveProjectSources(req),
+  );
+
+  ipcMain.handle(FORK_WORKBENCH_FETCH_REPO, (_event, projectRoot: string) =>
+    fetchRepo(projectRoot),
+  );
 
   ipcMain.handle(FORK_WORKBENCH_ADD_PROJECT, async () => {
     const win = getWindow();
@@ -743,20 +1025,20 @@ export function setupForkWorkbench(getWindow: () => BrowserWindow | null): void 
 
   ipcMain.handle(
     FORK_WORKBENCH_LIST_DIR,
-    (_event, req: { projectRoot: string; relPath?: string; showHidden?: boolean }) =>
-      listDirectory(req.projectRoot, req.relPath ?? "", Boolean(req.showHidden)),
+    (_event, req: { projectRoot: string; relPath?: string; showHidden?: boolean; ref?: string }) =>
+      listDirectory(req.projectRoot, req.relPath ?? "", Boolean(req.showHidden), req.ref),
   );
 
   ipcMain.handle(
     FORK_WORKBENCH_SEARCH_FILES,
-    (_event, req: { projectRoot: string; query: string }) =>
-      searchFiles(req.projectRoot, req.query),
+    (_event, req: { projectRoot: string; query: string; ref?: string }) =>
+      searchFiles(req.projectRoot, req.query, req.ref),
   );
 
   ipcMain.handle(
     FORK_WORKBENCH_READ_FILE,
-    (_event, req: { projectRoot: string; relPath: string }) =>
-      readProjectFile(req.projectRoot, req.relPath),
+    (_event, req: { projectRoot: string; relPath: string; ref?: string }) =>
+      readProjectFile(req.projectRoot, req.relPath, req.ref),
   );
 
   ipcMain.handle(FORK_WORKBENCH_LIST_REFS, (_event, projectRoot: string) =>

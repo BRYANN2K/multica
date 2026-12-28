@@ -1,10 +1,10 @@
 // Fork-only full-page File Viewer tab opened when clicking a file in the
-// right-docked Files panel (`/:workspaceSlug/file?root=...&path=...`).
+// right-docked Files panel (`/:workspaceSlug/file?root=...&path=...&ref=...`).
 
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { Copy, ExternalLink, FileCode, RefreshCw } from "@multica/ui/icons";
+import { Copy, ExternalLink, FileCode, GitBranch, RefreshCw } from "@multica/ui/icons";
 import { copyText } from "@multica/ui/lib/clipboard";
 import type { ForkFileReadResult } from "@shared/fork-workbench";
 
@@ -12,6 +12,7 @@ export function ForkFileViewerPage() {
   const [searchParams] = useSearchParams();
   const root = searchParams.get("root") || "";
   const relPath = searchParams.get("path") || "";
+  const gitRef = searchParams.get("ref") || "";
 
   const [fileData, setFileData] = useState<ForkFileReadResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -21,12 +22,16 @@ export function ForkFileViewerPage() {
     if (!root || !relPath) return;
     setLoading(true);
     try {
-      const res = await window.desktopAPI.forkWorkbench.readFile(root, relPath);
+      const res = await window.desktopAPI.forkWorkbench.readFile(
+        root,
+        relPath,
+        gitRef || undefined,
+      );
       setFileData(res);
     } finally {
       setLoading(false);
     }
-  }, [root, relPath]);
+  }, [root, relPath, gitRef]);
 
   useEffect(() => {
     void loadFile();
@@ -49,6 +54,12 @@ export function ForkFileViewerPage() {
           <span className="truncate font-mono font-medium text-foreground">
             {relPath || "No file selected"}
           </span>
+          {gitRef && (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+              <GitBranch className="size-2.5" />
+              {gitRef}
+            </span>
+          )}
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
@@ -119,7 +130,8 @@ export function ForkFileViewerPage() {
         <div className="p-4 text-xs text-destructive">{fileData.error}</div>
       ) : fileData?.binary ? (
         <div className="p-4 text-xs text-muted-foreground">
-          Binary file ({(fileData.size / 1024).toFixed(1)} KB) — click Open in Editor.
+          Binary file ({(fileData.size / 1024).toFixed(1)} KB)
+          {fileData.fullPath ? " — click Open in Editor." : "."}
         </div>
       ) : (
         <div className="flex-1 overflow-auto font-mono text-xs leading-5">
