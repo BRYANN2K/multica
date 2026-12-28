@@ -40,10 +40,15 @@ function broadcast(channel: string, payload: unknown): void {
 
 let loadedSpawn: SpawnPty | null = null;
 
-/** Staged by scripts/bundle-pty.mjs; `asarUnpack` keeps it outside the archive. */
+/**
+ * Staged by scripts/bundle-pty.mjs; `asarUnpack` keeps its files on disk. Load
+ * it by its path inside the archive: node-pty turns `app.asar` into
+ * `app.asar.unpacked` itself to find its helper, and doing it here as well
+ * would point it at a folder that does not exist.
+ */
 const spawnPty: SpawnPty = (...args) => {
   if (!loadedSpawn) {
-    const dir = join(app.getAppPath(), "resources", "node-pty").replace("app.asar", "app.asar.unpacked");
+    const dir = join(app.getAppPath(), "resources", "node-pty");
     const require = createRequire(join(dir, "package.json"));
     loadedSpawn = (require(dir) as { spawn: SpawnPty }).spawn;
   }
