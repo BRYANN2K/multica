@@ -98,7 +98,9 @@ export function openReview(issueId: string, target?: ReviewTarget): void {
   if (open && target) store.navigateActiveSession(url, { replace: true });
 }
 
-const shortId = (prefix: string) => `${prefix}-${Date.now().toString(36)}`;
+let lastId = 0;
+/** Two tabs opened at the same moment are still two. */
+const shortId = (prefix: string) => `${prefix}-${(lastId = Math.max(lastId + 1, Date.now())).toString(36)}`;
 
 export function browserUrl(slug: string, tabId: string, url: string, agent = ""): string {
   const query = new URLSearchParams({ ...(url ? { url } : {}), ...(agent ? { agent } : {}) }).toString();
