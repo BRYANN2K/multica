@@ -105,6 +105,7 @@ const V1_INBOX_ITEM_KIND: Record<InboxItemType, "ask" | "news"> = {
   mentioned: "ask",
   doc_mentioned: "ask",
   // It stays broken until someone steps in.
+  step_stalled: "ask",
   task_failed: "ask",
   quick_create_failed: "ask",
   quick_create_unconfirmed: "ask",

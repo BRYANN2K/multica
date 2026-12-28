@@ -132,6 +132,7 @@
     "app_action_requested": "Precisa da sua confirmação",
     "agent_question": "Aguarda sua resposta",
     "question_follow_up": "Acompanhar",
+    "step_stalled": "O agente parou sem avançar a tarefa",
     "app_action_reminder": "Confirmação expirando em breve",
     "app_connect_requested": "Conectar um app",
     "app_action_result": "Resultado da ação do app",

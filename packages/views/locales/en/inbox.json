@@ -132,6 +132,7 @@
     "app_action_requested": "Needs your confirmation",
     "agent_question": "Waiting for your answer",
     "question_follow_up": "Follow up",
+    "step_stalled": "Agent stopped without moving this on",
     "app_action_reminder": "Confirmation expiring soon",
     "app_connect_requested": "Connect an app",
     "app_action_result": "App action result",

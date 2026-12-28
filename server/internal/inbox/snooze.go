@@ -33,6 +33,7 @@ var wakingTypes = map[string]bool{
 	"app_action_reminder":  true,
 	"children_done":        true,
 	"blockers_done":        true,
+	"step_stalled":         true,
 }
 
 // WakesSnooze reports whether a row of this type ends a snooze on its issue.

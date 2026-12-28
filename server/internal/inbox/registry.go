@@ -69,7 +69,9 @@ var typeGroups = map[string]string{
 	// ended its turn waiting for the answer.
 	"agent_question": "",
 	// A dismissed card's existing row becomes an ordinary personal action.
-	"question_follow_up":    "",
+	"question_follow_up": "",
+	// An agent's step sits idle after its automatic follow-up.
+	"step_stalled":          "",
 	"app_action_reminder":   "",
 	"app_connect_requested": "",
 }
