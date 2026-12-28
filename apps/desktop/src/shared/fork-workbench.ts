@@ -36,6 +36,9 @@ export const FORK_TERMINAL_KILL = "fork-terminal:kill";
 export const FORK_TERMINAL_GET_BUFFER = "fork-terminal:get-buffer";
 export const FORK_TERMINAL_DATA_EVENT = "fork-terminal:data";
 export const FORK_TERMINAL_EXIT_EVENT = "fork-terminal:exit";
+export const FORK_TERMINAL_STATE_EVENT = "fork-terminal:state";
+export const FORK_TERMINAL_HOLD = "fork-terminal:hold";
+export const FORK_TERMINAL_APPEARANCE = "fork-terminal:appearance";
 export const FORK_TERMINAL_OPEN_TAB_EVENT = "fork-terminal:open-tab";
 export const FORK_TERMINAL_CLOSE_TAB_EVENT = "fork-terminal:close-tab";
 
@@ -257,7 +260,52 @@ export interface ForkTerminalData {
   seq: number;
 }
 
-export interface ForkTerminalSnapshot {
+/** The agent at the keyboard. It waits while a person holds the terminal. */
+export interface ForkTerminalDriver {
+  name: string;
+  held: boolean;
+}
+
+export interface ForkTerminalState {
+  /** Name of the program in front, e.g. `zsh` or `vim`. */
+  program: string;
+  driver: ForkTerminalDriver | null;
+}
+
+export interface ForkTerminalColors {
+  background?: string;
+  foreground?: string;
+  cursor?: string;
+  cursorAccent?: string;
+  selectionBackground?: string;
+  selectionForeground?: string;
+  black?: string;
+  red?: string;
+  green?: string;
+  yellow?: string;
+  blue?: string;
+  magenta?: string;
+  cyan?: string;
+  white?: string;
+  brightBlack?: string;
+  brightRed?: string;
+  brightGreen?: string;
+  brightYellow?: string;
+  brightBlue?: string;
+  brightMagenta?: string;
+  brightCyan?: string;
+  brightWhite?: string;
+}
+
+export interface ForkTerminalAppearance {
+  fontFamily?: string;
+  fontSize?: number;
+  cursorStyle?: "block" | "bar" | "underline";
+  cursorBlink?: boolean;
+  colors: ForkTerminalColors;
+}
+
+export interface ForkTerminalSnapshot extends ForkTerminalState {
   exists: boolean;
   running: boolean;
   exitCode: number | null;
@@ -266,6 +314,9 @@ export interface ForkTerminalSnapshot {
   buffer: string;
   /** Number of the last chunk contained in `buffer`. */
   seq: number;
+  /** Size the buffer was written for. */
+  cols: number;
+  rows: number;
 }
 
 export interface ForkTerminalOpenTabEvent {
@@ -316,9 +367,14 @@ export interface ForkWorkbenchApi {
   spawnTerminal: (req: ForkTerminalSpawnRequest) => Promise<ForkTerminalSpawnResult>;
   getTerminalSnapshot: (termId: string) => Promise<ForkTerminalSnapshot>;
   killTerminal: (termId: string) => Promise<{ ok: boolean }>;
+  /** The look of the Ghostty installed on this machine. Null without one. */
+  getTerminalAppearance: () => Promise<ForkTerminalAppearance | null>;
+  /** Take the terminal from the agent driving it, or give it back. */
+  holdTerminal: (termId: string, held: boolean) => void;
   writeTerminal: (termId: string, data: string) => void;
   resizeTerminal: (termId: string, cols: number, rows: number) => void;
   onTerminalData: (callback: (payload: ForkTerminalData) => void) => Unsubscribe;
+  onTerminalState: (callback: (payload: ForkTerminalState & { termId: string }) => void) => Unsubscribe;
   onTerminalExit: (callback: (payload: { termId: string; exitCode: number }) => void) => Unsubscribe;
   onOpenTerminalTab: (callback: (payload: ForkTerminalOpenTabEvent) => void) => Unsubscribe;
   onCloseTerminalTab: (callback: (payload: { termId: string }) => void) => Unsubscribe;

@@ -6,7 +6,8 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   main: {
     plugins: [
-      externalizeDepsPlugin(),
+      // Bundled as in the renderer: one engine, whichever side reads a terminal.
+      externalizeDepsPlugin({ exclude: ["ghostty-web"] }),
       {
         // src/main/index.ts loads main-app.ts only after taking the
         // single-instance lock, so a second instance started for a

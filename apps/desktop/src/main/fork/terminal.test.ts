@@ -1,5 +1,8 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { parseGhosttyConfig } from "./terminal-appearance";
+import { encodeKeys } from "./terminal-keys";
+import { openScreen, type TerminalScreen } from "./terminal-screen";
 import { plainText, TerminalSessions, trimBuffer, type PtyProcess } from "./terminal-sessions";
 import { parseSshHosts, resolveTarget } from "./terminal-targets";
 
@@ -11,17 +14,30 @@ function setup() {
     write: vi.fn(),
     resize: vi.fn(),
     kill: vi.fn(),
+    process: "-zsh",
   } satisfies PtyProcess;
   const spawn = vi.fn((_file: string, _args: string[], _options: { cwd: string }) => pty);
   const onData = vi.fn();
   const onExit = vi.fn();
+  const onState = vi.fn();
+  const screen = {
+    write: vi.fn(),
+    resize: vi.fn(),
+    takeReply: vi.fn((): string | null => null),
+    isFullScreen: vi.fn(() => false),
+    usesApplicationCursor: () => false,
+    text: () => "the screen",
+    free: vi.fn(),
+  } satisfies TerminalScreen;
   const sessions = new TerminalSessions({
     spawn,
     resolveTarget: async (id) => (id === "gone" ? null : { label: "Mac", file: "/bin/zsh", args: ["-l"] }),
     onData,
     onExit,
+    onState,
+    openScreen: async () => screen,
   });
-  return { sessions, pty, spawn, onData, onExit, listeners };
+  return { sessions, pty, spawn, onData, onExit, onState, screen, listeners };
 }
 
 beforeEach(() => void vi.useFakeTimers());
@@ -72,6 +88,122 @@ describe("TerminalSessions", () => {
     vi.advanceTimersByTime(2500);
     expect(pty.kill).toHaveBeenLastCalledWith("SIGKILL");
     expect(sessions.snapshot("a").exists).toBe(false);
+  });
+});
+
+describe("an agent at the keyboard", () => {
+  it("stops while a person holds the terminal and goes on when it is handed back", async () => {
+    const { sessions, pty, onState } = setup();
+    await sessions.spawn({ termId: "a", targetId: "local" });
+    expect(await sessions.agentWrite("a", "Burner", ["ls\r"])).toBe("sent");
+    expect(onState).toHaveBeenLastCalledWith(
+      expect.objectContaining({ termId: "a", driver: { name: "Burner", held: false } }),
+    );
+
+    sessions.hold("a", true);
+    expect(await sessions.agentWrite("a", "Burner", ["rm\r"])).toBe("held");
+    expect(pty.write).toHaveBeenCalledExactlyOnceWith("ls\r");
+    expect(sessions.write("a", "me")).toBe(true);
+
+    sessions.hold("a", false);
+    expect(await sessions.agentWrite("a", "Burner", ["pwd\r"])).toBe("sent");
+  });
+
+  it("stops between two keys when the person takes over", async () => {
+    const { sessions, pty } = setup();
+    await sessions.spawn({ termId: "a", targetId: "local" });
+    const typing = sessions.agentWrite("a", "Burner", ["1", "2", "3"]);
+    sessions.hold("a", true);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(await typing).toBe("held");
+    expect(pty.write).toHaveBeenCalledExactlyOnceWith("1");
+  });
+
+  it("leaves the keyboard after a long silence", async () => {
+    const { sessions } = setup();
+    await sessions.spawn({ termId: "a", targetId: "local" });
+    sessions.touch("a", "Burner");
+    vi.advanceTimersByTime(9 * 60_000);
+    sessions.keepDriver("a");
+    vi.advanceTimersByTime(9 * 60_000);
+    expect(sessions.snapshot("a").driver).toEqual({ name: "Burner", held: false });
+    vi.advanceTimersByTime(2 * 60_000);
+    expect(sessions.snapshot("a").driver).toBeNull();
+  });
+
+  it("names the program in front", async () => {
+    const { sessions, onState, listeners } = setup();
+    await sessions.spawn({ termId: "a", targetId: "local" });
+    listeners.data("$ ");
+    vi.advanceTimersByTime(500);
+    expect(onState).toHaveBeenCalledExactlyOnceWith({ termId: "a", program: "zsh", driver: null });
+  });
+
+  it("answers the program only until a tab does", async () => {
+    const { sessions, pty, screen, listeners } = setup();
+    screen.takeReply.mockReturnValue("reply");
+    await sessions.spawn({ termId: "a", targetId: "local" });
+    listeners.data("question");
+    sessions.snapshot("a", true);
+    expect(pty.write).toHaveBeenCalledExactlyOnceWith("reply");
+    listeners.data("question");
+    vi.advanceTimersByTime(20);
+    expect(pty.write).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads the screen of a full-screen program and the output of a shell", async () => {
+    const { sessions, screen, listeners } = setup();
+    await sessions.spawn({ termId: "a", targetId: "local" });
+    listeners.data("\x1b[32mdone\x1b[0m\r\n");
+    expect(sessions.readable("a")).toEqual({ text: "done", isScreen: false });
+    screen.isFullScreen.mockReturnValue(true);
+    expect(sessions.readable("a")).toEqual({ text: "the screen", isScreen: true });
+    expect(sessions.readable("b")).toBeNull();
+  });
+});
+
+describe("the Ghostty engine without a window", () => {
+  it("draws a full-screen program and answers it", async () => {
+    vi.useRealTimers();
+    const screen = await openScreen(20, 4, { foreground: "#edecee", background: "#0f0f0f" });
+    screen.write("shell\r\n\x1b[?1049h\x1b[H┌─┐ 日本\x1b[2;1Hrow\x1b[1;5H\x1b[31mX");
+    expect(screen.isFullScreen()).toBe(true);
+    expect(screen.text()).toBe("┌─┐ X 本\nrow");
+    screen.write("\x1b[?1h\x1b]11;?\x07");
+    expect(screen.usesApplicationCursor()).toBe(true);
+    expect(screen.takeReply()).toContain("rgb:0f0f/0f0f/0f0f");
+    expect(screen.takeReply()).toBeNull();
+    screen.write("\x1b[?1049l");
+    expect(screen.text()).toBe("shell");
+    screen.free();
+  });
+});
+
+describe("keys and looks", () => {
+  it("encodes named keys the way the program asked", () => {
+    expect(encodeKeys(["Down", "enter", "ctrl-c", "q"], false)).toEqual(["\x1b[B", "\r", "\x03", "q"]);
+    expect(encodeKeys(["up"], true)).toEqual(["\x1bOA"]);
+    expect(encodeKeys(["enter", "nonsense"], false)).toBeNull();
+  });
+
+  it("takes the look from Ghostty and ignores what it cannot use", () => {
+    const output = [
+      "font-family = Iosevka Term",
+      "font-family = Other",
+      "font-size = 14",
+      "background = #0f0f0f",
+      "foreground = #edecee",
+      "cursor-color = cell-foreground",
+      "cursor-style = bar",
+      "palette = 1=#ff6767",
+      "palette = 200=#ffffff",
+    ].join("\n");
+    expect(parseGhosttyConfig(output)).toEqual({
+      fontFamily: "Iosevka Term",
+      fontSize: 14,
+      cursorStyle: "bar",
+      colors: { background: "#0f0f0f", foreground: "#edecee", red: "#ff6767" },
+    });
   });
 });
 

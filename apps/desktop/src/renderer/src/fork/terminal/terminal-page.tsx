@@ -1,22 +1,20 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import "@xterm/xterm/css/xterm.css";
-import { Copy, RotateCw, Search, Square } from "@multica/ui/icons";
+import { Bot, Copy, MessageSquare, RotateCw, Search, Square } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { copyText } from "@multica/ui/lib/clipboard";
 import { cn } from "@multica/ui/lib/utils";
+import { AgentChat } from "@multica/views/chat/agent-chat";
+import { SidePane } from "../browser/side-pane";
 import { FindBar } from "../shared/find-bar";
+import { Message } from "../shared/message";
+import { Picker } from "../shared/picker";
+import { agentForProgram, DriverControls, HandOver, useAgents } from "./terminal-agent";
+import { loadTerminalEngine, type TerminalEngine } from "./terminal-engine";
 import { liveTerminal, type LiveTerminal, type TerminalStatus } from "./terminal-registry";
-
-/** Drawing matches is also what makes the addon count them. */
-const MATCH_COLORS = {
-  matchBackground: "#b58900",
-  matchOverviewRuler: "#b58900",
-  activeMatchBackground: "#d9730d",
-  activeMatchColorOverviewRuler: "#d9730d",
-};
 
 function describe({ phase, exitCode, error }: TerminalStatus): string {
   if (phase === "opening") return "Connecting";
@@ -31,14 +29,29 @@ export function TerminalPage() {
   const targetId = params.get("target") || "local";
   const label = params.get("title") ?? "";
   const cwd = params.get("cwd") ?? "";
-  const terminal = useMemo(() => liveTerminal(termId, { targetId, label, cwd }), [termId, targetId, label, cwd]);
-  return <TerminalView key={termId} terminal={terminal} />;
+  const { data: engine, error } = useQuery({
+    queryKey: ["fork", "terminal", "engine"],
+    queryFn: loadTerminalEngine,
+    staleTime: Infinity,
+    gcTime: Infinity,
+  });
+  const terminal = useMemo(
+    () => (engine ? liveTerminal(termId, { targetId, label, cwd }, engine) : null),
+    [engine, termId, targetId, label, cwd],
+  );
+  if (error) return <Message title="The terminal did not load">{error.message}</Message>;
+  if (!engine || !terminal) return null;
+  return <TerminalView key={termId} terminal={terminal} engine={engine} />;
 }
 
-function TerminalView({ terminal }: { terminal: LiveTerminal }) {
+function TerminalView({ terminal, engine }: { terminal: LiveTerminal; engine: TerminalEngine }) {
   const status = useSyncExternalStore(terminal.subscribe, terminal.getStatus);
   const container = useRef<HTMLDivElement>(null);
   const [searching, setSearching] = useState(false);
+  const agents = useAgents();
+  const [picked, setPicked] = useState<string | null>(null);
+  const [declined, setDeclined] = useState("");
+  const [chatOpen, setChatOpen] = useState(true);
   const running = status.phase === "running";
 
   useLayoutEffect(() => {
@@ -64,6 +77,10 @@ function TerminalView({ terminal }: { terminal: LiveTerminal }) {
     return () => window.removeEventListener("keydown", listener, true);
   }, []);
 
+  const { chat, driver, program } = status;
+  const suggested = chat || driver || declined === program ? null : agentForProgram(agents, program);
+  const candidate = agents.find((agent) => agent.id === picked) ?? suggested;
+  const chatAgent = agents.find((agent) => agent.id === chat?.agentId) ?? null;
   const folder = status.cwd.replace(/^\/Users\/[^/]+/, "~");
 
   return (
@@ -81,6 +98,31 @@ function TerminalView({ terminal }: { terminal: LiveTerminal }) {
           {running ? <span className="font-mono">{folder}</span> : describe(status)}
         </span>
         <div className="ml-auto flex shrink-0 items-center gap-1">
+          <DriverControls terminal={terminal} status={status} />
+          {chat ? (
+            <IconButton
+              size="icon-xs"
+              label={`Conversation with ${chatAgent?.name ?? "the agent"}`}
+              aria-pressed={chatOpen}
+              onClick={() => setChatOpen(!chatOpen)}
+            >
+              <MessageSquare />
+            </IconButton>
+          ) : null}
+          {running ? (
+            <Picker
+              label="Hand to an agent"
+              align="end"
+              trigger={
+                <IconButton size="icon-xs" label="Hand to an agent">
+                  <Bot />
+                </IconButton>
+              }
+              placeholder="Let an agent drive"
+              groups={[{ items: agents.map(({ id, name, description }) => ({ value: id, label: name, detail: description })) }]}
+              onPick={setPicked}
+            />
+          ) : null}
           <IconButton size="icon-xs" label="Find (⌘F)" aria-pressed={searching} onClick={() => setSearching(true)}>
             <Search />
           </IconButton>
@@ -108,21 +150,42 @@ function TerminalView({ terminal }: { terminal: LiveTerminal }) {
           terminal={terminal}
           onClose={() => {
             setSearching(false);
-            terminal.search.clearDecorations();
+            terminal.search.clear();
             terminal.term.focus();
           }}
         />
       ) : null}
-      <div className="relative min-h-0 flex-1">
-        <div ref={container} className="absolute inset-0 pt-2 pl-3" onClick={() => terminal.term.focus()} />
-        {status.phase === "exited" || status.phase === "failed" ? (
-          <div className="absolute inset-x-0 bottom-0 flex items-center gap-3 border-t bg-surface-raised px-3 py-2">
-            <span className="mr-auto min-w-0 truncate text-caption">{describe(status)}</span>
-            <Button size="xs" onClick={() => void terminal.restart()}>
-              <RotateCw />
-              Restart
-            </Button>
-          </div>
+      {running && candidate ? (
+        <HandOver
+          key={candidate.id}
+          terminal={terminal}
+          status={status}
+          agent={candidate}
+          onClose={() => {
+            setPicked(null);
+            setDeclined(program);
+            setChatOpen(true);
+            terminal.term.focus();
+          }}
+        />
+      ) : null}
+      <div className="flex min-h-0 flex-1">
+        <div className="relative min-w-0 flex-1" style={{ background: engine.theme().background }}>
+          <div ref={container} className="absolute inset-0 pt-2 pl-3" onClick={() => terminal.term.focus()} />
+          {status.phase === "exited" || status.phase === "failed" ? (
+            <div className="absolute inset-x-0 bottom-0 flex items-center gap-3 border-t bg-surface-raised px-3 py-2">
+              <span className="mr-auto min-w-0 truncate text-caption">{describe(status)}</span>
+              <Button size="xs" onClick={() => void terminal.restart()}>
+                <RotateCw />
+                Restart
+              </Button>
+            </div>
+          ) : null}
+        </div>
+        {chat && chatOpen ? (
+          <SidePane title={chatAgent?.name ?? "Agent"} onClose={() => setChatOpen(false)}>
+            <AgentChat key={chat.sessionId} agent={chatAgent} sessionId={chat.sessionId} />
+          </SidePane>
         ) : null}
       </div>
     </div>
@@ -140,13 +203,6 @@ function TerminalFind({ terminal, onClose }: { terminal: LiveTerminal; onClose: 
     return () => results.dispose();
   }, [terminal]);
 
-  const find = (text: string, direction: 1 | -1, incremental = false) => {
-    if (!text) return terminal.search.clearDecorations();
-    const options = { incremental, decorations: MATCH_COLORS };
-    if (direction === 1) terminal.search.findNext(text, options);
-    else terminal.search.findPrevious(text, options);
-  };
-
   return (
     <FindBar
       label="Find in terminal"
@@ -154,10 +210,16 @@ function TerminalFind({ terminal, onClose }: { terminal: LiveTerminal; onClose: 
       found={found}
       onQuery={(next) => {
         setQuery(next);
-        find(next, -1, true);
+        // A new search starts at the newest match, where the eye already is.
+        if (next) terminal.search.findNext(next);
+        else terminal.search.clear();
       }}
       // The newest output is at the bottom, so Enter goes up.
-      onStep={(direction) => find(query, direction === 1 ? -1 : 1)}
+      onStep={(direction) => {
+        if (!query) return;
+        if (direction === 1) terminal.search.findNext(query);
+        else terminal.search.findPrevious(query);
+      }}
       onClose={onClose}
     />
   );

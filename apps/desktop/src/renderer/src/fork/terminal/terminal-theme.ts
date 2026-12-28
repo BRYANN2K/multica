@@ -1,6 +1,6 @@
-// xterm draws on its own canvas, so it is handed the app's colours by value.
+// The terminal draws on its own canvas, so it is handed the app's colours by value.
 
-import type { ITheme } from "@xterm/xterm";
+import type { ITheme } from "ghostty-web";
 
 const LIGHT: ITheme = {
   black: "#24292f", red: "#c4242f", green: "#1a7f37", yellow: "#8a5a00",
@@ -26,7 +26,7 @@ function token(name: string): string {
   return color;
 }
 
-export function terminalTheme(): ITheme {
+export function appTheme(): ITheme {
   const dark = document.documentElement.classList.contains("dark");
   const background = token("--page-canvas");
   return {
@@ -37,8 +37,4 @@ export function terminalTheme(): ITheme {
     cursorAccent: background,
     selectionBackground: dark ? "#ffffff33" : "#0a5fd133",
   };
-}
-
-export function terminalFont(): string {
-  return getComputedStyle(document.documentElement).getPropertyValue("--font-mono").trim() || "monospace";
 }

@@ -49,10 +49,13 @@ export const forkWorkbenchApi: ipc.ForkWorkbenchApi = {
   spawnTerminal: (req) => ipcRenderer.invoke(ipc.FORK_TERMINAL_SPAWN, req),
   getTerminalSnapshot: (termId) => ipcRenderer.invoke(ipc.FORK_TERMINAL_GET_BUFFER, termId),
   killTerminal: (termId) => ipcRenderer.invoke(ipc.FORK_TERMINAL_KILL, termId),
+  getTerminalAppearance: () => ipcRenderer.invoke(ipc.FORK_TERMINAL_APPEARANCE),
+  holdTerminal: (termId, held) => ipcRenderer.send(ipc.FORK_TERMINAL_HOLD, { termId, held }),
   writeTerminal: (termId, data) => ipcRenderer.send(ipc.FORK_TERMINAL_WRITE, { termId, data }),
   resizeTerminal: (termId, cols, rows) =>
     ipcRenderer.send(ipc.FORK_TERMINAL_RESIZE, { termId, cols, rows }),
   onTerminalData: listen(ipc.FORK_TERMINAL_DATA_EVENT),
+  onTerminalState: listen(ipc.FORK_TERMINAL_STATE_EVENT),
   onTerminalExit: listen(ipc.FORK_TERMINAL_EXIT_EVENT),
   onOpenTerminalTab: listen(ipc.FORK_TERMINAL_OPEN_TAB_EVENT),
   onCloseTerminalTab: listen(ipc.FORK_TERMINAL_CLOSE_TAB_EVENT),

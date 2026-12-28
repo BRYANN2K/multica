@@ -2,22 +2,25 @@
 // time, so the screen, its scrollback and its cursor are kept here and the
 // page only borrows them. A process ends when no tab can lead back to it.
 
-import { FitAddon } from "@xterm/addon-fit";
-import { SearchAddon } from "@xterm/addon-search";
-import { Unicode11Addon } from "@xterm/addon-unicode11";
-import { WebLinksAddon } from "@xterm/addon-web-links";
-import { Terminal } from "@xterm/xterm";
-import type { ForkTerminalData } from "@shared/fork-workbench";
+import type { FitAddon, SearchAddon, Terminal } from "ghostty-web";
+import type { ForkTerminalData, ForkTerminalState } from "@shared/fork-workbench";
 import { useTabStore } from "@/stores/tab-store";
 import { openBrowser, reachableIds } from "../shared/open-tab";
-import { terminalFont, terminalTheme } from "./terminal-theme";
+import type { TerminalEngine } from "./terminal-engine";
 
-export interface TerminalStatus {
+export interface TerminalChat {
+  agentId: string;
+  sessionId: string;
+}
+
+export interface TerminalStatus extends ForkTerminalState {
   phase: "opening" | "running" | "exited" | "failed";
   label: string;
   cwd: string;
   exitCode: number | null;
   error: string;
+  /** The conversation with the agent it was handed to. */
+  chat: TerminalChat | null;
 }
 
 export interface TerminalRequest {
@@ -27,46 +30,62 @@ export interface TerminalRequest {
 }
 
 const api = () => window.desktopAPI.forkWorkbench;
+const MODIFIERS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock"]);
 const LOCAL_URL = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(:|\/|$)/;
 
 export class LiveTerminal {
   readonly element = document.createElement("div");
   readonly term: Terminal;
-  readonly search = new SearchAddon();
-  private readonly fit = new FitAddon();
+  readonly search: SearchAddon;
+  private readonly fit: FitAddon;
   private readonly listeners = new Set<() => void>();
   private status: TerminalStatus;
   /** Null until the buffer kept by the main process has been drawn. */
   private drawn: number | null = null;
   private early: ForkTerminalData[] = [];
+  /** Old output still contains the questions programs asked; they were answered then. */
+  private replaying = false;
 
   constructor(
     readonly id: string,
     private readonly request: TerminalRequest,
+    private readonly engine: TerminalEngine,
   ) {
-    this.status = { phase: "opening", label: request.label, cwd: request.cwd, exitCode: null, error: "" };
+    this.status = {
+      phase: "opening",
+      label: request.label,
+      cwd: request.cwd,
+      exitCode: null,
+      error: "",
+      program: "",
+      driver: null,
+      chat: null,
+    };
     this.element.className = "h-full w-full";
-    this.term = new Terminal({
-      allowProposedApi: true,
-      cursorBlink: true,
-      fontFamily: terminalFont(),
-      fontSize: 13,
-      lineHeight: 1.25,
-      scrollback: 10_000,
-      theme: terminalTheme(),
-    });
-    this.term.loadAddon(this.fit);
-    this.term.loadAddon(this.search);
-    this.term.loadAddon(new Unicode11Addon());
-    this.term.unicode.activeVersion = "11";
-    this.term.loadAddon(
-      new WebLinksAddon((_event, url) => {
+    const { ghostty, options } = engine;
+    this.term = new ghostty.Terminal({
+      ...options,
+      theme: engine.theme(),
+      onLinkActivate: (url) => {
         if (LOCAL_URL.test(url)) openBrowser(url.replace("0.0.0.0", "localhost"));
         else void window.desktopAPI.openExternal(url);
-      }),
-    );
-    this.term.onData((data) => api().writeTerminal(id, data));
-    this.term.onResize(({ cols, rows }) => api().resizeTerminal(id, cols, rows));
+      },
+    });
+    this.fit = new ghostty.FitAddon();
+    this.search = new ghostty.SearchAddon();
+    this.term.loadAddon(this.fit);
+    this.term.loadAddon(this.search);
+    this.term.attachCustomKeyEventHandler((event) => this.onShortcut(event));
+    this.term.onKey(({ domEvent }) => {
+      // Typing takes the wheel, as it would from any autopilot.
+      if (!domEvent.metaKey && !MODIFIERS.has(domEvent.key) && this.status.driver && !this.status.driver.held) this.hold(true);
+    });
+    this.term.onData((data) => {
+      if (!this.replaying) api().writeTerminal(id, data);
+    });
+    this.term.onResize(({ cols, rows }) => {
+      if (!this.replaying) api().resizeTerminal(id, cols, rows);
+    });
   }
 
   /** Put the screen in a page, and start the process the first time. */
@@ -84,7 +103,7 @@ export class LiveTerminal {
   }
 
   resize(): void {
-    if (this.element.clientWidth > 0 && this.element.clientHeight > 0) this.fit.fit();
+    if (!this.replaying && this.element.clientWidth > 0 && this.element.clientHeight > 0) this.fit.fit();
   }
 
   getStatus = (): TerminalStatus => this.status;
@@ -103,7 +122,34 @@ export class LiveTerminal {
   }
 
   exited(exitCode: number): void {
-    this.update({ phase: "exited", exitCode });
+    this.update({ phase: "exited", exitCode, program: "", driver: null });
+  }
+
+  changed({ program, driver }: ForkTerminalState): void {
+    this.update({ program, driver });
+  }
+
+  hold(held: boolean): void {
+    api().holdTerminal(this.id, held);
+    if (held) this.term.focus();
+  }
+
+  setChat(chat: TerminalChat | null): void {
+    this.update({ chat });
+  }
+
+  applyTheme(): void {
+    this.term.options = { theme: this.engine.theme() };
+  }
+
+  private onShortcut(event: KeyboardEvent): boolean {
+    if (event.type !== "keydown" || !event.metaKey || event.ctrlKey || event.altKey) return true;
+    const key = event.key.toLowerCase();
+    if (key === "c" && this.term.hasSelection()) this.term.copySelection();
+    else if (key === "k") this.term.clear();
+    else return true;
+    event.preventDefault();
+    return false;
   }
 
   async restart(): Promise<void> {
@@ -115,7 +161,7 @@ export class LiveTerminal {
 
   async stop(): Promise<void> {
     await api().killTerminal(this.id);
-    this.update({ phase: "exited", exitCode: null });
+    this.update({ phase: "exited", exitCode: null, program: "", driver: null });
   }
 
   dispose(): void {
@@ -127,15 +173,23 @@ export class LiveTerminal {
   private async start(): Promise<void> {
     const snapshot = await api().getTerminalSnapshot(this.id);
     if (!snapshot.exists) return this.spawn();
-    this.term.write(snapshot.buffer);
+    // Drawn at the size it was written for, then fitted to this tab.
+    this.replaying = true;
+    this.term.resize(snapshot.cols, snapshot.rows);
+    this.term.write(snapshot.buffer, () => {
+      this.replaying = false;
+      this.resize();
+      api().resizeTerminal(this.id, this.term.cols, this.term.rows);
+    });
     this.catchUp(snapshot.seq);
     this.update({
       phase: snapshot.running ? "running" : "exited",
       exitCode: snapshot.exitCode,
       label: this.request.label || snapshot.targetLabel,
       cwd: snapshot.cwd,
+      program: snapshot.program,
+      driver: snapshot.driver,
     });
-    api().resizeTerminal(this.id, this.term.cols, this.term.rows);
   }
 
   private async spawn(): Promise<void> {
@@ -189,20 +243,20 @@ export function startTerminals(): void {
   if (started) return;
   started = true;
   api().onTerminalData((chunk) => live.get(chunk.termId)?.receive(chunk));
+  api().onTerminalState(({ termId, ...state }) => live.get(termId)?.changed(state));
   api().onTerminalExit(({ termId, exitCode }) => live.get(termId)?.exited(exitCode));
   known = reachableIds("terminal");
   useTabStore.subscribe((state, previous) => {
     if (state.byWorkspace !== previous.byWorkspace) closeUnreachable();
   });
   new MutationObserver(() => {
-    const theme = terminalTheme();
-    for (const terminal of live.values()) terminal.term.options.theme = theme;
+    for (const terminal of live.values()) terminal.applyTheme();
   }).observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style", "data-theme"] });
 }
 
-export function liveTerminal(id: string, request: TerminalRequest): LiveTerminal {
+export function liveTerminal(id: string, request: TerminalRequest, engine: TerminalEngine): LiveTerminal {
   startTerminals();
   let terminal = live.get(id);
-  if (!terminal) live.set(id, (terminal = new LiveTerminal(id, request)));
+  if (!terminal) live.set(id, (terminal = new LiveTerminal(id, request, engine)));
   return terminal;
 }

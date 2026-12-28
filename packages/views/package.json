@@ -71,6 +71,7 @@
     "./auth/passkey": "./auth/passkey.ts",
     "./search": "./search/index.ts",
     "./chat": "./chat/index.ts",
+    "./chat/agent-chat": "./chat/agent-chat.tsx",
     "./chat/floating-chat": "./chat/floating-chat.tsx",
     "./chat/floating-chat-visibility": "./chat/floating-chat-visibility.ts",
     "./settings": "./settings/index.ts",
