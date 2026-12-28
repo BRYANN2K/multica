@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, type ComponentType, type ReactNode } from "react";
 import type { GitHubPullRequest } from "@multica/core/types";
 
 /** What the host adds to the pull requests section of an issue. */
@@ -31,13 +31,21 @@ export interface IssueCode {
   usePullRequest: (issueId: string, pr: GitHubPullRequest, lead: boolean) => PullRequestCode | null;
   /** Null when pull requests open where they are hosted. */
   open: ((issueId: string, pr: GitHubPullRequest) => void) | null;
+  /** The tickets of other trackers an issue covers. */
+  Tickets: ComponentType<{ issueId: string }> | null;
 }
 
 const Context = createContext<IssueCode>({
   useSection: () => null,
   usePullRequest: () => null,
   open: null,
+  Tickets: null,
 });
 /** Give it one value for its whole life: rows call its hooks. */
 export const IssueCodeProvider = Context.Provider;
 export const useIssueCode = () => useContext(Context);
+
+export function IssueTickets({ issueId }: { issueId: string }) {
+  const { Tickets } = useIssueCode();
+  return Tickets && <Tickets issueId={issueId} />;
+}

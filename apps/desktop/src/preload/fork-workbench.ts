@@ -1,4 +1,5 @@
 import { ipcRenderer } from "electron";
+import * as tickets from "../shared/fork-tickets";
 import * as ipc from "../shared/fork-workbench";
 
 function listen<T>(channel: string) {
@@ -55,6 +56,16 @@ export const forkWorkbenchApi: ipc.ForkWorkbenchApi = {
       stop();
       ipcRenderer.send(ipc.FORK_LINK_READY, false);
     };
+  },
+
+  tickets: {
+    accounts: () => ipcRenderer.invoke(tickets.FORK_TICKET_ACCOUNTS),
+    connectLinear: (key) => ipcRenderer.invoke(tickets.FORK_TICKET_CONNECT, key),
+    read: (refs) => ipcRenderer.invoke(tickets.FORK_TICKET_READ, refs),
+    choices: (ref) => ipcRenderer.invoke(tickets.FORK_TICKET_CHOICES, ref),
+    update: (ref, patch) => ipcRenderer.invoke(tickets.FORK_TICKET_UPDATE, ref, patch),
+    comment: (ref, body) => ipcRenderer.invoke(tickets.FORK_TICKET_COMMENT, ref, body),
+    search: (query) => ipcRenderer.invoke(tickets.FORK_TICKET_SEARCH, query),
   },
 
   listTerminalTargets: () => ipcRenderer.invoke(ipc.FORK_TERMINAL_LIST_TARGETS),

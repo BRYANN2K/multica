@@ -81,5 +81,6 @@ export {
   type IssueCode,
   type IssueCodeSection,
   type PullRequestCode,
+  IssueTickets,
 } from "./issue-code";
 export { PageAnnotationsProvider, usePageAnnotations, type PageAnnotations } from "./page-annotations";

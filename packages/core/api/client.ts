@@ -56,6 +56,8 @@ import { parseQoderConnection, parseQoderCatalog, type QoderInput } from "../run
 import { configStore } from "../config";
 import type {
   Issue,
+  IssueMetadata,
+  IssueMetadataValue,
   IssuePriority,
   CreateIssueRequest,
   MoveIssueRequest,
@@ -7289,6 +7291,18 @@ export class ApiClient {
       EMPTY_ISSUE_PULL_REQUESTS_RESPONSE,
       { endpoint: "PUT /api/issues/:id/pr-auto-complete" },
     );
+  }
+
+  /** Set one key of an issue's metadata. Agents read it with the issue. */
+  async setIssueMetadata(
+    issueId: string,
+    key: string,
+    value: IssueMetadataValue,
+  ): Promise<{ metadata: IssueMetadata; issue_revision?: number }> {
+    return this.fetch(`/api/issues/${issueId}/metadata/${encodeURIComponent(key)}`, {
+      method: "PUT",
+      body: JSON.stringify({ value }),
+    });
   }
 
   // VCS integration (Forgejo / Gitea / GitLab)

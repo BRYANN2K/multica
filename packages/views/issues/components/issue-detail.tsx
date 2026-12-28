@@ -260,6 +260,7 @@ import {
   useRestoredScrollRef,
   useRestoredViewState,
   useViewStateWriter,
+  IssueTickets,
 } from "../../platform";
 import { cn } from "@multica/ui/lib/utils";
 import { TooltipHint } from "@multica/ui/components/common/tooltip-hint";
@@ -4467,14 +4468,17 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     // (or the GitHub master switch is off). Backend data is kept either
     // way so re-enabling restores the section instantly.
     pull_requests: (
-      <PullRequestsSection
-        issueId={id}
-        identifier={issue.identifier}
-        open={pullRequestsOpen}
-        onOpenChange={setPullRequestsOpen}
-        reveal={sidebarReveal === "pull_requests"}
-        onRevealEnd={endSidebarReveal}
-      />
+      <>
+        <IssueTickets issueId={id} />
+        <PullRequestsSection
+          issueId={id}
+          identifier={issue.identifier}
+          open={pullRequestsOpen}
+          onOpenChange={setPullRequestsOpen}
+          reveal={sidebarReveal === "pull_requests"}
+          onRevealEnd={endSidebarReveal}
+        />
+      </>
     ),
     // Environments the issue's runs left running, and the "+" that starts one.
     environments: (

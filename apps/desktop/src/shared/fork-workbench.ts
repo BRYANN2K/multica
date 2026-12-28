@@ -4,6 +4,8 @@
 // - Browser tabs and the agent browser bridge
 // - Terminals (local, Kubernetes, SSH, custom) and the agent terminal bridge
 
+import type { ForkTicketsApi } from "./fork-tickets";
+
 export const FORK_WORKBENCH_LIST_PROJECTS = "fork-workbench:list-projects";
 export const FORK_WORKBENCH_RESOLVE_PROJECT = "fork-workbench:resolve-project";
 export const FORK_WORKBENCH_FETCH_REPO = "fork-workbench:fetch-repo";
@@ -447,6 +449,8 @@ export interface ForkWorkbenchApi {
   onBrowserViewport: (callback: (payload: { tabId: string; size: ForkBrowserSize }) => void) => Unsubscribe;
   /** Take the links of this window. Without it they go to the default browser. */
   onOpenLink: (callback: (link: ForkLink) => void) => Unsubscribe;
+
+  tickets: ForkTicketsApi;
 
   listTerminalTargets: () => Promise<ForkTerminalTarget[]>;
   listTerminalPods: () => Promise<ForkTerminalTarget[]>;

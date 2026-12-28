@@ -12,6 +12,7 @@ import { ChangeMark, LineCounts } from "../shared/change-mark";
 import { isOpen, pullKey, pullReview, readCode, useIssuePulls, type IssuePull } from "../shared/issue-pulls";
 import { openReview } from "../shared/open-tab";
 import { issueWorkOptions } from "../shared/queries";
+import { TicketsSection } from "../tickets/tickets-section";
 import { countRead, isRead, leadFiles, splitPath } from "./review-model";
 import { useReviewStore, viewedOf } from "./review-store";
 
@@ -157,6 +158,7 @@ const ISSUE_CODE: IssueCode = {
   useSection,
   usePullRequest,
   open: (issueId, pr) => openReview(issueId, { pull: pullKey(pr) }),
+  Tickets: TicketsSection,
 };
 
 export function IssueCodeHost({ children }: { children: ReactNode }) {

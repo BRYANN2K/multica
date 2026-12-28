@@ -18,6 +18,7 @@
     "./common/menu-primitives": "./common/menu-primitives.ts",
     "./common/motion-provider": "./common/motion-provider.tsx",
     "./common/quiet-moment": "./common/quiet-moment.ts",
+    "./common/use-debounced-value": "./common/use-debounced-value.ts",
     "./common/shortcut-keycaps": "./common/shortcut-keycaps.tsx",
     "./editor": "./editor/index.ts",
     "./editor/schema": "./editor/schema/index.ts",

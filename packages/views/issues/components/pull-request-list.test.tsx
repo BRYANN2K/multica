@@ -569,6 +569,7 @@ describe("PullRequestList in a host that reads code", () => {
       files: lead ? <p>first files</p> : null,
     }),
     open,
+    Tickets: null,
   };
   const renderHosted = () =>
     render(
