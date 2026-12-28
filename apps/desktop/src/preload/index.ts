@@ -133,6 +133,30 @@ import {
   type PreviewCaptureRequest,
   type PreviewCaptureResult,
 } from "../shared/element-grab/preview-channels";
+import {
+  FORK_BROWSER_CLOSE_TAB_EVENT,
+  FORK_BROWSER_GET_LOGS,
+  FORK_BROWSER_OPEN_TAB_EVENT,
+  FORK_BROWSER_REGISTER_TAB,
+  FORK_BROWSER_SYNC_ANNOTATIONS,
+  FORK_BROWSER_UNREGISTER_TAB,
+  FORK_WORKBENCH_ADD_PROJECT,
+  FORK_WORKBENCH_BURNER_PREVIEWS,
+  FORK_WORKBENCH_GIT_DIFF,
+  FORK_WORKBENCH_LIST_DIR,
+  FORK_WORKBENCH_LIST_PROJECTS,
+  FORK_WORKBENCH_READ_FILE,
+  FORK_WORKBENCH_SEARCH_FILES,
+  type ForkBrowserLogsResult,
+  type ForkBrowserOpenTabEvent,
+  type ForkBrowserTabAnnotation,
+  type ForkBurnerPreview,
+  type ForkDirEntry,
+  type ForkFileReadResult,
+  type ForkGitDiffMode,
+  type ForkGitDiffResult,
+  type ForkProjectEntry,
+} from "../shared/fork-workbench";
 
 // Synchronously fetch app metadata from main at preload time so the renderer
 // can pass it into CoreProvider during the initial render — the alternative
@@ -596,6 +620,61 @@ const desktopAPI = {
     return () => {
       ipcRenderer.removeListener(DEV_TOOLBAR_VISIBLE_CHANGED_CHANNEL, handler);
     };
+  },
+  /** Fork-only Orca-style Desktop Workbench (Browser bridge + Local Files + Git Diffs). */
+  forkWorkbench: {
+    listProjects: (): Promise<ForkProjectEntry[]> =>
+      ipcRenderer.invoke(FORK_WORKBENCH_LIST_PROJECTS),
+    addProjectDir: (): Promise<{ ok: boolean; path?: string; cancelled?: boolean }> =>
+      ipcRenderer.invoke(FORK_WORKBENCH_ADD_PROJECT),
+    listDir: (projectRoot: string, relPath = "", showHidden = false): Promise<ForkDirEntry[]> =>
+      ipcRenderer.invoke(FORK_WORKBENCH_LIST_DIR, { projectRoot, relPath, showHidden }),
+    searchFiles: (projectRoot: string, query: string): Promise<string[]> =>
+      ipcRenderer.invoke(FORK_WORKBENCH_SEARCH_FILES, { projectRoot, query }),
+    readFile: (projectRoot: string, relPath: string): Promise<ForkFileReadResult> =>
+      ipcRenderer.invoke(FORK_WORKBENCH_READ_FILE, { projectRoot, relPath }),
+    getGitDiff: (
+      projectRoot: string,
+      mode: ForkGitDiffMode = "working",
+      baseRef?: string,
+    ): Promise<ForkGitDiffResult> =>
+      ipcRenderer.invoke(FORK_WORKBENCH_GIT_DIFF, { projectRoot, mode, baseRef }),
+    listBurnerPreviews: (): Promise<ForkBurnerPreview[]> =>
+      ipcRenderer.invoke(FORK_WORKBENCH_BURNER_PREVIEWS),
+    registerBrowserTab: (payload: {
+      tabId: string;
+      webContentsId: number;
+      url?: string;
+      title?: string;
+      active?: boolean;
+    }): Promise<{ ok: boolean }> => ipcRenderer.invoke(FORK_BROWSER_REGISTER_TAB, payload),
+    unregisterBrowserTab: (tabId: string): Promise<{ ok: boolean }> =>
+      ipcRenderer.invoke(FORK_BROWSER_UNREGISTER_TAB, tabId),
+    syncBrowserAnnotations: (
+      tabId: string,
+      annotations: ForkBrowserTabAnnotation[],
+    ): Promise<{ ok: boolean }> =>
+      ipcRenderer.invoke(FORK_BROWSER_SYNC_ANNOTATIONS, { tabId, annotations }),
+    getBrowserLogs: (webContentsId: number): Promise<ForkBrowserLogsResult> =>
+      ipcRenderer.invoke(FORK_BROWSER_GET_LOGS, webContentsId),
+    onOpenBrowserTab: (callback: (payload: ForkBrowserOpenTabEvent) => void) => {
+      const handler = (_event: Electron.IpcRendererEvent, payload: ForkBrowserOpenTabEvent) => {
+        if (payload?.tabId) callback(payload);
+      };
+      ipcRenderer.on(FORK_BROWSER_OPEN_TAB_EVENT, handler);
+      return () => {
+        ipcRenderer.removeListener(FORK_BROWSER_OPEN_TAB_EVENT, handler);
+      };
+    },
+    onCloseBrowserTab: (callback: (payload: { tabId: string }) => void) => {
+      const handler = (_event: Electron.IpcRendererEvent, payload: { tabId: string }) => {
+        if (payload?.tabId) callback(payload);
+      };
+      ipcRenderer.on(FORK_BROWSER_CLOSE_TAB_EVENT, handler);
+      return () => {
+        ipcRenderer.removeListener(FORK_BROWSER_CLOSE_TAB_EVENT, handler);
+      };
+    },
   },
 };
 

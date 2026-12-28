@@ -46,6 +46,9 @@ const AllViewsPage = lazy(() => import("@multica/views/issue-views").then((m) =>
 const InboxPage = lazy(() => import("./pages/inbox-page").then((m) => ({ default: m.InboxPage })));
 const ChatPage = lazy(() => import("@multica/views/chat").then((m) => ({ default: m.ChatPage })));
 const DesktopSettingsRoute = lazy(() => import("./pages/settings-page").then((m) => ({ default: m.DesktopSettingsRoute })));
+const ForkBrowserPage = lazy(() => import("./pages/fork-browser-page").then((m) => ({ default: m.ForkBrowserPage })));
+const ForkFilesPage = lazy(() => import("./pages/fork-files-page").then((m) => ({ default: m.ForkFilesPage })));
+const ForkDiffsPage = lazy(() => import("./pages/fork-diffs-page").then((m) => ({ default: m.ForkDiffsPage })));
 
 const WORKSPACE_VIEW_SCOPE = { scope_type: "workspace" } as const;
 const MY_VIEW_SCOPE = { scope_type: "my" } as const;
@@ -165,6 +168,9 @@ export const appRoutes: RouteObject[] = [
           { path: "attachments/:id/preview", element: <AttachmentPreviewRoute /> },
           { path: "usage", element: <DashboardPage /> },
           { path: "settings", element: <DesktopSettingsRoute /> },
+          { path: "browser/:browserId", element: <ForkBrowserPage /> },
+          { path: "files", element: <ForkFilesPage /> },
+          { path: "diffs", element: <ForkDiffsPage /> },
         ],
       },
     ],

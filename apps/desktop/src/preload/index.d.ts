@@ -54,6 +54,17 @@ import type {
   PreviewCaptureResult,
 } from "../shared/element-grab/preview-channels";
 import type {
+  ForkBrowserLogsResult,
+  ForkBrowserOpenTabEvent,
+  ForkBrowserTabAnnotation,
+  ForkBurnerPreview,
+  ForkDirEntry,
+  ForkFileReadResult,
+  ForkGitDiffMode,
+  ForkGitDiffResult,
+  ForkProjectEntry,
+} from "../shared/fork-workbench";
+import type {
   VoiceHistoryAudio,
   VoiceHistoryEntry,
   VoiceHistorySaveRequest,
@@ -296,6 +307,35 @@ interface DesktopAPI {
   getDevToolbarVisible: () => boolean;
   /** Listen for View → Show Dev Toolbar being toggled. Returns an unsubscribe function. */
   onDevToolbarVisibleChange: (callback: (visible: boolean) => void) => () => void;
+  /** Fork-only Orca-style Desktop Workbench (Browser bridge + Local Files + Git Diffs). */
+  forkWorkbench: {
+    listProjects: () => Promise<ForkProjectEntry[]>;
+    addProjectDir: () => Promise<{ ok: boolean; path?: string; cancelled?: boolean }>;
+    listDir: (projectRoot: string, relPath?: string, showHidden?: boolean) => Promise<ForkDirEntry[]>;
+    searchFiles: (projectRoot: string, query: string) => Promise<string[]>;
+    readFile: (projectRoot: string, relPath: string) => Promise<ForkFileReadResult>;
+    getGitDiff: (
+      projectRoot: string,
+      mode?: ForkGitDiffMode,
+      baseRef?: string,
+    ) => Promise<ForkGitDiffResult>;
+    listBurnerPreviews: () => Promise<ForkBurnerPreview[]>;
+    registerBrowserTab: (payload: {
+      tabId: string;
+      webContentsId: number;
+      url?: string;
+      title?: string;
+      active?: boolean;
+    }) => Promise<{ ok: boolean }>;
+    unregisterBrowserTab: (tabId: string) => Promise<{ ok: boolean }>;
+    syncBrowserAnnotations: (
+      tabId: string,
+      annotations: ForkBrowserTabAnnotation[],
+    ) => Promise<{ ok: boolean }>;
+    getBrowserLogs: (webContentsId: number) => Promise<ForkBrowserLogsResult>;
+    onOpenBrowserTab: (callback: (payload: ForkBrowserOpenTabEvent) => void) => () => void;
+    onCloseBrowserTab: (callback: (payload: { tabId: string }) => void) => () => void;
+  };
 }
 
 type DaemonReauthResult =
