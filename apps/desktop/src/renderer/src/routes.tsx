@@ -48,6 +48,9 @@ const ChatPage = lazy(() => import("@multica/views/chat").then((m) => ({ default
 const DesktopSettingsRoute = lazy(() => import("./pages/settings-page").then((m) => ({ default: m.DesktopSettingsRoute })));
 const FilePage = lazy(() => import("./fork/files/file-page").then((m) => ({ default: m.FilePage })));
 const DiffsPage = lazy(() => import("./fork/review/diffs-page").then((m) => ({ default: m.DiffsPage })));
+const IssueReviewPage = lazy(() =>
+  import("./fork/review/issue-review-page").then((m) => ({ default: m.IssueReviewPage })),
+);
 const TerminalPage = lazy(() => import("./fork/terminal/terminal-page").then((m) => ({ default: m.TerminalPage })));
 
 const WORKSPACE_VIEW_SCOPE = { scope_type: "workspace" } as const;
@@ -173,6 +176,7 @@ export const appRoutes: RouteObject[] = [
           { path: "files", element: <FilePage /> },
           { path: "file", element: <FilePage /> },
           { path: "diffs", element: <DiffsPage /> },
+          { path: "review/:issueId", element: <IssueReviewPage /> },
           { path: "terminal/:termId", element: <TerminalPage /> },
         ],
       },

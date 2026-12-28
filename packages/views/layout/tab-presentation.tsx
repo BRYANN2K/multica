@@ -120,7 +120,7 @@ function useTabEntityData(subject: TabSubject, wsId: string, fetch: boolean): Re
   // first (MUL-6967). A key that is an issue-less notification's own id simply
   // matches no issue, and falls through to the item branch below.
   const issueId =
-    subject.kind === "issue"
+    subject.kind === "issue" || subject.kind === "forkReview"
       ? subject.id
       : subject.kind === "inbox"
         ? (subject.selectedKey ?? "")
@@ -131,7 +131,7 @@ function useTabEntityData(subject: TabSubject, wsId: string, fetch: boolean): Re
   // uses an identifier, so background tabs receive realtime patches too.
   const { issue } = useCanonicalIssue(wsId, issueId, {
     enabled:
-      fetch && (subject.kind === "issue" || !!inboxItem?.issue_id || (subject.kind === "inbox" && (subject.view === "snoozed" || subject.view === "waiting"))),
+      fetch && (subject.kind === "issue" || subject.kind === "forkReview" || !!inboxItem?.issue_id || (subject.kind === "inbox" && (subject.view === "snoozed" || subject.view === "waiting"))),
   });
 
   const project = useQuery({
@@ -165,6 +165,7 @@ function useTabEntityData(subject: TabSubject, wsId: string, fetch: boolean): Re
   const data: ResolvedTabEntityData = {};
   switch (subject.kind) {
     case "issue":
+    case "forkReview":
       if (issue) {
         data.issue = {
           id: issue.id,

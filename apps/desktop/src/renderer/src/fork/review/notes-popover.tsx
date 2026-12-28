@@ -17,11 +17,14 @@ export function NotesPopover({
   title,
   worktreeTask,
   onJump,
+  sendable = true,
 }: {
   root: string;
   title: string;
   worktreeTask: string | undefined;
   onJump: (note: ReviewNote) => void;
+  /** False where the page has its own way to send. */
+  sendable?: boolean;
 }) {
   const notes = useReviewStore(notesOf(root));
   const { removeNote, clearNotes } = useReviewStore.getState();
@@ -70,14 +73,16 @@ export function NotesPopover({
               ))}
             </ul>
             <div className="flex flex-col gap-2 border-t p-2">
-              <SendToIssue
-                worktreeTask={worktreeTask}
-                content={markdown}
-                onSent={() => {
-                  clearNotes(root);
-                  setOpen(false);
-                }}
-              />
+              {sendable ? (
+                <SendToIssue
+                  worktreeTask={worktreeTask}
+                  content={markdown}
+                  onSent={() => {
+                    clearNotes(root);
+                    setOpen(false);
+                  }}
+                />
+              ) : null}
               <div className="flex justify-between">
                 <Button
                   variant="ghost"

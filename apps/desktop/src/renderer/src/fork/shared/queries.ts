@@ -7,6 +7,7 @@ import {
   type ForkChangedFile,
   type ForkChangesResult,
   type ForkGitRefsResult,
+  type ForkPullRequest,
   type ForkReviewScope,
 } from "@shared/fork-workbench";
 
@@ -27,6 +28,7 @@ export const isLive = (scope: ForkReviewScope) =>
 export function scopeKey(scope: ForkReviewScope): string {
   if (scope.kind === "working") return `working:${scope.area}`;
   if (scope.kind === "commit") return `commit:${scope.sha}`;
+  if (scope.kind === "range") return `range:${scope.base}..${scope.head}`;
   return `branch:${scope.base}...${scope.head}`;
 }
 
@@ -59,6 +61,30 @@ export const changesOptions = (root: string, scope: ForkReviewScope | null, igno
     enabled: Boolean(root && scope),
     staleTime: scope && isLive(scope) ? 0 : 30_000,
     refetchInterval: scope && isLive(scope) ? LIVE_MS : false,
+  });
+
+/** Commits land and bases move while an issue is open. */
+const PULLS_MS = 90_000;
+
+/** The code of pull requests of one repository, `owner/name`. */
+export const pullsOptions = (repo: string, pulls: ForkPullRequest[]) =>
+  queryOptions({
+    queryKey: ["fork", "pulls", repo, pulls],
+    queryFn: () => api().readPulls(repo, pulls),
+    enabled: pulls.length > 0,
+    staleTime: PULLS_MS / 2,
+    refetchInterval: pulls.some((pull) => pull.open) ? PULLS_MS : false,
+    // GitHub's counts change with each push: keep what was read until the new code is.
+    placeholderData: keepPreviousData,
+  });
+
+export const issueWorkOptions = (identifier: string) =>
+  queryOptions({
+    queryKey: ["fork", "issue-work", identifier],
+    queryFn: () => api().readIssueWork(identifier),
+    enabled: Boolean(identifier),
+    staleTime: LIVE_MS,
+    refetchInterval: LIVE_MS * 3,
   });
 
 export const fileDiffOptions = (

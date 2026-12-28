@@ -16,7 +16,7 @@ export function routeSubject(url: string): { projectId?: string; issueId?: strin
   const { pathname, suffix } = splitTabUrl(url);
   const [, , segment, id] = pathname.split("/");
   if (segment === "projects" && id) return { projectId: id };
-  if (segment === "issues" && id) return { issueId: id };
+  if ((segment === "issues" || segment === "review") && id) return { issueId: id };
   if (segment === "inbox") {
     const issueId = new URLSearchParams(suffix.split("#")[0]).get("issue");
     if (issueId) return { issueId };

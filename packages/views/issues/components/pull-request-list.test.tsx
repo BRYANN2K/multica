@@ -46,6 +46,7 @@ vi.mock("../../navigation", () => ({
   ),
 }));
 
+import { IssueCodeProvider, type IssueCode } from "../../platform";
 import { PullRequestList } from "./pull-request-list";
 
 let mockPRs: GitHubPullRequest[] = [];
@@ -555,5 +556,65 @@ describe("PullRequestList auto-complete", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Pull request actions" }));
     expect(await screen.findByText("Linked by MUL-1 in the title")).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Remove from issue" })).toBeInTheDocument();
+  });
+});
+
+describe("PullRequestList in a host that reads code", () => {
+  const open = vi.fn();
+  const host: IssueCode = {
+    useSection: () => null,
+    usePullRequest: (_issueId, pr, lead) => ({
+      conflicts: pr.number === 3 ? ["docs/CHANGELOG.md", "a.ts"] : [],
+      progress: `${pr.number}/9`,
+      files: lead ? <p>first files</p> : null,
+    }),
+    open,
+  };
+  const renderHosted = () =>
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <I18nProvider resources={TEST_RESOURCES} locale="en">
+          <IssueCodeProvider value={host}>
+            <PullRequestList issueId="issue-1" identifier="MUL-1" />
+          </IssueCodeProvider>
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+
+  beforeEach(() => {
+    open.mockReset();
+    mockAutoComplete = null;
+    mockPRs = [
+      makePR({ id: "a", number: 1, state: "merged" }),
+      makePR({ id: "b", number: 2, state: "open", diff_head_sha: "revision" }),
+      makePR({ id: "c", number: 3, state: "open" }),
+      makePR({ id: "d", number: 4, state: "merged" }),
+      makePR({ id: "e", number: 5, state: "closed" }),
+    ];
+  });
+
+  it("shows what is left first, and what is done on one line", async () => {
+    renderHosted();
+    const done = await screen.findByRole("button", { name: "#1, #4 Merged · #5 Closed" });
+    expect(screen.getAllByTestId("pull-request-row")).toHaveLength(2);
+    expect(screen.getAllByText("first files")).toHaveLength(1);
+    fireEvent.click(done);
+    expect(screen.getAllByTestId("pull-request-row")).toHaveLength(5);
+  });
+
+  it("names the file that stops the merge", async () => {
+    renderHosted();
+    await waitForRender();
+    expect(screen.getAllByTestId("pull-request-verdict").at(-1)).toHaveTextContent("Conflicts: CHANGELOG.md +1");
+  });
+
+  it("opens the code here on a plain click, and leaves the others to the browser", async () => {
+    renderHosted();
+    const [row] = await screen.findAllByTestId("pull-request-row");
+    expect(fireEvent.click(row!, { metaKey: true })).toBe(true);
+    expect(open).not.toHaveBeenCalled();
+    expect(fireEvent.click(row!)).toBe(false);
+    expect(open).toHaveBeenCalledWith("issue-1", expect.objectContaining({ number: 2 }));
+    expect(screen.queryByRole("button", { name: "View changes" })).not.toBeInTheDocument();
   });
 });

@@ -40,6 +40,7 @@ import { useReviewStore, type DiffLayoutMode } from "./review-store";
 const VIRTUAL_ROWS = 1500;
 
 export interface FileDiffProps {
+  review: string;
   root: string;
   scope: ForkReviewScope;
   ends: Pick<ForkChangesResult, "baseSha" | "headSha">;
@@ -139,7 +140,7 @@ function emptyReason(file: ForkChangedFile, ignoreWhitespace: boolean): string {
 
 function TextDiff({
   data,
-  root,
+  review,
   scope,
   file,
   mode,
@@ -192,8 +193,8 @@ function TextDiff({
       key={note.id}
       note={note}
       spans={spans}
-      onEdit={(body) => editNote(root, note.id, body)}
-      onRemove={() => removeNote(root, note.id)}
+      onEdit={(body) => editNote(review, note.id, body)}
+      onRemove={() => removeNote(review, note.id)}
     />
   );
 
@@ -242,7 +243,7 @@ function TextDiff({
                       spans={draft.spans}
                       onCancel={stopDraft}
                       onSave={(body) => {
-                        addNote(root, {
+                        addNote(review, {
                           id: createSafeId(),
                           path: file.path,
                           ...draft.spans,

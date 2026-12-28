@@ -162,7 +162,7 @@ export function ScopeSuggestions({
   scope: ForkReviewScope;
   onChange: (scope: ForkReviewScope) => void;
 }) {
-  const text = { branch: "Compare the branch", working: "Uncommitted changes", commit: "Latest commit" };
+  const text = { branch: "Compare the branch", working: "Uncommitted changes", commit: "Latest commit", range: "" };
   return scopeCandidates(refs)
     .filter((candidate) => candidate.kind !== scope.kind)
     .map((candidate) => (

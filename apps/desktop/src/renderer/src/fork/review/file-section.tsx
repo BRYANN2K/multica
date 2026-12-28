@@ -1,7 +1,7 @@
 // One file of a review: a header that stays in view while its diff scrolls,
 // and the diff itself, drawn only while it is near the screen.
 
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ChevronDown, Copy, FileCode, MessageSquare, UnfoldVertical } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
@@ -30,6 +30,7 @@ function guessHeight(file: ForkChangedFile, mode: DiffLayoutMode): number {
 /** The commit or branch the new side of the diff can be read from. */
 export function headRef(scope: ForkReviewScope): string {
   if (scope.kind === "commit") return scope.sha;
+  if (scope.kind === "range") return scope.head;
   if (scope.kind === "branch" && scope.head !== FORK_WORKTREE_HEAD) return scope.head;
   return "";
 }
@@ -40,6 +41,8 @@ export function isFolded(file: ForkChangedFile, fold: boolean | undefined, viewe
 }
 
 export interface FileSectionProps {
+  /** What notes and progress are filed under. */
+  review: string;
   root: string;
   bare: boolean;
   scope: ForkReviewScope;
@@ -52,10 +55,12 @@ export interface FileSectionProps {
   fold: boolean | undefined;
   notes: ReviewNote[];
   scroller: HTMLElement | null;
+  /** Said next to the name, when only part of the changes is shown. */
+  part?: ReactNode;
 }
 
 export const FileSection = memo(function FileSection(props: FileSectionProps) {
-  const { root, bare, scope, file, mode, viewed, fold, notes, scroller } = props;
+  const { review, root, bare, scope, file, mode, viewed, fold, notes, scroller } = props;
   const { setFolds, setViewed } = useReviewStore.getState();
   const section = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -101,7 +106,7 @@ export const FileSection = memo(function FileSection(props: FileSectionProps) {
         <button
           type="button"
           aria-expanded={!folded}
-          onClick={() => setFolds(root, { [file.path]: !folded })}
+          onClick={() => setFolds(review, { [file.path]: !folded })}
           className="flex min-w-0 flex-1 items-center gap-1.5 self-stretch rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         >
           <ChevronDown
@@ -119,6 +124,7 @@ export const FileSection = memo(function FileSection(props: FileSectionProps) {
             <span className="shrink-0 font-medium">{name}</span>
           </span>
           <LineCounts added={file.additions} removed={file.deletions} className="ml-1" />
+          {props.part}
           {notes.length > 0 ? (
             <span className="flex shrink-0 items-center gap-1 text-micro text-brand">
               <MessageSquare className="size-3" />
@@ -155,7 +161,7 @@ export const FileSection = memo(function FileSection(props: FileSectionProps) {
         <label className="ml-1 flex shrink-0 cursor-pointer items-center gap-1.5 text-caption text-muted-foreground select-none">
           <Checkbox
             checked={viewed}
-            onCheckedChange={(checked) => setViewed(root, file.path, checked ? file.signature : null)}
+            onCheckedChange={(checked) => setViewed(review, file.path, checked ? file.signature : null, props.ends.headSha)}
           />
           Viewed
         </label>
@@ -164,6 +170,7 @@ export const FileSection = memo(function FileSection(props: FileSectionProps) {
         <div ref={body} style={near || busy ? undefined : { height: height ?? guessHeight(file, mode) }}>
           {near || busy ? (
             <FileDiff
+              review={review}
               root={root}
               scope={scope}
               ends={props.ends}
@@ -180,7 +187,7 @@ export const FileSection = memo(function FileSection(props: FileSectionProps) {
       {folded && startsFolded(file) && !viewed ? (
         <div className="flex items-center justify-center gap-2 border-t py-3 text-caption text-muted-foreground">
           Generated or very long, folded to keep the review short.
-          <Button variant="outline" size="xs" onClick={() => setFolds(root, { [file.path]: false })}>
+          <Button variant="outline" size="xs" onClick={() => setFolds(review, { [file.path]: false })}>
             Load diff
           </Button>
         </div>

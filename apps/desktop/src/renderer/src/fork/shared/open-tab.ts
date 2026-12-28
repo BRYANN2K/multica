@@ -66,6 +66,37 @@ export function openDiffs(): void {
   if (active) useTabStore.getState().openTab(`/${active.slug}/diffs`, "", { activate: true });
 }
 
+/** What the review of an issue shows: a pull request, or a branch no pull request has yet. */
+export interface ReviewTarget {
+  /** `owner/name#12`. */
+  pull?: string;
+  /** A file of it to start at. */
+  file?: string;
+  /** Agent checkout, and its branch when not the one on disk. */
+  work?: string;
+  branch?: string;
+}
+
+export function reviewUrl(slug: string, issueId: string, target: ReviewTarget = {}): string {
+  const query = new URLSearchParams(Object.entries(target).filter(([, value]) => value)).toString();
+  return `/${slug}/review/${issueId}${query && `?${query}`}`;
+}
+
+/** One tab per issue: another pull request of it opens in the same one. */
+export function openReview(issueId: string, target?: ReviewTarget): void {
+  const active = activeGroup();
+  if (!active) return;
+  const { slug, group } = active;
+  const store = useTabStore.getState();
+  const url = reviewUrl(slug, issueId, target);
+  const path = splitTabUrl(url).pathname;
+  const open = group.tabs.find((tab) => splitTabUrl(tab.url).pathname === path);
+  const id = open?.id ?? store.addTab(url, "");
+  if (!id) return;
+  store.setActiveTab(id);
+  if (open && target) store.navigateActiveSession(url, { replace: true });
+}
+
 const shortId = (prefix: string) => `${prefix}-${Date.now().toString(36)}`;
 
 export function browserUrl(slug: string, tabId: string, url: string, agent = ""): string {

@@ -74,7 +74,7 @@ import { selectLocalDaemonTrayTasks } from "./tray-active-tasks";
 import { TabBar } from "./tab-bar";
 import { TabContent } from "./tab-content";
 import { WindowOverlay } from "./window-overlay";
-import { BrowserHost, FilesPanel, WorkbenchControls, WorkbenchSync } from "@/fork/workbench";
+import { BrowserHost, FilesPanel, IssueCodeHost, WorkbenchControls, WorkbenchSync } from "@/fork/workbench";
 import {
   UpdatePromptCornerCard,
   UpdatePromptProvider,
@@ -702,6 +702,7 @@ export function DesktopShell() {
                 workspaceV1={workspaceV1}
               >
                 <ShellRouteDataPrefetch>
+                <IssueCodeHost>
                   {slug && <GlobalShortcuts />}
                   {slug && <PreferenceSaveFailureToast />}
                   {slug && (
@@ -787,6 +788,7 @@ export function DesktopShell() {
                       {slug && <FilesPanel />}
                     </div>
                   </div>
+                </IssueCodeHost>
                 </ShellRouteDataPrefetch>
               </AppShellProvider>
             </UpdatePromptProvider>

@@ -152,6 +152,21 @@ export function treeOrder(files: ForkChangedFile[]): ForkChangedFile[] {
   return treeRows(files, new Set()).flatMap((row) => (row.file ? [row.file] : []));
 }
 
+const SUPPORTING = /(^|\/)(docs?|__tests__|tests?|e2e|fixtures|locales)\/|\.(test|spec|stories)\.|\.(md|mdx|snap)$/i;
+
+/** The files that say most about a change: code first, the largest first. */
+export function leadFiles(files: ForkChangedFile[], limit: number): ForkChangedFile[] {
+  const weight = (file: ForkChangedFile) => file.additions + file.deletions;
+  const rank = (file: ForkChangedFile) => (GENERATED.test(file.path) ? 2 : SUPPORTING.test(file.path) ? 1 : 0);
+  return [...files].sort((a, b) => rank(a) - rank(b) || weight(b) - weight(a)).slice(0, limit);
+}
+
+export const isRead = (file: ForkChangedFile, viewed: Record<string, string>) => viewed[file.path] === file.signature;
+
+export function countRead(files: ForkChangedFile[], viewed: Record<string, string>): number {
+  return files.filter((file) => isRead(file, viewed)).length;
+}
+
 export function splitPath(path: string): { dir: string; name: string } {
   const at = path.lastIndexOf("/") + 1;
   return { dir: path.slice(0, at), name: path.slice(at) };
@@ -173,6 +188,7 @@ export interface ReviewNote extends NoteSpans {
 
 export function describeScope(scope: ForkReviewScope): string {
   if (scope.kind === "commit") return `commit ${scope.sha.slice(0, 9)}`;
+  if (scope.kind === "range") return `${scope.base.slice(0, 9)} ← ${scope.head.slice(0, 9)}`;
   if (scope.kind === "working") {
     return scope.area === "all" ? "uncommitted changes" : `${scope.area} changes`;
   }

@@ -26,6 +26,7 @@ import {
 import { Input } from "@multica/ui/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@multica/ui/components/ui/popover";
 import { useNavigation } from "../../navigation";
+import { useIssueCode } from "../../platform";
 import { useT } from "../../i18n";
 import { PullRequestList } from "./pull-request-list";
 import { useReopenOnReveal, useSidebarRevealMotion } from "./use-sidebar-reveal-motion";
@@ -61,7 +62,9 @@ export function PullRequestsSection({
   // actions hidden until the server says it supports them.
   const supported = !!data?.auto_complete;
   const count = data?.pull_requests.length ?? 0;
-  const motion = useSidebarRevealMotion<HTMLDivElement>(reveal && supported, count > 0 || isError, onRevealEnd);
+  const code = useIssueCode().useSection(issueId, identifier);
+  const hasContent = count > 0 || isError || !!code?.work;
+  const motion = useSidebarRevealMotion<HTMLDivElement>(reveal && supported, hasContent, onRevealEnd);
 
   // An empty section is offered by the sidebar's add row instead.
   if (!motion.shown) return null;
@@ -69,8 +72,10 @@ export function PullRequestsSection({
   return (
     <div ref={motion.ref}>
       <IssueSidebarSectionHeader
-        title={t(($) => $.detail.section_pull_requests)} open={open} onOpenChange={onOpenChange} count={count} collapsible={count > 0 || isError}
+        title={code?.title ?? t(($) => $.detail.section_pull_requests)} open={open} onOpenChange={onOpenChange} count={count} collapsible={hasContent}
+        status={code?.status}
         actions={supported ? <>
+          {code?.actions}
           <LinkPullRequestPopover
             issueId={issueId}
             identifier={identifier}
@@ -79,11 +84,12 @@ export function PullRequestsSection({
             onClosed={() => reveal && motion.end()}
           />
           <AutoCompleteMenu issueId={issueId} disabled={data?.auto_complete?.issue_disabled ?? false} workspaceEnabled={data?.auto_complete?.workspace_enabled ?? true} />
-        </> : undefined}
+        </> : code?.actions}
       />
-      <IssueSidebarCollapsible open={open && (count > 0 || isError)}>
+      <IssueSidebarCollapsible open={open && hasContent}>
         <div className="px-2">
           <PullRequestList issueId={issueId} identifier={identifier} />
+          {code?.work}
         </div>
       </IssueSidebarCollapsible>
     </div>

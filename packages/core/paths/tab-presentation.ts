@@ -291,6 +291,11 @@ export function resolveTabPresentation(
         visual: { kind: "icon", icon: "GitBranch" },
         title: { kind: "text", text: "Diffs" },
       };
+    case "forkReview":
+      return {
+        visual: { kind: "icon", icon: "GitBranch" },
+        title: { kind: "text", text: data.issue ? `Review ${data.issue.identifier}` : "Review" },
+      };
     case "forkTerminal":
       return {
         visual: { kind: "icon", icon: "Terminal" },

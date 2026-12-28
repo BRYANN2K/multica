@@ -75,4 +75,11 @@ export {
   type ScrollRestorationAdapter,
   type ScrollRestorationEntry,
 } from "./scroll-restoration";
+export {
+  IssueCodeProvider,
+  useIssueCode,
+  type IssueCode,
+  type IssueCodeSection,
+  type PullRequestCode,
+} from "./issue-code";
 export { PageAnnotationsProvider, usePageAnnotations, type PageAnnotations } from "./page-annotations";

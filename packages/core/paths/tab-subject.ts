@@ -60,6 +60,8 @@ export type TabSubject =
   | { kind: "forkFiles" }
   | { kind: "forkFile"; path: string | null }
   | { kind: "forkDiffs" }
+  /** The code of one issue, pull request by pull request. */
+  | { kind: "forkReview"; id: string }
   | { kind: "forkTerminal"; id: string; title: string | null }
   /** An unrecognized URL. Never impersonate a real page. */
   | { kind: "unknown" };
@@ -157,6 +159,8 @@ export function parseTabSubject(url: string): TabSubject {
       return { kind: "forkFile", path: query.get("path") || null };
     case "diffs":
       return { kind: "forkDiffs" };
+    case "review":
+      return id ? { kind: "forkReview", id } : { kind: "unknown" };
     case "terminal":
       return { kind: "forkTerminal", id: id || "default", title: query.get("title") || query.get("target") || null };
     default: {
@@ -216,6 +220,8 @@ export function tabSubjectKey(subject: TabSubject): string {
       return `fork-file:${subject.path ?? ""}`;
     case "forkDiffs":
       return "fork-diffs";
+    case "forkReview":
+      return `fork-review:${subject.id}`;
     case "forkTerminal":
       return `fork-terminal:${subject.id}`;
     case "unknown":
