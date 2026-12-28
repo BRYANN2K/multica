@@ -1,0 +1,7 @@
+// What the shell mounts. One entry point keeps the fork's footprint in the
+// layout small, and lets layout tests leave the workbench out in one line.
+
+export { BrowserHost } from "./browser/browser-host";
+export { FilesPanel } from "./files/files-panel";
+export { WorkbenchControls } from "./workbench-controls";
+export { WorkbenchSync } from "./workbench-sync";

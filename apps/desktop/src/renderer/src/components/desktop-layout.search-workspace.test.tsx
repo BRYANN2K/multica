@@ -2,7 +2,7 @@ import { createServer, type ServerResponse } from "node:http";
 import { useEffect, useState } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { afterAll, afterEach, beforeAll, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import { CoreProvider } from "@multica/core/platform";
 import { useSearchStore } from "@multica/core/command-bar";
 import { useAuthStore } from "@multica/core/auth";
@@ -12,6 +12,13 @@ import { useTabStore } from "@/stores/tab-store";
 import { getAppRouter } from "@/platform/tab-coordinator";
 import { createDesktopLocaleAdapter } from "@/platform/i18n-adapter";
 import { DesktopShell } from "./desktop-layout";
+
+vi.mock("@/fork/workbench", () => ({
+  BrowserHost: () => null,
+  FilesPanel: () => null,
+  WorkbenchControls: () => null,
+  WorkbenchSync: () => null,
+}));
 
 const stamp = "2026-11-14T00:00:00Z";
 const workspaces = ["a", "b"].map((key) => ({

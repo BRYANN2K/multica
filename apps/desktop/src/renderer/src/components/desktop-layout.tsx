@@ -74,9 +74,7 @@ import { selectLocalDaemonTrayTasks } from "./tray-active-tasks";
 import { TabBar } from "./tab-bar";
 import { TabContent } from "./tab-content";
 import { WindowOverlay } from "./window-overlay";
-import { ForkFilesSidebar } from "./fork-files-sidebar";
-import { ForkProjectContextSync } from "./fork-project-context-sync";
-import { ForkWorkbenchControls } from "./fork-workbench-controls";
+import { BrowserHost, FilesPanel, WorkbenchControls, WorkbenchSync } from "@/fork/workbench";
 import {
   UpdatePromptCornerCard,
   UpdatePromptProvider,
@@ -145,7 +143,7 @@ function MainTopBar() {
       >
         <TabBar />
       </div>
-      <ForkWorkbenchControls />
+      <WorkbenchControls />
     </header>
   );
 }
@@ -323,7 +321,7 @@ function DesktopV1TopBar() {
       >
         <TabBar v1 />
       </motion.div>
-      <ForkWorkbenchControls />
+      <WorkbenchControls />
     </header>
   );
 }
@@ -713,7 +711,7 @@ export function DesktopShell() {
                     />
                   )}
                   {slug && <DesktopTrayTasksBridge slug={slug} />}
-                  {slug && <ForkProjectContextSync />}
+                  {slug && <WorkbenchSync />}
                   {/* Keep one stable tree around MainCanvas/TabContent so
                       toggling v1 <-> classic only swaps surrounding chrome
                       without unmounting the active page or dropping drafts. */}
@@ -774,7 +772,10 @@ export function DesktopShell() {
                               (MUL-6404). */}
                           <NavigationProgress />
                           {slug && <WorkspaceTrialNotices />}
-                          <TabContent />
+                          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+                            <TabContent />
+                            {slug && <BrowserHost />}
+                          </div>
                           {slug && !isV1Shell && <FloatingChat />}
                           {slug && <UpdatePromptCornerCard />}
                           {slug && <StarPrompt />}
@@ -783,7 +784,7 @@ export function DesktopShell() {
                         </MainCanvas>
                         {slug && !isV1Shell && <AppBottomBar />}
                       </div>
-                      {slug && <ForkFilesSidebar />}
+                      {slug && <FilesPanel />}
                     </div>
                   </div>
                 </ShellRouteDataPrefetch>

@@ -31,6 +31,12 @@ const state = vi.hoisted(() => ({
   },
 }));
 
+vi.mock("@/fork/workbench", () => ({
+  BrowserHost: () => null,
+  FilesPanel: () => null,
+  WorkbenchControls: () => null,
+  WorkbenchSync: () => null,
+}));
 vi.mock("@multica/core/chat", () => ({
   useChatStore: {
     getState: () => state.chat,
