@@ -62,7 +62,12 @@ import type {
   ForkFileReadResult,
   ForkGitDiffMode,
   ForkGitDiffResult,
+  ForkGitRefsResult,
   ForkProjectEntry,
+  ForkTerminalOpenTabEvent,
+  ForkTerminalSpawnRequest,
+  ForkTerminalSpawnResult,
+  ForkTerminalTarget,
 } from "../shared/fork-workbench";
 import type {
   VoiceHistoryAudio,
@@ -314,10 +319,12 @@ interface DesktopAPI {
     listDir: (projectRoot: string, relPath?: string, showHidden?: boolean) => Promise<ForkDirEntry[]>;
     searchFiles: (projectRoot: string, query: string) => Promise<string[]>;
     readFile: (projectRoot: string, relPath: string) => Promise<ForkFileReadResult>;
+    listGitRefs: (projectRoot: string) => Promise<ForkGitRefsResult>;
     getGitDiff: (
       projectRoot: string,
       mode?: ForkGitDiffMode,
       baseRef?: string,
+      headRef?: string,
     ) => Promise<ForkGitDiffResult>;
     listBurnerPreviews: () => Promise<ForkBurnerPreview[]>;
     registerBrowserTab: (payload: {
@@ -335,6 +342,23 @@ interface DesktopAPI {
     getBrowserLogs: (webContentsId: number) => Promise<ForkBrowserLogsResult>;
     onOpenBrowserTab: (callback: (payload: ForkBrowserOpenTabEvent) => void) => () => void;
     onCloseBrowserTab: (callback: (payload: { tabId: string }) => void) => () => void;
+    listTerminalTargets: () => Promise<ForkTerminalTarget[]>;
+    addTerminalTarget: (
+      target: Omit<ForkTerminalTarget, "id">,
+    ) => Promise<{ ok: boolean; target: ForkTerminalTarget }>;
+    spawnTerminal: (req: ForkTerminalSpawnRequest) => Promise<ForkTerminalSpawnResult>;
+    writeTerminal: (termId: string, data: string) => Promise<{ ok: boolean }>;
+    resizeTerminal: (termId: string, cols: number, rows: number) => Promise<{ ok: boolean }>;
+    killTerminal: (termId: string) => Promise<{ ok: boolean }>;
+    getTerminalBuffer: (
+      termId: string,
+    ) => Promise<{ running: boolean; targetLabel: string; cwd: string; rawBuffer: string }>;
+    onTerminalData: (callback: (payload: { termId: string; data: string }) => void) => () => void;
+    onTerminalExit: (
+      callback: (payload: { termId: string; exitCode: number }) => void,
+    ) => () => void;
+    onOpenTerminalTab: (callback: (payload: ForkTerminalOpenTabEvent) => void) => () => void;
+    onCloseTerminalTab: (callback: (payload: { termId: string }) => void) => () => void;
   };
 }
 

@@ -29,6 +29,7 @@ import { setupVoiceInput } from "./voice";
 import { configurePreviewGuest, openPreviewGuestWindow, setupPreview } from "./preview-capture";
 import { setupForkWorkbench } from "./fork-workbench";
 import { attachForkBrowserGuest, setupForkBrowserBridge } from "./fork-browser-bridge";
+import { setupForkTerminalBridge } from "./fork-terminal-bridge";
 import { configureLinuxFileDialogs } from "./linux-file-dialog";
 import { openExternalSafely, downloadURLSafely } from "./external-url";
 import { installContextMenu } from "./context-menu";
@@ -1594,6 +1595,7 @@ function startPrimaryInstance(): void {
     setupPreview();
     setupForkWorkbench(() => mainWindows.mostRecent());
     setupForkBrowserBridge(() => mainWindows.mostRecent());
+    setupForkTerminalBridge(() => mainWindows.mostRecent());
 
     // Registered after the updater and daemon gates, so a quit they hold
     // (busy daemon, pending install) leaves the session writable; only the

@@ -1,7 +1,9 @@
-// Fork-only Local Git Diffs viewer page for Multica Desktop (Orca-style).
-// Supports Working Tree diffs (including untracked files) and Branch vs Base
-// (origin/dev, dev, origin/main, main), Unified or Split view, filename filter,
-// Copy Patch, and Open in Editor.
+// Fork-only Local & Worktree Git Diffs viewer page for Multica Desktop (Orca-style).
+// Discovers both active Multica agent worktrees AND local projects, supports:
+//   - Working tree (staged + unstaged + untracked)
+//   - Branch vs base (pick ANY local or origin/* branch against ANY base!)
+//   - Commit (inspect any of the last 25 commits)
+//   - Split / Unified view, filename filter, Copy Patch, Open in Editor
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -19,10 +21,10 @@ import type {
   ForkGitDiffFile,
   ForkGitDiffMode,
   ForkGitDiffResult,
+  ForkGitRefsResult,
   ForkProjectEntry,
 } from "@shared/fork-workbench";
-
-const STORAGE_PROJECT_KEY = "multica_fork_selected_project";
+import { useForkWorkbenchStore } from "@/stores/fork-workbench-store";
 
 interface ParsedDiffLine {
   kind: "hunk" | "add" | "del" | "context" | "meta";
@@ -108,11 +110,14 @@ const STATUS_BADGE: Record<ForkGitDiffFile["status"], string> = {
 };
 
 export function ForkDiffsPage() {
+  const selectedProject = useForkWorkbenchStore((s) => s.selectedProjectPath);
+  const setSelectedProject = useForkWorkbenchStore((s) => s.setSelectedProjectPath);
+
   const [projects, setProjects] = useState<ForkProjectEntry[]>([]);
-  const [selectedProject, setSelectedProject] = useState<string>(
-    () => window.localStorage.getItem(STORAGE_PROJECT_KEY) || "",
-  );
+  const [refs, setRefs] = useState<ForkGitRefsResult | null>(null);
   const [mode, setMode] = useState<ForkGitDiffMode>("working");
+  const [baseRef, setBaseRef] = useState("");
+  const [headRef, setHeadRef] = useState("");
   const [viewMode, setViewMode] = useState<"split" | "unified">("split");
   const [diffResult, setDiffResult] = useState<ForkGitDiffResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -123,13 +128,12 @@ export function ForkDiffsPage() {
   const loadProjects = useCallback(async () => {
     const list = (await window.desktopAPI.forkWorkbench.listProjects()).filter((p) => p.isGitRepo);
     setProjects(list);
-    setSelectedProject((current) => {
-      if (current && list.some((p) => p.path === current)) return current;
+    const current = useForkWorkbenchStore.getState().selectedProjectPath;
+    if (!current || !list.some((p) => p.path === current)) {
       const first = list[0]?.path || "";
-      if (first) window.localStorage.setItem(STORAGE_PROJECT_KEY, first);
-      return first;
-    });
-  }, []);
+      if (first) setSelectedProject(first);
+    }
+  }, [setSelectedProject]);
 
   useEffect(() => {
     void loadProjects();
@@ -142,11 +146,29 @@ export function ForkDiffsPage() {
       .catch(() => {});
   }, [loadProjects]);
 
+  useEffect(() => {
+    if (!selectedProject) return;
+    setBaseRef("");
+    setHeadRef("");
+    void window.desktopAPI.forkWorkbench.listGitRefs(selectedProject).then((r) => {
+      setRefs(r);
+      if (r.ok) {
+        setBaseRef(r.defaultBase);
+        setHeadRef("HEAD");
+      }
+    });
+  }, [selectedProject]);
+
   const loadDiff = useCallback(async () => {
     if (!selectedProject) return;
     setLoading(true);
     try {
-      const res = await window.desktopAPI.forkWorkbench.getGitDiff(selectedProject, mode);
+      const res = await window.desktopAPI.forkWorkbench.getGitDiff(
+        selectedProject,
+        mode,
+        mode === "branch" ? baseRef || undefined : undefined,
+        mode === "working" ? undefined : headRef || "HEAD",
+      );
       setDiffResult(res);
       setSelectedPath((prev) =>
         prev && res.files.some((f) => f.path === prev) ? prev : (res.files[0]?.path ?? ""),
@@ -154,7 +176,7 @@ export function ForkDiffsPage() {
     } finally {
       setLoading(false);
     }
-  }, [selectedProject, mode]);
+  }, [selectedProject, mode, baseRef, headRef]);
 
   useEffect(() => {
     void loadDiff();
@@ -184,70 +206,121 @@ export function ForkDiffsPage() {
     if (res.ok && res.path) {
       await loadProjects();
       setSelectedProject(res.path);
-      window.localStorage.setItem(STORAGE_PROJECT_KEY, res.path);
     }
   };
+
+  const worktrees = projects.filter((p) => p.source === "worktree");
+  const repos = projects.filter((p) => p.source !== "worktree");
+  const allBranches = useMemo(
+    () => [...new Set(["HEAD", ...(refs?.localBranches ?? []), ...(refs?.remoteBranches ?? [])])],
+    [refs],
+  );
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
       {/* Top toolbar */}
-      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border px-3">
+      <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-1.5">
         <GitBranch className="size-4 text-muted-foreground" />
         <select
           value={selectedProject}
-          onChange={(e) => {
-            setSelectedProject(e.target.value);
-            window.localStorage.setItem(STORAGE_PROJECT_KEY, e.target.value);
-          }}
+          onChange={(e) => setSelectedProject(e.target.value)}
           className="h-7 max-w-xs rounded-md border border-border bg-card px-2 text-xs font-medium text-foreground outline-none focus:border-primary/50"
         >
-          {projects.map((p) => (
-            <option key={p.path} value={p.path}>
-              {p.name} ({p.branch || "detached"})
-            </option>
-          ))}
+          {worktrees.length > 0 && (
+            <optgroup label="Active Agent Worktrees">
+              {worktrees.map((p) => (
+                <option key={p.path} value={p.path}>
+                  {p.name} ({p.branch || "detached"})
+                </option>
+              ))}
+            </optgroup>
+          )}
+          <optgroup label="Local Projects">
+            {repos.map((p) => (
+              <option key={p.path} value={p.path}>
+                {p.name} ({p.branch || "detached"})
+              </option>
+            ))}
+          </optgroup>
         </select>
 
         <button
           type="button"
           onClick={() => void handleAddFolder()}
           className="flex h-7 items-center gap-1 rounded-md border border-border px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+          title="Add local git folder"
         >
           <FolderPlus className="size-3.5" />
         </button>
 
-        {/* Working tree vs Branch diff toggle */}
+        {/* Mode toggle: Working tree / Branch / Commit */}
         <div className="flex items-center rounded-md border border-border bg-muted/40 p-0.5 text-xs">
-          <button
-            type="button"
-            onClick={() => setMode("working")}
-            className={cn(
-              "rounded px-2 py-0.5 font-medium transition-colors",
-              mode === "working"
-                ? "bg-background text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            Working tree
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("branch")}
-            className={cn(
-              "rounded px-2 py-0.5 font-medium transition-colors",
-              mode === "branch"
-                ? "bg-background text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            Branch vs base
-          </button>
+          {(["working", "branch", "commit"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => {
+                setMode(m);
+                if (m === "commit" && refs?.recentCommits[0] && (!headRef || headRef === "HEAD")) {
+                  setHeadRef(refs.recentCommits[0].sha);
+                }
+              }}
+              className={cn(
+                "rounded px-2 py-0.5 font-medium transition-colors",
+                mode === m
+                  ? "bg-background text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {m === "working" ? "Working tree" : m === "branch" ? "Branch" : "Commit"}
+            </button>
+          ))}
         </div>
 
-        {diffResult?.ok && (
-          <span className="hidden font-mono text-[11px] text-muted-foreground md:inline">
-            {diffResult.baseRef} ← {diffResult.branch} ({diffResult.headSha})
-          </span>
+        {/* Branch selectors */}
+        {mode === "branch" && refs?.ok && (
+          <div className="flex items-center gap-1 text-xs">
+            <select
+              value={baseRef || refs.defaultBase}
+              onChange={(e) => setBaseRef(e.target.value)}
+              className="h-7 max-w-44 rounded-md border border-border bg-card px-1.5 font-mono text-[11px] text-foreground outline-none"
+              title="Base branch"
+            >
+              {allBranches.map((b) => (
+                <option key={`base-${b}`} value={b}>
+                  {b}
+                </option>
+              ))}
+            </select>
+            <span className="text-muted-foreground">←</span>
+            <select
+              value={headRef || "HEAD"}
+              onChange={(e) => setHeadRef(e.target.value)}
+              className="h-7 max-w-52 rounded-md border border-border bg-card px-1.5 font-mono text-[11px] text-foreground outline-none"
+              title="Compare branch (local or origin/*)"
+            >
+              {allBranches.map((b) => (
+                <option key={`head-${b}`} value={b}>
+                  {b}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {/* Commit selector */}
+        {mode === "commit" && refs?.ok && (
+          <select
+            value={headRef || refs.recentCommits[0]?.sha || "HEAD"}
+            onChange={(e) => setHeadRef(e.target.value)}
+            className="h-7 max-w-72 rounded-md border border-border bg-card px-2 font-mono text-[11px] text-foreground outline-none"
+          >
+            {refs.recentCommits.map((c) => (
+              <option key={c.sha} value={c.sha}>
+                {c.shortSha} · {c.subject.slice(0, 50)} ({c.relativeDate})
+              </option>
+            ))}
+          </select>
         )}
 
         <div className="ml-auto flex items-center gap-1.5">
@@ -279,7 +352,10 @@ export function ForkDiffsPage() {
           </div>
           <button
             type="button"
-            onClick={() => void loadDiff()}
+            onClick={() => {
+              void loadProjects();
+              void loadDiff();
+            }}
             className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
             title="Refresh diffs"
           >
@@ -310,9 +386,43 @@ export function ForkDiffsPage() {
             ) : diffResult && !diffResult.ok ? (
               <p className="p-3 text-xs text-destructive">{diffResult.error}</p>
             ) : filteredFiles.length === 0 ? (
-              <p className="p-3 text-xs text-muted-foreground">
-                No changes in {mode === "working" ? "working tree" : "this branch vs base"}.
-              </p>
+              <div className="space-y-2 p-3 text-xs text-muted-foreground">
+                <p>
+                  No changes in{" "}
+                  {mode === "working"
+                    ? "working tree (repo is clean)."
+                    : mode === "branch"
+                      ? `${diffResult?.baseRef} ← ${diffResult?.headRef}.`
+                      : "selected commit."}
+                </p>
+                {mode === "working" && (
+                  <div className="flex flex-col gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode("branch");
+                        const otherBranch = refs?.remoteBranches.find(
+                          (b) => b !== refs.defaultBase && !b.endsWith(`/${refs.currentBranch}`),
+                        );
+                        if (otherBranch) setHeadRef(otherBranch);
+                      }}
+                      className="rounded-md border border-border bg-background px-2 py-1 text-left text-[11px] font-medium text-foreground hover:bg-muted"
+                    >
+                      Compare another branch →
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode("commit");
+                        if (refs?.recentCommits[0]) setHeadRef(refs.recentCommits[0].sha);
+                      }}
+                      className="rounded-md border border-border bg-background px-2 py-1 text-left text-[11px] font-medium text-foreground hover:bg-muted"
+                    >
+                      Inspect latest commit →
+                    </button>
+                  </div>
+                )}
+              </div>
             ) : (
               filteredFiles.map((file) => {
                 const isSelected = activeFile?.path === file.path;
@@ -354,7 +464,7 @@ export function ForkDiffsPage() {
           {!activeFile ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
               <GitBranch className="size-8 opacity-40" />
-              <p>Select a changed file to inspect its diff.</p>
+              <p>Select a changed file, worktree, branch, or commit to inspect diffs.</p>
             </div>
           ) : (
             <>

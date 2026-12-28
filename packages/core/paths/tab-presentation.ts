@@ -279,10 +279,22 @@ export function resolveTabPresentation(
         visual: { kind: "icon", icon: "FileCode" },
         title: { kind: "text", text: "Files" },
       };
+    case "forkFile": {
+      const base = subject.path ? subject.path.split("/").pop() || subject.path : "File";
+      return {
+        visual: { kind: "icon", icon: iconForAttachment(base) },
+        title: { kind: "text", text: base },
+      };
+    }
     case "forkDiffs":
       return {
         visual: { kind: "icon", icon: "GitBranch" },
         title: { kind: "text", text: "Diffs" },
+      };
+    case "forkTerminal":
+      return {
+        visual: { kind: "icon", icon: "Terminal" },
+        title: { kind: "text", text: subject.title || "Terminal" },
       };
     case "unknown":
       return {

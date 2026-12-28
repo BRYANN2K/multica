@@ -45,7 +45,8 @@ export type RouteIconName =
   | "FileVideo"
   | "FileQuestion"
   | "Globe"
-  | "GitBranch";
+  | "GitBranch"
+  | "Terminal";
 
 /** i18n label key (under the `layout.nav` namespace) for a page. */
 export type NavLabelKey =

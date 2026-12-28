@@ -9,7 +9,9 @@ import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import { useReducedMotion } from "@multica/core/appearance";
 import { UI_EASE_OUT } from "@multica/ui/lib/motion";
 import { toast } from "sonner";
-import { X, Plus, ListX, ListEnd, AppWindow, ExternalLink, Link2, Globe, FileCode, GitBranch } from "@multica/ui/icons";
+import { X, Plus, ListX, ListEnd, AppWindow, ExternalLink, Link2, Globe, GitBranch, PanelRight, Terminal } from "@multica/ui/icons";
+import { useForkWorkbenchStore } from "@/stores/fork-workbench-store";
+import type { ForkTerminalTarget } from "@shared/fork-workbench";
 import { PinToggleIcon } from "@multica/ui/components/common/toggle-icons";
 import { copyText } from "@multica/ui/lib/clipboard";
 import { useNavigation } from "@multica/views/navigation";
@@ -656,6 +658,17 @@ function ForkWorkbenchButtons() {
   const activeWorkspaceSlug = useTabStore((s) => s.activeWorkspaceSlug);
   const addTab = useTabStore((s) => s.addTab);
   const setActiveTab = useTabStore((s) => s.setActiveTab);
+  const filesPanelOpen = useForkWorkbenchStore((s) => s.filesPanelOpen);
+  const toggleFilesPanel = useForkWorkbenchStore((s) => s.toggleFilesPanel);
+  const selectedProjectPath = useForkWorkbenchStore((s) => s.selectedProjectPath);
+
+  const [termMenuOpen, setTermMenuOpen] = useState(false);
+  const [termTargets, setTermTargets] = useState<ForkTerminalTarget[]>([]);
+  const [loadingTargets, setLoadingTargets] = useState(false);
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [customLabel, setCustomLabel] = useState("");
+  const [customCmd, setCustomCmd] = useState("");
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const api = window.desktopAPI?.forkWorkbench;
@@ -676,11 +689,45 @@ function ForkWorkbenchButtons() {
       const match = grp.tabs.find((tab) => tab.url.includes(`/browser/${tabId}`));
       if (match) store.closeTab(match.id);
     });
+    const unsubOpenTerm = api.onOpenTerminalTab(({ termId, targetId, title, cwd }) => {
+      const store = useTabStore.getState();
+      const slug = store.activeWorkspaceSlug;
+      if (!slug) return;
+      const qs = new URLSearchParams({
+        target: targetId,
+        ...(title ? { title } : {}),
+        ...(cwd ? { cwd } : {}),
+      }).toString();
+      const id = store.addTab(`/${slug}/terminal/${termId}?${qs}`, "");
+      if (id) store.setActiveTab(id);
+    });
+    const unsubCloseTerm = api.onCloseTerminalTab(({ termId }) => {
+      const store = useTabStore.getState();
+      const slug = store.activeWorkspaceSlug;
+      const grp = slug ? store.byWorkspace[slug] : undefined;
+      if (!grp) return;
+      const match = grp.tabs.find((tab) => tab.url.includes(`/terminal/${termId}`));
+      if (match) store.closeTab(match.id);
+    });
     return () => {
       unsubOpen();
       unsubClose();
+      unsubOpenTerm();
+      unsubCloseTerm();
     };
   }, []);
+
+  useEffect(() => {
+    if (!termMenuOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setTermMenuOpen(false);
+        setShowAddForm(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, [termMenuOpen]);
 
   if (!activeWorkspaceSlug) return null;
 
@@ -694,11 +741,142 @@ function ForkWorkbenchButtons() {
     openPath(`/${activeWorkspaceSlug}/browser/${browserId}`);
   };
 
+  const handleToggleTermMenu = async () => {
+    const next = !termMenuOpen;
+    setTermMenuOpen(next);
+    setShowAddForm(false);
+    if (next && window.desktopAPI?.forkWorkbench) {
+      setLoadingTargets(true);
+      try {
+        const list = await window.desktopAPI.forkWorkbench.listTerminalTargets();
+        setTermTargets(list);
+      } finally {
+        setLoadingTargets(false);
+      }
+    }
+  };
+
+  const openTerminalForTarget = (target: ForkTerminalTarget) => {
+    const termId = `t-${Date.now().toString(36)}`;
+    const qs = new URLSearchParams({
+      target: target.id,
+      title: target.label,
+      ...(target.kind === "local" && selectedProjectPath ? { cwd: selectedProjectPath } : {}),
+    }).toString();
+    openPath(`/${activeWorkspaceSlug}/terminal/${termId}?${qs}`);
+    setTermMenuOpen(false);
+  };
+
+  const handleAddCustomTarget = async () => {
+    const label = customLabel.trim();
+    const cmdLine = customCmd.trim();
+    if (!label || !cmdLine) return;
+    const parts = cmdLine.split(/\s+/);
+    const command = parts[0]!;
+    const args = parts.slice(1);
+    const res = await window.desktopAPI.forkWorkbench.addTerminalTarget({
+      label,
+      kind: "custom",
+      detail: cmdLine,
+      command,
+      args,
+    });
+    if (res.ok) {
+      setCustomLabel("");
+      setCustomCmd("");
+      setShowAddForm(false);
+      const list = await window.desktopAPI.forkWorkbench.listTerminalTargets();
+      setTermTargets(list);
+    }
+  };
+
   return (
     <div
-      className="ml-0.5 flex shrink-0 items-center gap-0.5 border-l border-border/60 pl-1"
+      className="relative ml-0.5 flex shrink-0 items-center gap-0.5 border-l border-border/60 pl-1"
       style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}
     >
+      {/* Dynamic Terminal target picker */}
+      <div ref={menuRef} className="relative">
+        <TooltipHint label="Open Terminal (Mac / K8s / SSH)" side="bottom">
+          <button
+            type="button"
+            onClick={() => void handleToggleTermMenu()}
+            aria-label="Open Terminal menu"
+            className={cn(
+              "flex size-7 shrink-0 items-center justify-center rounded-md transition-colors",
+              termMenuOpen
+                ? "bg-muted text-foreground"
+                : "text-faint-foreground hover:bg-muted/50 hover:text-foreground",
+            )}
+          >
+            <Terminal className="size-3.5" />
+          </button>
+        </TooltipHint>
+
+        {termMenuOpen && (
+          <div className="fixed top-10 z-50 w-72 rounded-lg border border-border bg-popover p-1.5 text-xs shadow-xl">
+            <div className="flex items-center justify-between px-2 py-1 text-[11px] font-semibold text-muted-foreground">
+              <span>Open Terminal on…</span>
+              <button
+                type="button"
+                onClick={() => setShowAddForm((v) => !v)}
+                className="text-primary hover:underline"
+              >
+                {showAddForm ? "Cancel" : "+ Custom"}
+              </button>
+            </div>
+
+            {showAddForm && (
+              <div className="mb-1.5 space-y-1.5 rounded-md border border-border bg-background p-2">
+                <input
+                  type="text"
+                  value={customLabel}
+                  onChange={(e) => setCustomLabel(e.target.value)}
+                  placeholder="Label (e.g. Staging Pod)"
+                  className="h-7 w-full rounded border border-border bg-card px-2 text-xs outline-none"
+                />
+                <input
+                  type="text"
+                  value={customCmd}
+                  onChange={(e) => setCustomCmd(e.target.value)}
+                  placeholder="Command (e.g. ssh my-host)"
+                  className="h-7 w-full rounded border border-border bg-card px-2 font-mono text-[11px] outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => void handleAddCustomTarget()}
+                  className="h-7 w-full rounded bg-primary text-xs font-medium text-primary-foreground hover:opacity-90"
+                >
+                  Save target
+                </button>
+              </div>
+            )}
+
+            <div className="max-h-72 overflow-y-auto">
+              {loadingTargets ? (
+                <p className="px-2 py-2 text-muted-foreground">Discovering Mac / K8s / SSH…</p>
+              ) : termTargets.length === 0 ? (
+                <p className="px-2 py-2 text-muted-foreground">No targets discovered.</p>
+              ) : (
+                termTargets.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => openTerminalForTarget(t)}
+                    className="flex w-full flex-col rounded-md px-2 py-1.5 text-left hover:bg-muted"
+                  >
+                    <span className="truncate font-medium text-foreground">{t.label}</span>
+                    <span className="truncate font-mono text-[10px] text-muted-foreground">
+                      {t.detail}
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
       <TooltipHint label="Browser (agent + annotate)" side="bottom">
         <button
           type="button"
@@ -709,17 +887,8 @@ function ForkWorkbenchButtons() {
           <Globe className="size-3.5" />
         </button>
       </TooltipHint>
-      <TooltipHint label="Project Files" side="bottom">
-        <button
-          type="button"
-          onClick={() => openPath(`/${activeWorkspaceSlug}/files`)}
-          aria-label="Open Project Files tab"
-          className="flex size-7 shrink-0 items-center justify-center rounded-md text-faint-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
-        >
-          <FileCode className="size-3.5" />
-        </button>
-      </TooltipHint>
-      <TooltipHint label="Git Diffs" side="bottom">
+
+      <TooltipHint label="Git Diffs (worktrees & branches)" side="bottom">
         <button
           type="button"
           onClick={() => openPath(`/${activeWorkspaceSlug}/diffs`)}
@@ -727,6 +896,22 @@ function ForkWorkbenchButtons() {
           className="flex size-7 shrink-0 items-center justify-center rounded-md text-faint-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
         >
           <GitBranch className="size-3.5" />
+        </button>
+      </TooltipHint>
+
+      <TooltipHint label={filesPanelOpen ? "Hide Project Files panel" : "Show Project Files panel"} side="bottom">
+        <button
+          type="button"
+          onClick={toggleFilesPanel}
+          aria-label="Toggle Project Files panel"
+          className={cn(
+            "flex size-7 shrink-0 items-center justify-center rounded-md transition-colors",
+            filesPanelOpen
+              ? "bg-muted text-foreground"
+              : "text-faint-foreground hover:bg-muted/50 hover:text-foreground",
+          )}
+        >
+          <PanelRight className="size-3.5" />
         </button>
       </TooltipHint>
     </div>

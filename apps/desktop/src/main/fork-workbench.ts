@@ -1,5 +1,5 @@
 // Fork-only Electron main handlers for the Orca-style Project Files,
-// Local Git Diffs, and live Burner sandbox preview discovery.
+// Worktree + Local Git Diffs, Git Refs, and live Burner sandbox preview discovery.
 // Strictly read-only on project files; uses execFile (never shell) for git/sbx.
 
 import { BrowserWindow, dialog, ipcMain } from "electron";
@@ -21,14 +21,17 @@ import {
   FORK_WORKBENCH_GIT_DIFF,
   FORK_WORKBENCH_LIST_DIR,
   FORK_WORKBENCH_LIST_PROJECTS,
+  FORK_WORKBENCH_LIST_REFS,
   FORK_WORKBENCH_READ_FILE,
   FORK_WORKBENCH_SEARCH_FILES,
   type ForkBurnerPreview,
   type ForkDirEntry,
   type ForkFileReadResult,
+  type ForkGitCommitEntry,
   type ForkGitDiffFile,
   type ForkGitDiffMode,
   type ForkGitDiffResult,
+  type ForkGitRefsResult,
   type ForkProjectEntry,
 } from "../shared/fork-workbench";
 
@@ -122,12 +125,98 @@ const PINNED_PROJECT_ORDER = [
   "obsidian-vault",
 ];
 
+async function discoverMulticaWorktrees(): Promise<
+  Array<{ name: string; path: string; taskLabel: string; mtimeMs: number }>
+> {
+  const found: Array<{ name: string; path: string; taskLabel: string; mtimeMs: number }> = [];
+  const home = homedir();
+  let homeEntries: string[] = [];
+  try {
+    homeEntries = await readdir(home);
+  } catch {
+    return found;
+  }
+
+  const wsRoots = homeEntries.filter((n) => n.startsWith("multica_workspaces"));
+  for (const wsRootName of wsRoots) {
+    const wsRoot = join(home, wsRootName);
+    let slugDirs: string[] = [];
+    try {
+      slugDirs = (await readdir(wsRoot)).filter((n) => !n.startsWith("."));
+    } catch {
+      continue;
+    }
+    for (const slugDir of slugDirs) {
+      const slugPath = join(wsRoot, slugDir);
+      let taskDirs: string[] = [];
+      try {
+        taskDirs = (await readdir(slugPath)).filter((n) => !n.startsWith("."));
+      } catch {
+        continue;
+      }
+      for (const taskDir of taskDirs) {
+        const workdir = join(slugPath, taskDir, "workdir");
+        let workdirStat;
+        try {
+          workdirStat = await stat(workdir);
+        } catch {
+          continue;
+        }
+        if (!workdirStat.isDirectory()) continue;
+
+        const issueMatch = taskDir.match(/^([a-z]+-\d+)/i);
+        const taskLabel = issueMatch ? issueMatch[1]!.toUpperCase() : taskDir.slice(0, 14);
+
+        // Check if workdir itself is a git repo or contains child repo folders
+        const selfGit = await probeGitBranch(workdir);
+        if (selfGit.isGitRepo) {
+          found.push({
+            name: `${taskLabel} · ${taskDir.slice(0, 16)}`,
+            path: workdir,
+            taskLabel,
+            mtimeMs: workdirStat.mtimeMs,
+          });
+          continue;
+        }
+
+        let children: string[] = [];
+        try {
+          children = (await readdir(workdir)).filter((n) => !n.startsWith("."));
+        } catch {
+          continue;
+        }
+        for (const child of children) {
+          const childPath = join(workdir, child);
+          const childGit = await probeGitBranch(childPath);
+          if (childGit.isGitRepo) {
+            found.push({
+              name: `${taskLabel} · ${child}`,
+              path: childPath,
+              taskLabel,
+              mtimeMs: workdirStat.mtimeMs,
+            });
+          }
+        }
+      }
+    }
+  }
+
+  // Newest worktrees first, cap to 15 most recent so dropdown stays crisp
+  found.sort((a, b) => b.mtimeMs - a.mtimeMs);
+  return found.slice(0, 15);
+}
+
 async function listProjects(): Promise<ForkProjectEntry[]> {
   const customDirs = await loadSavedDirs();
   const seen = new Set<string>();
   const entries: ForkProjectEntry[] = [];
 
-  const addCandidate = async (dirPath: string, source: "custom" | "projects") => {
+  const addCandidate = async (
+    dirPath: string,
+    source: ForkProjectEntry["source"],
+    overrideName?: string,
+    worktreeTask?: string,
+  ) => {
     try {
       const real = await realpath(dirPath);
       if (seen.has(real)) return;
@@ -136,11 +225,12 @@ async function listProjects(): Promise<ForkProjectEntry[]> {
       seen.add(real);
       const gitInfo = await probeGitBranch(real);
       entries.push({
-        name: basename(real),
+        name: overrideName || basename(real),
         path: real,
         isGitRepo: gitInfo.isGitRepo,
         branch: gitInfo.branch,
         source,
+        worktreeTask,
       });
     } catch {
       // Skip inaccessible/missing directory
@@ -149,6 +239,12 @@ async function listProjects(): Promise<ForkProjectEntry[]> {
 
   for (const dir of customDirs) {
     await addCandidate(dir, "custom");
+  }
+
+  // Include active Multica agent worktrees!
+  const worktrees = await discoverMulticaWorktrees();
+  for (const wt of worktrees) {
+    await addCandidate(wt.path, "worktree", wt.name, wt.taskLabel);
   }
 
   // Always include Obsidian vault if present
@@ -167,6 +263,10 @@ async function listProjects(): Promise<ForkProjectEntry[]> {
   }
 
   entries.sort((a, b) => {
+    const rank = (s: ForkProjectEntry["source"]) =>
+      s === "custom" ? 0 : s === "worktree" ? 1 : 2;
+    if (a.source !== b.source) return rank(a.source) - rank(b.source);
+    if (a.source === "worktree") return 0; // preserve recency order
     const ia = PINNED_PROJECT_ORDER.indexOf(a.name);
     const ib = PINNED_PROJECT_ORDER.indexOf(b.name);
     if (ia !== -1 || ib !== -1) {
@@ -174,7 +274,6 @@ async function listProjects(): Promise<ForkProjectEntry[]> {
       if (ib === -1) return -1;
       return ia - ib;
     }
-    if (a.source !== b.source) return a.source === "custom" ? -1 : 1;
     if (a.isGitRepo !== b.isGitRepo) return a.isGitRepo ? -1 : 1;
     return a.name.localeCompare(b.name);
   });
@@ -193,7 +292,12 @@ async function listDirectory(
   const results: ForkDirEntry[] = [];
 
   for (const entry of dirents) {
-    if (!showHidden && entry.name.startsWith(".") && entry.name !== ".github" && entry.name !== ".env.example") {
+    if (
+      !showHidden &&
+      entry.name.startsWith(".") &&
+      entry.name !== ".github" &&
+      entry.name !== ".env.example"
+    ) {
       continue;
     }
     if (entry.isDirectory() && IGNORED_DIRS.has(entry.name)) {
@@ -278,7 +382,6 @@ async function readProjectFile(projectRoot: string, relPath: string): Promise<Fo
     const raw = await readFile(fullPath);
     const slice = raw.subarray(0, MAX_READ_BYTES);
     const truncated = raw.length > MAX_READ_BYTES;
-    // Detect binary via NUL byte in first 8KB
     const probe = slice.subarray(0, 8192);
     if (probe.includes(0)) {
       return {
@@ -317,8 +420,13 @@ async function readProjectFile(projectRoot: string, relPath: string): Promise<Fo
   }
 }
 
-function splitUnifiedPatches(rawDiff: string): Map<string, { patch: string; binary: boolean; additions: number; deletions: number }> {
-  const map = new Map<string, { patch: string; binary: boolean; additions: number; deletions: number }>();
+function splitUnifiedPatches(
+  rawDiff: string,
+): Map<string, { patch: string; binary: boolean; additions: number; deletions: number }> {
+  const map = new Map<
+    string,
+    { patch: string; binary: boolean; additions: number; deletions: number }
+  >();
   if (!rawDiff.trim()) return map;
   const sections = rawDiff.split(/^diff --git /m).slice(1);
   for (const section of sections) {
@@ -356,6 +464,65 @@ async function resolveDefaultBaseRef(cwd: string, currentBranch: string): Promis
   return "HEAD~1";
 }
 
+async function listGitRefs(projectRoot: string): Promise<ForkGitRefsResult> {
+  try {
+    const cwd = await realpath(resolve(projectRoot));
+    const currentBranch = (await runGit(cwd, ["rev-parse", "--abbrev-ref", "HEAD"])).trim();
+    const defaultBase = await resolveDefaultBaseRef(cwd, currentBranch);
+    const localOut = await runGit(cwd, [
+      "for-each-ref",
+      "--sort=-committerdate",
+      "--format=%(refname:short)",
+      "refs/heads",
+    ]);
+    const remoteOut = await runGit(cwd, [
+      "for-each-ref",
+      "--sort=-committerdate",
+      "--format=%(refname:short)",
+      "refs/remotes/origin",
+    ]);
+    const logOut = await runGit(cwd, [
+      "log",
+      "-n",
+      "25",
+      "--format=%H%x09%h%x09%cr%x09%s",
+    ]);
+    const localBranches = localOut.split("\n").map((s) => s.trim()).filter(Boolean).slice(0, 40);
+    const remoteBranches = remoteOut
+      .split("\n")
+      .map((s) => s.trim())
+      .filter((s) => s && s !== "origin/HEAD" && s !== "origin")
+      .slice(0, 50);
+    const recentCommits: ForkGitCommitEntry[] = logOut
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => {
+        const [sha = "", shortSha = "", relativeDate = "", subject = ""] = line.split("\t");
+        return { sha, shortSha, relativeDate, subject };
+      })
+      .filter((c) => Boolean(c.sha));
+
+    return {
+      ok: true,
+      currentBranch,
+      defaultBase,
+      localBranches,
+      remoteBranches,
+      recentCommits,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : String(err),
+      currentBranch: "",
+      defaultBase: "",
+      localBranches: [],
+      remoteBranches: [],
+      recentCommits: [],
+    };
+  }
+}
+
 async function buildUntrackedPatch(cwd: string, relPath: string): Promise<ForkGitDiffFile> {
   const read = await readProjectFile(cwd, relPath);
   if (!read.ok || read.binary) {
@@ -387,10 +554,48 @@ async function buildUntrackedPatch(cwd: string, relPath: string): Promise<ForkGi
   };
 }
 
+function parseNameStatusAndDiff(nameStatus: string, diffOut: string): ForkGitDiffFile[] {
+  const patchMap = splitUnifiedPatches(diffOut);
+  const files: ForkGitDiffFile[] = [];
+  for (const rawLine of nameStatus.split("\n")) {
+    if (!rawLine.trim()) continue;
+    const parts = rawLine.split("\t");
+    const code = parts[0]?.[0] ?? "M";
+    const filePath = code === "R" ? (parts[2] ?? parts[1] ?? "") : (parts[1] ?? "");
+    const previousPath = code === "R" ? parts[1] : undefined;
+    if (!filePath) continue;
+    const status: ForkGitDiffFile["status"] =
+      code === "A" ? "A" : code === "D" ? "D" : code === "R" ? "R" : "M";
+    const parsed = patchMap.get(filePath);
+    files.push({
+      path: filePath,
+      previousPath,
+      status,
+      additions: parsed?.additions ?? 0,
+      deletions: parsed?.deletions ?? 0,
+      binary: parsed?.binary ?? false,
+      patch: parsed?.patch ?? "",
+    });
+  }
+  return files;
+}
+
+const SAFE_REF_RE = /^[A-Za-z0-9._/~^@-]+$/;
+
+function sanitizeGitRef(ref: string | undefined, fallback: string): string {
+  const clean = (ref ?? "").trim();
+  if (!clean) return fallback;
+  if (!SAFE_REF_RE.test(clean) || clean.startsWith("-")) {
+    throw new Error(`Invalid git ref: ${clean}`);
+  }
+  return clean;
+}
+
 async function getGitDiff(
   projectRoot: string,
   mode: ForkGitDiffMode = "working",
   explicitBaseRef?: string,
+  explicitHeadRef?: string,
 ): Promise<ForkGitDiffResult> {
   try {
     const cwd = await realpath(resolve(projectRoot));
@@ -437,38 +642,48 @@ async function getGitDiff(
         });
       }
 
-      return { ok: true, mode, branch, baseRef: "HEAD", headSha, files };
+      return { ok: true, mode, branch, baseRef: "HEAD", headRef: "working", headSha, files };
     }
 
-    // Branch mode: diff baseRef...HEAD
-    const baseRef = explicitBaseRef?.trim() || (await resolveDefaultBaseRef(cwd, branch));
-    const nameStatus = await runGit(cwd, ["diff", "--name-status", `${baseRef}...HEAD`]);
-    const diffOut = await runGit(cwd, ["diff", `${baseRef}...HEAD`]);
-    const patchMap = splitUnifiedPatches(diffOut);
-    const files: ForkGitDiffFile[] = [];
-
-    for (const rawLine of nameStatus.split("\n")) {
-      if (!rawLine.trim()) continue;
-      const parts = rawLine.split("\t");
-      const code = parts[0]?.[0] ?? "M";
-      const filePath = code === "R" ? (parts[2] ?? parts[1] ?? "") : (parts[1] ?? "");
-      const previousPath = code === "R" ? parts[1] : undefined;
-      if (!filePath) continue;
-      const status: ForkGitDiffFile["status"] =
-        code === "A" ? "A" : code === "D" ? "D" : code === "R" ? "R" : "M";
-      const parsed = patchMap.get(filePath);
-      files.push({
-        path: filePath,
-        previousPath,
-        status,
-        additions: parsed?.additions ?? 0,
-        deletions: parsed?.deletions ?? 0,
-        binary: parsed?.binary ?? false,
-        patch: parsed?.patch ?? "",
-      });
+    if (mode === "commit") {
+      const targetCommit = sanitizeGitRef(explicitHeadRef, "HEAD");
+      const nameStatus = await runGit(cwd, [
+        "diff-tree",
+        "--no-commit-id",
+        "--name-status",
+        "-r",
+        "-m",
+        "--first-parent",
+        targetCommit,
+      ]);
+      const diffOut = await runGit(cwd, [
+        "show",
+        "--format=",
+        "--first-parent",
+        "--patch",
+        targetCommit,
+      ]);
+      const shortTarget = (await runGit(cwd, ["rev-parse", "--short", targetCommit])).trim();
+      const files = parseNameStatusAndDiff(nameStatus, diffOut);
+      return {
+        ok: true,
+        mode,
+        branch,
+        baseRef: `${shortTarget}~1`,
+        headRef: shortTarget,
+        headSha: shortTarget,
+        files,
+      };
     }
 
-    return { ok: true, mode, branch, baseRef, headSha, files };
+    // Branch mode: diff baseRef...headRef
+    const headRef = sanitizeGitRef(explicitHeadRef, "HEAD");
+    const defaultBase = await resolveDefaultBaseRef(cwd, headRef === "HEAD" ? branch : headRef);
+    const baseRef = sanitizeGitRef(explicitBaseRef, defaultBase);
+    const nameStatus = await runGit(cwd, ["diff", "--name-status", `${baseRef}...${headRef}`]);
+    const diffOut = await runGit(cwd, ["diff", `${baseRef}...${headRef}`]);
+    const files = parseNameStatusAndDiff(nameStatus, diffOut);
+    return { ok: true, mode, branch, baseRef, headRef, headSha, files };
   } catch (err) {
     return {
       ok: false,
@@ -476,6 +691,7 @@ async function getGitDiff(
       mode,
       branch: "",
       baseRef: "",
+      headRef: "",
       headSha: "",
       files: [],
     };
@@ -543,10 +759,21 @@ export function setupForkWorkbench(getWindow: () => BrowserWindow | null): void 
       readProjectFile(req.projectRoot, req.relPath),
   );
 
+  ipcMain.handle(FORK_WORKBENCH_LIST_REFS, (_event, projectRoot: string) =>
+    listGitRefs(projectRoot),
+  );
+
   ipcMain.handle(
     FORK_WORKBENCH_GIT_DIFF,
-    (_event, req: { projectRoot: string; mode?: ForkGitDiffMode; baseRef?: string }) =>
-      getGitDiff(req.projectRoot, req.mode ?? "working", req.baseRef),
+    (
+      _event,
+      req: {
+        projectRoot: string;
+        mode?: ForkGitDiffMode;
+        baseRef?: string;
+        headRef?: string;
+      },
+    ) => getGitDiff(req.projectRoot, req.mode ?? "working", req.baseRef, req.headRef),
   );
 
   ipcMain.handle(FORK_WORKBENCH_BURNER_PREVIEWS, () => listBurnerPreviews());

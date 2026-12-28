@@ -74,6 +74,7 @@ import { selectLocalDaemonTrayTasks } from "./tray-active-tasks";
 import { TabBar } from "./tab-bar";
 import { TabContent } from "./tab-content";
 import { WindowOverlay } from "./window-overlay";
+import { ForkFilesSidebar } from "./fork-files-sidebar";
 import {
   UpdatePromptCornerCard,
   UpdatePromptProvider,
@@ -777,6 +778,7 @@ export function DesktopShell() {
                         </MainCanvas>
                         {slug && !isV1Shell && <AppBottomBar />}
                       </div>
+                      {slug && <ForkFilesSidebar />}
                     </div>
                   </div>
                 </ShellRouteDataPrefetch>

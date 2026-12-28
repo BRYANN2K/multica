@@ -58,7 +58,9 @@ export type TabSubject =
   /** Fork-only Orca-style Workbench tabs (Desktop). */
   | { kind: "forkBrowser"; id: string; url: string | null }
   | { kind: "forkFiles" }
+  | { kind: "forkFile"; path: string | null }
   | { kind: "forkDiffs" }
+  | { kind: "forkTerminal"; id: string; title: string | null }
   /** An unrecognized URL. Never impersonate a real page. */
   | { kind: "unknown" };
 
@@ -151,8 +153,12 @@ export function parseTabSubject(url: string): TabSubject {
       return { kind: "forkBrowser", id: id || "default", url: query.get("url") || null };
     case "files":
       return { kind: "forkFiles" };
+    case "file":
+      return { kind: "forkFile", path: query.get("path") || null };
     case "diffs":
       return { kind: "forkDiffs" };
+    case "terminal":
+      return { kind: "forkTerminal", id: id || "default", title: query.get("title") || query.get("target") || null };
     default: {
       // A bare `/{slug}` (no route segment) is normalized to the default
       // surface elsewhere; treat any other unknown segment as unknown so it
@@ -206,8 +212,12 @@ export function tabSubjectKey(subject: TabSubject): string {
       return `fork-browser:${subject.id}`;
     case "forkFiles":
       return "fork-files";
+    case "forkFile":
+      return `fork-file:${subject.path ?? ""}`;
     case "forkDiffs":
       return "fork-diffs";
+    case "forkTerminal":
+      return `fork-terminal:${subject.id}`;
     case "unknown":
       return "unknown";
   }

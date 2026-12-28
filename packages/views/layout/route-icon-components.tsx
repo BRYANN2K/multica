@@ -25,6 +25,7 @@ import {
   FileQuestion,
   Globe,
   GitBranch,
+  Terminal,
   type IconComponent,
 } from "@multica/ui/icons";
 import { resolveRouteIconName, type RouteIconName } from "@multica/core/paths/route-icons";
@@ -63,6 +64,7 @@ export const ROUTE_ICON_COMPONENTS: Record<RouteIconName, IconComponent> = {
   FileQuestion,
   Globe,
   GitBranch,
+  Terminal,
 };
 
 /**

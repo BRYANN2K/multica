@@ -25,6 +25,7 @@ import {
   type ForkBrowserNetworkEntry,
   type ForkBrowserTabAnnotation,
 } from "../shared/fork-workbench";
+import { handleTerminalBridgeRequest } from "./fork-terminal-bridge";
 
 const BRIDGE_INFO_PATH = join(homedir(), ".multica", "browser-bridge.json");
 const PREFERRED_PORT = 47891;
@@ -237,6 +238,10 @@ async function handleBridgeRequest(
 
   if (req.method === "GET" && path === "/health") {
     sendJson(res, 200, { ok: true, tabs: tabsById.size });
+    return;
+  }
+
+  if (await handleTerminalBridgeRequest(req, res, url, body, sendJson)) {
     return;
   }
 

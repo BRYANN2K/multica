@@ -140,11 +140,23 @@ import {
   FORK_BROWSER_REGISTER_TAB,
   FORK_BROWSER_SYNC_ANNOTATIONS,
   FORK_BROWSER_UNREGISTER_TAB,
+  FORK_TERMINAL_ADD_TARGET,
+  FORK_TERMINAL_CLOSE_TAB_EVENT,
+  FORK_TERMINAL_DATA_EVENT,
+  FORK_TERMINAL_EXIT_EVENT,
+  FORK_TERMINAL_GET_BUFFER,
+  FORK_TERMINAL_KILL,
+  FORK_TERMINAL_LIST_TARGETS,
+  FORK_TERMINAL_OPEN_TAB_EVENT,
+  FORK_TERMINAL_RESIZE,
+  FORK_TERMINAL_SPAWN,
+  FORK_TERMINAL_WRITE,
   FORK_WORKBENCH_ADD_PROJECT,
   FORK_WORKBENCH_BURNER_PREVIEWS,
   FORK_WORKBENCH_GIT_DIFF,
   FORK_WORKBENCH_LIST_DIR,
   FORK_WORKBENCH_LIST_PROJECTS,
+  FORK_WORKBENCH_LIST_REFS,
   FORK_WORKBENCH_READ_FILE,
   FORK_WORKBENCH_SEARCH_FILES,
   type ForkBrowserLogsResult,
@@ -155,7 +167,12 @@ import {
   type ForkFileReadResult,
   type ForkGitDiffMode,
   type ForkGitDiffResult,
+  type ForkGitRefsResult,
   type ForkProjectEntry,
+  type ForkTerminalOpenTabEvent,
+  type ForkTerminalSpawnRequest,
+  type ForkTerminalSpawnResult,
+  type ForkTerminalTarget,
 } from "../shared/fork-workbench";
 
 // Synchronously fetch app metadata from main at preload time so the renderer
@@ -633,12 +650,15 @@ const desktopAPI = {
       ipcRenderer.invoke(FORK_WORKBENCH_SEARCH_FILES, { projectRoot, query }),
     readFile: (projectRoot: string, relPath: string): Promise<ForkFileReadResult> =>
       ipcRenderer.invoke(FORK_WORKBENCH_READ_FILE, { projectRoot, relPath }),
+    listGitRefs: (projectRoot: string): Promise<ForkGitRefsResult> =>
+      ipcRenderer.invoke(FORK_WORKBENCH_LIST_REFS, projectRoot),
     getGitDiff: (
       projectRoot: string,
       mode: ForkGitDiffMode = "working",
       baseRef?: string,
+      headRef?: string,
     ): Promise<ForkGitDiffResult> =>
-      ipcRenderer.invoke(FORK_WORKBENCH_GIT_DIFF, { projectRoot, mode, baseRef }),
+      ipcRenderer.invoke(FORK_WORKBENCH_GIT_DIFF, { projectRoot, mode, baseRef, headRef }),
     listBurnerPreviews: (): Promise<ForkBurnerPreview[]> =>
       ipcRenderer.invoke(FORK_WORKBENCH_BURNER_PREVIEWS),
     registerBrowserTab: (payload: {
@@ -673,6 +693,66 @@ const desktopAPI = {
       ipcRenderer.on(FORK_BROWSER_CLOSE_TAB_EVENT, handler);
       return () => {
         ipcRenderer.removeListener(FORK_BROWSER_CLOSE_TAB_EVENT, handler);
+      };
+    },
+    listTerminalTargets: (): Promise<ForkTerminalTarget[]> =>
+      ipcRenderer.invoke(FORK_TERMINAL_LIST_TARGETS),
+    addTerminalTarget: (
+      target: Omit<ForkTerminalTarget, "id">,
+    ): Promise<{ ok: boolean; target: ForkTerminalTarget }> =>
+      ipcRenderer.invoke(FORK_TERMINAL_ADD_TARGET, target),
+    spawnTerminal: (req: ForkTerminalSpawnRequest): Promise<ForkTerminalSpawnResult> =>
+      ipcRenderer.invoke(FORK_TERMINAL_SPAWN, req),
+    writeTerminal: (termId: string, data: string): Promise<{ ok: boolean }> =>
+      ipcRenderer.invoke(FORK_TERMINAL_WRITE, { termId, data }),
+    resizeTerminal: (termId: string, cols: number, rows: number): Promise<{ ok: boolean }> =>
+      ipcRenderer.invoke(FORK_TERMINAL_RESIZE, { termId, cols, rows }),
+    killTerminal: (termId: string): Promise<{ ok: boolean }> =>
+      ipcRenderer.invoke(FORK_TERMINAL_KILL, termId),
+    getTerminalBuffer: (
+      termId: string,
+    ): Promise<{ running: boolean; targetLabel: string; cwd: string; rawBuffer: string }> =>
+      ipcRenderer.invoke(FORK_TERMINAL_GET_BUFFER, termId),
+    onTerminalData: (callback: (payload: { termId: string; data: string }) => void) => {
+      const handler = (
+        _event: Electron.IpcRendererEvent,
+        payload: { termId: string; data: string },
+      ) => {
+        if (payload?.termId) callback(payload);
+      };
+      ipcRenderer.on(FORK_TERMINAL_DATA_EVENT, handler);
+      return () => {
+        ipcRenderer.removeListener(FORK_TERMINAL_DATA_EVENT, handler);
+      };
+    },
+    onTerminalExit: (callback: (payload: { termId: string; exitCode: number }) => void) => {
+      const handler = (
+        _event: Electron.IpcRendererEvent,
+        payload: { termId: string; exitCode: number },
+      ) => {
+        if (payload?.termId) callback(payload);
+      };
+      ipcRenderer.on(FORK_TERMINAL_EXIT_EVENT, handler);
+      return () => {
+        ipcRenderer.removeListener(FORK_TERMINAL_EXIT_EVENT, handler);
+      };
+    },
+    onOpenTerminalTab: (callback: (payload: ForkTerminalOpenTabEvent) => void) => {
+      const handler = (_event: Electron.IpcRendererEvent, payload: ForkTerminalOpenTabEvent) => {
+        if (payload?.termId) callback(payload);
+      };
+      ipcRenderer.on(FORK_TERMINAL_OPEN_TAB_EVENT, handler);
+      return () => {
+        ipcRenderer.removeListener(FORK_TERMINAL_OPEN_TAB_EVENT, handler);
+      };
+    },
+    onCloseTerminalTab: (callback: (payload: { termId: string }) => void) => {
+      const handler = (_event: Electron.IpcRendererEvent, payload: { termId: string }) => {
+        if (payload?.termId) callback(payload);
+      };
+      ipcRenderer.on(FORK_TERMINAL_CLOSE_TAB_EVENT, handler);
+      return () => {
+        ipcRenderer.removeListener(FORK_TERMINAL_CLOSE_TAB_EVENT, handler);
       };
     },
   },
