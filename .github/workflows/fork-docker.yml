@@ -1,0 +1,102 @@
+name: Fork Docker (linux/amd64)
+
+# Fork-only workflow for BRYANN2K/multica (dedicated filename avoids conflicts
+# when merging/rebasing upstream/main). Builds linux/amd64 images for GCP K3s:
+#   - ghcr.io/bryann2k/multica-backend:main / :latest / :sha-<7>
+#   - ghcr.io/bryann2k/multica-web:main / :latest / :sha-<7>
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: fork-docker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    if: github.repository_owner == 'BRYANN2K'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Prepare build metadata
+        run: |
+          echo "SHORT_SHA=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          echo "BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/bryann2k/multica-backend:main
+            ghcr.io/bryann2k/multica-backend:latest
+            ghcr.io/bryann2k/multica-backend:sha-${{ env.SHORT_SHA }}
+          build-args: |
+            VERSION=fork-${{ env.SHORT_SHA }}
+            COMMIT=${{ github.sha }}
+            DATE=${{ env.BUILD_DATE }}
+          cache-from: type=gha,scope=fork-backend-amd64
+          cache-to: type=gha,mode=max,scope=fork-backend-amd64
+
+  web:
+    if: github.repository_owner == 'BRYANN2K'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Prepare build metadata
+        run: |
+          echo "SHORT_SHA=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push web image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.web
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/bryann2k/multica-web:main
+            ghcr.io/bryann2k/multica-web:latest
+            ghcr.io/bryann2k/multica-web:sha-${{ env.SHORT_SHA }}
+          build-args: |
+            NEXT_PUBLIC_APP_VERSION=fork-${{ env.SHORT_SHA }}
+          cache-from: type=gha,scope=fork-web-amd64
+          cache-to: type=gha,mode=max,scope=fork-web-amd64
