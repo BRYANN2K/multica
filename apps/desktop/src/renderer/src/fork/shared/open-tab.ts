@@ -1,0 +1,114 @@
+// Opening workbench tabs. Files share one route, so the tab store cannot tell
+// two of them apart; everything else is deduplicated by the store itself.
+
+import { splitTabUrl, useTabStore } from "@/stores/tab-store";
+
+export interface FileTarget {
+  root: string;
+  path: string;
+  /** Branch or commit the file is read from. Empty means the file on disk. */
+  ref?: string;
+  line?: number;
+}
+
+const isFileUrl = (url: string) => splitTabUrl(url).pathname.split("/")[2] === "file";
+
+function activeGroup() {
+  const { activeWorkspaceSlug, byWorkspace } = useTabStore.getState();
+  const group = activeWorkspaceSlug ? byWorkspace[activeWorkspaceSlug] : undefined;
+  return activeWorkspaceSlug && group ? { slug: activeWorkspaceSlug, group } : null;
+}
+
+export function fileUrl(slug: string, { root, path, ref, line }: FileTarget): string {
+  const query = new URLSearchParams({ root, path });
+  if (ref) query.set("ref", ref);
+  if (line) query.set("line", String(line));
+  return `/${slug}/file?${query}`;
+}
+
+function sameFile(url: string, target: FileTarget): boolean {
+  if (!isFileUrl(url)) return false;
+  const query = new URLSearchParams(splitTabUrl(url).suffix);
+  return (
+    query.get("root") === target.root &&
+    query.get("path") === target.path &&
+    (query.get("ref") ?? "") === (target.ref ?? "")
+  );
+}
+
+/**
+ * Show a file: in the tab that already has it, else in the file tab in front,
+ * else in a new one. `newTab` always keeps what is on screen.
+ */
+export function openFile(target: FileTarget, { newTab = false } = {}): void {
+  const active = activeGroup();
+  if (!active) return;
+  const { slug, group } = active;
+  const store = useTabStore.getState();
+  const url = fileUrl(slug, target);
+  const open = group.tabs.find((tab) => sameFile(tab.url, target));
+  if (open) {
+    store.setActiveTab(open.id);
+    store.navigateActiveSession(url, { replace: true });
+    return;
+  }
+  const front = group.tabs.find((tab) => tab.id === group.activeTabId);
+  if (!newTab && front && !front.pinned && isFileUrl(front.url)) {
+    store.navigateActiveSession(url);
+    return;
+  }
+  const id = store.addTab(url, "");
+  if (id) store.setActiveTab(id);
+}
+
+export function openDiffs(): void {
+  const active = activeGroup();
+  if (active) useTabStore.getState().openTab(`/${active.slug}/diffs`, "", { activate: true });
+}
+
+const shortId = (prefix: string) => `${prefix}-${Date.now().toString(36)}`;
+
+export function openBrowser(url = "", tabId = shortId("b")): void {
+  const active = activeGroup();
+  if (!active) return;
+  const query = url ? `?${new URLSearchParams({ url })}` : "";
+  useTabStore.getState().openTab(`/${active.slug}/browser/${tabId}${query}`, "", { activate: true });
+}
+
+export function openTerminal(
+  target: { targetId: string; title?: string; cwd?: string },
+  termId = shortId("t"),
+): void {
+  const active = activeGroup();
+  if (!active) return;
+  const query = new URLSearchParams({ target: target.targetId });
+  if (target.title) query.set("title", target.title);
+  if (target.cwd) query.set("cwd", target.cwd);
+  useTabStore.getState().openTab(`/${active.slug}/terminal/${termId}?${query}`, "", { activate: true });
+}
+
+/** Close the tab showing `/<segment>/<id>`, whichever workspace it is in. */
+export function closeTabOf(segment: "browser" | "terminal", id: string): void {
+  const store = useTabStore.getState();
+  for (const group of Object.values(store.byWorkspace)) {
+    const tab = group.tabs.find((candidate) => {
+      const parts = splitTabUrl(candidate.url).pathname.split("/");
+      return parts[2] === segment && parts[3] === id;
+    });
+    if (tab) return store.closeTab(tab.id);
+  }
+}
+
+/** Ids of every `/<segment>/<id>` a tab shows or can still go back to. */
+export function reachableIds(segment: "browser" | "terminal"): Set<string> {
+  const ids = new Set<string>();
+  for (const group of Object.values(useTabStore.getState().byWorkspace)) {
+    for (const tab of group.tabs) {
+      for (const url of [tab.url, ...tab.history.stack]) {
+        const parts = splitTabUrl(url).pathname.split("/");
+        if (parts[2] === segment && parts[3]) ids.add(parts[3]);
+      }
+    }
+  }
+  return ids;
+}
