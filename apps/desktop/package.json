@@ -50,7 +50,6 @@
     "@multica/ui": "workspace:*",
     "@multica/views": "workspace:*",
     "@tanstack/react-query": "catalog:",
-    "@tanstack/react-virtual": "catalog:",
     "electron-updater": "^6.8.3",
     "fix-path": "^5.0.0",
     "ghostty-web": "0.4.0-next.66.gf027daf",
