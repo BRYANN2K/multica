@@ -6,7 +6,7 @@ import type { FitAddon, SearchAddon, Terminal } from "ghostty-web";
 import type { ForkTerminalData, ForkTerminalState } from "@shared/fork-workbench";
 import { useTabStore } from "@/stores/tab-store";
 import type { AgentConversation } from "../shared/agent-control";
-import { openBrowser, reachableIds } from "../shared/open-tab";
+import { openLink, reachableIds } from "../shared/open-tab";
 import type { TerminalEngine } from "./terminal-engine";
 
 export interface TerminalStatus extends ForkTerminalState {
@@ -27,7 +27,6 @@ export interface TerminalRequest {
 
 const api = () => window.desktopAPI.forkWorkbench;
 const MODIFIERS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock"]);
-const LOCAL_URL = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(:|\/|$)/;
 
 export class LiveTerminal {
   readonly element = document.createElement("div");
@@ -62,10 +61,7 @@ export class LiveTerminal {
     this.term = new ghostty.Terminal({
       ...options,
       theme: engine.theme(),
-      onLinkActivate: (url) => {
-        if (LOCAL_URL.test(url)) openBrowser(url.replace("0.0.0.0", "localhost"));
-        else void window.desktopAPI.openExternal(url);
-      },
+      onLinkActivate: (url) => openLink({ url }),
     });
     this.fit = new ghostty.FitAddon();
     this.search = new ghostty.SearchAddon();

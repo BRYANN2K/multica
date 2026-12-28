@@ -8,7 +8,7 @@ vi.mock("electron", () => ({
 }));
 
 import { session, webContents } from "electron";
-import { configurePreviewGuest, guestOf, PREVIEW_PARTITION } from "./preview-capture";
+import { configurePreviewGuest, guestOf, plainUserAgent, PREVIEW_PARTITION } from "./preview-capture";
 import { captureElement } from "./preview-capture";
 
 function fakeImage(width: number, height: number) {
@@ -134,5 +134,14 @@ describe("configurePreviewGuest", () => {
     const preventDefault = vi.fn();
     configurePreviewGuest({ preventDefault }, {}, { src: "file:///etc/passwd" });
     expect(preventDefault).toHaveBeenCalledOnce();
+  });
+});
+
+describe("plainUserAgent", () => {
+  it("drops the names of the app and of Electron", () => {
+    const chrome = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) ";
+    expect(plainUserAgent(`${chrome}multica-desktop/0.17.4-1 Chrome/146.0.0.0 Electron/44.9.3 Safari/537.36`)).toBe(
+      `${chrome}Chrome/146.0.0.0 Safari/537.36`,
+    );
   });
 });

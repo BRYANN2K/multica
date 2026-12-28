@@ -1,6 +1,8 @@
 /** Hosts served without a certificate: this machine and private addresses. */
 const LOCAL_HOST = /^(localhost|[\w-]+\.localhost|127(\.\d+){3}|0\.0\.0\.0|10(\.\d+){3}|192\.168(\.\d+){2}|172\.(1[6-9]|2\d|3[01])(\.\d+){2}|\[[\da-f:]+\]|[\w-]+\.local)$/i;
 
+export const isLocalHost = (host: string): boolean => LOCAL_HOST.test(host);
+
 /** What someone types in an address bar, as a web address. Null when it is not one. */
 export function parseAddress(raw: string): string | null {
   const text = raw.trim();

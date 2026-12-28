@@ -48,6 +48,15 @@ export const forkWorkbenchApi: ipc.ForkWorkbenchApi = {
   onBrowserPointer: listen(ipc.FORK_BROWSER_POINTER_EVENT),
   onBrowserViewport: listen(ipc.FORK_BROWSER_VIEWPORT_EVENT),
 
+  onOpenLink: (open) => {
+    const stop = listen<ipc.ForkLink>(ipc.FORK_LINK_OPEN_EVENT)(open);
+    ipcRenderer.send(ipc.FORK_LINK_READY, true);
+    return () => {
+      stop();
+      ipcRenderer.send(ipc.FORK_LINK_READY, false);
+    };
+  },
+
   listTerminalTargets: () => ipcRenderer.invoke(ipc.FORK_TERMINAL_LIST_TARGETS),
   listTerminalPods: () => ipcRenderer.invoke(ipc.FORK_TERMINAL_LIST_PODS),
   addTerminalTarget: (label, commandLine) =>

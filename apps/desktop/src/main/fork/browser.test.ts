@@ -40,6 +40,15 @@ describe("PageDrivers", () => {
   beforeEach(() => void vi.useFakeTimers());
   afterEach(() => void vi.useRealTimers());
 
+  it("knows whose click opens a page, until a person takes it", () => {
+    const { drivers } = setup();
+    expect(drivers.callerOf("a")).toBeNull();
+    drivers.opened("a", skippy);
+    expect(drivers.callerOf("a")).toEqual(skippy);
+    drivers.hold("a", true);
+    expect(drivers.callerOf("a")).toBeNull();
+  });
+
   it("keeps two runs of one agent on their own pages", () => {
     const { drivers } = setup();
     drivers.opened("a", skippy);

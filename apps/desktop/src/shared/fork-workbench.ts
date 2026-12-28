@@ -31,6 +31,9 @@ export const FORK_BROWSER_DRIVER_EVENT = "fork-browser:driver";
 export const FORK_BROWSER_POINTER_EVENT = "fork-browser:pointer";
 export const FORK_BROWSER_VIEWPORT_EVENT = "fork-browser:viewport";
 
+export const FORK_LINK_OPEN_EVENT = "fork-link:open";
+export const FORK_LINK_READY = "fork-link:ready";
+
 export const FORK_TERMINAL_LIST_TARGETS = "fork-terminal:list-targets";
 export const FORK_TERMINAL_LIST_PODS = "fork-terminal:list-pods";
 export const FORK_TERMINAL_ADD_TARGET = "fork-terminal:add-target";
@@ -282,6 +285,13 @@ export interface ForkBrowserOpenTabEvent {
   agent: string;
 }
 
+/** A link clicked in the app, or in one of its pages. */
+export interface ForkLink {
+  url: string;
+  /** Keep what is on screen in front. */
+  background: boolean;
+}
+
 /** The agent using a terminal or a page. It waits while a person holds it. */
 export interface ForkDriver {
   name: string;
@@ -435,6 +445,8 @@ export interface ForkWorkbenchApi {
   onBrowserDriver: (callback: (payload: { tabId: string; driver: ForkDriver | null }) => void) => Unsubscribe;
   onBrowserPointer: (callback: (payload: ForkBrowserPointer & { tabId: string }) => void) => Unsubscribe;
   onBrowserViewport: (callback: (payload: { tabId: string; size: ForkBrowserSize }) => void) => Unsubscribe;
+  /** Take the links of this window. Without it they go to the default browser. */
+  onOpenLink: (callback: (link: ForkLink) => void) => Unsubscribe;
 
   listTerminalTargets: () => Promise<ForkTerminalTarget[]>;
   listTerminalPods: () => Promise<ForkTerminalTarget[]>;

@@ -55,6 +55,12 @@ export class PageDrivers {
     return this.uses.get(tabId)?.driver ?? null;
   }
 
+  /** The run using a page right now, unless a person has it. */
+  callerOf(tabId: string): PageCaller | null {
+    const use = this.uses.get(tabId);
+    return use?.driver && !use.driver.held ? { agent: use.driver.name, run: use.run } : null;
+  }
+
   isHeld(tabId: string): boolean {
     return this.uses.get(tabId)?.driver?.held ?? false;
   }

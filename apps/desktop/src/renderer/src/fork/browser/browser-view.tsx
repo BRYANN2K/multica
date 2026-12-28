@@ -209,6 +209,11 @@ export function BrowserView({
     });
   }, [webview, report]);
 
+  // Coming back to a page that failed tries again: its server may be up now.
+  const retry = useRef(() => {});
+  retry.current = () => page.error && page.url && go(page.url);
+  useEffect(() => void (active && retry.current()), [active]);
+
   // Coming to the front makes this the page agents drive by default.
   useEffect(() => {
     if (active && ready) report();
@@ -491,6 +496,10 @@ export function BrowserView({
                 ref={setWebview as never}
                 src={src}
                 partition={PARTITION}
+                // Without it links that open a new tab do nothing. The main
+                // process decides where each one goes (`fork-links.ts`).
+                // React only writes it on the element as text.
+                {...({ allowpopups: "true" } as object)}
                 style={{ display: "flex", width: "100%", height: "100%" }}
               />
             </PageStage>

@@ -4,7 +4,7 @@
 
 import { BrowserWindow, ipcMain, webContents, type WebContents } from "electron";
 import { randomBytes } from "node:crypto";
-import { chmod, mkdir, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import http from "node:http";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -143,9 +143,11 @@ function targetOf(pageId: string, { agent, run }: PageCaller): BrowserTab {
 const HELD =
   "A person has taken this page. Leave it alone. Wait with `multica-browser wait --control --page <id>`, then take a new snapshot.";
 
+const newTabId = () => `browser-${Date.now().toString(36)}-${randomBytes(3).toString("hex")}`;
+
 async function openTab(body: Body, caller: PageCaller): Promise<Body> {
   const url = text(body.url) && webAddress(body.url);
-  const tabId = `browser-${Date.now().toString(36)}-${randomBytes(3).toString("hex")}`;
+  const tabId = newTabId();
   drivers.opened(tabId, caller);
   if (!tellWindow(FORK_BROWSER_OPEN_TAB_EVENT, { tabId, url, agent: body.show ? "" : caller.agent })) {
     drivers.forget(tabId);
@@ -164,6 +166,20 @@ async function openTab(body: Body, caller: PageCaller): Promise<Body> {
     throw error;
   }
   return { pageId: tabId, ready: true, url: guest.getURL(), title: guest.getTitle() };
+}
+
+/**
+ * What an agent's click opens becomes its page, in the background like the one
+ * it came from. False when a person has the page.
+ */
+export function openPageForAgent(guest: WebContents, url: string): boolean {
+  const from = [...tabs.values()].find((tab) => tab.guest === guest)?.tabId;
+  const caller = from ? drivers.callerOf(from) : null;
+  if (!caller) return false;
+  const tabId = newTabId();
+  drivers.opened(tabId, caller);
+  tellWindow(FORK_BROWSER_OPEN_TAB_EVENT, { tabId, url, agent: caller.agent });
+  return true;
 }
 
 function failIfNotLoaded(guest: WebContents): void {
@@ -348,10 +364,12 @@ async function answer(method: string, url: URL, body: Body): Promise<Body> {
       await page.ready();
       const result = await action!(tab, body);
       const dialog = page.openDialog();
+      const latest = agent ? drivers.pageOf(caller.run) : tabId;
+      const opened = latest && latest !== tabId ? { openedPageId: latest } : {};
       const files = page.takeSaved();
       // Nobody hands a page back for a caller without a name.
       if (!agent && !dialog) page.giveBack();
-      return { pageId: tabId, url: guest.getURL(), ...result, ...(files.length ? { files } : {}), ...(dialog ? { dialog } : {}) };
+      return { pageId: tabId, url: guest.getURL(), ...result, ...opened, ...(files.length ? { files } : {}), ...(dialog ? { dialog } : {}) };
     }
   }
   throw new PageError(404, `Unknown bridge route: ${method} ${path}`);
@@ -390,6 +408,20 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse): Prom
   }
 }
 
+/**
+ * Whether agents can find an app that answers. A second copy of the app leaves
+ * its own address behind when it quits, and then this one has to put its back.
+ */
+async function isAnnounced(): Promise<boolean> {
+  try {
+    const { pid } = JSON.parse(await readFile(BRIDGE_INFO_PATH, "utf-8")) as { pid: number };
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function setupForkBrowserBridge(getWindow: () => BrowserWindow | null): void {
   getMainWindow = getWindow;
   ipcMain.handle(FORK_BROWSER_REGISTER_TAB, (_event, tab: ForkBrowserRegistration) => ({ ok: register(tab) }));
@@ -411,7 +443,6 @@ export function setupForkBrowserBridge(getWindow: () => BrowserWindow | null): v
   ipcMain.on(FORK_BROWSER_HOLD, (_event, { tabId, held }: { tabId: string; held: boolean }) => drivers.hold(tabId, held));
 
   if (bridgeServer) return;
-  setInterval(() => drivers.sweep(frontTabId).forEach(closeTab), 60_000).unref();
   const token = randomBytes(32).toString("hex");
   const server = http.createServer((req, res) => {
     if (req.headers.authorization !== `Bearer ${token}`) return sendJson(res, 401, { ok: false, error: "Unauthorized" });
@@ -425,6 +456,10 @@ export function setupForkBrowserBridge(getWindow: () => BrowserWindow | null): v
     await writeFile(BRIDGE_INFO_PATH, `${JSON.stringify(info, null, 2)}\n`, { mode: 0o600 });
     await chmod(BRIDGE_INFO_PATH, 0o600);
   };
+  setInterval(() => {
+    drivers.sweep(frontTabId).forEach(closeTab);
+    void isAnnounced().then((found) => (found ? undefined : announce()));
+  }, 60_000).unref();
   server.on("error", (error: NodeJS.ErrnoException) => {
     if (error.code === "EADDRINUSE") server.listen(0, "127.0.0.1", () => void announce());
   });

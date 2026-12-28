@@ -1,8 +1,9 @@
-// Tabs agents open and close through the local bridge.
+// Tabs opened from outside the page: by a link, or by an agent through the
+// local bridge.
 
 import { useEffect } from "react";
 import { followAgentPages, useAgentPages } from "../browser/agent-pages";
-import { closeTabOf, openBrowser, openTerminal } from "./open-tab";
+import { closeTabOf, openBrowser, openLink, openTerminal } from "./open-tab";
 
 export function useAgentTabs(): void {
   useEffect(() => {
@@ -14,6 +15,7 @@ export function useAgentTabs(): void {
         if (agent) useAgentPages.getState().update(tabId, {});
         openBrowser(url, tabId, agent);
       }),
+      api.onOpenLink(openLink),
       api.onCloseBrowserTab(({ tabId }) => closeTabOf("browser", tabId)),
       api.onOpenTerminalTab(({ termId, targetId, title, cwd }) => openTerminal({ targetId, title, cwd }, termId)),
       api.onCloseTerminalTab(({ termId }) => closeTabOf("terminal", termId)),

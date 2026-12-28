@@ -2,6 +2,7 @@
 // two of them apart; everything else is deduplicated by the store itself.
 
 import { splitTabUrl, useTabStore } from "@/stores/tab-store";
+import { isLocalHost, parseAddress } from "../browser/browser-url";
 
 export interface FileTarget {
   root: string;
@@ -105,10 +106,36 @@ export function browserUrl(slug: string, tabId: string, url: string, agent = "")
 }
 
 /** An agent's page opens behind the tab in front, under the agent's name. */
-export function openBrowser(url = "", tabId = shortId("b"), agent = ""): void {
+export function openBrowser(url = "", tabId = shortId("b"), agent = "", { background = Boolean(agent) } = {}): void {
   const active = activeGroup();
   if (!active) return;
-  useTabStore.getState().openTab(browserUrl(active.slug, tabId, url, agent), "", { activate: !agent });
+  useTabStore.getState().openTab(browserUrl(active.slug, tabId, url, agent), "", { activate: !background });
+}
+
+/** The web page of a tab a person opened. Null for anything else. */
+function pageOf(tabUrl: string): string | null {
+  const { pathname, suffix } = splitTabUrl(tabUrl);
+  if (pathname.split("/")[2] !== "browser") return null;
+  const query = new URLSearchParams(suffix);
+  return query.get("agent") ? null : query.get("url");
+}
+
+/** A tab on this page. For the bare address of a server, one anywhere on it. */
+function showsPage(page: string | null, link: string): boolean {
+  if (!page) return false;
+  if (page === link) return true;
+  const { hostname, pathname, search, hash, origin } = new URL(link);
+  return isLocalHost(hostname) && pathname === "/" && !search && !hash && URL.parse(page)?.origin === origin;
+}
+
+/** Show a link in the browser: in the tab that already has it, else in a new one. */
+export function openLink({ url, background = false }: { url: string; background?: boolean }): void {
+  const link = parseAddress(url);
+  const active = activeGroup();
+  if (!active || !link) return;
+  const open = active.group.tabs.find((tab) => showsPage(pageOf(tab.url), link));
+  if (!open) return openBrowser(link, undefined, "", { background });
+  if (!background) useTabStore.getState().setActiveTab(open.id);
 }
 
 export function openTerminal(
