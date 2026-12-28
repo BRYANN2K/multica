@@ -5,7 +5,7 @@ import { stat } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import type {
   ForkTerminalData,
-  ForkTerminalDriver,
+  ForkDriver,
   ForkTerminalSnapshot,
   ForkTerminalSpawnRequest,
   ForkTerminalSpawnResult,
@@ -63,7 +63,7 @@ interface Session {
   attached: boolean;
   program: string;
   programTimer: ReturnType<typeof setTimeout> | null;
-  driver: ForkTerminalDriver | null;
+  driver: ForkDriver | null;
   driverTimer: ReturnType<typeof setTimeout> | null;
 }
 
@@ -244,7 +244,7 @@ export class TerminalSessions {
     if (this.owns(session)) this.options.onState({ termId, program, driver });
   }
 
-  private setDriver(session: Session, driver: ForkTerminalDriver | null): void {
+  private setDriver(session: Session, driver: ForkDriver | null): void {
     if (session.driverTimer) clearTimeout(session.driverTimer);
     session.driverTimer = driver ? setTimeout(() => this.setDriver(session, null), DRIVER_IDLE_MS) : null;
     const { driver: before } = session;

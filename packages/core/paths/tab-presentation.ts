@@ -271,7 +271,7 @@ export function resolveTabPresentation(
       }
       return {
         visual: { kind: "icon", icon: "Globe" },
-        title: { kind: "text", text: label },
+        title: { kind: "text", text: subject.agent ? `${subject.agent} · ${label}` : label },
       };
     }
     case "forkFiles":

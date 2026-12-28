@@ -68,11 +68,16 @@ export function openDiffs(): void {
 
 const shortId = (prefix: string) => `${prefix}-${Date.now().toString(36)}`;
 
-export function openBrowser(url = "", tabId = shortId("b")): void {
+export function browserUrl(slug: string, tabId: string, url: string, agent = ""): string {
+  const query = new URLSearchParams({ ...(url ? { url } : {}), ...(agent ? { agent } : {}) }).toString();
+  return `/${slug}/browser/${tabId}${query && `?${query}`}`;
+}
+
+/** An agent's page opens behind the tab in front, under the agent's name. */
+export function openBrowser(url = "", tabId = shortId("b"), agent = ""): void {
   const active = activeGroup();
   if (!active) return;
-  const query = url ? `?${new URLSearchParams({ url })}` : "";
-  useTabStore.getState().openTab(`/${active.slug}/browser/${tabId}${query}`, "", { activate: true });
+  useTabStore.getState().openTab(browserUrl(active.slug, tabId, url, agent), "", { activate: !agent });
 }
 
 export function openTerminal(

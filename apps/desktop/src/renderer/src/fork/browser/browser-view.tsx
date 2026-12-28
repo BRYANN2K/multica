@@ -1,6 +1,6 @@
 // One browser tab: the address bar, the page itself, and the tools around it.
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -10,6 +10,7 @@ import {
   Globe,
   LocateFixed,
   MessageSquare,
+  MessagesSquare,
   MoreHorizontal,
   RotateCw,
   ScrollText,
@@ -37,27 +38,33 @@ import { clampGrabPayload } from "@shared/element-grab/clamp-grab-payload";
 import { GRAB_GUEST_SCRIPT } from "@shared/element-grab/grab-script";
 import type { GrabPayload } from "@shared/element-grab/grab-types";
 import { parseGrabReport } from "@shared/element-grab/parse-grab-report";
-import type { ForkBrowserTabAnnotation } from "@shared/fork-workbench";
+import type { ForkBrowserSize, ForkBrowserTabAnnotation } from "@shared/fork-workbench";
+import { AgentChat } from "@multica/views/chat/agent-chat";
 import { NoteEditor } from "@/components/page-preview/note-editor";
 import { useTabStore } from "@/stores/tab-store";
+import { AgentPicker, DriverControls, HandOver, useAgents } from "../shared/agent-control";
 import { FindBar } from "../shared/find-bar";
 import { Message } from "../shared/message";
+import { browserUrl } from "../shared/open-tab";
+import { useAgentPages, usePageUse } from "./agent-pages";
 import { BrowserLogs } from "./browser-logs";
 import { BrowserNotes } from "./browser-notes";
 import { parseAddress, shortAddress } from "./browser-url";
-import { listen, type Webview } from "./webview";
+import { PageStage } from "./page-stage";
+import { SidePane } from "./side-pane";
+import { keepKeyboard, listen, type Webview } from "./webview";
 
 const PARTITION = "persist:multica-preview";
 /** Chromium's code for a load that was replaced by another one. */
 const ABORTED = -3;
 
-const VIEWPORTS = {
-  fill: { label: "Fill the tab", size: null },
-  phone: { label: "Phone, 390 × 844", size: [390, 844] },
-  tablet: { label: "Tablet, 820 × 1180", size: [820, 1180] },
-  laptop: { label: "Laptop, 1280 × 800", size: [1280, 800] },
-} as const;
-type Viewport = keyof typeof VIEWPORTS;
+const SIZES: [string, ForkBrowserSize][] = [
+  ["Fill the tab", null],
+  ["Phone, 390 × 844", [390, 844]],
+  ["Tablet, 820 × 1180", [820, 1180]],
+  ["Laptop, 1280 × 800", [1280, 800]],
+];
+const sizeKey = (size: ForkBrowserSize) => size?.join("x") ?? "fill";
 
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
@@ -68,6 +75,17 @@ interface PageState {
   canGoBack: boolean;
   canGoForward: boolean;
   error: string | null;
+}
+
+export function pageHandOver(task: string, tabId: string, url: string): string {
+  return [
+    task,
+    "",
+    "---",
+    `Do this in the page I have open: \`${tabId}\`, at ${url}.`,
+    `Use the \`multica-browser\` command with \`--page ${tabId}\`: \`snapshot\`, then act, then look at a \`screenshot\`. Do not open another page: I am watching this one.`,
+    "If I take the page, stop and use `wait --control` until I hand it back.",
+  ].join("\n");
 }
 
 export function BrowserView({
@@ -92,10 +110,13 @@ export function BrowserView({
     error: null,
   });
   const [address, setAddress] = useState<string | null>(null);
-  const [viewport, setViewport] = useState<Viewport>("fill");
-  const [zoom, setZoom] = useState(1);
+  const { driver, pointer, size, zoom, chat } = usePageUse(tabId);
+  const updateUse = useAgentPages((state) => state.update);
+  const setZoom = (next: number) => updateUse(tabId, { zoom: next });
+  const agents = useAgents();
+  const [handingTo, setHandingTo] = useState<string | null>(null);
   const [finding, setFinding] = useState(false);
-  const [side, setSide] = useState<"notes" | "logs" | null>(null);
+  const [side, setSide] = useState<"notes" | "logs" | "chat" | null>(null);
   const [annotating, setAnnotating] = useState(false);
   const [annotations, setAnnotations] = useState<ForkBrowserTabAnnotation[]>([]);
   const [picked, setPicked] = useState<{ payload: GrabPayload; screenshot?: string } | null>(null);
@@ -188,21 +209,34 @@ export function BrowserView({
     });
   }, [webview, report]);
 
+  // An agent's click brings the keyboard to its page, wherever the person is
+  // typing. Send it straight back; the agent's keys do not depend on it.
+  const agentAtWork = Boolean(driver && !driver.held);
+  useEffect(() => (webview && agentAtWork ? keepKeyboard(webview, tabId) : undefined), [webview, agentAtWork, tabId]);
+
   // Coming to the front makes this the page agents drive by default.
   useEffect(() => {
     if (active && ready) report();
     if (!active) webview?.blur();
   }, [active, ready, webview, report]);
 
+  // The tab carries the name of the agent until a person takes it or it is done.
+  const agentName = driver && !driver.held ? driver.name : "";
   // Keep the tab's address and title, so it is restored where it was.
   useEffect(() => {
     if (!active || !page.url) return;
     const { activeWorkspaceSlug, navigateActiveSession } = useTabStore.getState();
-    const query = new URLSearchParams({ url: page.url });
-    navigateActiveSession(`/${activeWorkspaceSlug}/browser/${tabId}?${query}`, { replace: true });
-  }, [active, page.url, tabId]);
+    if (!activeWorkspaceSlug) return;
+    navigateActiveSession(browserUrl(activeWorkspaceSlug, tabId, page.url, agentName), { replace: true });
+  }, [active, page.url, tabId, agentName]);
 
-  useEffect(() => () => void api.unregisterBrowserTab(tabId), [api, tabId]);
+  useEffect(
+    () => () => {
+      void api.unregisterBrowserTab(tabId);
+      useAgentPages.getState().remove(tabId);
+    },
+    [api, tabId],
+  );
   useEffect(() => void api.syncBrowserAnnotations(tabId, annotations), [api, tabId, annotations]);
   useEffect(() => {
     if (webview && ready) webview.setZoomFactor(zoom);
@@ -255,9 +289,11 @@ export function BrowserView({
     setSide("notes");
   };
 
-  const frame: CSSProperties = VIEWPORTS[viewport].size
-    ? { width: VIEWPORTS[viewport].size[0], height: VIEWPORTS[viewport].size[1], flexShrink: 0 }
-    : { width: "100%", height: "100%" };
+  const sizes = SIZES.some(([, preset]) => sizeKey(preset) === sizeKey(size))
+    ? SIZES
+    : [...SIZES, [`${size![0]} × ${size![1]}`, size] as [string, ForkBrowserSize]];
+  const handedTo = agents.find((agent) => agent.id === handingTo);
+  const chatAgent = agents.find((agent) => agent.id === chat?.agentId) ?? null;
 
   return (
     <div
@@ -265,9 +301,13 @@ export function BrowserView({
       inert={!active}
       aria-hidden={!active}
       data-fork-browser={tabId}
-      // Invisible rather than hidden: a hidden page stops painting, and an
-      // agent could no longer take a screenshot of it.
-      className={cn("absolute inset-0 flex flex-col bg-page-canvas", !active && "pointer-events-none opacity-0")}
+      // Out of sight rather than hidden, and never quite transparent while an
+      // agent uses it: Chrome stops drawing what nobody could see.
+      className={cn(
+        "absolute inset-0 flex flex-col bg-page-canvas",
+        !active && "pointer-events-none",
+        !active && (driver ? "opacity-[0.001]" : "opacity-0"),
+      )}
     >
       <div className="relative flex h-11 shrink-0 items-center gap-1 border-b px-2">
         <IconButton size="icon-xs" label="Back" disabled={!page.canGoBack} onClick={() => webview?.goBack()}>
@@ -311,6 +351,18 @@ export function BrowserView({
             className="h-7 w-full rounded-md bg-muted px-2.5 text-label outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring"
           />
         </form>
+        <DriverControls driver={driver} onHold={(held) => api.holdBrowserTab(tabId, held)} />
+        {chat ? (
+          <IconButton
+            size="icon-xs"
+            label={`Conversation with ${chatAgent?.name ?? "the agent"}`}
+            aria-pressed={side === "chat"}
+            onClick={() => setSide(side === "chat" ? null : "chat")}
+          >
+            <MessagesSquare />
+          </IconButton>
+        ) : null}
+        {ready && !driver ? <AgentPicker agents={agents} onPick={setHandingTo} /> : null}
         <Button
           variant={annotating ? "brand" : "ghost"}
           size="xs"
@@ -367,9 +419,12 @@ export function BrowserView({
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuLabel>Size</DropdownMenuLabel>
-              <DropdownMenuRadioGroup value={viewport} onValueChange={(next) => setViewport(next as Viewport)}>
-                {Object.entries(VIEWPORTS).map(([key, { label }]) => (
-                  <DropdownMenuRadioItem key={key} value={key}>
+              <DropdownMenuRadioGroup
+                value={sizeKey(size)}
+                onValueChange={(next) => updateUse(tabId, { size: sizes.find(([, item]) => sizeKey(item) === next)?.[1] ?? null })}
+              >
+                {sizes.map(([label, item]) => (
+                  <DropdownMenuRadioItem key={sizeKey(item)} value={sizeKey(item)}>
                     {label}
                   </DropdownMenuRadioItem>
                 ))}
@@ -420,21 +475,30 @@ export function BrowserView({
         />
       ) : null}
 
+      {handedTo ? (
+        <HandOver
+          key={handedTo.id}
+          agent={handedTo}
+          message={(task) => pageHandOver(task, tabId, page.url)}
+          onStarted={(started) => {
+            updateUse(tabId, { chat: started });
+            setSide("chat");
+          }}
+          onClose={() => setHandingTo(null)}
+        />
+      ) : null}
+
       <div className="flex min-h-0 flex-1">
-        <div
-          className={cn(
-            "relative min-w-0 flex-1",
-            viewport === "fill" ? "overflow-hidden" : "flex justify-center overflow-auto bg-muted/40 p-4",
-          )}
-        >
+        <div className="relative min-w-0 flex-1 overflow-hidden">
           {src ? (
-            <webview
-              ref={setWebview as never}
-              src={src}
-              partition={PARTITION}
-              style={{ display: "flex", ...frame }}
-              className={viewport === "fill" ? undefined : "rounded-lg bg-white shadow-surface ring-1 ring-border"}
-            />
+            <PageStage size={size} driver={driver} pointer={pointer}>
+              <webview
+                ref={setWebview as never}
+                src={src}
+                partition={PARTITION}
+                style={{ display: "flex", width: "100%", height: "100%" }}
+              />
+            </PageStage>
           ) : (
             <StartPage onOpen={go} />
           )}
@@ -479,6 +543,11 @@ export function BrowserView({
             onClear={() => setAnnotations([])}
             onClose={() => setSide(null)}
           />
+        ) : null}
+        {side === "chat" && chat ? (
+          <SidePane title={chatAgent?.name ?? "Agent"} onClose={() => setSide(null)}>
+            <AgentChat key={chat.sessionId} agent={chatAgent} sessionId={chat.sessionId} />
+          </SidePane>
         ) : null}
         {side === "logs" && webview && ready ? (
           <BrowserLogs webContentsId={webview.getWebContentsId()} active={active} onClose={() => setSide(null)} />

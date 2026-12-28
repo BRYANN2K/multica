@@ -24,6 +24,10 @@ export const FORK_BROWSER_SYNC_ANNOTATIONS = "fork-browser:sync-annotations";
 export const FORK_BROWSER_OPEN_TAB_EVENT = "fork-browser:open-tab";
 export const FORK_BROWSER_CLOSE_TAB_EVENT = "fork-browser:close-tab";
 export const FORK_BROWSER_GET_LOGS = "fork-browser:get-logs";
+export const FORK_BROWSER_HOLD = "fork-browser:hold";
+export const FORK_BROWSER_DRIVER_EVENT = "fork-browser:driver";
+export const FORK_BROWSER_POINTER_EVENT = "fork-browser:pointer";
+export const FORK_BROWSER_VIEWPORT_EVENT = "fork-browser:viewport";
 
 export const FORK_TERMINAL_LIST_TARGETS = "fork-terminal:list-targets";
 export const FORK_TERMINAL_LIST_PODS = "fork-terminal:list-pods";
@@ -224,7 +228,25 @@ export interface ForkBrowserRegistration {
 export interface ForkBrowserOpenTabEvent {
   tabId: string;
   url: string;
+  /** Agents open their pages behind what a person is looking at. */
+  agent: string;
 }
+
+/** The agent using a terminal or a page. It waits while a person holds it. */
+export interface ForkDriver {
+  name: string;
+  held: boolean;
+}
+
+/** Where an agent's pointer is, in the page's own pixels. */
+export interface ForkBrowserPointer {
+  x: number;
+  y: number;
+  pressed: boolean;
+}
+
+/** Width and height of a page. Null fills the tab. */
+export type ForkBrowserSize = [number, number] | null;
 
 export type ForkTerminalTargetKind = "local" | "k8s" | "ssh" | "custom";
 
@@ -260,16 +282,10 @@ export interface ForkTerminalData {
   seq: number;
 }
 
-/** The agent at the keyboard. It waits while a person holds the terminal. */
-export interface ForkTerminalDriver {
-  name: string;
-  held: boolean;
-}
-
 export interface ForkTerminalState {
   /** Name of the program in front, e.g. `zsh` or `vim`. */
   program: string;
-  driver: ForkTerminalDriver | null;
+  driver: ForkDriver | null;
 }
 
 export interface ForkTerminalColors {
@@ -359,6 +375,11 @@ export interface ForkWorkbenchApi {
   getBrowserLogs: (webContentsId: number) => Promise<ForkBrowserLogsResult>;
   onOpenBrowserTab: (callback: (payload: ForkBrowserOpenTabEvent) => void) => Unsubscribe;
   onCloseBrowserTab: (callback: (payload: { tabId: string }) => void) => Unsubscribe;
+  /** Take the page from the agent using it, or give it back. */
+  holdBrowserTab: (tabId: string, held: boolean) => void;
+  onBrowserDriver: (callback: (payload: { tabId: string; driver: ForkDriver | null }) => void) => Unsubscribe;
+  onBrowserPointer: (callback: (payload: ForkBrowserPointer & { tabId: string }) => void) => Unsubscribe;
+  onBrowserViewport: (callback: (payload: { tabId: string; size: ForkBrowserSize }) => void) => Unsubscribe;
 
   listTerminalTargets: () => Promise<ForkTerminalTarget[]>;
   listTerminalPods: () => Promise<ForkTerminalTarget[]>;

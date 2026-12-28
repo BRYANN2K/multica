@@ -1,13 +1,19 @@
 // Tabs agents open and close through the local bridge.
 
 import { useEffect } from "react";
+import { followAgentPages, useAgentPages } from "../browser/agent-pages";
 import { closeTabOf, openBrowser, openTerminal } from "./open-tab";
 
 export function useAgentTabs(): void {
   useEffect(() => {
     const api = window.desktopAPI.forkWorkbench;
     const stop = [
-      api.onOpenBrowserTab(({ tabId, url }) => openBrowser(url, tabId)),
+      followAgentPages(),
+      api.onOpenBrowserTab(({ tabId, url, agent }) => {
+        // Known to have an agent, the page is drawn even in the background.
+        if (agent) useAgentPages.getState().update(tabId, {});
+        openBrowser(url, tabId, agent);
+      }),
       api.onCloseBrowserTab(({ tabId }) => closeTabOf("browser", tabId)),
       api.onOpenTerminalTab(({ termId, targetId, title, cwd }) => openTerminal({ targetId, title, cwd }, termId)),
       api.onCloseTerminalTab(({ termId }) => closeTabOf("terminal", termId)),

@@ -56,7 +56,7 @@ export type TabSubject =
   /** A creation flow that has not produced a resource yet. */
   | { kind: "flow"; flow: "create-agent" | "create-issue" }
   /** Fork-only Orca-style Workbench tabs (Desktop). */
-  | { kind: "forkBrowser"; id: string; url: string | null }
+  | { kind: "forkBrowser"; id: string; url: string | null; agent: string | null }
   | { kind: "forkFiles" }
   | { kind: "forkFile"; path: string | null }
   | { kind: "forkDiffs" }
@@ -150,7 +150,7 @@ export function parseTabSubject(url: string): TabSubject {
         ? { kind: "attachment", id, filename: query.get("name") || null }
         : { kind: "unknown" };
     case "browser":
-      return { kind: "forkBrowser", id: id || "default", url: query.get("url") || null };
+      return { kind: "forkBrowser", id: id || "default", url: query.get("url") || null, agent: query.get("agent") || null };
     case "files":
       return { kind: "forkFiles" };
     case "file":

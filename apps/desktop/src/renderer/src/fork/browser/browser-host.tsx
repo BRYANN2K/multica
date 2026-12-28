@@ -4,6 +4,7 @@
 
 import { useMemo, useRef } from "react";
 import { splitTabUrl, useTabStore, type WorkspaceTabGroup } from "@/stores/tab-store";
+import { useAgentPages } from "./agent-pages";
 import { BrowserView } from "./browser-view";
 
 interface OpenBrowser {
@@ -40,12 +41,14 @@ export function BrowserHost() {
   const front = group?.tabs.find((tab) => tab.id === group.activeTabId);
   const activeId = front ? (browserOf(front.url)?.id ?? null) : null;
 
+  const pages = useAgentPages((state) => state.pages);
+
   // Tabs restored at launch load when they are first shown, not all at once.
   const visited = useRef(new Set<string>());
   if (activeId) visited.current.add(activeId);
 
   return [...open.values()]
-    .filter((browser) => visited.current.has(browser.id))
+    .filter((browser) => visited.current.has(browser.id) || pages[browser.id])
     .map((browser) => (
       <BrowserView key={browser.id} tabId={browser.id} initialUrl={browser.url} active={browser.id === activeId} />
     ));
