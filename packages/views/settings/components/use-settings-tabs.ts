@@ -31,6 +31,7 @@ import {
 } from "@multica/core/feature-flags";
 import { useCurrentWorkspace } from "@multica/core/paths";
 import {
+  getHostSettings,
   getSecretScanningExtension,
   useSecretScanningSettingsLabel,
 } from "../../extensions";
@@ -159,6 +160,10 @@ export function useVisibleSettingsTabs({
 
     // Place local voice input alongside Desktop's other device-bound tabs
     // (after Daemon when present, otherwise at the start of This device).
+    const hostPages = (group: "connections" | "device") =>
+      getHostSettings()
+        .filter((page) => page.group === group)
+        .map(({ value, label, icon }) => entry(value, label, icon));
     const deviceEntries: SettingsTabMeta[] = [];
     const voiceEntry = voiceInputAvailable
       ? entry("voice-input", t(($) => $.page.tabs.voice_input), Mic)
@@ -174,6 +179,9 @@ export function useVisibleSettingsTabs({
     if (voiceEntry && !voiceInserted) {
       deviceEntries.unshift(voiceEntry);
     }
+    // What the computer runs, before the pages about the app itself.
+    const upkeep = deviceEntries.findIndex((tab) => tab.value === "storage");
+    deviceEntries.splice(upkeep < 0 ? deviceEntries.length : upkeep, 0, ...hostPages("device"));
 
     const scopeGroups: SettingsScopeGroupMeta[] = [
       {
@@ -253,6 +261,7 @@ export function useVisibleSettingsTabs({
               entry("code", t(($) => $.page.tabs.code), FolderGit2, {
                 adminOnly: true,
               }),
+              ...hostPages("connections"),
               entry(
                 "channels",
                 t(($) => $.page.tabs.channels),

@@ -1,5 +1,4 @@
-// Crop an element out of a preview webview, and hand its downloads back to the
-// system browser.
+// Crop an element out of a preview webview, and save what it downloads.
 //
 // The guest page reports the element's CSS-pixel rectangle; the renderer asks
 // for a crop by naming the webview's webContents id. This captures that
@@ -7,9 +6,16 @@
 // pixels never pass through the guest — capturePage runs in the main process.
 //
 // The preview guest lives in its own session partition, so the main window's
-// download handler never sees its downloads. A download there is cancelled and
-// opened in the system browser instead of being saved inside the app.
+// download handler never sees its downloads. They are saved here: the default
+// browser is not signed in where this one is, and cannot open a file the page
+// made itself.
+//
+// While an agent has the page, nothing of this may come up in front of the
+// person: files go to a temporary folder, and no other app is opened.
 
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
 import { app, ipcMain, session, webContents, type WebContents } from "electron";
 import { GRAB_BUDGET, type GrabRect } from "@shared/element-grab/grab-types";
 import {
@@ -18,7 +24,7 @@ import {
   type PreviewCaptureRequest,
   type PreviewCaptureResult,
 } from "@shared/element-grab/preview-channels";
-import { openExternalSafely } from "./external-url";
+import { agentPageOf } from "./fork/browser-page";
 
 /** Must match the <webview partition> in the preview page. */
 export const PREVIEW_PARTITION = "persist:multica-preview";
@@ -97,9 +103,8 @@ export function guestOf(sender: WebContents, webContentsId: number): WebContents
 
 /**
  * A preview guest is untrusted third-party content. Pin the preferences that
- * keep it there: no Node, no preload of ours, and no way for the page to open
- * another window inside the app. `window.open` and `target=_blank` are denied
- * and handed to the system browser instead.
+ * keep it there: no Node and no preload of ours. What it opens is decided in
+ * `fork-links.ts`.
  */
 export function configurePreviewGuest(
   event: { preventDefault: () => void },
@@ -117,33 +122,39 @@ export function configurePreviewGuest(
   }
 }
 
-/** Deny a guest's request to open a window and open it outside the app. */
-export function openPreviewGuestWindow(url: string): { action: "deny" } {
-  void openExternalSafely(url);
-  return { action: "deny" };
-}
-
 /**
- * Cancel every download the preview guest starts and open it in the system
- * browser. Registered once: the partition session outlives any single webview.
+ * Ask where to save what a page downloads. Registered once: the partition
+ * session outlives any single webview.
  */
 export function setupPreviewDownloads(): void {
   const previewSession = session.fromPartition(PREVIEW_PARTITION);
-  previewSession.on("will-download", (event, item) => {
-    event.preventDefault();
-    const url = item.getURL();
-    console.info(`[preview] handing download to the system browser: scheme=${safeScheme(url)}`);
-    void openExternalSafely(url);
+  previewSession.on("will-download", (_event, item, guest) => {
+    const page = guest && agentPageOf(guest);
+    if (page) {
+      const path = join(mkdtempSync(join(tmpdir(), "multica-browser-file-")), basename(item.getFilename()) || "file");
+      item.setSavePath(path);
+      item.once("done", (_event, state) => state === "completed" && page.keep(path));
+      return;
+    }
+    item.setSaveDialogOptions({ defaultPath: join(app.getPath("downloads"), item.getFilename()) });
   });
 }
 
-function safeScheme(url: string): string {
-  try {
-    return new URL(url).protocol;
-  } catch {
-    return "invalid";
-  }
+/** What a page may not do while an agent has it: open an app, or fill the screen. */
+const IN_FRONT = ["openExternal", "fullscreen"];
+
+function setupPreviewPermissions(): void {
+  session
+    .fromPartition(PREVIEW_PARTITION)
+    .setPermissionRequestHandler((guest, permission, allow) => allow(!(IN_FRONT.includes(permission) && agentPageOf(guest))));
 }
+
+/**
+ * The name of a plain Chrome. Sites refuse to sign someone in, or serve a
+ * reduced page, when they read the name of an app they do not know.
+ */
+export const plainUserAgent = (userAgent: string): string =>
+  userAgent.replace(/ (?!Mozilla|AppleWebKit|Chrome|Safari|Version)[\w.-]+\/[\w.-]+/g, "");
 
 export function setupPreviewCapture(): void {
   ipcMain.handle(
@@ -163,6 +174,9 @@ export function setupPreview(): void {
   if (!app.isReady()) {
     throw new Error("setupPreview must run after app.ready");
   }
+  const pages = session.fromPartition(PREVIEW_PARTITION);
+  pages.setUserAgent(plainUserAgent(pages.getUserAgent()));
   setupPreviewDownloads();
+  setupPreviewPermissions();
   setupPreviewCapture();
 }

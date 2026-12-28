@@ -217,6 +217,14 @@ describe("resolveTabPresentation — flow and unknown", () => {
   });
 });
 
+describe("resolveTabPresentation — browser", () => {
+  it("names the agent whose page it is", () => {
+    const title = (query: string) => resolveTabPresentation(parseTabSubject(`/acme/browser/b-1?${query}`), {}).title;
+    expect(title("url=http://localhost:3000/a")).toEqual({ kind: "text", text: "localhost:3000" });
+    expect(title("url=http://localhost:3000/a&agent=Skippy")).toEqual({ kind: "text", text: "Skippy · localhost:3000" });
+  });
+});
+
 describe("iconForAttachment", () => {
   it("maps extensions to file-type icons", () => {
     expect(iconForAttachment("a.png")).toBe("FileImage");

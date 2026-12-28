@@ -1,0 +1,169 @@
+// Where to open a terminal. Hosts and saved commands show at once; pods are
+// looked up on the side, since an unreachable cluster can take seconds.
+
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Plus, Terminal, Trash2 } from "@multica/ui/icons";
+import { Button } from "@multica/ui/components/ui/button";
+import { Input } from "@multica/ui/components/ui/input";
+import { IconButton } from "@multica/ui/components/common/icon-button";
+import type { ForkTerminalTarget, ForkTerminalTargetKind } from "@shared/fork-workbench";
+import { openTerminal } from "../shared/open-tab";
+import { Picker, type PickerGroup } from "../shared/picker";
+import { useSource } from "../shared/use-source";
+
+export const TERMINAL_TARGETS = ["fork", "terminal", "targets"] as const;
+const PODS = ["fork", "terminal", "pods"] as const;
+const PROJECT = "__project__";
+
+export function TerminalMenu() {
+  const api = window.desktopAPI.forkWorkbench;
+  const client = useQueryClient();
+  const { source } = useSource();
+  const [opened, setOpened] = useState(false);
+  const targets = useQuery({
+    queryKey: TERMINAL_TARGETS,
+    queryFn: () => api.listTerminalTargets(),
+    enabled: opened,
+    staleTime: 5000,
+  });
+  const pods = useQuery({
+    queryKey: PODS,
+    queryFn: () => api.listTerminalPods(),
+    enabled: opened,
+    staleTime: 60_000,
+  });
+  const all = [...(targets.data ?? []), ...(pods.data ?? [])];
+  const folder = source && !source.isBare ? source : null;
+
+  const remove = async (id: string) => {
+    await api.removeTerminalTarget(id);
+    await client.invalidateQueries({ queryKey: TERMINAL_TARGETS });
+  };
+  const group = (heading: string, kind: ForkTerminalTargetKind): PickerGroup => ({
+    heading,
+    items: all
+      .filter((target) => target.kind === kind)
+      .map((target: ForkTerminalTarget) => ({
+        value: target.id,
+        label: target.label,
+        detail: target.detail,
+        action:
+          kind === "custom" ? (
+            <IconButton
+              size="icon-xs"
+              label={`Remove ${target.label}`}
+              onClick={(event) => {
+                event.stopPropagation();
+                void remove(target.id);
+              }}
+            >
+              <Trash2 />
+            </IconButton>
+          ) : undefined,
+      })),
+  });
+  const local = group("This Mac", "local");
+  if (folder) {
+    local.items.unshift({ value: PROJECT, label: `Project folder`, detail: folder.path, keywords: [folder.name] });
+  }
+
+  return (
+    <Picker
+      label="Open a terminal"
+      align="end"
+      trigger={
+        <IconButton label="Terminal" tooltipSide="bottom" className="size-7 text-faint-foreground">
+          <Terminal className="size-3.5" />
+        </IconButton>
+      }
+      onOpen={() => setOpened(true)}
+      placeholder="Open a terminal on"
+      empty={targets.isPending ? "Looking for hosts" : "Nothing found"}
+      groups={[
+        local,
+        group("Saved commands", "custom"),
+        group("SSH hosts", "ssh"),
+        group(pods.isFetching ? "Pods, still looking" : "Pods", "k8s"),
+      ]}
+      onPick={(id) => {
+        if (id === PROJECT && folder) {
+          return openTerminal({ targetId: "local", title: folder.name, cwd: folder.path });
+        }
+        const target = all.find((candidate) => candidate.id === id);
+        if (target) openTerminal({ targetId: target.id, title: target.label });
+      }}
+      footer={(close) => (
+        <AddTarget
+          onAdded={async (target) => {
+            close();
+            openTerminal({ targetId: target.id, title: target.label });
+            await client.invalidateQueries({ queryKey: TERMINAL_TARGETS });
+          }}
+        />
+      )}
+    />
+  );
+}
+
+export function AddTarget({
+  submitLabel = "Save and open",
+  onAdded,
+}: {
+  submitLabel?: string;
+  onAdded: (target: ForkTerminalTarget) => Promise<void>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [label, setLabel] = useState("");
+  const [command, setCommand] = useState("");
+  if (!open) {
+    return (
+      <Button variant="ghost" size="xs" onClick={() => setOpen(true)}>
+        <Plus />
+        Save a command
+      </Button>
+    );
+  }
+  return (
+    <form
+      className="flex w-full flex-col gap-1.5 p-1"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!command.trim()) return;
+        window.desktopAPI.forkWorkbench
+          .addTerminalTarget(label.trim() || command.trim(), command.trim())
+          .then(
+            async (target) => {
+              await onAdded(target);
+              setOpen(false);
+              setLabel("");
+              setCommand("");
+            },
+            (error: Error) => toast.error("The command was not saved", { description: error.message }),
+          );
+      }}
+    >
+      <Input
+        autoFocus
+        value={command}
+        onChange={(event) => setCommand(event.target.value)}
+        aria-label="Command"
+        placeholder="Command, e.g. ssh staging"
+        className="h-7 font-mono text-caption md:text-caption"
+      />
+      <div className="flex gap-1.5">
+        <Input
+          value={label}
+          onChange={(event) => setLabel(event.target.value)}
+          aria-label="Name"
+          placeholder="Name (optional)"
+          className="h-7 text-label md:text-label"
+        />
+        <Button type="submit" size="sm" disabled={!command.trim()}>
+          {submitLabel}
+        </Button>
+      </div>
+    </form>
+  );
+}

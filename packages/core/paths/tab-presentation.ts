@@ -271,7 +271,7 @@ export function resolveTabPresentation(
       }
       return {
         visual: { kind: "icon", icon: "Globe" },
-        title: { kind: "text", text: label },
+        title: { kind: "text", text: subject.agent ? `${subject.agent} · ${label}` : label },
       };
     }
     case "forkFiles":
@@ -290,6 +290,11 @@ export function resolveTabPresentation(
       return {
         visual: { kind: "icon", icon: "GitBranch" },
         title: { kind: "text", text: "Diffs" },
+      };
+    case "forkReview":
+      return {
+        visual: { kind: "icon", icon: "GitBranch" },
+        title: { kind: "text", text: data.issue ? `Review ${data.issue.identifier}` : "Review" },
       };
     case "forkTerminal":
       return {

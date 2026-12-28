@@ -64,6 +64,7 @@ import { cn } from "@multica/ui/lib/utils";
 import { escapeMarkdownLabel } from "../../editor/utils/escape-markdown-label";
 import { useT, useTimeAgo } from "../../i18n";
 import { canFocusLocalEnvironments, focusLocalEnvironment } from "../../platform/environment-focus";
+import { useIssueCode } from "../../platform/issue-code";
 import { useLocalDaemonStatus } from "../../platform/use-local-daemon-status";
 import { buildRuntimeMachines, type RuntimeMachine } from "../../runtimes/components/runtime-machines";
 import { EnvironmentLogDialog } from "./environment-log-dialog";
@@ -144,6 +145,9 @@ export function IssueEnvironmentsSection({
   const qc = useQueryClient();
   const [open, setOpen] = useState(true);
   const [showEnded, setShowEnded] = useState(false);
+  const [showPassing, setShowPassing] = useState(false);
+  const { useRuns, passing } = useIssueCode();
+  const runs = useRuns(issueId);
   const { data } = useQuery(issueEnvironmentsOptions(wsId, issueId));
   const { data: runtimes = [] } = useQuery(runtimeListOptions(wsId));
   const { data: tasks = [] } = useQuery(issueTasksOptions(issueId));
@@ -253,16 +257,18 @@ export function IssueEnvironmentsSection({
     );
   };
 
-  const live = envs.filter(isLive);
-  const pinned = envs.filter((env) => isPinnedCrash(env, envs, now));
-  const ended = envs.filter((env) => !isLive(env) && !pinned.includes(env));
+  const folded = passing ? envs.filter((env) => passing.matches(env, now)) : [];
+  const listed = envs.filter((env) => !folded.includes(env));
+  const live = listed.filter(isLive);
+  const pinned = listed.filter((env) => isPinnedCrash(env, envs, now));
+  const ended = listed.filter((env) => !isLive(env) && !pinned.includes(env));
   // A start is settled once the environment it asked for has come up since,
   // however it got there.
   const startedSince = (start: IssueEnvironmentActionRecord) =>
     live.some((env) => isDeclaredAs(env, start.runtime_id, start.repo, start.name) && env.started_at >= start.created_at);
   const shownStarts = pendingStarts.filter((start) => !startedSince(start));
   const shownFailures = failedStarts.filter((start) => !startedSince(start) && !dismissedStarts.has(start.id));
-  const running = live.filter((env) => env.state === "running").length;
+  const running = live.filter((env) => env.state === "running").length + (runs?.live ?? 0);
   const knowsLocal = !!local.daemonId;
 
   const declaredState = (config: IssueEnvironmentConfig, declared: DeclaredEnvironment): DeclaredState => {
@@ -298,9 +304,10 @@ export function IssueEnvironmentsSection({
   ];
   const mainGroups = groupBy(mainItems, (item) => (item.kind === "env" ? item.env.runtime_id : item.start.runtime_id));
   const endedGroups = groupBy(ended, (env) => env.runtime_id);
+  const foldedGroups = groupBy(folded, (env) => env.runtime_id);
   // One reachable machine needs no heading; its name moves onto the rows.
-  const machineKeys = new Set([...mainGroups, ...endedGroups].map((group) => group.key));
-  const onlyGroup = mainGroups[0] ?? endedGroups[0];
+  const machineKeys = new Set([...mainGroups, ...endedGroups, ...foldedGroups].map((group) => group.key));
+  const onlyGroup = mainGroups[0] ?? endedGroups[0] ?? foldedGroups[0];
   const singleMachine = machineKeys.size === 1 && !!onlyGroup && !onlyGroup.offline;
 
   const access = (env: IssueEnvironment, group: MachineGroup<unknown>): RowAccess => {
@@ -355,6 +362,14 @@ export function IssueEnvironmentsSection({
     />
   );
 
+  const renderGroups = (groups: MachineGroup<IssueEnvironment>[]) =>
+    groups.map((group) => (
+      <div key={group.key}>
+        {renderGroupHeader(group)}
+        {group.items.map((env) => renderEnv(env, group))}
+      </div>
+    ));
+
   const declaringConfig = (start: IssueEnvironmentActionRecord) => {
     for (const config of configs) {
       if (config.runtime_id !== start.runtime_id) continue;
@@ -402,7 +417,7 @@ export function IssueEnvironmentsSection({
 
   // A start in flight counts: it settles only once the refetched list carries it.
   const starting = control.isPending && control.variables?.action === "start";
-  const hasContent = envs.length > 0 || shownStarts.length > 0 || shownFailures.length > 0 || !!preparingShown || justRequested !== null || starting;
+  const hasContent = envs.length > 0 || !!runs || shownStarts.length > 0 || shownFailures.length > 0 || !!preparingShown || justRequested !== null || starting;
   const motion = useSidebarRevealMotion<HTMLDivElement>(reveal, hasContent, onRevealEnd);
   // An empty section is offered by the sidebar's add row instead.
   if (!motion.shown) return null;
@@ -413,7 +428,7 @@ export function IssueEnvironmentsSection({
         title={t(($) => $.environments.section_title)}
         open={open}
         onOpenChange={setOpen}
-        count={live.length + pinned.length}
+        count={live.length + pinned.length + (runs?.live ?? 0)}
         status={!open && running > 0 ? (
           <span className="inline-flex shrink-0 items-center gap-1 text-caption text-success tabular-nums">
             <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />
@@ -456,30 +471,51 @@ export function IssueEnvironmentsSection({
               )}
             </div>
           ))}
+          {runs?.rows}
           {ended.length > 0 && (
-            <>
-              <button
-                type="button"
-                aria-expanded={showEnded}
-                onClick={() => setShowEnded((v) => !v)}
-                className="flex w-full items-center gap-1 rounded-md px-2 py-1 text-left text-micro text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
-              >
-                {t(($) => $.environments.ended_count, { count: ended.length })}
-                <ChevronRight aria-hidden="true" className={cn("size-3 text-faint-foreground transition-transform duration-150 ease-ui-out motion-reduce:transition-none", showEnded && "rotate-90")} />
-              </button>
-              <IssueSidebarCollapsible open={showEnded}>
-                {endedGroups.map((group) => (
-                  <div key={group.key}>
-                    {renderGroupHeader(group)}
-                    {group.items.map((env) => renderEnv(env, group))}
-                  </div>
-                ))}
-              </IssueSidebarCollapsible>
-            </>
+            <FoldedEnvironments
+              label={t(($) => $.environments.ended_count, { count: ended.length })}
+              open={showEnded}
+              onOpenChange={setShowEnded}
+            >
+              {renderGroups(endedGroups)}
+            </FoldedEnvironments>
+          )}
+          {passing && folded.length > 0 && (
+            <FoldedEnvironments label={passing.label(folded.length)} open={showPassing} onOpenChange={setShowPassing}>
+              {renderGroups(foldedGroups)}
+            </FoldedEnvironments>
           )}
         </div>
       </IssueSidebarCollapsible>
     </div>
+  );
+}
+
+function FoldedEnvironments({
+  label,
+  open,
+  onOpenChange,
+  children,
+}: {
+  label: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  children: ReactNode;
+}) {
+  return (
+    <>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => onOpenChange(!open)}
+        className="flex w-full items-center gap-1 rounded-md px-2 py-1 text-left text-micro text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
+      >
+        {label}
+        <ChevronRight aria-hidden="true" className={cn("size-3 text-faint-foreground transition-transform duration-150 ease-ui-out motion-reduce:transition-none", open && "rotate-90")} />
+      </button>
+      <IssueSidebarCollapsible open={open}>{children}</IssueSidebarCollapsible>
+    </>
   );
 }
 

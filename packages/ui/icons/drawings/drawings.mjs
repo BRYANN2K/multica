@@ -202,17 +202,17 @@ Object.assign(DRAWINGS, {
   Cpu: `<path class="b" d="${rect(5, 5, 14, 14, 5)}"/><path d="${rect(9.25, 9.25, 5.5, 5.5, 1.5)}"/>
     <path d="M9.5 2.5V5M14.5 2.5V5M9.5 19v2.5M14.5 19v2.5M2.5 9.5H5M2.5 14.5H5M19 9.5h2.5M19 14.5h2.5"/>`,
   Terminal: `<path d="M4.5 6.5L9.5 12 4.5 17.5M12.5 17.5h7"/>`,
-  SquareTerminal: `<path class="b" d="${rect(3, 3, 18, 18, 7)}"/><path d="M7.5 9L10 12 7.5 15M12.75 15.25h4"/>`,
+  SquareTerminal: `<path class="b" d="${rect(3, 3, 18, 18, 7)}"/><path class="k" d="M7.5 9L10 12 7.5 15M12.75 15.25h4"/>`,
   Code: `<path d="M8 6.5L2.75 12 8 17.5M16 6.5L21.25 12 16 17.5"/>`,
   Code2: `<path d="M7.5 7L3 12 7.5 17M16.5 7L21 12 16.5 17M13.75 4.5l-3.5 15"/>`,
-  Globe: `${ring}<path d="M2.75 12h18.5"/><path d="M12 2.75c-2.6 2.6-3.9 5.7-3.9 9.25s1.3 6.65 3.9 9.25c2.6-2.6 3.9-5.7 3.9-9.25S14.6 5.35 12 2.75Z"/>`,
+  Globe: `${ring}<path class="k" d="M2.75 12h18.5"/><path class="k" d="M12 2.75c-2.6 2.6-3.9 5.7-3.9 9.25s1.3 6.65 3.9 9.25c2.6-2.6 3.9-5.7 3.9-9.25S14.6 5.35 12 2.75Z"/>`,
   Cloud: `<path class="b" d="M7 19.25h10a4.75 4.75 0 0 0 .85-9.42 6 6 0 0 0-11.7.02A4.7 4.7 0 0 0 7 19.25Z"/>`,
   CloudOff: `<path class="b" d="M7 19.25h10a4.75 4.75 0 0 0 .85-9.42 6 6 0 0 0-11.7.02A4.7 4.7 0 0 0 7 19.25Z"/><path d="m3 3 18 18"/>`,
   Wifi: wifi(3),
   WifiHigh: wifi(2),
   WifiOff: `${wifi(3)}<path d="m3 3 18 18"/>`,
   SignalHigh: `<path d="M3.25 20.5h.01M7.75 20.5V16M12.25 20.5V12M16.75 20.5V8"/>`,
-  GitBranch: `<circle cx="6.5" cy="18" r="2.75"/><circle cx="17.5" cy="6.5" r="2.75"/><path d="M6.5 3v12.25M17.5 9.25c0 4.8-3.45 8.75-8.25 8.75"/>`,
+  GitBranch: `<circle class="b" cx="6.5" cy="18" r="2.75"/><circle class="b" cx="17.5" cy="6.5" r="2.75"/><path d="M6.5 3v12.25M17.5 9.25c0 4.8-3.45 8.75-8.25 8.75"/>`,
   GitPullRequest: `<circle cx="6.25" cy="6" r="2.75"/><circle cx="17.75" cy="18" r="2.75"/>
     <path d="M6.25 8.75v12.5M12.75 6h2.5a2.5 2.5 0 0 1 2.5 2.5v6.75M15 3.5L12.75 6 15 8.5"/>`,
 
@@ -229,7 +229,7 @@ Object.assign(DRAWINGS, {
   PanelRight: `<path class="b" d="${panel}"/><path d="M15 3.5v17"/>`,
   PanelRightClose: `<path class="b" d="${panel}"/><path d="M15 3.5v17M8 9.5L10.5 12 8 14.5"/>`,
   PanelRightOpen: `<path class="b" d="${panel}"/><path d="M15 3.5v17M10.5 9.5L8 12 10.5 14.5"/>`,
-  AppWindow: `<path class="b" d="${rect(2.75, 3.5, 18.5, 17, 6)}"/><path d="M2.75 8.75h18.5"/>${dot(6.25, 6.15, 1.1)}${dot(9.5, 6.15, 1.1)}`,
+  AppWindow: `<path class="b" d="${rect(2.75, 3.5, 18.5, 17, 6)}"/><path class="k" d="M2.75 8.75h18.5"/>${cutDot(6.25, 6.15, 1.1)}${cutDot(9.5, 6.15, 1.1)}`,
   Image: `<path class="b" d="${rect(3, 3, 18, 18, 7)}"/>${dot(9, 9, 1.75)}<path d="m20.75 15.25-3.3-3.3a2 2 0 0 0-2.83 0L5.75 20.5"/>`,
   CreditCard: `<path class="b" d="${rect(2.5, 5, 19, 14, 5)}"/><path class="k" d="M2.5 9.75h19M6.5 14.75h3.5"/>`,
 

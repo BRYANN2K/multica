@@ -1,0 +1,81 @@
+import { toast } from "sonner";
+import { Copy, Trash2 } from "@multica/ui/icons";
+import { Button } from "@multica/ui/components/ui/button";
+import { IconButton } from "@multica/ui/components/common/icon-button";
+import { copyText } from "@multica/ui/lib/clipboard";
+import type { ForkBrowserTabAnnotation } from "@shared/fork-workbench";
+import { SendToIssue } from "../shared/send-to-issue";
+import { useSource } from "../shared/use-source";
+import { annotationsToMarkdown } from "./annotations";
+import { SidePane } from "./side-pane";
+
+export function BrowserNotes({
+  annotations,
+  onRemove,
+  onClear,
+  onClose,
+}: {
+  annotations: ForkBrowserTabAnnotation[];
+  onRemove: (id: string) => void;
+  onClear: () => void;
+  onClose: () => void;
+}) {
+  const { source } = useSource();
+  const markdown = () => annotationsToMarkdown(annotations);
+  return (
+    <SidePane title="Notes on the page" onClose={onClose}>
+      {annotations.length === 0 ? (
+        <p className="p-3 text-label text-muted-foreground">
+          Press Annotate, click something on the page and say what should change. Agents read these notes with
+          multica-browser.
+        </p>
+      ) : (
+        <>
+          <ul className="min-h-0 flex-1 overflow-y-auto">
+            {annotations.map((item) => (
+              <li key={item.id} className="group/note border-b p-3">
+                <div className="flex items-start gap-2">
+                  <p className="min-w-0 flex-1 text-label whitespace-pre-wrap">{item.note}</p>
+                  <IconButton size="icon-xs" label="Delete note" onClick={() => onRemove(item.id)}>
+                    <Trash2 />
+                  </IconButton>
+                </div>
+                {item.screenshotDataUrl ? (
+                  <img
+                    src={item.screenshotDataUrl}
+                    alt=""
+                    className="mt-2 max-h-40 max-w-full rounded-md object-contain ring-1 ring-border"
+                  />
+                ) : null}
+                <p className="mt-1.5 truncate font-mono text-micro text-muted-foreground" title={item.selector}>
+                  {item.componentName ?? item.selector}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <div className="flex shrink-0 flex-col gap-2 border-t p-2">
+            <SendToIssue worktreeTask={source?.worktreeTask} content={markdown} onSent={onClear} />
+            <div className="flex justify-between">
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={() =>
+                  void copyText(markdown()).then((ok) =>
+                    ok ? toast.success("Notes copied as Markdown") : toast.error("Copy failed"),
+                  )
+                }
+              >
+                <Copy />
+                Copy as Markdown
+              </Button>
+              <Button variant="ghost" size="xs" onClick={onClear}>
+                <Trash2 />
+                Delete all
+              </Button>
+            </div>
+          </div>
+        </>
+      )}
+    </SidePane>
+  );
+}

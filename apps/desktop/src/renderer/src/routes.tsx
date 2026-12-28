@@ -46,11 +46,12 @@ const AllViewsPage = lazy(() => import("@multica/views/issue-views").then((m) =>
 const InboxPage = lazy(() => import("./pages/inbox-page").then((m) => ({ default: m.InboxPage })));
 const ChatPage = lazy(() => import("@multica/views/chat").then((m) => ({ default: m.ChatPage })));
 const DesktopSettingsRoute = lazy(() => import("./pages/settings-page").then((m) => ({ default: m.DesktopSettingsRoute })));
-const ForkBrowserPage = lazy(() => import("./pages/fork-browser-page").then((m) => ({ default: m.ForkBrowserPage })));
-const ForkFilesPage = lazy(() => import("./pages/fork-files-page").then((m) => ({ default: m.ForkFilesPage })));
-const ForkFileViewerPage = lazy(() => import("./pages/fork-file-viewer-page").then((m) => ({ default: m.ForkFileViewerPage })));
-const ForkDiffsPage = lazy(() => import("./pages/fork-diffs-page").then((m) => ({ default: m.ForkDiffsPage })));
-const ForkTerminalPage = lazy(() => import("./pages/fork-terminal-page").then((m) => ({ default: m.ForkTerminalPage })));
+const FilePage = lazy(() => import("./fork/files/file-page").then((m) => ({ default: m.FilePage })));
+const DiffsPage = lazy(() => import("./fork/review/diffs-page").then((m) => ({ default: m.DiffsPage })));
+const IssueReviewPage = lazy(() =>
+  import("./fork/review/issue-review-page").then((m) => ({ default: m.IssueReviewPage })),
+);
+const TerminalPage = lazy(() => import("./fork/terminal/terminal-page").then((m) => ({ default: m.TerminalPage })));
 
 const WORKSPACE_VIEW_SCOPE = { scope_type: "workspace" } as const;
 const MY_VIEW_SCOPE = { scope_type: "my" } as const;
@@ -170,11 +171,13 @@ export const appRoutes: RouteObject[] = [
           { path: "attachments/:id/preview", element: <AttachmentPreviewRoute /> },
           { path: "usage", element: <DashboardPage /> },
           { path: "settings", element: <DesktopSettingsRoute /> },
-          { path: "browser/:browserId", element: <ForkBrowserPage /> },
-          { path: "files", element: <ForkFilesPage /> },
-          { path: "file", element: <ForkFileViewerPage /> },
-          { path: "diffs", element: <ForkDiffsPage /> },
-          { path: "terminal/:termId", element: <ForkTerminalPage /> },
+          // Drawn by BrowserHost, which keeps pages alive across tabs.
+          { path: "browser/:browserId", element: null },
+          { path: "files", element: <FilePage /> },
+          { path: "file", element: <FilePage /> },
+          { path: "diffs", element: <DiffsPage /> },
+          { path: "review/:issueId", element: <IssueReviewPage /> },
+          { path: "terminal/:termId", element: <TerminalPage /> },
         ],
       },
     ],

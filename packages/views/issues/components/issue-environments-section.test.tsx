@@ -83,6 +83,7 @@ const toastError = vi.hoisted(() => vi.fn());
 vi.mock("sonner", () => ({ toast: { error: toastError, success: vi.fn() } }));
 const focusEnvironment = vi.fn();
 
+import { IssueCodeProvider } from "../../platform/issue-code";
 import { IssueEnvironmentsSection } from "./issue-environments-section";
 
 const HOUR = 3_600_000;
@@ -704,5 +705,39 @@ describe("IssueEnvironmentsSection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Start an environment" }));
     const menu = await screen.findByRole("menu");
     expect(within(menu).getByRole("menuitem", { name: /Ask Lambda to start it/ })).toHaveAttribute("aria-disabled", "true");
+  });
+});
+
+describe("with a host that runs code itself", () => {
+  it("lists its runs and folds the servers it says are passing", async () => {
+    mockEnvironments = [
+      environment({ id: "kept" }),
+      environment({ id: "test", source: "detected", name: "node", url: "http://localhost:5123", ended_at: new Date().toISOString(), state: "stopped" }),
+    ];
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <I18nProvider locale="en" resources={TEST_RESOURCES}>
+          <IssueCodeProvider
+            value={{
+              useSection: () => null,
+              usePullRequest: () => null,
+              open: null,
+              Tickets: null,
+              useRuns: () => ({ live: 1, rows: <p>#12 running</p> }),
+              passing: { matches: (env) => env.source === "detected", label: (count) => `${count} hidden` },
+            }}
+          >
+            <IssueEnvironmentsSection issueId="issue-1" />
+          </IssueCodeProvider>
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("Web app")).toBeTruthy();
+    expect(screen.getByText("#12 running")).toBeTruthy();
+    const line = screen.getByRole("button", { name: "1 hidden" });
+    expect(line.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(line);
+    expect(line.getAttribute("aria-expanded")).toBe("true");
+    expect(await screen.findByText("localhost:5123")).toBeTruthy();
   });
 });

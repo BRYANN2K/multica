@@ -29,6 +29,8 @@ beforeEach(() => {
     appendFileSync(process.env.VOICE_MARKER, JSON.stringify(process.argv.slice(2)) + "\\n");
   `);
 
+  writeFileSync(join(scripts, "bundle-pty.mjs"), "");
+
   // Isolate PATH so no Go toolchain or real Electron packager is used.
   if (process.platform === "win32") {
     copyFileSync(process.execPath, join(bin, "node.exe"));

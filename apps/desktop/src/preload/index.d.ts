@@ -53,23 +53,7 @@ import type {
   PreviewCaptureRequest,
   PreviewCaptureResult,
 } from "../shared/element-grab/preview-channels";
-import type {
-  ForkBrowserLogsResult,
-  ForkBrowserOpenTabEvent,
-  ForkBrowserTabAnnotation,
-  ForkBurnerPreview,
-  ForkDirEntry,
-  ForkFileReadResult,
-  ForkGitDiffMode,
-  ForkGitDiffResult,
-  ForkGitRefsResult,
-  ForkProjectEntry,
-  ForkResolveProjectRequest,
-  ForkTerminalOpenTabEvent,
-  ForkTerminalSpawnRequest,
-  ForkTerminalSpawnResult,
-  ForkTerminalTarget,
-} from "../shared/fork-workbench";
+import type { ForkWorkbenchApi } from "../shared/fork-workbench";
 import type {
   VoiceHistoryAudio,
   VoiceHistoryEntry,
@@ -313,61 +297,8 @@ interface DesktopAPI {
   getDevToolbarVisible: () => boolean;
   /** Listen for View → Show Dev Toolbar being toggled. Returns an unsubscribe function. */
   onDevToolbarVisibleChange: (callback: (visible: boolean) => void) => () => void;
-  /** Fork-only Orca-style Desktop Workbench (Browser bridge + Local Files + Git Diffs). */
-  forkWorkbench: {
-    listProjects: () => Promise<ForkProjectEntry[]>;
-    resolveProjectSources: (req: ForkResolveProjectRequest) => Promise<ForkProjectEntry[]>;
-    fetchRepo: (projectRoot: string) => Promise<{ ok: boolean; error?: string }>;
-    addProjectDir: () => Promise<{ ok: boolean; path?: string; cancelled?: boolean }>;
-    listDir: (
-      projectRoot: string,
-      relPath?: string,
-      showHidden?: boolean,
-      ref?: string,
-    ) => Promise<ForkDirEntry[]>;
-    searchFiles: (projectRoot: string, query: string, ref?: string) => Promise<string[]>;
-    readFile: (projectRoot: string, relPath: string, ref?: string) => Promise<ForkFileReadResult>;
-    listGitRefs: (projectRoot: string) => Promise<ForkGitRefsResult>;
-    getGitDiff: (
-      projectRoot: string,
-      mode?: ForkGitDiffMode,
-      baseRef?: string,
-      headRef?: string,
-    ) => Promise<ForkGitDiffResult>;
-    listBurnerPreviews: () => Promise<ForkBurnerPreview[]>;
-    registerBrowserTab: (payload: {
-      tabId: string;
-      webContentsId: number;
-      url?: string;
-      title?: string;
-      active?: boolean;
-    }) => Promise<{ ok: boolean }>;
-    unregisterBrowserTab: (tabId: string) => Promise<{ ok: boolean }>;
-    syncBrowserAnnotations: (
-      tabId: string,
-      annotations: ForkBrowserTabAnnotation[],
-    ) => Promise<{ ok: boolean }>;
-    getBrowserLogs: (webContentsId: number) => Promise<ForkBrowserLogsResult>;
-    onOpenBrowserTab: (callback: (payload: ForkBrowserOpenTabEvent) => void) => () => void;
-    onCloseBrowserTab: (callback: (payload: { tabId: string }) => void) => () => void;
-    listTerminalTargets: () => Promise<ForkTerminalTarget[]>;
-    addTerminalTarget: (
-      target: Omit<ForkTerminalTarget, "id">,
-    ) => Promise<{ ok: boolean; target: ForkTerminalTarget }>;
-    spawnTerminal: (req: ForkTerminalSpawnRequest) => Promise<ForkTerminalSpawnResult>;
-    writeTerminal: (termId: string, data: string) => Promise<{ ok: boolean }>;
-    resizeTerminal: (termId: string, cols: number, rows: number) => Promise<{ ok: boolean }>;
-    killTerminal: (termId: string) => Promise<{ ok: boolean }>;
-    getTerminalBuffer: (
-      termId: string,
-    ) => Promise<{ running: boolean; targetLabel: string; cwd: string; rawBuffer: string }>;
-    onTerminalData: (callback: (payload: { termId: string; data: string }) => void) => () => void;
-    onTerminalExit: (
-      callback: (payload: { termId: string; exitCode: number }) => void,
-    ) => () => void;
-    onOpenTerminalTab: (callback: (payload: ForkTerminalOpenTabEvent) => void) => () => void;
-    onCloseTerminalTab: (callback: (payload: { termId: string }) => void) => () => void;
-  };
+  /** Fork-only workbench: review, files, browser tabs and terminals. */
+  forkWorkbench: ForkWorkbenchApi;
 }
 
 type DaemonReauthResult =

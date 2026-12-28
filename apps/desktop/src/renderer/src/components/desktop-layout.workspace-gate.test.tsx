@@ -27,6 +27,13 @@ const state = vi.hoisted(() => ({
   wsList: [] as { id: string; slug: string }[],
 }));
 
+vi.mock("@/fork/workbench", () => ({
+  BrowserHost: () => null,
+  FilesPanel: () => null,
+  IssueCodeHost: ({ children }: { children: React.ReactNode }) => children,
+  WorkbenchControls: () => null,
+  WorkbenchSync: () => null,
+}));
 vi.mock("@/hooks/use-tab-history", () => ({
   useTabHistory: () => ({
     canGoBack: false,

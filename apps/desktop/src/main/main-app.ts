@@ -26,9 +26,13 @@ import { setupGithubStar } from "./github-star";
 import { setupThemeFolder } from "./theme-folder";
 import { setupOpenLocalFile } from "./open-local-file";
 import { setupVoiceInput } from "./voice";
-import { configurePreviewGuest, openPreviewGuestWindow, setupPreview } from "./preview-capture";
+import { configurePreviewGuest, setupPreview } from "./preview-capture";
 import { setupForkWorkbench } from "./fork-workbench";
 import { attachForkBrowserGuest, setupForkBrowserBridge } from "./fork-browser-bridge";
+import { followPageLinks, openAppLink, setupForkLinks } from "./fork-links";
+import { setupForkTickets } from "./fork-tickets";
+import { setupForkRuns } from "./fork-runs";
+import { setupForkSettings } from "./fork-settings";
 import { setupForkTerminalBridge } from "./fork-terminal-bridge";
 import { configureLinuxFileDialogs } from "./linux-file-dialog";
 import { openExternalSafely, downloadURLSafely } from "./external-url";
@@ -700,19 +704,15 @@ function createMainWindow(saved: WindowState = {}): BrowserWindow {
 
   installDownloadSaveDialogHandler(window);
 
-  window.webContents.setWindowOpenHandler((details) => {
-    openExternalSafely(details.url);
-    return { action: "deny" };
-  });
+  window.webContents.setWindowOpenHandler((details) => openAppLink(window.webContents, details));
 
   // The page preview renders third-party content in a <webview>. Lock the guest
-  // down before it loads, and send anything it tries to open to the system
-  // browser instead of spawning another window inside the app.
+  // down before it loads, and decide where anything it tries to open goes.
   window.webContents.on("will-attach-webview", (event, webPreferences, params) => {
     configurePreviewGuest(event, webPreferences, params);
   });
   window.webContents.on("did-attach-webview", (_event, guest) => {
-    guest.setWindowOpenHandler((details) => openPreviewGuestWindow(details.url));
+    followPageLinks(guest);
     attachForkBrowserGuest(guest);
   });
 
@@ -854,15 +854,12 @@ function createEntityWindow(context: EntityWindowContext): void {
   installLocaleRefresh(window);
   installDownloadSaveDialogHandler(window);
 
-  window.webContents.setWindowOpenHandler((details) => {
-    void openExternalSafely(details.url);
-    return { action: "deny" };
-  });
+  window.webContents.setWindowOpenHandler((details) => openAppLink(window.webContents, details));
   window.webContents.on("will-attach-webview", (event, webPreferences, params) => {
     configurePreviewGuest(event, webPreferences, params);
   });
   window.webContents.on("did-attach-webview", (_event, guest) => {
-    guest.setWindowOpenHandler((details) => openPreviewGuestWindow(details.url));
+    followPageLinks(guest);
     attachForkBrowserGuest(guest);
   });
   installWindowShortcutHandler(window);
@@ -1593,8 +1590,12 @@ function startPrimaryInstance(): void {
     setupOpenLocalFile();
     setupVoiceInput();
     setupPreview();
+    setupForkSettings();
     setupForkWorkbench(() => mainWindows.mostRecent());
     setupForkBrowserBridge(() => mainWindows.mostRecent());
+    setupForkLinks(() => mainWindows.mostRecent());
+    setupForkTickets();
+    setupForkRuns(() => BrowserWindow.getAllWindows());
     setupForkTerminalBridge(() => mainWindows.mostRecent());
 
     // Registered after the updater and daemon gates, so a quit they hold

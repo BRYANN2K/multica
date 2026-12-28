@@ -56,10 +56,12 @@ export type TabSubject =
   /** A creation flow that has not produced a resource yet. */
   | { kind: "flow"; flow: "create-agent" | "create-issue" }
   /** Fork-only Orca-style Workbench tabs (Desktop). */
-  | { kind: "forkBrowser"; id: string; url: string | null }
+  | { kind: "forkBrowser"; id: string; url: string | null; agent: string | null }
   | { kind: "forkFiles" }
   | { kind: "forkFile"; path: string | null }
   | { kind: "forkDiffs" }
+  /** The code of one issue, pull request by pull request. */
+  | { kind: "forkReview"; id: string }
   | { kind: "forkTerminal"; id: string; title: string | null }
   /** An unrecognized URL. Never impersonate a real page. */
   | { kind: "unknown" };
@@ -150,13 +152,15 @@ export function parseTabSubject(url: string): TabSubject {
         ? { kind: "attachment", id, filename: query.get("name") || null }
         : { kind: "unknown" };
     case "browser":
-      return { kind: "forkBrowser", id: id || "default", url: query.get("url") || null };
+      return { kind: "forkBrowser", id: id || "default", url: query.get("url") || null, agent: query.get("agent") || null };
     case "files":
       return { kind: "forkFiles" };
     case "file":
       return { kind: "forkFile", path: query.get("path") || null };
     case "diffs":
       return { kind: "forkDiffs" };
+    case "review":
+      return id ? { kind: "forkReview", id } : { kind: "unknown" };
     case "terminal":
       return { kind: "forkTerminal", id: id || "default", title: query.get("title") || query.get("target") || null };
     default: {
@@ -216,6 +220,8 @@ export function tabSubjectKey(subject: TabSubject): string {
       return `fork-file:${subject.path ?? ""}`;
     case "forkDiffs":
       return "fork-diffs";
+    case "forkReview":
+      return `fork-review:${subject.id}`;
     case "forkTerminal":
       return `fork-terminal:${subject.id}`;
     case "unknown":

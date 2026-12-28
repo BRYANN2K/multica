@@ -8,7 +8,9 @@ import {
   Circle,
   CircleDashed,
   CircleSlash,
+  ChevronRight,
   Clock,
+  ExternalLink,
   GitMerge,
   FileCode,
   LoaderCircle,
@@ -52,6 +54,8 @@ import {
 import { cn } from "@multica/ui/lib/utils";
 import { Spinner } from "@multica/ui/components/ui/spinner";
 import { useT, useTimeAgo } from "../../i18n";
+import { resolveClickIntent } from "../../navigation/click-intent";
+import { useIssueCode } from "../../platform";
 import { useStatusLabel } from "../utils/status-label";
 import { StatusIcon } from "./status-icon";
 import { PULL_REQUEST_STATE_ICON } from "./pull-request-chips";
@@ -74,6 +78,7 @@ export function PullRequestList({
   identifier?: string;
 }) {
   const { t } = useT("issues");
+  const host = useIssueCode();
   const [expanded, setExpanded] = useState(false);
   const { data, isLoading, isError, refetch } = useQuery(issuePullRequestsOptions(issueId));
   const prs = data?.pull_requests ?? [];
@@ -94,6 +99,39 @@ export function PullRequestList({
     return null;
   }
 
+  // The repo name only tells rows apart when the PRs span repos; otherwise it
+  // spends the width the diff needs. The row tooltip keeps owner/repo#number.
+  const showRepo = new Set(prs.map((pr) => `${pr.repo_owner}/${pr.repo_name}`)).size > 1;
+
+  // A host that reads the code puts what is left to review first, and what is
+  // done on one line.
+  const settled = host.open ? prs.filter(isSettled) : [];
+  if (settled.length > 0 && settled.length < prs.length) {
+    const row = (pr: GitHubPullRequest, lead: boolean) => (
+      <PullRequestRow key={pr.id} issueId={issueId} pr={pr} identifier={identifier} showRepo={showRepo} actions={rowActions} lead={lead} />
+    );
+    return (
+      <div className="space-y-1">
+        {prs.filter((pr) => !isSettled(pr)).map((pr, index) => row(pr, index === 0))}
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((v) => !v)}
+          className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-label text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
+        >
+          <GitMerge className="size-3.5 shrink-0 text-pr-merged dark:text-pr-merged-dark" />
+          <span className="min-w-0 truncate tabular-nums">{settledLabel(settled, t)}</span>
+          <ChevronRight
+            aria-hidden="true"
+            className={cn("ml-auto size-3 shrink-0 text-faint-foreground transition-transform duration-150 ease-ui-out motion-reduce:transition-none", expanded && "rotate-90")}
+          />
+        </button>
+        {expanded ? settled.map((pr) => row(pr, false)) : null}
+        {autoComplete ? <AutoCompleteLine issueId={issueId} prs={prs} autoComplete={autoComplete} /> : null}
+      </div>
+    );
+  }
+
   // Render rule:
   //   - <  PR_LIMIT_BEFORE_COLLAPSE: every PR row is visible.
   //   - >= PR_LIMIT_BEFORE_COLLAPSE: first (LIMIT - 1) rows are visible and
@@ -101,9 +139,6 @@ export function PullRequestList({
   const useCollapse = prs.length >= PR_LIMIT_BEFORE_COLLAPSE;
   const expandedHead = useCollapse ? prs.slice(0, PR_LIMIT_BEFORE_COLLAPSE - 1) : prs;
   const collapsedTail = useCollapse ? prs.slice(PR_LIMIT_BEFORE_COLLAPSE - 1) : [];
-  // The repo name only tells rows apart when the PRs span repos; otherwise it
-  // spends the width the diff needs. The row tooltip keeps owner/repo#number.
-  const showRepo = new Set(prs.map((pr) => `${pr.repo_owner}/${pr.repo_name}`)).size > 1;
   // A lone PR the merge is waiting on carries the outcome as its own last line.
   const inlineWaiting =
     autoComplete?.state === "waiting" &&
@@ -120,6 +155,7 @@ export function PullRequestList({
           identifier={identifier}
           showRepo={showRepo}
           actions={rowActions}
+          lead={pr === prs[0]}
           mergeTarget={inlineWaiting && autoComplete ? mergeTarget(autoComplete) : undefined}
         />
       ))}
@@ -148,6 +184,20 @@ export function PullRequestList({
   );
 }
 
+
+const isSettled = (pr: GitHubPullRequest) => pr.state === "merged" || pr.state === "closed";
+
+/** "#12, #11 Merged", then the ones closed without merging. */
+function settledLabel(prs: GitHubPullRequest[], t: IssuesT): string {
+  const group = (state: GitHubPullRequest["state"], label: string) => {
+    const numbers = prs.filter((pr) => pr.state === state).map(prLabel);
+    return numbers.length > 0 ? [`${numbers.join(", ")} ${label}`] : [];
+  };
+  return [
+    ...group("merged", t(($) => $.detail.pull_request_state_merged)),
+    ...group("closed", t(($) => $.detail.pull_request_state_closed)),
+  ].join(" · ");
+}
 
 interface RowActions {
   issueId: string;
@@ -213,7 +263,16 @@ function linkSourceLabel(pr: GitHubPullRequest, identifier: string, t: IssuesT):
   }
 }
 
-function PullRequestRowMenu({ pr, actions }: { pr: GitHubPullRequest; actions: RowActions }) {
+function PullRequestRowMenu({
+  pr,
+  actions,
+  linksOut,
+}: {
+  pr: GitHubPullRequest;
+  actions: RowActions;
+  /** The row opens the pull request here, so the menu holds the way out. */
+  linksOut: boolean;
+}) {
   const { t } = useT("issues");
   const unlink = useUnlinkPullRequest(actions.issueId, actions.autoComplete);
   return (
@@ -235,6 +294,12 @@ function PullRequestRowMenu({ pr, actions }: { pr: GitHubPullRequest; actions: R
           <DropdownMenuLabel className="font-normal">
             {linkSourceLabel(pr, actions.identifier, t)}
           </DropdownMenuLabel>
+          {linksOut ? (
+            <DropdownMenuItem render={<a href={pr.html_url} target="_blank" rel="noreferrer noopener" />}>
+              <ExternalLink />
+              {t(($) => $.pr_diff.github)}
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuItem onClick={() => unlink(pr)}>
             <Unlink />
             {t(($) => $.pr_automation.unlink)}
@@ -397,6 +462,7 @@ function PullRequestRow({
   identifier,
   showRepo,
   actions,
+  lead = false,
   mergeTarget: onMergeTarget,
 }: {
   issueId: string;
@@ -404,6 +470,8 @@ function PullRequestRow({
   identifier: string;
   showRepo: boolean;
   actions: RowActions | null;
+  /** The first pull request to look at. */
+  lead?: boolean;
   /** The status merging this PR moves the issue to, said on the row's last line. */
   mergeTarget?: string;
 }) {
@@ -411,8 +479,16 @@ function PullRequestRow({
   const timeAgo = useTimeAgo();
   const cfg = PULL_REQUEST_STATE_ICON[pr.state] ?? { icon: GitPullRequest, className: "" };
   const StateIcon = cfg.icon;
-  const verdict = derivePullRequestVerdict(pr);
-  const pill = getVerdictPill(verdict, t);
+  const host = useIssueCode();
+  const code = host.usePullRequest(issueId, pr, lead);
+  const conflicts = code?.conflicts ?? [];
+  const reported = derivePullRequestVerdict(pr);
+  // The host tried the merge on the latest commits; what GitHub said may be older.
+  const verdict: PullRequestVerdict =
+    conflicts.length > 0 && !isSettled(pr) && reported.kind !== "failed" ? { kind: "conflicting" } : reported;
+  const pill = getVerdictPill(verdict, t, conflicts);
+  const named = verdict.kind === "conflicting" && conflicts.length > 0;
+  const openHere = host.open;
   const showStats = shouldShowPullRequestStats(pr);
 
   // A stale snapshot (GitHub outage / revoked key) greys out the verdict and
@@ -450,6 +526,15 @@ function PullRequestRow({
               href={pr.html_url}
               target="_blank"
               rel="noreferrer noopener"
+              onClick={
+                openHere
+                  ? (event) => {
+                      if (resolveClickIntent(event) !== "push") return;
+                      event.preventDefault();
+                      openHere(issueId, pr);
+                    }
+                  : undefined
+              }
               className="flex items-start gap-2 rounded-md px-2 py-2"
             />
           }
@@ -491,10 +576,17 @@ function PullRequestRow({
                     {meta}
                   </span>
                 ) : null}
+                {code?.progress}
               </p>
-              {pill ? <VerdictPill pill={pill} stale={stale} title={staleTitle} /> : null}
+              {pill && !named ? <VerdictPill pill={pill} stale={stale} title={staleTitle} /> : null}
             </div>
-            {verdict.kind === "failed" ? <PullRequestProblems verdict={verdict} stale={stale} /> : null}
+            {/* A file name takes the room of the counts: it gets its own line. */}
+            {pill && named ? (
+              <div className="mt-1 flex">
+                <VerdictPill pill={pill} stale={stale} title={staleTitle} inline />
+              </div>
+            ) : null}
+            {verdict.kind === "failed" ? <PullRequestProblems verdict={verdict} conflicts={conflicts} stale={stale} /> : null}
             {onMergeTarget ? (
               <p data-testid="pr-merge-target" className="mt-1 truncate text-caption text-muted-foreground">
                 <TargetSentence sentence={t(($) => $.pr_automation.on_merge_to, { status: STATUS_SLOT })} target={onMergeTarget} />
@@ -516,7 +608,8 @@ function PullRequestRow({
           ) : null}
         </TooltipContent>
       </Tooltip>
-      {pr.provider === "github" && pr.diff_head_sha ? (
+      {code?.files}
+      {!openHere && pr.provider === "github" && pr.diff_head_sha ? (
         <Dialog>
           <DialogTrigger render={<Button variant="ghost" size="xs" className="mb-1 ms-6 text-muted-foreground" />}>
             <FileCode />
@@ -535,7 +628,7 @@ function PullRequestRow({
           </DialogContent>
         </Dialog>
       ) : null}
-      {actions ? <PullRequestRowMenu pr={pr} actions={actions} /> : null}
+      {actions ? <PullRequestRowMenu pr={pr} actions={actions} linksOut={openHere !== null} /> : null}
     </div>
   );
 }
@@ -607,15 +700,17 @@ function VerdictPill({
 /** What stands in the way of a failed PR: a conflict, then each failing check. */
 function PullRequestProblems({
   verdict,
+  conflicts,
   stale,
 }: {
   verdict: Extract<PullRequestVerdict, { kind: "failed" }>;
+  conflicts: string[];
   stale: boolean;
 }) {
   const { t } = useT("issues");
   const items = [
-    ...(verdict.conflicting
-      ? [{ key: "conflict", icon: TriangleAlert, className: "text-warning", label: t(($) => $.detail.pull_request_merge_conflicting) }]
+    ...(verdict.conflicting || conflicts.length > 0
+      ? [{ key: "conflict", icon: TriangleAlert, className: "text-warning", label: conflictLabel(t(($) => $.detail.pull_request_merge_conflicting), conflicts) }]
       : []),
     ...verdict.names.map((name) => ({ key: `check:${name}`, icon: XCircle, className: "text-destructive", label: name })),
   ];
@@ -639,7 +734,13 @@ function PullRequestProblems({
   );
 }
 
-function getVerdictPill(verdict: PullRequestVerdict, t: IssuesT): VerdictPillConfig | null {
+/** The word alone, or with the file that stops the merge. */
+function conflictLabel(word: string, conflicts: string[]): string {
+  const [first, ...rest] = conflicts.map((path) => path.slice(path.lastIndexOf("/") + 1));
+  return first ? `${word}: ${first}${rest.length > 0 ? ` +${rest.length}` : ""}` : word;
+}
+
+function getVerdictPill(verdict: PullRequestVerdict, t: IssuesT, conflicts: string[] = []): VerdictPillConfig | null {
   switch (verdict.kind) {
     case "merged":
       return { icon: GitMerge, tone: "violet", label: t(($) => $.detail.pull_request_state_merged) };
@@ -658,8 +759,8 @@ function getVerdictPill(verdict: PullRequestVerdict, t: IssuesT): VerdictPillCon
       return {
         icon: TriangleAlert,
         tone: "amber",
-        label: t(($) => $.detail.pull_request_verdict_conflicting),
-        title: t(($) => $.detail.pull_request_merge_conflicting),
+        label: conflictLabel(t(($) => $.detail.pull_request_verdict_conflicting), conflicts),
+        title: [t(($) => $.detail.pull_request_merge_conflicting), ...conflicts].join("\n"),
       };
     case "running":
       return {

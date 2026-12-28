@@ -1,0 +1,63 @@
+import { createContext, useContext, type ComponentType, type ReactNode } from "react";
+import type { GitHubPullRequest, IssueEnvironment } from "@multica/core/types";
+
+/** What the host adds to the pull requests section of an issue. */
+export interface IssueCodeSection {
+  title: ReactNode;
+  /** After the title. */
+  status: ReactNode;
+  actions: ReactNode;
+  /** Code no pull request shows yet. It keeps the section on screen without one. */
+  work: ReactNode;
+}
+
+/** What the host adds to one pull request. */
+export interface PullRequestCode {
+  /** Files that stop the merge. Empty when there are none, or nobody looked. */
+  conflicts: string[];
+  /** On the line of the number. */
+  progress: ReactNode;
+  /** Under the row. */
+  files: ReactNode;
+}
+
+/** What the host runs itself, among the environments of an issue. */
+export interface IssueRuns {
+  /** How many are up. */
+  live: number;
+  rows: ReactNode;
+}
+
+/**
+ * A host that can read code itself, such as Desktop with the repository on the
+ * same machine. Without one, pull requests open where they are hosted.
+ */
+export interface IssueCode {
+  useSection: (issueId: string, identifier: string) => IssueCodeSection | null;
+  /** `lead` is the first pull request to look at. */
+  usePullRequest: (issueId: string, pr: GitHubPullRequest, lead: boolean) => PullRequestCode | null;
+  /** Null when pull requests open where they are hosted. */
+  open: ((issueId: string, pr: GitHubPullRequest) => void) | null;
+  /** The tickets of other trackers an issue covers. */
+  Tickets: ComponentType<{ issueId: string }> | null;
+  useRuns: (issueId: string) => IssueRuns | null;
+  /** Environments folded away under a line of their own. */
+  passing: { matches: (env: IssueEnvironment, now: number) => boolean; label: (count: number) => string } | null;
+}
+
+const Context = createContext<IssueCode>({
+  useSection: () => null,
+  usePullRequest: () => null,
+  open: null,
+  Tickets: null,
+  useRuns: () => null,
+  passing: null,
+});
+/** Give it one value for its whole life: rows call its hooks. */
+export const IssueCodeProvider = Context.Provider;
+export const useIssueCode = () => useContext(Context);
+
+export function IssueTickets({ issueId }: { issueId: string }) {
+  const { Tickets } = useIssueCode();
+  return Tickets && <Tickets issueId={issueId} />;
+}
