@@ -27,6 +27,8 @@ import { setupThemeFolder } from "./theme-folder";
 import { setupOpenLocalFile } from "./open-local-file";
 import { setupVoiceInput } from "./voice";
 import { configurePreviewGuest, openPreviewGuestWindow, setupPreview } from "./preview-capture";
+import { setupForkWorkbench } from "./fork-workbench";
+import { attachForkBrowserGuest, setupForkBrowserBridge } from "./fork-browser-bridge";
 import { configureLinuxFileDialogs } from "./linux-file-dialog";
 import { openExternalSafely, downloadURLSafely } from "./external-url";
 import { installContextMenu } from "./context-menu";
@@ -710,6 +712,7 @@ function createMainWindow(saved: WindowState = {}): BrowserWindow {
   });
   window.webContents.on("did-attach-webview", (_event, guest) => {
     guest.setWindowOpenHandler((details) => openPreviewGuestWindow(details.url));
+    attachForkBrowserGuest(guest);
   });
 
   // Calling preventDefault in the shared shortcut handler prevents both the
@@ -859,6 +862,7 @@ function createEntityWindow(context: EntityWindowContext): void {
   });
   window.webContents.on("did-attach-webview", (_event, guest) => {
     guest.setWindowOpenHandler((details) => openPreviewGuestWindow(details.url));
+    attachForkBrowserGuest(guest);
   });
   installWindowShortcutHandler(window);
 
@@ -1588,6 +1592,8 @@ function startPrimaryInstance(): void {
     setupOpenLocalFile();
     setupVoiceInput();
     setupPreview();
+    setupForkWorkbench(() => mainWindows.mostRecent());
+    setupForkBrowserBridge(() => mainWindows.mostRecent());
 
     // Registered after the updater and daemon gates, so a quit they hold
     // (busy daemon, pending install) leaves the session writable; only the

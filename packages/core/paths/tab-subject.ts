@@ -55,6 +55,10 @@ export type TabSubject =
   | { kind: "chat"; sessionId: string | null }
   /** A creation flow that has not produced a resource yet. */
   | { kind: "flow"; flow: "create-agent" | "create-issue" }
+  /** Fork-only Orca-style Workbench tabs (Desktop). */
+  | { kind: "forkBrowser"; id: string; url: string | null }
+  | { kind: "forkFiles" }
+  | { kind: "forkDiffs" }
   /** An unrecognized URL. Never impersonate a real page. */
   | { kind: "unknown" };
 
@@ -143,6 +147,12 @@ export function parseTabSubject(url: string): TabSubject {
       return id
         ? { kind: "attachment", id, filename: query.get("name") || null }
         : { kind: "unknown" };
+    case "browser":
+      return { kind: "forkBrowser", id: id || "default", url: query.get("url") || null };
+    case "files":
+      return { kind: "forkFiles" };
+    case "diffs":
+      return { kind: "forkDiffs" };
     default: {
       // A bare `/{slug}` (no route segment) is normalized to the default
       // surface elsewhere; treat any other unknown segment as unknown so it
@@ -192,6 +202,12 @@ export function tabSubjectKey(subject: TabSubject): string {
       return `chat:${subject.sessionId ?? ""}`;
     case "flow":
       return `flow:${subject.flow}`;
+    case "forkBrowser":
+      return `fork-browser:${subject.id}`;
+    case "forkFiles":
+      return "fork-files";
+    case "forkDiffs":
+      return "fork-diffs";
     case "unknown":
       return "unknown";
   }

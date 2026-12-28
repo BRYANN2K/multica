@@ -9,7 +9,7 @@ import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import { useReducedMotion } from "@multica/core/appearance";
 import { UI_EASE_OUT } from "@multica/ui/lib/motion";
 import { toast } from "sonner";
-import { X, Plus, ListX, ListEnd, AppWindow, ExternalLink, Link2 } from "@multica/ui/icons";
+import { X, Plus, ListX, ListEnd, AppWindow, ExternalLink, Link2, Globe, FileCode, GitBranch } from "@multica/ui/icons";
 import { PinToggleIcon } from "@multica/ui/components/common/toggle-icons";
 import { copyText } from "@multica/ui/lib/clipboard";
 import { useNavigation } from "@multica/views/navigation";
@@ -652,6 +652,87 @@ function NewTabEdgeFeedback({
   );
 }
 
+function ForkWorkbenchButtons() {
+  const activeWorkspaceSlug = useTabStore((s) => s.activeWorkspaceSlug);
+  const addTab = useTabStore((s) => s.addTab);
+  const setActiveTab = useTabStore((s) => s.setActiveTab);
+
+  useEffect(() => {
+    const api = window.desktopAPI?.forkWorkbench;
+    if (!api) return;
+    const unsubOpen = api.onOpenBrowserTab(({ tabId, url }) => {
+      const store = useTabStore.getState();
+      const slug = store.activeWorkspaceSlug;
+      if (!slug) return;
+      const query = url ? `?url=${encodeURIComponent(url)}` : "";
+      const id = store.addTab(`/${slug}/browser/${tabId}${query}`, "");
+      if (id) store.setActiveTab(id);
+    });
+    const unsubClose = api.onCloseBrowserTab(({ tabId }) => {
+      const store = useTabStore.getState();
+      const slug = store.activeWorkspaceSlug;
+      const grp = slug ? store.byWorkspace[slug] : undefined;
+      if (!grp) return;
+      const match = grp.tabs.find((tab) => tab.url.includes(`/browser/${tabId}`));
+      if (match) store.closeTab(match.id);
+    });
+    return () => {
+      unsubOpen();
+      unsubClose();
+    };
+  }, []);
+
+  if (!activeWorkspaceSlug) return null;
+
+  const openPath = (path: string) => {
+    const id = addTab(path, "");
+    if (id) setActiveTab(id);
+  };
+
+  const openBrowser = () => {
+    const browserId = `b-${Date.now().toString(36)}`;
+    openPath(`/${activeWorkspaceSlug}/browser/${browserId}`);
+  };
+
+  return (
+    <div
+      className="ml-0.5 flex shrink-0 items-center gap-0.5 border-l border-border/60 pl-1"
+      style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}
+    >
+      <TooltipHint label="Browser (agent + annotate)" side="bottom">
+        <button
+          type="button"
+          onClick={openBrowser}
+          aria-label="Open Browser tab"
+          className="flex size-7 shrink-0 items-center justify-center rounded-md text-faint-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+        >
+          <Globe className="size-3.5" />
+        </button>
+      </TooltipHint>
+      <TooltipHint label="Project Files" side="bottom">
+        <button
+          type="button"
+          onClick={() => openPath(`/${activeWorkspaceSlug}/files`)}
+          aria-label="Open Project Files tab"
+          className="flex size-7 shrink-0 items-center justify-center rounded-md text-faint-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+        >
+          <FileCode className="size-3.5" />
+        </button>
+      </TooltipHint>
+      <TooltipHint label="Git Diffs" side="bottom">
+        <button
+          type="button"
+          onClick={() => openPath(`/${activeWorkspaceSlug}/diffs`)}
+          aria-label="Open Git Diffs tab"
+          className="flex size-7 shrink-0 items-center justify-center rounded-md text-faint-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+        >
+          <GitBranch className="size-3.5" />
+        </button>
+      </TooltipHint>
+    </div>
+  );
+}
+
 function NewTabButton() {
   const { t } = useT("settings");
   const newTabLabel = t(($) => $.desktop.tab_bar.new);
@@ -848,7 +929,12 @@ export function TabBar({ v1 = false }: { v1?: boolean } = {}) {
           shouldReduceMotion={shouldReduceMotion}
         />
       </div>
-      {group && <NewTabButton />}
+      {group && (
+        <>
+          <NewTabButton />
+          <ForkWorkbenchButtons />
+        </>
+      )}
     </div>
   );
 }

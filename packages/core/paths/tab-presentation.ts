@@ -260,6 +260,30 @@ export function resolveTabPresentation(
         visual: { kind: "icon", icon: "Bot" },
         title: { kind: "tab", tabKey: "create_agent" },
       };
+    case "forkBrowser": {
+      let label = "Browser";
+      if (subject.url) {
+        try {
+          label = new URL(subject.url).host || label;
+        } catch {
+          // keep default
+        }
+      }
+      return {
+        visual: { kind: "icon", icon: "Globe" },
+        title: { kind: "text", text: label },
+      };
+    }
+    case "forkFiles":
+      return {
+        visual: { kind: "icon", icon: "FileCode" },
+        title: { kind: "text", text: "Files" },
+      };
+    case "forkDiffs":
+      return {
+        visual: { kind: "icon", icon: "GitBranch" },
+        title: { kind: "text", text: "Diffs" },
+      };
     case "unknown":
       return {
         visual: DEFAULT_TAB_VISUAL,
