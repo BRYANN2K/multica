@@ -12,7 +12,7 @@ import {
 
 export default [
   ...reactConfig,
-  { ignores: ["out/", "dist/"] },
+  { ignores: ["out/", "dist/", "resources/node-pty/"] },
   {
     files: ["scripts/**/*.{mjs,js,cjs}"],
     languageOptions: {
@@ -93,8 +93,10 @@ export default [
       ],
     },
   },
+  // English only: the dev toolbar, and the fork's workbench, which upstream
+  // has no translations for.
   {
-    files: ["src/renderer/src/components/desktop-dev-toolbar.tsx"],
+    files: ["src/renderer/src/components/desktop-dev-toolbar.tsx", "src/renderer/src/fork/**/*.{ts,tsx}"],
     rules: {
       "no-restricted-syntax": [
         "error",

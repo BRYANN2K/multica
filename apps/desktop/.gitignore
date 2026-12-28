@@ -8,4 +8,6 @@ out
 resources/bin/
 # Speech engine staged at build time (scripts/bundle-voice-engine.mjs)
 resources/voice-engine/
+# Terminal backend staged at build time (scripts/bundle-pty.mjs)
+resources/node-pty/
 /.perf-builds
