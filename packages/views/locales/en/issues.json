@@ -1376,6 +1376,7 @@
     "updated_ago": "Updated {{time}}"
   },
   "actions": {
+    "open_browser": "Open built-in browser",
     "rename_issue": "Rename issue",
     "status": "Status",
     "priority": "Priority",

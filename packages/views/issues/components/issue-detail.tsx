@@ -1107,6 +1107,7 @@ export interface IssueDetailInboxHost {
 }
 
 interface IssueDetailProps {
+  onOpenBrowser?: () => void;
   issueId: string;
   onDelete?: () => void;
   /**
@@ -1403,7 +1404,7 @@ export function IssueDetailSkeleton({
 
 // IssueDetail
 
-export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = true, layoutId = ISSUE_DETAIL_LAYOUT_ID, highlightCommentId: linkedCommentId, highlightRequestToken: linkedRequestToken, highlightRequestPending = false, onHighlightLanded, highlightAppRequestId, leadingAction, variant = "page", trailingActions, readsInbox = true, openDeliverable, onDeliverableLinkDone }: IssueDetailProps) {
+export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = true, layoutId = ISSUE_DETAIL_LAYOUT_ID, highlightCommentId: linkedCommentId, highlightRequestToken: linkedRequestToken, highlightRequestPending = false, onHighlightLanded, highlightAppRequestId, leadingAction, variant = "page", trailingActions, readsInbox = true, openDeliverable, onDeliverableLinkDone, onOpenBrowser }: IssueDetailProps) {
   const isPeek = variant === "peek";
   const { t } = useT("issues");
   const { t: tCommon } = useT("common");
@@ -4966,6 +4967,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             {!guest ? (
               <IssueDetailActionsDropdown
                 issue={issue}
+                onOpenBrowser={onOpenBrowser}
                 locateInSidebar={!isPeek}
                 align="end"
                 // When a parent passes `onDelete`, we detect deletion via effect

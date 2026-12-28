@@ -417,5 +417,32 @@
     "toggle_item_visibility": "Alternar {{name}}",
     "drag_section_handle": "Reordenar {{section}}",
     "save_failed": "Não foi possível salvar a alteração do layout"
+  },
+  "preview": {
+    "close_browser": "Fechar navegador",
+    "comment_current_issue": "Comentar na tarefa atual",
+    "hide_confirm": "Fechar o navegador? As notas não enviadas serão mantidas.",
+    "address_placeholder": "Digite uma URL",
+    "back": "Voltar",
+    "forward": "Avançar",
+    "reload": "Recarregar",
+    "annotate": "Anotar",
+    "open_external": "Abrir no navegador",
+    "empty": "Digite uma URL para visualizar uma página.",
+    "invalid_url": "Digite uma URL http(s) válida.",
+    "tray_full": "Esta aba já tem 20 notas.",
+    "tray_title_one": "{{count}} nota",
+    "tray_title_other": "{{count}} notas",
+    "remove": "Remover nota",
+    "no_screenshot": "Sem imagem",
+    "sending": "Enviando…",
+    "sent_comment": "Adicionado ao issue",
+    "send_failed": "Não foi possível enviar as notas.",
+    "close_confirm": "Esta aba tem notas não enviadas. Fechar e descartá-las?",
+    "screenshot_uploading": "Enviando captura…",
+    "screenshot_retry": "Falha no envio · Tentar novamente",
+    "note_label": "Nota do elemento",
+    "note_save": "Salvar",
+    "note_cancel": "Cancelar"
   }
 }
