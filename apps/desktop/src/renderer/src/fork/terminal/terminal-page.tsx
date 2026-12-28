@@ -2,17 +2,17 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import { useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Bot, Copy, MessageSquare, RotateCw, Search, Square } from "@multica/ui/icons";
+import { Copy, MessageSquare, RotateCw, Search, Square } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { copyText } from "@multica/ui/lib/clipboard";
 import { cn } from "@multica/ui/lib/utils";
 import { AgentChat } from "@multica/views/chat/agent-chat";
 import { SidePane } from "../browser/side-pane";
+import { AgentPicker, DriverControls, HandOver, useAgents } from "../shared/agent-control";
 import { FindBar } from "../shared/find-bar";
 import { Message } from "../shared/message";
-import { Picker } from "../shared/picker";
-import { agentForProgram, DriverControls, HandOver, useAgents } from "./terminal-agent";
+import { agentForProgram, handOverMessage } from "./terminal-agent";
 import { loadTerminalEngine, type TerminalEngine } from "./terminal-engine";
 import { liveTerminal, type LiveTerminal, type TerminalStatus } from "./terminal-registry";
 
@@ -98,7 +98,7 @@ function TerminalView({ terminal, engine }: { terminal: LiveTerminal; engine: Te
           {running ? <span className="font-mono">{folder}</span> : describe(status)}
         </span>
         <div className="ml-auto flex shrink-0 items-center gap-1">
-          <DriverControls terminal={terminal} status={status} />
+          <DriverControls driver={driver} onHold={(held) => terminal.hold(held)} />
           {chat ? (
             <IconButton
               size="icon-xs"
@@ -110,18 +110,7 @@ function TerminalView({ terminal, engine }: { terminal: LiveTerminal; engine: Te
             </IconButton>
           ) : null}
           {running ? (
-            <Picker
-              label="Hand to an agent"
-              align="end"
-              trigger={
-                <IconButton size="icon-xs" label="Hand to an agent">
-                  <Bot />
-                </IconButton>
-              }
-              placeholder="Let an agent drive"
-              groups={[{ items: agents.map(({ id, name, description }) => ({ value: id, label: name, detail: description })) }]}
-              onPick={setPicked}
-            />
+            <AgentPicker agents={agents} onPick={setPicked} />
           ) : null}
           <IconButton size="icon-xs" label="Find (⌘F)" aria-pressed={searching} onClick={() => setSearching(true)}>
             <Search />
@@ -158,9 +147,9 @@ function TerminalView({ terminal, engine }: { terminal: LiveTerminal; engine: Te
       {running && candidate ? (
         <HandOver
           key={candidate.id}
-          terminal={terminal}
-          status={status}
           agent={candidate}
+          message={(task) => handOverMessage(task, terminal.id, program)}
+          onStarted={(started) => terminal.setChat(started)}
           onClose={() => {
             setPicked(null);
             setDeclined(program);

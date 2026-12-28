@@ -5,13 +5,9 @@
 import type { FitAddon, SearchAddon, Terminal } from "ghostty-web";
 import type { ForkTerminalData, ForkTerminalState } from "@shared/fork-workbench";
 import { useTabStore } from "@/stores/tab-store";
+import type { AgentConversation } from "../shared/agent-control";
 import { openBrowser, reachableIds } from "../shared/open-tab";
 import type { TerminalEngine } from "./terminal-engine";
-
-export interface TerminalChat {
-  agentId: string;
-  sessionId: string;
-}
 
 export interface TerminalStatus extends ForkTerminalState {
   phase: "opening" | "running" | "exited" | "failed";
@@ -20,7 +16,7 @@ export interface TerminalStatus extends ForkTerminalState {
   exitCode: number | null;
   error: string;
   /** The conversation with the agent it was handed to. */
-  chat: TerminalChat | null;
+  chat: AgentConversation | null;
 }
 
 export interface TerminalRequest {
@@ -134,7 +130,7 @@ export class LiveTerminal {
     if (held) this.term.focus();
   }
 
-  setChat(chat: TerminalChat | null): void {
+  setChat(chat: AgentConversation | null): void {
     this.update({ chat });
   }
 
