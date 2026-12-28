@@ -32,6 +32,9 @@ export const forkWorkbenchApi: ipc.ForkWorkbenchApi = {
   readFileDiff: (request) => ipcRenderer.invoke(ipc.FORK_WORKBENCH_FILE_DIFF, request),
   readStatus: (projectRoot) => ipcRenderer.invoke(ipc.FORK_WORKBENCH_STATUS, projectRoot),
 
+  readPulls: (repo, pulls) => ipcRenderer.invoke(ipc.FORK_WORKBENCH_PULLS, { repo, pulls }),
+  readIssueWork: (identifier) => ipcRenderer.invoke(ipc.FORK_WORKBENCH_ISSUE_WORK, identifier),
+
   listLocalServers: () => ipcRenderer.invoke(ipc.FORK_WORKBENCH_LOCAL_SERVERS),
   registerBrowserTab: (payload) => ipcRenderer.invoke(ipc.FORK_BROWSER_REGISTER_TAB, payload),
   unregisterBrowserTab: (tabId) => ipcRenderer.invoke(ipc.FORK_BROWSER_UNREGISTER_TAB, tabId),

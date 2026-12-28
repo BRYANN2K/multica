@@ -86,7 +86,7 @@ export async function runGit(cwd: string, args: string[], options?: GitOptions):
   return (await runGitBuffer(cwd, args, options)).toString("utf-8");
 }
 
-async function gitLine(cwd: string, args: string[]): Promise<string | null> {
+export async function gitLine(cwd: string, args: string[]): Promise<string | null> {
   try {
     return (await runGit(cwd, args, { timeoutMs: 4000 })).trim() || null;
   } catch {
@@ -158,7 +158,7 @@ export async function defaultBrowseRef(cwd: string): Promise<string> {
  * The branch a review compares against. A shared `dev` wins over the remote's
  * default branch because that is where feature branches merge first.
  */
-async function defaultBaseRef(cwd: string, currentBranch: string): Promise<string> {
+export async function defaultBaseRef(cwd: string, currentBranch: string): Promise<string> {
   const remoteHead = await gitLine(cwd, ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"]);
   const candidates = [
     "origin/dev",
@@ -260,6 +260,21 @@ async function resolveScope(cwd: string, scope: ForkReviewScope): Promise<Resolv
       untracked: false,
       beforeTree: base,
       afterTree: head,
+    };
+  }
+
+  if (scope.kind === "range") {
+    const [base, head] = await Promise.all(
+      [scope.base, scope.head].map(async (ref) => (await runGit(cwd, ["rev-parse", "--verify", `${safeRef(ref)}^{commit}`])).trim()),
+    );
+    return {
+      args: [base!, head!],
+      baseSha: base!,
+      headSha: head!,
+      worktree: false,
+      untracked: false,
+      beforeTree: base!,
+      afterTree: head!,
     };
   }
 
@@ -411,7 +426,7 @@ async function untrackedFiles(cwd: string): Promise<ForkChangedFile[]> {
   );
 }
 
-const DIFF_FLAGS = ["--no-ext-diff", "--no-textconv", "--no-color", "-M"];
+export const DIFF_FLAGS = ["--no-ext-diff", "--no-textconv", "--no-color", "-M"];
 
 export async function listChanges(
   projectRoot: string,

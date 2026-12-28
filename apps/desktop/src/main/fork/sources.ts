@@ -52,7 +52,7 @@ async function visibleDirs(dir: string): Promise<string[]> {
   return (await names(dir)).filter((name) => !name.startsWith(".")).map((name) => join(dir, name));
 }
 
-async function mapLimit<T, R>(items: T[], run: (item: T) => Promise<R>): Promise<R[]> {
+export async function mapLimit<T, R>(items: T[], run: (item: T) => Promise<R>): Promise<R[]> {
   const results: R[] = Array.from({ length: items.length });
   let next = 0;
   await Promise.all(
@@ -111,6 +111,18 @@ async function worktreeCandidates(root: string): Promise<Candidate[]> {
   return found.flat();
 }
 
+const workspaceRoots = async () =>
+  (await names(homedir())).filter((name) => name.startsWith("multica_workspaces")).map((name) => join(homedir(), name));
+
+/** The checkouts agents made for one issue, last used first. */
+export async function worktreesOf(identifier: string): Promise<string[]> {
+  const found = (await Promise.all((await workspaceRoots()).map(worktreeCandidates))).flat();
+  return found
+    .filter((candidate) => candidate.worktreeTask === identifier.toUpperCase())
+    .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
+    .map((candidate) => candidate.path);
+}
+
 async function bareCandidates(root: string): Promise<Candidate[]> {
   const workspaces = await visibleDirs(join(root, ".repos"));
   return (await Promise.all(workspaces.map(visibleDirs)))
@@ -143,14 +155,12 @@ async function toEntry(candidate: Candidate): Promise<ForkProjectEntry | null> {
 
 async function scan(): Promise<ForkProjectEntry[]> {
   const home = homedir();
-  const workspaceRoots = (await names(home))
-    .filter((name) => name.startsWith("multica_workspaces"))
-    .map((name) => join(home, name));
+  const agentRoots = await workspaceRoots();
   const [saved, local, worktrees, bare] = await Promise.all([
     readSavedDirs(),
     visibleDirs(join(home, "Documents", "Projects")),
-    Promise.all(workspaceRoots.map(worktreeCandidates)),
-    Promise.all(workspaceRoots.map(bareCandidates)),
+    Promise.all(agentRoots.map(worktreeCandidates)),
+    Promise.all(agentRoots.map(bareCandidates)),
   ]);
   const candidates: Candidate[] = [
     ...saved.map((path): Candidate => ({ path, source: "custom" })),

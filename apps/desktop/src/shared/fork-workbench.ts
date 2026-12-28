@@ -16,6 +16,8 @@ export const FORK_WORKBENCH_CHANGES = "fork-workbench:changes";
 export const FORK_WORKBENCH_FILE_DIFF = "fork-workbench:file-diff";
 export const FORK_WORKBENCH_STATUS = "fork-workbench:status";
 export const FORK_WORKBENCH_GREP = "fork-workbench:grep";
+export const FORK_WORKBENCH_PULLS = "fork-workbench:pulls";
+export const FORK_WORKBENCH_ISSUE_WORK = "fork-workbench:issue-work";
 export const FORK_WORKBENCH_LOCAL_SERVERS = "fork-workbench:local-servers";
 
 export const FORK_BROWSER_REGISTER_TAB = "fork-browser:register-tab";
@@ -114,7 +116,9 @@ export const FORK_WORKTREE_HEAD = "WORKTREE";
 export type ForkReviewScope =
   | { kind: "working"; area: "all" | "staged" | "unstaged" }
   | { kind: "branch"; base: string; head: string }
-  | { kind: "commit"; sha: string };
+  | { kind: "commit"; sha: string }
+  /** Two commits as they are, without looking for a fork point. */
+  | { kind: "range"; base: string; head: string };
 
 export type ForkChangeStatus = "M" | "A" | "D" | "R" | "?" | "U";
 
@@ -128,6 +132,52 @@ export interface ForkChangedFile {
   submodule?: boolean;
   /** Changes whenever the content on either side does. */
   signature: string;
+}
+
+/** What GitHub says of a pull request, enough to find its code here. */
+export interface ForkPullRequest {
+  number: number;
+  branch: string | null;
+  open: boolean;
+  additions: number;
+  deletions: number;
+  changedFiles: number;
+}
+
+/** The code of a pull request, as read on this machine. */
+export type ForkPullCode = { number: number } & (
+  | { ok: false; error: string }
+  | {
+      ok: true;
+      /** Fork point and last commit, as full shas. */
+      baseSha: string;
+      headSha: string;
+      baseBranch: string;
+      /** Signatures follow what the pull request changes, not what lands on its base. */
+      files: ForkChangedFile[];
+      /** Files that cannot be merged as they are. Null when nobody looked. */
+      conflicts: string[] | null;
+    }
+);
+
+export interface ForkPullsResult {
+  /** The repository read. Empty when none on this machine has the code. */
+  root: string;
+  isBare: boolean;
+  /** Set when GitHub could not be reached: what follows may be old. */
+  offline: string | null;
+  pulls: ForkPullCode[];
+}
+
+/** An agent's checkout for an issue, and the branches it made there. */
+export interface ForkIssueWork {
+  root: string;
+  name: string;
+  branch: string;
+  base: string;
+  uncommitted: number;
+  /** Branches with commits the base does not have, newest first. */
+  branches: { name: string; commits: number }[];
 }
 
 export interface ForkChangesResult {
@@ -364,6 +414,11 @@ export interface ForkWorkbenchApi {
   ) => Promise<ForkChangesResult>;
   readFileDiff: (request: ForkFileDiffRequest) => Promise<ForkFileDiffResult>;
   readStatus: (projectRoot: string) => Promise<ForkStatusMap>;
+
+  /** `repo` is `owner/name`. */
+  readPulls: (repo: string, pulls: ForkPullRequest[]) => Promise<ForkPullsResult>;
+  /** What agents did for an issue in their own checkouts. */
+  readIssueWork: (identifier: string) => Promise<ForkIssueWork[]>;
 
   listLocalServers: () => Promise<ForkLocalServer[]>;
   registerBrowserTab: (payload: ForkBrowserRegistration) => Promise<{ ok: boolean }>;
