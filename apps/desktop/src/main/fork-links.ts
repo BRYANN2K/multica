@@ -8,6 +8,7 @@ import { BrowserWindow, ipcMain, type HandlerDetails, type WebContents, type Win
 import { FORK_LINK_OPEN_EVENT, FORK_LINK_READY, type ForkLink } from "../shared/fork-workbench";
 import { isSafeExternalHttpUrl, openExternalSafely } from "./external-url";
 import { openPageForAgent } from "./fork-browser-bridge";
+import { forkSettings } from "./fork-settings";
 
 const DENY = { action: "deny" } as const;
 
@@ -36,11 +37,12 @@ type Click = Pick<HandlerDetails, "url" | "disposition" | "features">;
 const wantsPopup = ({ disposition, features }: Click) =>
   disposition === "new-window" && /\b(width|height|popup)\b/.test(features);
 
-/** A link clicked in the app itself. */
-export function openAppLink(host: WebContents, click: Click): { action: "deny" } {
+/** A link clicked in the app itself. A page of the browser stays in it, whatever was chosen for the app's. */
+export function openAppLink(host: WebContents, click: Click, inBrowser = false): { action: "deny" } {
   const { url, disposition } = click;
+  const leaves = !inBrowser && forkSettings().links === "system";
   const shift = disposition === "new-window" && !wantsPopup(click);
-  if (!isSafeExternalHttpUrl(url) || shift || !showInApp(host, { url, background: disposition === "background-tab" })) {
+  if (!isSafeExternalHttpUrl(url) || shift || leaves || !showInApp(host, { url, background: disposition === "background-tab" })) {
     void openExternalSafely(url);
   }
   return DENY;
@@ -51,7 +53,7 @@ export function openPageLink(guest: WebContents, click: Click): WindowOpenHandle
   const { url } = click;
   // An agent's click never puts anything in front of a person.
   if (isSafeExternalHttpUrl(url) && openPageForAgent(guest, url)) return DENY;
-  if (!wantsPopup(click)) return openAppLink(guest.hostWebContents ?? guest, click);
+  if (!wantsPopup(click)) return openAppLink(guest.hostWebContents ?? guest, click, true);
   // The page talks to this window to learn who signed in, so it has to be a real
   // one. It lives in the session of the page that opened it, just as locked down.
   if (url !== "about:blank" && !isSafeExternalHttpUrl(url)) return DENY;

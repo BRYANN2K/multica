@@ -22,14 +22,14 @@ import { cn } from "@multica/ui/lib/utils";
 import { IssueSidebarCollapsible, IssueSidebarSectionHeader } from "@multica/views/issues/components";
 import type { ForkTicketRef } from "@shared/fork-tickets";
 import { pullKey } from "../shared/issue-pulls";
-import { openLink, openReview } from "../shared/open-tab";
+import { followLink, openReview, openSettings } from "../shared/open-tab";
 import { StateMenu, TicketCard, TicketStateIcon } from "./ticket-card";
 import { TicketLogo } from "./ticket-logo";
 import { parseTicket, ticketKey } from "./ticket-model";
-import { reasonOf, ticketSearchOptions, useConnectLinear } from "./ticket-queries";
+import { ticketSearchOptions } from "./ticket-queries";
 import { useIssueTickets, type IssueTicket } from "./use-issue-tickets";
 
-const LINEAR_KEYS = "https://linear.app/settings/account/security";
+const openTicketSettings = () => openSettings("tickets");
 
 /** On GitHub the repository matters more than its owner. */
 const shortTicket = ({ provider, id }: ForkTicketRef) => (provider === "github" ? id.replace(/^[^/]+\//, "") : id);
@@ -86,7 +86,7 @@ function TicketRow({ issueId, item, onUnlink }: { issueId: string; item: IssueTi
           </PopoverContent>
         </Popover>
       ) : (
-        <button type="button" title={item.url} onClick={() => openLink({ url: item.url })} className={row}>
+        <button type="button" title={item.url} onClick={() => followLink(item.url)} className={row}>
           {text}
         </button>
       )}
@@ -173,72 +173,21 @@ function Suggested({ tickets, onLink }: { tickets: IssueTicket[]; onLink: (ticke
   );
 }
 
+/** The account is connected once, in the settings: an issue only points there. */
 function ConnectLinear() {
-  const [open, setOpen] = useState(false);
-  const [key, setKey] = useState("");
-  const connect = useConnectLinear();
   return (
     <div className="mx-2 mt-1 flex items-center gap-2 rounded-md border px-2 py-1.5 text-caption">
       <TicketLogo provider="linear" />
       <span className="min-w-0 truncate">This issue names Linear tickets</span>
-      <Popover
-        open={open}
-        onOpenChange={(next) => {
-          setOpen(next);
-          setKey("");
-          connect.reset();
-        }}
-      >
-        <PopoverTrigger render={<Button variant="secondary" size="xs" className="ml-auto" />}>Connect</PopoverTrigger>
-        <PopoverContent align="end" className="w-80">
-          <form
-            className="flex flex-col gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (key.trim() && !connect.isPending) connect.mutate(key, { onSuccess: () => setOpen(false) });
-            }}
-          >
-            <label htmlFor="linear-key" className="text-caption font-medium">
-              Linear API key
-            </label>
-            <Input
-              id="linear-key"
-              type="password"
-              autoComplete="off"
-              autoFocus
-              value={key}
-              onChange={(event) => setKey(event.target.value)}
-              aria-invalid={connect.isError || undefined}
-            />
-            <p className={cn("text-caption", connect.isError ? "text-destructive" : "text-muted-foreground")} role={connect.isError ? "alert" : undefined}>
-              {connect.isError ? reasonOf(connect.error) : "Kept encrypted on this Mac. Agents do not get it."}
-            </p>
-            <div className="flex justify-between">
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={() => {
-                  setOpen(false);
-                  openLink({ url: LINEAR_KEYS });
-                }}
-              >
-                Create a key
-              </Button>
-              <Button type="submit" size="xs" disabled={!key.trim() || connect.isPending}>
-                Connect
-              </Button>
-            </div>
-          </form>
-        </PopoverContent>
-      </Popover>
+      <Button variant="secondary" size="xs" className="ml-auto" onClick={openTicketSettings}>
+        Connect
+      </Button>
     </div>
   );
 }
 
 export function TicketsSection({ issueId }: { issueId: string }) {
   const { tickets, suggested, accounts, errors, needsLinear, link, unlink } = useIssueTickets(issueId);
-  const connect = useConnectLinear();
   const [open, setOpen] = useState(true);
   const [adding, setAdding] = useState(false);
   const hasContent = tickets.length > 0 || suggested.length > 0 || needsLinear || adding;
@@ -272,18 +221,14 @@ export function TicketsSection({ issueId }: { issueId: string }) {
             >
               <Plus />
             </IconButton>
-            {accounts?.linear ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger render={<IconButton size="icon-xs" label="Ticket settings" />}>
-                  <MoreHorizontal />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-max">
-                  <DropdownMenuItem onClick={() => connect.mutate("")}>
-                    Disconnect Linear ({accounts.linear.name})
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : null}
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<IconButton size="icon-xs" label="More for tickets" />}>
+                <MoreHorizontal />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-max">
+                <DropdownMenuItem onClick={openTicketSettings}>Ticket settings</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </>
         }
       />

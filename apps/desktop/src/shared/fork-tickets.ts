@@ -56,6 +56,8 @@ export interface ForkTicketChoices {
 /** Who the app is, in each tracker it can read. Null when it is nobody. */
 export interface ForkTicketAccounts {
   linear: { name: string; teams: string[] } | null;
+  /** Set when a key is kept and Linear did not answer to it. */
+  linearError: string | null;
   github: { name: string } | null;
 }
 
@@ -66,7 +68,8 @@ export interface ForkTicketsRead {
 }
 
 export interface ForkTicketsApi {
-  accounts: () => Promise<ForkTicketAccounts>;
+  /** `again` asks GitHub anew instead of trusting the last answer. */
+  accounts: (again?: boolean) => Promise<ForkTicketAccounts>;
   /** Keep a Linear key, encrypted, once it is known to work. An empty one forgets it. */
   connectLinear: (key: string) => Promise<ForkTicketAccounts>;
   read: (refs: ForkTicketRef[]) => Promise<ForkTicketsRead>;

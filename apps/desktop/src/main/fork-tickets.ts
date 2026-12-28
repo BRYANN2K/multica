@@ -71,8 +71,15 @@ function getGitHub() {
 }
 
 async function accounts(): Promise<ForkTicketAccounts> {
-  const [first, second] = await Promise.all([getLinear().catch(() => null), getGitHub()]);
-  return { linear: first?.account ?? null, github: second?.account ?? null };
+  let linearError: string | null = null;
+  const [first, second] = await Promise.all([
+    getLinear().catch((error: Error) => {
+      linearError = error.message;
+      return null;
+    }),
+    getGitHub(),
+  ]);
+  return { linear: first?.account ?? null, linearError, github: second?.account ?? null };
 }
 
 async function connectLinear(raw: string): Promise<ForkTicketAccounts> {
@@ -113,7 +120,10 @@ async function read(refs: ForkTicketRef[]): Promise<ForkTicketsRead> {
 }
 
 export function setupForkTickets(): void {
-  ipcMain.handle(FORK_TICKET_ACCOUNTS, accounts);
+  ipcMain.handle(FORK_TICKET_ACCOUNTS, (_event, again?: boolean) => {
+    if (again) github = null;
+    return accounts();
+  });
   ipcMain.handle(FORK_TICKET_CONNECT, (_event, key: string) => connectLinear(key));
   ipcMain.handle(FORK_TICKET_READ, (_event, refs: ForkTicketRef[]) => read(refs));
   ipcMain.handle(FORK_TICKET_CHOICES, async (_event, ref: ForkTicketRef) => (await clientOf(ref)).choices(ref.id));

@@ -140,6 +140,21 @@ export function openLink({ url, background = false }: { url: string; background?
   if (!background) useTabStore.getState().setActiveTab(open.id);
 }
 
+/** A link to somewhere else: it goes where the person wants links to go. */
+export const followLink = (url: string): void => void window.open(url, "_blank", "noopener");
+
+/** One tab of settings is enough: it goes to the page asked for. */
+export function openSettings(page: string): void {
+  const active = activeGroup();
+  if (!active) return;
+  const store = useTabStore.getState();
+  const url = `/${active.slug}/settings?tab=${page}`;
+  const open = active.group.tabs.find((tab) => splitTabUrl(tab.url).pathname === `/${active.slug}/settings`);
+  if (!open) return void store.openTab(url, "", { activate: true });
+  store.setActiveTab(open.id);
+  store.navigateActiveSession(url);
+}
+
 export function openTerminal(
   target: { targetId: string; title?: string; cwd?: string },
   termId = shortId("t"),

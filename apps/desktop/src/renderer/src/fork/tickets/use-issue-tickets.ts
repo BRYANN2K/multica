@@ -12,6 +12,7 @@ import { useCurrentWorkspace } from "@multica/core/paths";
 import type { GitHubPullRequest } from "@multica/core/types";
 import type { ForkTicket, ForkTicketRef } from "@shared/fork-tickets";
 import { isOpen } from "../shared/issue-pulls";
+import { useForkSettings } from "../shared/settings-store";
 import {
   branchTicket,
   citedTickets,
@@ -66,6 +67,7 @@ export function useIssueTickets(issueId: string) {
     return { linked, prOf, worked, cited, refs: [...linked, ...worked, ...cited] };
   }, [accounts, metadata, own, prs, text]);
 
+  const { linkBranchTickets, suggestTickets } = useForkSettings();
   const { linked, prOf, worked, cited, refs } = found;
   const { data: read } = useQuery(ticketsOptions(refs));
   const ticketOf = (ref: ForkTicketRef) => read?.tickets.find(sameTicket(ref)) ?? null;
@@ -76,7 +78,7 @@ export function useIssueTickets(issueId: string) {
     return url ? [{ provider: ref.provider, id: ref.id, key, url, ticket, pr: prOf.get(key) ?? null }] : [];
   };
   // In the order of the work, then those nobody started.
-  const tickets = [...linked, ...worked]
+  const tickets = [...linked, ...(linkBranchTickets ? worked : [])]
     .flatMap(toRow)
     .sort(
       (a, b) =>
@@ -85,7 +87,7 @@ export function useIssueTickets(issueId: string) {
     );
 
   // What a pull request is about is linked for good, so agents know it too.
-  const toStore = issue && !issueBehavesAsAny(issue, ["done", "closed"]) ? worked.flatMap(toRow) : [];
+  const toStore = issue && linkBranchTickets && !issueBehavesAsAny(issue, ["done", "closed"]) ? worked.flatMap(toRow) : [];
   useEffect(() => {
     for (const { key, url } of toStore) {
       const link = `${issueId}:${key}`;
@@ -98,10 +100,10 @@ export function useIssueTickets(issueId: string) {
   return {
     tickets,
     /** Named in the text, and real. */
-    suggested: cited.flatMap(toRow),
+    suggested: suggestTickets ? (linkBranchTickets ? cited : [...worked, ...cited]).flatMap(toRow) : [],
     accounts,
-    errors: Object.values(read?.errors ?? {}),
-    needsLinear: accounts?.linear === null && namesLinear(text, prs, own),
+    errors: [...new Set([...(accounts?.linearError ? [accounts.linearError] : []), ...Object.values(read?.errors ?? {})])],
+    needsLinear: accounts?.linear === null && !accounts.linearError && namesLinear(text, prs, own),
     link: (ticket: Pick<IssueTicket, "key" | "url">) => setMetadata({ key: ticket.key, value: ticket.url }),
     unlink: (ticket: Pick<IssueTicket, "key">) => setMetadata({ key: ticket.key, value: false }),
   };

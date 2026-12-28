@@ -6,7 +6,8 @@ import type { FitAddon, SearchAddon, Terminal } from "ghostty-web";
 import type { ForkTerminalData, ForkTerminalState } from "@shared/fork-workbench";
 import { useTabStore } from "@/stores/tab-store";
 import type { AgentConversation } from "../shared/agent-control";
-import { openLink, reachableIds } from "../shared/open-tab";
+import { followLink, reachableIds } from "../shared/open-tab";
+import { useForkSettings } from "../shared/settings-store";
 import type { TerminalEngine } from "./terminal-engine";
 
 export interface TerminalStatus extends ForkTerminalState {
@@ -27,6 +28,8 @@ export interface TerminalRequest {
 
 const api = () => window.desktopAPI.forkWorkbench;
 const MODIFIERS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock"]);
+
+const fontSizeOf = ({ options }: TerminalEngine) => useForkSettings.getState().terminalFontSize || (options.fontSize ?? 13);
 
 export class LiveTerminal {
   readonly element = document.createElement("div");
@@ -60,8 +63,9 @@ export class LiveTerminal {
     const { ghostty, options } = engine;
     this.term = new ghostty.Terminal({
       ...options,
+      fontSize: fontSizeOf(engine),
       theme: engine.theme(),
-      onLinkActivate: (url) => openLink({ url }),
+      onLinkActivate: followLink,
     });
     this.fit = new ghostty.FitAddon();
     this.search = new ghostty.SearchAddon();
@@ -132,6 +136,11 @@ export class LiveTerminal {
 
   applyTheme(): void {
     this.term.options = { theme: this.engine.theme() };
+  }
+
+  applyFontSize(): void {
+    this.term.options.fontSize = fontSizeOf(this.engine);
+    this.resize();
   }
 
   private onShortcut(event: KeyboardEvent): boolean {
@@ -237,6 +246,9 @@ export function startTerminals(): void {
   api().onTerminalData((chunk) => live.get(chunk.termId)?.receive(chunk));
   api().onTerminalState(({ termId, ...state }) => live.get(termId)?.changed(state));
   api().onTerminalExit(({ termId, exitCode }) => live.get(termId)?.exited(exitCode));
+  useForkSettings.subscribe(({ terminalFontSize }, before) => {
+    if (terminalFontSize !== before.terminalFontSize) for (const terminal of live.values()) terminal.applyFontSize();
+  });
   known = reachableIds("terminal");
   useTabStore.subscribe((state, previous) => {
     if (state.byWorkspace !== previous.byWorkspace) closeUnreachable();

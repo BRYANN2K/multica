@@ -10,6 +10,7 @@ import { useTimeAgo } from "@multica/views/i18n";
 import type { ForkRun, ForkRunPhase } from "@shared/fork-runs";
 import { readCode, useIssuePulls, type IssuePull } from "../shared/issue-pulls";
 import { openLink } from "../shared/open-tab";
+import { useForkSettings } from "../shared/settings-store";
 import { ticketAccountsOptions } from "../tickets/ticket-queries";
 import { isBusy, isUp, plainTitle, pullsToRun } from "./run-model";
 
@@ -150,7 +151,7 @@ export function useIssueRuns(issueId: string) {
       qc.setQueryData(RUNS_KEY, list);
       for (const { key, phase, url } of list) {
         if (isBusy({ phase } as ForkRun) || !waiting.delete(key)) continue;
-        if (phase === "running") openLink({ url });
+        if (phase === "running" && useForkSettings.getState().openRuns) openLink({ url });
       }
     });
     // What changed while nothing listened.

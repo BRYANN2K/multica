@@ -32,6 +32,7 @@ import { attachForkBrowserGuest, setupForkBrowserBridge } from "./fork-browser-b
 import { followPageLinks, openAppLink, setupForkLinks } from "./fork-links";
 import { setupForkTickets } from "./fork-tickets";
 import { setupForkRuns } from "./fork-runs";
+import { setupForkSettings } from "./fork-settings";
 import { setupForkTerminalBridge } from "./fork-terminal-bridge";
 import { configureLinuxFileDialogs } from "./linux-file-dialog";
 import { openExternalSafely, downloadURLSafely } from "./external-url";
@@ -1589,6 +1590,7 @@ function startPrimaryInstance(): void {
     setupOpenLocalFile();
     setupVoiceInput();
     setupPreview();
+    setupForkSettings();
     setupForkWorkbench(() => mainWindows.mostRecent());
     setupForkBrowserBridge(() => mainWindows.mostRecent());
     setupForkLinks(() => mainWindows.mostRecent());

@@ -5,7 +5,11 @@ import { setApiInstance } from "@multica/core/api";
 import { issuePullRequestsOptions } from "@multica/core/github";
 import { issueDetailOptions } from "@multica/core/issues/queries";
 import type { ForkTicket, ForkTicketRef } from "@shared/fork-tickets";
+import { useForkSettings } from "../shared/settings-store";
 import { TicketsSection } from "./tickets-section";
+
+const openSettings = vi.hoisted(() => vi.fn());
+vi.mock("../shared/open-tab", () => ({ openSettings, followLink: vi.fn(), openReview: vi.fn() }));
 
 vi.mock("@multica/core/hooks", () => ({ useWorkspaceId: () => "ws" }));
 vi.mock("@multica/core/paths", async (original) => ({
@@ -73,7 +77,7 @@ let known: ForkTicket[];
 beforeEach(() => {
   vi.clearAllMocks();
   known = [ticket("ABC-1"), ticket("ABC-2")];
-  tickets.accounts.mockResolvedValue({ linear: { name: "kim", teams: ["ABC", "MUL"] }, github: null });
+  tickets.accounts.mockResolvedValue({ linear: { name: "kim", teams: ["ABC", "MUL"] }, linearError: null, github: null });
   tickets.read.mockImplementation(async (refs: ForkTicketRef[]) => ({
     tickets: known.filter(({ id }) => refs.some((ref) => ref.id === id)),
     errors: {},
@@ -110,10 +114,27 @@ describe("TicketsSection", () => {
   });
 
   it("asks for Linear when the issue names its tickets", async () => {
-    tickets.accounts.mockResolvedValue({ linear: null, github: null });
+    tickets.accounts.mockResolvedValue({ linear: null, linearError: null, github: null });
     show("See ABC-1", { branches: ["feat/abc-1-first"] });
     expect(await screen.findByText("This issue names Linear tickets")).toBeTruthy();
     expect(setIssueMetadata).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+    expect(openSettings).toHaveBeenCalledWith("tickets");
+  });
+
+  it("says that Linear does not answer, rather than asking to connect again", async () => {
+    tickets.accounts.mockResolvedValue({ linear: null, linearError: "Linear did not answer", github: null });
+    show("See ABC-1", { metadata: { "linear.ABC-1": "https://linear.app/acme/issue/ABC-1" } });
+    expect(await screen.findByText("Linear did not answer")).toBeTruthy();
+    expect(screen.queryByText("This issue names Linear tickets")).toBeNull();
+  });
+
+  it("leaves linking to the person when that was chosen", async () => {
+    useForkSettings.setState({ linkBranchTickets: false });
+    show("", { branches: ["feat/abc-1-first"] });
+    expect(await screen.findByText("1 more in the text")).toBeTruthy();
+    expect(setIssueMetadata).not.toHaveBeenCalled();
+    useForkSettings.setState({ linkBranchTickets: true });
   });
 
   it("keeps a Jira link without reading it", async () => {

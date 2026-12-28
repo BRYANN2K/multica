@@ -14,6 +14,8 @@ vi.mock("electron", () => ({
   ipcMain: { on: (channel: string, handler: never) => electron.on.set(channel, handler) },
   BrowserWindow: { fromWebContents: () => electron.parent },
 }));
+const settings = vi.hoisted(() => ({ links: "app" }));
+vi.mock("./fork-settings", () => ({ forkSettings: () => settings }));
 vi.mock("./fork-browser-bridge", () => ({ openPageForAgent: forAgent }));
 
 import { FORK_LINK_OPEN_EVENT, FORK_LINK_READY } from "../shared/fork-workbench";
@@ -30,6 +32,7 @@ describe("links", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     forAgent.mockReturnValue(false);
+    settings.links = "app";
     main = contents();
     window.webContents = main;
     setupForkLinks(() => window as never);
@@ -50,6 +53,15 @@ describe("links", () => {
     openAppLink(main as never, click(URL_A, "new-window"));
     expect(electron.openExternal).toHaveBeenCalledWith(URL_A);
     expect(main.send).not.toHaveBeenCalled();
+  });
+
+  it("leaves for the default browser when that was chosen, but not from a page", () => {
+    settings.links = "system";
+    openAppLink(main as never, click(URL_A));
+    expect(electron.openExternal).toHaveBeenCalledWith(URL_A);
+    expect(main.send).not.toHaveBeenCalled();
+    openPageLink(Object.assign(contents(), { hostWebContents: main }) as never, click(URL_A));
+    expect(main.send).toHaveBeenCalled();
   });
 
   it("uses the main window for a window without tabs", () => {

@@ -91,10 +91,12 @@ it("stops what nobody looks at any more", { timeout: 60_000 }, async () => {
   const { url } = run()!;
   const later = Date.now() + 40 * 60_000;
   vi.spyOn(Date, "now").mockReturnValue(later);
-  await runs.sweep([`${url}/some/page`]);
+  await runs.sweep([`${url}/some/page`], 30);
   expect(run()?.phase).toBe("running");
   vi.spyOn(Date, "now").mockReturnValue(later + 31 * 60_000);
-  await runs.sweep(["https://example.com/"]);
+  await runs.sweep(["https://example.com/"], 0);
+  expect(run()?.phase).toBe("running");
+  await runs.sweep(["https://example.com/"], 30);
   vi.restoreAllMocks();
   expect(run()).toMatchObject({ phase: "stopped", reason: "Stopped after 30 minutes without a visit" });
 });
@@ -112,6 +114,18 @@ it("removes folders nobody ran for a week", async () => {
   await utimes(join(folder, "old"), old, old);
   await runs.tidy();
   expect(await readdir(folder)).toEqual(["recent"]);
+});
+
+it("says what it keeps, and deletes it when it is not running", { timeout: 60_000 }, async () => {
+  await runs.start({ key, root, sha: await commit("one") });
+  const [kept] = await runs.kept();
+  expect(kept).toMatchObject({ name: "acme-app-12", label: "acme-app #12", inUse: true });
+  expect(kept!.bytes).toBeGreaterThan(0);
+  await expect(runs.remove("acme-app-12")).rejects.toThrow("Stop it first");
+  await expect(runs.remove("../repo")).rejects.toThrow();
+  await runs.stop(key);
+  await runs.remove("acme-app-12");
+  expect(await runs.kept()).toEqual([]);
 });
 
 it("reads the address a coloured dev server prints", () => {

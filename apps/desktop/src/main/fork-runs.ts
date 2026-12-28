@@ -3,13 +3,16 @@
 import { app, ipcMain, webContents, type BrowserWindow } from "electron";
 import {
   FORK_RUN_CAN,
+  FORK_RUN_KEPT,
   FORK_RUN_LIST,
   FORK_RUN_LOG,
+  FORK_RUN_REMOVE,
   FORK_RUN_START,
   FORK_RUN_STOP,
   FORK_RUNS_EVENT,
   type ForkRunRequest,
 } from "../shared/fork-runs";
+import { forkSettings } from "./fork-settings";
 import { PullRuns } from "./fork/pull-runs";
 
 const SWEEP_MS = 60_000;
@@ -30,7 +33,9 @@ export function setupForkRuns(windows: () => BrowserWindow[]): void {
   // It takes minutes: the window follows it through the event.
   ipcMain.handle(FORK_RUN_START, (_event, request: ForkRunRequest) => void runs.start(request));
   ipcMain.handle(FORK_RUN_STOP, (_event, key: string) => runs.stop(key));
-  setInterval(() => void runs.sweep(openPages()), SWEEP_MS).unref();
+  ipcMain.handle(FORK_RUN_KEPT, () => runs.kept());
+  ipcMain.handle(FORK_RUN_REMOVE, (_event, name: string) => runs.remove(name));
+  setInterval(() => void runs.sweep(openPages(), forkSettings().runIdleMinutes), SWEEP_MS).unref();
   app.on("will-quit", () => runs.endAll());
   void runs.tidy();
 }

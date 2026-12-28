@@ -51,7 +51,7 @@ import { useAppShell, useListColumnCollapsed } from "../../layout/app-shell-cont
 import { ListColumn } from "../../layout/list-column";
 import { WorkspaceAvatar } from "../../workspace/workspace-avatar";
 import { useT } from "../../i18n";
-import { getSecretScanningExtension } from "../../extensions";
+import { getHostSettings, getSecretScanningExtension } from "../../extensions";
 
 export interface ExtraSettingsTab {
   value: string;
@@ -121,6 +121,8 @@ function renderTabContent(
       if (secretScanning && tabValue === secretScanning.value) {
         return <secretScanning.Content />;
       }
+      const hostPage = getHostSettings().find((page) => page.value === tabValue);
+      if (hostPage) return <hostPage.Content />;
       return extraDeviceTabs.find((tab) => tab.value === tabValue)?.content ?? null;
     }
   }

@@ -5,6 +5,7 @@
 // - Terminals (local, Kubernetes, SSH, custom) and the agent terminal bridge
 
 import type { ForkRunsApi } from "./fork-runs";
+import type { ForkSettingsApi } from "./fork-settings";
 import type { ForkTicketsApi } from "./fork-tickets";
 
 export const FORK_WORKBENCH_LIST_PROJECTS = "fork-workbench:list-projects";
@@ -453,6 +454,7 @@ export interface ForkWorkbenchApi {
 
   tickets: ForkTicketsApi;
   runs: ForkRunsApi;
+  settings: ForkSettingsApi;
 
   listTerminalTargets: () => Promise<ForkTerminalTarget[]>;
   listTerminalPods: () => Promise<ForkTerminalTarget[]>;

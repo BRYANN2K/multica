@@ -9,6 +9,7 @@ import {
   PLUGINS_V1_FLAG,
 } from "@multica/core/feature-flags";
 import { renderWithI18n } from "../../test/i18n";
+import { registerHostSettings } from "../../extensions";
 import { ScrollRestorationProvider } from "../../platform";
 
 // This file tests the settings SHELL — the chrome around the tabs — so every
@@ -583,6 +584,42 @@ describe("SettingsPage information architecture", () => {
       { target: { value: "preferences" } },
     );
     expect(push).toHaveBeenCalledWith("/acme/settings?tab=preferences&keep=1");
+  });
+});
+
+describe("SettingsPage host pages", () => {
+  const page = (value: string, label: string, group: "connections" | "device") => ({
+    value,
+    label,
+    group,
+    icon: () => null,
+    description: `About ${value}`,
+    rows: [{ anchor: `${value}-row`, title: `Choose ${value}` }],
+    Content: () => <div>{`${label} content`}</div>,
+  });
+
+  beforeEach(() =>
+    registerHostSettings([page("tickets", "Tickets", "connections"), page("terminals", "Terminals", "device")]),
+  );
+  afterEach(() => registerHostSettings([]));
+
+  it("lists them with the integrations and with this device, and opens one", () => {
+    navigationState.search = "tab=tickets";
+    renderWithI18n(<SettingsPage />);
+    expect(screen.getByText("Tickets content")).toBeInTheDocument();
+    const device = screen.getByRole("region", { name: "This device" });
+    expect(within(device).getByRole("link", { name: "Terminals" })).toBeInTheDocument();
+    expect(within(device).queryByRole("link", { name: "Tickets" })).toBeNull();
+    expect(within(nav()).getByRole("link", { name: "Tickets" })).toBeInTheDocument();
+  });
+
+  it("finds their rows in the search", () => {
+    renderWithI18n(<SettingsPage />);
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search settings" }), {
+      target: { value: "choose tickets" },
+    });
+    fireEvent.click(screen.getByRole("option", { name: /Choose tickets/ }));
+    expect(push).toHaveBeenCalledWith("/acme/settings?tab=tickets&section=tickets-row");
   });
 });
 

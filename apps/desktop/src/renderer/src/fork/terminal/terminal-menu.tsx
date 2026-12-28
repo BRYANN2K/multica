@@ -13,7 +13,7 @@ import { openTerminal } from "../shared/open-tab";
 import { Picker, type PickerGroup } from "../shared/picker";
 import { useSource } from "../shared/use-source";
 
-const TARGETS = ["fork", "terminal", "targets"] as const;
+export const TERMINAL_TARGETS = ["fork", "terminal", "targets"] as const;
 const PODS = ["fork", "terminal", "pods"] as const;
 const PROJECT = "__project__";
 
@@ -23,7 +23,7 @@ export function TerminalMenu() {
   const { source } = useSource();
   const [opened, setOpened] = useState(false);
   const targets = useQuery({
-    queryKey: TARGETS,
+    queryKey: TERMINAL_TARGETS,
     queryFn: () => api.listTerminalTargets(),
     enabled: opened,
     staleTime: 5000,
@@ -39,7 +39,7 @@ export function TerminalMenu() {
 
   const remove = async (id: string) => {
     await api.removeTerminalTarget(id);
-    await client.invalidateQueries({ queryKey: TARGETS });
+    await client.invalidateQueries({ queryKey: TERMINAL_TARGETS });
   };
   const group = (heading: string, kind: ForkTerminalTargetKind): PickerGroup => ({
     heading,
@@ -99,7 +99,7 @@ export function TerminalMenu() {
           onAdded={async (target) => {
             close();
             openTerminal({ targetId: target.id, title: target.label });
-            await client.invalidateQueries({ queryKey: TARGETS });
+            await client.invalidateQueries({ queryKey: TERMINAL_TARGETS });
           }}
         />
       )}
@@ -107,7 +107,13 @@ export function TerminalMenu() {
   );
 }
 
-function AddTarget({ onAdded }: { onAdded: (target: ForkTerminalTarget) => Promise<void> }) {
+export function AddTarget({
+  submitLabel = "Save and open",
+  onAdded,
+}: {
+  submitLabel?: string;
+  onAdded: (target: ForkTerminalTarget) => Promise<void>;
+}) {
   const [open, setOpen] = useState(false);
   const [label, setLabel] = useState("");
   const [command, setCommand] = useState("");
@@ -127,7 +133,15 @@ function AddTarget({ onAdded }: { onAdded: (target: ForkTerminalTarget) => Promi
         if (!command.trim()) return;
         window.desktopAPI.forkWorkbench
           .addTerminalTarget(label.trim() || command.trim(), command.trim())
-          .then(onAdded, (error: Error) => toast.error("The command was not saved", { description: error.message }));
+          .then(
+            async (target) => {
+              await onAdded(target);
+              setOpen(false);
+              setLabel("");
+              setCommand("");
+            },
+            (error: Error) => toast.error("The command was not saved", { description: error.message }),
+          );
       }}
     >
       <Input
@@ -147,7 +161,7 @@ function AddTarget({ onAdded }: { onAdded: (target: ForkTerminalTarget) => Promi
           className="h-7 text-label md:text-label"
         />
         <Button type="submit" size="sm" disabled={!command.trim()}>
-          Save and open
+          {submitLabel}
         </Button>
       </div>
     </form>

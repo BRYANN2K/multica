@@ -12,6 +12,7 @@ import { ChangeMark, LineCounts } from "../shared/change-mark";
 import { isOpen, pullKey, pullReview, readCode, useIssuePulls, type IssuePull } from "../shared/issue-pulls";
 import { openReview } from "../shared/open-tab";
 import { issueWorkOptions } from "../shared/queries";
+import { useForkSettings } from "../shared/settings-store";
 import { useIssueRuns } from "../runs/issue-runs";
 import { isPassing, passingLabel } from "../runs/run-model";
 import { TicketsSection } from "../tickets/tickets-section";
@@ -162,7 +163,10 @@ const ISSUE_CODE: IssueCode = {
   open: (issueId, pr) => openReview(issueId, { pull: pullKey(pr) }),
   Tickets: TicketsSection,
   useRuns: useIssueRuns,
-  passing: { matches: isPassing, label: passingLabel },
+  passing: {
+    matches: (env, now) => useForkSettings.getState().hideTestServers && isPassing(env, now),
+    label: passingLabel,
+  },
 };
 
 export function IssueCodeHost({ children }: { children: ReactNode }) {

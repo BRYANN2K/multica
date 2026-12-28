@@ -3,20 +3,18 @@
 // gets none of the app's environment, so it cannot reach a real database by
 // accident. The folder stays between two runs, and so does its data.
 
-import { spawn, type ChildProcess } from "node:child_process";
+import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, readdir, rm, stat, utimes } from "node:fs/promises";
 import { connect, createServer } from "node:net";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import type { ForkRun, ForkRunPhase, ForkRunRequest } from "../../shared/fork-runs";
+import type { ForkKeptRun, ForkRun, ForkRunPhase, ForkRunRequest } from "../../shared/fork-runs";
 import { gitLine, runGit } from "./git";
 import { TERMINAL_PATH } from "./terminal-targets";
 
 const LOG_CHARS = 200_000;
 const READY_MS = 180_000;
-/** Without a page open on it for this long, it is forgotten. */
-const UNUSED_MS = 30 * 60_000;
 /** Folders nobody started for this long are removed. */
 const KEEP_MS = 7 * 24 * 60 * 60_000;
 const FIRST_PORT = 4700;
@@ -68,6 +66,12 @@ const canListen = (port: number, host: string) =>
 const isFree = async (port: number) => (await canListen(port, "127.0.0.1")) && (await canListen(port, "::1"));
 
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+const sizeOf = (path: string) =>
+  new Promise<number>((done) =>
+    // Part of it may vanish while it is counted: what was counted is still right.
+    execFile("/usr/bin/du", ["-sk", path], { timeout: 30_000 }, (_error, out) => done((Number.parseInt(out, 10) || 0) * 1024)),
+  );
 
 const isListening = (port: number) =>
   new Promise<boolean>((done) => {
@@ -153,13 +157,15 @@ export class PullRuns {
     if (run) await this.settle(run, "stopped", reason);
   }
 
-  /** `open` is the address of every page on screen or in a tab. */
-  async sweep(open: string[]): Promise<void> {
+  /** Stops what no page is open on. `open` is the address of every page on screen or in a tab. */
+  async sweep(open: string[], idleMinutes: number): Promise<void> {
     const origins = new Set(open.map((url) => URL.parse(url)?.origin));
     for (const run of this.runs.values()) {
       if (run.phase !== "running") continue;
       if (origins.has(new URL(run.url).origin)) run.usedAt = Date.now();
-      else if (Date.now() - run.usedAt > UNUSED_MS) await this.stop(run.key, "Stopped after 30 minutes without a visit");
+      else if (idleMinutes > 0 && Date.now() - run.usedAt > idleMinutes * 60_000) {
+        await this.stop(run.key, `Stopped after ${idleMinutes} minutes without a visit`);
+      }
     }
   }
 
@@ -172,6 +178,35 @@ export class PullRuns {
       if (age > KEEP_MS && !running.has(name)) await rm(path, { recursive: true, force: true });
     }
   }
+
+  async kept(): Promise<ForkKeptRun[]> {
+    const names = await readdir(this.folder).catch(() => [] as string[]);
+    const found = await Promise.all(
+      names.map(async (name): Promise<ForkKeptRun | null> => {
+        const path = join(this.folder, name);
+        const about = await stat(path).catch(() => null);
+        if (!about?.isDirectory()) return null;
+        const [, repo = name, number] = /^(.+)-(\d+)$/.exec(name) ?? [];
+        return {
+          name,
+          label: number ? `${repo} #${number}` : name,
+          bytes: await sizeOf(path),
+          usedAt: about.mtimeMs,
+          inUse: this.isUp(name),
+        };
+      }),
+    );
+    return found.filter((run) => run !== null).sort((a, b) => b.usedAt - a.usedAt);
+  }
+
+  async remove(name: string): Promise<void> {
+    if (!/^[\w-][\w.-]*$/.test(name)) throw new Error("Not a folder of a pull request");
+    if (this.isUp(name)) throw new Error("Stop it first");
+    await rm(join(this.folder, name), { recursive: true, force: true });
+  }
+
+  private isUp = (name: string) =>
+    [...this.runs.values()].some(({ key, phase }) => folderName(key) === name && phase !== "stopped" && phase !== "failed");
 
   endAll(): void {
     for (const run of this.runs.values()) this.signal(run, "SIGTERM");

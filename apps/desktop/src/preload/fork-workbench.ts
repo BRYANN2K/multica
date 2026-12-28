@@ -1,5 +1,6 @@
 import { ipcRenderer } from "electron";
 import * as runs from "../shared/fork-runs";
+import * as settings from "../shared/fork-settings";
 import * as tickets from "../shared/fork-tickets";
 import * as ipc from "../shared/fork-workbench";
 
@@ -60,7 +61,7 @@ export const forkWorkbenchApi: ipc.ForkWorkbenchApi = {
   },
 
   tickets: {
-    accounts: () => ipcRenderer.invoke(tickets.FORK_TICKET_ACCOUNTS),
+    accounts: (again) => ipcRenderer.invoke(tickets.FORK_TICKET_ACCOUNTS, again),
     connectLinear: (key) => ipcRenderer.invoke(tickets.FORK_TICKET_CONNECT, key),
     read: (refs) => ipcRenderer.invoke(tickets.FORK_TICKET_READ, refs),
     choices: (ref) => ipcRenderer.invoke(tickets.FORK_TICKET_CHOICES, ref),
@@ -69,12 +70,22 @@ export const forkWorkbenchApi: ipc.ForkWorkbenchApi = {
     search: (query) => ipcRenderer.invoke(tickets.FORK_TICKET_SEARCH, query),
   },
 
+  settings: {
+    get: () => ipcRenderer.invoke(settings.FORK_SETTINGS_GET),
+    set: (patch) => ipcRenderer.invoke(settings.FORK_SETTINGS_SET, patch),
+    onChange: listen(settings.FORK_SETTINGS_EVENT),
+    browserSites: () => ipcRenderer.invoke(settings.FORK_BROWSER_SITES),
+    clearBrowser: () => ipcRenderer.invoke(settings.FORK_BROWSER_CLEAR),
+  },
+
   runs: {
     can: (root, sha) => ipcRenderer.invoke(runs.FORK_RUN_CAN, root, sha),
     list: () => ipcRenderer.invoke(runs.FORK_RUN_LIST),
     start: (request) => ipcRenderer.invoke(runs.FORK_RUN_START, request),
     stop: (key) => ipcRenderer.invoke(runs.FORK_RUN_STOP, key),
     log: (key) => ipcRenderer.invoke(runs.FORK_RUN_LOG, key),
+    kept: () => ipcRenderer.invoke(runs.FORK_RUN_KEPT),
+    remove: (name) => ipcRenderer.invoke(runs.FORK_RUN_REMOVE, name),
     onChange: listen(runs.FORK_RUNS_EVENT),
   },
 

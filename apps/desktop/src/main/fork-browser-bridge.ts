@@ -23,6 +23,7 @@ import {
   type ForkBrowserRegistration,
   type ForkBrowserTabAnnotation,
 } from "../shared/fork-workbench";
+import { forkSettings } from "./fork-settings";
 import { handleTerminalBridgeRequest } from "./fork-terminal-bridge";
 import { PageDrivers, type PageCaller } from "./fork/browser-drivers";
 import { pageLogs, pageProblems, watchPage } from "./fork/browser-logs";
@@ -400,6 +401,12 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse): Prom
   try {
     const url = new URL(req.url || "/", "http://127.0.0.1");
     const body = req.method === "POST" ? await readJsonBody(req) : {};
+    const { agentBrowser, agentTerminals } = forkSettings();
+    const forTerminals = url.pathname.startsWith("/terminals");
+    if (forTerminals ? !agentTerminals : !agentBrowser) {
+      const what = forTerminals ? "terminals" : "the browser";
+      throw new PageError(403, `Agents may not use ${what}: a person turned it off in Multica's settings. Do not try again.`);
+    }
     if (await handleTerminalBridgeRequest(req, res, url, body, sendJson)) return;
     sendJson(res, 200, { ok: true, ...(await answer(req.method ?? "GET", url, body)) });
   } catch (error) {

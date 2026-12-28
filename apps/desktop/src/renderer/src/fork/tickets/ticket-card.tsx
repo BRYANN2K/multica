@@ -23,7 +23,7 @@ import {
   type ForkTicketPriority,
   type ForkTicketState,
 } from "@shared/fork-tickets";
-import { openLink } from "../shared/open-tab";
+import { followLink } from "../shared/open-tab";
 import { Picker } from "../shared/picker";
 import { ticketChoicesOptions, useCommentTicket, useUpdateTicket } from "./ticket-queries";
 import { TicketLogo, trackerName } from "./ticket-logo";
@@ -103,7 +103,7 @@ export function TicketCard({ ticket, onUnlink }: { ticket: ForkTicket; onUnlink:
         <IconButton size="icon-xs" label="Unlink from this issue" className="ml-auto" onClick={onUnlink}>
           <Unlink />
         </IconButton>
-        <Button variant="ghost" size="xs" onClick={() => openLink({ url: ticket.url })}>
+        <Button variant="ghost" size="xs" onClick={() => followLink(ticket.url)}>
           Open in {trackerName(ticket.provider)}
           <ArrowUpRight />
         </Button>

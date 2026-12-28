@@ -15,6 +15,7 @@ import type { MemberRole } from "@multica/core/types";
 import { useVoiceSettingsStore } from "@multica/core/voice";
 import { wecomInstallationsOptions } from "@multica/core/wecom";
 import { weixinInstallationsOptions } from "@multica/core/weixin";
+import { getHostSettings } from "../../extensions";
 import { useT } from "../../i18n";
 import enSettings from "../../locales/en/settings.json";
 import { isDesktopShell } from "../../platform/local-directory";
@@ -663,9 +664,14 @@ export function useSettingsSearchIndex(
         ...(keywords ? { keywords } : {}),
       };
     });
+    const hostPages = getHostSettings();
     return [
-      ...pageEntries,
+      ...pageEntries.map((entry) => {
+        const page = hostPages.find(({ value }) => value === entry.tab);
+        return page ? { ...entry, description: page.description, keywords: page.keywords } : entry;
+      }),
       ...rows.filter((row) => row.anchor || row.integration),
+      ...hostPages.flatMap((page) => page.rows.map((row) => ({ tab: page.value, ...row }))),
     ].filter((entry) => visible.has(entry.tab));
   }, [
     canManageWorkspace,
