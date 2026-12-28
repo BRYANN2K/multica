@@ -52,7 +52,7 @@ import { BrowserNotes } from "./browser-notes";
 import { parseAddress, shortAddress } from "./browser-url";
 import { PageStage } from "./page-stage";
 import { SidePane } from "./side-pane";
-import { keepKeyboard, listen, type Webview } from "./webview";
+import { listen, type Webview } from "./webview";
 
 const PARTITION = "persist:multica-preview";
 /** Chromium's code for a load that was replaced by another one. */
@@ -208,11 +208,6 @@ export function BrowserView({
       },
     });
   }, [webview, report]);
-
-  // An agent's click brings the keyboard to its page, wherever the person is
-  // typing. Send it straight back; the agent's keys do not depend on it.
-  const agentAtWork = Boolean(driver && !driver.held);
-  useEffect(() => (webview && agentAtWork ? keepKeyboard(webview, tabId) : undefined), [webview, agentAtWork, tabId]);
 
   // Coming to the front makes this the page agents drive by default.
   useEffect(() => {

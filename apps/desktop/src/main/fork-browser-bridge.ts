@@ -348,9 +348,10 @@ async function answer(method: string, url: URL, body: Body): Promise<Body> {
       await page.ready();
       const result = await action!(tab, body);
       const dialog = page.openDialog();
+      const files = page.takeSaved();
       // Nobody hands a page back for a caller without a name.
       if (!agent && !dialog) page.giveBack();
-      return { pageId: tabId, url: guest.getURL(), ...result, ...(dialog ? { dialog } : {}) };
+      return { pageId: tabId, url: guest.getURL(), ...result, ...(files.length ? { files } : {}), ...(dialog ? { dialog } : {}) };
     }
   }
   throw new PageError(404, `Unknown bridge route: ${method} ${path}`);

@@ -1,8 +1,9 @@
-// A page in an agent's hands. Clicks and keys are real input, so they behave
-// like a person's: they need the element to be there, in view and uncovered,
-// and they work while the tab is in the background.
+// A page in an agent's hands. Clicks and keys behave like a person's: they need
+// the element to be there, in view and uncovered. They work while the tab is in
+// the background, and never take the keyboard or the screen from the person.
 
 import { nativeImage, type WebContents } from "electron";
+import { handScript, type HandMove } from "./browser-hand";
 import { parseKey, type PageKey } from "./browser-keys";
 import { AUDIT_SCRIPT, describeScript, fillScript, pointScript, scrollScript, snapshotScript } from "./browser-scripts";
 
@@ -43,34 +44,42 @@ export class PageError extends Error {
 }
 
 type Outcome = { ok: boolean; status?: number; error?: string } & Record<string, unknown>;
-type MouseType = "mouseMoved" | "mousePressed" | "mouseReleased";
 
 /** Past this, a picture is too large to look at. */
 const MAX_SHOT_HEIGHT = 12_000;
-const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 const inUse = new Set<AgentPage>();
+
+/** The agent's page behind a guest, or nothing when a person has it. */
+export const agentPageOf = (guest: WebContents): AgentPage | undefined =>
+  [...inUse].find((page) => page.shows(guest));
 
 export class AgentPage {
   private dialog: (PageDialog & { answer: DialogAnswer; showInstead: () => void }) | null = null;
   private dialogWaiters = new Set<() => void>();
   /** Electron's own way to draw a dialog, set aside while an agent has the page. */
   private systemDialogs: DialogListener[] | null = null;
-  private drag: unknown = null;
   private media: PageMedia = {};
   private at: PagePoint = { x: 0, y: 0 };
-  private buttons = 0;
+  private pressed = false;
+  private saved: string[] = [];
   private host: WebContents | null = null;
 
   constructor(
     private readonly guest: WebContents,
     /** Told where the pointer goes, so a person watching sees it. */
     private readonly onPointer: (point: PagePoint, pressed: boolean) => void = () => {},
-  ) {
-    guest.debugger.on("message", (_event, method: string, params: Record<string, unknown>) => {
-      if (method === "Input.dragIntercepted") this.drag = params.data;
-    });
+  ) {}
+
+  shows = (guest: WebContents) => this.guest === guest;
+
+  /** A file the page gave the agent. */
+  keep(path: string): void {
+    this.saved.push(path);
   }
+
+  /** The files saved since the last time this was asked. */
+  takeSaved = () => this.saved.splice(0);
 
   private readonly onDialog: DialogListener = (info, answer) => {
     this.dialog = {
@@ -98,7 +107,6 @@ export class AgentPage {
     await Promise.all([
       guest.debugger.sendCommand("Page.enable"),
       guest.debugger.sendCommand("Page.setInterceptFileChooserDialog", { enabled: true }),
-      guest.debugger.sendCommand("Input.setInterceptDrags", { enabled: true }),
       guest.debugger.sendCommand("Emulation.setFocusEmulationEnabled", { enabled: true }),
     ]);
     await this.applyMedia();
@@ -108,6 +116,8 @@ export class AgentPage {
   giveBack(): void {
     const { guest, dialog, systemDialogs } = this;
     if (guest.isDestroyed()) return;
+    // Let go of what the agent still held, or the page would ignore the person's mouse.
+    if (this.pressed) void guest.executeJavaScript(handScript([{ do: "up", ...this.at }])).catch(() => {});
     if (guest.debugger.isAttached()) guest.debugger.detach();
     guest.setBackgroundThrottling(true);
     this.rest();
@@ -116,7 +126,7 @@ export class AgentPage {
     dialog?.showInstead();
     this.dialog = null;
     this.systemDialogs = null;
-    this.buttons = 0;
+    this.pressed = false;
   }
 
   /** The window may sleep again once no agent uses any of its pages. */
@@ -187,26 +197,41 @@ export class AgentPage {
   fill = (target: string, value: string) => this.ask(fillScript(target, value));
   audit = () => this.evaluate<Record<string, unknown>>(AUDIT_SCRIPT);
 
-  private async mouse(type: MouseType, point: PagePoint, clickCount = 0): Promise<void> {
-    this.at = point;
-    const pressed = type !== "mouseReleased" && (type === "mousePressed" || this.buttons === 1);
-    this.onPointer(point, pressed);
-    if (type === "mousePressed") this.buttons = 1;
-    if (type === "mouseReleased") this.buttons = 0;
-    await this.unlessDialog(
-      this.send("Input.dispatchMouseEvent", {
-        type,
-        ...point,
-        button: type === "mouseMoved" && !this.buttons ? "none" : "left",
-        buttons: this.buttons,
-        clickCount,
-      }),
-    );
+  /** The pointer passes over the page. Only a press takes the keyboard. */
+  private async glide(to: PagePoint): Promise<void> {
+    this.at = to;
+    const seen = this.zoomed(to);
+    this.onPointer(seen, false);
+    await this.unlessDialog(this.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...seen }));
+  }
+
+  /** Press, move and let go, from inside the page. */
+  private async hand(...moves: HandMove[]): Promise<void> {
+    const { guest } = this;
+    const last = moves.at(-1)!;
+    this.at = point(last);
+    this.pressed = last.do !== "up";
+    this.onPointer(this.zoomed(last), true);
+    // What was pressed may lead to another page, and this one never answers.
+    let left = () => {};
+    const gone = new Promise<Outcome>((done) => {
+      left = () => done({ ok: true });
+      guest.once("did-navigate", left);
+    });
+    try {
+      const outcome = await Promise.race([this.evaluate<Outcome>(handScript(moves)), gone]);
+      if (outcome && !outcome.ok) throw new PageError(outcome.status ?? 500, outcome.error ?? "The page did not answer");
+    } catch (error) {
+      this.pressed = false;
+      throw error;
+    } finally {
+      guest.off("did-navigate", left);
+      if (!this.pressed) this.onPointer(this.zoomed(last), false);
+    }
   }
 
   private async pointOf(target: string, mustReceive: boolean): Promise<Outcome & PagePoint> {
-    const found = (await this.ask(pointScript(target, mustReceive))) as Outcome & PagePoint;
-    return { ...found, ...this.zoomed(found) };
+    return (await this.ask(pointScript(target, mustReceive))) as Outcome & PagePoint;
   }
 
   /** Chrome counts in the pixels of the view, a page in its own. */
@@ -217,10 +242,9 @@ export class AgentPage {
 
   async click(target: string, times = 1): Promise<Outcome> {
     const found = await this.pointOf(target, true);
-    await this.mouse("mouseMoved", found);
+    await this.glide(found);
     for (let count = 1; count <= times && !this.dialog; count++) {
-      await this.mouse("mousePressed", found, count);
-      await this.mouse("mouseReleased", found, count);
+      await this.hand({ do: "down", ...point(found), count }, { do: "up", ...point(found), count });
     }
     return reached(found);
   }
@@ -237,48 +261,39 @@ export class AgentPage {
 
   async hover(target: string): Promise<Outcome> {
     const found = await this.pointOf(target, false);
-    await this.mouse("mouseMoved", found);
+    await this.glide(found);
     return reached(found);
   }
 
   /** Press on one point, travel and let go on another, as a hand would. */
   async dragTo(from: string | PagePoint, to: string | PagePoint, steps = 12): Promise<Outcome> {
-    const start = typeof from === "string" ? await this.pointOf(from, true) : this.zoomed(from);
-    this.drag = null;
-    await this.mouse("mouseMoved", start);
-    await this.mouse("mousePressed", start, 1);
+    const start = typeof from === "string" ? await this.pointOf(from, true) : from;
+    await this.glide(start);
+    await this.hand({ do: "down", ...point(start) });
     // Scrolling now would move the start: read the end where it is.
-    const end = typeof to === "string" ? await this.pointOf(to, false) : this.zoomed(to);
-    for (let step = 1; step <= steps; step++) {
-      const point = {
+    const end = typeof to === "string" ? await this.pointOf(to, false) : to;
+    for (let step = 1; step <= steps && !this.dialog; step++) {
+      await this.hand({
+        do: "move",
         x: Math.round(start.x + ((end.x - start.x) * step) / steps),
         y: Math.round(start.y + ((end.y - start.y) * step) / steps),
-      };
-      await this.mouse("mouseMoved", point);
-      await pause(16);
+      });
     }
-    const native = this.drag !== null;
-    if (native) {
-      for (const type of ["dragEnter", "dragOver", "drop"]) {
-        await this.send("Input.dispatchDragEvent", { type, ...point(end), data: this.drag, modifiers: 0 });
-      }
-      this.drag = null;
-    }
-    await this.mouse("mouseReleased", point(end), 1);
+    await this.hand({ do: "up", ...point(end) });
+    if (!this.dialog) await this.glide(end);
     return { ok: true, from: point(start), to: point(end) };
   }
 
   async pointer(action: string, at: PagePoint | null, wheel = 0): Promise<PagePoint> {
-    const point = at ? this.zoomed(at) : this.at;
-    if (action === "move") await this.mouse("mouseMoved", point);
-    else if (action === "down") await this.mouse("mousePressed", point, 1);
-    else if (action === "up") await this.mouse("mouseReleased", point, 1);
+    const to = at ?? this.at;
+    if (action === "down" || action === "up") await this.hand({ do: action, ...point(to) });
+    else if (action === "move") await (this.pressed ? this.hand({ do: "move", ...point(to) }) : this.glide(to));
     else if (action === "wheel") {
-      this.at = point;
-      this.onPointer(point, false);
-      await this.send("Input.dispatchMouseEvent", { type: "mouseWheel", ...point, deltaX: 0, deltaY: wheel });
+      this.at = to;
+      this.onPointer(this.zoomed(to), false);
+      await this.send("Input.dispatchMouseEvent", { type: "mouseWheel", ...this.zoomed(to), deltaX: 0, deltaY: wheel });
     } else throw new PageError(400, "Use move, down, up or wheel");
-    return point;
+    return point(to);
   }
 
   /**

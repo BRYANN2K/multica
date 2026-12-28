@@ -9,7 +9,13 @@
 // The preview guest lives in its own session partition, so the main window's
 // download handler never sees its downloads. A download there is cancelled and
 // opened in the system browser instead of being saved inside the app.
+//
+// While an agent has the page, nothing of this may come up in front of the
+// person: files go to a temporary folder, and no other app is opened.
 
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
 import { app, ipcMain, session, webContents, type WebContents } from "electron";
 import { GRAB_BUDGET, type GrabRect } from "@shared/element-grab/grab-types";
 import {
@@ -19,6 +25,7 @@ import {
   type PreviewCaptureResult,
 } from "@shared/element-grab/preview-channels";
 import { openExternalSafely } from "./external-url";
+import { agentPageOf } from "./fork/browser-page";
 
 /** Must match the <webview partition> in the preview page. */
 export const PREVIEW_PARTITION = "persist:multica-preview";
@@ -129,12 +136,28 @@ export function openPreviewGuestWindow(url: string): { action: "deny" } {
  */
 export function setupPreviewDownloads(): void {
   const previewSession = session.fromPartition(PREVIEW_PARTITION);
-  previewSession.on("will-download", (event, item) => {
+  previewSession.on("will-download", (event, item, guest) => {
+    const page = guest && agentPageOf(guest);
+    if (page) {
+      const path = join(mkdtempSync(join(tmpdir(), "multica-browser-file-")), basename(item.getFilename()) || "file");
+      item.setSavePath(path);
+      item.once("done", (_event, state) => state === "completed" && page.keep(path));
+      return;
+    }
     event.preventDefault();
     const url = item.getURL();
     console.info(`[preview] handing download to the system browser: scheme=${safeScheme(url)}`);
     void openExternalSafely(url);
   });
+}
+
+/** What a page may not do while an agent has it: open an app, or fill the screen. */
+const IN_FRONT = ["openExternal", "fullscreen"];
+
+function setupPreviewPermissions(): void {
+  session
+    .fromPartition(PREVIEW_PARTITION)
+    .setPermissionRequestHandler((guest, permission, allow) => allow(!(IN_FRONT.includes(permission) && agentPageOf(guest))));
 }
 
 function safeScheme(url: string): string {
@@ -164,5 +187,6 @@ export function setupPreview(): void {
     throw new Error("setupPreview must run after app.ready");
   }
   setupPreviewDownloads();
+  setupPreviewPermissions();
   setupPreviewCapture();
 }

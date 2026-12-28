@@ -43,30 +43,3 @@ export function listen(
     for (const [name, handler] of entries) webview.removeEventListener(name, handler);
   };
 }
-
-/**
- * Keep the keyboard where the person has it while an agent clicks in a page.
- * Chrome tells the window with a blur when it is in front, and with nothing
- * when it is not, so look again each time the agent's pointer moves.
- */
-export function keepKeyboard(webview: Webview, tabId: string): () => void {
-  let last: Element | null = document.activeElement === webview ? null : document.activeElement;
-  const check = () => {
-    if (document.activeElement !== webview) {
-      last = document.activeElement;
-    } else if (last instanceof HTMLElement && last.isConnected && last !== document.body) {
-      last.focus({ preventScroll: true });
-    } else {
-      webview.blur();
-    }
-  };
-  const afterBlur = () => queueMicrotask(check);
-  window.addEventListener("blur", afterBlur);
-  const stop = window.desktopAPI.forkWorkbench.onBrowserPointer((pointer) => {
-    if (pointer.tabId === tabId) check();
-  });
-  return () => {
-    window.removeEventListener("blur", afterBlur);
-    stop();
-  };
-}
