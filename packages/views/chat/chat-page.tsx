@@ -28,6 +28,8 @@ import { ChatWakeupStrip } from "./components/chat-wakeups";
 import { BotList } from "./components/bot-list/bot-list";
 import { BotSearch } from "./components/bot-list/bot-search";
 import { usePinFirstChat } from "./components/bot-list/use-pin-first-chat";
+import { mainChatOf } from "./components/bot-list/bot-list-model";
+import { CHAT_PAGE_COLUMN, ChatLookContext } from "./components/chat-look";
 import { ChatSessionHeader } from "./components/chat-session-header";
 import { EmptyState } from "./components/chat-empty-state";
 import { NewChatButton } from "./components/new-chat-button";
@@ -341,7 +343,8 @@ export function ChatPage() {
   ) : null;
 
   const conversation = (
-    <div className="flex flex-1 flex-col min-h-0 @container">
+    <ChatLookContext value="page">
+    <div className={cn("flex flex-1 flex-col min-h-0 @container", CHAT_PAGE_COLUMN)}>
       {c.currentSession ? (
         <ChatSessionHeader
           leading={
@@ -366,6 +369,8 @@ export function ChatPage() {
           session={c.currentSession}
           agentLoading={c.agentsLoading}
           agent={c.activeAgent}
+          isMain={mainChatOf(c.sessions, c.currentSession.agent_id)?.id === c.currentSession.id}
+          messages={c.messages}
           onArchive={handleArchive}
         />
       ) : !isCompact && !effectiveListCollapsed && c.activeSessionId ? (
@@ -412,6 +417,7 @@ export function ChatPage() {
         inputIsProjectUpdating={c.isProjectUpdating}
       />
     </div>
+    </ChatLookContext>
   );
 
   // Shift+Click on an issue mention, or Preview on its hover card, opens the

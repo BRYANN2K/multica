@@ -146,6 +146,7 @@
     "collapse_message": "收合",
     "thinking": {
       "worked_for": "已工作 {{elapsed}}",
+      "working_for": "已工作 {{elapsed}}",
       "finished_thinking": "思考完成",
       "sources_more": "+{{count}} 更多",
       "earlier_steps_other": "展開較早的 {{count}} 步",
@@ -355,6 +356,9 @@
     "failed_reason": "回覆失敗 · {{reason}}"
   },
   "header": {
+    "main_chat": "主對話",
+    "main_menu_hint": "點擊查看選項",
+    "cards_other": "此對話的 {{count}} 張卡片",
     "agent_settings": "AI 代理設定",
     "rename": "重新命名會話",
     "delete": "刪除會話",

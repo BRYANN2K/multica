@@ -29,7 +29,7 @@ import {
   useSetChatSessionArchived,
 } from "@multica/core/chat/mutations";
 import { useChatStore } from "@multica/core/chat";
-import type { Agent, ChatSession } from "@multica/core/types";
+import type { Agent, ChatMessage, ChatSession } from "@multica/core/types";
 import { isImeComposing } from "@multica/core/utils";
 import { ActorAvatar } from "../../common/actor-avatar";
 import { useAppShell } from "../../layout/app-shell-context";
@@ -42,8 +42,11 @@ import { ActionShortcutKeycaps } from "../../common/shortcut-keycaps";
 import { useSaveOnLeave } from "../../common/use-save-on-leave";
 import { ChatPreviewDockContext } from "../../editor/preview-dock";
 import { useRightSidebarShortcut } from "../../layout/animated-right-sidebar";
+import { ChatCardsButton } from "./chat-cards-button";
 import { ChatAutomationButton } from "./chat-automation-button";
 import { ChatWakeupHeaderButton, useChatWakeups } from "./chat-wakeups";
+
+const NO_MESSAGES: readonly ChatMessage[] = [];
 
 /**
  * Per-session header for the conversation pane, read as a breadcrumb: the
@@ -54,12 +57,17 @@ export function ChatSessionHeader({
   session,
   agent,
   agentLoading,
+  isMain = false,
+  messages = NO_MESSAGES,
   onArchive,
   leading,
 }: {
   session: ChatSession;
   agent: Agent | null;
   agentLoading?: boolean;
+  /** The agent's main chat: it goes by that name, not by its first message. */
+  isMain?: boolean;
+  messages?: readonly ChatMessage[];
   // Archiving the open conversation must move the pane off it (advance to the
   // next chat on desktop, back to the list on mobile), so the parent owns it —
   // see ChatPage.handleArchive. Falls back to a plain status flip if unwired.
@@ -95,7 +103,7 @@ export function ChatSessionHeader({
   const blurCommitTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useSaveOnLeave(() => inputRef.current?.blur());
 
-  const title = session.title?.trim() || t(($) => $.window.untitled);
+  const title = isMain ? t(($) => $.header.main_chat) : session.title?.trim() || t(($) => $.window.untitled);
 
   useEffect(() => {
     clearPendingBlurCommit();
@@ -163,10 +171,12 @@ export function ChatSessionHeader({
 
   const sessionMenuItems = (
     <>
-      <DropdownMenuItem onClick={startRename}>
-        <Pencil className="h-4 w-4" />
-        {t(($) => $.header.rename)}
-      </DropdownMenuItem>
+      {!isMain && (
+        <DropdownMenuItem onClick={startRename}>
+          <Pencil className="h-4 w-4" />
+          {t(($) => $.header.rename)}
+        </DropdownMenuItem>
+      )}
       {agent && (
         <DropdownMenuItem
           onClick={() => push(`${wsPaths.agentDetail(agent.id)}?view=general`)}
@@ -269,7 +279,7 @@ export function ChatSessionHeader({
     />
   ) : (
     <DropdownMenu modal={false} open={titleMenuOpen} onOpenChange={setTitleMenuOpen}>
-      <TooltipHint label={t(($) => $.header.title_menu_hint)}>
+      <TooltipHint label={isMain ? t(($) => $.header.main_menu_hint) : t(($) => $.header.title_menu_hint)}>
         <DropdownMenuTrigger
           render={
             <button
@@ -277,7 +287,7 @@ export function ChatSessionHeader({
               onDoubleClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                startRename();
+                if (!isMain) startRename();
               }}
               className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-sm px-1 py-0.5 text-left text-body font-medium text-foreground outline-none transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover"
             />
@@ -297,6 +307,8 @@ export function ChatSessionHeader({
     <>
       <BreadcrumbHeader
         leading={leading ?? false}
+        className="border-b-transparent"
+        separator={<span aria-hidden="true" className="shrink-0 text-faint-foreground">/</span>}
         segments={
           agent
             ? [
@@ -322,6 +334,7 @@ export function ChatSessionHeader({
         leaf={agentLoading && !agent ? <Skeleton className="h-5 w-40" /> : leaf}
         actions={
           <div className="flex items-center gap-0.5">
+          <ChatCardsButton messages={messages} />
           {v1Enabled ? (
             <ChatAutomationButton sessionId={session.id} wakeups={wakeups} agentId={session.agent_id} />
           ) : (

@@ -146,6 +146,7 @@
     "collapse_message": "접기",
     "thinking": {
       "worked_for": "{{elapsed}} 동안 작업함",
+      "working_for": "{{elapsed}}째 작업 중",
       "finished_thinking": "생각 완료",
       "sources_more": "+{{count}}개 더",
       "earlier_steps_other": "이전 {{count}}개 단계 보기",
@@ -355,6 +356,9 @@
     "failed_reason": "응답 실패 · {{reason}}"
   },
   "header": {
+    "main_chat": "기본 채팅",
+    "main_menu_hint": "클릭하면 옵션이 열립니다",
+    "cards_other": "이 채팅의 카드 {{count}}개",
     "agent_settings": "에이전트 설정",
     "rename": "이름 변경",
     "delete": "채팅 삭제",

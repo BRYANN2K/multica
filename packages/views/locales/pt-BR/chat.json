@@ -152,6 +152,7 @@
     "collapse_message": "Mostrar menos",
     "thinking": {
       "worked_for": "Trabalhou por {{elapsed}}",
+      "working_for": "Trabalhando há {{elapsed}}",
       "finished_thinking": "Raciocínio concluído",
       "sources_more": "+{{count}} mais",
       "earlier_steps_one": "Mostrar {{count}} etapa anterior",
@@ -363,6 +364,10 @@
     "failed_reason": "Falha na resposta · {{reason}}"
   },
   "header": {
+    "main_chat": "Chat principal",
+    "main_menu_hint": "Clique para ver as opções",
+    "cards_one": "Cartão deste chat",
+    "cards_other": "{{count}} cartões deste chat",
     "agent_settings": "Configurações do agente",
     "rename": "Renomear chat",
     "archive": "Arquivar chat",

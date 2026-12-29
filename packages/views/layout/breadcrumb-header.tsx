@@ -44,10 +44,14 @@ interface BreadcrumbHeaderProps {
    * segments into an interactive `...` overflow menu. Defaults to 3.
    */
   maxVisibleSegments?: number;
+  /** Between the crumbs. A chevron unless the page draws its own. */
+  separator?: ReactNode;
   className?: string;
 }
 
-function BreadcrumbLink({ segment }: { segment: BreadcrumbSegment }) {
+const CHEVRON = <ChevronRight className="h-3 w-3 text-faint-foreground shrink-0" aria-hidden="true" />;
+
+function BreadcrumbLink({ segment, separator }: { segment: BreadcrumbSegment; separator: ReactNode }) {
   return (
     <>
       <AppLink
@@ -62,7 +66,7 @@ function BreadcrumbLink({ segment }: { segment: BreadcrumbSegment }) {
       >
         {segment.label}
       </AppLink>
-      <ChevronRight className="h-3 w-3 text-faint-foreground shrink-0" aria-hidden="true" />
+      {separator}
     </>
   );
 }
@@ -84,6 +88,7 @@ export function BreadcrumbHeader({
   actions,
   leading,
   maxVisibleSegments = 3,
+  separator = CHEVRON,
   className,
 }: BreadcrumbHeaderProps) {
   const { t } = useT("common");
@@ -97,7 +102,7 @@ export function BreadcrumbHeader({
       <div className="flex flex-1 items-center gap-1.5 min-w-0">
         {shouldCollapse && leadingSegment && trailingSegment ? (
           <>
-            <BreadcrumbLink segment={leadingSegment} />
+            <BreadcrumbLink segment={leadingSegment} separator={separator} />
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
@@ -133,13 +138,13 @@ export function BreadcrumbHeader({
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
-            <ChevronRight className="h-3 w-3 text-faint-foreground shrink-0" aria-hidden="true" />
-            <BreadcrumbLink segment={trailingSegment} />
+            {separator}
+            <BreadcrumbLink segment={trailingSegment} separator={separator} />
           </>
         ) : (
           segments.map((segment) => (
             <Fragment key={segment.href}>
-              <BreadcrumbLink segment={segment} />
+              <BreadcrumbLink segment={segment} separator={separator} />
             </Fragment>
           ))
         )}

@@ -152,6 +152,7 @@
     "collapse_message": "Mostrar menos",
     "thinking": {
       "worked_for": "Trabajó durante {{elapsed}}",
+      "working_for": "Trabajando desde hace {{elapsed}}",
       "finished_thinking": "Razonamiento completado",
       "sources_more": "+{{count}} más",
       "earlier_steps_one": "Mostrar {{count}} paso anterior",
@@ -363,6 +364,10 @@
     "failed_reason": "Error al responder · {{reason}}"
   },
   "header": {
+    "main_chat": "Chat principal",
+    "main_menu_hint": "Haz clic para ver las opciones",
+    "cards_one": "Tarjeta de este chat",
+    "cards_other": "{{count}} tarjetas de este chat",
     "rename": "Renombrar chat",
     "archive": "Archivar chat",
     "unarchive": "Desarchivar chat",

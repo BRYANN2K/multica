@@ -164,6 +164,7 @@
     "collapse_message": "Свернуть",
     "thinking": {
       "worked_for": "Работа заняла {{elapsed}}",
+      "working_for": "Работает {{elapsed}}",
       "finished_thinking": "Размышление завершено",
       "sources_more": "+{{count}} ещё",
       "earlier_steps_one": "Показать {{count}} ранний шаг",
@@ -379,6 +380,12 @@
     "failed_reason": "Ошибка ответа · {{reason}}"
   },
   "header": {
+    "main_chat": "Основной чат",
+    "main_menu_hint": "Нажмите, чтобы открыть меню",
+    "cards_one": "{{count}} карточка этого чата",
+    "cards_few": "{{count}} карточки этого чата",
+    "cards_many": "{{count}} карточек этого чата",
+    "cards_other": "{{count}} карточки этого чата",
     "agent_settings": "Настройки агента",
     "rename": "Переименовать чат",
     "archive": "Архивировать чат",

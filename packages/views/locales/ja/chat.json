@@ -146,6 +146,7 @@
     "collapse_message": "折りたたむ",
     "thinking": {
       "worked_for": "{{elapsed}} 処理しました",
+      "working_for": "{{elapsed}} 作業中",
       "finished_thinking": "思考完了",
       "sources_more": "+{{count}} 件",
       "earlier_steps_other": "前の {{count}} ステップを表示",
@@ -355,6 +356,9 @@
     "failed_reason": "返信失敗 · {{reason}}"
   },
   "header": {
+    "main_chat": "メインチャット",
+    "main_menu_hint": "クリックでオプションを表示",
+    "cards_other": "このチャットのカード {{count}} 件",
     "agent_settings": "エージェント設定",
     "rename": "名前を変更",
     "delete": "チャットを削除",

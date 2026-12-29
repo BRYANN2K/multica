@@ -52,6 +52,7 @@ import {
   useResolveChatStage,
   type TaskStatusPillStageOverrides,
 } from "./chat-stage";
+import { useChatLook } from "./chat-look";
 import { getSavedWorkLogOpen, saveWorkLogOpen } from "./chat-view-memory";
 import { useT } from "../../i18n";
 import { ToolCallIcon } from "../../common/task-transcript/tool-call-icon";
@@ -65,6 +66,9 @@ const PIXEL_DELAYS = [0, 120, 240, 120, 240, 360, 240, 360, 480] as const;
 /** Keep live growth calm without trapping a nested scrollbar. */
 const LIVE_VISIBLE_TAIL_STEPS = 6;
 const MAX_CHIP_STAGGER = 6;
+
+/** On the Chat page: one muted line over a hairline as wide as the column. */
+const PAGE_HEAD = "mb-2 flex w-full min-w-0 items-center gap-1 border-b pb-2 text-left text-body text-muted-foreground";
 
 export interface ChatThinkingStreamProps {
   /** Session identifier for remembering user-toggled folds across switches. */
@@ -134,6 +138,7 @@ export function ChatThinkingStream({
   const { t: tAgents } = useT("agents");
   const toolCallLabels = useToolCallLabels();
   const reduceMotion = useReducedMotion();
+  const isPage = useChatLook() === "page";
   const resolveStage = useResolveChatStage();
 
   const stepLabels = useMemo<ThinkingStepLabels>(
@@ -319,7 +324,26 @@ export function ChatThinkingStream({
       : "live"
     : "settled";
 
-  const headerInner = (
+  // On the page the steps below say what is being done, so the line above them
+  // only counts. A stage that waits for something still says what.
+  const liveLabel =
+    isPage && hasSteps && !stage.static
+      ? t(($) => $.message_list.thinking.working_for, { elapsed: formatElapsedSecs(liveElapsedSecs) })
+      : null;
+
+  const headerInner = isPage ? (
+    <>
+      <span className="min-w-0 truncate tabular-nums">
+        {isActivePhase ? (liveLabel ?? `${stage.label} ${formatElapsedSecs(liveElapsedSecs)}`) : settledHeaderLabel}
+      </span>
+      {hasSteps && (
+        <ChevronDown
+          aria-hidden="true"
+          className={cn("size-3.5 shrink-0 transition-[rotate] duration-150 ease-ui-out motion-reduce:transition-none", !open && "-rotate-90")}
+        />
+      )}
+    </>
+  ) : (
     <>
       <PixelMark mode={markMode} reduceMotion={reduceMotion} />
       <span className="inline-flex min-w-0 items-baseline gap-2 whitespace-nowrap font-medium">
@@ -372,7 +396,7 @@ export function ChatThinkingStream({
         role="status"
         aria-live="polite"
       >
-        <div className="inline-flex h-7 max-w-full items-center gap-2 rounded-md pr-2 text-left">
+        <div className={isPage ? PAGE_HEAD : "inline-flex h-7 max-w-full items-center gap-2 rounded-md pr-2 text-left"}>
           {headerInner}
         </div>
       </div>
@@ -395,7 +419,12 @@ export function ChatThinkingStream({
                 ? `${stage.label}, ${stepCountLabel}`
                 : `${settledHeaderLabel}, ${stepCountLabel}`
             }
-            className="group/think-head inline-flex h-7 max-w-full cursor-pointer items-center gap-2 rounded-md pr-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+            className={cn(
+              "cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid",
+              isPage
+                ? cn(PAGE_HEAD, "transition-colors hover:text-foreground")
+                : "group/think-head inline-flex h-7 max-w-full items-center gap-2 rounded-md pr-2 text-left",
+            )}
           >
             {headerInner}
           </CollapsibleTrigger>
@@ -405,7 +434,7 @@ export function ChatThinkingStream({
           <ol
             data-slot="thinking-steps"
             aria-live={isActivePhase ? "polite" : undefined}
-            className="m-0 list-none pt-1"
+            className={cn("m-0 list-none", isPage ? "pt-3" : "pt-1")}
           >
             {hiddenEarlierCount > 0 && (
               <li className="chat-think__item">
