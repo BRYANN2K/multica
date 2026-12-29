@@ -13,23 +13,26 @@ import { splitRuntimeName } from "../../../runtimes/components/runtime-machines"
 import { runtimeDisplayName } from "@multica/core/runtimes";
 import { CardLink } from "./card-link";
 import { useStartAgent } from "./plan-actions";
+import { useFirstRows } from "./show-more";
 import type { Plan } from "./use-plan";
 
 /** Open cards no one has, first on the page, with one button that starts the agent of the step. */
 export function NobodyGroup({ cards, plan, projectTitleOf }: { cards: readonly PlanCard[]; plan: Plan; projectTitleOf: (issue: Issue) => string | undefined }) {
   const { t } = useT("plan");
+  const { shown, button } = useFirstRows(cards);
   if (cards.length === 0) return null;
   return (
-    <section aria-label={t(($) => $.nobody.title)} className="overflow-hidden rounded-lg border border-warning/40 bg-card">
+    <section data-plan-group="nobody" tabIndex={-1} aria-label={t(($) => $.nobody.title)} className="outline-none scroll-mt-4 overflow-hidden rounded-lg border border-warning/40 bg-card">
       <h2 className="flex items-baseline gap-2 border-b px-4 py-3 text-body font-semibold text-warning">
         {t(($) => $.nobody.title)}
         <span className="text-caption font-normal tabular-nums">{cards.length}</span>
       </h2>
       <ul className="divide-y">
-        {cards.map((card) => (
+        {shown.map((card) => (
           <NobodyRow key={card.issue.id} card={card} plan={plan} title={withoutStart(card.issue.title, projectTitleOf(card.issue))} />
         ))}
       </ul>
+      {button}
     </section>
   );
 }

@@ -20,14 +20,12 @@ import { ApproveDialog } from "./approve-dialog";
 import { CardLink } from "./card-link";
 import { usePlanHost } from "./plan-host";
 import { useAgentName, useClock, useListText } from "./plan-text";
+import { useFirstRows } from "./show-more";
 import type { Plan } from "./use-plan";
-
-/** Rows shown before "Show more". */
-const FIRST = 5;
 
 export function ForYou({ cards, plan, projectTitleOf }: { cards: readonly PlanCard[]; plan: Plan; projectTitleOf: (issue: Issue) => string | undefined }) {
   const { t } = useT("plan");
-  const [all, setAll] = useState(false);
+  const { shown, button } = useFirstRows(cards);
   if (cards.length === 0) {
     return (
       <p data-testid="plan-nothing" className="rounded-lg border bg-card px-4 py-3 text-body text-muted-foreground">
@@ -35,10 +33,8 @@ export function ForYou({ cards, plan, projectTitleOf }: { cards: readonly PlanCa
       </p>
     );
   }
-  const shown = all ? cards : cards.slice(0, FIRST);
-  const more = cards.length - FIRST;
   return (
-    <section aria-label={t(($) => $.you.title)} className="overflow-hidden rounded-lg border bg-card">
+    <section data-plan-group="you" tabIndex={-1} aria-label={t(($) => $.you.title)} className="outline-none scroll-mt-4 overflow-hidden rounded-lg border bg-card">
       <h2 className="flex items-baseline gap-2 border-b px-4 py-3 text-body font-semibold">
         {t(($) => $.you.title)}
         <span className="text-caption font-normal tabular-nums text-muted-foreground">{cards.length}</span>
@@ -48,16 +44,7 @@ export function ForYou({ cards, plan, projectTitleOf }: { cards: readonly PlanCa
           <AskRow key={card.issue.id} card={card} plan={plan} first={i === 0} title={withoutStart(card.issue.title, projectTitleOf(card.issue))} />
         ))}
       </ul>
-      {more > 0 && (
-        <button
-          type="button"
-          aria-expanded={all}
-          onClick={() => setAll(!all)}
-          className="w-full border-t px-4 py-2 text-left text-label text-muted-foreground outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
-        >
-          {all ? t(($) => $.you.less) : t(($) => $.you.more, { count: more })}
-        </button>
-      )}
+      {button}
     </section>
   );
 }

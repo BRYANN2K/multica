@@ -46,6 +46,7 @@ export function registerWorkbenchSettings(): void {
         { anchor: "nobody", title: "Report a card with nobody on it" },
         { anchor: "auto-restart", title: "Restart a crashed run" },
         { anchor: "disk", title: "Report a disk almost full", keywords: ["disk space"] },
+        { anchor: "rows", title: "Rows shown first", keywords: ["show more"] },
         { anchor: "words", title: "How your agents write a check", keywords: ["criteria", "verdict"] },
       ],
       Content: page(() => import("@multica/views/projects/plan").then((m) => ({ default: m.PlanSettingsPage }))),

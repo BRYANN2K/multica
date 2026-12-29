@@ -14,6 +14,8 @@ export interface PlanSettings {
   autoRestart: boolean;
   /** Free space, in percent, under which a disk is reported. 0 never reports it. */
   lowDiskPercent: number;
+  /** Rows a group of the plan shows before "Show more". */
+  firstRows: number;
   /** The words of the tables in which agents say which criteria hold. */
   verdictTable: VerdictTableWords;
 }
@@ -22,6 +24,7 @@ export const DEFAULT_PLAN_SETTINGS: PlanSettings = {
   nobodyAfterMinutes: 10,
   autoRestart: false,
   lowDiskPercent: 10,
+  firstRows: 5,
   verdictTable: DEFAULT_VERDICT_TABLE,
 };
 

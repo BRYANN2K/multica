@@ -131,6 +131,8 @@
     "auto_restart_hint": "Once per step, only after you approved something on the card. It uses your quota.",
     "disk": "Report a disk almost full",
     "disk_hint": "Under this percentage of free space. 0 never reports it.",
+    "rows": "Rows shown first",
+    "rows_hint": "In each group, before \"Show more\".",
     "words": "How your agents write a check",
     "words_hint": "The plan counts the criteria met in tables with these titles and words. Separate several words with commas.",
     "criterion": "Criterion column",

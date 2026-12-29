@@ -131,6 +131,8 @@
     "auto_restart_hint": "Uma vez por etapa, só depois de uma aprovação sua. Consome sua cota.",
     "disk": "Avisar sobre um disco quase cheio",
     "disk_hint": "Abaixo desta porcentagem livre. Com 0, nunca avisa.",
+    "rows": "Linhas mostradas primeiro",
+    "rows_hint": "Em cada grupo, antes de \"Ver mais\".",
     "words": "Como seus agentes escrevem uma verificação",
     "words_hint": "O plano conta os critérios atendidos nas tabelas com estes títulos e palavras. Separe várias palavras com vírgulas.",
     "criterion": "Coluna do critério",

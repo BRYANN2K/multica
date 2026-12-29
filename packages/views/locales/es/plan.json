@@ -131,6 +131,8 @@
     "auto_restart_hint": "Una vez por paso y solo si ya aprobaste algo en la tarjeta. Consume tu cuota.",
     "disk": "Avisar de un disco casi lleno",
     "disk_hint": "Por debajo de este porcentaje libre. Con 0 no avisa.",
+    "rows": "Filas visibles al principio",
+    "rows_hint": "En cada grupo, antes de «Ver más».",
     "words": "Cómo escriben tus agentes una comprobación",
     "words_hint": "El plan cuenta los criterios cumplidos en las tablas con estos títulos y palabras. Separa varias palabras con comas.",
     "criterion": "Columna del criterio",

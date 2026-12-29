@@ -32,7 +32,7 @@ export function PlanSettingsPage() {
   const { t } = useT("plan");
   const settings = usePlanStore((s) => s.settings);
   const change = usePlanStore((s) => s.changeSettings);
-  const number = (key: "nobodyAfterMinutes" | "lowDiskPercent", min: number, max: number) => ({
+  const number = (key: "nobodyAfterMinutes" | "lowDiskPercent" | "firstRows", min: number, max: number) => ({
     type: "number",
     min,
     max,
@@ -55,6 +55,9 @@ export function PlanSettingsPage() {
           </SettingsRow>
           <SettingsRow size="code" anchor="disk" label={t(($) => $.settings.disk)} description={t(($) => $.settings.disk_hint)}>
             <Field label={t(($) => $.settings.disk)} {...number("lowDiskPercent", 0, 100)} />
+          </SettingsRow>
+          <SettingsRow size="code" anchor="rows" label={t(($) => $.settings.rows)} description={t(($) => $.settings.rows_hint)}>
+            <Field label={t(($) => $.settings.rows)} {...number("firstRows", 1, 100)} />
           </SettingsRow>
         </SettingsCard>
       </SettingsSection>

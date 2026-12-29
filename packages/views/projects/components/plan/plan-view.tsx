@@ -12,6 +12,7 @@ import { countPlan, forYou, PLAN_GROUPS, type PlanCard, type PlanGroup } from "@
 import type { Issue, Project } from "@multica/core/types";
 import { useT } from "../../../i18n";
 import { AppLink } from "../../../navigation";
+import { useRestoredScrollRef } from "../../../platform/scroll-restoration";
 import { ProjectIcon } from "../project-icon";
 import { ForYou } from "./for-you";
 import { MachineLines } from "./machine-line";
@@ -20,6 +21,13 @@ import { PlanLog } from "./plan-log";
 import { PlanRows } from "./plan-rows";
 import { useAgentName, useListText } from "./plan-text";
 import { usePlan, type Plan } from "./use-plan";
+
+/** Takes the reader, and the keyboard, to a group of this plan. */
+function showGroup(from: HTMLElement, group: PlanGroup) {
+  const section = from.closest("[data-tab-scroll-root]")?.querySelector<HTMLElement>(`[data-plan-group="${group}"]`);
+  section?.scrollIntoView({ block: "start" });
+  section?.focus({ preventScroll: true });
+}
 
 /** `14 open: 3 wait for you, 3 running…`, with the groups that hold something. */
 function Counts({ cards }: { cards: readonly PlanCard[] }) {
@@ -39,7 +47,18 @@ function Counts({ cards }: { cards: readonly PlanCard[] }) {
       {PLAN_GROUPS.filter((g) => counts[g] > 0).map((g, i) => (
         <span key={g}>
           {i === 0 ? t(($) => $.count.colon) : ", "}
-          <span data-plan-count={g} className={cn((g === "you" || g === "nobody") && "text-warning")}>{label[g](counts[g])}</span>
+          {g === "you" || g === "nobody" ? (
+            <button
+              type="button"
+              data-plan-count={g}
+              onClick={(event) => showGroup(event.currentTarget, g)}
+              className="rounded-sm text-warning underline-offset-4 outline-none hover:underline focus-visible:ring-1 focus-visible:ring-ring"
+            >
+              {label[g](counts[g])}
+            </button>
+          ) : (
+            <span data-plan-count={g}>{label[g](counts[g])}</span>
+          )}
         </span>
       ))}
     </p>
@@ -51,6 +70,8 @@ export function PlanView({ projectId, className }: { projectId?: string; classNa
   const wsId = useWorkspaceId();
   const { t } = useT("plan");
   const plan = usePlan(wsId);
+  const scrollKey = projectId ? `plan:${projectId}` : "plan";
+  const restoreScrollRef = useRestoredScrollRef(scrollKey);
   const cards = useMemo(
     () => (projectId ? plan.cards.filter((c) => c.issue.project_id === projectId) : plan.cards),
     [plan.cards, projectId],
@@ -76,7 +97,7 @@ export function PlanView({ projectId, className }: { projectId?: string; classNa
     body = <PlanBody plan={plan} cards={cards} projectId={projectId} />;
   }
   return (
-    <div className={cn("@container/plan min-h-0 flex-1 overflow-y-auto", className)}>
+    <div ref={restoreScrollRef} data-tab-scroll-root={scrollKey} className={cn("@container/plan min-h-0 flex-1 overflow-y-auto", className)}>
       <div className="mx-auto max-w-6xl space-y-4 p-4 @min-[900px]/plan:p-6">{body}</div>
     </div>
   );

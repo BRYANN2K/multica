@@ -131,6 +131,8 @@
     "auto_restart_hint": "Une fois par étape, et seulement après une validation de votre part. Consomme votre quota.",
     "disk": "Signaler un disque presque plein",
     "disk_hint": "Sous ce pourcentage d’espace libre. 0 ne signale jamais.",
+    "rows": "Lignes montrées d’abord",
+    "rows_hint": "Dans chaque groupe, avant « Voir les autres ».",
     "words": "Comment vos agents écrivent un contrôle",
     "words_hint": "Le plan compte les critères tenus dans les tableaux qui portent ces titres et ces mots. Séparez plusieurs mots par des virgules.",
     "criterion": "Colonne du critère",

@@ -102,6 +102,34 @@ describe("For you", () => {
   });
 });
 
+describe("Finding one's way", () => {
+  it("shows the first rows of a group, as many as the setting says", () => {
+    usePlanStore.getState().changeSettings({ firstRows: 2 });
+    mount(<PlanView />);
+    const list = region("For you");
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    fireEvent.click(within(list).getByRole("button", { name: "Show 2 more" }));
+    expect(within(list).getAllByRole("listitem")).toHaveLength(4);
+  });
+
+  it("limits the cards nobody has in the same way, so that what waits for me stays in sight", () => {
+    usePlanStore.getState().changeSettings({ firstRows: 1 });
+    mount(<PlanView />);
+    const list = region("Nobody on it");
+    expect(within(list).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(list).getByRole("button", { name: "Show 1 more" })).toBeTruthy();
+  });
+
+  it("goes from a number at the top to its cards", () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    mount(<PlanView />);
+    fireEvent.click(screen.getByRole("button", { name: /wait for you$/ }));
+    expect(document.activeElement).toBe(region("For you"));
+    fireEvent.click(screen.getByRole("button", { name: /with nobody$/ }));
+    expect(document.activeElement).toBe(region("Nobody on it"));
+  });
+});
+
 describe("Plan rows", () => {
   it("shows a card with a button at the top once only", () => {
     const { container } = mount(<PlanView projectId="shop" />, { data: without(23, 24) });
