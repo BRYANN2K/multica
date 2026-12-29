@@ -18,3 +18,15 @@ export function installWindowForegroundEvents(window: BrowserWindow): void {
   window.on("minimize", report);
   window.on("restore", report);
 }
+
+/**
+ * Show a new window once it has something to show. Only once: Electron says a
+ * window is ready again each time a page inside it, a `<webview>`, is drawn, and
+ * showing it then takes the person away from the app they are in.
+ */
+export function showWhenReady(window: BrowserWindow, prepare?: () => void): void {
+  window.once("ready-to-show", () => {
+    prepare?.();
+    window.show();
+  });
+}

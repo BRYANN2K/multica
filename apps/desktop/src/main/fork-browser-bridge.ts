@@ -23,11 +23,13 @@ import {
   type ForkBrowserRegistration,
   type ForkBrowserTabAnnotation,
 } from "../shared/fork-workbench";
+import { isSafeExternalHttpUrl } from "./external-url";
 import { forkSettings } from "./fork-settings";
 import { handleTerminalBridgeRequest } from "./fork-terminal-bridge";
 import { PageDrivers, type PageCaller } from "./fork/browser-drivers";
 import { pageLogs, pageProblems, watchPage } from "./fork/browser-logs";
 import { AgentPage, PageError, type PagePoint } from "./fork/browser-page";
+import { holdDialogs } from "./fork/page-front";
 
 const BRIDGE_INFO_PATH = join(homedir(), ".multica", "browser-bridge.json");
 const PREFERRED_PORT = 47891;
@@ -60,8 +62,11 @@ const drivers = new PageDrivers((tabId, driver) => {
   tellWindow(FORK_BROWSER_DRIVER_EVENT, { tabId, driver });
 });
 
-/** Keep the logs of any page shown in the app. */
-export const attachForkBrowserGuest = watchPage;
+/** Keep the logs of any page shown in the app, and the page behind the person's work. */
+export function attachForkBrowserGuest(guest: WebContents): void {
+  watchPage(guest);
+  holdDialogs(guest);
+}
 
 function register({ tabId, webContentsId, active }: ForkBrowserRegistration): boolean {
   const guest = webContents.fromId(webContentsId);
@@ -78,6 +83,8 @@ function register({ tabId, webContentsId, active }: ForkBrowserRegistration): bo
     });
   }
   if (active) frontTabId = tabId;
+  // An agent's page is in its hands from the start, not from its first action.
+  if (drivers.callerOf(tabId)) void tabs.get(tabId)!.page.take().catch(() => {});
   return true;
 }
 
@@ -171,12 +178,14 @@ async function openTab(body: Body, caller: PageCaller): Promise<Body> {
 
 /**
  * What an agent's click opens becomes its page, in the background like the one
- * it came from. False when a person has the page.
+ * it came from. A window without an address stays shut: it would be a real one,
+ * in front of everything. False when a person has the page.
  */
 export function openPageForAgent(guest: WebContents, url: string): boolean {
   const from = [...tabs.values()].find((tab) => tab.guest === guest)?.tabId;
   const caller = from ? drivers.callerOf(from) : null;
   if (!caller) return false;
+  if (!isSafeExternalHttpUrl(url)) return true;
   const tabId = newTabId();
   drivers.opened(tabId, caller);
   tellWindow(FORK_BROWSER_OPEN_TAB_EVENT, { tabId, url, agent: caller.agent });

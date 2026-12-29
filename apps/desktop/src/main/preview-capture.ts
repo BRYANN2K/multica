@@ -25,6 +25,7 @@ import {
   type PreviewCaptureResult,
 } from "@shared/element-grab/preview-channels";
 import { agentPageOf } from "./fork/browser-page";
+import { personIsHere } from "./fork/page-front";
 
 /** Must match the <webview partition> in the preview page. */
 export const PREVIEW_PARTITION = "persist:multica-preview";
@@ -140,13 +141,18 @@ export function setupPreviewDownloads(): void {
   });
 }
 
-/** What a page may not do while an agent has it: open an app, or fill the screen. */
-const IN_FRONT = ["openExternal", "fullscreen"];
+/**
+ * What only a person's page may do, and only while they are here: open an app,
+ * fill the screen, or have macOS ask them for the camera or where they are.
+ */
+const IN_FRONT = ["openExternal", "fullscreen", "media", "display-capture", "geolocation"];
 
 function setupPreviewPermissions(): void {
   session
     .fromPartition(PREVIEW_PARTITION)
-    .setPermissionRequestHandler((guest, permission, allow) => allow(!(IN_FRONT.includes(permission) && agentPageOf(guest))));
+    .setPermissionRequestHandler((guest, permission, allow) =>
+      allow(!IN_FRONT.includes(permission) || (personIsHere() && !agentPageOf(guest))),
+    );
 }
 
 /**
