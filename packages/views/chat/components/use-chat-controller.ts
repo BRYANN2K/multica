@@ -38,7 +38,7 @@ import {
 import { useAppShell } from "../../layout/app-shell-context";
 import { createLogger } from "@multica/core/logger";
 import type { AgentPresenceDetail } from "@multica/core/agents";
-import type { Agent, ChatPendingTask, Squad } from "@multica/core/types";
+import type { Agent, ChatPendingTask, ChatSession, Squad } from "@multica/core/types";
 
 const uiLogger = createLogger("chat.ui");
 const EMPTY_SQUADS: Squad[] = [];
@@ -138,6 +138,8 @@ export function hasInFlightPendingTask(
  */
 export function useChatWorkspaceController(opts?: {
   isActive?: boolean;
+  /** Runs once per chat this surface creates, before its first message is sent. */
+  onSessionCreated?: (session: ChatSession) => void;
 }) {
   const isActive = opts?.isActive ?? true;
   const wsId = useWorkspaceId();
@@ -227,6 +229,10 @@ export function useChatWorkspaceController(opts?: {
   const currentHasUnread =
     sessions.find((s) => s.id === activeSessionId)?.has_unread ?? false;
 
+  const onSessionCreatedRef = useRef(opts?.onSessionCreated);
+  useEffect(() => {
+    onSessionCreatedRef.current = opts?.onSessionCreated;
+  });
   const sessionPromiseRef = useRef<{ wsId: string; promise: Promise<string> } | null>(null);
   const ensureSession = useCallback(async (): Promise<string | null> => {
     if (
@@ -246,7 +252,10 @@ export function useChatWorkspaceController(opts?: {
         agent_id: activeAgent.id,
         project_id: activeProjectId,
       })
-      .then((session) => session.id);
+      .then((session) => {
+        onSessionCreatedRef.current?.(session);
+        return session.id;
+      });
     sessionPromiseRef.current = { wsId, promise };
     try {
       return await promise;
@@ -575,9 +584,13 @@ export function useChatWorkspaceController(opts?: {
  */
 export function useChatController(opts?: {
   isActive?: boolean;
+  onSessionCreated?: (session: ChatSession) => void;
 }) {
   const isActive = opts?.isActive ?? true;
-  const workspace = useChatWorkspaceController({ isActive });
+  const workspace = useChatWorkspaceController({
+    isActive,
+    onSessionCreated: opts?.onSessionCreated,
+  });
   const sessionMessages = useChatSessionMessages({
     sessionId: workspace.activeSessionId,
     enabled: isActive,

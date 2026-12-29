@@ -448,5 +448,29 @@
     "effort_start": "更快",
     "effort_end": "更深入",
     "effort_clear": "使用 CLI 设置"
+  },
+  "bots": {
+    "search": "搜索",
+    "clear_search": "清除搜索",
+    "working_other": "正在处理 {{count}} 张卡片",
+    "waiting_other": "{{count}} 张卡片等待处理",
+    "failed": "上次运行失败",
+    "failed_card": "{{card}}：运行失败",
+    "idle": "空闲",
+    "idle_threads_other": "空闲 · {{count}} 个对话",
+    "cards_waiting_other": "{{count}} 张卡片受阻",
+    "card_running": "运行中",
+    "card_queued": "排队中",
+    "more_threads_other": "还有 {{count}} 个",
+    "unread_other": "{{count}} 条未读消息",
+    "fold": "收起 {{bot}}",
+    "unfold": "展开 {{bot}}",
+    "new_thread": "与 {{bot}} 开始新对话",
+    "set_main": "设为主对话",
+    "unset_main": "改为普通对话",
+    "others": "其他对话",
+    "no_match": "没有匹配项",
+    "cards_error": "无法加载卡片。",
+    "retry": "重试"
   }
 }

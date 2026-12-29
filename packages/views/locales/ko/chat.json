@@ -448,5 +448,29 @@
     "effort_start": "더 빠르게",
     "effort_end": "더 깊게",
     "effort_clear": "CLI 설정 사용"
+  },
+  "bots": {
+    "search": "검색",
+    "clear_search": "검색 지우기",
+    "working_other": "카드 {{count}}개 작업 중",
+    "waiting_other": "카드 {{count}}개 대기 중",
+    "failed": "마지막 실행 실패",
+    "failed_card": "{{card}}: 실패",
+    "idle": "쉬는 중",
+    "idle_threads_other": "쉬는 중 · 스레드 {{count}}개",
+    "cards_waiting_other": "보류 중인 카드 {{count}}개",
+    "card_running": "실행 중",
+    "card_queued": "대기열에 있음",
+    "more_threads_other": "{{count}}개 더",
+    "unread_other": "읽지 않은 메시지 {{count}}개",
+    "fold": "{{bot}} 접기",
+    "unfold": "{{bot}} 펼치기",
+    "new_thread": "{{bot}}와 새 스레드",
+    "set_main": "기본 채팅으로 지정",
+    "unset_main": "일반 스레드로 변경",
+    "others": "기타 채팅",
+    "no_match": "결과 없음",
+    "cards_error": "카드를 불러오지 못했습니다.",
+    "retry": "다시 시도"
   }
 }

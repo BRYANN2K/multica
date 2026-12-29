@@ -448,5 +448,29 @@
     "effort_start": "速い",
     "effort_end": "深い",
     "effort_clear": "CLI の設定に戻す"
+  },
+  "bots": {
+    "search": "検索",
+    "clear_search": "検索をクリア",
+    "working_other": "{{count}} 件のカードを作業中",
+    "waiting_other": "{{count}} 件のカードで待機中",
+    "failed": "前回の実行に失敗",
+    "failed_card": "{{card}}: 失敗",
+    "idle": "待機中",
+    "idle_threads_other": "待機中 · スレッド {{count}} 件",
+    "cards_waiting_other": "保留中のカード {{count}} 件",
+    "card_running": "実行中",
+    "card_queued": "キュー内",
+    "more_threads_other": "他 {{count}} 件",
+    "unread_other": "未読メッセージ {{count}} 件",
+    "fold": "{{bot}} を折りたたむ",
+    "unfold": "{{bot}} を展開",
+    "new_thread": "{{bot}} と新しいスレッド",
+    "set_main": "メインチャットにする",
+    "unset_main": "通常のスレッドにする",
+    "others": "その他のチャット",
+    "no_match": "該当なし",
+    "cards_error": "カードを読み込めませんでした。",
+    "retry": "再試行"
   }
 }

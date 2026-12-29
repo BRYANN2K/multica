@@ -418,6 +418,30 @@ describe("useChatController project context", () => {
     );
   });
 
+  it("reports a chat it creates before the first message leaves", async () => {
+    h.store.activeSessionId = null;
+    h.store.selectedAgentId = agentA.id;
+    h.sessions = [];
+    h.agents = [agentA];
+    vi.mocked(api.sendChatMessage).mockClear();
+    vi.mocked(api.sendChatMessage).mockResolvedValue({
+      message_id: "message-1",
+      task_id: "task-1",
+      created_at: new Date(0).toISOString(),
+    } as Awaited<ReturnType<typeof api.sendChatMessage>>);
+    const onSessionCreated = vi.fn(() =>
+      expect(api.sendChatMessage).not.toHaveBeenCalled(),
+    );
+
+    const { result } = renderHook(() => useChatController({ onSessionCreated }));
+    await act(async () => {
+      await result.current.handleSend("hello", undefined, vi.fn());
+    });
+
+    expect(onSessionCreated).toHaveBeenCalledExactlyOnceWith({ id: "new-session" });
+    expect(api.sendChatMessage).toHaveBeenCalledOnce();
+  });
+
   it("creates the session untitled and refetches the list once the first send lands", async () => {
     h.store.activeSessionId = null;
     h.store.selectedAgentId = agentA.id;

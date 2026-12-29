@@ -71,8 +71,8 @@ const mockChatContextItems = vi.hoisted(() => vi.fn(() => []));
 vi.mock("./components/use-chat-context-items", () => ({
   useChatContextItems: mockChatContextItems,
 }));
-vi.mock("./components/chat-thread-list", () => ({
-  ChatThreadList: ({
+vi.mock("./components/bot-list/bot-list", () => ({
+  BotList: ({
     activeSessionId,
     onSelectSession,
     onArchive,

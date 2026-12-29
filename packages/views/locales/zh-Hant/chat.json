@@ -448,5 +448,29 @@
     "effort_start": "更快",
     "effort_end": "更深入",
     "effort_clear": "使用 CLI 設定"
+  },
+  "bots": {
+    "search": "搜尋",
+    "clear_search": "清除搜尋",
+    "working_other": "正在處理 {{count}} 張卡片",
+    "waiting_other": "{{count}} 張卡片等待處理",
+    "failed": "上次執行失敗",
+    "failed_card": "{{card}}：執行失敗",
+    "idle": "閒置",
+    "idle_threads_other": "閒置 · {{count}} 個對話",
+    "cards_waiting_other": "{{count}} 張卡片受阻",
+    "card_running": "執行中",
+    "card_queued": "排隊中",
+    "more_threads_other": "還有 {{count}} 個",
+    "unread_other": "{{count}} 則未讀訊息",
+    "fold": "收合 {{bot}}",
+    "unfold": "展開 {{bot}}",
+    "new_thread": "與 {{bot}} 開始新對話",
+    "set_main": "設為主對話",
+    "unset_main": "改為一般對話",
+    "others": "其他對話",
+    "no_match": "沒有符合項目",
+    "cards_error": "無法載入卡片。",
+    "retry": "重試"
   }
 }

@@ -25,7 +25,9 @@ import type { ChatMessageEnterTransition } from "./components/chat-message-list"
 import { ChatConversationBody } from "./components/chat-conversation-body";
 import { V1ChatFollowupStrip } from "./components/chat-automation-button";
 import { ChatWakeupStrip } from "./components/chat-wakeups";
-import { ChatThreadList } from "./components/chat-thread-list";
+import { BotList } from "./components/bot-list/bot-list";
+import { BotSearch } from "./components/bot-list/bot-search";
+import { usePinFirstChat } from "./components/bot-list/use-pin-first-chat";
 import { ChatSessionHeader } from "./components/chat-session-header";
 import { EmptyState } from "./components/chat-empty-state";
 import { NewChatButton } from "./components/new-chat-button";
@@ -61,8 +63,10 @@ export function ChatPage() {
   const isCompact = useIsCompact();
 
   const isSurfaceActive = isCurrentChatRoute && getCurrentSlug() === workspaceSlug;
+  const pinFirstChat = usePinFirstChat();
   const c = useChatController({
     isActive: isSurfaceActive,
+    onSessionCreated: pinFirstChat,
   });
   const prefetchSession = useChatSessionPrefetch({
     wsId: c.wsId,
@@ -258,20 +262,33 @@ export function ChatPage() {
     />
   );
 
+  const noAgentPage = c.noAgent && c.sessions.length === 0;
+  const [botSearch, setBotSearch] = useState("");
   const listHeader = (
-    <PanelHeader as="h1" title={t(($) => $.page.title)} leading={<CollapsedNavTrigger />}>
+    <PanelHeader
+      as="h1"
+      title={<span className="sr-only">{t(($) => $.page.title)}</span>}
+      leading={<CollapsedNavTrigger />}
+      meta={noAgentPage ? null : <BotSearch value={botSearch} onChange={setBotSearch} />}
+    >
       {newChatButton}
     </PanelHeader>
   );
 
   const listBody = (
     <div className="min-h-0 flex-1 px-2 py-1">
-      <ChatThreadList
+      <BotList
+        wsId={c.wsId}
+        search={botSearch}
+        agents={c.availableAgents}
+        allAgents={c.agents}
         sessions={c.sessions}
-        agents={c.agents}
-        agentsLoading={c.agentsLoading}
         activeSessionId={c.activeSessionId}
+        composingAgentId={
+          composingNew && !c.activeSessionId ? (c.activeAgent?.id ?? null) : null
+        }
         onSelectSession={handleSelect}
+        onStartChat={startNewChat}
         onArchive={handleArchive}
         onPrefetchSession={prefetchSession}
       />
@@ -279,7 +296,6 @@ export function ChatPage() {
   );
 
   const compactConversation = isCompact && (!!c.activeSessionId || composingNew);
-  const noAgentPage = c.noAgent && c.sessions.length === 0;
   const noAgentState = (
     <CollectionPageState
       icon={Bot}
