@@ -536,5 +536,6 @@
       "wait_commands": "Commands that only wait",
       "wait_commands_hint": "The words of each command, in order. Separate several commands with commas."
     }
-  }
+  },
+  "conversation_load_failed": "Could not load the conversation"
 }

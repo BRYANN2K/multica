@@ -494,6 +494,7 @@
     "hide_column": "Ocultar coluna",
     "add_issue_tooltip": "Adicionar tarefa",
     "empty_column": "Nenhuma tarefa",
+    "load_failed": "Não foi possível carregar o quadro",
     "empty_grouping": "Nenhuma tarefa correspondente",
     "no_value": "Sem valor",
     "ordered_by": "Quadro ordenado por {{field}}",

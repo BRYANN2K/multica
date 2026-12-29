@@ -536,5 +536,6 @@
       "wait_commands": "Comandos que só esperam",
       "wait_commands_hint": "As palavras de cada comando, em ordem. Separe vários comandos com vírgulas."
     }
-  }
+  },
+  "conversation_load_failed": "Não foi possível carregar a conversa"
 }

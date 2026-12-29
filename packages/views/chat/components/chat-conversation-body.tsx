@@ -12,6 +12,7 @@ import type { ChatMessage, Project } from "@multica/core/types";
 import type { MentionItem } from "../../editor/extensions/mention-suggestion";
 import { ImageReplyContext, ReplyComposer, useImageReply } from "../../editor/image-reply";
 import { ChatAppRequests } from "../../common/app-requests";
+import { LoadError } from "../../layout/load-error";
 import { useAppShell } from "../../layout/app-shell-context";
 import { AgentAccessRevokedBanner } from "./agent-access-revoked-banner";
 import { ArchivedAgentBanner } from "./archived-agent-banner";
@@ -185,6 +186,9 @@ export function ChatConversationBody({
     isFetchingOlderMessages = false,
     fetchOlderMessages,
     messagePagesSource,
+    messagesFailed = false,
+    isFetchingMessages = false,
+    refetchMessages,
     wakeups,
     handleSend,
     handleStop,
@@ -463,6 +467,8 @@ export function ChatConversationBody({
             scrollHandleRef={scrollHandleRef}
             showMinimap={showMinimap}
           />
+        ) : messagesFailed && refetchMessages ? (
+          <LoadError title={t(($) => $.conversation_load_failed)} onRetry={refetchMessages} isRetrying={isFetchingMessages} />
         ) : (
           emptyState
         )}

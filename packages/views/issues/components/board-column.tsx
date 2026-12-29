@@ -111,6 +111,7 @@ export const BoardColumn = memo(function BoardColumn({
   projectMap,
   totalCount,
   isLoading = false,
+  isError = false,
   footer,
   projectId,
   onCreateIssue,
@@ -123,6 +124,8 @@ export const BoardColumn = memo(function BoardColumn({
   projectMap?: Map<string, Project>;
   totalCount?: number;
   isLoading?: boolean;
+  /** The column could not be read: it is not called empty. */
+  isError?: boolean;
   footer?: ReactNode;
   /** When set, the per-column "+" pre-fills the project on the create form. */
   projectId?: string;
@@ -469,7 +472,7 @@ export const BoardColumn = memo(function BoardColumn({
                     </div>
                   ))}
                 </div>
-              ) : issueIds.length === 0 ? (
+              ) : issueIds.length === 0 && !isError ? (
                 <p className="py-8 text-center text-caption text-muted-foreground">
                   {t(($) => $.board.empty_column)}
                 </p>

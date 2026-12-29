@@ -1,5 +1,6 @@
 {
   "untitled": "제목 없음",
+  "load_failed": "이 문서를 불러오지 못했습니다",
   "version_number": "v{{number}}",
   "kb": "문서",
   "actions": {
@@ -84,6 +85,8 @@
   },
   "history": {
     "title": "기록",
+    "load_failed": "기록을 불러오지 못했습니다",
+    "version_load_failed": "이 버전을 불러오지 못했습니다",
     "current": "현재",
     "restore": "이 버전 복원",
     "loading": "불러오는 중...",

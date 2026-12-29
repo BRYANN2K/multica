@@ -144,6 +144,7 @@
   "detail": {
     "not_found": "プロジェクトが見つかりません",
     "not_found_description": "削除されたか、アクセス権がない可能性があります。",
+    "load_failed": "プロジェクトを読み込めませんでした",
     "back_to_list": "すべてのプロジェクト",
     "breadcrumb_fallback": "プロジェクト",
     "title_placeholder": "プロジェクトのタイトル",

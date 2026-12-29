@@ -4,7 +4,7 @@ import { motion } from "motion/react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useReducedMotion } from "@multica/core/appearance";
-import { Button } from "@multica/ui/components/ui/button";
+import { Button, buttonVariants } from "@multica/ui/components/ui/button";
 import { UI_EASE_OUT } from "@multica/ui/lib/motion";
 import {
   docDetailOptions,
@@ -18,6 +18,7 @@ import { useWorkspacePaths } from "@multica/core/paths";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { ReadonlyContent } from "../../editor";
 import { BreadcrumbHeader } from "../../layout/breadcrumb-header";
+import { LoadError } from "../../layout/load-error";
 import { AppLink, useNavigation } from "../../navigation";
 import { useT } from "../../i18n";
 import { DocNotFound } from "./doc-not-found";
@@ -73,9 +74,7 @@ export function DocHistoryPage({ docId }: { docId: string }) {
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <div className="max-h-52 shrink-0 overflow-auto border-b p-3 md:max-h-none md:w-60 md:border-r md:border-b-0">
           {versions.isError ? (
-            <Button onClick={() => void versions.refetch()}>
-              {t(($) => $.editor.retry)}
-            </Button>
+            <LoadError compact title={t(($) => $.history.load_failed)} onRetry={versions.refetch} isRetrying={versions.isFetching} />
           ) : (
             versions.data?.map((v) => (
               <button
@@ -123,9 +122,16 @@ export function DocHistoryPage({ docId }: { docId: string }) {
         <div className="min-h-0 min-w-0 flex-1 overflow-auto p-6">
           <div className="mx-auto max-w-3xl">
             {version.isError || (!version.isPending && !version.data) ? (
-              <Button onClick={() => void version.refetch()}>
-                {t(($) => $.editor.retry)}
-              </Button>
+              <LoadError
+                title={t(($) => $.history.version_load_failed)}
+                onRetry={version.refetch}
+                isRetrying={version.isFetching}
+                back={
+                  <AppLink href={p.docDetail(docId)} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                    {doc.data?.title || t(($) => $.untitled)}
+                  </AppLink>
+                }
+              />
             ) : version.data ? (
               <motion.div
                 key={version.data.number}

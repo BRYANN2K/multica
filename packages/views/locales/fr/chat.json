@@ -536,5 +536,6 @@
       "wait_commands": "Commandes qui ne font qu'attendre",
       "wait_commands_hint": "Les mots de chaque commande, dans l'ordre. Séparez plusieurs commandes par des virgules."
     }
-  }
+  },
+  "conversation_load_failed": "Impossible de charger la conversation"
 }

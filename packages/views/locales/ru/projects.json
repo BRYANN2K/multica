@@ -184,6 +184,7 @@
     "toast_project_deleted": "Проект удалён",
     "toast_move_issue_failed": "Не удалось переместить задачу",
     "not_found_description": "Возможно, он удалён или у вас нет доступа.",
+    "load_failed": "Не удалось загрузить проект",
     "back_to_list": "Все проекты",
     "empty_issues_add_existing": "Добавить существующую задачу",
     "archive_action": "Архивировать проект",

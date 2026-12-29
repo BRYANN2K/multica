@@ -25,6 +25,8 @@ import { useModalStore } from "@multica/core/modals";
 import { memberListOptions, agentListOptions, workspaceListOptions } from "@multica/core/workspace/queries";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useRecentContextStore } from "@multica/core/chat";
+import { ApiError } from "@multica/core/api";
+import { LoadError } from "../../layout/load-error";
 import { useWorkspacePaths } from "@multica/core/paths";
 import { MULTICA_V1_FLAG } from "@multica/core/feature-flags";
 import { ProjectInsights } from "./project-insights";
@@ -251,7 +253,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
   const { requestArchive, dialog: archiveDialog } = useArchiveProjects();
   const restore = useRestoreProjects();
   const offerArchive = useOfferArchiveOnComplete();
-  const { data: project, isLoading } = useQuery({
+  const { data: project, isLoading, error, isFetching, refetch } = useQuery({
     ...projectDetailOptions(wsId, projectId),
     enabled: !deleted,
   });
@@ -479,6 +481,25 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
 
   if (isLoading || deleted || (target && destination.isLoading)) {
     return <ProjectDetailSkeleton sidebar={!isMobile && desktopSidebarOpen} />;
+  }
+
+  // Only the server can say that a project is gone.
+  const missing = error instanceof ApiError && (error.status === 404 || error.status === 403);
+  if (!project && error && !missing) {
+    return (
+      <div className="flex h-full flex-col">
+        <LoadError
+          title={t(($) => $.detail.load_failed)}
+          onRetry={refetch}
+          isRetrying={isFetching}
+          back={
+            <AppLink href={wsPaths.projects()} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              {t(($) => $.detail.back_to_list)}
+            </AppLink>
+          }
+        />
+      </div>
+    );
   }
 
   if (!project || (target && (!workbenchEnabled || !destination.isSuccess ||

@@ -21,7 +21,7 @@ import { toast } from "sonner";
 import { copyText } from "@multica/ui/lib/clipboard";
 import { cn } from "@multica/ui/lib/utils";
 import { DOC_READING_GUTTER, READING_COLUMN } from "../../layout/reading-column";
-import { Button } from "@multica/ui/components/ui/button";
+import { Button, buttonVariants } from "@multica/ui/components/ui/button";
 import { TooltipHint } from "@multica/ui/components/common/tooltip-hint";
 import { TruncatedTooltip } from "@multica/ui/components/common/truncated-tooltip";
 import { Skeleton } from "@multica/ui/components/ui/skeleton";
@@ -71,6 +71,7 @@ import { ShortcutKeycaps } from "../../common/shortcut-keycaps";
 import { rendersAsPlainText } from "../../rich-content/markdown-limit";
 import { BreadcrumbHeader } from "../../layout/breadcrumb-header";
 import { useV1DocsTreeVisible } from "../../layout/v1-docs-tree-column";
+import { LoadError } from "../../layout/load-error";
 import { AppLink, useNavigation } from "../../navigation";
 import { useRestoredScrollRef } from "../../platform/scroll-restoration";
 import { useT, useTimeAgo } from "../../i18n";
@@ -146,6 +147,7 @@ export function DocPage({
 }) {
   const wsId = useWorkspaceId();
   const { t } = useT("docs");
+  const paths = useWorkspacePaths();
   const query = useQuery(docDetailOptions(wsId, docId));
   const liveSettled = useLiveInfoSettled(docId);
   const loadedDocId = query.data?.id ?? null;
@@ -159,9 +161,16 @@ export function DocPage({
     return (
       <DocPageSkeleton docId={docId}>
         {query.isError ? (
-          <Button onClick={() => void query.refetch()}>
-            {t(($) => $.editor.retry)}
-          </Button>
+          <LoadError
+            title={t(($) => $.load_failed)}
+            onRetry={query.refetch}
+            isRetrying={query.isFetching}
+            back={
+              <AppLink href={paths.docs()} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                {t(($) => $.kb)}
+              </AppLink>
+            }
+          />
         ) : null}
       </DocPageSkeleton>
     );

@@ -145,6 +145,7 @@
   "detail": {
     "not_found": "Project not found",
     "not_found_description": "It may have been deleted or you may not have access.",
+    "load_failed": "Could not load the project",
     "back_to_list": "All projects",
     "breadcrumb_fallback": "Projects",
     "title_placeholder": "Project title",

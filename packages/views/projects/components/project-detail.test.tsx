@@ -687,6 +687,16 @@ describe("ProjectDetail access refresh", () => {
     expect(await screen.findByTestId("project-description")).toBeInTheDocument();
   });
 
+  it("does not call a project deleted when the server could not answer", async () => {
+    qc.removeQueries({ queryKey, exact: true });
+    mocks.getProject.mockRejectedValueOnce(new ApiError("Unavailable", 503, "Service Unavailable"));
+    renderProjectDetail();
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByText("Project not found")).not.toBeInTheDocument();
+    await userEvent.setup().click(within(screen.getByRole("alert")).getAllByRole("button")[0]!);
+    expect(await screen.findByTestId("project-description")).toBeInTheDocument();
+  });
+
   it("keeps the current project on a transient refetch failure", async () => {
     renderProjectDetail();
     const failure = new ApiError("Unavailable", 503, "Service Unavailable");

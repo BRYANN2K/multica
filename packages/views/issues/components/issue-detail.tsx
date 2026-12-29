@@ -22,7 +22,6 @@ import { IssueRelationsSection } from "./issue-blockers";
 import { IssueDuplicateBanner, isDuplicateIssue } from "./issue-duplicates";
 import { IssueStandbyBanner } from "./issue-standby-banner";
 import {
-  AlertTriangle,
   CalendarClock,
   FolderKanban,
   CalendarDays,
@@ -30,7 +29,6 @@ import {
   ChevronLeft,
   FileQuestion,
   ListTree,
-  Loader2,
   Lock,
   Milestone,
   MoreHorizontal,
@@ -266,6 +264,7 @@ import { cn } from "@multica/ui/lib/utils";
 import { TooltipHint } from "@multica/ui/components/common/tooltip-hint";
 import { TruncatedTooltip } from "@multica/ui/components/common/truncated-tooltip";
 import { CollectionPageState } from "../../layout/collection-page";
+import { LoadError } from "../../layout/load-error";
 import { PAGE_GUTTER, usePageHeaderTitleBar } from "../../layout/page-header";
 import { ISSUE_READING_GUTTER, READING_COLUMN } from "../../layout/reading-column";
 import { useShowInSidebar } from "../../layout/panels/show-in-sidebar";
@@ -1267,23 +1266,16 @@ export function IssueLoadError({
       {(leading || trailing || titleBar.active) && (
         <DetailStateBar trailing={trailing}>{leading}</DetailStateBar>
       )}
-      <CollectionPageState
-        icon={AlertTriangle}
+      <LoadError
         title={t(($) => $.detail.load_failed)}
-        actions={
-          <>
-            <Button size="sm" disabled={isRetrying} aria-busy={isRetrying} onClick={() => { void onRetry(); }}>
-              {isRetrying && <Loader2 aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}
-              {t(($) => $.detail.load_retry)}
-            </Button>
-            {showBackLink && (
-              <Button variant="outline" size="sm" onClick={() => backOrReplace(paths.issues())}>
-                <ChevronLeft aria-hidden="true" />
-                {t(($) => $.detail.back)}
-              </Button>
-            )}
-          </>
-        }
+        onRetry={onRetry}
+        isRetrying={isRetrying}
+        back={showBackLink && (
+          <Button variant="outline" size="sm" onClick={() => backOrReplace(paths.issues())}>
+            <ChevronLeft aria-hidden="true" />
+            {t(($) => $.detail.back)}
+          </Button>
+        )}
       />
     </div>
   );

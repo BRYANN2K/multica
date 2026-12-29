@@ -182,6 +182,7 @@
     "toast_project_deleted": "Proyecto eliminado",
     "toast_move_issue_failed": "No se ha podido mover la tarea",
     "not_found_description": "Puede haberse eliminado o puede que no tengas acceso.",
+    "load_failed": "No se pudo cargar el proyecto",
     "back_to_list": "Todos los proyectos",
     "empty_issues_add_existing": "Añadir tarea existente",
     "archive_action": "Archivar proyecto",

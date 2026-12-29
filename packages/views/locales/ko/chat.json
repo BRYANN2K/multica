@@ -518,5 +518,6 @@
       "wait_commands": "대기만 하는 명령",
       "wait_commands_hint": "각 명령의 단어를 순서대로 입력하세요. 여러 개는 쉼표로 구분합니다."
     }
-  }
+  },
+  "conversation_load_failed": "채팅을 불러오지 못했습니다"
 }

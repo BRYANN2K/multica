@@ -145,6 +145,7 @@
   "detail": {
     "not_found": "Projet introuvable",
     "not_found_description": "Il a peut-être été supprimé, ou vous n'y avez pas accès.",
+    "load_failed": "Impossible de charger le projet",
     "back_to_list": "Tous les projets",
     "breadcrumb_fallback": "Projets",
     "title_placeholder": "Titre du projet",

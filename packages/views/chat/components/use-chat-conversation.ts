@@ -378,6 +378,9 @@ export function useChatSessionMessages({
     fetchNextPage: fetchOlderMessages,
     hasNextPage: hasOlderMessages,
     isFetchingNextPage: isFetchingOlderMessages,
+    isLoadingError: messagesFailed,
+    isFetching: isFetchingMessages,
+    refetch: refetchMessages,
   } = useInfiniteQuery({
     ...chatMessagesPageOptions(sessionId ?? ""),
     enabled: Boolean(sessionId) && enabled,
@@ -432,6 +435,10 @@ export function useChatSessionMessages({
     isFetchingOlderMessages,
     fetchOlderMessages,
     messagePagesSource,
+    /** Nothing could be read: not the same thing as an empty conversation. */
+    messagesFailed: Boolean(sessionId) && messagesFailed,
+    isFetchingMessages,
+    refetchMessages,
   };
 }
 

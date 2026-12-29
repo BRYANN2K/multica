@@ -518,5 +518,6 @@
       "wait_commands": "只用于等待的命令",
       "wait_commands_hint": "按顺序填写每条命令的单词。多条命令用逗号分隔。"
     }
-  }
+  },
+  "conversation_load_failed": "无法加载对话"
 }

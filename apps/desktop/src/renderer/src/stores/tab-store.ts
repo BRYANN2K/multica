@@ -556,6 +556,18 @@ function makeSession(url: string, title: string): TabSession {
   };
 }
 
+/**
+ * The saved name of a tab that moves to another address. The one it had names
+ * the page it leaves, so it goes with it: the last known name of the new page
+ * takes its place, or none, and the tab then says what kind of page it is.
+ */
+function titleAfterMove(group: WorkspaceTabGroup, current: TabSession, url: string): string {
+  const key = browsingHistoryKeyForUrl(url);
+  return key === browsingHistoryKeyForUrl(current.url)
+    ? current.title
+    : (group.browsingHistoryTitles[key] ?? "");
+}
+
 /** Index of the first unpinned tab in a group (== pinned count). */
 function pinnedBoundary(tabs: TabSession[]): number {
   let i = 0;
@@ -1265,6 +1277,8 @@ export const useTabStore = create<TabStore>()(
           ...current,
           url: clean,
           resourceKey: resourceKeyForUrl(clean),
+          // A replaced address is most often the same page under its other name.
+          title: replace ? current.title : titleAfterMove(group, current, clean),
           history: { stack, index: historyIndex },
         };
         const nextTabs = [...group.tabs];
@@ -1768,6 +1782,7 @@ function setHistoryIndex(
     ...current,
     url,
     resourceKey: resourceKeyForUrl(url),
+    title: titleAfterMove(group, current, url),
     history: { ...current.history, index: historyIndex },
   };
   const nextTabs = [...group.tabs];

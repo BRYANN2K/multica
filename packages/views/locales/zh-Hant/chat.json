@@ -518,5 +518,6 @@
       "wait_commands": "只用於等待的指令",
       "wait_commands_hint": "依序填寫每個指令的單字。多個指令以逗號分隔。"
     }
-  }
+  },
+  "conversation_load_failed": "無法載入對話"
 }

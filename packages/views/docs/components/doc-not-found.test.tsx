@@ -6,6 +6,7 @@ import { docKeys, useDocDraftStore } from "@multica/core/docs";
 import type { Doc } from "@multica/core/types";
 import { DocPage } from "./doc-page";
 import { DocHistoryPage } from "./doc-history-page";
+import enCommon from "../../locales/en/common.json";
 import enDocs from "../../locales/en/docs.json";
 import enEditor from "../../locales/en/editor.json";
 import enIssues from "../../locales/en/issues.json";
@@ -109,7 +110,7 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); cleanup(); qc.clear(); });
 
 function mount(children: React.ReactNode) {
-  return render(<QueryClientProvider client={qc}><I18nProvider locale="en" resources={{ en: { docs: enDocs, editor: enEditor, issues: enIssues } }}>{children}</I18nProvider></QueryClientProvider>);
+  return render(<QueryClientProvider client={qc}><I18nProvider locale="en" resources={{ en: { common: enCommon, docs: enDocs, editor: enEditor, issues: enIssues } }}>{children}</I18nProvider></QueryClientProvider>);
 }
 
 it("shows a doc that does not exist as gone, with the way back, not a Retry", async () => {

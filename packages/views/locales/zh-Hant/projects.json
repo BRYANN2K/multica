@@ -144,6 +144,7 @@
   "detail": {
     "not_found": "未找到該專案",
     "not_found_description": "它可能已被刪除，或你沒有訪問權限。",
+    "load_failed": "無法載入專案",
     "back_to_list": "全部專案",
     "breadcrumb_fallback": "專案",
     "title_placeholder": "專案標題",

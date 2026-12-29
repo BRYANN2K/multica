@@ -518,5 +518,6 @@
       "wait_commands": "待つだけのコマンド",
       "wait_commands_hint": "各コマンドの単語を順番どおりに入力します。複数の場合はカンマで区切ります。"
     }
-  }
+  },
+  "conversation_load_failed": "チャットを読み込めませんでした"
 }
