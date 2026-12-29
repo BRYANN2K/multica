@@ -1,7 +1,8 @@
 // @vitest-environment node
+import { EventEmitter } from "node:events";
 import { describe, expect, it, vi } from "vitest";
 import type { BrowserWindow } from "electron";
-import { installWindowForegroundEvents, windowForeground } from "./window-foreground";
+import { installWindowForegroundEvents, showWhenReady, windowForeground } from "./window-foreground";
 
 describe("native window foreground", () => {
   it("requires focus, visibility, and a restored live window", () => {
@@ -35,5 +36,14 @@ describe("native window foreground", () => {
     focused = true;
     callbacks.get("focus")!();
     expect(send).toHaveBeenLastCalledWith("window:foreground-changed", true);
+  });
+
+  it("shows a window when it is first ready, not each time a page in it is drawn", () => {
+    const show = vi.fn();
+    const window = Object.assign(new EventEmitter(), { show });
+    showWhenReady(window as unknown as BrowserWindow);
+    window.emit("ready-to-show");
+    window.emit("ready-to-show");
+    expect(show).toHaveBeenCalledTimes(1);
   });
 });

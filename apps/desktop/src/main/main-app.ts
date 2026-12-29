@@ -41,7 +41,7 @@ import { devToolbarPreferencesPath, installDevToolbarToggle } from "./dev-toolba
 import { handleAppShortcut } from "./keyboard-shortcuts";
 import { installNavigationGestures } from "./navigation-gestures";
 import { installNavigationGuard } from "./navigation-guard";
-import { installWindowForegroundEvents, windowForeground } from "./window-foreground";
+import { installWindowForegroundEvents, showWhenReady, windowForeground } from "./window-foreground";
 import {
   createWindowChromeOptions,
   installWindowFullScreenEvents,
@@ -690,14 +690,13 @@ function createMainWindow(saved: WindowState = {}): BrowserWindow {
     },
   );
 
-  window.on("ready-to-show", () => {
+  showWhenReady(window, () => {
     // Restore max/fullscreen after normal bounds are applied.
     if (windowOpts.isFullScreen) {
       window.setFullScreen(true);
     } else if (windowOpts.isMaximized) {
       window.maximize();
     }
-    window.show();
   });
 
   installLocaleRefresh(window);
@@ -850,7 +849,7 @@ function createEntityWindow(context: EntityWindowContext): void {
     authSessionCoordinator.unregisterIssueWindow(window);
   });
 
-  window.on("ready-to-show", () => window.show());
+  showWhenReady(window);
   installLocaleRefresh(window);
   installDownloadSaveDialogHandler(window);
 
