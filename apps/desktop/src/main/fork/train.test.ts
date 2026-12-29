@@ -95,6 +95,7 @@ function pull(number: number, files: Record<string, string>, patch: Partial<HubP
     headRepo: REPO,
     base: "next",
     reviewNeeded: false,
+    mergeCommit: null,
     sentTo: [],
     ...patch,
   });

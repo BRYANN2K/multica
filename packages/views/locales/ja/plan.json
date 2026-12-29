@@ -136,7 +136,11 @@
     "model_checks_hint": "これより少ないと件数だけを表示します。",
     "proof": "証拠の列",
     "redo": "再現方法",
-    "commit": "コミットの前の語"
+    "commit": "コミットの前の語",
+    "promise_minutes": "新しいマージの確認間隔",
+    "promise_minutes_hint": "分単位。マージ後、約束のコマンドを専用フォルダーで 2 件ずつ再実行します。0 なら実行しません。",
+    "replace_words": "約束を置き換える語",
+    "replace_words_hint": "承認済みの基準で、タスクと基準の前にこの語があるもの（例：“Replaces EX-12 AC-3”）が置き換えます。"
   },
   "score": {
     "title": "成果",
@@ -301,5 +305,47 @@
     "open_card": "タスク全体を開く",
     "open_pull": "GitHub でコードを読む",
     "failed": "保存されませんでした。"
+  },
+  "promise": {
+    "title": "守られている約束",
+    "hint": "各タスクの完了時に満たされていた内容です。コマンドはマージのたびに、エージェントが動いていないときにこのコンピューターで再実行されます。",
+    "project": "プロジェクト",
+    "column": {
+      "held": "維持",
+      "broken": "不成立",
+      "unstable": "不安定",
+      "look": "要目視",
+      "untold": "不明"
+    },
+    "unread_other": "読めない行 {{count}} 件",
+    "running_other": "残りのコマンド {{count}} 件",
+    "held_back_other": "コマンド {{count}} 件が待機中：このコンピューターでエージェントが作業しています",
+    "run": "もう一度確認",
+    "failed": "読み込めない台帳があります。",
+    "problem": "完了したタスクを台帳に追加できませんでした。{{message}}",
+    "repo_error": "{{repo}} を読み込めませんでした：{{message}}",
+    "count_broken_other": "不成立の約束 {{count}} 件",
+    "broken_since": "「{{title}}」（{{commit}}）以降、成立していません。",
+    "broken_alone": "同じコードが以前は通っていました。マージ以外の何かが変わっています。",
+    "unstable": "一度失敗し、同じコードで次は成功しました。",
+    "unchecked": "試せませんでした。コードをインストールできません。",
+    "never": "このコンピューターでは一度も成功していないため、判断できません。",
+    "look_other": "要目視。最後の確認は {{count}} 日前です。",
+    "still": "まだ成立",
+    "create": "タスクを作成",
+    "task_title": "不成立の約束：{{sentence}}",
+    "withdraw": "取り下げる",
+    "withdraw_title": "この約束を取り下げますか？",
+    "withdraw_text": "今後は確認されず、エージェントはこれに反する実装もできます。今日の日付で台帳に残ります。",
+    "output": "コマンドの出力",
+    "not_written": "台帳に書き込めませんでした。{{message}}",
+    "doc_title": "{{project}} の約束",
+    "doc_intro": "各タスクの完了時に承認され満たされていた内容です。作る前に読んでください。ここにある行と矛盾する仕様は、先に責任者の判断が必要です。行はアプリが追加します。最後の列に “withdrawn” または “replaced by” がある行は無効です。",
+    "col_promise": "約束",
+    "col_card": "タスク",
+    "col_code": "マージ",
+    "col_command": "コマンド",
+    "col_since": "開始日",
+    "col_note": "メモ"
   }
 }

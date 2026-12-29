@@ -2,6 +2,7 @@ import { ipcRenderer } from "electron";
 import * as runs from "../shared/fork-runs";
 import * as settings from "../shared/fork-settings";
 import * as tickets from "../shared/fork-tickets";
+import * as promises from "../shared/fork-promises";
 import * as train from "../shared/fork-train";
 import * as ipc from "../shared/fork-workbench";
 
@@ -101,6 +102,13 @@ export const forkWorkbenchApi: ipc.ForkWorkbenchApi = {
     stop: (id) => ipcRenderer.invoke(train.FORK_TRAIN_STOP, id),
     list: () => ipcRenderer.invoke(train.FORK_TRAIN_LIST),
     onChange: listen(train.FORK_TRAIN_EVENT),
+  },
+  promises: {
+    merged: (pulls) => ipcRenderer.invoke(promises.FORK_PROMISES_MERGED, pulls),
+    watch: (workspace, checks, everyMinutes) => ipcRenderer.invoke(promises.FORK_PROMISES_WATCH, workspace, checks, everyMinutes),
+    run: () => ipcRenderer.invoke(promises.FORK_PROMISES_RUN),
+    state: () => ipcRenderer.invoke(promises.FORK_PROMISES_STATE),
+    onChange: listen(promises.FORK_PROMISES_EVENT),
   },
 
   listTerminalTargets: () => ipcRenderer.invoke(ipc.FORK_TERMINAL_LIST_TARGETS),

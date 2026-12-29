@@ -20,6 +20,7 @@ import { NobodyGroup } from "./nobody-group";
 import { PlanLog } from "./plan-log";
 import { PlanRows } from "./plan-rows";
 import { useAgentName, useListText } from "./plan-text";
+import { BrokenPromises } from "../promises/promises-section";
 import { PrepareTrain, ProjectTrains } from "./train";
 import { usePlan, type Plan } from "./use-plan";
 
@@ -192,6 +193,7 @@ function PlanHeading({ project, single, cards, plan }: { project?: Project; sing
           {single ? <Crew plan={plan} cards={cards} /> : t(($) => $.count.open, { count: cards.length })}
         </span>
       </h2>
+      {project && <BrokenPromises projectId={project.id} />}
       <PrepareTrain cards={cards} plan={plan} />
     </div>
   );

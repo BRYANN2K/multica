@@ -136,7 +136,11 @@
     "model_checks_hint": "少于此数时只显示次数。",
     "proof": "证据列",
     "redo": "重现方法",
-    "commit": "提交前的词"
+    "commit": "提交前的词",
+    "promise_minutes": "检查新合并的间隔",
+    "promise_minutes_hint": "单位为分钟。合并后，承诺的命令会在单独的文件夹中重新运行，每次两条。0 表示从不运行。",
+    "replace_words": "表示替换承诺的词",
+    "replace_words_hint": "已批准的标准若在任务和标准前带有其中一个词，例如 \"Replaces EX-12 AC-3\"，就会取代它。"
   },
   "score": {
     "title": "成果",
@@ -301,5 +305,47 @@
     "open_card": "打开完整任务",
     "open_pull": "在 GitHub 上阅读代码",
     "failed": "未保存。"
+  },
+  "promise": {
+    "title": "仍然成立的承诺",
+    "hint": "每个任务完成时成立的内容。每次合并后，在没有智能体工作时，命令会在这台电脑上重新运行。",
+    "project": "项目",
+    "column": {
+      "held": "成立",
+      "broken": "已失效",
+      "unstable": "不稳定",
+      "look": "需人工查看",
+      "untold": "未知"
+    },
+    "unread_other": "{{count}} 行无法读取",
+    "running_other": "还有 {{count}} 条命令待运行",
+    "held_back_other": "{{count}} 条命令等待中：这台电脑上有智能体在工作",
+    "run": "重新检查",
+    "failed": "部分登记表无法读取。",
+    "problem": "有已完成的任务未能写入登记表。{{message}}",
+    "repo_error": "无法读取 {{repo}}：{{message}}",
+    "count_broken_other": "{{count}} 项承诺已失效",
+    "broken_since": "自 \"{{title}}\"（{{commit}}）起失效。",
+    "broken_alone": "已失效，但相同代码之前能通过：变化并非来自合并。",
+    "unstable": "失败一次，随后在相同代码上通过。",
+    "unchecked": "无法尝试：代码未能安装。",
+    "never": "在这台电脑上从未通过，因此无法判断。",
+    "look_other": "需人工查看，上次查看在 {{count}} 天前。",
+    "still": "仍然成立",
+    "create": "创建任务",
+    "task_title": "承诺已失效：{{sentence}}",
+    "withdraw": "撤回",
+    "withdraw_title": "撤回这项承诺？",
+    "withdraw_text": "将不再检查，智能体可以做出与之相反的实现。它会以今天的日期保留在登记表中。",
+    "output": "命令输出",
+    "not_written": "未写入登记表。{{message}}",
+    "doc_title": "{{project}} 的承诺",
+    "doc_intro": "每个任务完成时已批准并成立的内容。开始构建前请先阅读：与此处某行相矛盾的规格需要先由负责人决定。行由应用添加。最后一列带有 \"withdrawn\" 或 \"replaced by\" 的行不再有效。",
+    "col_promise": "承诺",
+    "col_card": "任务",
+    "col_code": "合并",
+    "col_command": "命令",
+    "col_since": "起始日",
+    "col_note": "备注"
   }
 }

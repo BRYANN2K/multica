@@ -35,7 +35,7 @@ export function PlanSettingsPage() {
   const { t } = useT("plan");
   const settings = usePlanStore((s) => s.settings);
   const change = usePlanStore((s) => s.changeSettings);
-  const number = (key: "nobodyAfterMinutes" | "lowDiskPercent" | "firstRows" | "nightFrom" | "nightTo" | "modelChecks", min: number, max: number) => ({
+  const number = (key: "nobodyAfterMinutes" | "lowDiskPercent" | "firstRows" | "nightFrom" | "nightTo" | "modelChecks" | "promiseMinutes", min: number, max: number) => ({
     type: "number",
     min,
     max,
@@ -74,6 +74,20 @@ export function PlanSettingsPage() {
           </SettingsRow>
           <SettingsRow size="code" anchor="model-checks" label={t(($) => $.settings.model_checks)} description={t(($) => $.settings.model_checks_hint)}>
             <Field label={t(($) => $.settings.model_checks)} {...number("modelChecks", 1, 1000)} />
+          </SettingsRow>
+        </SettingsCard>
+      </SettingsSection>
+      <SettingsSection title={t(($) => $.promise.title)}>
+        <SettingsCard>
+          <SettingsRow size="code" anchor="promises" label={t(($) => $.settings.promise_minutes)} description={t(($) => $.settings.promise_minutes_hint)}>
+            <Field label={t(($) => $.settings.promise_minutes)} {...number("promiseMinutes", 0, 24 * 60)} />
+          </SettingsRow>
+          <SettingsRow size="text" label={t(($) => $.settings.replace_words)} description={t(($) => $.settings.replace_words_hint)}>
+            <Field
+              label={t(($) => $.settings.replace_words)}
+              value={settings.replaceWords}
+              onSave={(text) => change({ replaceWords: text || DEFAULT_PLAN_SETTINGS.replaceWords })}
+            />
           </SettingsRow>
         </SettingsCard>
       </SettingsSection>

@@ -136,7 +136,11 @@
     "model_checks_hint": "少於此數時只顯示次數。",
     "proof": "證據欄",
     "redo": "重現方法",
-    "commit": "提交前的詞"
+    "commit": "提交前的詞",
+    "promise_minutes": "檢查新合併的間隔",
+    "promise_minutes_hint": "單位為分鐘。合併後，承諾的命令會在獨立的資料夾中重新執行，每次兩個。0 表示永不執行。",
+    "replace_words": "表示取代承諾的詞",
+    "replace_words_hint": "已核准的標準若在任務和標準前帶有其中一個詞，例如「Replaces EX-12 AC-3」，就會取代它。"
   },
   "score": {
     "title": "成果",
@@ -301,5 +305,47 @@
     "open_card": "開啟完整任務",
     "open_pull": "在 GitHub 上閱讀程式碼",
     "failed": "未儲存。"
+  },
+  "promise": {
+    "title": "仍然成立的承諾",
+    "hint": "每個任務完成時成立的內容。每次合併後，在沒有代理工作時，命令會在這台電腦上重新執行。",
+    "project": "專案",
+    "column": {
+      "held": "成立",
+      "broken": "已失效",
+      "unstable": "不穩定",
+      "look": "需人工查看",
+      "untold": "未知"
+    },
+    "unread_other": "{{count}} 行無法讀取",
+    "running_other": "還有 {{count}} 個命令待執行",
+    "held_back_other": "{{count}} 個命令等待中：這台電腦上有代理在工作",
+    "run": "重新檢查",
+    "failed": "部分登記表無法讀取。",
+    "problem": "有已完成的任務未能寫入登記表。{{message}}",
+    "repo_error": "無法讀取 {{repo}}：{{message}}",
+    "count_broken_other": "{{count}} 項承諾已失效",
+    "broken_since": "自「{{title}}」（{{commit}}）起失效。",
+    "broken_alone": "已失效，但相同程式碼之前能通過：變化並非來自合併。",
+    "unstable": "失敗一次，隨後在相同程式碼上通過。",
+    "unchecked": "無法嘗試：程式碼未能安裝。",
+    "never": "在這台電腦上從未通過，因此無法判斷。",
+    "look_other": "需人工查看，上次查看在 {{count}} 天前。",
+    "still": "仍然成立",
+    "create": "建立任務",
+    "task_title": "承諾已失效：{{sentence}}",
+    "withdraw": "撤回",
+    "withdraw_title": "撤回這項承諾？",
+    "withdraw_text": "將不再檢查，代理可以做出與之相反的實作。它會以今天的日期保留在登記表中。",
+    "output": "命令輸出",
+    "not_written": "未寫入登記表。{{message}}",
+    "doc_title": "{{project}} 的承諾",
+    "doc_intro": "每個任務完成時已核准並成立的內容。開始建置前請先閱讀：與此處某行相矛盾的規格需要先由負責人決定。行由應用程式新增。最後一欄帶有「withdrawn」或「replaced by」的行不再有效。",
+    "col_promise": "承諾",
+    "col_card": "任務",
+    "col_code": "合併",
+    "col_command": "命令",
+    "col_since": "起始日",
+    "col_note": "備註"
   }
 }

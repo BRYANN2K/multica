@@ -28,6 +28,10 @@ export interface PlanSettings {
   verdictTable: VerdictTableWords;
   /** The words of the tables in which agents show that they hold. */
   proofTable: ProofTableWords;
+  /** Minutes between two looks at the branches promises were merged into. 0 never tries their commands. */
+  promiseMinutes: number;
+  /** The words a criterion uses before the promise it takes the place of, separated by commas. */
+  replaceWords: string;
 }
 
 export const DEFAULT_PLAN_SETTINGS: PlanSettings = {
@@ -41,6 +45,8 @@ export const DEFAULT_PLAN_SETTINGS: PlanSettings = {
   resultWeeks: 4,
   verdictTable: DEFAULT_VERDICT_TABLE,
   proofTable: DEFAULT_PROOF_TABLE,
+  promiseMinutes: 15,
+  replaceWords: "Remplace, Replaces",
 };
 
 /** More than the app keeps. */
@@ -58,6 +64,12 @@ interface PlanState {
   /** Merge trains that ended and were put away. */
   hiddenTrains: readonly string[];
   hideTrain: (id: string) => void;
+  /** The document that holds the promises of a project. */
+  registers: Readonly<Record<string, string>>;
+  setRegister: (projectId: string, docId: string) => void;
+  /** Done cards already read for their promises, with the change they were read at. */
+  keptCards: Readonly<Record<string, string>>;
+  setKeptCards: (cards: Readonly<Record<string, string>>) => void;
 }
 
 export const usePlanStore = create<PlanState>()(
@@ -71,6 +83,10 @@ export const usePlanStore = create<PlanState>()(
       setRestarted: (issueId, status) => set((s) => ({ restarted: { ...s.restarted, [issueId]: status } })),
       hiddenTrains: [],
       hideTrain: (id) => set((s) => ({ hiddenTrains: [id, ...s.hiddenTrains].slice(0, MAX_HIDDEN_TRAINS) })),
+      registers: {},
+      setRegister: (projectId, docId) => set((s) => ({ registers: { ...s.registers, [projectId]: docId } })),
+      keptCards: {},
+      setKeptCards: (cards) => set((s) => ({ keptCards: { ...s.keptCards, ...cards } })),
     }),
     {
       name: "multica_plan",

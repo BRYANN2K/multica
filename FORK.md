@@ -38,6 +38,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `plan` | Plan and Results pages | The Plan takes the place of the Inbox, whose notifications keep a page; the results are counted on the tasks. |
 | `train` | Merge train | Approved pull requests merged in order from the Plan. `.multica/train.toml` of a repository says where to, and which files keep both sides. |
 | `phone` | For you, on a phone | On a narrow screen the Plan is a list of decisions: answer, approve a spec, send back, choose the next train. |
+| `promises` | Kept promises | Held criteria of done tasks, in one document per project. Their commands run again after each merge, in a folder macOS closes on the rest. |
 | `tabs` | Tabs of a project | Open tabs belong to the project on screen. |
 | `ux` | Reading and errors | Headers and composers stay in view, page keys work without a click, a failed load is said, one word for one thing. |
 

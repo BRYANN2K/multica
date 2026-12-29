@@ -141,6 +141,7 @@
     "./projects/plan": "./projects/plan.ts",
     "./projects/plan-store": "./projects/plan-store.ts",
     "./projects/retry": "./projects/retry.ts",
+    "./projects/promises": "./projects/promises.ts",
     "./projects/scoreboard": "./projects/scoreboard.ts",
     "./projects/train": "./projects/train.ts",
     "./projects/owner": "./projects/owner.ts",

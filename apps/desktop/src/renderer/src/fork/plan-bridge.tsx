@@ -4,6 +4,7 @@
 import { useMemo, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { PlanHostProvider, PlanWatcher, type PlanHost } from "@multica/views/projects/plan";
+import { PromiseKeeper } from "@multica/views/projects/promises";
 import { RunBridge } from "./run-bridge";
 import { openReview } from "./shared/open-tab";
 import { forkKeys } from "./shared/queries";
@@ -26,6 +27,7 @@ export function PlanBridge({ children }: { children: ReactNode }) {
     () => ({
       openReview: (issueId) => openReview(issueId),
       train: window.desktopAPI.forkWorkbench.train,
+      promises: window.desktopAPI.forkWorkbench.promises,
       disks: disk && disk.freePercent !== null ? [{ ...disk, freePercent: disk.freePercent }] : [],
     }),
     [disk],
@@ -33,6 +35,7 @@ export function PlanBridge({ children }: { children: ReactNode }) {
   return (
     <PlanHostProvider value={host}>
       <PlanWatcher />
+      <PromiseKeeper />
       <RunBridge>{children}</RunBridge>
     </PlanHostProvider>
   );

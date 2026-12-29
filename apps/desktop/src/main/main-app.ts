@@ -33,6 +33,7 @@ import { forwardReload, listenInPage } from "./fork/page-shortcuts";
 import { followPageLinks, openAppLink, setupForkLinks } from "./fork-links";
 import { setupForkTickets } from "./fork-tickets";
 import { setupForkRuns } from "./fork-runs";
+import { setupForkPromises } from "./fork-promises";
 import { setupForkTrain } from "./fork-train";
 import { setupForkSettings } from "./fork-settings";
 import { setupForkTerminalBridge } from "./fork-terminal-bridge";
@@ -1608,6 +1609,7 @@ function startPrimaryInstance(): void {
     setupForkTickets();
     setupForkRuns(() => BrowserWindow.getAllWindows());
     setupForkTrain(() => BrowserWindow.getAllWindows());
+    setupForkPromises(() => BrowserWindow.getAllWindows());
     setupForkTerminalBridge(() => mainWindows.mostRecent());
 
     // Registered after the updater and daemon gates, so a quit they hold

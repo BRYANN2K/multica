@@ -4,6 +4,7 @@
 // - Browser tabs and the agent browser bridge
 // - Terminals (local, Kubernetes, SSH, custom) and the agent terminal bridge
 
+import type { PromisesApi } from "@multica/core/projects/promises";
 import type { TrainApi } from "@multica/core/projects/train";
 import type { ForkRunsApi } from "./fork-runs";
 import type { ForkSettingsApi } from "./fork-settings";
@@ -469,6 +470,7 @@ export interface ForkWorkbenchApi {
   tickets: ForkTicketsApi;
   runs: ForkRunsApi;
   train: TrainApi;
+  promises: PromisesApi;
   settings: ForkSettingsApi;
 
   listTerminalTargets: () => Promise<ForkTerminalTarget[]>;

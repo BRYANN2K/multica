@@ -35,6 +35,7 @@
     "./common/split-diff": "./common/split-diff/index.ts",
     "./common/task-transcript": "./common/task-transcript/index.ts",
     "./projects/components/project-chat-activity": "./projects/components/project-chat-activity.tsx",
+    "./projects/promises": "./projects/components/promises/index.ts",
     "./projects/scoreboard": "./projects/components/scoreboard/index.ts",
     "./projects/scoreboard/results-path": "./projects/components/scoreboard/results-path.ts",
     "./projects/plan": "./projects/components/plan/index.ts",

@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
+import type { PromisesApi } from "@multica/core/projects/promises";
 import type { TrainApi } from "@multica/core/projects/train";
 
 /** Free space on a machine's disk, for the machines the app can look at. */
@@ -17,6 +18,8 @@ export interface PlanHost {
   disks?: readonly PlanDisk[];
   /** Merges several approved pull requests in order. */
   train?: TrainApi;
+  /** Tries the commands of the promises, and knows where they were merged. */
+  promises?: PromisesApi;
 }
 
 const NO_HOST: PlanHost = {};

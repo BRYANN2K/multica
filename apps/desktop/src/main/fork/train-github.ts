@@ -17,6 +17,8 @@ export interface HubPull {
   base: string;
   /** The repository asks for a review it does not have, or one asked for changes. */
   reviewNeeded: boolean;
+  /** The commit it was merged with. */
+  mergeCommit: string | null;
 }
 
 export interface HubCheck {
@@ -54,7 +56,7 @@ interface CheckRun {
 const PASSED = new Set(["success", "neutral", "skipped"]);
 
 const PULL_FIELDS =
-  "number title url state isDraft headRefOid headRefName baseRefName reviewDecision headRepository { nameWithOwner }";
+  "number title url state isDraft headRefOid headRefName baseRefName reviewDecision headRepository { nameWithOwner } mergeCommit { oid }";
 
 interface PullNode {
   number: number;
@@ -67,6 +69,7 @@ interface PullNode {
   baseRefName: string;
   reviewDecision: string | null;
   headRepository: { nameWithOwner: string } | null;
+  mergeCommit: { oid: string } | null;
 }
 
 export class GitHubTrain implements TrainHub {
@@ -141,6 +144,7 @@ export class GitHubTrain implements TrainHub {
                   headRepo: pull.headRepository?.nameWithOwner ?? null,
                   base: pull.baseRefName,
                   reviewNeeded: pull.reviewDecision === "REVIEW_REQUIRED" || pull.reviewDecision === "CHANGES_REQUESTED",
+                  mergeCommit: pull.mergeCommit?.oid ?? null,
                 },
               ] as const,
             ]

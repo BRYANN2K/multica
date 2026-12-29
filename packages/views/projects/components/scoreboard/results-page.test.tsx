@@ -10,6 +10,7 @@ import { NavigationProvider } from "../../../navigation";
 import { ResultsPage } from "./results-page";
 
 vi.mock("@multica/core/hooks", () => ({ useWorkspaceId: () => "ws" }));
+vi.mock("@multica/core/permissions", async (original) => ({ ...(await original<object>()), useIsGuest: () => false }));
 vi.mock("../../../issues/components/issue-peek", () => ({ IssuePeekHost: ({ children }: { children: React.ReactNode }) => children }));
 
 const NOW = Date.now();

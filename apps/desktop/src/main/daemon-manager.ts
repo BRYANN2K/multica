@@ -608,6 +608,11 @@ function observeDaemonBoundary(status: DaemonStatus): void {
   }
 }
 
+/** Whether an agent of this computer has a task under way. */
+export async function agentsAtWork(): Promise<boolean> {
+  return ((await fetchHealth()).activeTaskCount ?? 0) > 0;
+}
+
 async function fetchHealth(): Promise<DaemonStatus> {
   // While the CLI is being downloaded or has permanently failed, short-circuit
   // polling — there's nothing to probe yet and /health calls would just return

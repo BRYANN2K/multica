@@ -18,6 +18,8 @@ import { AppLink } from "../../../navigation";
 import { CardLink } from "../plan/card-link";
 import { usePlanHost } from "../plan/plan-host";
 import { useTrainRuns } from "../plan/train";
+import { ProjectPromisesSection } from "../promises/promises-section";
+import { CELL, HEAD, Section } from "./section";
 import { useScoreboard, type Scoreboard } from "./use-scoreboard";
 
 const WEEKS = [4, 8, 26] as const;
@@ -72,20 +74,6 @@ function Count({ of, label, cards, children }: { of: Counted<unknown>; label: st
 }
 
 const NONE = "–";
-const CELL = "px-3 py-1.5 text-right tabular-nums whitespace-nowrap";
-const HEAD = "px-3 py-2 text-right align-bottom font-normal text-muted-foreground";
-
-function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
-  return (
-    <section aria-label={title} className="flex flex-col gap-2">
-      <div>
-        <h2 className="text-body font-medium">{title}</h2>
-        {hint ? <p className="text-label text-muted-foreground">{hint}</p> : null}
-      </div>
-      {children}
-    </section>
-  );
-}
 
 function WeekRow({ period, name, cards, strong = false }: { period: Period; name: string; cards: Scoreboard["cards"]; strong?: boolean }) {
   const { t } = useT("plan");
@@ -342,13 +330,16 @@ export function ResultsPage() {
               <Spinner className="size-4" />
               {t(($) => $.score.reading)}
             </div>
-          ) : board.weeks.length === 0 ? (
-            <p className="p-10 text-center text-label text-muted-foreground">{t(($) => $.score.empty)}</p>
           ) : (
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 p-6">
-              <Section title={t(($) => $.score.by_week)} hint={t(($) => $.score.by_week_hint)}>
-                <Weeks board={board} />
-              </Section>
+              {board.weeks.length === 0 ? (
+                <p className="p-4 text-center text-label text-muted-foreground">{t(($) => $.score.empty)}</p>
+              ) : (
+                <Section title={t(($) => $.score.by_week)} hint={t(($) => $.score.by_week_hint)}>
+                  <Weeks board={board} />
+                </Section>
+              )}
+              <ProjectPromisesSection />
               <Time board={board} />
               <Models board={board} />
               <MergeTrains />
