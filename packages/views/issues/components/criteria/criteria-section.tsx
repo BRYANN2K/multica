@@ -7,7 +7,7 @@ import { Button } from "@multica/ui/components/ui/button";
 import { cn } from "@multica/ui/lib/utils";
 import { issuePullRequestsOptions } from "@multica/core/github/queries";
 import type { Verdict } from "@multica/core/issues/criteria";
-import { cardCriteria, countHeld, isOlderCommit, type CriterionState, type Proof } from "@multica/core/issues/proofs";
+import { cardCriteria, countHeld, isOlderCommit, type CardCriteria, type CriterionState, type Proof } from "@multica/core/issues/proofs";
 import { snapshotOf, specChange, useSpecSnapshotStore } from "@multica/core/issues/spec-snapshot-store";
 import { usePlanStore } from "@multica/core/projects/plan-store";
 import type { Attachment, Issue, TimelineEntry } from "@multica/core/types";
@@ -27,6 +27,11 @@ const FILES_ON_LINE = 2;
 /** A criterion somebody still has to look at. */
 const isOpen = (row: CriterionState, older: boolean, changed: boolean) => row.verdict?.value !== "held" || older || changed;
 
+export function useCardCriteria({ description }: Pick<Issue, "description">, timeline: readonly TimelineEntry[]): CardCriteria {
+  const { verdictTable, proofTable } = usePlanStore((s) => s.settings);
+  return useMemo(() => cardCriteria(description ?? "", timeline, verdictTable, proofTable), [description, timeline, verdictTable, proofTable]);
+}
+
 /**
  * What the owner approved, line by line, with the proof the builder gave and
  * what another agent said of it. Nothing shows until one of the two exists:
@@ -34,9 +39,7 @@ const isOpen = (row: CriterionState, older: boolean, changed: boolean) => row.ve
  */
 export function CriteriaSection({ issue, timeline, onComment }: { issue: Issue; timeline: readonly TimelineEntry[]; onComment: (commentId: string) => void }) {
   const { t } = useT("plan");
-  const { verdictTable, proofTable } = usePlanStore((s) => s.settings);
-  const card = useMemo(() => cardCriteria(issue.description ?? "", timeline, verdictTable, proofTable), [issue.description, timeline, verdictTable, proofTable]);
-  const { rows, unread, provedAt } = card;
+  const { rows, unread, provedAt } = useCardCriteria(issue, timeline);
 
   const kept = useSpecSnapshotStore((s) => s.byIssue[issue.id]);
   const change = specChange(provedAt, rows, timeline, kept);
@@ -244,23 +247,58 @@ function byKind(files: readonly Attachment[]): [Attachment[], Attachment[]] {
   return [files.filter(seen), files.filter((f) => !seen(f))];
 }
 
+/** The pictures and videos of each criterion, large enough to judge without opening one. */
+export function ProofPictures({ rows }: { rows: readonly CriterionState[] }) {
+  const { open, modal } = useOpenAttachment();
+  const shownOnce = new Set<string>();
+  const lines = rows.flatMap((row) => {
+    // One picture may prove several criteria: it is shown with the first.
+    const pictures = byKind(row.proof?.files ?? [])[0].filter(({ id }) => !shownOnce.has(id));
+    for (const { id } of pictures) shownOnce.add(id);
+    return pictures.length > 0 ? [{ row, pictures }] : [];
+  });
+  const { shown, button } = useFirstRows(lines);
+  if (lines.length === 0) return null;
+  return (
+    <div className="@container overflow-hidden rounded-lg border bg-card">
+      <ul className="divide-y">
+        {shown.map(({ row, pictures }) => (
+          <li key={row.id} className="flex flex-col gap-2 p-3">
+            <p className="text-body text-pretty">
+              <span className="mr-2 text-caption tabular-nums text-muted-foreground">{row.id}</span>
+              {row.text}
+            </p>
+            <Pictures files={pictures} onFile={open} />
+          </li>
+        ))}
+      </ul>
+      {button}
+      {modal}
+    </div>
+  );
+}
+
+/** Two pictures of the same place sit side by side. */
+function Pictures({ files, onFile }: { files: readonly Attachment[]; onFile: (file: Attachment) => void }) {
+  return (
+    <div className="grid grid-cols-1 gap-2 @sm:grid-cols-2">
+      {files.map((file) => (
+        <figure key={file.id} className="min-w-0">
+          <FileButton file={file} onOpen={onFile} className="aspect-video w-full" />
+          <figcaption className="mt-1 truncate text-caption text-muted-foreground">{file.filename}</figcaption>
+        </figure>
+      ))}
+    </div>
+  );
+}
+
 function ProofDetail({ proof, older, onFile }: { proof: Proof; older: boolean; onFile: (file: Attachment) => void }) {
   const { t } = useT("plan");
   const [pictures, others] = byKind(proof.files);
   return (
     <>
       {proof.text ? <p className="whitespace-pre-line text-muted-foreground">{proof.text}</p> : null}
-      {pictures.length > 0 ? (
-        // Two pictures of the same place sit side by side.
-        <div className="grid grid-cols-1 gap-2 @sm:grid-cols-2">
-          {pictures.map((file) => (
-            <figure key={file.id} className="min-w-0">
-              <FileButton file={file} onOpen={onFile} className="aspect-video w-full" />
-              <figcaption className="mt-1 truncate text-caption text-muted-foreground">{file.filename}</figcaption>
-            </figure>
-          ))}
-        </div>
-      ) : null}
+      {pictures.length > 0 ? <Pictures files={pictures} onFile={onFile} /> : null}
       {others.length > 0 ? (
         <div className="flex flex-wrap gap-2">
           {others.map((file) => {

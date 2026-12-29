@@ -151,7 +151,9 @@
     "promise_minutes": "Procurar novos merges",
     "promise_minutes_hint": "Minutos. Após um merge, os comandos das promessas rodam de novo em uma pasta à parte, dois por vez. 0 nunca os executa.",
     "replace_words": "Palavras que substituem uma promessa",
-    "replace_words_hint": "Um critério aprovado com uma delas antes de uma tarefa e um critério, como “Replaces EX-12 AC-3”, toma o lugar."
+    "replace_words_hint": "Um critério aprovado com uma delas antes de uma tarefa e um critério, como “Replaces EX-12 AC-3”, toma o lugar.",
+    "choices": "Título das escolhas",
+    "choices_hint": "A seção de um relatório em que um agente diz o que decidiu sozinho."
   },
   "score": {
     "title": "Resultados",

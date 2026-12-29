@@ -78,6 +78,17 @@ export const pullsOptions = (repo: string, pulls: ForkPullRequest[]) =>
     placeholderData: keepPreviousData,
   });
 
+/** The files of the open pull requests of `owner/name`. */
+export const openPullsOptions = (repo: string, numbers: number[]) =>
+  queryOptions({
+    queryKey: ["fork", "pulls", "open", repo, numbers],
+    queryFn: () => api().readOpenPulls(repo, numbers),
+    enabled: numbers.length > 0,
+    staleTime: PULLS_MS / 2,
+    refetchInterval: PULLS_MS,
+    placeholderData: keepPreviousData,
+  });
+
 export const issueWorkOptions = (identifier: string) =>
   queryOptions({
     queryKey: ["fork", "issue-work", identifier],

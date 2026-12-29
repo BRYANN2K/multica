@@ -608,5 +608,30 @@
     "unread": "无法读取：{{repos}}",
     "cut": "仅显示最近的工单：{{sources}}",
     "free_other": "{{count}} 个待认领的工单"
+  },
+  "guide": {
+    "moved_other": "您读过之后有 {{count}} 个文件发生变化",
+    "what": "变化内容",
+    "held": "{{total}} 项标准中 {{held}} 项达成",
+    "not_checked_other": "{{count}} 项标准，尚未检查",
+    "unreadable": "无法读取最近一次检查",
+    "no_criteria": "任务中没有标准",
+    "no_picture": "没有提供图片作为证明。",
+    "choices": "智能体自行决定的内容",
+    "none_declared": "未声明。",
+    "said_by": "{{agent}} 的报告",
+    "order": "按阅读顺序排列的文件",
+    "read_in_order": "按此顺序阅读",
+    "reason": {
+      "moved": "读过之后有变化",
+      "refused": "{{ids}} 未达成",
+      "shared": "{{numbers}} 也修改了它",
+      "untested": "此次更改中没有同名测试",
+      "tested": "其测试也有修改",
+      "test": "测试",
+      "supporting": "文档或文案",
+      "deleted": "已删除",
+      "generated": "自动生成"
+    }
   }
 }

@@ -140,7 +140,9 @@
     "promise_minutes": "检查新合并的间隔",
     "promise_minutes_hint": "单位为分钟。合并后，承诺的命令会在单独的文件夹中重新运行，每次两条。0 表示从不运行。",
     "replace_words": "表示替换承诺的词",
-    "replace_words_hint": "已批准的标准若在任务和标准前带有其中一个词，例如 \"Replaces EX-12 AC-3\"，就会取代它。"
+    "replace_words_hint": "已批准的标准若在任务和标准前带有其中一个词，例如 \"Replaces EX-12 AC-3\"，就会取代它。",
+    "choices": "选择的标题",
+    "choices_hint": "报告中智能体说明其自行决定内容的部分。"
   },
   "score": {
     "title": "成果",

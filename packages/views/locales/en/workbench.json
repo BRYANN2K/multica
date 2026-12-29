@@ -626,5 +626,32 @@
     "cut": "Only the most recent tickets are shown: {{sources}}",
     "free_one": "{{count}} ticket to take",
     "free_other": "{{count}} tickets to take"
+  },
+  "guide": {
+    "moved_one": "{{count}} file changed since you read it",
+    "moved_other": "{{count}} files changed since you read them",
+    "what": "What changes",
+    "held": "{{held}} of {{total}} criteria held",
+    "not_checked_one": "{{count}} criterion, not checked yet",
+    "not_checked_other": "{{count}} criteria, not checked yet",
+    "unreadable": "The last check could not be read",
+    "no_criteria": "No criterion in the task",
+    "no_picture": "No picture was given as a proof.",
+    "choices": "What the agent chose alone",
+    "none_declared": "None declared.",
+    "said_by": "{{agent}}’s report",
+    "order": "Files, in reading order",
+    "read_in_order": "Read in this order",
+    "reason": {
+      "moved": "Changed since you read it",
+      "refused": "{{ids}} is not held",
+      "shared": "Also changed by {{numbers}}",
+      "untested": "No test of its name in this change",
+      "tested": "Its test changes too",
+      "test": "Test",
+      "supporting": "Documentation or text",
+      "deleted": "Deleted",
+      "generated": "Generated"
+    }
   }
 }

@@ -608,5 +608,30 @@
     "unread": "읽지 못함: {{repos}}",
     "cut": "최근 티켓만 표시됩니다: {{sources}}",
     "free_other": "맡을 수 있는 티켓 {{count}}개"
+  },
+  "guide": {
+    "moved_other": "읽은 뒤 파일 {{count}}개가 바뀌었습니다",
+    "what": "바뀌는 점",
+    "held": "기준 {{total}}개 중 {{held}}개 충족",
+    "not_checked_other": "기준 {{count}}개, 아직 확인 전",
+    "unreadable": "마지막 확인을 읽지 못했습니다",
+    "no_criteria": "작업에 기준이 없습니다",
+    "no_picture": "증거로 제시된 이미지가 없습니다.",
+    "choices": "에이전트가 스스로 정한 것",
+    "none_declared": "밝힌 내용 없음.",
+    "said_by": "{{agent}}의 보고",
+    "order": "읽는 순서대로 본 파일",
+    "read_in_order": "이 순서로 읽기",
+    "reason": {
+      "moved": "읽은 뒤 바뀜",
+      "refused": "{{ids}} 미충족",
+      "shared": "{{numbers}}에서도 변경",
+      "untested": "같은 이름의 테스트 없음",
+      "tested": "테스트도 함께 바뀜",
+      "test": "테스트",
+      "supporting": "문서 또는 문구",
+      "deleted": "삭제됨",
+      "generated": "자동 생성됨"
+    }
   }
 }

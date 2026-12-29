@@ -1,6 +1,7 @@
 // Pure model behind the review page: a git patch as rows, changed files as a
 // tree, and review notes as text an agent can act on.
 
+import { isGenerated } from "@multica/core/projects/open-pulls";
 import type { WorkbenchT } from "../shared/workbench-t";
 import {
   collapseUnchangedRows,
@@ -87,12 +88,9 @@ export function foldRows(rows: SplitDiffRow[], notes: NoteSpans[], unfolded: boo
 // ---------------------------------------------------------------------------
 // Files
 
-const GENERATED =
-  /(^|\/)(pnpm-lock\.yaml|package-lock\.json|yarn\.lock|bun\.lockb?|Cargo\.lock|go\.sum|poetry\.lock|uv\.lock|composer\.lock|Gemfile\.lock|dist|vendor|__snapshots__)(\/|$)|\.(min\.(js|css)|snap|map)$/;
-
 /** Files whose diff nobody reads line by line start folded. */
 export function startsFolded(file: ForkChangedFile): boolean {
-  return GENERATED.test(file.path) || file.additions + file.deletions > 1500;
+  return isGenerated(file.path) || file.additions + file.deletions > 1500;
 }
 
 export interface TreeRow {
@@ -153,12 +151,16 @@ export function treeOrder(files: ForkChangedFile[]): ForkChangedFile[] {
   return treeRows(files, new Set()).flatMap((row) => (row.file ? [row.file] : []));
 }
 
-const SUPPORTING = /(^|\/)(docs?|__tests__|tests?|e2e|fixtures|locales)\/|\.(test|spec|stories)\.|\.(md|mdx|snap)$/i;
+const TEST = /(^|\/)(__tests__|tests?|e2e)\/|\.(test|spec)\.|[_-]test\.\w+$|(^|\/)test_[^/]+$/i;
+const SUPPORTING = /(^|\/)(docs?|fixtures|locales)\/|\.stories\.|\.(md|mdx)$/i;
+
+export const isTest = (path: string): boolean => TEST.test(path);
+export const isSupporting = (path: string): boolean => isTest(path) || SUPPORTING.test(path);
 
 /** The files that say most about a change: code first, the largest first. */
 export function leadFiles(files: ForkChangedFile[], limit: number): ForkChangedFile[] {
   const weight = (file: ForkChangedFile) => file.additions + file.deletions;
-  const rank = (file: ForkChangedFile) => (GENERATED.test(file.path) ? 2 : SUPPORTING.test(file.path) ? 1 : 0);
+  const rank = (file: ForkChangedFile) => (isGenerated(file.path) ? 2 : isSupporting(file.path) ? 1 : 0);
   return [...files].sort((a, b) => rank(a) - rank(b) || weight(b) - weight(a)).slice(0, limit);
 }
 

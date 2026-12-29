@@ -151,7 +151,9 @@
     "promise_minutes": "Buscar nuevas fusiones",
     "promise_minutes_hint": "Minutos. Tras una fusión, los comandos de las promesas se repiten en una carpeta aparte, de dos en dos. 0 no los ejecuta nunca.",
     "replace_words": "Palabras que reemplazan una promesa",
-    "replace_words_hint": "Un criterio aprobado que lleva una de ellas antes de una tarea y un criterio, como “Replaces EX-12 AC-3”, ocupa su lugar."
+    "replace_words_hint": "Un criterio aprobado que lleva una de ellas antes de una tarea y un criterio, como “Replaces EX-12 AC-3”, ocupa su lugar.",
+    "choices": "Título de las decisiones",
+    "choices_hint": "La sección de un informe donde un agente dice lo que decidió solo."
   },
   "score": {
     "title": "Resultados",

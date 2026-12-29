@@ -608,5 +608,30 @@
     "unread": "読み込めませんでした：{{repos}}",
     "cut": "最近のチケットだけを表示しています：{{sources}}",
     "free_other": "未着手のチケット {{count}} 件"
+  },
+  "guide": {
+    "moved_other": "読んだ後に {{count}} 件のファイルが変わりました",
+    "what": "変更内容",
+    "held": "基準 {{total}} 件中 {{held}} 件が充足",
+    "not_checked_other": "基準 {{count}} 件、未確認",
+    "unreadable": "最後の確認を読み取れません",
+    "no_criteria": "タスクに基準がありません",
+    "no_picture": "証拠の画像はありません。",
+    "choices": "エージェントが独自に決めたこと",
+    "none_declared": "申告なし。",
+    "said_by": "{{agent}} の報告",
+    "order": "読む順のファイル",
+    "read_in_order": "この順で読む",
+    "reason": {
+      "moved": "読んだ後に変更",
+      "refused": "{{ids}} が未充足",
+      "shared": "{{numbers}} でも変更",
+      "untested": "同名のテストなし",
+      "tested": "テストも変更あり",
+      "test": "テスト",
+      "supporting": "ドキュメントまたは文言",
+      "deleted": "削除",
+      "generated": "自動生成"
+    }
   }
 }

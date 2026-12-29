@@ -140,7 +140,9 @@
     "promise_minutes": "새 병합 확인 간격",
     "promise_minutes_hint": "분 단위입니다. 병합 후 약속의 명령을 별도 폴더에서 두 개씩 다시 실행합니다. 0이면 실행하지 않습니다.",
     "replace_words": "약속을 대체하는 단어",
-    "replace_words_hint": "승인된 기준에서 작업과 기준 앞에 이 단어가 있으면(예: “Replaces EX-12 AC-3”) 그 약속을 대체합니다."
+    "replace_words_hint": "승인된 기준에서 작업과 기준 앞에 이 단어가 있으면(예: “Replaces EX-12 AC-3”) 그 약속을 대체합니다.",
+    "choices": "선택 제목",
+    "choices_hint": "에이전트가 스스로 정한 것을 밝히는 보고서의 절입니다."
   },
   "score": {
     "title": "결과",

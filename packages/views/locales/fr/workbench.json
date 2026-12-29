@@ -626,5 +626,32 @@
     "cut": "Seules les issues les plus récentes sont affichées : {{sources}}",
     "free_one": "{{count}} issue à prendre",
     "free_other": "{{count}} issues à prendre"
+  },
+  "guide": {
+    "moved_one": "{{count}} fichier a changé depuis votre lecture",
+    "moved_other": "{{count}} fichiers ont changé depuis votre lecture",
+    "what": "Ce qui change",
+    "held": "{{held}} critères tenus sur {{total}}",
+    "not_checked_one": "{{count}} critère, pas encore contrôlé",
+    "not_checked_other": "{{count}} critères, pas encore contrôlés",
+    "unreadable": "Le dernier contrôle est illisible",
+    "no_criteria": "Aucun critère dans la tâche",
+    "no_picture": "Aucune image n’a été donnée comme preuve.",
+    "choices": "Ce que l’agent a choisi seul",
+    "none_declared": "Aucun déclaré.",
+    "said_by": "Rapport de {{agent}}",
+    "order": "Fichiers, dans l’ordre de lecture",
+    "read_in_order": "Lire dans cet ordre",
+    "reason": {
+      "moved": "A changé depuis votre lecture",
+      "refused": "{{ids}} pas tenu",
+      "shared": "Aussi modifié par {{numbers}}",
+      "untested": "Aucun test à son nom ici",
+      "tested": "Son test change aussi",
+      "test": "Test",
+      "supporting": "Documentation ou texte",
+      "deleted": "Supprimé",
+      "generated": "Généré"
+    }
   }
 }

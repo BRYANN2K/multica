@@ -608,5 +608,30 @@
     "unread": "無法讀取：{{repos}}",
     "cut": "僅顯示最近的工單：{{sources}}",
     "free_other": "{{count}} 個待認領的工單"
+  },
+  "guide": {
+    "moved_other": "您讀過之後有 {{count}} 個檔案發生變化",
+    "what": "變化內容",
+    "held": "{{total}} 項標準中 {{held}} 項達成",
+    "not_checked_other": "{{count}} 項標準，尚未檢查",
+    "unreadable": "無法讀取最近一次檢查",
+    "no_criteria": "任務中沒有標準",
+    "no_picture": "沒有提供圖片作為證明。",
+    "choices": "代理自行決定的內容",
+    "none_declared": "未聲明。",
+    "said_by": "{{agent}} 的報告",
+    "order": "依閱讀順序排列的檔案",
+    "read_in_order": "依此順序閱讀",
+    "reason": {
+      "moved": "讀過之後有變化",
+      "refused": "{{ids}} 未達成",
+      "shared": "{{numbers}} 也修改了它",
+      "untested": "此次變更中沒有同名測試",
+      "tested": "其測試也有修改",
+      "test": "測試",
+      "supporting": "文件或文案",
+      "deleted": "已刪除",
+      "generated": "自動產生"
+    }
   }
 }

@@ -38,6 +38,7 @@ export const forkWorkbenchApi: ipc.ForkWorkbenchApi = {
   readStatus: (projectRoot) => ipcRenderer.invoke(ipc.FORK_WORKBENCH_STATUS, projectRoot),
 
   readPulls: (repo, pulls) => ipcRenderer.invoke(ipc.FORK_WORKBENCH_PULLS, { repo, pulls }),
+  readOpenPulls: (repo, numbers) => ipcRenderer.invoke(ipc.FORK_WORKBENCH_OPEN_PULLS, repo, numbers),
   readIssueWork: (identifier) => ipcRenderer.invoke(ipc.FORK_WORKBENCH_ISSUE_WORK, identifier),
 
   readDisk: () => ipcRenderer.invoke(ipc.FORK_WORKBENCH_DISK),

@@ -4,6 +4,7 @@
 // - Browser tabs and the agent browser bridge
 // - Terminals (local, Kubernetes, SSH, custom) and the agent terminal bridge
 
+import type { OpenPullFiles } from "@multica/core/projects/open-pulls";
 import type { PromisesApi } from "@multica/core/projects/promises";
 import type { TrainApi } from "@multica/core/projects/train";
 import type { ForkRunsApi } from "./fork-runs";
@@ -23,6 +24,7 @@ export const FORK_WORKBENCH_FILE_DIFF = "fork-workbench:file-diff";
 export const FORK_WORKBENCH_STATUS = "fork-workbench:status";
 export const FORK_WORKBENCH_GREP = "fork-workbench:grep";
 export const FORK_WORKBENCH_PULLS = "fork-workbench:pulls";
+export const FORK_WORKBENCH_OPEN_PULLS = "fork-workbench:open-pulls";
 export const FORK_WORKBENCH_ISSUE_WORK = "fork-workbench:issue-work";
 export const FORK_WORKBENCH_DISK = "fork-workbench:disk";
 export const FORK_WORKBENCH_LOCAL_SERVERS = "fork-workbench:local-servers";
@@ -441,6 +443,8 @@ export interface ForkWorkbenchApi {
 
   /** `repo` is `owner/name`. */
   readPulls: (repo: string, pulls: ForkPullRequest[]) => Promise<ForkPullsResult>;
+  /** The files of open pull requests, without the generated ones. Those not on this Mac are left out. */
+  readOpenPulls: (repo: string, numbers: number[]) => Promise<OpenPullFiles[]>;
   /** What agents did for an issue in their own checkouts. */
   readIssueWork: (identifier: string) => Promise<ForkIssueWork[]>;
 

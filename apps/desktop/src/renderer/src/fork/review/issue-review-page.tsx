@@ -22,11 +22,13 @@ import { changesOptions, forkKeys, issueWorkOptions, refsOptions } from "../shar
 import { AskAgent } from "./ask-agent";
 import { ChangesView, type FilePart } from "./changes-view";
 import { pendingWork, type PendingWork } from "./issue-code";
+import { HeldCount, ReviewGuide, useGuide } from "./guide";
 import { NotesPopover } from "./notes-popover";
 import { countRead, isRead, notesToMarkdown } from "./review-model";
 import { notesOf, useReviewStore, viewedAtOf, viewedOf } from "./review-store";
 
 const short = (sha: string) => sha.slice(0, 8);
+const NO_FILES: ForkChangedFile[] = [];
 const size = (file: ForkChangedFile) => file.additions + file.deletions;
 
 export function IssueReviewPage() {
@@ -261,9 +263,11 @@ function PullReview({
   const viewed = useReviewStore(viewedOf(review));
   const viewedAt = useReviewStore(viewedAtOf(review));
   const ignoreWhitespace = useReviewStore((state) => state.ignoreWhitespace);
-  const { clearNotes, requestJump } = useReviewStore.getState();
-  const files = code?.files ?? [];
+  const { clearNotes, requestJump, set } = useReviewStore.getState();
+  const files = code?.files ?? NO_FILES;
   const { number, title, html_url: url } = pull.pr;
+  const guide = useGuide(issue, `${pull.pr.repo_owner}/${pull.pr.repo_name}`, number, files, viewed);
+  const order = useMemo(() => guide.lines.map(({ file: { path } }) => path), [guide.lines]);
 
   useEffect(() => {
     if (file) requestJump(review, file);
@@ -319,7 +323,24 @@ function PullReview({
       )}
       aside={aside}
       asideEnd={asideEnd}
-      intro={() => <PullIntro pull={pull} />}
+      order={order}
+      intro={(reveal) => (
+        <>
+          <PullIntro pull={pull} />
+          {code ? (
+            <ReviewGuide
+              issue={issue}
+              guide={guide}
+              onFile={reveal}
+              onReadInOrder={() => {
+                set({ fileList: "flat" });
+                const next = guide.lines.find((line) => !line.read);
+                if (next) requestJump(review, next.file.path);
+              }}
+            />
+          ) : null}
+        </>
+      )}
       empty={
         since ? (
           <Message title={t(($) => $.review.all_read)} action={<ShowAll onClick={() => setSince(null)} />}>
@@ -339,7 +360,10 @@ function PullReview({
             sendable={false}
           />
           <span className="text-caption text-muted-foreground tabular-nums">{t(($) => $.review.on_pull, { number })}</span>
-          <span className="ml-auto flex shrink-0 gap-2">
+          <span className="ml-auto text-caption text-muted-foreground tabular-nums">
+            <HeldCount criteria={guide.criteria} />
+          </span>
+          <span className="flex shrink-0 gap-2">
             {pull.open && code ? (
               <AskAgent
                 issue={issue}

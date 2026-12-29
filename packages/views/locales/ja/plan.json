@@ -140,7 +140,9 @@
     "promise_minutes": "新しいマージの確認間隔",
     "promise_minutes_hint": "分単位。マージ後、約束のコマンドを専用フォルダーで 2 件ずつ再実行します。0 なら実行しません。",
     "replace_words": "約束を置き換える語",
-    "replace_words_hint": "承認済みの基準で、タスクと基準の前にこの語があるもの（例：“Replaces EX-12 AC-3”）が置き換えます。"
+    "replace_words_hint": "承認済みの基準で、タスクと基準の前にこの語があるもの（例：“Replaces EX-12 AC-3”）が置き換えます。",
+    "choices": "選択の見出し",
+    "choices_hint": "エージェントが独自に決めたことを書く報告の節です。"
   },
   "score": {
     "title": "成果",

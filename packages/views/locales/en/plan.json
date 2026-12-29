@@ -151,7 +151,9 @@
     "promise_minutes": "Look for new merges",
     "promise_minutes_hint": "Minutes. After a merge, the commands of the promises run again in a folder of their own, two at a time. 0 never runs them.",
     "replace_words": "Words that replace a promise",
-    "replace_words_hint": "An approved criterion with one of them before a task and a criterion, such as “Replaces EX-12 AC-3”, takes its place."
+    "replace_words_hint": "An approved criterion with one of them before a task and a criterion, such as “Replaces EX-12 AC-3”, takes its place.",
+    "choices": "Title of the choices",
+    "choices_hint": "The section of a report where an agent says what it decided alone."
   },
   "score": {
     "title": "Results",

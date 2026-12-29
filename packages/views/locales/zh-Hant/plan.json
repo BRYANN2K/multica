@@ -140,7 +140,9 @@
     "promise_minutes": "檢查新合併的間隔",
     "promise_minutes_hint": "單位為分鐘。合併後，承諾的命令會在獨立的資料夾中重新執行，每次兩個。0 表示永不執行。",
     "replace_words": "表示取代承諾的詞",
-    "replace_words_hint": "已核准的標準若在任務和標準前帶有其中一個詞，例如「Replaces EX-12 AC-3」，就會取代它。"
+    "replace_words_hint": "已核准的標準若在任務和標準前帶有其中一個詞，例如「Replaces EX-12 AC-3」，就會取代它。",
+    "choices": "選擇的標題",
+    "choices_hint": "報告中代理說明其自行決定內容的部分。"
   },
   "score": {
     "title": "成果",

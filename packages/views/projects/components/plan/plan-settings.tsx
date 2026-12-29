@@ -120,6 +120,13 @@ export function PlanSettingsPage() {
               </SettingsRow>
             );
           })}
+          <SettingsRow size="text" label={t(($) => $.settings.choices)} description={t(($) => $.settings.choices_hint)}>
+            <Field
+              label={t(($) => $.settings.choices)}
+              value={settings.choiceWords}
+              onSave={(text) => change({ choiceWords: text || DEFAULT_PLAN_SETTINGS.choiceWords })}
+            />
+          </SettingsRow>
         </SettingsCard>
       </SettingsSection>
     </SettingsTab>

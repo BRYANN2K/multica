@@ -70,6 +70,8 @@ export interface ChangesViewProps {
   intro?: (reveal: (path: string) => void) => ReactNode;
   footer?: (reveal: (path: string) => void) => ReactNode;
   empty: ReactNode;
+  /** Paths in the order to read them, for the flat list and its page. Folders have their own. */
+  order?: readonly string[];
   /** Shown instead of the whole change of a file. */
   parts?: ReadonlyMap<string, FilePart>;
   refreshing: boolean;
@@ -90,6 +92,7 @@ export function ChangesView({
   intro,
   footer,
   empty,
+  order,
   parts,
   refreshing,
   onRefresh,
@@ -106,7 +109,13 @@ export function ChangesView({
   const jump = useReviewStore((state) => state.jump);
   const { set, setActive, setFolds, setViewed } = useReviewStore.getState();
 
-  const files = useMemo(() => treeOrder(changes?.files ?? NO_FILES), [changes?.files]);
+  const flat = useReviewStore((state) => state.fileList === "flat");
+  const files = useMemo(() => {
+    const found = treeOrder(changes?.files ?? NO_FILES);
+    if (!flat || !order) return found;
+    const place = new Map(order.map((path, i) => [path, i]));
+    return found.toSorted((a, b) => (place.get(a.path) ?? Infinity) - (place.get(b.path) ?? Infinity));
+  }, [changes?.files, flat, order]);
   const notesByPath = useMemo(() => Map.groupBy(notes, (note) => note.path), [notes]);
   const isViewed = useCallback((file: ForkChangedFile) => viewed[file.path] === file.signature, [viewed]);
 

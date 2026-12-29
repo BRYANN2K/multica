@@ -151,7 +151,9 @@
     "promise_minutes": "Chercher les nouvelles fusions",
     "promise_minutes_hint": "Minutes. Après une fusion, les commandes des promesses repassent dans un dossier à part, deux à la fois. 0 ne les lance jamais.",
     "replace_words": "Mots qui remplacent une promesse",
-    "replace_words_hint": "Un critère validé qui en porte un devant une tâche et un critère, comme « Remplace EX-12 AC-3 », prend sa place."
+    "replace_words_hint": "Un critère validé qui en porte un devant une tâche et un critère, comme « Remplace EX-12 AC-3 », prend sa place.",
+    "choices": "Titre des choix",
+    "choices_hint": "La section d’un rapport où un agent dit ce qu’il a décidé seul."
   },
   "score": {
     "title": "Résultats",

@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { defaultStorage } from "../platform";
+import { DEFAULT_CHOICE_WORDS } from "../issues/choices";
 import { DEFAULT_VERDICT_TABLE, type VerdictTableWords } from "../issues/criteria";
 import { DEFAULT_PROOF_TABLE, type ProofTableWords } from "../issues/proofs";
 import type { NobodyNotices } from "./owner";
@@ -28,6 +29,8 @@ export interface PlanSettings {
   verdictTable: VerdictTableWords;
   /** The words of the tables in which agents show that they hold. */
   proofTable: ProofTableWords;
+  /** Titles of the section where an agent says what it decided alone, separated by commas. */
+  choiceWords: string;
   /** Minutes between two looks at the branches promises were merged into. 0 never tries their commands. */
   promiseMinutes: number;
   /** The words a criterion uses before the promise it takes the place of, separated by commas. */
@@ -45,6 +48,7 @@ export const DEFAULT_PLAN_SETTINGS: PlanSettings = {
   resultWeeks: 4,
   verdictTable: DEFAULT_VERDICT_TABLE,
   proofTable: DEFAULT_PROOF_TABLE,
+  choiceWords: DEFAULT_CHOICE_WORDS,
   promiseMinutes: 15,
   replaceWords: "Remplace, Replaces",
 };
