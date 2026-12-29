@@ -23,6 +23,9 @@ vi.mock("./agent-detail-inspector", () => ({
 vi.mock("./agent-access-settings", () => ({
   AgentAccessSettings: () => <div>agent-access-settings</div>,
 }));
+vi.mock("./tabs/models-tab", () => ({
+  ModelsTab: () => <div>models-tab</div>,
+}));
 vi.mock("./tabs/skills-tab", () => ({
   SkillsTab: () => <div>skills-tab</div>,
 }));
@@ -268,6 +271,7 @@ describe("AgentAdvancedSettings section lists", () => {
     renderDialog([makeRuntime("claude")]);
     expect(sectionNames()).toEqual([
       "General",
+      "Models",
       "Access",
       "Environment",
       "Custom Args",

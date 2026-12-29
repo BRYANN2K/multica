@@ -45,7 +45,8 @@ export function ModelPicker({
   value: string;
   /** When false, render a static read-only display and skip the popover. */
   canEdit?: boolean;
-  variant?: "chip" | "field";
+  /** `title` shows the model's own label, for a row named after its model. */
+  variant?: "chip" | "field" | "title";
   showLabel?: boolean;
   onChange: (next: string) => Promise<void> | void;
 }) {
@@ -90,7 +91,9 @@ export function ModelPicker({
   );
   const canCreate = trimmedSearch.length > 0 && !exactMatch;
 
-  const triggerLabel = value || t(($) => $.pickers.model_default);
+  const catalogLabel =
+    variant === "title" ? models.find((m) => m.id === value)?.label : undefined;
+  const triggerLabel = catalogLabel || value || t(($) => $.pickers.model_default);
   const triggerTitle = t(($) => $.pickers.model_tooltip, { value: triggerLabel });
 
   const select = async (id: string) => {
@@ -150,7 +153,11 @@ export function ModelPicker({
     }
     return (
       <span
-        className="min-w-0 truncate px-1.5 py-0.5 font-mono text-micro text-muted-foreground"
+        className={
+          variant === "title"
+            ? "block min-w-0 truncate text-label font-medium"
+            : "min-w-0 truncate px-1.5 py-0.5 font-mono text-micro text-muted-foreground"
+        }
         title={triggerTitle}
       >
         {triggerLabel}
@@ -175,7 +182,9 @@ export function ModelPicker({
           className={
             variant === "field"
               ? `${showLabel ? "mt-1.5 " : ""}flex min-h-10 w-full min-w-0 items-center gap-2 rounded-lg border border-input bg-transparent px-3 text-left text-body transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring`
-              : CHIP_CLASS
+              : variant === "title"
+                ? `${CHIP_CLASS} -ml-1.5 max-w-full`
+                : CHIP_CLASS
           }
           aria-label={triggerTitle}
         />
@@ -192,7 +201,9 @@ export function ModelPicker({
             className={
               variant === "field"
                 ? "min-w-0 flex-1 truncate font-mono"
-                : "min-w-0 truncate font-mono text-micro"
+                : variant === "title"
+                  ? "min-w-0 truncate text-label font-medium"
+                  : "min-w-0 truncate font-mono text-micro"
             }
           >
             {triggerLabel}

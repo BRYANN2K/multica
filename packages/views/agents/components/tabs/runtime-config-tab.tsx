@@ -9,6 +9,7 @@ import {
   type OpenclawRuntimeConfig,
   openclawRuntimeConfigEquals,
   parseOpenclawRuntimeConfig,
+  pickModelFallbackKeys,
   serializeOpenclawRuntimeConfig,
 } from "@multica/core/agents";
 import { Button } from "@multica/ui/components/ui/button";
@@ -129,7 +130,11 @@ export function RuntimeConfigTab({
     setSaving(true);
     try {
       await onSave({
-        runtime_config: serializeOpenclawRuntimeConfig(currentCfg),
+        // Backup models live in the same object and are edited elsewhere.
+        runtime_config: {
+          ...pickModelFallbackKeys(agent.runtime_config),
+          ...serializeOpenclawRuntimeConfig(currentCfg),
+        },
       });
       toast.success(t(($) => $.tab_body.runtime_config.saved_toast));
     } catch (err) {

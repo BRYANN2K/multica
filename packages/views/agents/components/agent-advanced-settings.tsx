@@ -27,6 +27,7 @@ import { SkillsTab } from "./tabs/skills-tab";
 import { EnvTab } from "./tabs/env-tab";
 import { CustomArgsTab } from "./tabs/custom-args-tab";
 import { McpConfigTab } from "./tabs/mcp-config-tab";
+import { ModelsTab } from "./tabs/models-tab";
 import { AgentAppsTab } from "./tabs/agent-apps-tab";
 import { QoderAgentTab } from "./tabs/qoder-agent-tab";
 import { RuntimeConfigTab } from "./tabs/runtime-config-tab";
@@ -37,6 +38,7 @@ import { useT } from "../../i18n";
 
 export type AdvancedSection =
   | "general"
+  | "models"
   | "access"
   | "env"
   | "custom_args"
@@ -47,6 +49,7 @@ export type AdvancedSection =
 
 type SectionLabelKey =
   | "general"
+  | "models"
   | "access"
   | "environment"
   | "custom_args"
@@ -60,6 +63,7 @@ type SectionDef = { id: AdvancedSection; labelKey: SectionLabelKey };
 
 const SETTINGS_SECTIONS: SectionDef[] = [
   { id: "general", labelKey: "general" },
+  { id: "models", labelKey: "models" },
   { id: "access", labelKey: "access" },
   { id: "env", labelKey: "environment" },
   { id: "custom_args", labelKey: "custom_args" },
@@ -128,7 +132,7 @@ export function AgentAdvancedSettings({
   const settingsSections = useMemo(
     () =>
       SETTINGS_SECTIONS.filter((item) => {
-        if (qoderRuntime) return item.id !== "env" && item.id !== "custom_args";
+        if (qoderRuntime) return !["models", "env", "custom_args"].includes(item.id);
         // Env is the only section backed by a secret-bearing endpoint.
         // GET/PUT /api/agents/{id}/env admits the agent owner or a workspace
         // owner/admin (MUL-5438) — the same rule `canEdit` encodes — so
@@ -281,6 +285,16 @@ export function AgentAdvancedSettings({
                           />
                         ) : null
                       }
+                    />
+                  )}
+                  {active.id === "models" && (
+                    <ModelsTab
+                      agent={agent}
+                      runtime={runtime}
+                      runtimes={runtimes}
+                      currentUserId={currentUserId}
+                      canEdit={canEdit}
+                      onSave={save}
                     />
                   )}
                   {active.id === "access" && (
