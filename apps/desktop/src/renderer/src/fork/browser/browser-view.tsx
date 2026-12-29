@@ -38,7 +38,7 @@ import { clampGrabPayload } from "@shared/element-grab/clamp-grab-payload";
 import { GRAB_GUEST_SCRIPT } from "@shared/element-grab/grab-script";
 import type { GrabPayload } from "@shared/element-grab/grab-types";
 import { parseGrabReport } from "@shared/element-grab/parse-grab-report";
-import type { ForkBrowserSize, ForkBrowserTabAnnotation } from "@shared/fork-workbench";
+import type { ForkBrowserSize } from "@shared/fork-workbench";
 import { AgentChat } from "@multica/views/chat/agent-chat";
 import { NoteEditor } from "@/components/page-preview/note-editor";
 import { useTabStore } from "@/stores/tab-store";
@@ -49,6 +49,7 @@ import { browserUrl } from "../shared/open-tab";
 import { useAgentPages, usePageUse } from "./agent-pages";
 import { BrowserLogs } from "./browser-logs";
 import { BrowserNotes } from "./browser-notes";
+import { usePageNotes } from "./page-notes";
 import { parseAddress, shortAddress } from "./browser-url";
 import { PageStage } from "./page-stage";
 import { SidePane } from "./side-pane";
@@ -118,7 +119,7 @@ export function BrowserView({
   const [finding, setFinding] = useState(false);
   const [side, setSide] = useState<"notes" | "logs" | "chat" | null>(null);
   const [annotating, setAnnotating] = useState(false);
-  const [annotations, setAnnotations] = useState<ForkBrowserTabAnnotation[]>([]);
+  const [annotations, setAnnotations] = usePageNotes(tabId);
   const [picked, setPicked] = useState<{ payload: GrabPayload; screenshot?: string } | null>(null);
   const addressField = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -237,7 +238,6 @@ export function BrowserView({
     },
     [api, tabId],
   );
-  useEffect(() => void api.syncBrowserAnnotations(tabId, annotations), [api, tabId, annotations]);
   useEffect(() => {
     if (webview && ready) webview.setZoomFactor(zoom);
   }, [webview, ready, zoom, page.url]);
@@ -265,6 +265,17 @@ export function BrowserView({
     window.addEventListener("keydown", listener, true);
     return () => window.removeEventListener("keydown", listener, true);
   }, [active, src]);
+
+  // The same keys while the page has the keyboard, and reloading from anywhere.
+  useEffect(() => {
+    if (!active) return;
+    return api.onBrowserKey(({ key }) => {
+      if (key === "address") addressField.current?.focus();
+      else if (key === "find") setFinding(true);
+      else if (key === "reload") webview?.reload();
+      else webview?.reloadIgnoringCache();
+    });
+  }, [active, api, webview]);
 
   const saveNote = (note: string) => {
     if (!picked) return;
@@ -544,7 +555,7 @@ export function BrowserView({
           <BrowserNotes
             annotations={annotations}
             onRemove={(id) => setAnnotations((items) => items.filter((item) => item.id !== id))}
-            onClear={() => setAnnotations([])}
+            onClear={() => setAnnotations(() => [])}
             onClose={() => setSide(null)}
           />
         ) : null}

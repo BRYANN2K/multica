@@ -12,5 +12,8 @@
     "terminal_grace": "Cerrar una pestaña con un comando en ejecución",
     "terminal_grace_hint": "El comando sigue durante este tiempo, por si quieres reabrir la pestaña.",
     "stop_at_once": "Detener al instante"
+  },
+  "browser": {
+    "notes_not_saved": "No se pudieron guardar las notas en este ordenador"
   }
 }

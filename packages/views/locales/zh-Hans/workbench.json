@@ -12,5 +12,8 @@
     "terminal_grace": "关闭有命令在运行的标签页",
     "terminal_grace_hint": "命令会继续运行这段时间，方便您重新打开标签页。",
     "stop_at_once": "立即停止"
+  },
+  "browser": {
+    "notes_not_saved": "无法在此电脑上保存笔记"
   }
 }

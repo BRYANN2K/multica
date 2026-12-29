@@ -2,7 +2,7 @@
 // user can read, that lets agents running on this machine use the tabs of the
 // workbench. `multica-browser` and `multica-terminal` are its clients.
 
-import { BrowserWindow, ipcMain, webContents, type WebContents } from "electron";
+import { app, BrowserWindow, ipcMain, webContents, type WebContents } from "electron";
 import { randomBytes } from "node:crypto";
 import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import http from "node:http";
@@ -15,6 +15,7 @@ import {
   FORK_BROWSER_HOLD,
   FORK_BROWSER_OPEN_TAB_EVENT,
   FORK_BROWSER_POINTER_EVENT,
+  FORK_BROWSER_READ_ANNOTATIONS,
   FORK_BROWSER_REGISTER_TAB,
   FORK_BROWSER_SYNC_ANNOTATIONS,
   FORK_BROWSER_UNREGISTER_TAB,
@@ -28,6 +29,7 @@ import { forkSettings } from "./fork-settings";
 import { handleTerminalBridgeRequest } from "./fork-terminal-bridge";
 import { PageDrivers, type PageCaller } from "./fork/browser-drivers";
 import { pageLogs, pageProblems, watchPage } from "./fork/browser-logs";
+import { BrowserNotes } from "./fork/browser-notes";
 import { AgentPage, PageError, type PagePoint } from "./fork/browser-page";
 import { holdDialogs } from "./fork/page-front";
 
@@ -445,10 +447,18 @@ export function setupForkBrowserBridge(getWindow: () => BrowserWindow | null): v
     forget(tabId);
     return { ok: true };
   });
+  const notes = new BrowserNotes(join(app.getPath("userData"), "browser-notes"));
+  void notes.forgetOld();
+  ipcMain.handle(FORK_BROWSER_READ_ANNOTATIONS, async (_event, tabId: string) => {
+    const kept = await notes.read(tabId);
+    annotationsByTab.set(tabId, kept);
+    return kept;
+  });
   ipcMain.handle(
     FORK_BROWSER_SYNC_ANNOTATIONS,
-    (_event, { tabId, annotations }: { tabId: string; annotations: ForkBrowserTabAnnotation[] }) => {
+    async (_event, { tabId, annotations }: { tabId: string; annotations: ForkBrowserTabAnnotation[] }) => {
       annotationsByTab.set(tabId, annotations);
+      await notes.save(tabId, annotations);
       return { ok: true };
     },
   );

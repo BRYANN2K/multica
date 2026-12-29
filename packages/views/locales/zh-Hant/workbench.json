@@ -12,5 +12,8 @@
     "terminal_grace": "關閉有命令在執行的分頁",
     "terminal_grace_hint": "命令會繼續執行這段時間，方便您重新開啟分頁。",
     "stop_at_once": "立即停止"
+  },
+  "browser": {
+    "notes_not_saved": "無法在此電腦上儲存筆記"
   }
 }

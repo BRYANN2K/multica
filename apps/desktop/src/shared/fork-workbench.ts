@@ -28,6 +28,8 @@ export const FORK_WORKBENCH_LOCAL_SERVERS = "fork-workbench:local-servers";
 export const FORK_BROWSER_REGISTER_TAB = "fork-browser:register-tab";
 export const FORK_BROWSER_UNREGISTER_TAB = "fork-browser:unregister-tab";
 export const FORK_BROWSER_SYNC_ANNOTATIONS = "fork-browser:sync-annotations";
+export const FORK_BROWSER_READ_ANNOTATIONS = "fork-browser:read-annotations";
+export const FORK_BROWSER_KEY_EVENT = "fork-browser:key";
 export const FORK_BROWSER_OPEN_TAB_EVENT = "fork-browser:open-tab";
 export const FORK_BROWSER_CLOSE_TAB_EVENT = "fork-browser:close-tab";
 export const FORK_BROWSER_GET_LOGS = "fork-browser:get-logs";
@@ -238,6 +240,9 @@ export interface ForkLocalServer {
   source: "sandbox" | "process";
 }
 
+/** What a key means to the browser, whether the page or the app has the keyboard. */
+export type ForkBrowserKey = "address" | "find" | "reload" | "reload-fresh";
+
 export interface ForkBrowserTabAnnotation {
   id: string;
   note: string;
@@ -442,6 +447,9 @@ export interface ForkWorkbenchApi {
   listLocalServers: () => Promise<ForkLocalServer[]>;
   registerBrowserTab: (payload: ForkBrowserRegistration) => Promise<{ ok: boolean }>;
   unregisterBrowserTab: (tabId: string) => Promise<{ ok: boolean }>;
+  /** Notes kept for this tab, from before it was closed or the app quit. */
+  readBrowserAnnotations: (tabId: string) => Promise<ForkBrowserTabAnnotation[]>;
+  onBrowserKey: (callback: (payload: { key: ForkBrowserKey }) => void) => Unsubscribe;
   syncBrowserAnnotations: (
     tabId: string,
     annotations: ForkBrowserTabAnnotation[],

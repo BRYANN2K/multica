@@ -44,6 +44,8 @@ export const forkWorkbenchApi: ipc.ForkWorkbenchApi = {
   unregisterBrowserTab: (tabId) => ipcRenderer.invoke(ipc.FORK_BROWSER_UNREGISTER_TAB, tabId),
   syncBrowserAnnotations: (tabId, annotations) =>
     ipcRenderer.invoke(ipc.FORK_BROWSER_SYNC_ANNOTATIONS, { tabId, annotations }),
+  readBrowserAnnotations: (tabId) => ipcRenderer.invoke(ipc.FORK_BROWSER_READ_ANNOTATIONS, tabId),
+  onBrowserKey: listen(ipc.FORK_BROWSER_KEY_EVENT),
   getBrowserLogs: (webContentsId) => ipcRenderer.invoke(ipc.FORK_BROWSER_GET_LOGS, webContentsId),
   onOpenBrowserTab: listen(ipc.FORK_BROWSER_OPEN_TAB_EVENT),
   onCloseBrowserTab: listen(ipc.FORK_BROWSER_CLOSE_TAB_EVENT),

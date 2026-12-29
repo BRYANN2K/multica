@@ -12,5 +12,8 @@
     "terminal_grace": "コマンド実行中のタブを閉じるとき",
     "terminal_grace_hint": "この時間はコマンドが動き続けるので、タブを開き直せます。",
     "stop_at_once": "すぐに停止"
+  },
+  "browser": {
+    "notes_not_saved": "このコンピューターにメモを保存できませんでした"
   }
 }

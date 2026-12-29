@@ -12,5 +12,8 @@
     "terminal_grace": "Fechar uma aba com um comando em execução",
     "terminal_grace_hint": "O comando continua por esse tempo, para você poder reabrir a aba.",
     "stop_at_once": "Parar na hora"
+  },
+  "browser": {
+    "notes_not_saved": "Não foi possível salvar as notas neste computador"
   }
 }

@@ -12,5 +12,8 @@
     "terminal_grace": "명령이 실행 중인 탭을 닫을 때",
     "terminal_grace_hint": "이 시간 동안 명령이 계속 실행되어 탭을 다시 열 수 있습니다.",
     "stop_at_once": "즉시 중지"
+  },
+  "browser": {
+    "notes_not_saved": "이 컴퓨터에 메모를 저장하지 못했습니다"
   }
 }

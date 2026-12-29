@@ -29,6 +29,7 @@ import { setupVoiceInput } from "./voice";
 import { configurePreviewGuest, setupPreview } from "./preview-capture";
 import { setupForkWorkbench } from "./fork-workbench";
 import { attachForkBrowserGuest, setupForkBrowserBridge } from "./fork-browser-bridge";
+import { forwardReload, listenInPage } from "./fork/page-shortcuts";
 import { followPageLinks, openAppLink, setupForkLinks } from "./fork-links";
 import { setupForkTickets } from "./fork-tickets";
 import { setupForkRuns } from "./fork-runs";
@@ -554,8 +555,9 @@ function installLocaleRefresh(window: BrowserWindow): void {
   });
 }
 
-function installWindowShortcutHandler(window: BrowserWindow): void {
-  window.webContents.on("before-input-event", (event, input) => {
+/** Returns the handler, for the web pages the window shows. */
+function installWindowShortcutHandler(window: BrowserWindow): (event: Electron.Event, input: Electron.Input) => void {
+  const onInput = (event: Electron.Event, input: Electron.Input): void => {
     const result = handleAppShortcut(input, window.webContents);
     if (result === "new-tab") {
       event.preventDefault();
@@ -600,7 +602,12 @@ function installWindowShortcutHandler(window: BrowserWindow): void {
     } else if (result) {
       event.preventDefault();
     }
+  };
+  window.webContents.on("before-input-event", (event, input) => {
+    onInput(event, input);
+    forwardReload(window, input);
   });
+  return onInput;
 }
 
 /**
@@ -712,14 +719,15 @@ function createMainWindow(saved: WindowState = {}): BrowserWindow {
   window.webContents.on("will-attach-webview", (event, webPreferences, params) => {
     configurePreviewGuest(event, webPreferences, params);
   });
+  // Calling preventDefault in the shared shortcut handler prevents both the
+  // renderer keydown and the application-menu accelerator from double-firing.
+  const onShortcut = installWindowShortcutHandler(window);
+
   window.webContents.on("did-attach-webview", (_event, guest) => {
     followPageLinks(guest);
     attachForkBrowserGuest(guest);
+    listenInPage(window, guest, onShortcut);
   });
-
-  // Calling preventDefault in the shared shortcut handler prevents both the
-  // renderer keydown and the application-menu accelerator from double-firing.
-  installWindowShortcutHandler(window);
 
   // Dev-mode renderer diagnostics. When the renderer crashes hard enough
   // that DevTools can't be opened (white screen with no clickable surface),
@@ -859,11 +867,12 @@ function createEntityWindow(context: EntityWindowContext): void {
   window.webContents.on("will-attach-webview", (event, webPreferences, params) => {
     configurePreviewGuest(event, webPreferences, params);
   });
+  const onShortcut = installWindowShortcutHandler(window);
   window.webContents.on("did-attach-webview", (_event, guest) => {
     followPageLinks(guest);
     attachForkBrowserGuest(guest);
+    listenInPage(window, guest, onShortcut);
   });
-  installWindowShortcutHandler(window);
 
   const initialRouteContext = sanitizeRendererRouteContext({
     surface: "tab",
