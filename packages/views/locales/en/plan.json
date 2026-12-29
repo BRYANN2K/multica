@@ -1,6 +1,6 @@
 {
   "title": "Plan",
-  "notifications": "Notifications",
+  "notifications": "Inbox",
   "load_failed": "The plan could not be loaded.",
   "retry": "Try again",
   "missing": "Could not be read: {{parts}}. The rest is up to date.",

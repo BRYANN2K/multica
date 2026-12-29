@@ -1,6 +1,6 @@
 {
   "title": "计划",
-  "notifications": "通知",
+  "notifications": "收件箱",
   "load_failed": "无法加载计划。",
   "retry": "重试",
   "missing": "无法读取：{{parts}}。其余内容是最新的。",

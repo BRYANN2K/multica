@@ -81,6 +81,7 @@ import {
   BookCheck,
   ListChecks,
   AlarmClock,
+  ChevronLeft,
   Hourglass,
 } from "@multica/ui/icons";
 import type { InboxItem, TimelineEntry } from "@multica/core/types";
@@ -1348,7 +1349,7 @@ export function InboxPage({ renderIssueDetail = (props) => <IssueDetail {...prop
   // -- Shared sub-components --------------------------------------------------
 
   const tabLabel = {
-    inbox: v1Enabled ? t(($) => $.list.needs_me_title) : t(($) => $.page.title),
+    inbox: t(($) => $.page.title),
     waiting: t(($) => $.list.waiting_title),
     snoozed: t(($) => $.list.snoozed_title),
     archived: t(($) => $.list.archived_title),
@@ -1372,11 +1373,26 @@ export function InboxPage({ renderIssueDetail = (props) => <IssueDetail {...prop
           waiting={hasWaitingTab ? v1WaitingEntries.length : undefined}
           snoozed={snoozed.rows.length}
           size={isCompact ? "page" : "section"}
-          inboxLabel={v1Enabled ? t(($) => $.list.needs_me_title) : undefined}
           className="text-body font-medium"
         />
       }
-      leading={<CollapsedNavTrigger />}
+      leading={
+        <>
+          <CollapsedNavTrigger />
+          {/* The plan leads here, and a guest has none. */}
+          {!isGuest && (
+            <IconButton
+              size="icon-xs"
+              label={t(($) => $.page.back_to_plan)}
+              tooltipSide="bottom"
+              render={<AppLink href={wsPaths.inbox()} />}
+              nativeButton={false}
+            >
+              <ChevronLeft />
+            </IconButton>
+          )}
+        </>
+      }
     >
       {!listsIssues && (
         <InboxFilterMenu

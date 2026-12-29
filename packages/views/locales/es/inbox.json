@@ -1,6 +1,7 @@
 {
   "page": {
-    "title": "Bandeja de entrada"
+    "title": "Bandeja de entrada",
+    "back_to_plan": "Plan"
   },
   "menu": {
     "mark_all_read": "Marcar todo como leído",

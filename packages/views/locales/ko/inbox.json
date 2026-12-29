@@ -1,6 +1,7 @@
 {
   "page": {
-    "title": "인박스"
+    "title": "인박스",
+    "back_to_plan": "플랜"
   },
   "menu": {
     "mark_all_read": "모두 읽음으로 표시",

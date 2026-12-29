@@ -577,8 +577,8 @@
         "description": "Avancer dans l'historique, comme dans un navigateur."
       },
       "goInbox": {
-        "label": "Aller à la boîte de réception",
-        "description": "Ouvrir la boîte de réception de l'espace de travail."
+        "label": "Aller au Plan",
+        "description": "Ouvrir le Plan : ce qui vous attend, ce qui tourne, ce qui est bloqué."
       },
       "goChat": {
         "label": "Aller aux discussions",
@@ -648,7 +648,7 @@
       "footer_link": "Paramètres › Raccourcis",
       "footer_suffix": ".",
       "groups": {
-        "inbox": "Boîte de réception",
+        "inbox": "Notifications",
         "issue": "Tâche",
         "navigation": "Navigation",
         "general": "Général",
@@ -1191,7 +1191,7 @@
     "email_label": "E-mail"
   },
   "notifications": {
-    "title": "Boîte de réception",
+    "title": "Notifications",
     "description": "Choisissez les événements qui arrivent dans la boîte de réception de la barre latérale Travail. Un événement désactivé ne crée aucune notification, et le réactiver ne récupère pas celles manquées.",
     "categories": {
       "direct": "Vous concernant",

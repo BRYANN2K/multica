@@ -577,8 +577,8 @@
         "description": "Navigate forward through history, like a browser."
       },
       "goInbox": {
-        "label": "Go to Inbox",
-        "description": "Open the workspace inbox."
+        "label": "Go to Plan",
+        "description": "Open the plan: what waits for you, what runs, what is stuck."
       },
       "goChat": {
         "label": "Go to Chat",

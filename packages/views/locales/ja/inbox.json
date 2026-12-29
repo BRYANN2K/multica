@@ -1,6 +1,7 @@
 {
   "page": {
-    "title": "インボックス"
+    "title": "インボックス",
+    "back_to_plan": "プラン"
   },
   "menu": {
     "mark_all_read": "すべて既読にする",

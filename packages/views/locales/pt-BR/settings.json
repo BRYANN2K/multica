@@ -577,8 +577,8 @@
         "description": "Avançar pelo histórico, como em um navegador."
       },
       "goInbox": {
-        "label": "Ir para Caixa de entrada",
-        "description": "Abrir a caixa de entrada do espaço de trabalho."
+        "label": "Ir para o Plano",
+        "description": "Abrir o Plano: o que espera por você, o que está em execução, o que está travado."
       },
       "goChat": {
         "label": "Ir para Chat",

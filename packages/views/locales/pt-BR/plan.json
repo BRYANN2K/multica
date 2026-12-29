@@ -1,6 +1,6 @@
 {
   "title": "Plano",
-  "notifications": "Notificações",
+  "notifications": "Caixa de entrada",
   "load_failed": "Não foi possível carregar o plano.",
   "retry": "Tentar novamente",
   "missing": "Não foi possível ler: {{parts}}. O resto está atualizado.",

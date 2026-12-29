@@ -1,6 +1,6 @@
 {
   "title": "計畫",
-  "notifications": "通知",
+  "notifications": "收件箱",
   "load_failed": "無法載入計畫。",
   "retry": "重試",
   "missing": "無法讀取：{{parts}}。其餘內容是最新的。",

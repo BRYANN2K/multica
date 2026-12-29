@@ -292,7 +292,7 @@ describe("KeyboardShortcutsTab", () => {
 
     it("shows the default G then I with its separator", () => {
       renderWithI18n(<KeyboardShortcutsTab />);
-      expect(within(recorderFor("Go to Inbox")).getByText("then")).toBeInTheDocument();
+      expect(within(recorderFor("Go to Plan")).getByText("then")).toBeInTheDocument();
       expect(getShortcut("goInbox")).toEqual(sequence("G", "I"));
     });
 
@@ -330,7 +330,7 @@ describe("KeyboardShortcutsTab", () => {
       const recorder = recorderFor("Create issue");
       fireEvent.click(recorder);
       fireEvent.keyDown(recorder, { key: "g" });
-      expect(screen.getByRole("alert")).toHaveTextContent("Already used by Go to Inbox.");
+      expect(screen.getByRole("alert")).toHaveTextContent("Already used by Go to Plan.");
       expect(getShortcut("createIssue")).toEqual(createShortcutChord("C"));
       fireEvent.keyDown(recorder, { key: "Escape" });
 
@@ -348,7 +348,7 @@ describe("KeyboardShortcutsTab", () => {
       fireEvent.click(recorder);
       fireEvent.keyDown(recorder, { key: "g" });
       fireEvent.keyDown(recorder, { key: "i" });
-      expect(screen.getByRole("alert")).toHaveTextContent("Already used by Go to Inbox.");
+      expect(screen.getByRole("alert")).toHaveTextContent("Already used by Go to Plan.");
     });
 
     it("records other actions' single keys at once", () => {

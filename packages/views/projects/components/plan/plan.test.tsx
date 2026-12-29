@@ -243,7 +243,7 @@ describe("PlanOrInbox", () => {
     const page = <PlanOrInbox inbox={<p>the inbox</p>} />;
     const plan = mount(page);
     expect(screen.queryByText("the inbox")).toBeNull();
-    expect(screen.getByText("Notifications").closest("a")?.getAttribute("href")).toBe("/acme/inbox?view=inbox");
+    expect(screen.getByText("Inbox").closest("a")?.getAttribute("href")).toBe("/acme/inbox?view=inbox");
     plan.unmount();
     for (const search of ["view=inbox", "issue=EX-1"]) {
       const { unmount } = mount(page, { search });

@@ -1,6 +1,7 @@
 {
   "page": {
-    "title": "收件箱"
+    "title": "收件箱",
+    "back_to_plan": "計畫"
   },
   "menu": {
     "mark_all_read": "全部標為已讀",

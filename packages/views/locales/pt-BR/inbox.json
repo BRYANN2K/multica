@@ -1,6 +1,7 @@
 {
   "page": {
-    "title": "Caixa de entrada"
+    "title": "Caixa de entrada",
+    "back_to_plan": "Plano"
   },
   "menu": {
     "mark_all_read": "Marcar tudo como lido",

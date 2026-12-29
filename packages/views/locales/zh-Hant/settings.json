@@ -571,8 +571,8 @@
         "description": "像瀏覽器一樣在歷史記錄中前進。"
       },
       "goInbox": {
-        "label": "前往收件箱",
-        "description": "開啟工作區收件箱。"
+        "label": "前往計畫",
+        "description": "開啟計畫：等待您處理的、正在執行的和受阻的任務。"
       },
       "goChat": {
         "label": "前往聊天",

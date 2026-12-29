@@ -1,6 +1,6 @@
 {
   "title": "プラン",
-  "notifications": "通知",
+  "notifications": "インボックス",
   "load_failed": "プランを読み込めませんでした。",
   "retry": "再試行",
   "missing": "読み込めませんでした：{{parts}}。それ以外は最新です。",

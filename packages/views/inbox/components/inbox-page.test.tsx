@@ -242,6 +242,7 @@ const push = vi.fn();
 let searchParams = new URLSearchParams();
 
 vi.mock("../../navigation", () => ({
+  AppLink: ({ href, ...props }: { href: string }) => <a href={href} {...props} />,
   useNavigation: () => ({ searchParams, replace, push }),
   useOptionalNavigation: () => ({ searchParams, replace, push, getShareableUrl: (href: string) => href }),
   resolveClickIntent: () => "push",
@@ -794,10 +795,10 @@ describe("InboxPage", () => {
 
     expect(screen.queryByTestId("row")).toBeNull();
     // The test's `useT` names every control "Inbox"; the header's batch menu
-    // shares the name, so skip the menu trigger.
+    // and its link to the plan share the name, so skip both.
     const clearFilters = screen
       .getAllByRole("button", { name: "Inbox" })
-      .find((button) => !button.hasAttribute("aria-haspopup"));
+      .find((button) => !button.hasAttribute("aria-haspopup") && !button.hasAttribute("href"));
     fireEvent.click(clearFilters!);
     expect(screen.getByTestId("row")).toHaveTextContent("todo-high");
   });

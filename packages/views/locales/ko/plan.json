@@ -1,6 +1,6 @@
 {
   "title": "플랜",
-  "notifications": "알림",
+  "notifications": "인박스",
   "load_failed": "플랜을 불러오지 못했습니다.",
   "retry": "다시 시도",
   "missing": "읽지 못했습니다: {{parts}}. 나머지는 최신입니다.",

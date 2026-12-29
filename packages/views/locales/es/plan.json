@@ -1,6 +1,6 @@
 {
   "title": "Plan",
-  "notifications": "Notificaciones",
+  "notifications": "Bandeja de entrada",
   "load_failed": "No se pudo cargar el plan.",
   "retry": "Reintentar",
   "missing": "No se pudo leer: {{parts}}. Lo demás está al día.",

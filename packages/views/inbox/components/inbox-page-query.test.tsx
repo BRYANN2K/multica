@@ -39,6 +39,7 @@ const push = vi.fn();
 let searchParams = new URLSearchParams();
 let onNavigate: ((path: string) => void) | null = null;
 vi.mock("../../navigation", () => ({
+  AppLink: ({ href, ...props }: { href: string }) => <a href={href} {...props} />,
   useNavigation: () => ({
     searchParams,
     replace: (path: string) => {
