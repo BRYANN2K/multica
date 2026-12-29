@@ -207,7 +207,7 @@ export class LiveTerminal {
       rows: this.term.rows,
     });
     this.catchUp(0);
-    if (!result.ok) return this.update({ phase: "failed", error: result.error ?? "The terminal did not start" });
+    if (!result.ok) return this.update({ phase: "failed", error: result.error ?? "" });
     // It can already be over, e.g. a host that refuses the connection.
     const phase = this.status.phase === "exited" ? "exited" : "running";
     this.update({ phase, label: this.request.label || result.targetLabel || this.status.label, cwd: result.cwd ?? "" });

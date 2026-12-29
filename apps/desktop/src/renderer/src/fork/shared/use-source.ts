@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { ForkProjectEntry } from "@shared/fork-workbench";
 import { allSourcesOptions, projectSourcesOptions } from "./queries";
 import { useWorkbenchStore } from "./workbench-store";
+import type { WorkbenchT } from "./workbench-t";
 
 const NONE: ForkProjectEntry[] = [];
 
@@ -34,8 +35,8 @@ export function sourceLabel(source: ForkProjectEntry): string {
   return source.worktreeTask ? `${source.worktreeTask} · ${source.name}` : source.name;
 }
 
-export function sourceDetail(source: ForkProjectEntry): string {
-  if (source.isBare) return "Git cache";
-  const kind = source.source === "worktree" ? "Agent worktree" : "Local folder";
+export function sourceDetail(source: ForkProjectEntry, t: WorkbenchT): string {
+  if (source.isBare) return t(($) => $.source.git_cache);
+  const kind = source.source === "worktree" ? t(($) => $.source.agent_worktree) : t(($) => $.source.local_folder);
   return source.branch ? `${kind} · ${source.branch}` : kind;
 }

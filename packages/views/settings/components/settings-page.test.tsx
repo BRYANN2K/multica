@@ -598,10 +598,11 @@ describe("SettingsPage host pages", () => {
     Content: () => <div>{`${label} content`}</div>,
   });
 
-  beforeEach(() =>
-    registerHostSettings([page("tickets", "Tickets", "connections"), page("terminals", "Terminals", "device")]),
-  );
-  afterEach(() => registerHostSettings([]));
+  const pages = [page("tickets", "Tickets", "connections"), page("terminals", "Terminals", "device")];
+  const none: typeof pages = [];
+
+  beforeEach(() => registerHostSettings(() => pages));
+  afterEach(() => registerHostSettings(() => none));
 
   it("lists them with the integrations and with this device, and opens one", () => {
     navigationState.search = "tab=tickets";

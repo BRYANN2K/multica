@@ -5,6 +5,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { I18nProvider } from "@multica/core/i18n/react";
 import { RESOURCES } from "@multica/views/locales";
 import { DEFAULT_FORK_SETTINGS } from "@shared/fork-settings";
+import { englishT } from "../shared/english-t";
 import { useForkSettings } from "../shared/settings-store";
 import BrowserPage, { describeSites } from "./browser-page";
 import RunningAppsPage from "./running-apps-page";
@@ -90,7 +91,7 @@ it("clears the browser once confirmed", async () => {
   await press("Clear browsing data");
   await press("Clear");
   await waitFor(() => expect(api.settings.clearBrowser).toHaveBeenCalled());
-  expect(describeSites(["a", "b", "c", "d", "e", "f"])).toBe("a, b, c, d and 2 more");
+  expect(describeSites(englishT, ["a", "b", "c", "d", "e", "f"])).toBe("a, b, c, d and 2 more");
 });
 
 it("lists saved commands only, and removes one", async () => {

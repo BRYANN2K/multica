@@ -6,7 +6,7 @@ import { Button } from "@multica/ui/components/ui/button";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useWorkspacePaths } from "@multica/core/paths";
 import { useIsGuest } from "@multica/core/permissions";
-import { getHostSettings } from "../../../extensions/host-settings";
+import { useHostSettings } from "../../../extensions/host-settings";
 import { useT } from "../../../i18n";
 import { inboxTabHref } from "../../../inbox/components/inbox-view";
 import { IssuePeekHost } from "../../../issues/components/issue-peek";
@@ -19,7 +19,7 @@ export function PlanPage() {
   const { t } = useT("plan");
   const paths = useWorkspacePaths();
   // Only the desktop app watches cards, so only it has something to set.
-  const hasSettings = getHostSettings().some((page) => page.value === "plan");
+  const hasSettings = useHostSettings().some((page) => page.value === "plan");
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader>

@@ -15,7 +15,7 @@ import type { MemberRole } from "@multica/core/types";
 import { useVoiceSettingsStore } from "@multica/core/voice";
 import { wecomInstallationsOptions } from "@multica/core/wecom";
 import { weixinInstallationsOptions } from "@multica/core/weixin";
-import { getHostSettings } from "../../extensions";
+import { useHostSettings } from "../../extensions";
 import { useT } from "../../i18n";
 import enSettings from "../../locales/en/settings.json";
 import { isDesktopShell } from "../../platform/local-directory";
@@ -132,6 +132,7 @@ export function useSettingsSearchIndex(
   options?: SettingsSearchIndexOptions,
 ): SettingsSearchIndexEntry[] {
   const { t } = useT("settings");
+  const hostPages = useHostSettings();
   const workspace = useCurrentWorkspace();
   const wsId = workspace?.id ?? "";
   const vcsAvailable = useConfigStore((s) => s.vcsIntegrationAvailable);
@@ -664,7 +665,6 @@ export function useSettingsSearchIndex(
         ...(keywords ? { keywords } : {}),
       };
     });
-    const hostPages = getHostSettings();
     return [
       ...pageEntries.map((entry) => {
         const page = hostPages.find(({ value }) => value === entry.tab);
@@ -676,6 +676,7 @@ export function useSettingsSearchIndex(
   }, [
     canManageWorkspace,
     commentsOn,
+    hostPages,
     isOwner,
     pages,
     showPrivateProjects,

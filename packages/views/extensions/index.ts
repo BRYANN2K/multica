@@ -1,4 +1,4 @@
-export { getHostSettings, registerHostSettings, type HostSettingsPage } from "./host-settings";
+export { registerHostSettings, useHostSettings, type HostSettingsPage } from "./host-settings";
 export {
   getProjectFoldersExtension,
   registerProjectFoldersExtension,

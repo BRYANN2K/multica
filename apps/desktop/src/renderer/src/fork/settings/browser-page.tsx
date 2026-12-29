@@ -1,58 +1,62 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { SettingsCard, SettingsRow, SettingsSection, SettingsTab } from "@multica/views/settings";
+import { useT } from "@multica/views/i18n";
+import type { WorkbenchT } from "../shared/workbench-t";
 import { ConfirmButton } from "./confirm-button";
 import { ChoiceRow, SwitchRow } from "./rows";
 
 const SITES_KEY = ["fork", "browser-sites"] as const;
 const SHOWN = 4;
 
-export function describeSites(sites: string[]): string {
-  if (sites.length === 0) return "No site has saved anything.";
+export function describeSites(t: WorkbenchT, sites: string[]): string {
+  if (sites.length === 0) return t(($) => $.settings.sites_none);
+  const shown = sites.slice(0, SHOWN).join(", ");
   const more = sites.length - SHOWN;
-  return `${sites.slice(0, SHOWN).join(", ")}${more > 0 ? ` and ${more} more` : ""}`;
+  return more > 0 ? t(($) => $.settings.sites_more, { sites: shown, count: more }) : shown;
 }
 
 export default function BrowserPage() {
+  const { t } = useT("workbench");
   const qc = useQueryClient();
   const api = window.desktopAPI.forkWorkbench.settings;
   const { data: sites } = useQuery({ queryKey: SITES_KEY, queryFn: () => api.browserSites(), staleTime: 0 });
   return (
-    <SettingsTab title="Browser" scope="device">
+    <SettingsTab title={t(($) => $.tab.browser)} scope="device">
       <SettingsSection>
         <SettingsCard>
           <ChoiceRow
             setting="links"
             anchor="links"
-            label="Open links in"
-            description="Shift-click always opens your default browser."
+            label={t(($) => $.settings.links)}
+            description={t(($) => $.settings.links_hint)}
             options={[
               { value: "app", label: "Multica" },
-              { value: "system", label: "Default browser" },
+              { value: "system", label: t(($) => $.settings.default_browser) },
             ]}
           />
           <SwitchRow
             setting="agentBrowser"
             anchor="browser-agents"
-            label="Let agents use the browser"
-            description="They open pages in tabs of their own to check their work. You can take over at any time."
+            label={t(($) => $.settings.agent_browser)}
+            description={t(($) => $.settings.agent_browser_hint)}
           />
         </SettingsCard>
       </SettingsSection>
       <SettingsSection
-        title="Saved sign-ins"
-        description="Separate from your other browsers. Agents that use this browser are signed in to the same sites."
+        title={t(($) => $.settings.sign_ins)}
+        description={t(($) => $.settings.sign_ins_hint)}
       >
         <SettingsCard>
           <SettingsRow
             anchor="sites"
-            label={sites ? `${sites.length} ${sites.length === 1 ? "site" : "sites"}` : "Sites"}
-            description={sites ? describeSites(sites) : "Checking"}
+            label={sites ? t(($) => $.settings.sites_n, { count: sites.length }) : t(($) => $.settings.sites)}
+            description={sites ? describeSites(t, sites) : t(($) => $.common.checking)}
           >
             <ConfirmButton
-              label="Clear"
-              name="Clear browsing data"
-              title="Clear browsing data?"
-              description="You are signed out of every site in Multica's browser, and what they saved on this Mac is deleted. Your other browsers are not affected."
+              label={t(($) => $.common.clear)}
+              name={t(($) => $.settings.clear_browser)}
+              title={t(($) => $.settings.clear_browser_ask)}
+              description={t(($) => $.settings.clear_browser_hint)}
               disabled={!sites?.length}
               onConfirm={async () => {
                 await api.clearBrowser();

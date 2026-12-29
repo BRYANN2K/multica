@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@multica/ui/lib/utils";
+import { useT } from "@multica/views/i18n";
 import type { ForkBrowserConsoleEntry } from "@shared/fork-workbench";
 import { Segments } from "../shared/segments";
 import { SidePane } from "./side-pane";
@@ -19,6 +20,7 @@ export function BrowserLogs({
   active: boolean;
   onClose: () => void;
 }) {
+  const { t } = useT("workbench");
   const [tab, setTab] = useState<"console" | "network">("console");
   const [problems, setProblems] = useState(false);
   const { data } = useQuery({
@@ -35,22 +37,22 @@ export function BrowserLogs({
     <SidePane
       title={
         <Segments
-          label="Log"
+          label={t(($) => $.browser.log)}
           value={tab}
           options={[
-            ["console", "Console"],
-            ["network", "Network"],
+            ["console", t(($) => $.browser.console)],
+            ["network", t(($) => $.browser.network)],
           ]}
           onChange={setTab}
         />
       }
       tools={
         <Segments
-          label="Show"
+          label={t(($) => $.common.show)}
           value={problems ? "problems" : "all"}
           options={[
-            ["all", "All"],
-            ["problems", "Problems"],
+            ["all", t(($) => $.browser.all)],
+            ["problems", t(($) => $.browser.problems)],
           ]}
           onChange={(next) => setProblems(next === "problems")}
         />
@@ -60,7 +62,7 @@ export function BrowserLogs({
       {/* Newest at the bottom, and kept in view while more arrive. */}
       <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto font-mono text-micro">
         <div>
-          {empty ? <p className="p-3 font-sans text-caption text-muted-foreground">Nothing yet.</p> : null}
+          {empty ? <p className="p-3 font-sans text-caption text-muted-foreground">{t(($) => $.common.nothing_yet)}</p> : null}
           {tab === "console"
             ? lines.map((entry, index) => (
                 <p key={index} className={cn("border-b px-3 py-1 break-words whitespace-pre-wrap", TONE[entry.level])}>

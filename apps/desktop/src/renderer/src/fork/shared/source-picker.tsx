@@ -11,15 +11,15 @@ import { sourceDetail, sourceLabel, useSource } from "./use-source";
 import { useWorkbenchStore } from "./workbench-store";
 import type { WorkbenchT } from "./workbench-t";
 
-const item = (source: ForkProjectEntry): PickerItem => ({
+const item = (source: ForkProjectEntry, t: WorkbenchT): PickerItem => ({
   value: source.path,
   label: sourceLabel(source),
-  detail: sourceDetail(source),
+  detail: sourceDetail(source, t),
   keywords: [source.path],
 });
 
-function group(heading: string, sources: ForkProjectEntry[]): PickerGroup {
-  return { heading, items: sources.map(item) };
+function group(t: WorkbenchT, heading: string, sources: ForkProjectEntry[]): PickerGroup {
+  return { heading, items: sources.map((source) => item(source, t)) };
 }
 
 /** Update a repository's remote branches, then everything read from it. */
@@ -65,10 +65,10 @@ export function SourcePicker({ className }: { className?: string }) {
       placeholder={t(($) => $.source.search)}
       className={className}
       groups={[
-        group(projectTitle || t(($) => $.source.this_project), sources),
-        group(t(($) => $.source.local), others.filter((entry) => entry.source !== "worktree" && !entry.isBare)),
-        group(t(($) => $.source.worktrees), others.filter((entry) => entry.source === "worktree")),
-        group(t(($) => $.source.caches), others.filter((entry) => entry.isBare)),
+        group(t, projectTitle || t(($) => $.source.this_project), sources),
+        group(t, t(($) => $.source.local), others.filter((entry) => entry.source !== "worktree" && !entry.isBare)),
+        group(t, t(($) => $.source.worktrees), others.filter((entry) => entry.source === "worktree")),
+        group(t, t(($) => $.source.caches), others.filter((entry) => entry.isBare)),
       ]}
       footer={(close) => (
         <Button

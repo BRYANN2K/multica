@@ -1,7 +1,6 @@
 // What the person chose in the settings, as the main process has it.
 
 import { create } from "zustand";
-import { toast } from "sonner";
 import { DEFAULT_FORK_SETTINGS, type ForkSettings } from "@shared/fork-settings";
 
 export const useForkSettings = create<ForkSettings>()(() => DEFAULT_FORK_SETTINGS);
@@ -19,11 +18,14 @@ export function followForkSettings(): void {
   void api().get().then(show);
 }
 
-export function changeForkSettings(patch: Partial<ForkSettings>): void {
+/** Shown at once, and put back when it could not be saved. */
+export async function changeForkSettings(patch: Partial<ForkSettings>): Promise<void> {
   const before = useForkSettings.getState();
   useForkSettings.setState(patch);
-  api().set(patch).catch((error: Error) => {
+  try {
+    await api().set(patch);
+  } catch (error) {
     useForkSettings.setState(before);
-    toast.error("The setting was not saved", { description: error.message });
-  });
+    throw error;
+  }
 }

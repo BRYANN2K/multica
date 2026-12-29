@@ -21,16 +21,16 @@ export default function TerminalsPage() {
   const refresh = () => qc.invalidateQueries({ queryKey: TERMINAL_TARGETS });
   const usual = look?.fontSize ?? 13;
   return (
-    <SettingsTab title="Terminals" scope="device">
+    <SettingsTab title={t(($) => $.settings.terminals)} scope="device">
       <SettingsSection>
         <SettingsCard>
           <ChoiceRow
             setting="terminalFontSize"
             anchor="text-size"
-            label="Text size"
-            description={look ? "Font, colors and cursor come from your Ghostty settings." : "Colors follow the theme of the app."}
+            label={t(($) => $.settings.text_size)}
+            description={look ? t(($) => $.settings.ghostty_look) : t(($) => $.settings.app_look)}
             options={[
-              { value: 0, label: look?.fontSize ? `Ghostty (${usual})` : `Default (${usual})` },
+              { value: 0, label: look?.fontSize ? `Ghostty (${usual})` : t(($) => $.settings.default_size, { size: usual }) },
               ...TERMINAL_FONT_SIZES.map((size) => ({ value: size, label: String(size) })),
             ]}
           />
@@ -47,14 +47,14 @@ export default function TerminalsPage() {
           <SwitchRow
             setting="agentTerminals"
             anchor="terminal-agents"
-            label="Let agents use terminals"
-            description="You see what they type, and typing yourself takes the terminal back."
+            label={t(($) => $.settings.agent_terminals)}
+            description={t(($) => $.settings.agent_terminals_hint)}
           />
         </SettingsCard>
       </SettingsSection>
       <SettingsSection
-        title="Saved commands"
-        description="Listed when you open a terminal, with your SSH hosts and pods."
+        title={t(($) => $.terminal.saved_commands)}
+        description={t(($) => $.settings.commands_hint)}
         anchor="commands"
       >
         <SettingsCard>
@@ -65,10 +65,10 @@ export default function TerminalsPage() {
               description={target.detail === target.label ? undefined : <code className="font-mono">{target.detail}</code>}
             >
               <ConfirmButton
-                label="Remove"
-                name={`Remove ${target.label}`}
-                title={`Remove ${target.label}?`}
-                description="Terminals already open on it stay open."
+                label={t(($) => $.common.remove)}
+                name={t(($) => $.common.remove_name, { name: target.label })}
+                title={t(($) => $.common.remove_ask, { name: target.label })}
+                description={t(($) => $.settings.command_remove_hint)}
                 onConfirm={async () => {
                   await api.removeTerminalTarget(target.id);
                   await refresh();
@@ -77,7 +77,7 @@ export default function TerminalsPage() {
             </SettingsRow>
           ))}
           <div className="p-2">
-            <AddTarget submitLabel="Save" onAdded={async () => void (await refresh())} />
+            <AddTarget submitLabel={t(($) => $.common.save)} onAdded={async () => void (await refresh())} />
           </div>
         </SettingsCard>
       </SettingsSection>

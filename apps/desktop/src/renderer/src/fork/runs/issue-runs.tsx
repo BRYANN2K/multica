@@ -6,9 +6,10 @@ import { Button } from "@multica/ui/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@multica/ui/components/ui/dialog";
 import { Spinner } from "@multica/ui/components/ui/spinner";
 import { cn } from "@multica/ui/lib/utils";
-import { useTimeAgo } from "@multica/views/i18n";
-import type { ForkRun, ForkRunPhase } from "@shared/fork-runs";
+import { useTimeAgo, useT } from "@multica/views/i18n";
+import type { ForkRun } from "@shared/fork-runs";
 import { readCode, useIssuePulls, type IssuePull } from "../shared/issue-pulls";
+import { explain } from "../shared/known-errors";
 import { openLink } from "../shared/open-tab";
 import { useForkSettings } from "../shared/settings-store";
 import { ticketAccountsOptions } from "../tickets/ticket-queries";
@@ -26,15 +27,11 @@ const canRunOptions = (root: string, sha: string) =>
     staleTime: Infinity,
   });
 
-const BUSY_LABEL: Partial<Record<ForkRunPhase, string>> = {
-  code: "Getting the code",
-  install: "Installing",
-  start: "Starting",
-};
 
 const NO_RUNS: ForkRun[] = [];
 
 function LogDialog({ run, title, onClose }: { run: ForkRun; title: string; onClose: () => void }) {
+  const { t } = useT("workbench");
   const { data = "" } = useQuery({
     queryKey: ["fork", "run-log", run.key],
     queryFn: () => api().log(run.key),
@@ -50,18 +47,18 @@ function LogDialog({ run, title, onClose }: { run: ForkRun; title: string; onClo
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-3xl">
         <DialogTitle className="truncate pr-8">{title}</DialogTitle>
-        <DialogDescription>{run.reason || `Commit ${run.sha.slice(0, 8)}`}</DialogDescription>
+        <DialogDescription>{run.reason ? explain(t, run.reason) : t(($) => $.runs.commit, { sha: run.sha.slice(0, 8) })}</DialogDescription>
         <pre
           ref={body}
           // A person can scroll it with the keyboard.
           tabIndex={0}
-          aria-label="Log"
+          aria-label={t(($) => $.runs.log)}
           onScroll={({ currentTarget: { scrollHeight, scrollTop, clientHeight } }) => {
             followed.current = scrollHeight - scrollTop - clientHeight < 24;
           }}
           className="h-96 overflow-auto rounded-md bg-muted p-3 font-mono text-caption whitespace-pre-wrap outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {data || "Nothing yet."}
+          {data || t(($) => $.common.nothing_yet)}
         </pre>
       </DialogContent>
     </Dialog>
@@ -82,12 +79,14 @@ function Action({ label, title, onClick }: { label: string; title?: string; onCl
 }
 
 function RunRow({ pull, run, onStart }: { pull: IssuePull; run: ForkRun | undefined; onStart: () => void }) {
+  const { t } = useT("workbench");
   const timeAgo = useTimeAgo();
   const [logOpen, setLogOpen] = useState(false);
   const title = `#${pull.pr.number} ${plainTitle(pull.pr.title)}`;
   const busy = isBusy(run);
   const running = run?.phase === "running";
   const failed = run?.phase === "failed";
+  const reason = failed ? explain(t, run.reason) : "";
   const behind = running && run.sha !== readCode(pull)?.headSha;
   return (
     <div className="px-2 py-1">
@@ -108,28 +107,28 @@ function RunRow({ pull, run, onStart }: { pull: IssuePull; run: ForkRun | undefi
         </span>
         {busy ? (
           <span role="status" className="shrink-0 text-caption text-muted-foreground">
-            {BUSY_LABEL[run!.phase]}
+            {t(($) => $.runs.phase[run!.phase as "code" | "install" | "start"])}
           </span>
         ) : running ? (
           <Button variant="secondary" size="xs" onClick={() => openLink({ url: run.url })}>
-            Open
+            {t(($) => $.runs.open)}
           </Button>
         ) : (
-          <Button variant="secondary" size="xs" aria-label={`Run ${title}`} onClick={onStart}>
-            Run
+          <Button variant="secondary" size="xs" aria-label={t(($) => $.runs.run_name, { name: title })} onClick={onStart}>
+            {t(($) => $.runs.run)}
           </Button>
         )}
       </div>
       {run && run.phase !== "stopped" ? (
         <div className="flex items-center gap-2 pl-5.5 text-caption text-muted-foreground">
-          <span className={cn("min-w-0 flex-1 truncate", failed && "text-destructive")} title={failed ? run.reason : run.sha}>
+          <span className={cn("min-w-0 flex-1 truncate", failed && "text-destructive")} title={failed ? reason : run.sha}>
             {failed
-              ? run.reason
-              : `${run.sha.slice(0, 8)}, ${behind ? "newer code to run" : timeAgo(new Date(run.startedAt).toISOString())}`}
+              ? reason
+              : `${run.sha.slice(0, 8)}, ${behind ? t(($) => $.runs.newer_code) : timeAgo(new Date(run.startedAt).toISOString())}`}
           </span>
-          {running ? <Action label="Restart" title="Start again on the newest commit" onClick={onStart} /> : null}
-          <Action label="Log" onClick={() => setLogOpen(true)} />
-          {isUp(run) ? <Action label="Stop" onClick={() => void api().stop(run.key)} /> : null}
+          {running ? <Action label={t(($) => $.terminal.restart)} title={t(($) => $.runs.restart_hint)} onClick={onStart} /> : null}
+          <Action label={t(($) => $.runs.log)} onClick={() => setLogOpen(true)} />
+          {isUp(run) ? <Action label={t(($) => $.terminal.stop)} onClick={() => void api().stop(run.key)} /> : null}
         </div>
       ) : null}
       {logOpen && run ? <LogDialog run={run} title={title} onClose={() => setLogOpen(false)} /> : null}

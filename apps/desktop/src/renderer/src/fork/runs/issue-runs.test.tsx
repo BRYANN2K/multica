@@ -1,13 +1,15 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
+import { I18nProvider } from "@multica/core/i18n/react";
+import { RESOURCES } from "@multica/views/locales";
 import type { ForkRun } from "@shared/fork-runs";
 import { useIssueRuns } from "./issue-runs";
 
 const HEAD = "b".repeat(40);
 const openLink = vi.hoisted(() => vi.fn());
 vi.mock("../shared/open-tab", () => ({ openLink }));
-vi.mock("@multica/views/i18n", () => ({ useTimeAgo: () => () => "4 min" }));
+vi.mock("@multica/views/i18n", async (original) => ({ ...(await original<object>()), useTimeAgo: () => () => "4 min" }));
 vi.mock("../shared/issue-pulls", async (original) => ({
   ...(await original<object>()),
   useIssuePulls: () => ({
@@ -51,9 +53,11 @@ function Section() {
 }
 const show = () =>
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <Section />
-    </QueryClientProvider>,
+    <I18nProvider locale="en" resources={RESOURCES}>
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <Section />
+      </QueryClientProvider>
+    </I18nProvider>,
   );
 /** What the main process says, and answers from then on. */
 const tell = (runs: ForkRun[]) => {

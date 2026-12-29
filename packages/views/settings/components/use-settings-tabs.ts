@@ -31,8 +31,8 @@ import {
 } from "@multica/core/feature-flags";
 import { useCurrentWorkspace } from "@multica/core/paths";
 import {
-  getHostSettings,
   getSecretScanningExtension,
+  useHostSettings,
   useSecretScanningSettingsLabel,
 } from "../../extensions";
 import { useT } from "../../i18n";
@@ -143,6 +143,7 @@ export function useVisibleSettingsTabs({
   const secretScanningLabel = useSecretScanningSettingsLabel();
   const desktopDeviceTabs = useDesktopDeviceSettingsTabs();
   const desktopShell = isDesktopShell();
+  const hostSettings = useHostSettings();
 
   return useMemo(() => {
     const hostDeviceTabs =
@@ -161,7 +162,7 @@ export function useVisibleSettingsTabs({
     // Place local voice input alongside Desktop's other device-bound tabs
     // (after Daemon when present, otherwise at the start of This device).
     const hostPages = (group: "connections" | "device") =>
-      getHostSettings()
+      hostSettings
         .filter((page) => page.group === group)
         .map(({ value, label, icon }) => entry(value, label, icon));
     const deviceEntries: SettingsTabMeta[] = [];
@@ -318,6 +319,7 @@ export function useVisibleSettingsTabs({
     desktopDeviceTabs,
     desktopShell,
     extraDeviceTabs,
+    hostSettings,
     isGuest,
     pluginsEnabled,
     secretScanning,

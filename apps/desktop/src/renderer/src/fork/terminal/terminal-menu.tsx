@@ -8,6 +8,7 @@ import { Plus, Terminal, Trash2 } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import { Input } from "@multica/ui/components/ui/input";
 import { IconButton } from "@multica/ui/components/common/icon-button";
+import { useT } from "@multica/views/i18n";
 import type { ForkTerminalTarget, ForkTerminalTargetKind } from "@shared/fork-workbench";
 import { openTerminal } from "../shared/open-tab";
 import { Picker, type PickerGroup } from "../shared/picker";
@@ -18,6 +19,7 @@ const PODS = ["fork", "terminal", "pods"] as const;
 const PROJECT = "__project__";
 
 export function TerminalMenu() {
+  const { t } = useT("workbench");
   const api = window.desktopAPI.forkWorkbench;
   const client = useQueryClient();
   const { source } = useSource();
@@ -41,19 +43,22 @@ export function TerminalMenu() {
     await api.removeTerminalTarget(id);
     await client.invalidateQueries({ queryKey: TERMINAL_TARGETS });
   };
+  /** The one place every Mac has. The others carry a name of their own. */
+  const nameOf = (target: ForkTerminalTarget) =>
+    target.id === "local" ? t(($) => $.terminal.home_folder) : target.label;
   const group = (heading: string, kind: ForkTerminalTargetKind): PickerGroup => ({
     heading,
     items: all
       .filter((target) => target.kind === kind)
       .map((target: ForkTerminalTarget) => ({
         value: target.id,
-        label: target.label,
+        label: nameOf(target),
         detail: target.detail,
         action:
           kind === "custom" ? (
             <IconButton
               size="icon-xs"
-              label={`Remove ${target.label}`}
+              label={t(($) => $.common.remove_name, { name: target.label })}
               onClick={(event) => {
                 event.stopPropagation();
                 void remove(target.id);
@@ -64,35 +69,35 @@ export function TerminalMenu() {
           ) : undefined,
       })),
   });
-  const local = group("This Mac", "local");
+  const local = group(t(($) => $.terminal.this_mac), "local");
   if (folder) {
-    local.items.unshift({ value: PROJECT, label: `Project folder`, detail: folder.path, keywords: [folder.name] });
+    local.items.unshift({ value: PROJECT, label: t(($) => $.terminal.project_folder), detail: folder.path, keywords: [folder.name] });
   }
 
   return (
     <Picker
-      label="Open a terminal"
+      label={t(($) => $.terminal.open)}
       align="end"
       trigger={
-        <IconButton label="Terminal" tooltipSide="bottom" className="size-7 text-faint-foreground">
+        <IconButton label={t(($) => $.tab.terminal)} tooltipSide="bottom" className="size-7 text-faint-foreground">
           <Terminal className="size-3.5" />
         </IconButton>
       }
       onOpen={() => setOpened(true)}
-      placeholder="Open a terminal on"
-      empty={targets.isPending ? "Looking for hosts" : "Nothing found"}
+      placeholder={t(($) => $.terminal.open_on)}
+      empty={targets.isPending ? t(($) => $.terminal.looking) : t(($) => $.common.nothing_found)}
       groups={[
         local,
-        group("Saved commands", "custom"),
-        group("SSH hosts", "ssh"),
-        group(pods.isFetching ? "Pods, still looking" : "Pods", "k8s"),
+        group(t(($) => $.terminal.saved_commands), "custom"),
+        group(t(($) => $.terminal.ssh_hosts), "ssh"),
+        group(pods.isFetching ? t(($) => $.terminal.pods_looking) : t(($) => $.terminal.pods), "k8s"),
       ]}
       onPick={(id) => {
         if (id === PROJECT && folder) {
           return openTerminal({ targetId: "local", title: folder.name, cwd: folder.path });
         }
         const target = all.find((candidate) => candidate.id === id);
-        if (target) openTerminal({ targetId: target.id, title: target.label });
+        if (target) openTerminal({ targetId: target.id, title: nameOf(target) });
       }}
       footer={(close) => (
         <AddTarget
@@ -108,12 +113,13 @@ export function TerminalMenu() {
 }
 
 export function AddTarget({
-  submitLabel = "Save and open",
+  submitLabel,
   onAdded,
 }: {
   submitLabel?: string;
   onAdded: (target: ForkTerminalTarget) => Promise<void>;
 }) {
+  const { t } = useT("workbench");
   const [open, setOpen] = useState(false);
   const [label, setLabel] = useState("");
   const [command, setCommand] = useState("");
@@ -121,7 +127,7 @@ export function AddTarget({
     return (
       <Button variant="ghost" size="xs" onClick={() => setOpen(true)}>
         <Plus />
-        Save a command
+        {t(($) => $.terminal.save_command)}
       </Button>
     );
   }
@@ -140,7 +146,7 @@ export function AddTarget({
               setLabel("");
               setCommand("");
             },
-            (error: Error) => toast.error("The command was not saved", { description: error.message }),
+            (error: Error) => toast.error(t(($) => $.terminal.not_saved), { description: error.message }),
           );
       }}
     >
@@ -148,20 +154,20 @@ export function AddTarget({
         autoFocus
         value={command}
         onChange={(event) => setCommand(event.target.value)}
-        aria-label="Command"
-        placeholder="Command, e.g. ssh staging"
+        aria-label={t(($) => $.terminal.command)}
+        placeholder={t(($) => $.terminal.command_example)}
         className="h-7 font-mono text-caption md:text-caption"
       />
       <div className="flex gap-1.5">
         <Input
           value={label}
           onChange={(event) => setLabel(event.target.value)}
-          aria-label="Name"
-          placeholder="Name (optional)"
+          aria-label={t(($) => $.terminal.name)}
+          placeholder={t(($) => $.terminal.name_optional)}
           className="h-7 text-label md:text-label"
         />
         <Button type="submit" size="sm" disabled={!command.trim()}>
-          {submitLabel}
+          {submitLabel ?? t(($) => $.terminal.save_and_open)}
         </Button>
       </div>
     </form>

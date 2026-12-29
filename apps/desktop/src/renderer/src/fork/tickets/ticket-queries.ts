@@ -1,6 +1,9 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useT } from "@multica/views/i18n";
 import type { ForkTicket, ForkTicketPatch, ForkTicketRef, ForkTicketsRead } from "@shared/fork-tickets";
+import { explain } from "../shared/known-errors";
+import type { WorkbenchT } from "../shared/workbench-t";
 import { sameTicket } from "./ticket-model";
 
 const api = () => window.desktopAPI.forkWorkbench.tickets;
@@ -42,11 +45,8 @@ export const ticketSearchOptions = (query: string, enabled: boolean) =>
     placeholderData: keepPreviousData,
   });
 
-/** What went wrong, without the name of the channel Electron puts in front. */
-export const reasonOf = (error: Error): string =>
-  error.message.replace(/^Error invoking remote method '[^']*': (\w*Error: )?/, "");
-
-const failed = (title: string) => (error: Error) => void toast.error(title, { description: reasonOf(error) });
+const failed = (title: string, t: WorkbenchT) => (error: Error) =>
+  void toast.error(title, { description: explain(t, error) });
 
 export function useConnectLinear() {
   const qc = useQueryClient();
@@ -61,6 +61,7 @@ export function useConnectLinear() {
 
 /** Change a ticket where it lives, and show it changed at once. */
 export function useUpdateTicket(before: ForkTicket) {
+  const { t } = useT("workbench");
   const qc = useQueryClient();
   const write = (change: (ticket: ForkTicket) => ForkTicket) =>
     qc.setQueriesData<ForkTicketsRead>({ queryKey: keys.lists }, (read) =>
@@ -76,7 +77,7 @@ export function useUpdateTicket(before: ForkTicket) {
     },
     onSuccess: (ticket) => write(() => ticket),
     onError: (error, _change, previous) => {
-      failed(`${before.id} was not changed`)(error);
+      failed(t(($) => $.tickets.not_changed, { ticket: before.id }), t)(error);
       if (previous) write(() => previous);
       void qc.invalidateQueries({ queryKey: keys.lists });
     },
@@ -84,9 +85,10 @@ export function useUpdateTicket(before: ForkTicket) {
 }
 
 export function useCommentTicket(ref: ForkTicketRef) {
+  const { t } = useT("workbench");
   return useMutation({
     mutationFn: (body: string) => api().comment({ provider: ref.provider, id: ref.id }, body),
-    onSuccess: () => void toast.success(`Comment sent to ${ref.id}`),
-    onError: failed("Comment not sent"),
+    onSuccess: () => void toast.success(t(($) => $.tickets.comment_sent, { ticket: ref.id })),
+    onError: failed(t(($) => $.tickets.comment_not_sent), t),
   });
 }

@@ -40,6 +40,7 @@ import type { GrabPayload } from "@shared/element-grab/grab-types";
 import { parseGrabReport } from "@shared/element-grab/parse-grab-report";
 import type { ForkBrowserSize } from "@shared/fork-workbench";
 import { AgentChat } from "@multica/views/chat/agent-chat";
+import { useT } from "@multica/views/i18n";
 import { NoteEditor } from "@/components/page-preview/note-editor";
 import { useTabStore } from "@/stores/tab-store";
 import { AgentPicker, DriverControls, HandOver, useAgents } from "../shared/agent-control";
@@ -58,14 +59,17 @@ import { listen, type Webview } from "./webview";
 const PARTITION = "persist:multica-preview";
 /** Chromium's code for a load that was replaced by another one. */
 const ABORTED = -3;
+/** Said in the words of the page once shown. */
+const CRASHED = "crashed";
 
-const SIZES: [string, ForkBrowserSize][] = [
-  ["Fill the tab", null],
-  ["Phone, 390 × 844", [390, 844]],
-  ["Tablet, 820 × 1180", [820, 1180]],
-  ["Laptop, 1280 × 800", [1280, 800]],
-];
+const SIZES = [
+  { screen: "fill", size: null },
+  { screen: "phone", size: [390, 844] },
+  { screen: "tablet", size: [820, 1180] },
+  { screen: "laptop", size: [1280, 800] },
+] as const satisfies { screen: string; size: ForkBrowserSize }[];
 const sizeKey = (size: ForkBrowserSize) => size?.join("x") ?? "fill";
+const sizeName = (size: ForkBrowserSize) => size?.join(" × ") ?? "";
 
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
@@ -98,6 +102,7 @@ export function BrowserView({
   initialUrl: string;
   active: boolean;
 }) {
+  const { t } = useT("workbench");
   const api = window.desktopAPI.forkWorkbench;
   const [src, setSrc] = useState(() => parseAddress(initialUrl));
   const [webview, setWebview] = useState<Webview | null>(null);
@@ -129,7 +134,7 @@ export function BrowserView({
   const go = (raw: string) => {
     const url = parseAddress(raw);
     if (!url) {
-      toast.error("Not a web address", { description: "Try localhost:3000 or example.com." });
+      toast.error(t(($) => $.browser.not_address), { description: t(($) => $.browser.address_example) });
       return;
     }
     setAddress(null);
@@ -191,7 +196,7 @@ export function BrowserView({
         if (!isMainFrame || errorCode === ABORTED) return;
         setPage((state) => ({ ...state, url: validatedURL, error: errorDescription, loading: false }));
       },
-      "render-process-gone": () => setPage((state) => ({ ...state, error: "The page crashed.", loading: false })),
+      "render-process-gone": () => setPage((state) => ({ ...state, error: CRASHED, loading: false })),
       "console-message": async ({ message }) => {
         const grab = parseGrabReport(message ?? "");
         if (grab?.type === "exited") return stopAnnotating();
@@ -300,9 +305,12 @@ export function BrowserView({
     setSide("notes");
   };
 
-  const sizes = SIZES.some(([, preset]) => sizeKey(preset) === sizeKey(size))
-    ? SIZES
-    : [...SIZES, [`${size![0]} × ${size![1]}`, size] as [string, ForkBrowserSize]];
+  const sizes: { label: string; size: ForkBrowserSize }[] = SIZES.map(({ screen, size: preset }) => ({
+    label: t(($) => $.browser.size[screen], { size: sizeName(preset) }),
+    size: preset,
+  }));
+  // One an agent chose is listed too.
+  if (!sizes.some((preset) => sizeKey(preset.size) === sizeKey(size))) sizes.push({ label: sizeName(size), size });
   const handedTo = agents.find((agent) => agent.id === handingTo);
   const chatAgent = agents.find((agent) => agent.id === chat?.agentId) ?? null;
 
@@ -321,15 +329,15 @@ export function BrowserView({
       )}
     >
       <div className="relative flex h-11 shrink-0 items-center gap-1 border-b px-2">
-        <IconButton size="icon-xs" label="Back" disabled={!page.canGoBack} onClick={() => webview?.goBack()}>
+        <IconButton size="icon-xs" label={t(($) => $.browser.back)} disabled={!page.canGoBack} onClick={() => webview?.goBack()}>
           <ArrowLeft />
         </IconButton>
-        <IconButton size="icon-xs" label="Forward" disabled={!page.canGoForward} onClick={() => webview?.goForward()}>
+        <IconButton size="icon-xs" label={t(($) => $.browser.forward)} disabled={!page.canGoForward} onClick={() => webview?.goForward()}>
           <ArrowRight />
         </IconButton>
         <IconButton
           size="icon-xs"
-          label={page.loading ? "Stop" : "Reload"}
+          label={page.loading ? t(($) => $.terminal.stop) : t(($) => $.common.reload)}
           disabled={!src}
           onClick={() => (page.loading ? webview?.stop() : webview?.reload())}
         >
@@ -356,8 +364,8 @@ export function BrowserView({
               if (isImeComposing(event)) return;
               if (event.key === "Escape") event.currentTarget.blur();
             }}
-            aria-label="Address"
-            placeholder="localhost:3000 or example.com"
+            aria-label={t(($) => $.browser.address)}
+            placeholder={t(($) => $.browser.address_placeholder)}
             spellCheck={false}
             className="h-7 w-full rounded-md bg-muted px-2.5 text-label outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring"
           />
@@ -366,7 +374,7 @@ export function BrowserView({
         {chat ? (
           <IconButton
             size="icon-xs"
-            label={`Conversation with ${chatAgent?.name ?? "the agent"}`}
+            label={chatAgent ? t(($) => $.agent.chat_with, { agent: chatAgent.name }) : t(($) => $.agent.chat)}
             aria-pressed={side === "chat"}
             onClick={() => setSide(side === "chat" ? null : "chat")}
           >
@@ -385,11 +393,11 @@ export function BrowserView({
           }}
         >
           <LocateFixed />
-          {annotating ? "Pick an element" : "Annotate"}
+          {annotating ? t(($) => $.browser.pick) : t(($) => $.browser.annotate)}
         </Button>
         <IconButton
           size={annotations.length ? "xs" : "icon-xs"}
-          label="Notes on the page"
+          label={t(($) => $.browser.notes)}
           aria-pressed={side === "notes"}
           onClick={() => setSide(side === "notes" ? null : "notes")}
         >
@@ -398,7 +406,7 @@ export function BrowserView({
         </IconButton>
         <IconButton
           size="icon-xs"
-          label="Console and network"
+          label={t(($) => $.browser.logs)}
           aria-pressed={side === "logs"}
           disabled={!ready}
           onClick={() => setSide(side === "logs" ? null : "logs")}
@@ -406,35 +414,35 @@ export function BrowserView({
           <ScrollText />
         </IconButton>
         <DropdownMenu>
-          <DropdownMenuTrigger render={<IconButton size="icon-xs" label="More" disabled={!src} />}>
+          <DropdownMenuTrigger render={<IconButton size="icon-xs" label={t(($) => $.browser.more)} disabled={!src} />}>
             <MoreHorizontal />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-60">
             <DropdownMenuItem onClick={() => setFinding(true)}>
               <Search />
-              Find in page
+              {t(($) => $.browser.find_in)}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => void window.desktopAPI.openExternal(page.url)}>
               <ExternalLink />
-              Open in the default browser
+              {t(($) => $.browser.open_default)}
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => webview?.reloadIgnoringCache()}>Reload without cache</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => webview?.openDevTools()}>Developer tools</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => webview?.reloadIgnoringCache()}>{t(($) => $.browser.reload_no_cache)}</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => webview?.openDevTools()}>{t(($) => $.browser.devtools)}</DropdownMenuItem>
             <DropdownMenuItem
               onClick={() =>
-                void copyText(tabId).then((ok) => (ok ? toast.success("Page ID copied") : toast.error("Copy failed")))
+                void copyText(tabId).then((ok) => (ok ? toast.success(t(($) => $.browser.id_copied)) : toast.error(t(($) => $.common.copy_failed))))
               }
             >
-              Copy page ID for multica-browser
+              {t(($) => $.browser.copy_id)}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuLabel>Size</DropdownMenuLabel>
+              <DropdownMenuLabel>{t(($) => $.browser.size_title)}</DropdownMenuLabel>
               <DropdownMenuRadioGroup
                 value={sizeKey(size)}
-                onValueChange={(next) => updateUse(tabId, { size: sizes.find(([, item]) => sizeKey(item) === next)?.[1] ?? null })}
+                onValueChange={(next) => updateUse(tabId, { size: sizes.find((item) => sizeKey(item.size) === next)?.size ?? null })}
               >
-                {sizes.map(([label, item]) => (
+                {sizes.map(({ label, size: item }) => (
                   <DropdownMenuRadioItem key={sizeKey(item)} value={sizeKey(item)}>
                     {label}
                   </DropdownMenuRadioItem>
@@ -443,13 +451,13 @@ export function BrowserView({
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <div className="flex items-center gap-1 px-2 py-1 text-label">
-              <span className="mr-auto">Zoom</span>
+              <span className="mr-auto">{t(($) => $.browser.zoom)}</span>
               <Button
                 variant="ghost"
                 size="xs"
                 disabled={zoom === ZOOMS[0]}
                 onClick={() => setZoom(ZOOMS[ZOOMS.indexOf(zoom) - 1]!)}
-                aria-label="Zoom out"
+                aria-label={t(($) => $.browser.zoom_out)}
               >
                 −
               </Button>
@@ -461,7 +469,7 @@ export function BrowserView({
                 size="xs"
                 disabled={zoom === ZOOMS.at(-1)}
                 onClick={() => setZoom(ZOOMS[ZOOMS.indexOf(zoom) + 1]!)}
-                aria-label="Zoom in"
+                aria-label={t(($) => $.browser.zoom_in)}
               >
                 +
               </Button>
@@ -521,15 +529,15 @@ export function BrowserView({
             <div className="absolute inset-0 bg-page-canvas">
               <Message
                 icon={WifiOff}
-                title={`${shortAddress(page.url) || "This page"} did not load`}
+                title={t(($) => $.browser.did_not_load, { page: shortAddress(page.url) || t(($) => $.browser.this_page) })}
                 action={
                   <Button variant="outline" size="xs" onClick={() => go(page.url)}>
                     <RotateCw />
-                    Try again
+                    {t(($) => $.common.try_again)}
                   </Button>
                 }
               >
-                {page.error}
+                {page.error === CRASHED ? t(($) => $.browser.crashed) : page.error}
               </Message>
             </div>
           ) : null}
@@ -560,7 +568,7 @@ export function BrowserView({
           />
         ) : null}
         {side === "chat" && chat ? (
-          <SidePane title={chatAgent?.name ?? "Agent"} onClose={() => setSide(null)}>
+          <SidePane title={chatAgent?.name ?? t(($) => $.agent.name)} onClose={() => setSide(null)}>
             <AgentChat key={chat.sessionId} agent={chatAgent} sessionId={chat.sessionId} />
           </SidePane>
         ) : null}
@@ -573,6 +581,7 @@ export function BrowserView({
 }
 
 function PageFind({ webview, onClose }: { webview: Webview; onClose: () => void }) {
+  const { t } = useT("workbench");
   const [query, setQuery] = useState("");
   const [found, setFound] = useState<{ at: number; count: number } | null>(null);
   useEffect(
@@ -584,7 +593,7 @@ function PageFind({ webview, onClose }: { webview: Webview; onClose: () => void 
   );
   return (
     <FindBar
-      label="Find in page"
+      label={t(($) => $.browser.find_in)}
       query={query}
       found={found}
       onQuery={(next) => {
@@ -604,6 +613,7 @@ function PageFind({ webview, onClose }: { webview: Webview; onClose: () => void 
 
 /** An empty tab offers what is running on this Mac right now. */
 function StartPage({ onOpen }: { onOpen: (url: string) => void }) {
+  const { t } = useT("workbench");
   const servers = useQuery({
     queryKey: ["fork", "local-servers"],
     queryFn: () => window.desktopAPI.forkWorkbench.listLocalServers(),
@@ -612,14 +622,14 @@ function StartPage({ onOpen }: { onOpen: (url: string) => void }) {
   });
   if (!servers.data?.length) {
     return (
-      <Message icon={Globe} title="Open a page">
-        {servers.isPending ? "Looking for local servers." : "Servers running on this Mac will show up here."}
+      <Message icon={Globe} title={t(($) => $.browser.open_page)}>
+        {servers.isPending ? t(($) => $.browser.looking) : t(($) => $.browser.no_server)}
       </Message>
     );
   }
   return (
     <div className="mx-auto w-full max-w-lg px-6 pt-16">
-      <h2 className="mb-2 px-2 text-caption text-muted-foreground">Running on this Mac</h2>
+      <h2 className="mb-2 px-2 text-caption text-muted-foreground">{t(($) => $.browser.running_here)}</h2>
       <ul>
         {servers.data.map((server) => (
           <li key={server.url}>

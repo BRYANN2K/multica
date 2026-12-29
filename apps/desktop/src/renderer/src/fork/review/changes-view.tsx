@@ -28,6 +28,7 @@ import { IconButton } from "@multica/ui/components/common/icon-button";
 import { useContainerSplitMode } from "@multica/views/common/split-diff";
 import { useT } from "@multica/views/i18n";
 import type { ForkChangedFile, ForkChangesResult, ForkReviewScope } from "@shared/fork-workbench";
+import { explain } from "../shared/known-errors";
 import { Message } from "../shared/message";
 import { scopeKey } from "../shared/queries";
 import { ResizeHandle } from "../shared/resize-handle";
@@ -300,7 +301,7 @@ export function ChangesView({
                   </Button>
                 }
               >
-                {error}
+                {explain(t, error)}
               </Message>
             ) : !scope || !changes ? (
               <div className="flex justify-center py-16">

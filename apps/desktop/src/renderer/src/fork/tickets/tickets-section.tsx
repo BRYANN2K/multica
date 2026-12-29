@@ -20,8 +20,10 @@ import { Input } from "@multica/ui/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@multica/ui/components/ui/popover";
 import { cn } from "@multica/ui/lib/utils";
 import { IssueSidebarCollapsible, IssueSidebarSectionHeader } from "@multica/views/issues/components";
+import { useT } from "@multica/views/i18n";
 import type { ForkTicketRef } from "@shared/fork-tickets";
 import { pullKey } from "../shared/issue-pulls";
+import { explain } from "../shared/known-errors";
 import { followLink, openReview, openSettings } from "../shared/open-tab";
 import { StateMenu, TicketCard, TicketStateIcon } from "./ticket-card";
 import { TicketLogo } from "./ticket-logo";
@@ -37,6 +39,7 @@ const shortTicket = ({ provider, id }: ForkTicketRef) => (provider === "github" 
 const isSettled = ({ ticket }: IssueTicket) => ticket?.state.kind === "done" || ticket?.state.kind === "cancelled";
 
 function PullLink({ issueId, pr }: { issueId: string; pr: GitHubPullRequest }) {
+  const { t } = useT("workbench");
   const color =
     pr.state === "merged"
       ? "text-pr-merged-text dark:text-pr-merged-dark"
@@ -46,7 +49,7 @@ function PullLink({ issueId, pr }: { issueId: string; pr: GitHubPullRequest }) {
   return (
     <button
       type="button"
-      title={`Review ${pr.title}`}
+      title={t(($) => $.tickets.review, { title: pr.title })}
       onClick={() => openReview(issueId, { pull: pullKey(pr) })}
       className={cn(
         "shrink-0 rounded-xs px-1 text-caption tabular-nums outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring",
@@ -59,6 +62,7 @@ function PullLink({ issueId, pr }: { issueId: string; pr: GitHubPullRequest }) {
 }
 
 function TicketRow({ issueId, item, onUnlink }: { issueId: string; item: IssueTicket; onUnlink: () => void }) {
+  const { t } = useT("workbench");
   const [open, setOpen] = useState(false);
   const { ticket, pr } = item;
   const text = (
@@ -98,7 +102,7 @@ function TicketRow({ issueId, item, onUnlink }: { issueId: string; item: IssueTi
               variant="ghost"
               size="xs"
               title={ticket.state.name}
-              aria-label={`Status of ${item.id}: ${ticket.state.name}`}
+              aria-label={t(($) => $.tickets.status_of, { ticket: item.id, status: ticket.state.name })}
               className="shrink-0 px-1 font-normal text-muted-foreground"
             >
               <TicketStateIcon state={ticket.state} />
@@ -114,6 +118,7 @@ function TicketRow({ issueId, item, onUnlink }: { issueId: string; item: IssueTi
 
 /** Tickets the text names. Naming one is not covering it, so the person says which. */
 function Suggested({ tickets, onLink }: { tickets: IssueTicket[]; onLink: (tickets: IssueTicket[]) => void }) {
+  const { t } = useT("workbench");
   const [open, setOpen] = useState(false);
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   const toggle = (key: string) =>
@@ -124,7 +129,7 @@ function Suggested({ tickets, onLink }: { tickets: IssueTicket[]; onLink: (ticke
     });
   return (
     <div className="mx-2 mt-1 rounded-md border px-2 py-1.5">
-      <p className="text-caption">{tickets.length} more in the text</p>
+      <p className="text-caption">{t(($) => $.tickets.in_text, { count: tickets.length })}</p>
       <div className="flex items-center gap-2">
         <span className="min-w-0 truncate text-caption text-muted-foreground">{tickets.map(shortTicket).join(", ")}</span>
         <Popover
@@ -134,7 +139,7 @@ function Suggested({ tickets, onLink }: { tickets: IssueTicket[]; onLink: (ticke
             setChosen(new Set());
           }}
         >
-          <PopoverTrigger render={<Button variant="secondary" size="xs" className="ml-auto" />}>Choose</PopoverTrigger>
+          <PopoverTrigger render={<Button variant="secondary" size="xs" className="ml-auto" />}>{t(($) => $.tickets.choose)}</PopoverTrigger>
           <PopoverContent align="end" className="w-96 gap-0 p-0">
             <ul className="max-h-80 overflow-y-auto p-1">
               {tickets.map((item) => (
@@ -153,7 +158,7 @@ function Suggested({ tickets, onLink }: { tickets: IssueTicket[]; onLink: (ticke
             </ul>
             <div className="flex justify-end gap-1 border-t p-2">
               <Button variant="ghost" size="xs" onClick={() => setChosen(new Set(tickets.map(({ key }) => key)))}>
-                Select all
+                {t(($) => $.tickets.select_all)}
               </Button>
               <Button
                 size="xs"
@@ -163,7 +168,7 @@ function Suggested({ tickets, onLink }: { tickets: IssueTicket[]; onLink: (ticke
                   setOpen(false);
                 }}
               >
-                Link {chosen.size || ""}
+                {chosen.size ? t(($) => $.tickets.link_n, { count: chosen.size }) : t(($) => $.tickets.link)}
               </Button>
             </div>
           </PopoverContent>
@@ -175,18 +180,20 @@ function Suggested({ tickets, onLink }: { tickets: IssueTicket[]; onLink: (ticke
 
 /** The account is connected once, in the settings: an issue only points there. */
 function ConnectLinear() {
+  const { t } = useT("workbench");
   return (
     <div className="mx-2 mt-1 flex items-center gap-2 rounded-md border px-2 py-1.5 text-caption">
       <TicketLogo provider="linear" />
-      <span className="min-w-0 truncate">This issue names Linear tickets</span>
+      <span className="min-w-0 truncate">{t(($) => $.tickets.names_linear)}</span>
       <Button variant="secondary" size="xs" className="ml-auto" onClick={openTicketSettings}>
-        Connect
+        {t(($) => $.tickets.connect)}
       </Button>
     </div>
   );
 }
 
 export function TicketsSection({ issueId }: { issueId: string }) {
+  const { t } = useT("workbench");
   const { tickets, suggested, accounts, errors, needsLinear, link, unlink } = useIssueTickets(issueId);
   const [open, setOpen] = useState(true);
   const [adding, setAdding] = useState(false);
@@ -197,7 +204,7 @@ export function TicketsSection({ issueId }: { issueId: string }) {
   return (
     <section className="[&:not(:last-child)]:mb-4">
       <IssueSidebarSectionHeader
-        title="Tickets"
+        title={t(($) => $.tickets.title)}
         open={open}
         onOpenChange={setOpen}
         count={tickets.length}
@@ -205,7 +212,7 @@ export function TicketsSection({ issueId }: { issueId: string }) {
         status={
           known.length > 1 ? (
             <span className="shrink-0 rounded-full bg-muted px-2 text-micro text-muted-foreground tabular-nums">
-              {done}/{known.length} done
+              {t(($) => $.tickets.done_of, { done, total: known.length })}
             </span>
           ) : null
         }
@@ -213,7 +220,7 @@ export function TicketsSection({ issueId }: { issueId: string }) {
           <>
             <IconButton
               size="icon-xs"
-              label="Link a ticket"
+              label={t(($) => $.tickets.link_new)}
               onClick={() => {
                 setOpen(true);
                 setAdding(true);
@@ -222,11 +229,11 @@ export function TicketsSection({ issueId }: { issueId: string }) {
               <Plus />
             </IconButton>
             <DropdownMenu>
-              <DropdownMenuTrigger render={<IconButton size="icon-xs" label="More for tickets" />}>
+              <DropdownMenuTrigger render={<IconButton size="icon-xs" label={t(($) => $.tickets.more)} />}>
                 <MoreHorizontal />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-max">
-                <DropdownMenuItem onClick={openTicketSettings}>Ticket settings</DropdownMenuItem>
+                <DropdownMenuItem onClick={openTicketSettings}>{t(($) => $.tickets.settings)}</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </>
@@ -240,7 +247,7 @@ export function TicketsSection({ issueId }: { issueId: string }) {
         </ul>
         {errors.map((error) => (
           <p key={error} role="alert" className="px-4 py-1 text-caption text-muted-foreground">
-            {error}
+            {explain(t, error)}
           </p>
         ))}
         {suggested.length > 0 ? <Suggested tickets={suggested} onLink={(chosen) => chosen.forEach(link)} /> : null}
@@ -269,6 +276,7 @@ function AddTicket({
   onLink: (ticket: ForkTicketRef & { url: string }) => void;
   onClose: () => void;
 }) {
+  const { t } = useT("workbench");
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -285,14 +293,20 @@ function AddTicket({
   };
   const submit = async () => {
     if (busy || !text.trim()) return;
-    if (!typed) return setError("Paste the link of a ticket, or type its number");
+    if (!typed) return setError(t(($) => $.tickets.need_link));
     if ("url" in typed) return finish(typed);
     // A number alone needs its tracker, to know the ticket and its address.
     setBusy(true);
     try {
       const { tickets, errors } = await window.desktopAPI.forkWorkbench.tickets.read([typed]);
       if (tickets[0]) return finish(tickets[0]);
-      setError(errors[typed.provider] ?? (typed.provider === "linear" && !linear ? "Connect Linear, or paste its link" : `${typed.id} was not found`));
+      const reason = errors[typed.provider];
+      if (reason) return setError(explain(t, reason));
+      setError(
+        typed.provider === "linear" && !linear
+          ? t(($) => $.tickets.need_linear)
+          : t(($) => $.tickets.not_found, { ticket: typed.id }),
+      );
     } finally {
       setBusy(false);
     }
@@ -309,8 +323,8 @@ function AddTicket({
       <Input
         key={focus ? "asked" : "idle"}
         autoFocus={focus}
-        aria-label="Link a ticket"
-        placeholder={linear ? "Paste a link, or type a number or words" : "Paste a link"}
+        aria-label={t(($) => $.tickets.link_new)}
+        placeholder={linear ? t(($) => $.tickets.placeholder_all) : t(($) => $.tickets.placeholder_link)}
         spellCheck={false}
         autoComplete="off"
         value={text}

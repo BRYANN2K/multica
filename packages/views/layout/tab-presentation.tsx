@@ -260,6 +260,7 @@ function useTabTitle(
   pending = false,
 ): string {
   const { t: layoutT } = useT("layout");
+  const { t: workbenchT } = useT("workbench");
   const persisted = fallbackTitle?.trim();
   switch (spec.kind) {
     case "text":
@@ -268,6 +269,12 @@ function useTabTitle(
       return pending && persisted
         ? persisted
         : layoutT(($) => $.nav[spec.navKey]);
+    case "workbench": {
+      if (spec.word === "review_of") return workbenchT(($) => $.tab.review_of, { issue: spec.issue });
+      const { word, agent } = spec;
+      const name = workbenchT(($) => $.tab[word]);
+      return agent ? `${agent} · ${name}` : name;
+    }
     case "tab": {
       if (spec.tabKey === "create_issue") return layoutT(($) => $.sidebar.new_issue);
       if (pending || PENDING_RESOURCE_KEYS.has(spec.tabKey)) {

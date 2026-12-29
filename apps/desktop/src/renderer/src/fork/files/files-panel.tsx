@@ -12,6 +12,7 @@ import { IconButton } from "@multica/ui/components/common/icon-button";
 import type { ForkGrepMatch, ForkProjectEntry, ForkStatusMap } from "@shared/fork-workbench";
 import { splitTabUrl, useActiveTabUrl } from "@/stores/tab-store";
 import { ChangeMark, LineCounts } from "../shared/change-mark";
+import { explain } from "../shared/known-errors";
 import { Message } from "../shared/message";
 import { openDiffs } from "../shared/open-tab";
 import { Picker } from "../shared/picker";
@@ -53,13 +54,14 @@ export function FilesPanel() {
 }
 
 function OpenPanel() {
+  const { t } = useT("workbench");
   const width = useWorkbenchStore((state) => state.panelWidth);
   const setWidth = useWorkbenchStore((state) => state.setPanelWidth);
   const { source, loading } = useSource();
   return (
-    <aside aria-label="Project files" className="relative mr-2 mb-2 shrink-0" style={{ width }}>
+    <aside aria-label={t(($) => $.files.panel)} className="relative mr-2 mb-2 shrink-0" style={{ width }}>
       <ResizeHandle
-        label="Resize files panel"
+        label={t(($) => $.files.resize)}
         edge="left"
         width={width}
         min={220}
@@ -78,8 +80,8 @@ function OpenPanel() {
             <Spinner className="size-4 text-muted-foreground" />
           </div>
         ) : (
-          <Message icon={FolderGit2} title="No folder for this project yet">
-            Pick a folder above, or attach a repository to the project.
+          <Message icon={FolderGit2} title={t(($) => $.diffs.no_folder)}>
+            {t(($) => $.diffs.no_folder_hint)}
           </Message>
         )}
       </div>
@@ -102,18 +104,18 @@ function PanelBody({ source }: { source: ForkProjectEntry }) {
   const changed = Object.keys(status).length;
 
   const tabs: ReadonlyArray<readonly [FilesPanelTab, string]> = [
-    ["files", "Files"],
-    ["search", "Search"],
-    ...(live ? [["changes", changed ? `Changes ${changed}` : "Changes"] as const] : []),
+    ["files", t(($) => $.tab.files)],
+    ["search", t(($) => $.files.search)],
+    ...(live ? [["changes", changed ? t(($) => $.files.changes_n, { count: changed }) : t(($) => $.files.changes)] as const] : []),
   ];
 
   return (
     <>
       <div className="flex shrink-0 items-center gap-1 px-2 pt-2">
-        <Segments label="Panel" value={tab} options={tabs} onChange={openPanel} />
+        <Segments label={t(($) => $.files.view)} value={tab} options={tabs} onChange={openPanel} />
         <IconButton
           size="icon-xs"
-          label="Refresh"
+          label={t(($) => $.common.refresh)}
           className="ml-auto"
           onClick={() => void client.invalidateQueries({ queryKey: forkKeys.repo(root) })}
         >
@@ -123,20 +125,20 @@ function PanelBody({ source }: { source: ForkProjectEntry }) {
       {source.isGitRepo && tab !== "changes" ? (
         <div className="flex shrink-0 px-2 pt-2">
           <Picker
-            label="Branch to browse"
+            label={t(($) => $.files.branch)}
             icon={GitBranch}
             className="max-w-none flex-1"
             text={
               <span className="font-mono">
-                {gitRef || refs.data?.currentBranch || (source.isBare ? refs.data?.defaultBase : "") || "Files on disk"}
+                {gitRef || refs.data?.currentBranch || (source.isBare ? refs.data?.defaultBase : "") || t(($) => $.files.on_disk)}
               </span>
             }
             value={gitRef || ON_DISK}
-            placeholder="Search branches"
+            placeholder={t(($) => $.scope.search_branches)}
             groups={branchGroups(t, refs.data, [
               source.isBare
-                ? { value: ON_DISK, label: "Default branch", detail: refs.data?.defaultBase }
-                : { value: ON_DISK, label: "Files on disk", detail: refs.data?.currentBranch },
+                ? { value: ON_DISK, label: t(($) => $.files.default_branch), detail: refs.data?.defaultBase }
+                : { value: ON_DISK, label: t(($) => $.files.on_disk), detail: refs.data?.currentBranch },
             ])}
             onPick={(ref) => pickRef(root, ref === ON_DISK ? "" : ref)}
             footer={() => <FetchFooter root={root} />}
@@ -161,6 +163,7 @@ function SearchField({
   onChange: (value: string) => void;
   autoFocus?: boolean;
 }) {
+  const { t } = useT("workbench");
   return (
     <label className="mx-2 mt-2 flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-2 focus-within:border-ring">
       <Search className="size-3.5 shrink-0 text-faint-foreground" />
@@ -176,7 +179,7 @@ function SearchField({
         className="min-w-0 flex-1 bg-transparent text-label outline-none placeholder:text-muted-foreground"
       />
       {value ? (
-        <IconButton size="icon-xs" label="Clear" className="-mr-1.5" onClick={() => onChange("")}>
+        <IconButton size="icon-xs" label={t(($) => $.common.clear)} className="-mr-1.5" onClick={() => onChange("")}>
           <X />
         </IconButton>
       ) : null}
@@ -189,6 +192,7 @@ const Note = ({ children }: { children: string }) => (
 );
 
 function FilesTab({ root, gitRef, status }: { root: string; gitRef: string; status: ForkStatusMap }) {
+  const { t } = useT("workbench");
   const [text, setText] = useState("");
   const query = useDeferredValue(text.trim());
   const found = useQuery(fileSearchOptions(root, query, gitRef));
@@ -204,16 +208,16 @@ function FilesTab({ root, gitRef, status }: { root: string; gitRef: string; stat
     <>
       <div className="flex shrink-0 items-end">
         <div className="min-w-0 flex-1">
-          <SearchField label="Find a file" value={text} onChange={setText} />
+          <SearchField label={t(($) => $.files.find_file)} value={text} onChange={setText} />
         </div>
-        <IconButton size="icon-xs" label="Close all folders" className="mr-2 mb-0.5" onClick={() => collapse(root)}>
+        <IconButton size="icon-xs" label={t(($) => $.files.close_folders)} className="mr-2 mb-0.5" onClick={() => collapse(root)}>
           <ChevronsDownUp />
         </IconButton>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-1.5 py-1.5">
         {query ? (
           found.data?.length === 0 ? (
-            <Note>No file matches.</Note>
+            <Note>{t(($) => $.files.no_file)}</Note>
           ) : (
             found.data?.map((path) => {
               const { dir, name } = splitPath(path);
@@ -257,6 +261,7 @@ function Highlighted({ text, query }: { text: string; query: string }) {
 }
 
 function SearchTab({ root, gitRef }: { root: string; gitRef: string }) {
+  const { t } = useT("workbench");
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");
   useEffect(() => {
@@ -272,21 +277,25 @@ function SearchTab({ root, gitRef }: { root: string; gitRef: string }) {
 
   return (
     <>
-      <SearchField autoFocus label="Search in files" value={text} onChange={setText} />
+      <SearchField autoFocus label={t(($) => $.files.search_in)} value={text} onChange={setText} />
       <div className="min-h-0 flex-1 overflow-y-auto px-1.5 py-1.5">
         {query.length < 2 ? (
-          <Note>Type at least two characters.</Note>
+          <Note>{t(($) => $.files.too_short)}</Note>
         ) : found.data?.error ? (
-          <Note>{found.data.error}</Note>
+          <Note>{explain(t, found.data.error)}</Note>
         ) : !found.data ? (
-          <Note>Searching</Note>
+          <Note>{t(($) => $.files.searching)}</Note>
         ) : total === 0 ? (
-          <Note>No match.</Note>
+          <Note>{t(($) => $.files.no_match)}</Note>
         ) : (
           <>
             <p className="px-2 py-1 text-micro text-muted-foreground tabular-nums">
-              {found.data.truncated ? `First ${total} matches` : `${total} ${total === 1 ? "match" : "matches"}`} in{" "}
-              {groups.length} {groups.length === 1 ? "file" : "files"}
+              {t(($) => $.files.in_files, {
+                count: groups.length,
+                matches: found.data.truncated
+                  ? t(($) => $.files.first_matches, { count: total })
+                  : t(($) => $.files.matches, { count: total }),
+              })}
             </p>
             {groups.map(([path, matches]) => {
               const { dir, name } = splitPath(path);
@@ -320,6 +329,7 @@ function SearchTab({ root, gitRef }: { root: string; gitRef: string }) {
 }
 
 function ChangesTab({ root }: { root: string }) {
+  const { t } = useT("workbench");
   const changes = useQuery(changesOptions(root, UNCOMMITTED, false));
   const files = useMemo(() => treeOrder(changes.data?.files ?? []), [changes.data?.files]);
   const { setScope, requestJump } = useReviewStore.getState();
@@ -329,9 +339,9 @@ function ChangesTab({ root }: { root: string }) {
     openDiffs();
   };
 
-  if (changes.data && !changes.data.ok) return <Note>{changes.data.error ?? "These changes could not be read."}</Note>;
+  if (changes.data && !changes.data.ok) return <Note>{changes.data.error ? explain(t, changes.data.error) : t(($) => $.files.changes_error)}</Note>;
   if (!changes.data) return null;
-  if (files.length === 0) return <Message icon={GitBranch} title="Nothing uncommitted" />;
+  if (files.length === 0) return <Message icon={GitBranch} title={t(($) => $.files.nothing_uncommitted)} />;
   return (
     <>
       <div className="min-h-0 flex-1 overflow-y-auto px-1.5 py-1.5">
@@ -357,7 +367,7 @@ function ChangesTab({ root }: { root: string }) {
       </div>
       <div className="shrink-0 border-t p-2">
         <Button variant="outline" size="xs" className="w-full" onClick={() => review()}>
-          Review all changes
+          {t(($) => $.files.review_all)}
         </Button>
       </div>
     </>
