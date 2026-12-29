@@ -44,6 +44,8 @@ interface ReactionBarProps {
   getActorName: (type: string, id: string) => string;
   className?: string;
   showPicker?: boolean;
+  /** What a screen reader calls the picker. */
+  pickerLabel?: string;
 }
 
 function ReactionBar({
@@ -53,6 +55,7 @@ function ReactionBar({
   getActorName,
   className,
   showPicker = true,
+  pickerLabel,
 }: ReactionBarProps) {
   const grouped = groupReactions(reactions, currentUserId);
   // Only animate a brand-new pill when the user just added it from this bar.
@@ -111,7 +114,7 @@ function ReactionBar({
           </Tooltip>
         );
       })}
-      {showPicker && <QuickEmojiPicker onSelect={handleToggle} />}
+      {showPicker && <QuickEmojiPicker onSelect={handleToggle} ariaLabel={pickerLabel} />}
     </div>
   );
 }

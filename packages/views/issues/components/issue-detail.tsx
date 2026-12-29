@@ -5264,6 +5264,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
                     currentUserId={user?.id}
                     onToggle={handleToggleIssueReaction}
                     getActorName={getActorName}
+                    pickerLabel={t(($) => $.comment.add_reaction)}
                   />
                   {!guest && (
                     <FileUploadButton

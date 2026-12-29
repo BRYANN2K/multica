@@ -72,7 +72,7 @@
       "backlog": "En attente. Affecter une tâche ici ne démarre jamais un agent.",
       "todo": "En file. Déplacer une tâche ici démarre l'agent qui lui est affecté.",
       "in_progress": "En cours de traitement.",
-      "in_review": "Livré, en attente d'une relecture humaine. Clôt l'exécution de l'autopilote.",
+      "in_review": "Livré, en attente d'une relecture humaine. Clôt l'exécution de l'automatisation.",
       "blocked": "À l'arrêt, en attente d'une dépendance extérieure.",
       "done": "Terminé.",
       "cancelled": "Abandonné.",
@@ -211,21 +211,21 @@
       "short_hint": "Masquer les relais intermédiaires"
     },
     "chat_agents_title": "Chat et agents",
-    "issues_section_title": "Tickets",
+    "issues_section_title": "Tâches",
     "reset_fields": "Réinitialiser",
     "issue_fields_short_hint": "Les autres restent dans le menu ⋯",
     "desktop_app_title": "Application de bureau",
     "auto_open_in_desktop": {
       "title": "Ouvrir automatiquement les liens dans l’application",
-      "hint": "Transfère automatiquement les liens de tickets, discussions, projets et documents ouverts hors du navigateur vers l’application de bureau. Enregistré dans ce navigateur."
+      "hint": "Transfère automatiquement les liens de tâches, discussions, projets et documents ouverts hors du navigateur vers l’application de bureau. Enregistré dans ce navigateur."
     },
     "open_file": {
-      "title": "Open files with",
-      "hint": "Used when opening a file from a run Diff. Saved on this device.",
-      "desktop_only": "Available in the desktop app only.",
+      "title": "Ouvrir les fichiers avec",
+      "hint": "Utilisé pour ouvrir un fichier depuis les changements d’une exécution. Enregistré sur cet appareil.",
+      "desktop_only": "Disponible seulement dans l’application de bureau.",
       "finder": "Finder",
-      "explorer": "File Explorer",
-      "file_manager": "File manager"
+      "explorer": "Explorateur de fichiers",
+      "file_manager": "Gestionnaire de fichiers"
     }
   },
   "appearance": {
@@ -372,7 +372,7 @@
     },
     "content_text": {
       "title": "Texte du contenu",
-      "description": "Descriptions de tickets, commentaires, chat et documents.",
+      "description": "Descriptions de tâches, commentaires, discussions et documents.",
       "sample": "Les descriptions et commentaires se lisent en entier : ils peuvent utiliser une police faite pour la lecture, tandis que listes et boutons restent compacts."
     },
     "code_font": {
@@ -494,7 +494,7 @@
       },
       "markDoneArchiveInboxItem": {
         "label": "Marquer comme terminé et archiver",
-        "description": "Marque le ticket de la notification ouverte comme terminé et l’archive."
+        "description": "Marque la tâche de la notification ouverte comme terminée et l’archive."
       },
       "unsubscribeArchiveInboxItem": {
         "label": "Se désabonner et archiver",
@@ -502,7 +502,7 @@
       },
       "snoozeInboxItem": {
         "label": "Reporter la notification",
-        "description": "Reporte la tâche ouverte depuis la boîte de réception, ou la fait revenir si elle est reportée."
+        "description": "Reporte la tâche de la notification ouverte, ou la fait revenir si elle est reportée."
       },
       "markInboxUnread": {
         "label": "Marquer la notification comme non lue",
@@ -510,15 +510,15 @@
       },
       "nextInboxItem": {
         "label": "Notification suivante",
-        "description": "Ouvre la notification suivante dans la liste active de la boîte de réception."
+        "description": "Ouvre la notification suivante de la liste."
       },
       "prevInboxItem": {
         "label": "Notification précédente",
-        "description": "Ouvre la notification précédente dans la liste active de la boîte de réception."
+        "description": "Ouvre la notification précédente de la liste."
       },
       "undoInboxAction": {
-        "label": "Annuler l'action de la boîte de réception",
-        "description": "Annule le dernier archivage, report ou désabonnement tant que son message s'affiche ; ensuite, restaure la notification ouverte une fois archivée ou ce qu'indique Boîte de réception vide."
+        "label": "Annuler l'action sur une notification",
+        "description": "Annule le dernier archivage, report ou désabonnement tant que son message s'affiche ; ensuite, restaure la dernière notification archivée."
       },
       "setIssueStatus": {
         "label": "Changer le statut",
@@ -533,8 +533,8 @@
         "description": "Ouvre le sélecteur de priorité."
       },
       "setIssueLabels": {
-        "label": "Modifier les libellés",
-        "description": "Ouvre le sélecteur de libellés."
+        "label": "Modifier les étiquettes",
+        "description": "Ouvre le sélecteur d’étiquettes."
       },
       "setIssueDueDate": {
         "label": "Définir l'échéance",
@@ -693,7 +693,7 @@
     },
     "opening": {
       "title": "Ouverture des tâches",
-      "click": "Un clic sur une carte ou une ligne ouvre",
+      "click": "Un clic sur une tâche ouvre",
       "page": "La page complète",
       "peek": "L'aperçu latéral",
       "hint": "Maj+clic ouvre l'autre."
@@ -766,12 +766,12 @@
       "voice_input": "Saisie vocale",
       "multica_mcp": "Multica MCP",
       "access": "Accès développeur",
-      "taxonomy": "Libellés et propriétés"
+      "taxonomy": "Étiquettes et propriétés"
     },
     "groups": {
       "personal": "Personnel",
       "workspace": "Espace de travail",
-      "issues": "Tickets",
+      "issues": "Tâches",
       "connections": "Intégrations",
       "device": "Cet appareil"
     },
@@ -1192,7 +1192,7 @@
   },
   "notifications": {
     "title": "Notifications",
-    "description": "Choisissez les événements qui arrivent dans la boîte de réception de la barre latérale Travail. Un événement désactivé ne crée aucune notification, et le réactiver ne récupère pas celles manquées.",
+    "description": "Choisissez les événements qui créent une notification. Un événement désactivé n'en crée aucune, et le réactiver ne récupère pas celles manquées.",
     "categories": {
       "direct": "Vous concernant",
       "issues": "Tâches que vous suivez",
@@ -1206,8 +1206,8 @@
       "all": "Toute l'activité"
     },
     "leaving": {
-      "title": "Sortir de la boîte de réception",
-      "description": "Lire une notification ne la retire pas de la boîte de réception.",
+      "title": "Sortir des notifications",
+      "description": "Lire une notification ne la retire pas de la liste.",
       "manual_label": "Archiver à la main",
       "manual_description": "Depuis sa ligne dans la barre latérale ou le haut de la notification",
       "manual_value": "À tout moment",
@@ -1234,7 +1234,7 @@
         "priority": "Changer la priorité",
         "project": "Changer le projet",
         "dates": "Changer les dates",
-        "labels": "Changer les libellés"
+        "labels": "Changer les étiquettes"
       },
       "archived_label": "Notifications archivées",
       "archived_description": "Retrouvez-les ici et désarchivez-les.",
@@ -1279,7 +1279,7 @@
         "description": "Lorsqu'une exécution d'agent échoue, ou qu'une action d'app demandée par un agent est bloquée ou expire"
       },
       "chat_replies": {
-        "label": "Inclure les réponses du chat"
+        "label": "Inclure les réponses des discussions"
       }
     },
     "system": {
@@ -1288,7 +1288,7 @@
     },
     "browser": {
       "label": "Notifications du navigateur",
-      "hint": "Autorisez ce navigateur à afficher des bannières pour les notifications de la boîte de réception et les réponses du chat.",
+      "hint": "Autorisez ce navigateur à afficher des bannières pour les notifications et les réponses des discussions.",
       "enable": "Activer",
       "granted": "Ce navigateur peut afficher des bannières de notification.",
       "denied": "Bloqué par votre navigateur. Activez les notifications pour ce site dans ses réglages.",
@@ -1452,7 +1452,7 @@
       "actions": "Actions",
       "issues": "Issues",
       "checks": "Checks",
-      "statuses": "Commit statuses"
+      "statuses": "Statuts de commit"
     },
     "connect_existing": "Connecter une installation existante",
     "install_new": "Installer sur un autre compte ou une autre organisation"
@@ -1873,46 +1873,46 @@
     },
     "storage": {
       "title": "Stockage",
-      "description": "Multica automatically clears completed task caches and idle workspaces.",
-      "description_with_quota": "Multica automatically clears completed task caches and frees idle workspaces above {{quota}}.",
+      "description": "Multica vide automatiquement le cache des tâches terminées et les espaces de travail inactifs.",
+      "description_with_quota": "Multica vide automatiquement le cache des tâches terminées et libère les espaces de travail inactifs au-delà de {{quota}}.",
       "refresh": "Actualiser",
-      "used_label": "used",
-      "reclaimable_summary": "{{size}} can be safely freed without affecting active tasks or uncommitted changes.",
-      "nothing_reclaimable": "No idle caches need cleanup right now.",
-      "clean_space": "Free up space ({{size}})",
-      "clean_space_short": "Free up space",
-      "legend_in_use": "In use & caches {{size}}",
-      "legend_cleanable": "Safe to clean {{size}}",
-      "auto_limit": "Auto-clean above {{quota}}",
-      "workspaces_title": "Local workspaces",
+      "used_label": "utilisés",
+      "reclaimable_summary": "{{size}} peuvent être libérés sans toucher aux tâches actives ni aux changements non commités.",
+      "nothing_reclaimable": "Aucun cache inactif à nettoyer pour l’instant.",
+      "clean_space": "Libérer de l’espace ({{size}})",
+      "clean_space_short": "Libérer de l’espace",
+      "legend_in_use": "Utilisé et caches {{size}}",
+      "legend_cleanable": "Peut être nettoyé {{size}}",
+      "auto_limit": "Nettoyage automatique au-delà de {{quota}}",
+      "workspaces_title": "Espaces de travail locaux",
       "filter_all": "Tout",
       "filter_cleanable": "Nettoyable",
-      "status_running": "Running",
-      "status_dirty": "Unsaved changes",
-      "status_unpushed": "Unpushed commits",
-      "active_now": "Active now",
-      "action_reveal": "Reveal in file manager",
-      "action_delete": "Delete workspace",
-      "empty_title": "No local workspaces",
-      "empty_desc": "Local task directories created on this device will appear here.",
-      "offline_notice": "Start the local daemon to clean up storage.",
-      "loading": "Checking local storage...",
-      "load_failed": "Unable to check storage",
+      "status_running": "En cours",
+      "status_dirty": "Changements non enregistrés",
+      "status_unpushed": "Commits non envoyés",
+      "active_now": "Actif maintenant",
+      "action_reveal": "Afficher dans le gestionnaire de fichiers",
+      "action_delete": "Supprimer l’espace de travail",
+      "empty_title": "Aucun espace de travail local",
+      "empty_desc": "Les dossiers de tâches créés sur cet appareil apparaîtront ici.",
+      "offline_notice": "Démarrez le daemon local pour nettoyer le stockage.",
+      "loading": "Vérification du stockage local...",
+      "load_failed": "Impossible de vérifier le stockage",
       "error_daemon_unavailable": "Démarrez le daemon local pour vérifier le stockage.",
       "error_reveal_failed": "Impossible d'ouvrir ce dossier.",
       "retry": "Retry",
-      "cleanup_title": "Free up local storage?",
-      "cleanup_desc": "This will clear completed caches and idle workspaces to free about {{size}}. Active tasks and uncommitted changes are kept.",
-      "cleanup_empty": "There is nothing to clean right now.",
+      "cleanup_title": "Libérer du stockage local ?",
+      "cleanup_desc": "Les caches terminés et les espaces de travail inactifs seront vidés pour libérer environ {{size}}. Les tâches actives et les changements non commités sont conservés.",
+      "cleanup_empty": "Il n’y a rien à nettoyer pour l’instant.",
       "delete_title": "Delete {{name}}?",
-      "delete_desc": "This removes the local workspace directory and frees about {{size}}.",
-      "delete_dirty_warning": "This workspace has uncommitted or unpushed changes. Deleting it cannot be undone.",
+      "delete_desc": "Le dossier de l’espace de travail local sera supprimé, ce qui libère environ {{size}}.",
+      "delete_dirty_warning": "Cet espace de travail contient des changements non commités ou non envoyés. Sa suppression est définitive.",
       "confirm_cancel": "Annuler",
       "confirm_cleanup": "Nettoyer",
       "confirm_delete": "Supprimer",
       "confirm_force_delete": "Supprimer quand même",
-      "toast_cleaned": "Freed {{size}} across {{count}} items",
-      "toast_cleaned_partial": "Freed {{size}} across {{count}} items ({{failed}} skipped: {{error}})",
+      "toast_cleaned": "{{size}} libérés sur {{count}} éléments",
+      "toast_cleaned_partial": "{{size}} libérés sur {{count}} éléments ({{failed}} ignorés : {{error}})",
       "toast_clean_failed": "Cleanup failed: {{error}}"
     }
   },
@@ -2332,7 +2332,7 @@
       "title_member_ask": "{{name}} a demandé un compte d'équipe {{app}}",
       "waiting_for_admin": "En attente d'un admin",
       "team_note": "Tous les agents qui agissent avec le compte d'équipe pourront l'utiliser.",
-      "admins_notified": "Un admin de l'espace de travail a été prévenu dans la boîte de réception.",
+      "admins_notified": "Un admin de l'espace de travail a reçu une notification.",
       "connect_team": "Connecter pour l'équipe"
     },
     "tools": {
@@ -2828,14 +2828,14 @@
         "list_workspaces": "Lister les espaces",
         "search": "Rechercher",
         "get_project_context": "Lire le contexte du projet",
-        "list_issues": "Lister les tickets",
-        "get_issue": "Lire le ticket",
+        "list_issues": "Lister les tâches",
+        "get_issue": "Lire la tâche",
         "list_docs": "Lister les documents",
         "get_doc": "Lire le document",
         "list_agents_and_squads": "Lister agents et équipes",
         "list_members": "Lister les membres",
-        "create_issue": "Créer un ticket",
-        "update_issue": "Mettre à jour le ticket",
+        "create_issue": "Créer une tâche",
+        "update_issue": "Mettre à jour la tâche",
         "add_comment": "Ajouter un commentaire",
         "create_doc": "Créer un document",
         "edit_doc": "Modifier le document",
@@ -2848,7 +2848,7 @@
       "scope_workspace": "Espace de travail"
     },
     "endpoint_title": "Point de terminaison MCP",
-    "endpoint_label": "Remote MCP Server URL",
+    "endpoint_label": "URL du serveur MCP distant",
     "endpoint_badge": "Streamable HTTP · OAuth 2.1 · Sans clé",
     "endpoint_hint": "Collez cette URL dans tout client MCP standard (OpenCode, Claude Code, Codex, Cursor, Claude.ai, Windsurf, Cline, etc.) pour autoriser l'accès via votre navigateur.",
     "quick_setup_title": "Configuration rapide par client"
@@ -2861,8 +2861,8 @@
   },
   "taxonomy": {
     "tabs": {
-      "issue_labels": "Libellés de tickets",
-      "skill_labels": "Libellés de skills",
+      "issue_labels": "Étiquettes de tâches",
+      "skill_labels": "Étiquettes de skills",
       "properties": "Propriétés"
     }
   }
