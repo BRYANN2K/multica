@@ -1,14 +1,14 @@
-import { render } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { issueKeys, issueListOptions } from "@multica/core/issues/queries";
 import { IssueDetailPage } from "./issue-detail-page";
 
 const member = vi.hoisted(() => ({ role: "member" as string | null }));
 vi.mock("@multica/core/hooks", () => ({ useWorkspaceId: () => "acme" }));
 vi.mock("@multica/core/permissions", () => ({ useCurrentMember: () => member }));
-vi.mock("@multica/views/issues/components", () => ({ IssueDetailRoute: () => null }));
+vi.mock("@multica/views/issues/components", () => ({ IssueDetailRoute: () => <div data-testid="issue-content" /> }));
 
 const id = "d6bdf77f-cdde-482e-b4a4-cfe36373173f";
 
@@ -32,6 +32,8 @@ function openIssue(role: string | null, workspace = "acme", route = id, cached =
   return prefetch.mock.calls.map(([options]) => options.queryKey);
 }
 
+afterEach(cleanup);
+
 describe("desktop issue landing", () => {
   it("starts timeline and task reads together on a cold UUID from the workspace list", () => {
     expect(openIssue("member")).toEqual([issueKeys.timeline(id), issueKeys.tasks(id)]);
@@ -43,5 +45,12 @@ describe("desktop issue landing", () => {
     expect(openIssue("member", "other")).toEqual([]);
     expect(openIssue("member", "acme", "MUL-1")).toEqual([]);
     expect(openIssue("member", "acme", id, true)).toEqual([]);
+  });
+
+  it("gives the issue a fixed height, so its header, composer and side panel stay when it scrolls", () => {
+    openIssue("member");
+    // jsdom has no layout: every box between the page and the issue must pass its height on.
+    const panel = screen.getByTestId("issue-content").parentElement!;
+    expect(panel.className.split(" ")).toEqual(expect.arrayContaining(["flex", "min-h-0", "flex-col"]));
   });
 });

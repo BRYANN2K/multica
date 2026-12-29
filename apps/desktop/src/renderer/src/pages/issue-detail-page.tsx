@@ -91,7 +91,8 @@ export function IssueBrowserFrame({ routeId, children }: {
         </div>}
       </ResizablePanel>
       <ResizableHandle disabled={!browserOpen} className="z-20" />
-      <ResizablePanel id="issue" minSize="30%">
+      {/* A fixed height: the page scrolls inside it, and its header, composer and side panel stay in view. */}
+      <ResizablePanel id="issue" minSize="30%" className="flex min-h-0 flex-col">
         {annotationKey && canonicalId ? <IssuePageAnnotations issueId={canonicalId} annotationKey={annotationKey}>
           {children(() => { if (browserKey) setBrowserOpen(browserKey, true); })}
         </IssuePageAnnotations> : children(undefined)}
