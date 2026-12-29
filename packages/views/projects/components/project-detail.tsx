@@ -15,6 +15,7 @@ import { isFeatureLockedError } from "@multica/core/billing";
 import type { ProjectStatus, UpdateProjectRequest } from "@multica/core/types";
 import { api } from "@multica/core/api";
 import { useAuthStore } from "@multica/core/auth";
+import { recordProjectUse } from "@multica/core/projects";
 import { canDeleteProject } from "@multica/core/projects/deletion-permissions";
 import { projectDetailOptions, projectSubscriptionOptions } from "@multica/core/projects/queries";
 import { Spinner } from "@multica/ui/components/ui/spinner";
@@ -28,7 +29,7 @@ import { useRecentContextStore } from "@multica/core/chat";
 import { ApiError } from "@multica/core/api";
 import { LoadError } from "../../layout/load-error";
 import { useWorkspacePaths } from "@multica/core/paths";
-import { MULTICA_V1_FLAG } from "@multica/core/feature-flags";
+import { isProjectWorkbenchEnabled } from "@multica/core/feature-flags";
 import { ProjectInsights } from "./project-insights";
 import { ProjectPropertiesPanel } from "./project-properties";
 import { ProjectActivityPage } from "./project-activity";
@@ -231,8 +232,9 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
   const { t: tCommon } = useT("common");
   const wsId = useWorkspaceId();
   const { data: workspaceList = [] } = useQuery(workspaceListOptions());
-  const workbenchEnabled =
-    workspaceList.find((w) => w.id === wsId)?.feature_flags?.[MULTICA_V1_FLAG] === true;
+  const workbenchEnabled = isProjectWorkbenchEnabled(
+    workspaceList.find((w) => w.id === wsId),
+  );
   const wsPaths = useWorkspacePaths();
   const router = useNavigation();
   const userId = useAuthStore((s) => s.user?.id);
@@ -260,6 +262,9 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
   useRegisterCommandBarContext(
     useMemo(() => (project ? { kind: "project", project } : null), [project]),
   );
+  useEffect(() => {
+    recordProjectUse(userId, wsId, project?.id);
+  }, [userId, wsId, project?.id]);
   const recordRecentContext = useRecentContextStore((s) => s.recordVisit);
   useEffect(() => {
     if (project) {

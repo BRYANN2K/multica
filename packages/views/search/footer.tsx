@@ -42,9 +42,8 @@ function PrefixHint({ prefix, children }: { prefix: string; children: ReactNode 
 export function PaletteFooter({ mode }: { mode: "root" | "page" }) {
   const { t } = useT("search");
   return (
-    <div className="flex items-center gap-4 border-t border-border/80 bg-surface-hover/50 px-4 py-2 text-caption text-muted-foreground">
-      {/* Short of room, the last hints wrap out of sight: none is cut. */}
-      <div className="flex h-5 min-w-0 flex-wrap items-center gap-x-4 overflow-hidden *:h-5">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-border/80 bg-surface-hover/50 px-4 py-2 text-caption text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <Hint
           keys={
             <span className="inline-flex gap-0.5">
@@ -62,7 +61,7 @@ export function PaletteFooter({ mode }: { mode: "root" | "page" }) {
           </Hint>
         )}
       </div>
-      <div className="ml-auto flex shrink-0 items-center gap-4">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {mode === "page" ? (
           <Hint keys={<ShortcutKeycaps shortcut={BACKSPACE} decorative />}>{t(($) => $.footer.back)}</Hint>
         ) : (

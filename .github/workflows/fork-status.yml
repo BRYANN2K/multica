@@ -1,0 +1,24 @@
+name: Fork status
+
+# Fork-only. Once a week, counts how far the fork is from the original and which
+# files a merge would conflict on. It reads, and changes nothing.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  count:
+    if: github.repository_owner == 'BRYANN2K'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: git fetch --no-tags https://github.com/multica-ai/multica.git main:refs/remotes/upstream/main
+      - run: node scripts/fork-status.mjs | tee -a "$GITHUB_STEP_SUMMARY"

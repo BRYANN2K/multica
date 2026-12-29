@@ -156,7 +156,9 @@ describe("route coverage stays in step with paths.ts", () => {
   });
 
   it("recognizes every builder — no builder falls back to the mask", () => {
-    for (const built of buildAll()) {
+    // A page only the host has is unknown here, so the mask is right for it.
+    const hostPage = paths.workspace(SLUG).host(RAW_ID);
+    for (const built of buildAll().filter((path) => path !== hostPage)) {
       expect(bucketDiagnosticPath(built), `unrecognized: ${built}`).not.toContain("*");
     }
   });

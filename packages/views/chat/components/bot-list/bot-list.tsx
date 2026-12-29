@@ -27,6 +27,7 @@ import { CLOSED_ROW_MENU, type RowMenuState } from "../../../common/point-menu";
 import { RowActionsPointMenu, type RowActionItem } from "../../../common/row-actions-menu";
 import { useT } from "../../../i18n";
 import { resolveClickIntent, useNavigation } from "../../../navigation";
+import { useRestoredScrollRef } from "../../../platform";
 import { ChatThreadList } from "../chat-thread-list";
 import { useStopChatTask } from "../use-stop-chat-task";
 import { filterBotBlocks, unreadOf, visibleThreads, type BotBlock } from "./bot-list-model";
@@ -56,6 +57,7 @@ export function BotList({
   onStartChat,
   onArchive,
   onPrefetchSession,
+  scrollRestoration = false,
 }: {
   wsId: string;
   /** What the member typed in the column's `BotSearch`. */
@@ -72,6 +74,8 @@ export function BotList({
   onStartChat: (agent: Agent) => void;
   onArchive: (session: ChatSession) => void;
   onPrefetchSession: (sessionId: string) => void;
+  /** Restore the column's scroll position for this route. */
+  scrollRestoration?: boolean;
 }) {
   const { t } = useT("chat");
   const { t: tCommon } = useT("common");
@@ -82,6 +86,7 @@ export function BotList({
   const { data: wakeups } = useQuery(myChatWakeupsOptions(wsId));
   const foldedBots = useBotListStore((s) => s.folded);
   const toggleFolded = useBotListStore((s) => s.toggleFolded);
+  const restoreScrollRef = useRestoredScrollRef("list");
   const setPinned = useSetChatSessionPinned();
   const updateSession = useUpdateChatSession();
   const { stopTask, stoppingTaskId } = useStopChatTask(wsId);
@@ -116,6 +121,7 @@ export function BotList({
         onArchive={onArchive}
         onPrefetchSession={onPrefetchSession}
         onLeaveArchive={() => setShowArchived(false)}
+        scrollRestoration={scrollRestoration}
       />
     );
   }
@@ -337,7 +343,12 @@ export function BotList({
         </div>
       )}
 
-      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-gutter:stable]">
+      <div
+        ref={scrollRestoration ? restoreScrollRef : undefined}
+        data-tab-scroll-root={scrollRestoration ? "list" : undefined}
+        data-chat-session-scroller=""
+        className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-gutter:stable]"
+      >
         <ul className="flex flex-col gap-1">{shown.bots.map(renderBot)}</ul>
         {shown.others.length > 0 && (
           <section className="mt-3">

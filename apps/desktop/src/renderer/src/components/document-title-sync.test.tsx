@@ -48,10 +48,10 @@ describe("DocumentTitleSync", () => {
 
   it("uses the localized type label while a resource loads, then its name", async () => {
     const qc = makeClient();
-    render(tree(qc, "zh-Hans", "/acme/issues/MUL-1"));
+    render(tree(qc, "zh-Hans", "/acme/issues/i1"));
     await waitFor(() => expect(document.title).toBe("任务"));
 
-    qc.setQueryData(issueDetailOptions("ws1", "MUL-1").queryKey, {
+    qc.setQueryData(issueDetailOptions("ws1", "i1").queryKey, {
       id: "i1",
       identifier: "MUL-1",
       title: "Fix login",

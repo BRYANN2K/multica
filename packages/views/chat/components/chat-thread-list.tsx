@@ -101,6 +101,7 @@ export function ChatThreadList({
   onArchive,
   onPrefetchSession,
   onLeaveArchive,
+  scrollRestoration = false,
 }: {
   sessions: ChatSession[];
   agents: Agent[];
@@ -115,6 +116,8 @@ export function ChatThreadList({
   onPrefetchSession?: (sessionId: string) => void;
   /** Show the archived view alone, for a list that draws the open chats itself. */
   onLeaveArchive?: () => void;
+  /** Restore the history view's scroll position for this route (see `SessionHistoryList`). */
+  scrollRestoration?: boolean;
 }) {
   const { t } = useT("chat");
   const { t: tCommon } = useT("common");
@@ -692,6 +695,7 @@ export function ChatThreadList({
         renderRow={renderRow}
         footer={archivedEntry}
         animateExit
+        scrollRestoration={scrollRestoration}
       />
       {rowContextMenu}
     </>

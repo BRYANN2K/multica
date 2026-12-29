@@ -42,6 +42,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { useEditor, EditorContent, type Editor } from "@tiptap/react";
 import type { EditorProps } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
@@ -211,6 +212,13 @@ interface ContentEditorBaseProps {
   onUploadPlaceholdersChange?: (uploadIds: string[]) => void;
   /** Show the floating formatting toolbar on text selection. Defaults true. */
   showBubbleMenu?: boolean;
+  /**
+   * Where to render the formatting toolbar, `null` until that element mounts.
+   * Defaults to inside the editor. Needed when the editor sits in a scroller
+   * with `contain: layout` (`useScrollFade`), where the fixed toolbar would
+   * count toward the scroll height.
+   */
+  bubbleMenuContainer?: HTMLElement | null;
   /** Additional non-editing action for the current text selection. */
   selectionAction?: { label: string; onSelect: () => boolean | void };
   /**
@@ -465,6 +473,7 @@ const ContentEditor = forwardRef<ContentEditorRef, ContentEditorProps>(
       onUploadingChange,
       onUploadPlaceholdersChange,
       showBubbleMenu = true,
+      bubbleMenuContainer,
       selectionAction,
       currentIssueId,
       docIssueCreate,
@@ -1240,6 +1249,15 @@ const ContentEditor = forwardRef<ContentEditorRef, ContentEditorProps>(
 
     if (!editor) return null;
 
+    const bubbleMenu = showBubbleMenu && (
+      <EditorBubbleMenu
+        editor={editor}
+        currentIssueId={currentIssueId}
+        selectionAction={selectionAction}
+        onCreateIssueFromSelection={docIssueCreate ? handleCreateIssueFromSelection : undefined}
+      />
+    );
+
     return (
       <AttachmentDownloadProvider attachments={providerAttachments} loading={attachmentsLoading}>
         <div
@@ -1260,14 +1278,9 @@ const ContentEditor = forwardRef<ContentEditorRef, ContentEditorProps>(
               selectionTriggerRef={selectionCreateIssueRef}
             />
           )}
-          {showBubbleMenu && (
-            <EditorBubbleMenu
-              editor={editor}
-              currentIssueId={currentIssueId}
-              selectionAction={selectionAction}
-              onCreateIssueFromSelection={docIssueCreate ? handleCreateIssueFromSelection : undefined}
-            />
-          )}
+          {bubbleMenuContainer === undefined
+            ? bubbleMenu
+            : bubbleMenuContainer && createPortal(bubbleMenu, bubbleMenuContainer)}
           <LinkHoverCard {...hover} />
           {attachmentLink.modal}
         </div>

@@ -69,10 +69,10 @@ const (
 	EventWorkspaceUpdated = "workspace:updated"
 	EventWorkspaceDeleted = "workspace:deleted"
 
-	// Account events. account:deleted is delivered only to the deleted
-	// account's own connections, which every node then closes. Payload:
-	// `user_id`.
-	EventAccountDeleted = "account:deleted"
+	// Account events. Both are delivered only to the account's own
+	// connections, which every node then closes. Payload: `user_id`.
+	EventAccountDeleted   = "account:deleted"
+	EventAccountSuspended = "account:suspended"
 
 	// Member events
 	EventMemberAdded   = "member:added"
@@ -230,6 +230,11 @@ const (
 	// requests over HTTP, so a lost or duplicated hint is harmless — it only
 	// costs latency until the next user retry.
 	EventDaemonFileChangesRequested = "daemon:file_changes_requested"
+	// EventDaemonLocalPRsChanged tells a user's daemons that their local-prs
+	// list for one workspace may have gone from empty to non-empty. It carries
+	// no pull request: the daemon re-reads the list on its next poll tick, so a
+	// lost, duplicated or stale hint is harmless.
+	EventDaemonLocalPRsChanged = "daemon:local_prs_changed"
 	// Generic daemon→server request/response over the WebSocket control
 	// connection (MUL-4257). The daemon sends EventDaemonRPCRequest with a
 	// correlation id + method + body; the server replies EventDaemonRPCResponse
