@@ -13,6 +13,7 @@ import {
   scoreCards,
   scoreModels,
   scorePeriod,
+  type CardHistory,
   type CardScore,
   type ModelScore,
   type Period,
@@ -40,11 +41,7 @@ async function each<T, R>(items: readonly T[], work: (item: T) => Promise<R>): P
   return results;
 }
 
-interface History {
-  issue: Issue;
-  timeline: TimelineEntry[];
-  tasks: ScoredTask[];
-}
+type History = { issue: Issue; timeline: TimelineEntry[]; tasks: ScoredTask[] };
 
 /** A card that did not change is not read again. */
 const historyOptions = (wsId: string, issue: Issue) =>
@@ -85,7 +82,7 @@ const modelOptions = (wsId: string, runId: string) =>
     gcTime: KEPT_MS,
   });
 
-const NO_SCORES: CardScore[] = [];
+const NO_CARDS: CardHistory[] = [];
 const NO_MODELS: ReadonlyMap<string, string> = new Map();
 
 export interface Scoreboard {
@@ -96,6 +93,8 @@ export interface Scoreboard {
   /** Null while the models are being read. */
   modelsReady: boolean;
   cards: ReadonlyMap<string, Issue>;
+  histories: readonly CardHistory[];
+  scores: readonly CardScore[];
 }
 
 export function useScoreboard(wsId: string) {
@@ -106,28 +105,28 @@ export function useScoreboard(wsId: string) {
   const projects = useQuery(projectListOptions(wsId));
   const histories = useQuery(readHistories(qc, wsId, settings.resultWeeks));
 
-  const scores = useMemo(() => {
-    if (!histories.data || !workflows.data || !projects.data) return NO_SCORES;
+  const cards = useMemo((): CardHistory[] => {
+    if (!histories.data || !workflows.data || !projects.data) return NO_CARDS;
     const projectOf = new Map(projects.data.map((p) => [p.id, p]));
-    return scoreCards(
-      histories.data.cards.map(({ issue, timeline, tasks }) => ({
-        issue,
-        timeline,
-        tasks,
-        workflow: issue.project_id
-          ? resolveProjectWorkflow(workflows.data, projectOf.get(issue.project_id))
-          : defaultWorkflow(workflows.data),
-      })),
-      {
+    return histories.data.cards.map((card) => ({
+      ...card,
+      workflow: card.issue.project_id
+        ? resolveProjectWorkflow(workflows.data, projectOf.get(card.issue.project_id))
+        : defaultWorkflow(workflows.data),
+    }));
+  }, [histories.data, workflows.data, projects.data]);
+  const scores = useMemo(
+    () =>
+      scoreCards(cards, {
         words: settings.verdictTable,
         isParked,
         isDone: (status) => categoryOf(status) === "done",
         nightFrom: settings.nightFrom,
         nightTo: settings.nightTo,
-        now: histories.data.now,
-      },
-    );
-  }, [histories.data, workflows.data, projects.data, settings, isParked, categoryOf]);
+        now: histories.data?.now ?? 0,
+      }),
+    [cards, histories.data?.now, settings, isParked, categoryOf],
+  );
 
   const runIds = useMemo(() => scores.flatMap(({ firstCheck }) => firstCheck?.runId ?? []).toSorted(), [scores]);
   const models = useQuery({
@@ -151,8 +150,10 @@ export function useScoreboard(wsId: string) {
       models: scoreModels(scores, models.data ?? NO_MODELS, from, settings.modelChecks),
       modelsReady: runIds.length === 0 || !models.isPending,
       cards: new Map(histories.data.cards.map(({ issue }) => [issue.id, issue])),
+      histories: cards,
+      scores,
     };
-  }, [histories.data, scores, models.data, models.isPending, runIds, settings]);
+  }, [histories.data, cards, scores, models.data, models.isPending, runIds, settings]);
 
   const parts = [histories, workflows, projects];
   return {

@@ -108,7 +108,7 @@ export function readVerdictTable(content: string, words: VerdictTableWords): Map
 }
 
 /** The verdict a cell starts with, whatever it adds: `Not held (round 1/3)`. */
-function looseVerdictOf(cell: string | undefined, words: VerdictTableWords): Verdict | null {
+export function looseVerdictOf(cell: string | undefined, words: VerdictTableWords): Verdict | null {
   return verdictOf(cell?.split(/\s*[(,;:]/)[0]?.trim(), words);
 }
 

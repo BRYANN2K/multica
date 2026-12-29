@@ -1090,6 +1090,8 @@ export interface SkillSummary {
 export type SkillVisibility = "workspace" | "members";
 
 export interface Skill extends SkillSummary {
+  /** Moves with each change of the content. Older servers omit it. */
+  revision?: number;
   content: string;
   files: SkillFile[];
 }
@@ -1158,6 +1160,8 @@ export interface UpdateSkillRequest {
   content?: string;
   config?: Record<string, unknown>;
   files?: { path: string; content: string }[];
+  /** The revision that was read: the change is refused when it moved since. */
+  base_revision?: number;
   /** "workspace" clears `visible_to`. */
   visibility?: SkillVisibility;
   visible_to?: string[];

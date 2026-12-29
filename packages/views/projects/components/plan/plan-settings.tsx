@@ -5,6 +5,7 @@ import { Input } from "@multica/ui/components/ui/input";
 import { Switch } from "@multica/ui/components/ui/switch";
 import type { VerdictTableWords } from "@multica/core/issues/criteria";
 import type { ProofTableWords } from "@multica/core/issues/proofs";
+import { CAUSES } from "@multica/core/projects/returns";
 import { DEFAULT_PLAN_SETTINGS, usePlanStore } from "@multica/core/projects/plan-store";
 import { useT } from "../../../i18n";
 import { SettingsCard, SettingsRow, SettingsSection, SettingsTab } from "../../../settings/components/settings-layout";
@@ -35,7 +36,7 @@ export function PlanSettingsPage() {
   const { t } = useT("plan");
   const settings = usePlanStore((s) => s.settings);
   const change = usePlanStore((s) => s.changeSettings);
-  const number = (key: "nobodyAfterMinutes" | "lowDiskPercent" | "firstRows" | "nightFrom" | "nightTo" | "modelChecks" | "promiseMinutes", min: number, max: number) => ({
+  const number = (key: "nobodyAfterMinutes" | "lowDiskPercent" | "firstRows" | "nightFrom" | "nightTo" | "modelChecks" | "promiseMinutes" | "returnsBeforeRule" | "effectCards" | "maxRules", min: number, max: number) => ({
     type: "number",
     min,
     max,
@@ -91,6 +92,26 @@ export function PlanSettingsPage() {
           </SettingsRow>
         </SettingsCard>
       </SettingsSection>
+      <SettingsSection title={t(($) => $.returns.title)}>
+        <SettingsCard>
+          <SettingsRow size="code" anchor="returns" label={t(($) => $.settings.returns_before)} description={t(($) => $.settings.returns_before_hint)}>
+            <Field label={t(($) => $.settings.returns_before)} {...number("returnsBeforeRule", 2, 100)} />
+          </SettingsRow>
+          <SettingsRow size="code" label={t(($) => $.settings.effect_cards)} description={t(($) => $.settings.effect_cards_hint)}>
+            <Field label={t(($) => $.settings.effect_cards)} {...number("effectCards", 1, 1000)} />
+          </SettingsRow>
+          <SettingsRow size="code" label={t(($) => $.settings.max_rules)} description={t(($) => $.settings.max_rules_hint)}>
+            <Field label={t(($) => $.settings.max_rules)} {...number("maxRules", 1, 1000)} />
+          </SettingsRow>
+          <SettingsRow size="text" label={t(($) => $.settings.rule_section)}>
+            <Field
+              label={t(($) => $.settings.rule_section)}
+              value={settings.ruleSection}
+              onSave={(text) => change({ ruleSection: text || DEFAULT_PLAN_SETTINGS.ruleSection })}
+            />
+          </SettingsRow>
+        </SettingsCard>
+      </SettingsSection>
       <SettingsSection anchor="words" title={t(($) => $.settings.words)} description={t(($) => $.settings.words_hint)}>
         <SettingsCard>
           {WORDS.map((key) => {
@@ -116,6 +137,31 @@ export function PlanSettingsPage() {
                   label={label}
                   value={settings.proofTable[key]}
                   onSave={(text) => change({ proofTable: { ...settings.proofTable, [key]: text || DEFAULT_PLAN_SETTINGS.proofTable[key] } })}
+                />
+              </SettingsRow>
+            );
+          })}
+          {(["cause", "rule"] as const).map((key) => {
+            const label = t(($) => $.settings[`${key}_column`]);
+            return (
+              <SettingsRow key={key} size="text" label={label}>
+                <Field
+                  label={label}
+                  value={settings.returnWords[key]}
+                  onSave={(text) => change({ returnWords: { ...settings.returnWords, [key]: text || DEFAULT_PLAN_SETTINGS.returnWords[key] } })}
+                />
+              </SettingsRow>
+            );
+          })}
+          {CAUSES.map((cause) => {
+            const label = t(($) => $.returns.cause[cause]);
+            const { causes } = settings.returnWords;
+            return (
+              <SettingsRow key={cause} size="text" label={label}>
+                <Field
+                  label={label}
+                  value={causes[cause]}
+                  onSave={(text) => change({ returnWords: { ...settings.returnWords, causes: { ...causes, [cause]: text || DEFAULT_PLAN_SETTINGS.returnWords.causes[cause] } } })}
                 />
               </SettingsRow>
             );

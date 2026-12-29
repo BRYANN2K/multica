@@ -19,6 +19,7 @@ import { CardLink } from "../plan/card-link";
 import { usePlanHost } from "../plan/plan-host";
 import { useTrainRuns } from "../plan/train";
 import { ProjectPromisesSection } from "../promises/promises-section";
+import { ReturnsSection } from "../returns";
 import { CELL, HEAD, Section } from "./section";
 import { useScoreboard, type Scoreboard } from "./use-scoreboard";
 
@@ -339,6 +340,7 @@ export function ResultsPage() {
                   <Weeks board={board} />
                 </Section>
               )}
+              <ReturnsSection board={board} />
               <ProjectPromisesSection />
               <Time board={board} />
               <Models board={board} />

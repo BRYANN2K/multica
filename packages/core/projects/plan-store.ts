@@ -7,6 +7,7 @@ import { DEFAULT_CHOICE_WORDS } from "../issues/choices";
 import { DEFAULT_VERDICT_TABLE, type VerdictTableWords } from "../issues/criteria";
 import { DEFAULT_PROOF_TABLE, type ProofTableWords } from "../issues/proofs";
 import type { NobodyNotices } from "./owner";
+import { DEFAULT_RETURN_WORDS, type ReturnWords } from "./returns";
 
 /** What a person chooses about the plan, on this computer. */
 export interface PlanSettings {
@@ -35,6 +36,16 @@ export interface PlanSettings {
   promiseMinutes: number;
   /** The words a criterion uses before the promise it takes the place of, separated by commas. */
   replaceWords: string;
+  /** The words with which agents say why they refused. */
+  returnWords: ReturnWords;
+  /** Returns with the same cause before a rule is proposed. */
+  returnsBeforeRule: number;
+  /** Checked cards on each side of a rule, to say whether it works. */
+  effectCards: number;
+  /** Rules a skill may hold. */
+  maxRules: number;
+  /** Title of the section of a skill that holds them. */
+  ruleSection: string;
 }
 
 export const DEFAULT_PLAN_SETTINGS: PlanSettings = {
@@ -51,6 +62,11 @@ export const DEFAULT_PLAN_SETTINGS: PlanSettings = {
   choiceWords: DEFAULT_CHOICE_WORDS,
   promiseMinutes: 15,
   replaceWords: "Remplace, Replaces",
+  returnWords: DEFAULT_RETURN_WORDS,
+  returnsBeforeRule: 3,
+  effectCards: 20,
+  maxRules: 40,
+  ruleSection: "Rules learned from returns",
 };
 
 /** More than the app keeps. */
