@@ -174,6 +174,17 @@
     "no_matching_language": "无匹配语言",
     "live_preview": "预览"
   },
+  "html_block": {
+    "open_in_tab": "在标签页中打开",
+    "image_too_large": "图片超过 {{limit}} MB",
+    "image_over_count": "此页面的图片超过 {{limit}} 张",
+    "image_page_full": "此页面的图片总计超过 {{limit}} MB",
+    "image_unavailable": "无法加载此图片",
+    "image_blocked": "仅显示此消息附带的图片",
+    "gone_title": "此预览已不在对话中",
+    "load_error": "无法加载对话",
+    "back_to_chat": "前往对话"
+  },
   "dynamic_block": {
     "preview": "预览",
     "source": "源码",

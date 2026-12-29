@@ -181,6 +181,17 @@
     "no_matching_language": "Aucun langage trouvé",
     "live_preview": "Aperçu"
   },
+  "html_block": {
+    "open_in_tab": "Ouvrir dans un onglet",
+    "image_too_large": "Image de plus de {{limit}} Mo",
+    "image_over_count": "Plus de {{limit}} images dans cette page",
+    "image_page_full": "Les images de cette page dépassent {{limit}} Mo",
+    "image_unavailable": "Cette image n'a pas pu être chargée",
+    "image_blocked": "Seules les images jointes à ce message sont affichées",
+    "gone_title": "Cet aperçu n'est plus dans le chat",
+    "load_error": "Le chat n'a pas pu être chargé",
+    "back_to_chat": "Aller au chat"
+  },
   "dynamic_block": {
     "preview": "Aperçu",
     "source": "Source",

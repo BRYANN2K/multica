@@ -181,6 +181,17 @@
     "no_matching_language": "No matching language",
     "live_preview": "Preview"
   },
+  "html_block": {
+    "open_in_tab": "Open in a tab",
+    "image_too_large": "Image over {{limit}} MB",
+    "image_over_count": "Over {{limit}} images on this page",
+    "image_page_full": "The images of this page are over {{limit}} MB",
+    "image_unavailable": "This image could not be loaded",
+    "image_blocked": "Only images attached to this message are shown",
+    "gone_title": "This preview is no longer in the chat",
+    "load_error": "The chat could not be loaded",
+    "back_to_chat": "Go to the chat"
+  },
   "dynamic_block": {
     "preview": "Preview",
     "source": "Source",

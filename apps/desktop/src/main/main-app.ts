@@ -40,6 +40,7 @@ import { installContextMenu } from "./context-menu";
 import { devToolbarPreferencesPath, installDevToolbarToggle } from "./dev-toolbar-toggle";
 import { handleAppShortcut } from "./keyboard-shortcuts";
 import { installNavigationGestures } from "./navigation-gestures";
+import { installPreviewFrameGuard } from "./fork/preview-frame-guard";
 import { installNavigationGuard } from "./navigation-guard";
 import { installWindowForegroundEvents, showWhenReady, windowForeground } from "./window-foreground";
 import {
@@ -526,6 +527,7 @@ function loadRenderer(window: BrowserWindow): void {
   // this one site covers both — see navigation-guard.ts for what is and is not
   // in scope (it is origin hardening; in-app routing never reaches it).
   installNavigationGuard(window, rendererURL);
+  installPreviewFrameGuard(window);
 
   if (is.dev && process.env["ELECTRON_RENDERER_URL"]) {
     void window.loadURL(process.env["ELECTRON_RENDERER_URL"]);

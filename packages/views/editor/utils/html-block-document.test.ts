@@ -264,7 +264,7 @@ describe("HTML block bridge", () => {
 describe("buildHtmlBlockDocument", () => {
   it("puts the theme and bridge in front of the markup and the fragment shim after it", () => {
     const doc = buildHtmlBlockDocument("<p>hi</p>", THEME);
-    expect(doc.startsWith("<style>:root{--foreground:black;--chart-1:blue}</style><script>")).toBe(true);
+    expect(doc.startsWith("<style>:root{--foreground:black;--chart-1:blue}</style><meta http-equiv=\"Content-Security-Policy\"")).toBe(true);
     expect(doc).toContain(__HTML_BLOCK_BRIDGE__);
     expect(doc).toContain("</script><p>hi</p>");
     expect(doc.endsWith(__FRAGMENT_NAV_SHIM__)).toBe(true);

@@ -218,6 +218,17 @@
     "export_svg": "Descargar SVG",
     "export_source": "Descargar .mmd"
   },
+  "html_block": {
+    "open_in_tab": "Abrir en una pestaña",
+    "image_too_large": "Imagen de más de {{limit}} MB",
+    "image_over_count": "Más de {{limit}} imágenes en esta página",
+    "image_page_full": "Las imágenes de esta página superan {{limit}} MB",
+    "image_unavailable": "No se pudo cargar esta imagen",
+    "image_blocked": "Solo se muestran las imágenes adjuntas a este mensaje",
+    "gone_title": "Esta vista previa ya no está en el chat",
+    "load_error": "No se pudo cargar el chat",
+    "back_to_chat": "Ir al chat"
+  },
   "dynamic_block": {
     "preview": "Vista previa",
     "source": "Fuente",

@@ -43,17 +43,11 @@ import {
   type DynamicBlockEditing,
   type DynamicBlockError,
 } from "./dynamic-block";
-import { useThemeVersion } from "./hooks/use-theme-version";
+import { useHtmlBlockDocument } from "./hooks/use-html-block-document";
 import { usePreviewReady } from "./hooks/use-preview-ready";
-import { readEmbedTheme } from "../common/embed-theme";
 import {
-  HTML_BLOCK_EMBED_OPTIONS,
   HTML_BLOCK_MESSAGE_KEY,
   INITIAL_HTML_BLOCK_HEIGHT,
-  NO_HTML_BLOCK_THEME,
-  buildHtmlBlockDocument,
-  htmlBlockTheme,
-  mentionsThemeTokens,
   nextHtmlBlockHeight,
   readHtmlBlockMessage,
 } from "./utils/html-block-document";
@@ -129,8 +123,6 @@ export function HtmlBlockPreview({
 }: HtmlBlockPreviewProps) {
   const { t } = useT("editor");
   const hostRef = useRef<HTMLDivElement>(null);
-  const themeVersion = useThemeVersion();
-  const [srcDoc, setSrcDoc] = useState<string | null>(null);
   const [error, setError] = useState<DynamicBlockError | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -154,25 +146,10 @@ export function HtmlBlockPreview({
     setReloadKey((key) => key + 1);
   };
 
-  // Built after mount: the theme tokens come from the host's computed style.
-  // A theme switch rebuilds the document, which reruns its scripts — a chart
-  // reads its colors when it draws, so this is the only way it can follow.
-  // HTML that names no token gets the same document under every theme, so a
-  // switch does not reload it and lose what was typed or toggled inside.
-  const builtRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (generating) return;
-    const host = hostRef.current;
-    if (!host) return;
-    const theme = mentionsThemeTokens(html)
-      ? htmlBlockTheme(readEmbedTheme(host, HTML_BLOCK_EMBED_OPTIONS))
-      : NO_HTML_BLOCK_THEME;
-    const next = buildHtmlBlockDocument(html, theme);
-    if (next === builtRef.current) return;
-    builtRef.current = next;
-    setError(null);
-    setSrcDoc(next);
-  }, [generating, html, themeVersion]);
+  const srcDoc = useHtmlBlockDocument(hostRef, html, {
+    paused: generating,
+    onBuilt: () => setError(null),
+  });
 
   return (
     <div ref={hostRef} className="contents">
