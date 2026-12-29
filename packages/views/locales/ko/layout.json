@@ -433,5 +433,11 @@
     "note_label": "요소 메모",
     "note_save": "저장",
     "note_cancel": "취소"
+  },
+  "project_tabs": {
+    "switch": "프로젝트 전환",
+    "general": "일반",
+    "open_other": "열린 탭 {{count}}개",
+    "move": "이동"
   }
 }

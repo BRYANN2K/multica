@@ -433,5 +433,11 @@
     "note_label": "元素备注",
     "note_save": "保存",
     "note_cancel": "取消"
+  },
+  "project_tabs": {
+    "switch": "切换项目",
+    "general": "通用",
+    "open_other": "{{count}} 个打开的标签页",
+    "move": "移动到"
   }
 }

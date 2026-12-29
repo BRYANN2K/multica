@@ -4,12 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithI18n } from "../test/i18n";
 import { NewIssueButton, SearchButton } from "./global-actions";
 
-const state = vi.hoisted(() => ({ pathname: "/acme/inbox", hasDraft: false }));
+const state = vi.hoisted(() => ({ pathname: "/acme/inbox", openProjectId: null as string | null, hasDraft: false }));
 const openCreateIssueWithPreference = vi.hoisted(() => vi.fn());
 const setSearchOpen = vi.hoisted(() => vi.fn());
 
 vi.mock("../navigation", () => ({
-  useNavigation: () => ({ pathname: state.pathname }),
+  useNavigation: () => ({ pathname: state.pathname, openProjectId: state.openProjectId }),
 }));
 vi.mock("@multica/core/issues/stores", () => ({ openCreateIssueWithPreference }));
 vi.mock("@multica/core/issues/stores/draft-store", () => ({
@@ -26,6 +26,7 @@ vi.mock("@multica/ui/components/common/tooltip-hint", () => ({
 
 beforeEach(() => {
   state.pathname = "/acme/inbox";
+  state.openProjectId = null;
   state.hasDraft = false;
   openCreateIssueWithPreference.mockClear();
   setSearchOpen.mockClear();
@@ -43,6 +44,13 @@ describe("NewIssueButton", () => {
     renderWithI18n(<NewIssueButton className="" tooltipSide="bottom" />);
     fireEvent.click(screen.getByRole("button", { name: /^new issue$/i }));
     expect(openCreateIssueWithPreference).toHaveBeenCalledWith({ project_id: "p-1" });
+  });
+
+  it("files the issue into the project whose tabs are open", () => {
+    state.openProjectId = "p-2";
+    renderWithI18n(<NewIssueButton className="" tooltipSide="bottom" />);
+    fireEvent.click(screen.getByRole("button", { name: /^new issue$/i }));
+    expect(openCreateIssueWithPreference).toHaveBeenCalledWith({ project_id: "p-2" });
   });
 
   it("marks a saved draft", () => {

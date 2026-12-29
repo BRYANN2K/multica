@@ -211,7 +211,7 @@ export function GlobalShortcuts() {
       }
       if (actionId === "createIssue") {
         if (useModalStore.getState().modal) return;
-        openCreateIssueForPath(nav.pathname);
+        openCreateIssueForPath(nav.pathname, nav.openProjectId);
         return;
       }
       if (actionId === "showShortcuts") {

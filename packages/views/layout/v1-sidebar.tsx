@@ -361,7 +361,8 @@ function ProjectSidebarRow({
   guest: boolean;
 }) {
   const { t } = useT("layout");
-  const { push } = useNavigation();
+  const { push, openProjectId } = useNavigation();
+  const open = openProjectId === entry.project.id;
   const rowMenu = useRowMenu();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortableRow(entry.project.id);
 
@@ -380,7 +381,7 @@ function ProjectSidebarRow({
         href={href}
         data-mc="nav-item"
         draggable={false}
-        aria-current={entry.active ? "page" : undefined}
+        aria-current={entry.active ? "page" : open || undefined}
         onContextMenu={(event) => {
           event.stopPropagation();
           rowMenu.openAtPointer(event);
@@ -389,7 +390,9 @@ function ProjectSidebarRow({
           "flex h-7 items-center gap-2 rounded-nav-item px-2 text-label transition-colors outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
           entry.active
             ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
-            : "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-foreground",
+            : open
+              ? "bg-sidebar-accent/60 font-medium text-foreground hover:bg-sidebar-accent"
+              : "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-foreground",
           isDragging && "pointer-events-none",
         )}
       >

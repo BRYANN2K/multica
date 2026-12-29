@@ -2,6 +2,7 @@
 // two of them apart; everything else is deduplicated by the store itself.
 
 import { splitTabUrl, useTabStore } from "@/stores/tab-store";
+import { allTabs } from "@/stores/project-tabs";
 import { isLocalHost, parseAddress } from "../browser/browser-url";
 
 export interface FileTarget {
@@ -171,7 +172,7 @@ export function openTerminal(
 export function closeTabOf(segment: "browser" | "terminal", id: string): void {
   const store = useTabStore.getState();
   for (const group of Object.values(store.byWorkspace)) {
-    const tab = group.tabs.find((candidate) => {
+    const tab = allTabs(group).find((candidate) => {
       const parts = splitTabUrl(candidate.url).pathname.split("/");
       return parts[2] === segment && parts[3] === id;
     });
@@ -183,7 +184,7 @@ export function closeTabOf(segment: "browser" | "terminal", id: string): void {
 export function reachableIds(segment: "browser" | "terminal"): Set<string> {
   const ids = new Set<string>();
   for (const group of Object.values(useTabStore.getState().byWorkspace)) {
-    for (const tab of group.tabs) {
+    for (const tab of allTabs(group)) {
       for (const url of [tab.url, ...tab.history.stack]) {
         const parts = splitTabUrl(url).pathname.split("/");
         if (parts[2] === segment && parts[3]) ids.add(parts[3]);

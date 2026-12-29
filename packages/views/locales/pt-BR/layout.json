@@ -446,5 +446,12 @@
     "note_label": "Nota do elemento",
     "note_save": "Salvar",
     "note_cancel": "Cancelar"
+  },
+  "project_tabs": {
+    "switch": "Trocar de projeto",
+    "general": "Geral",
+    "open_one": "{{count}} aba aberta",
+    "open_other": "{{count}} abas abertas",
+    "move": "Mover para"
   }
 }

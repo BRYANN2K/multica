@@ -6,6 +6,7 @@ import {
 } from "@multica/core/issue-views/active-view-store";
 import type { IssueViewScope } from "@multica/core/issue-views/queries";
 import { useNavigation } from "@multica/views/navigation";
+import { allTabs } from "@/stores/project-tabs";
 import { getActiveTab, useTabStore } from "@/stores/tab-store";
 
 const tabViews = new Map<string, Record<string, string>>();
@@ -27,7 +28,7 @@ export function initIssueViewTabs(): void {
     if (nextId === shownTabId) return;
     if (shownTabId) tabViews.set(shownTabId, useActiveIssueViewStore.getState().active);
     shownTabId = nextId;
-    const open = new Set(Object.values(state.byWorkspace).flatMap((group) => group.tabs.map((tab) => tab.id)));
+    const open = new Set(Object.values(state.byWorkspace).flatMap((group) => allTabs(group).map((tab) => tab.id)));
     for (const id of tabViews.keys()) if (!open.has(id)) tabViews.delete(id);
     useActiveIssueViewStore.setState({ active: (nextId && tabViews.get(nextId)) || {} });
   });

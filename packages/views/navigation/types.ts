@@ -5,6 +5,11 @@ export interface NavigationAdapter {
   pathname: string;
   searchParams: URLSearchParams;
   /**
+   * Desktop only: the project whose tabs are on screen, whatever page they
+   * show. Null outside any project, undefined where tabs have no project.
+   */
+  openProjectId?: string | null;
+  /**
    * Current fragment, including its leading `#`, or `""` when the location has
    * none. Part of "where am I" alongside `pathname` / `searchParams`: shared
    * views that rebuild the current URL (copy link, feedback) must keep a deep

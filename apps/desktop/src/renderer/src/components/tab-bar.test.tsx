@@ -82,6 +82,8 @@ vi.mock("@/stores/tab-store", async (importOriginal) => {
   return { useTabStore, useActiveGroup, isIssueDraftPath };
 });
 
+vi.mock("./project-tabs", () => ({ ProjectTabsSwitcher: () => null, MoveTabMenu: () => null }));
+
 vi.mock("@multica/views/navigation", () => ({
   useNavigation: () => ({ getShareableUrl: (path: string) => `https://app.example${path}` }),
 }));

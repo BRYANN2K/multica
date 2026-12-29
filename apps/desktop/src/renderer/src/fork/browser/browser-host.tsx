@@ -3,6 +3,7 @@
 // so the ones in the background are only made invisible.
 
 import { useMemo, useRef } from "react";
+import { allTabs } from "@/stores/project-tabs";
 import { splitTabUrl, useTabStore, type WorkspaceTabGroup } from "@/stores/tab-store";
 import { useAgentPages } from "./agent-pages";
 import { BrowserView } from "./browser-view";
@@ -22,7 +23,7 @@ function browserOf(url: string): OpenBrowser | null {
 function openBrowsers(byWorkspace: Record<string, WorkspaceTabGroup>): Map<string, OpenBrowser> {
   const open = new Map<string, OpenBrowser>();
   for (const group of Object.values(byWorkspace)) {
-    for (const tab of group.tabs) {
+    for (const tab of allTabs(group)) {
       // A tab that moved on can still come back to its page.
       for (const url of [...tab.history.stack, tab.url]) {
         const browser = browserOf(url);

@@ -12,6 +12,7 @@ import {
   splitTabUrl,
   useActiveTabUrl,
 } from "@/stores/tab-store";
+import { currentProjectId, projectOfUrl } from "@/stores/project-tabs";
 import { useWindowOverlayStore } from "@/stores/window-overlay-store";
 import {
   handOffToWorkspaceWindow,
@@ -103,6 +104,20 @@ function tryRouteToOtherWorkspace(path: string): boolean {
 }
 
 /**
+ * Opening another project puts its tabs on screen, wherever it was opened
+ * from: the sidebar, a list, the search, a link. Its bare address resumes the
+ * tab it was left on, like a workspace's does; a deeper one opens that page.
+ */
+function tryRouteToProject(path: string): boolean {
+  const target = projectOfUrl(path);
+  const { activeWorkspaceSlug, byWorkspace, showProject } = useTabStore.getState();
+  const group = activeWorkspaceSlug ? byWorkspace[activeWorkspaceSlug] : undefined;
+  if (!target || !group || currentProjectId(group) === target.projectId) return false;
+  showProject(target.projectId, target.bare ? undefined : path);
+  return true;
+}
+
+/**
  * Execute a content link (the `multica:navigate` event fired by the shared
  * editor/markdown link handler) with the disposition the click resolved to:
  * a plain click navigates in place — the same thing a plain click means on
@@ -127,6 +142,7 @@ export function routeContentLinkPath(
   if (disposition === "push") {
     const active = getActiveTab(store);
     if (active && active.url === path) return;
+    if (tryRouteToProject(path)) return;
     if (tryRouteToPinnedNewTab(path)) return;
     store.navigateActiveSession(path);
     return;
@@ -209,6 +225,9 @@ export function DesktopNavigationProvider({
     return { pathname, search, hash };
   }, [activeUrl]);
 
+  const openProjectId = useTabStore((state) =>
+    currentProjectId(state.activeWorkspaceSlug ? state.byWorkspace[state.activeWorkspaceSlug] : null),
+  );
   const adapter: NavigationAdapter = useMemo(
     () => ({
       push: (path: string) => {
@@ -221,6 +240,7 @@ export function DesktopNavigationProvider({
         const active = getActiveTab(store);
         if (active && active.url === path) return;
         if (tryRouteToOtherWorkspace(path)) return;
+        if (tryRouteToProject(path)) return;
         if (tryRouteToPinnedNewTab(path)) return;
         store.navigateActiveSession(path);
       },
@@ -242,6 +262,7 @@ export function DesktopNavigationProvider({
         const active = getActiveTab(useTabStore.getState());
         return (active?.history.index ?? 0) > 0;
       },
+      openProjectId,
       pathname: location.pathname,
       searchParams: new URLSearchParams(location.search),
       // The tab's URL is the only place the fragment survives on desktop: the
@@ -270,6 +291,7 @@ export function DesktopNavigationProvider({
           }
           return;
         }
+        if (opts?.activate && tryRouteToProject(path)) return;
         if (opts?.allowDuplicate) {
           const tabId = store.addTab(path, title ?? "");
           if (tabId && opts.activate) store.setActiveTab(tabId);
@@ -293,7 +315,7 @@ export function DesktopNavigationProvider({
       workspacesInOtherWindows: () => [...otherWindowWorkspaces()],
       getShareableUrl: (path: string) => `${appUrl}${path}`,
     }),
-    [appUrl, location],
+    [appUrl, location, openProjectId],
   );
 
   return <NavigationProvider value={adapter}>{children}</NavigationProvider>;

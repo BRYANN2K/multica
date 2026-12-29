@@ -43,11 +43,13 @@ import { useScrollFade } from "@multica/ui/hooks/use-scroll-fade";
 import { cn } from "@multica/ui/lib/utils";
 import { useTabStore, useActiveGroup, type Tab } from "@/stores/tab-store";
 import { openIssueTab, useIssueTabTitle } from "@/stores/issue-tabs";
+import { currentProjectId } from "@/stores/project-tabs";
 import { useT } from "@multica/views/i18n";
 import {
   useTabPresentation,
   ResourceLeadingVisual,
 } from "@multica/views/layout";
+import { MoveTabMenu, ProjectTabsSwitcher } from "./project-tabs";
 import { parseEntityWindowPath } from "../../../shared/entity-window";
 
 const TAB_SCROLL_FADE_SIZE = 24;
@@ -59,18 +61,19 @@ const REDUCED_ATTENTION_HOLD_MS = 250;
 const REDUCED_EDGE_FEEDBACK_MS = 250;
 
 type TabSnapshot = {
-  workspaceSlug: string | null;
+  /** Which strip: the workspace, and the project of it on screen. */
+  strip: string | null;
   ids: Set<string>;
 };
 
 function getAddedTabIds(
   previous: TabSnapshot | null,
-  workspaceSlug: string | null,
+  strip: string | null,
   currentIds: string[],
 ) {
   if (
     !previous ||
-    previous.workspaceSlug !== workspaceSlug ||
+    previous.strip !== strip ||
     currentIds.length <= previous.ids.size
   ) {
     return [];
@@ -154,7 +157,7 @@ function SortableTabItem({
   tab: Tab;
   isActive: boolean;
   /**
-   * True iff this is the only tab in the workspace. Hiding X on the last
+   * True iff this is the only tab of the workspace, outside any project. Hiding X on the last
    * tab matches existing behavior and avoids the surprise of the store's
    * last-tab reseed kicking in. Pinned tabs always hide X (RFC §3 D3c).
    */
@@ -506,6 +509,7 @@ function SortableTabItem({
                 {t(($) => $.desktop.tab_bar.copy_link)}
               </ContextMenuItem>
             )}
+            <MoveTabMenu tabId={tab.id} />
             <ContextMenuSeparator />
             <ContextMenuItem
               variant="destructive"
@@ -695,6 +699,7 @@ export function TabBar({ v1 = false }: { v1?: boolean } = {}) {
     }),
   );
 
+  const strip = activeWorkspaceSlug && `${activeWorkspaceSlug}/${currentProjectId(group) ?? ""}`;
   const tabs = group?.tabs ?? [];
   const activeTabId = group?.activeTabId ?? "";
   const tabIds = tabs.map((t) => t.id);
@@ -704,7 +709,7 @@ export function TabBar({ v1 = false }: { v1?: boolean } = {}) {
     .join("\0");
   const addedTabIds = getAddedTabIds(
     previousTabsRef.current,
-    activeWorkspaceSlug,
+    strip,
     tabIds,
   );
   const addedTabIdSet = new Set(addedTabIds);
@@ -718,11 +723,11 @@ export function TabBar({ v1 = false }: { v1?: boolean } = {}) {
     const currentTabIds = tabOrder ? tabOrder.split("\0") : [];
     const newlyAddedIds = getAddedTabIds(
       previousTabsRef.current,
-      activeWorkspaceSlug,
+      strip,
       currentTabIds,
     );
     previousTabsRef.current = {
-      workspaceSlug: activeWorkspaceSlug,
+      strip,
       ids: new Set(currentTabIds),
     };
 
@@ -741,7 +746,7 @@ export function TabBar({ v1 = false }: { v1?: boolean } = {}) {
 
     keepTabVisible(tabScrollRef.current);
   }, [
-    activeWorkspaceSlug,
+    strip,
     activeTabId,
     shouldReduceMotion,
     tabLayoutKey,
@@ -787,6 +792,7 @@ export function TabBar({ v1 = false }: { v1?: boolean } = {}) {
         v1 ? "w-fit gap-0 pl-0 pr-2" : "w-full gap-1.5 px-2",
       )}
     >
+      <ProjectTabsSwitcher />
       <div className="relative flex h-full min-w-0 flex-1 items-center">
         <DndContext
           sensors={sensors}
@@ -805,14 +811,14 @@ export function TabBar({ v1 = false }: { v1?: boolean } = {}) {
             style={tabFadeStyle}
           >
             <SortableContext items={tabIds} strategy={horizontalListSortingStrategy}>
-              <AnimatePresence key={activeWorkspaceSlug ?? "none"}>
+              <AnimatePresence key={strip ?? "none"}>
                 {tabs.flatMap((tab, index) => {
                   const nodes = [
                     <SortableTabItem
                       key={tab.id}
                       tab={tab}
                       isActive={tab.id === activeTabId}
-                      isOnly={tabs.length === 1}
+                      isOnly={tabs.length === 1 && !currentProjectId(group)}
                       canCloseOthers={tabs.some(
                         (candidate) => candidate.id !== tab.id && !candidate.pinned,
                       )}

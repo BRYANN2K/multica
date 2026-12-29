@@ -472,5 +472,14 @@
     "note_label": "Заметка об элементе",
     "note_save": "Сохранить",
     "note_cancel": "Отмена"
+  },
+  "project_tabs": {
+    "switch": "Сменить проект",
+    "general": "Общее",
+    "open_one": "{{count}} открытая вкладка",
+    "open_few": "{{count}} открытые вкладки",
+    "open_many": "{{count}} открытых вкладок",
+    "open_other": "{{count}} открытой вкладки",
+    "move": "Переместить в"
   }
 }
