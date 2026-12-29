@@ -4,12 +4,16 @@ import { isImeComposing } from "@multica/core/utils";
 import { Button } from "@multica/ui/components/ui/button";
 import { Textarea } from "@multica/ui/components/ui/textarea";
 import { IconButton } from "@multica/ui/components/common/icon-button";
+import { useT } from "@multica/views/i18n";
 import { noteLines, type NoteSpans, type ReviewNote } from "./review-model";
 
 /** Lines a note is about, as a heading. */
-function lineTitle(spans: NoteSpans): string {
-  const lines = noteLines(spans);
-  return `${lines.includes("-") ? "Lines" : "Line"} ${lines}`;
+function useLineTitle(): (spans: NoteSpans) => string {
+  const { t } = useT("workbench");
+  return (spans) => {
+    const lines = noteLines(spans, t);
+    return lines.includes("-") ? t(($) => $.notes.lines, { lines }) : t(($) => $.notes.line, { line: lines });
+  };
 }
 
 export function NoteComposer({
@@ -23,6 +27,8 @@ export function NoteComposer({
   onSave: (body: string) => void;
   onCancel: () => void;
 }) {
+  const { t } = useT("workbench");
+  const lineTitle = useLineTitle();
   const [body, setBody] = useState(initial);
   const save = () => {
     if (body.trim()) onSave(body.trim());
@@ -44,17 +50,17 @@ export function NoteComposer({
             onCancel();
           }
         }}
-        aria-label={`Note on ${lineTitle(spans).toLowerCase()}`}
-        placeholder="What should change here?"
+        aria-label={t(($) => $.notes.on_line, { where: lineTitle(spans) })}
+        placeholder={t(($) => $.notes.placeholder)}
         className="rounded-none border-0 text-label focus-visible:ring-0 md:text-label"
       />
       <div className="flex items-center gap-2 border-t px-2 py-1.5">
         <span className="mr-auto text-micro text-muted-foreground">{lineTitle(spans)}</span>
         <Button variant="ghost" size="xs" onClick={onCancel}>
-          Cancel
+          {t(($) => $.common.cancel)}
         </Button>
         <Button size="xs" disabled={!body.trim()} onClick={save}>
-          Save note
+          {t(($) => $.notes.save)}
         </Button>
       </div>
     </div>
@@ -73,6 +79,8 @@ export function NoteCard({
   onEdit: (body: string) => void;
   onRemove: () => void;
 }) {
+  const { t } = useT("workbench");
+  const lineTitle = useLineTitle();
   const [editing, setEditing] = useState(false);
   if (editing) {
     return (
@@ -91,12 +99,12 @@ export function NoteCard({
     <div data-review-note={note.id} className="rounded-lg border bg-surface-raised font-sans">
       <div className="flex items-center gap-1 border-b py-1 pr-1 pl-3">
         <span className="mr-auto text-micro text-muted-foreground">
-          {spans ? lineTitle(spans) : `${lineTitle(note)}, code has changed since`}
+          {spans ? lineTitle(spans) : t(($) => $.notes.moved, { where: lineTitle(note) })}
         </span>
-        <IconButton size="icon-xs" label="Edit note" onClick={() => setEditing(true)}>
+        <IconButton size="icon-xs" label={t(($) => $.notes.edit)} onClick={() => setEditing(true)}>
           <Pencil />
         </IconButton>
-        <IconButton size="icon-xs" label="Delete note" onClick={onRemove}>
+        <IconButton size="icon-xs" label={t(($) => $.notes.delete)} onClick={onRemove}>
           <Trash2 />
         </IconButton>
       </div>

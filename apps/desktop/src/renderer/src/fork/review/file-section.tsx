@@ -9,6 +9,7 @@ import { Checkbox } from "@multica/ui/components/ui/checkbox";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { copyText } from "@multica/ui/lib/clipboard";
 import { cn } from "@multica/ui/lib/utils";
+import { useT } from "@multica/views/i18n";
 import { FORK_WORKTREE_HEAD, type ForkChangedFile, type ForkChangesResult, type ForkReviewScope } from "@shared/fork-workbench";
 import { ChangeMark, LineCounts } from "../shared/change-mark";
 import { OpenInEditor } from "../shared/open-in-editor";
@@ -60,6 +61,7 @@ export interface FileSectionProps {
 }
 
 export const FileSection = memo(function FileSection(props: FileSectionProps) {
+  const { t } = useT("workbench");
   const { review, root, bare, scope, file, mode, viewed, fold, notes, scroller } = props;
   const { setFolds, setViewed } = useReviewStore.getState();
   const section = useRef<HTMLElement>(null);
@@ -92,8 +94,10 @@ export const FileSection = memo(function FileSection(props: FileSectionProps) {
   // The room a file took in the other layout says nothing about this one.
   useEffect(() => setHeight(null), [mode, wholeFile, file.signature]);
 
-  const copy = (text: string, what: string) =>
-    void copyText(text).then((ok) => (ok ? toast.success(`${what} copied`) : toast.error("Copy failed")));
+  const copyPath = () =>
+    void copyText(file.path).then((ok) =>
+      ok ? toast.success(t(($) => $.common.copied)) : toast.error(t(($) => $.common.copy_failed)),
+    );
 
   return (
     <section ref={section} data-review-path={file.path} aria-label={file.path} className="border-b">
@@ -136,7 +140,7 @@ export const FileSection = memo(function FileSection(props: FileSectionProps) {
           {folded || file.binary ? null : (
             <IconButton
               size="icon-xs"
-              label={wholeFile ? "Show changes only" : "Show the whole file"}
+              label={wholeFile ? t(($) => $.review.changes_only) : t(($) => $.review.whole_file)}
               aria-pressed={wholeFile}
               onClick={() => setWholeFile(!wholeFile)}
               className={wholeFile ? "text-brand" : undefined}
@@ -144,13 +148,13 @@ export const FileSection = memo(function FileSection(props: FileSectionProps) {
               <UnfoldVertical />
             </IconButton>
           )}
-          <IconButton size="icon-xs" label="Copy path" onClick={() => copy(file.path, "Path")}>
+          <IconButton size="icon-xs" label={t(($) => $.common.copy_path)} onClick={copyPath}>
             <Copy />
           </IconButton>
           {file.status === "D" ? null : (
             <IconButton
               size="icon-xs"
-              label="Open file in a tab"
+              label={t(($) => $.review.open_tab)}
               onClick={() => openFile({ root, path: file.path, ref }, { newTab: true })}
             >
               <FileCode />
@@ -163,7 +167,7 @@ export const FileSection = memo(function FileSection(props: FileSectionProps) {
             checked={viewed}
             onCheckedChange={(checked) => setViewed(review, file.path, checked ? file.signature : null, props.ends.headSha)}
           />
-          Viewed
+          {t(($) => $.review.viewed)}
         </label>
       </header>
       {folded ? null : (
@@ -186,9 +190,9 @@ export const FileSection = memo(function FileSection(props: FileSectionProps) {
       )}
       {folded && startsFolded(file) && !viewed ? (
         <div className="flex items-center justify-center gap-2 border-t py-3 text-caption text-muted-foreground">
-          Generated or very long, folded to keep the review short.
+          {t(($) => $.review.folded_long)}
           <Button variant="outline" size="xs" onClick={() => setFolds(review, { [file.path]: false })}>
-            Load diff
+            {t(($) => $.review.load_diff)}
           </Button>
         </div>
       ) : null}

@@ -13,6 +13,7 @@ import {
 } from "@multica/ui/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@multica/ui/components/ui/popover";
 import { cn } from "@multica/ui/lib/utils";
+import { useT } from "@multica/views/i18n";
 
 export interface PickerItem {
   value: string;
@@ -42,7 +43,7 @@ export function Picker({
   value,
   onPick,
   placeholder,
-  empty = "Nothing found",
+  empty,
   onOpen,
   footer,
   className,
@@ -68,6 +69,7 @@ export function Picker({
   trigger?: ReactElement;
 }) {
   const [open, setOpen] = useState(false);
+  const { t } = useT("workbench");
   const [query, setQuery] = useState("");
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const matches = (item: PickerItem) => {
@@ -110,7 +112,7 @@ export function Picker({
         <Command shouldFilter={false}>
           <CommandInput value={query} onValueChange={setQuery} placeholder={placeholder} autoFocus />
           <CommandList>
-            <CommandEmpty>{empty}</CommandEmpty>
+            <CommandEmpty>{empty ?? t(($) => $.common.nothing_found)}</CommandEmpty>
             {groups.map((group, index) => {
               const items = group.items.filter(matches).slice(0, MAX_ITEMS);
               return items.length === 0 ? null : (

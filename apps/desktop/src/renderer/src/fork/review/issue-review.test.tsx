@@ -54,6 +54,8 @@ vi.mock("@multica/views/common/actor-avatar", () => ({ ActorAvatar: () => null }
 vi.mock("./file-diff", () => ({ FileDiff: () => null }));
 
 import { IssueReviewPage } from "./issue-review-page";
+import { RESOURCES } from "@multica/views/locales";
+import { englishT } from "../shared/english-t";
 import { pendingWork } from "./issue-code";
 import { leadFiles } from "./review-model";
 import { useReviewStore } from "./review-store";
@@ -77,7 +79,7 @@ function renderPage(search = "") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <I18nProvider resources={{ en: {} }} locale="en">
+      <I18nProvider resources={RESOURCES} locale="en">
         <MemoryRouter initialEntries={[`/acme/review/issue-1${search}`]}>
           <Routes>
             <Route path="/:slug/review/:issueId" element={<IssueReviewPage />} />
@@ -191,6 +193,7 @@ describe("issue review", () => {
 describe("pendingWork", () => {
   it("leaves out branches that have a pull request", () => {
     const found = pendingWork(
+      englishT,
       [{ root: "/w", name: "w", branch: "a", base: "main", uncommitted: 0, branches: [{ name: "a", commits: 2 }, { name: "b", commits: 1 }] }],
       [{ pr: pr(1, { branch: "a" }) as never }],
     );

@@ -21,6 +21,7 @@ import {
   type DiffLineSide,
   type SplitDiffRow,
 } from "@multica/views/common/split-diff";
+import { useT } from "@multica/views/i18n";
 import type { ForkChangedFile, ForkChangesResult, ForkFileDiffResult, ForkReviewScope } from "@shared/fork-workbench";
 import { fileDiffOptions } from "../shared/queries";
 import { Segments } from "../shared/segments";
@@ -59,15 +60,16 @@ function Notice({ children }: { children: string }) {
 }
 
 export function FileDiff(props: FileDiffProps) {
+  const { t } = useT("workbench");
   const { root, scope, ends, file, ignoreWhitespace } = props;
   const { data, error, refetch } = useQuery(fileDiffOptions(root, scope, ends, file, ignoreWhitespace));
 
   if (error || data?.kind === "error") {
     return (
       <div className="flex flex-col items-center pb-4">
-        <Notice>{data?.kind === "error" ? data.error : "This diff could not be read."}</Notice>
+        <Notice>{data?.kind === "error" ? data.error : t(($) => $.review.diff_error)}</Notice>
         <Button variant="outline" size="xs" onClick={() => void refetch()}>
-          Try again
+          {t(($) => $.common.try_again)}
         </Button>
       </div>
     );
@@ -80,30 +82,31 @@ export function FileDiff(props: FileDiffProps) {
     );
   }
   if (data.kind === "image") return <ImageDiff {...props} data={data} />;
-  if (data.kind === "binary") return <Notice>Binary file, nothing to read here.</Notice>;
+  if (data.kind === "binary") return <Notice>{t(($) => $.review.binary)}</Notice>;
   if (data.kind === "too-large") {
-    return <Notice>{`Too large to draw (${(data.bytes / 1_048_576).toFixed(1)} MB).`}</Notice>;
+    return <Notice>{t(($) => $.review.too_large, { size: (data.bytes / 1_048_576).toFixed(1) })}</Notice>;
   }
   return <TextDiff {...props} data={data} />;
 }
 
 function ImageDiff(props: FileDiffProps & { data: Extract<ForkFileDiffResult, { kind: "image" }> }) {
+  const { t } = useT("workbench");
   const { data, notes } = props;
   const [asCode, setAsCode] = useState(notes.length > 0);
   const sides = [
-    { label: "Before", src: data.before, edge: "ring-destructive/40" },
-    { label: "After", src: data.after, edge: "ring-success/40" },
+    { label: t(($) => $.review.before), src: data.before, edge: "ring-destructive/40" },
+    { label: t(($) => $.review.after), src: data.after, edge: "ring-success/40" },
   ].filter((side) => side.src !== null);
   return (
     <>
       {data.patch ? (
         <div className="flex justify-center border-b py-1.5">
           <Segments
-            label="Show the image as"
+            label={t(($) => $.review.image_as)}
             value={asCode ? "code" : "image"}
             options={[
-              ["image", "Image"],
-              ["code", "Code"],
+              ["image", t(($) => $.review.image)],
+              ["code", t(($) => $.review.code)],
             ]}
             onChange={(next) => setAsCode(next === "code")}
           />
@@ -129,13 +132,13 @@ function ImageDiff(props: FileDiffProps & { data: Extract<ForkFileDiffResult, { 
   );
 }
 
-function emptyReason(file: ForkChangedFile, ignoreWhitespace: boolean): string {
-  if (file.submodule) return "Submodule moved to another commit.";
-  if (file.status === "R") return "Renamed, content unchanged.";
-  if (ignoreWhitespace) return "Only whitespace changed.";
-  if (file.status === "A" || file.status === "?") return "Empty file.";
-  if (file.status === "D") return "Empty file deleted.";
-  return "Only the file mode changed.";
+function emptyReason(file: ForkChangedFile, ignoreWhitespace: boolean) {
+  if (file.submodule) return "submodule";
+  if (file.status === "R") return "renamed";
+  if (ignoreWhitespace) return "whitespace";
+  if (file.status === "A" || file.status === "?") return "empty_file";
+  if (file.status === "D") return "empty_deleted";
+  return "mode";
 }
 
 function TextDiff({
@@ -149,6 +152,7 @@ function TextDiff({
   notes,
   onBusy,
 }: FileDiffProps & { data: Extract<ForkFileDiffResult, { kind: "patch" | "added" }> }) {
+  const { t } = useT("workbench");
   const { addNote, editNote, removeNote } = useReviewStore.getState();
   const rows: SplitDiffRow[] = useMemo(
     () => (data.kind === "patch" ? rowsFromPatch(data.patch) : data.content ? rowsFromAddedFile(data.content) : []),
@@ -179,7 +183,7 @@ function TextDiff({
     return { threads, decorations };
   }, [placed, slots]);
 
-  if (rows.length === 0) return <Notice>{emptyReason(file, ignoreWhitespace)}</Notice>;
+  if (rows.length === 0) return <Notice>{t(($) => $.review.empty[emptyReason(file, ignoreWhitespace)])}</Notice>;
 
   const draftEnd = draft ? resolveDiffRange(slots, mode, draft.range).at(-1) : undefined;
   const stopDraft = () => {
@@ -210,7 +214,7 @@ function TextDiff({
         virtualize={items.length > VIRTUAL_ROWS}
         // Lines read as code, not as a table: no rule under each of them.
         className={cn("[&_[data-change-diff-side]]:border-b-0", items.length > VIRTUAL_ROWS && "max-h-[75vh]")}
-        expandUnchangedLabel={(count) => `Show ${count} unchanged lines`}
+        expandUnchangedLabel={(count) => t(($) => $.review.unchanged_lines, { count })}
         onExpandCollapse={expand}
         lineSelection={{
           textSelection: true,
@@ -224,7 +228,7 @@ function TextDiff({
             onBusy(true);
           },
           onCancel: stopDraft,
-          lineLabel: (side, line) => `Write a note on ${side === "before" ? "old" : "new"} line ${line}`,
+          lineLabel: (side, line) => side === "before" ? t(($) => $.notes.write_old, { line }) : t(($) => $.notes.write_new, { line }),
           decorations,
           renderAfterItem: (index) => {
             const written = threads.get(index);
@@ -249,7 +253,7 @@ function TextDiff({
                           ...draft.spans,
                           quote: draft.quote,
                           body,
-                          comparison: describeScope(scope),
+                          comparison: describeScope(scope, t),
                           createdAt: Date.now(),
                         });
                         stopDraft();

@@ -13,6 +13,7 @@ import { Send } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@multica/ui/components/ui/popover";
 import { Textarea } from "@multica/ui/components/ui/textarea";
+import { useT } from "@multica/views/i18n";
 import { useAgents } from "../shared/agent-control";
 import { Picker } from "../shared/picker";
 import { useReviewStore } from "./review-store";
@@ -72,6 +73,7 @@ export function AskAgent({
   content: () => string;
   onSent?: () => void;
 }) {
+  const { t } = useT("workbench");
   const { agents, agent, pick } = useAskedAgent(issue, kind);
   const send = useCreateComment(issue.id);
   const [open, setOpen] = useState(false);
@@ -88,10 +90,10 @@ export function AskAgent({
         onSuccess: () => {
           pick(agent.id);
           setOpen(false);
-          toast.success(`${agent.name} has it, on ${issue.identifier}`);
+          toast.success(t(($) => $.review.has_it, { agent: agent.name, issue: issue.identifier }));
           onSent?.();
         },
-        onError: (error) => toast.error(`${agent.name} did not get it`, { description: error.message }),
+        onError: (error) => toast.error(t(($) => $.review.did_not_get, { agent: agent.name }), { description: error.message }),
       },
     );
   };
@@ -109,12 +111,12 @@ export function AskAgent({
       </PopoverTrigger>
       <PopoverContent align="end" side="top" className="w-96 gap-2 p-3">
         <div className="flex items-center gap-2 text-caption text-muted-foreground">
-          To
+          {t(($) => $.review.to)}
           <Picker
-            label="Agent to ask"
-            text={agent?.name ?? "Choose an agent"}
+            label={t(($) => $.review.agent_to_ask)}
+            text={agent?.name ?? t(($) => $.review.choose_agent)}
             value={agent?.id}
-            placeholder="Find an agent"
+            placeholder={t(($) => $.review.find_agent)}
             groups={[{ items: agents.map(({ id, name, description }) => ({ value: id, label: name, detail: description })) }]}
             onPick={pick}
           />
@@ -128,16 +130,16 @@ export function AskAgent({
             event.preventDefault();
             submit();
           }}
-          aria-label="Your request"
+          aria-label={t(($) => $.review.your_request)}
           placeholder={placeholder}
           className="max-h-60 text-label md:text-label"
         />
         {hint ? <p className="text-caption text-warning">{hint}</p> : null}
         <div className="flex items-center justify-between gap-2">
-          <span className="text-caption text-muted-foreground">Sent as a comment on {issue.identifier}.</span>
+          <span className="text-caption text-muted-foreground">{t(($) => $.review.sent_as, { issue: issue.identifier })}</span>
           <Button size="sm" disabled={!ready} onClick={submit}>
             <Send />
-            {send.isPending ? "Sending" : "Send"}
+            {send.isPending ? t(($) => $.common.sending) : t(($) => $.common.send)}
           </Button>
         </div>
       </PopoverContent>

@@ -26,6 +26,7 @@ import {
 import { Spinner } from "@multica/ui/components/ui/spinner";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { useContainerSplitMode } from "@multica/views/common/split-diff";
+import { useT } from "@multica/views/i18n";
 import type { ForkChangedFile, ForkChangesResult, ForkReviewScope } from "@shared/fork-workbench";
 import { Message } from "../shared/message";
 import { scopeKey } from "../shared/queries";
@@ -92,6 +93,7 @@ export function ChangesView({
   refreshing,
   onRefresh,
 }: ChangesViewProps) {
+  const { t } = useT("workbench");
   const layout = useReviewStore((state) => state.layout);
   const ignoreWhitespace = useReviewStore((state) => state.ignoreWhitespace);
   const listOpen = useReviewStore((state) => state.listOpen);
@@ -199,7 +201,7 @@ export function ChangesView({
       <header className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b px-3 py-1.5">
         <IconButton
           size="icon-xs"
-          label={listOpen ? "Hide file list" : "Show file list"}
+          label={listOpen ? t(($) => $.review.list_hide) : t(($) => $.review.list_show)}
           aria-pressed={listOpen}
           onClick={() => set({ listOpen: !listOpen })}
         >
@@ -210,16 +212,16 @@ export function ChangesView({
           {tools?.(reveal)}
           <IconButton
             size="icon-xs"
-            label={layout === "split" ? "Show as one column" : "Show side by side"}
+            label={layout === "split" ? t(($) => $.review.one_column) : t(($) => $.review.side_by_side)}
             onClick={() => set({ layout: layout === "split" ? "unified" : "split" })}
           >
             {layout === "split" ? <Rows2 /> : <Columns2 />}
           </IconButton>
-          <IconButton size="icon-xs" label="Refresh" onClick={onRefresh}>
+          <IconButton size="icon-xs" label={t(($) => $.common.refresh)} onClick={onRefresh}>
             <RefreshCw className={refreshing ? "animate-spin motion-reduce:animate-none" : undefined} />
           </IconButton>
           <DropdownMenu>
-            <DropdownMenuTrigger render={<IconButton size="icon-xs" label="Review options" />}>
+            <DropdownMenuTrigger render={<IconButton size="icon-xs" label={t(($) => $.review.options)} />}>
               <Settings2 />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
@@ -227,30 +229,30 @@ export function ChangesView({
                 checked={ignoreWhitespace}
                 onCheckedChange={(checked) => set({ ignoreWhitespace: checked })}
               >
-                Ignore whitespace
+                {t(($) => $.review.ignore_whitespace)}
               </DropdownMenuCheckboxItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => foldAll(false)}>
                 <ChevronsUpDown />
-                Unfold all files
+                {t(($) => $.review.unfold_all)}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => foldAll(true)}>
                 <ChevronsDownUp />
-                Fold all files
+                {t(($) => $.review.fold_all)}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               {(
                 [
-                  ["Next file", "J", "j"],
-                  ["Previous file", "K", "k"],
-                  ["Mark viewed", "V", "v"],
-                  ["Fold file", "X", "x"],
-                  ["Switch layout", "S", "s"],
-                  ["Filter files", "/", "/"],
+                  ["next", "J", "j"],
+                  ["previous", "K", "k"],
+                  ["viewed", "V", "v"],
+                  ["fold", "X", "x"],
+                  ["layout", "S", "s"],
+                  ["filter", "/", "/"],
                 ] as const
-              ).map(([label, shown, key]) => (
+              ).map(([word, shown, key]) => (
                 <DropdownMenuItem key={key} onClick={actions[key]}>
-                  {label}
+                  {t(($) => $.review.key[word])}
                   <DropdownMenuShortcut>{shown}</DropdownMenuShortcut>
                 </DropdownMenuItem>
               ))}
@@ -261,7 +263,7 @@ export function ChangesView({
 
       <div className="flex min-h-0 flex-1">
         {listOpen && (aside || files.length > 0) ? (
-          <aside aria-label="Changed files" className="relative flex shrink-0 flex-col border-r" style={{ width: listWidth }}>
+          <aside aria-label={t(($) => $.review.files)} className="relative flex shrink-0 flex-col border-r" style={{ width: listWidth }}>
             {aside}
             {files.length > 0 ? (
               <FileList
@@ -275,7 +277,7 @@ export function ChangesView({
             ) : null}
             {asideEnd}
             <ResizeHandle
-              label="Resize file list"
+              label={t(($) => $.review.list_resize)}
               edge="right"
               width={listWidth}
               min={200}
@@ -291,10 +293,10 @@ export function ChangesView({
             {error ? (
               <Message
                 icon={GitBranch}
-                title="These changes could not be read"
+                title={t(($) => $.review.changes_error)}
                 action={
                   <Button variant="outline" size="xs" onClick={onRefresh}>
-                    Try again
+                    {t(($) => $.common.try_again)}
                   </Button>
                 }
               >

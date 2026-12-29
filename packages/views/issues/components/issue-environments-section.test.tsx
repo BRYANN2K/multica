@@ -12,8 +12,9 @@ import type {
 } from "@multica/core/types";
 import enCommon from "../../locales/en/common.json";
 import enIssues from "../../locales/en/issues.json";
+import enWorkbench from "../../locales/en/workbench.json";
 
-const TEST_RESOURCES = { en: { common: enCommon, issues: enIssues } };
+const TEST_RESOURCES = { en: { common: enCommon, issues: enIssues, workbench: enWorkbench } };
 
 let mockEnvironments: IssueEnvironment[] = [];
 let mockConfigs: IssueEnvironmentConfig[] = [];
@@ -724,7 +725,7 @@ describe("with a host that runs code itself", () => {
               open: null,
               Tickets: null,
               useRuns: () => ({ live: 1, rows: <p>#12 running</p> }),
-              passing: { matches: (env) => env.source === "detected", label: (count) => `${count} hidden` },
+              passing: { matches: (env) => env.source === "detected" },
             }}
           >
             <IssueEnvironmentsSection issueId="issue-1" />
@@ -734,7 +735,7 @@ describe("with a host that runs code itself", () => {
     );
     expect(await screen.findByText("Web app")).toBeTruthy();
     expect(screen.getByText("#12 running")).toBeTruthy();
-    const line = screen.getByRole("button", { name: "1 hidden" });
+    const line = screen.getByRole("button", { name: "1 test server hidden" });
     expect(line.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(line);
     expect(line.getAttribute("aria-expanded")).toBe("true");

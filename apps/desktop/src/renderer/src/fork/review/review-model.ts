@@ -1,6 +1,7 @@
 // Pure model behind the review page: a git patch as rows, changed files as a
 // tree, and review notes as text an agent can act on.
 
+import type { WorkbenchT } from "../shared/workbench-t";
 import {
   collapseUnchangedRows,
   isChangeRow,
@@ -186,13 +187,13 @@ export interface ReviewNote extends NoteSpans {
   createdAt: number;
 }
 
-export function describeScope(scope: ForkReviewScope): string {
-  if (scope.kind === "commit") return `commit ${scope.sha.slice(0, 9)}`;
+export function describeScope(scope: ForkReviewScope, t: WorkbenchT): string {
+  if (scope.kind === "commit") return t(($) => $.scope.what.commit, { sha: scope.sha.slice(0, 9) });
   if (scope.kind === "range") return `${scope.base.slice(0, 9)} ← ${scope.head.slice(0, 9)}`;
   if (scope.kind === "working") {
-    return scope.area === "all" ? "uncommitted changes" : `${scope.area} changes`;
+    return t(($) => $.scope.what[scope.area]);
   }
-  return `${scope.base} ← ${scope.head === FORK_WORKTREE_HEAD ? "working copy" : scope.head}`;
+  return `${scope.base} ← ${scope.head === FORK_WORKTREE_HEAD ? t(($) => $.scope.what.working_copy) : scope.head}`;
 }
 
 /**
@@ -233,11 +234,11 @@ export function placeNote(rows: SplitDiffRow[], note: Pick<ReviewNote, "before" 
   return { [side]: [nearest, nearest + quote.length - 1] };
 }
 
-export function noteLines(note: NoteSpans): string {
+export function noteLines(note: NoteSpans, t: WorkbenchT): string {
   const span = note.after ?? note.before;
   if (!span) return "";
   const lines = span[0] === span[1] ? `${span[0]}` : `${span[0]}-${span[1]}`;
-  return note.after ? lines : `${lines} (removed)`;
+  return note.after ? lines : t(($) => $.notes.removed_lines, { lines });
 }
 
 /** A fence longer than any run of backticks inside the code. */
@@ -246,17 +247,17 @@ function fence(code: string): string {
   return "`".repeat(Math.max(3, longest + 1));
 }
 
-export function notesToMarkdown(notes: ReviewNote[], title: string): string {
+export function notesToMarkdown(notes: ReviewNote[], title: string, t: WorkbenchT): string {
   const byPath = Map.groupBy(notes, (note) => note.path);
   const sections = [...byPath].map(([path, items]) =>
     [...items]
       .sort((a, b) => (a.after ?? a.before ?? [0])[0]! - (b.after ?? b.before ?? [0])[0]!)
       .map((note) => {
         const mark = fence(note.quote);
-        return `**\`${path}:${noteLines(note)}\`**\n\n${mark}\n${note.quote}\n${mark}\n\n${note.body}`;
+        return `**\`${path}:${noteLines(note, t)}\`**\n\n${mark}\n${note.quote}\n${mark}\n\n${note.body}`;
       })
       .join("\n\n"),
   );
   const comparisons = [...new Set(notes.map((note) => note.comparison))].join(", ");
-  return `### ${title}\n\nCompared: ${comparisons}\n\n${sections.join("\n\n---\n\n")}\n`;
+  return `### ${title}\n\n${t(($) => $.scope.compared, { what: comparisons })}\n\n${sections.join("\n\n---\n\n")}\n`;
 }

@@ -3,11 +3,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Download, FolderGit2, FolderPlus } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
+import { useT } from "@multica/views/i18n";
 import type { ForkGitRefsResult, ForkProjectEntry } from "@shared/fork-workbench";
 import { Picker, type PickerGroup, type PickerItem } from "./picker";
 import { allSourcesOptions, forkKeys } from "./queries";
 import { sourceDetail, sourceLabel, useSource } from "./use-source";
 import { useWorkbenchStore } from "./workbench-store";
+import type { WorkbenchT } from "./workbench-t";
 
 const item = (source: ForkProjectEntry): PickerItem => ({
   value: source.path,
@@ -22,6 +24,7 @@ function group(heading: string, sources: ForkProjectEntry[]): PickerGroup {
 
 /** Update a repository's remote branches, then everything read from it. */
 export function useFetchRepo(root: string) {
+  const { t } = useT("workbench");
   const client = useQueryClient();
   return useMutation({
     mutationFn: async () => {
@@ -29,12 +32,13 @@ export function useFetchRepo(root: string) {
       if (!result.ok) throw new Error(result.error || "git fetch failed");
     },
     onSuccess: () => client.invalidateQueries({ queryKey: forkKeys.repo(root) }),
-    onError: (error) => toast.error("Fetch failed", { description: error.message }),
+    onError: (error) => toast.error(t(($) => $.source.fetch_failed), { description: error.message }),
   });
 }
 
 /** Which folder the workbench looks at: this project's first, then the rest. */
 export function SourcePicker({ className }: { className?: string }) {
+  const { t } = useT("workbench");
   const { source, sources, projectTitle, loading } = useSource();
   const pickRoot = useWorkbenchStore((state) => state.pickRoot);
   const client = useQueryClient();
@@ -52,19 +56,19 @@ export function SourcePicker({ className }: { className?: string }) {
 
   return (
     <Picker
-      label="Folder"
+      label={t(($) => $.source.label)}
       icon={FolderGit2}
-      text={source ? sourceLabel(source) : loading ? "Finding folders" : "Choose a folder"}
+      text={source ? sourceLabel(source) : loading ? t(($) => $.source.finding) : t(($) => $.source.choose)}
       value={source?.path}
       onPick={pickRoot}
       onOpen={() => setOpened(true)}
-      placeholder="Search folders and worktrees"
+      placeholder={t(($) => $.source.search)}
       className={className}
       groups={[
-        group(projectTitle || "This project", sources),
-        group("Local folders", others.filter((entry) => entry.source !== "worktree" && !entry.isBare)),
-        group("Agent worktrees", others.filter((entry) => entry.source === "worktree")),
-        group("Git caches", others.filter((entry) => entry.isBare)),
+        group(projectTitle || t(($) => $.source.this_project), sources),
+        group(t(($) => $.source.local), others.filter((entry) => entry.source !== "worktree" && !entry.isBare)),
+        group(t(($) => $.source.worktrees), others.filter((entry) => entry.source === "worktree")),
+        group(t(($) => $.source.caches), others.filter((entry) => entry.isBare)),
       ]}
       footer={(close) => (
         <Button
@@ -76,7 +80,7 @@ export function SourcePicker({ className }: { className?: string }) {
           }}
         >
           <FolderPlus />
-          Add a folder
+          {t(($) => $.source.add)}
         </Button>
       )}
     />
@@ -84,26 +88,27 @@ export function SourcePicker({ className }: { className?: string }) {
 }
 
 /** Branches as picker groups, local first. */
-export function branchGroups(refs: ForkGitRefsResult | undefined, first: PickerItem[] = []): PickerGroup[] {
+export function branchGroups(t: WorkbenchT, refs: ForkGitRefsResult | undefined, first: PickerItem[] = []): PickerGroup[] {
   const branch = (name: string): PickerItem => ({
     value: name,
     label: name,
     mono: true,
-    detail: name === refs?.currentBranch ? "Checked out" : undefined,
+    detail: name === refs?.currentBranch ? t(($) => $.source.checked_out) : undefined,
   });
   return [
     { items: first },
-    { heading: "Local branches", items: (refs?.localBranches ?? []).map(branch) },
-    { heading: "Remote branches", items: (refs?.remoteBranches ?? []).map(branch) },
+    { heading: t(($) => $.source.local_branches), items: (refs?.localBranches ?? []).map(branch) },
+    { heading: t(($) => $.source.remote_branches), items: (refs?.remoteBranches ?? []).map(branch) },
   ];
 }
 
 export function FetchFooter({ root }: { root: string }) {
+  const { t } = useT("workbench");
   const fetchRepo = useFetchRepo(root);
   return (
     <Button variant="ghost" size="xs" disabled={fetchRepo.isPending} onClick={() => fetchRepo.mutate()}>
       <Download />
-      {fetchRepo.isPending ? "Fetching" : "Fetch remote branches"}
+      {fetchRepo.isPending ? t(($) => $.source.fetching) : t(($) => $.source.fetch)}
     </Button>
   );
 }

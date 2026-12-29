@@ -5,6 +5,7 @@ import { Check, ChevronDown, Folder, List, ListTree, MessageSquare, Search, X } 
 import { isImeComposing } from "@multica/core/utils";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { cn } from "@multica/ui/lib/utils";
+import { useT } from "@multica/views/i18n";
 import type { ForkChangedFile } from "@shared/fork-workbench";
 import { ChangeMark, LineCounts } from "../shared/change-mark";
 import { splitPath, treeRows, type ReviewNote } from "./review-model";
@@ -25,6 +26,7 @@ export function FileList({
   onPick: (path: string) => void;
   filterRef: RefObject<HTMLInputElement | null>;
 }) {
+  const { t } = useT("workbench");
   const fileList = useReviewStore((state) => state.fileList);
   const setReview = useReviewStore((state) => state.set);
   const [query, setQuery] = useState("");
@@ -68,18 +70,18 @@ export function FileList({
             }
             if (event.key === "Enter" && shown[0]) onPick(shown[0].path);
           }}
-          aria-label="Filter changed files"
-          placeholder="Filter files"
+          aria-label={t(($) => $.review.filter_label)}
+          placeholder={t(($) => $.review.key.filter)}
           className="min-w-0 flex-1 bg-transparent px-1 text-label outline-none placeholder:text-muted-foreground"
         />
         {query ? (
-          <IconButton size="icon-xs" label="Clear filter" onClick={() => setQuery("")}>
+          <IconButton size="icon-xs" label={t(($) => $.review.filter_clear)} onClick={() => setQuery("")}>
             <X />
           </IconButton>
         ) : null}
         <IconButton
           size="icon-xs"
-          label={fileList === "tree" ? "Show as a flat list" : "Show as folders"}
+          label={fileList === "tree" ? t(($) => $.review.as_list) : t(($) => $.review.as_folders)}
           onClick={() => setReview({ fileList: fileList === "tree" ? "flat" : "tree" })}
         >
           {fileList === "tree" ? <List /> : <ListTree />}
@@ -87,7 +89,7 @@ export function FileList({
       </div>
       <div ref={list} className="min-h-0 flex-1 overflow-y-auto px-1.5 py-1">
         {rows.length === 0 ? (
-          <p className="px-2 py-3 text-caption text-muted-foreground">No file matches.</p>
+          <p className="px-2 py-3 text-caption text-muted-foreground">{t(($) => $.review.no_file)}</p>
         ) : null}
         {rows.map(({ key, depth, name, file, dir, count }) => {
           const indent = { paddingLeft: 6 + depth * 12 };
@@ -149,9 +151,7 @@ export function FileList({
       </div>
       <div className="shrink-0 border-t px-3 py-2">
         <div className="flex justify-between text-micro text-muted-foreground tabular-nums">
-          <span>
-            {viewedCount} of {files.length} viewed
-          </span>
+          <span>{t(($) => $.review.viewed_of, { read: viewedCount, total: files.length })}</span>
           <LineCounts
             added={files.reduce((sum, file) => sum + file.additions, 0)}
             removed={files.reduce((sum, file) => sum + file.deletions, 0)}

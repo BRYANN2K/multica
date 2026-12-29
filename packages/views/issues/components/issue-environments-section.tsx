@@ -141,6 +141,7 @@ export function IssueEnvironmentsSection({
   onRevealEnd?: () => void;
 }) {
   const { t } = useT("issues");
+  const { t: tw } = useT("workbench");
   const wsId = useWorkspaceId();
   const qc = useQueryClient();
   const [open, setOpen] = useState(true);
@@ -482,7 +483,7 @@ export function IssueEnvironmentsSection({
             </FoldedEnvironments>
           )}
           {passing && folded.length > 0 && (
-            <FoldedEnvironments label={passing.label(folded.length)} open={showPassing} onOpenChange={setShowPassing}>
+            <FoldedEnvironments label={tw(($) => $.runs.passing, { count: folded.length })} open={showPassing} onOpenChange={setShowPassing}>
               {renderGroups(foldedGroups)}
             </FoldedEnvironments>
           )}

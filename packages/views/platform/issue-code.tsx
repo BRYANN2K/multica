@@ -42,7 +42,7 @@ export interface IssueCode {
   Tickets: ComponentType<{ issueId: string }> | null;
   useRuns: (issueId: string) => IssueRuns | null;
   /** Environments folded away under a line of their own. */
-  passing: { matches: (env: IssueEnvironment, now: number) => boolean; label: (count: number) => string } | null;
+  passing: { matches: (env: IssueEnvironment, now: number) => boolean } | null;
 }
 
 const Context = createContext<IssueCode>({

@@ -5,6 +5,7 @@ import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronsDownUp, FolderGit2, GitBranch, RefreshCw, Search, X } from "@multica/ui/icons";
 import { isImeComposing } from "@multica/core/utils";
+import { useT } from "@multica/views/i18n";
 import { Button } from "@multica/ui/components/ui/button";
 import { Spinner } from "@multica/ui/components/ui/spinner";
 import { IconButton } from "@multica/ui/components/common/icon-button";
@@ -87,6 +88,7 @@ function OpenPanel() {
 }
 
 function PanelBody({ source }: { source: ForkProjectEntry }) {
+  const { t } = useT("workbench");
   const root = source.path;
   const client = useQueryClient();
   const live = source.isGitRepo && !source.isBare;
@@ -131,7 +133,7 @@ function PanelBody({ source }: { source: ForkProjectEntry }) {
             }
             value={gitRef || ON_DISK}
             placeholder="Search branches"
-            groups={branchGroups(refs.data, [
+            groups={branchGroups(t, refs.data, [
               source.isBare
                 ? { value: ON_DISK, label: "Default branch", detail: refs.data?.defaultBase }
                 : { value: ON_DISK, label: "Files on disk", detail: refs.data?.currentBranch },

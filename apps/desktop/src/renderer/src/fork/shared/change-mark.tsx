@@ -1,17 +1,20 @@
 import { cn } from "@multica/ui/lib/utils";
+import { useT } from "@multica/views/i18n";
 import type { ForkChangeStatus } from "@shared/fork-workbench";
 
-const STATUS: Record<ForkChangeStatus, { letter: string; label: string; tone: string }> = {
-  M: { letter: "M", label: "Modified", tone: "text-warning" },
-  A: { letter: "A", label: "Added", tone: "text-success" },
-  "?": { letter: "A", label: "New, not tracked yet", tone: "text-success" },
-  D: { letter: "D", label: "Deleted", tone: "text-destructive" },
-  R: { letter: "R", label: "Renamed", tone: "text-info" },
-  U: { letter: "!", label: "Merge conflict", tone: "text-destructive" },
+const STATUS: Record<ForkChangeStatus, { letter: string; word: "modified" | "added" | "untracked" | "deleted" | "renamed" | "conflict"; tone: string }> = {
+  M: { letter: "M", word: "modified", tone: "text-warning" },
+  A: { letter: "A", word: "added", tone: "text-success" },
+  "?": { letter: "A", word: "untracked", tone: "text-success" },
+  D: { letter: "D", word: "deleted", tone: "text-destructive" },
+  R: { letter: "R", word: "renamed", tone: "text-info" },
+  U: { letter: "!", word: "conflict", tone: "text-destructive" },
 };
 
 export function ChangeMark({ status, className }: { status: ForkChangeStatus; className?: string }) {
-  const { letter, label, tone } = STATUS[status];
+  const { t } = useT("workbench");
+  const { letter, word, tone } = STATUS[status];
+  const label = t(($) => $.change[word]);
   return (
     <span title={label} aria-label={label} className={cn("w-3 shrink-0 text-center font-mono text-micro", tone, className)}>
       {letter}

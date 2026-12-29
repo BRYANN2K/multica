@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { englishT } from "../shared/english-t";
 import { describe, expect, it } from "vitest";
 import type { ForkChangedFile, ForkGitRefsResult } from "@shared/fork-workbench";
 import { scopeCandidates } from "../shared/queries";
@@ -145,7 +146,7 @@ describe("notes", () => {
       comparison: "main ← feat",
       createdAt: 0,
     });
-    const text = notesToMarkdown([note(9, "second"), note(2, "first", "```sh")], "Review");
+    const text = notesToMarkdown([note(9, "second"), note(2, "first", "```sh")], "Review", englishT);
     expect(text.indexOf("first")).toBeLessThan(text.indexOf("second"));
     expect(text).toContain("`a.md:2`");
     expect(text).toContain("````\n```sh\n````");

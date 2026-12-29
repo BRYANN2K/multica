@@ -3,17 +3,14 @@
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, GitBranch, History } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import { IconButton } from "@multica/ui/components/common/icon-button";
+import { useT } from "@multica/views/i18n";
 import { FORK_WORKTREE_HEAD, type ForkGitRefsResult, type ForkReviewScope } from "@shared/fork-workbench";
 import { Picker } from "../shared/picker";
 import { Segments } from "../shared/segments";
 import { FetchFooter, branchGroups } from "../shared/source-picker";
 import { scopeCandidates } from "../shared/queries";
 
-const AREAS = [
-  ["all", "All"],
-  ["staged", "Staged"],
-  ["unstaged", "Unstaged"],
-] as const;
+const AREAS = ["all", "staged", "unstaged"] as const;
 
 export function ScopeBar({
   root,
@@ -26,10 +23,11 @@ export function ScopeBar({
   scope: ForkReviewScope;
   onChange: (scope: ForkReviewScope) => void;
 }) {
+  const { t } = useT("workbench");
   const kinds: ReadonlyArray<readonly [ForkReviewScope["kind"], string]> = [
-    ["branch", "Branch"],
-    ...(refs.isBare ? [] : [["working", "Uncommitted"] as const]),
-    ["commit", "Commit"],
+    ["branch", t(($) => $.scope.branch)],
+    ...(refs.isBare ? [] : [["working", t(($) => $.scope.uncommitted)] as const]),
+    ["commit", t(($) => $.scope.commit)],
   ];
   const pickKind = (kind: ForkReviewScope["kind"]) => {
     if (kind === scope.kind) return;
@@ -49,13 +47,13 @@ export function ScopeBar({
 
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-      <Segments label="Compare" value={scope.kind} options={kinds} onChange={pickKind} />
+      <Segments label={t(($) => $.scope.compare)} value={scope.kind} options={kinds} onChange={pickKind} />
 
       {scope.kind === "working" ? (
         <Segments
-          label="Which uncommitted changes"
+          label={t(($) => $.scope.which_uncommitted)}
           value={scope.area}
-          options={AREAS}
+          options={AREAS.map((area) => [area, t(($) => $.scope[area])] as const)}
           onChange={(area) => onChange({ kind: "working", area })}
         />
       ) : null}
@@ -63,39 +61,40 @@ export function ScopeBar({
       {scope.kind === "branch" ? (
         <>
           <Picker
-            label="Base branch"
+            label={t(($) => $.scope.base_branch)}
             icon={GitBranch}
             text={<span className="font-mono">{scope.base}</span>}
             value={scope.base}
-            placeholder="Search branches"
-            groups={branchGroups(refs)}
+            placeholder={t(($) => $.scope.search_branches)}
+            groups={branchGroups(t, refs)}
             onPick={(base) => onChange({ ...scope, base })}
             footer={() => <FetchFooter root={root} />}
           />
-          <ArrowLeft aria-label="receives" className="size-3.5 shrink-0 text-muted-foreground" />
+          <ArrowLeft aria-label={t(($) => $.scope.receives)} className="size-3.5 shrink-0 text-muted-foreground" />
           <Picker
-            label="Compared branch"
+            label={t(($) => $.scope.compared_branch)}
             text={
               scope.head === FORK_WORKTREE_HEAD ? (
                 <>
-                  {refs.currentBranch ? <span className="font-mono">{refs.currentBranch}</span> : "Working copy"}
-                  {refs.currentBranch ? <span className="text-muted-foreground"> + uncommitted</span> : null}
+                  {refs.currentBranch ? <span className="font-mono">{refs.currentBranch}</span> : t(($) => $.scope.working_copy)}
+                  {refs.currentBranch ? <span className="text-muted-foreground"> {t(($) => $.scope.plus_uncommitted)}</span> : null}
                 </>
               ) : (
                 <span className="font-mono">{scope.head}</span>
               )
             }
             value={scope.head}
-            placeholder="Search branches"
+            placeholder={t(($) => $.scope.search_branches)}
             groups={branchGroups(
+              t,
               refs,
               refs.isBare
                 ? []
                 : [
                     {
                       value: FORK_WORKTREE_HEAD,
-                      label: "Working copy",
-                      detail: "What is on disk, uncommitted work included",
+                      label: t(($) => $.scope.working_copy),
+                      detail: t(($) => $.scope.working_copy_hint),
                     },
                   ],
             )}
@@ -108,7 +107,7 @@ export function ScopeBar({
       {scope.kind === "commit" ? (
         <>
           <Picker
-            label="Commit"
+            label={t(($) => $.scope.commit)}
             icon={History}
             className="max-w-96"
             text={
@@ -121,7 +120,7 @@ export function ScopeBar({
               )
             }
             value={scope.sha}
-            placeholder="Search commits"
+            placeholder={t(($) => $.scope.search_commits)}
             groups={[
               {
                 items: commits.map((commit) => ({
@@ -134,12 +133,12 @@ export function ScopeBar({
             onPick={(sha) => onChange({ kind: "commit", sha })}
           />
           <div className="flex">
-            <IconButton size="icon-xs" label="Newer commit" disabled={at <= 0} onClick={() => step(at - 1)}>
+            <IconButton size="icon-xs" label={t(($) => $.scope.newer)} disabled={at <= 0} onClick={() => step(at - 1)}>
               <ChevronLeft />
             </IconButton>
             <IconButton
               size="icon-xs"
-              label="Older commit"
+              label={t(($) => $.scope.older)}
               disabled={at < 0 || at >= commits.length - 1}
               onClick={() => step(at + 1)}
             >
@@ -162,7 +161,13 @@ export function ScopeSuggestions({
   scope: ForkReviewScope;
   onChange: (scope: ForkReviewScope) => void;
 }) {
-  const text = { branch: "Compare the branch", working: "Uncommitted changes", commit: "Latest commit", range: "" };
+  const { t } = useT("workbench");
+  const text = {
+    branch: t(($) => $.scope.try_branch),
+    working: t(($) => $.scope.try_working),
+    commit: t(($) => $.scope.try_commit),
+    range: "",
+  };
   return scopeCandidates(refs)
     .filter((candidate) => candidate.kind !== scope.kind)
     .map((candidate) => (

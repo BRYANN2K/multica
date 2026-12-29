@@ -7,14 +7,16 @@ import { GitBranch, SquarePen } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import type { GitHubPullRequest } from "@multica/core/types";
 import { IssueCodeProvider, type IssueCode } from "@multica/views/platform";
+import { useT } from "@multica/views/i18n";
 import type { ForkIssueWork } from "@shared/fork-workbench";
 import { ChangeMark, LineCounts } from "../shared/change-mark";
 import { isOpen, pullKey, pullReview, readCode, useIssuePulls, type IssuePull } from "../shared/issue-pulls";
 import { openReview } from "../shared/open-tab";
 import { issueWorkOptions } from "../shared/queries";
 import { useForkSettings } from "../shared/settings-store";
+import type { WorkbenchT } from "../shared/workbench-t";
 import { useIssueRuns } from "../runs/issue-runs";
-import { isPassing, passingLabel } from "../runs/run-model";
+import { isPassing } from "../runs/run-model";
 import { TicketsSection } from "../tickets/tickets-section";
 import { countRead, isRead, leadFiles, splitPath } from "./review-model";
 import { useReviewStore, viewedOf } from "./review-store";
@@ -31,12 +33,11 @@ export interface PendingWork {
 }
 
 /** What no pull request shows: files being changed, and branches nobody sent. */
-export function pendingWork(work: ForkIssueWork[], pulls: Pick<IssuePull, "pr">[]): PendingWork[] {
+export function pendingWork(t: WorkbenchT, work: ForkIssueWork[], pulls: Pick<IssuePull, "pr">[]): PendingWork[] {
   const sent = new Set(pulls.map(({ pr }) => pr.branch));
-  const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
   return work.flatMap(({ root, uncommitted, branches }) => [
     ...(uncommitted > 0
-      ? [{ key: root, root, branch: null, label: `${count(uncommitted, "file")} not committed`, title: root }]
+      ? [{ key: root, root, branch: null, label: t(($) => $.review.uncommitted_files, { count: uncommitted }), title: root }]
       : []),
     ...branches
       .filter(({ name }) => !sent.has(name))
@@ -44,16 +45,17 @@ export function pendingWork(work: ForkIssueWork[], pulls: Pick<IssuePull, "pr">[
         key: `${root}:${name}`,
         root,
         branch: name,
-        label: `${name}, ${count(commits, "commit")} not in a pull request here`,
-        title: `${name} in ${root}`,
+        label: t(($) => $.review.unsent_commits, { branch: name, count: commits }),
+        title: t(($) => $.review.branch_in, { branch: name, folder: root }),
       })),
   ]);
 }
 
 export function ReadProgress({ read, total }: { read: number; total: number }) {
+  const { t } = useT("workbench");
   if (total === 0) return null;
   return (
-    <span className="inline-flex shrink-0 items-center gap-1.5" title={`${read} of ${total} files read`}>
+    <span className="inline-flex shrink-0 items-center gap-1.5" title={t(($) => $.review.files_read, { read, total })}>
       <span aria-hidden="true" className="h-1 w-8 overflow-hidden rounded-full bg-muted">
         <span className="block h-full rounded-full bg-success" style={{ width: `${(read / total) * 100}%` }} />
       </span>
@@ -78,25 +80,26 @@ function PanelRow({ onClick, title, children }: { onClick: () => void; title: st
 }
 
 function useSection(issueId: string, identifier: string) {
+  const { t } = useT("workbench");
   const { pulls } = useIssuePulls(issueId);
   const { data: work = [] } = useQuery(issueWorkOptions(identifier));
-  const pending = pendingWork(work, pulls);
+  const pending = pendingWork(t, work, pulls);
   const merged = pulls.filter(({ pr }) => pr.state === "merged").length;
   return {
-    title: "Changes",
+    title: t(($) => $.review.section),
     status:
       pulls.length > 1 ? (
         <span
-          title={`${merged} of ${pulls.length} pull requests merged`}
+          title={t(($) => $.review.merged_of_long, { merged, total: pulls.length })}
           className="shrink-0 rounded-full bg-muted px-2 text-micro text-muted-foreground tabular-nums"
         >
-          {merged}/{pulls.length} merged
+          {t(($) => $.review.merged_of, { merged, total: pulls.length })}
         </span>
       ) : null,
     actions:
       pulls.length > 0 || pending.length > 0 ? (
         <Button variant="secondary" size="xs" onClick={() => openReview(issueId)}>
-          Review
+          {t(($) => $.review.open)}
         </Button>
       ) : null,
     work:
@@ -122,6 +125,7 @@ function useSection(issueId: string, identifier: string) {
 }
 
 function usePullRequest(issueId: string, pr: GitHubPullRequest, lead: boolean) {
+  const { t } = useT("workbench");
   const { pulls } = useIssuePulls(issueId);
   const key = pullKey(pr);
   const code = readCode(pulls.find((pull) => pull.key === key));
@@ -146,10 +150,8 @@ function usePullRequest(issueId: string, pr: GitHubPullRequest, lead: boolean) {
             </PanelRow>
           ))}
           {more > 0 ? (
-            <PanelRow title="Open the review" onClick={() => start()}>
-              <span className="pl-5">
-                {more} more {more === 1 ? "file" : "files"}
-              </span>
+            <PanelRow title={t(($) => $.review.open_review)} onClick={() => start()}>
+              <span className="pl-5">{t(($) => $.review.more_files, { count: more })}</span>
             </PanelRow>
           ) : null}
         </div>
@@ -165,7 +167,6 @@ const ISSUE_CODE: IssueCode = {
   useRuns: useIssueRuns,
   passing: {
     matches: (env, now) => useForkSettings.getState().hideTestServers && isPassing(env, now),
-    label: passingLabel,
   },
 };
 
