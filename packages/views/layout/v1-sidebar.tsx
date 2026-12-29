@@ -43,6 +43,7 @@ import {
   Layers,
   Link2,
   ListTodo,
+  ListTree,
   Lock,
   MessageSquare,
   Monitor,
@@ -122,6 +123,7 @@ import {
   countV1InboxUnread,
   countV1InboxWorking,
 } from "../inbox/components/v1-inbox-sections";
+import { usePlanCount } from "../projects/components/plan/use-plan-count";
 import { useV1InboxPlacement } from "../inbox/components/use-v1-inbox-placement";
 import { deriveIssueSurfaceActivity } from "../issues/surface/activity";
 import { useT } from "../i18n";
@@ -651,7 +653,7 @@ function V1CustomizeSidebarPopover({
   const savedSections = useMemo(() => availableV1Sections(prefs.sectionOrder), [prefs.sectionOrder]);
   const { ids: sections, hold: holdSections } = useHeldOrder(savedSections);
   const fixedEntries = [
-    { key: "inbox", icon: Inbox, label: t(($) => $.nav.inbox) },
+    { key: "inbox", icon: ListTree, label: t(($) => $.nav.plan) },
     { key: "chat", icon: MessageSquare, label: t(($) => $.nav.chat) },
   ];
 
@@ -903,8 +905,11 @@ function useV1InboxSidebarCounts({
     [deduplicatedInboxItems, placement],
   );
 
+  // The entry opens the plan, so it counts cards. A guest still has the Inbox.
+  const planCount = usePlanCount(memberWsId ?? "", !!memberWsId);
+
   return {
-    inboxUnread: rawInboxItems ? unread.needsMe : inboxUnreadRaw,
+    inboxUnread: memberWsId ? planCount : rawInboxItems ? unread.needsMe : inboxUnreadRaw,
     inboxUpdates: rawInboxItems ? unread.updates : 0,
     inboxWorkingCount,
     inboxWorkingTooltip,
@@ -1198,6 +1203,7 @@ function V1WorkspaceSidebarContent({
   );
 
   const onInbox = isPathWithin(pathname, p.inbox());
+  const EntryIcon = guest ? Inbox : ListTree;
   const onDocs = isPathWithin(pathname, p.docs());
   const onAutomation = isPathWithin(pathname, p.autopilots());
   const onChat = isPathWithin(pathname, p.chat());
@@ -1817,7 +1823,7 @@ function V1WorkspaceSidebarContent({
               )}
             >
               <span className="flex size-4 shrink-0 items-center justify-center">
-                <Inbox
+                <EntryIcon
                   aria-hidden="true"
                   className={cn(
                     "size-[15px] shrink-0",
@@ -1825,7 +1831,7 @@ function V1WorkspaceSidebarContent({
                   )}
                 />
               </span>
-              <span className="min-w-0 flex-1 truncate">{t(($) => $.nav.inbox)}</span>
+              <span className="min-w-0 flex-1 truncate">{t(($) => (guest ? $.nav.inbox : $.nav.plan))}</span>
               {!guest && prefs.inboxWorkingShowInSidebar && inboxWorkingCount > 0 ? (
                 <TooltipHint
                   label={inboxWorkingTooltip}
@@ -2109,7 +2115,7 @@ function V1CollapsedRailContent({
     inboxWorkingScope: prefs.inboxWorkingScope,
   });
   const inboxRailLabel = useMemo(() => {
-    const parts: string[] = [t(($) => $.nav.inbox)];
+    const parts: string[] = [t(($) => (guest ? $.nav.inbox : $.nav.plan))];
     if (inboxUnread > 0) {
       parts.push(
         `${tInbox(($) => $.list.needs_me_title)} ${inboxUnread > 99 ? "99+" : inboxUnread}`,
@@ -2217,6 +2223,7 @@ function V1CollapsedRailContent({
   }
   const unlistedReplies = useHasUnlistedReplies(visibleIds);
   const onInbox = isPathWithin(pathname, p.inbox());
+  const EntryIcon = guest ? Inbox : ListTree;
   const onAllAgents = pathname === p.agents() || pathname === p.squads();
   const onAllProjects = pathname === p.projects();
   const onIssues = isV1IssuesPath(pathname, p);
@@ -2493,7 +2500,7 @@ function V1CollapsedRailContent({
             aria-current={onInbox ? "page" : undefined}
             className={railItemClass(onInbox)}
           >
-            <Inbox aria-hidden="true" className="size-[16px]" />
+            <EntryIcon aria-hidden="true" className="size-[16px]" />
             {inboxUnread > 0 || inboxUpdates > 0 ? (
               <span
                 data-slot="v1-inbox-rail-unread-dot"

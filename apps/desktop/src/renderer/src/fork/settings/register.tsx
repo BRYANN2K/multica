@@ -3,7 +3,7 @@
 // search and the command menu all find them.
 
 import { lazy, Suspense, type ComponentType } from "react";
-import { AppWindow, Globe, ListChecks, SquareTerminal } from "@multica/ui/icons";
+import { AppWindow, Globe, ListChecks, ListTree, SquareTerminal } from "@multica/ui/icons";
 import { registerHostSettings } from "@multica/views/extensions";
 import { followForkSettings } from "../shared/settings-store";
 
@@ -34,6 +34,21 @@ export function registerWorkbenchSettings(): void {
         { anchor: "suggest", title: "Suggest tickets named in the text" },
       ],
       Content: page(() => import("./tickets-page")),
+    },
+    {
+      value: "plan",
+      label: "Plan",
+      icon: ListTree,
+      group: "device",
+      description: "What the plan reports, and when",
+      keywords: ["Inbox", "nobody", "notifications"],
+      rows: [
+        { anchor: "nobody", title: "Report a card with nobody on it" },
+        { anchor: "auto-restart", title: "Restart a crashed run" },
+        { anchor: "disk", title: "Report a disk almost full", keywords: ["disk space"] },
+        { anchor: "words", title: "How your agents write a check", keywords: ["criteria", "verdict"] },
+      ],
+      Content: page(() => import("@multica/views/projects/plan").then((m) => ({ default: m.PlanSettingsPage }))),
     },
     {
       value: "browser",

@@ -1,0 +1,82 @@
+"use client";
+
+import { useState } from "react";
+import { Input } from "@multica/ui/components/ui/input";
+import { Switch } from "@multica/ui/components/ui/switch";
+import type { VerdictTableWords } from "@multica/core/issues/criteria";
+import { DEFAULT_PLAN_SETTINGS, usePlanStore } from "@multica/core/projects/plan-store";
+import { useT } from "../../../i18n";
+import { SettingsCard, SettingsRow, SettingsSection, SettingsTab } from "../../../settings/components/settings-layout";
+
+/** Keeps what is typed until the field is left, then saves it or goes back. */
+function Field({ label, value, onSave, ...input }: { label: string; value: string; onSave: (text: string) => void; type?: string; min?: number; max?: number }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <Input
+      {...input}
+      aria-label={label}
+      value={draft ?? value}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => {
+        if (draft !== null && draft.trim() !== value) onSave(draft.trim());
+        setDraft(null);
+      }}
+    />
+  );
+}
+
+const WORDS = ["criterion", "verdict", "held", "notHeld", "notProven"] as const satisfies readonly (keyof VerdictTableWords)[];
+
+/** The settings page of the plan. */
+export function PlanSettingsPage() {
+  const { t } = useT("plan");
+  const settings = usePlanStore((s) => s.settings);
+  const change = usePlanStore((s) => s.changeSettings);
+  const number = (key: "nobodyAfterMinutes" | "lowDiskPercent", min: number, max: number) => ({
+    type: "number",
+    min,
+    max,
+    value: String(settings[key]),
+    onSave: (text: string) => {
+      const next = Number(text);
+      if (text === "" || !Number.isFinite(next)) return;
+      change({ [key]: Math.min(max, Math.max(min, Math.round(next))) });
+    },
+  });
+  return (
+    <SettingsTab title={t(($) => $.title)} description={t(($) => $.settings.description)} scope="device">
+      <SettingsSection>
+        <SettingsCard>
+          <SettingsRow size="code" anchor="nobody" label={t(($) => $.settings.nobody)} description={t(($) => $.settings.nobody_hint)}>
+            <Field label={t(($) => $.settings.nobody)} {...number("nobodyAfterMinutes", 1, 24 * 60)} />
+          </SettingsRow>
+          <SettingsRow anchor="auto-restart" label={t(($) => $.settings.auto_restart)} description={t(($) => $.settings.auto_restart_hint)}>
+            <Switch aria-label={t(($) => $.settings.auto_restart)} checked={settings.autoRestart} onCheckedChange={(autoRestart) => change({ autoRestart })} />
+          </SettingsRow>
+          <SettingsRow size="code" anchor="disk" label={t(($) => $.settings.disk)} description={t(($) => $.settings.disk_hint)}>
+            <Field label={t(($) => $.settings.disk)} {...number("lowDiskPercent", 0, 100)} />
+          </SettingsRow>
+        </SettingsCard>
+      </SettingsSection>
+      <SettingsSection anchor="words" title={t(($) => $.settings.words)} description={t(($) => $.settings.words_hint)}>
+        <SettingsCard>
+          {WORDS.map((key) => {
+            const label = t(($) => $.settings[key]);
+            return (
+              <SettingsRow key={key} size="text" label={label}>
+                <Field
+                  label={label}
+                  value={settings.verdictTable[key]}
+                  // Emptied, a field takes its usual words again.
+                  onSave={(text) => {
+                    change({ verdictTable: { ...settings.verdictTable, [key]: text || DEFAULT_PLAN_SETTINGS.verdictTable[key] } });
+                                }}
+                />
+              </SettingsRow>
+            );
+          })}
+        </SettingsCard>
+      </SettingsSection>
+    </SettingsTab>
+  );
+}

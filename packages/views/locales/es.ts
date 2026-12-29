@@ -15,6 +15,7 @@ import esSearch from "./es/search.json";
 import esInbox from "./es/inbox.json";
 import esWorkspace from "./es/workspace.json";
 import esProjects from "./es/projects.json";
+import esPlan from "./es/plan.json";
 import esAutopilots from "./es/autopilots.json";
 import esSkills from "./es/skills.json";
 import esChat from "./es/chat.json";
@@ -43,6 +44,7 @@ const resources: LocaleResources = {
   inbox: esInbox,
   workspace: esWorkspace,
   projects: esProjects,
+  plan: esPlan,
   autopilots: esAutopilots,
   skills: esSkills,
   chat: esChat,

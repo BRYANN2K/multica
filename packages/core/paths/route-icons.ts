@@ -50,6 +50,7 @@ export type RouteIconName =
 
 /** i18n label key (under the `layout.nav` namespace) for a page. */
 export type NavLabelKey =
+  | "plan"
   | "inbox"
   | "chat"
   | "my_issues"

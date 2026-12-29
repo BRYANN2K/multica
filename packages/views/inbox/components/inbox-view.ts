@@ -42,7 +42,8 @@ export function inboxTabFromParam(view: string | null, hasWaiting = false): Inbo
  */
 export function inboxTabHref(p: WorkspacePaths, tab: InboxTab, key?: string | null): string {
   const params = new URLSearchParams();
-  if (tab !== "inbox") params.set("view", tab);
+  // The bare address is the plan's, so the list names itself.
+  if (tab !== "inbox" || !key) params.set("view", tab);
   if (key) params.set("issue", key);
   const query = params.toString();
   return query ? `${p.inbox()}?${query}` : p.inbox();

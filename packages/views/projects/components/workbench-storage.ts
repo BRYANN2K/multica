@@ -6,7 +6,7 @@ import {
 } from "@multica/core/issues/stores/view-store";
 import type { IssueStatus } from "@multica/core/types";
 
-export type WorkbenchRightTab = "overview" | "issues";
+export type WorkbenchRightTab = "overview" | "plan" | "issues";
 
 export interface WorkbenchIssueDisplayPrefs {
   listGrouping: ListGrouping;
@@ -24,7 +24,7 @@ export function readSavedWorkbenchTab(projectId: string): WorkbenchRightTab {
   if (typeof window === "undefined") return "issues";
   try {
     const saved = window.localStorage.getItem(`${WORKBENCH_TAB_STORAGE_PREFIX}${projectId}`);
-    if (saved === "overview" || saved === "issues") return saved;
+    if (saved === "overview" || saved === "plan" || saved === "issues") return saved;
   } catch {
     // Ignore storage access failures in private contexts.
   }

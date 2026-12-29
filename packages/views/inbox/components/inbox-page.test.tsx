@@ -540,7 +540,7 @@ describe("InboxPage", () => {
     act(() => useInboxFilterStore.getState().setAgent("workspace-1", "idle"));
 
     expect(screen.queryByTestId("issue-detail")).toBeNull();
-    expect(replace).toHaveBeenLastCalledWith("/acme/inbox");
+    expect(replace).toHaveBeenLastCalledWith("/acme/inbox?view=inbox");
   });
 
   it("enabling unread closes a read notification pinned by idle", () => {
@@ -1882,7 +1882,7 @@ describe("InboxPage", () => {
     });
 
     expect(archiveMutate).toHaveBeenCalledWith("inbox-needs", expect.any(Object));
-    expect(replace).toHaveBeenCalledWith("/acme/inbox");
+    expect(replace).toHaveBeenCalledWith("/acme/inbox?view=inbox");
     expect(replace).not.toHaveBeenCalledWith(expect.stringContaining("issue=issue-working"));
   });
 
@@ -2704,7 +2704,7 @@ describe("InboxPage", () => {
       const view = render(page());
       listData.waitingLoading = false;
       view.rerender(page());
-      expect(replace.mock.calls).toEqual([["/acme/inbox"]]);
+      expect(replace.mock.calls).toEqual([["/acme/inbox?view=inbox"]]);
     });
 
     it("acts on a waiting issue's notification and leaves the issue open", () => {
@@ -2807,7 +2807,7 @@ describe("InboxPage", () => {
         view.rerender(page());
         act(() => useInboxSelectionStore.getState().forgetRows("workspace-1", ["iss-other"]));
         expect(screen.queryByTestId("issue-detail")).not.toBeInTheDocument();
-        expect(replace.mock.calls).toEqual([["/acme/inbox"]]);
+        expect(replace.mock.calls).toEqual([["/acme/inbox?view=inbox"]]);
       });
 
       it("opens on its issue page when the reader comes back to it", () => {
@@ -3039,7 +3039,7 @@ describe("InboxPage", () => {
       });
 
       expect(screen.queryByTestId("issue-detail")).not.toBeInTheDocument();
-      expect(replace).toHaveBeenLastCalledWith("/acme/inbox");
+      expect(replace).toHaveBeenLastCalledWith("/acme/inbox?view=inbox");
       expect(replace).not.toHaveBeenCalledWith("/acme/issues/issue-other");
     } finally {
       listData.v1Prefs = undefined;
@@ -3101,7 +3101,7 @@ describe("InboxPage", () => {
       );
 
       expect(screen.queryByTestId("issue-detail")).not.toBeInTheDocument();
-      expect(replace).toHaveBeenLastCalledWith("/acme/inbox");
+      expect(replace).toHaveBeenLastCalledWith("/acme/inbox?view=inbox");
       expect(replace).not.toHaveBeenCalledWith("/acme/issues/issue-other");
     } finally {
       listData.v1Prefs = undefined;
@@ -3171,7 +3171,7 @@ describe("InboxPage", () => {
       );
 
       expect(screen.queryByTestId("issue-detail")).not.toBeInTheDocument();
-      expect(replace).toHaveBeenLastCalledWith("/acme/inbox");
+      expect(replace).toHaveBeenLastCalledWith("/acme/inbox?view=inbox");
       expect(replace).not.toHaveBeenCalledWith("/acme/issues/issue-running");
     } finally {
       listData.v1Prefs = undefined;

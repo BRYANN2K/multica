@@ -675,7 +675,7 @@ describe("InboxSection", () => {
   it("links to the full list on a phone, where the sidebar sits behind a drawer", () => {
     state.compact = true;
     const { unmount } = renderSection([item({ id: "n1", issue_id: "issue-a" })]);
-    expect(screen.getByRole("link", { name: "All notifications" })).toHaveAttribute("href", "/acme/inbox");
+    expect(screen.getByRole("link", { name: "All notifications" })).toHaveAttribute("href", "/acme/inbox?view=inbox");
     unmount();
 
     renderSection([], null, "/acme/inbox");
@@ -1114,7 +1114,7 @@ describe("InboxSection", () => {
     expect(screen.getByRole("tab", { name: /^Archived/ })).toHaveAttribute("aria-selected", "true");
 
     fireEvent.click(screen.getByRole("tab", { name: /^Inbox/ }));
-    expect(nav.replace).toHaveBeenCalledWith("/acme/inbox");
+    expect(nav.replace).toHaveBeenCalledWith("/acme/inbox?view=inbox");
     expect(useInboxSelectionStore.getState().sectionTabByWorkspace["ws-1"]).toBe("inbox");
   });
 

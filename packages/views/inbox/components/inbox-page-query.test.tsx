@@ -165,7 +165,7 @@ it("clears a remembered selection after leaving Inbox, archiving the read notifi
   replace.mockClear();
   renderPage();
 
-  await waitFor(() => expect(replace).toHaveBeenLastCalledWith("/acme/inbox"));
+  await waitFor(() => expect(replace).toHaveBeenLastCalledWith("/acme/inbox?view=inbox"));
   expect(replace).not.toHaveBeenCalledWith("/acme/issues/issue-a");
 });
 
@@ -209,7 +209,7 @@ it("remembers workspace A after visiting workspace B and losing A's cached notif
   replace.mockClear();
   renderPage();
 
-  await waitFor(() => expect(replace).toHaveBeenLastCalledWith("/acme/inbox"));
+  await waitFor(() => expect(replace).toHaveBeenLastCalledWith("/acme/inbox?view=inbox"));
   expect(replace).not.toHaveBeenCalledWith("/acme/issues/issue-a");
 });
 
@@ -528,7 +528,7 @@ it("lets the open notification go once its issue is deleted, rather than keep it
   rows = [];
   await act(async () => { await onInboxIssueDeleted(qc, "workspace-1", "issue-a"); });
   await waitFor(() => expect(screen.queryByTestId("detail")).not.toBeInTheDocument());
-  expect(replace).toHaveBeenLastCalledWith("/acme/inbox");
+  expect(replace).toHaveBeenLastCalledWith("/acme/inbox?view=inbox");
 });
 
 function DisabledInboxObserver() {

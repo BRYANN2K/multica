@@ -15,6 +15,7 @@ import zhHantSearch from "./zh-Hant/search.json";
 import zhHantInbox from "./zh-Hant/inbox.json";
 import zhHantWorkspace from "./zh-Hant/workspace.json";
 import zhHantProjects from "./zh-Hant/projects.json";
+import zhHantPlan from "./zh-Hant/plan.json";
 import zhHantAutopilots from "./zh-Hant/autopilots.json";
 import zhHantSkills from "./zh-Hant/skills.json";
 import zhHantChat from "./zh-Hant/chat.json";
@@ -43,6 +44,7 @@ const resources: LocaleResources = {
   inbox: zhHantInbox,
   workspace: zhHantWorkspace,
   projects: zhHantProjects,
+  plan: zhHantPlan,
   autopilots: zhHantAutopilots,
   skills: zhHantSkills,
   chat: zhHantChat,

@@ -22,6 +22,7 @@ export const FORK_WORKBENCH_STATUS = "fork-workbench:status";
 export const FORK_WORKBENCH_GREP = "fork-workbench:grep";
 export const FORK_WORKBENCH_PULLS = "fork-workbench:pulls";
 export const FORK_WORKBENCH_ISSUE_WORK = "fork-workbench:issue-work";
+export const FORK_WORKBENCH_DISK = "fork-workbench:disk";
 export const FORK_WORKBENCH_LOCAL_SERVERS = "fork-workbench:local-servers";
 
 export const FORK_BROWSER_REGISTER_TAB = "fork-browser:register-tab";
@@ -434,6 +435,8 @@ export interface ForkWorkbenchApi {
   /** What agents did for an issue in their own checkouts. */
   readIssueWork: (identifier: string) => Promise<ForkIssueWork[]>;
 
+  /** This computer's name, and the free space in percent where it keeps the agents' checkouts. */
+  readDisk: () => Promise<{ name: string; freePercent: number | null }>;
   listLocalServers: () => Promise<ForkLocalServer[]>;
   registerBrowserTab: (payload: ForkBrowserRegistration) => Promise<{ ok: boolean }>;
   unregisterBrowserTab: (tabId: string) => Promise<{ ok: boolean }>;

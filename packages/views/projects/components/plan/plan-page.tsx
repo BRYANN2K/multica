@@ -1,0 +1,65 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { Bell, Settings } from "@multica/ui/icons";
+import { Button } from "@multica/ui/components/ui/button";
+import { useWorkspaceId } from "@multica/core/hooks";
+import { useWorkspacePaths } from "@multica/core/paths";
+import { useIsGuest } from "@multica/core/permissions";
+import { getHostSettings } from "../../../extensions/host-settings";
+import { useT } from "../../../i18n";
+import { inboxTabHref } from "../../../inbox/components/inbox-view";
+import { IssuePeekHost } from "../../../issues/components/issue-peek";
+import { PageHeader } from "../../../layout/page-header";
+import { AppLink, useNavigation } from "../../../navigation";
+import { PlanView } from "./plan-view";
+
+/** What waits for me, what runs and what is stuck, across every project. */
+export function PlanPage() {
+  const { t } = useT("plan");
+  const paths = useWorkspacePaths();
+  // Only the desktop app watches cards, so only it has something to set.
+  const hasSettings = getHostSettings().some((page) => page.value === "plan");
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <PageHeader>
+        <h1 className="min-w-0 flex-1 truncate text-label font-medium">{t(($) => $.title)}</h1>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="text-muted-foreground"
+          render={<AppLink href={inboxTabHref(paths, "inbox")} />}
+          nativeButton={false}
+        >
+          <Bell />
+          {t(($) => $.notifications)}
+        </Button>
+        {hasSettings && (
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label={t(($) => $.settings.open)}
+            render={<AppLink href={`${paths.settings()}?tab=plan`} />}
+            nativeButton={false}
+          >
+            <Settings />
+          </Button>
+        )}
+      </PageHeader>
+      <IssuePeekHost>
+        <PlanView />
+      </IssuePeekHost>
+    </div>
+  );
+}
+
+/**
+ * The first entry of the sidebar. It opens the plan; a link to a notification
+ * or to one of the Inbox's lists still opens `inbox`. Guests read too little
+ * for a plan, so they keep the Inbox.
+ */
+export function PlanOrInbox({ inbox }: { inbox: ReactNode }) {
+  const { searchParams } = useNavigation();
+  const guest = useIsGuest(useWorkspaceId());
+  return guest || searchParams.has("issue") || searchParams.has("view") ? inbox : <PlanPage />;
+}

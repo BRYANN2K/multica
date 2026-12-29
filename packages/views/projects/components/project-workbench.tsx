@@ -35,6 +35,7 @@ import {
   FileText,
   Filter,
   Layers,
+  ListTree,
   ChevronDown,
   Plus,
   Search,
@@ -96,6 +97,7 @@ import { ArchivedProjectNotice, ArchivedProjectTag } from "./project-archive";
 import { ProjectActivityPanel } from "./project-activity";
 import { ProjectWorkbenchChat } from "./project-workbench-chat";
 import { createOverviewDraft } from "@multica/core/projects";
+import { PlanView } from "./plan/plan-view";
 import { ProjectWorkbenchOverview } from "./project-workbench-overview";
 import {
   readSavedWorkbenchDisplay,
@@ -1223,6 +1225,14 @@ export function ProjectWorkbench({
                 <span className="truncate">{t(($) => $.workbench.tab_overview)}</span>
               </TabsTrigger>
               <TabsTrigger
+                value="plan"
+                className="min-w-0 flex-initial px-2 text-label"
+                data-testid="project-workbench-tab-plan"
+              >
+                <ListTree className="hidden size-3.5 @min-[360px]/workbench-right:block" />
+                <span className="truncate">{t(($) => $.workbench.tab_plan)}</span>
+              </TabsTrigger>
+              <TabsTrigger
                 value="issues"
                 className="min-w-0 flex-initial px-2 text-label"
                 data-testid="project-workbench-tab-issues"
@@ -1305,6 +1315,8 @@ export function ProjectWorkbench({
             onOpenWorkflow={onOpenWorkflow}
           />
         )}
+
+        {rightTab === "plan" && <PlanView projectId={project.id} />}
 
         {/* TAB 2: ISSUES (Strictly List mode in dual-pane right column) */}
         {rightTab === "issues" && (

@@ -1,0 +1,59 @@
+"use client";
+
+import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
+import { defaultStorage } from "../platform";
+import { DEFAULT_VERDICT_TABLE, type VerdictTableWords } from "../issues/criteria";
+import type { NobodyNotices } from "./owner";
+
+/** What a person chooses about the plan, on this computer. */
+export interface PlanSettings {
+  /** Minutes a card may stay with nobody before it is reported. */
+  nobodyAfterMinutes: number;
+  /** Restart a run that crashed by itself, once. Off unless the person turns it on. */
+  autoRestart: boolean;
+  /** Free space, in percent, under which a disk is reported. 0 never reports it. */
+  lowDiskPercent: number;
+  /** The words of the tables in which agents say which criteria hold. */
+  verdictTable: VerdictTableWords;
+}
+
+export const DEFAULT_PLAN_SETTINGS: PlanSettings = {
+  nobodyAfterMinutes: 10,
+  autoRestart: false,
+  lowDiskPercent: 10,
+  verdictTable: DEFAULT_VERDICT_TABLE,
+};
+
+interface PlanState {
+  settings: PlanSettings;
+  changeSettings: (patch: Partial<PlanSettings>) => void;
+  /** Cards already reported as having nobody, by workspace. */
+  notices: Readonly<Record<string, NobodyNotices>>;
+  setNotices: (wsId: string, notices: NobodyNotices) => void;
+  /** Cards already restarted, with the step they were at. */
+  restarted: Readonly<Record<string, string>>;
+  setRestarted: (issueId: string, status: string) => void;
+}
+
+export const usePlanStore = create<PlanState>()(
+  persist(
+    (set) => ({
+      settings: DEFAULT_PLAN_SETTINGS,
+      changeSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
+      notices: {},
+      setNotices: (wsId, notices) => set((s) => ({ notices: { ...s.notices, [wsId]: notices } })),
+      restarted: {},
+      setRestarted: (issueId, status) => set((s) => ({ restarted: { ...s.restarted, [issueId]: status } })),
+    }),
+    {
+      name: "multica_plan",
+      storage: createJSONStorage(() => defaultStorage),
+      // A setting added later takes its usual value.
+      merge: (saved, now) => {
+        const kept = (saved ?? {}) as Partial<PlanState>;
+        return { ...now, ...kept, settings: { ...now.settings, ...kept.settings } };
+      },
+    },
+  ),
+);

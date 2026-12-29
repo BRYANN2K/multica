@@ -233,7 +233,7 @@ export function resolveTabPresentation(
       const sel = subject.selectedKey ? data.inboxSelection : undefined;
       let title: TabTitleSpec;
       if (!sel) {
-        title = { kind: "nav", navKey: "inbox" };
+        title = { kind: "nav", navKey: subject.view === "plan" ? "plan" : "inbox" };
       } else if (sel.kind === "issue") {
         title = { kind: "text", text: `${sel.identifier}: ${sel.title}` };
       } else {

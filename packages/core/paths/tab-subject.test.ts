@@ -49,12 +49,13 @@ describe("parseTabSubject", () => {
       { kind: "runtime", machineId: "machine-1", runtimeId: "rt-2" },
     ],
     // Containers — selection (and archived sub-list) live in the query string
-    ["/acme/inbox", { kind: "inbox", selectedKey: null, view: "inbox" }],
+    ["/acme/inbox", { kind: "inbox", selectedKey: null, view: "plan" }],
+    ["/acme/inbox?view=inbox", { kind: "inbox", selectedKey: null, view: "inbox" }],
     ["/acme/inbox?issue=MUL-9", { kind: "inbox", selectedKey: "MUL-9", view: "inbox" }],
     ["/acme/inbox?view=archived", { kind: "inbox", selectedKey: null, view: "archived" }],
     ["/acme/inbox?view=snoozed&issue=MUL-9", { kind: "inbox", selectedKey: "MUL-9", view: "snoozed" }],
     ["/acme/inbox?view=waiting&issue=MUL-9", { kind: "inbox", selectedKey: "MUL-9", view: "waiting" }],
-    ["/acme/inbox?view=nope", { kind: "inbox", selectedKey: null, view: "inbox" }],
+    ["/acme/inbox?view=nope", { kind: "inbox", selectedKey: null, view: "plan" }],
     [
       "/acme/inbox?view=archived&issue=MUL-9",
       { kind: "inbox", selectedKey: "MUL-9", view: "archived" },

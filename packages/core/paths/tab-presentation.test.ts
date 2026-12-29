@@ -146,11 +146,12 @@ describe("resolveTabPresentation — direct resources", () => {
 });
 
 describe("resolveTabPresentation — containers keep their icon, title tracks selection", () => {
-  it("inbox: icon is always Inbox; title is the selected item or Inbox", () => {
+  it("inbox: icon is always Inbox; title is the plan, the selected item or Inbox", () => {
     expect(present("/acme/inbox")).toEqual({
       visual: { kind: "icon", icon: "Inbox" },
-      title: { kind: "nav", navKey: "inbox" },
+      title: { kind: "nav", navKey: "plan" },
     });
+    expect(present("/acme/inbox?view=inbox").title).toEqual({ kind: "nav", navKey: "inbox" });
     // Selected but not yet resolved → still Inbox, never a stale title.
     expect(present("/acme/inbox?issue=MUL-9")).toEqual({
       visual: { kind: "icon", icon: "Inbox" },

@@ -13,6 +13,7 @@ import {
   FORK_WORKBENCH_LIST_DIR,
   FORK_WORKBENCH_LIST_PROJECTS,
   FORK_WORKBENCH_LIST_REFS,
+  FORK_WORKBENCH_DISK,
   FORK_WORKBENCH_LOCAL_SERVERS,
   FORK_WORKBENCH_PULLS,
   FORK_WORKBENCH_READ_FILE,
@@ -26,6 +27,7 @@ import {
 } from "../shared/fork-workbench";
 import { listDirectory, readProjectFile, searchFiles } from "./fork/files";
 import { fetchRepo, grepFiles, listChanges, listGitRefs, readFileDiff, readStatus } from "./fork/git";
+import { readDisk } from "./fork/disk";
 import { listLocalServers } from "./fork/local-servers";
 import { readIssueWork, readPulls } from "./fork/pulls";
 import { invalidateSources, listSources, resolveProjectSources, saveCustomDir } from "./fork/sources";
@@ -83,5 +85,6 @@ export function setupForkWorkbench(getWindow: () => BrowserWindow | null): void 
     readPulls(req.repo, req.pulls),
   );
   ipcMain.handle(FORK_WORKBENCH_ISSUE_WORK, (_event, identifier: string) => readIssueWork(identifier));
+  ipcMain.handle(FORK_WORKBENCH_DISK, () => readDisk());
   ipcMain.handle(FORK_WORKBENCH_LOCAL_SERVERS, () => listLocalServers());
 }

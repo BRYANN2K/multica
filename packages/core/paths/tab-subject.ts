@@ -19,6 +19,8 @@ import { pageForSegment, type WorkspacePageKey } from "./route-icons";
 export type TabActorType = "agent" | "member" | "squad";
 
 const INBOX_VIEWS = ["inbox", "waiting", "snoozed", "archived"] as const;
+/** Without a list or a notification, the entry opens the plan. */
+type InboxTabView = (typeof INBOX_VIEWS)[number] | "plan";
 
 export type TabSubject =
   /** A collection or tool page with no specific resource. */
@@ -50,7 +52,7 @@ export type TabSubject =
    * `view` the `?view=` tab: the live Inbox, Waiting, Snoozed, or Archived
    * (each its own list/cache).
    */
-  | { kind: "inbox"; selectedKey: string | null; view: (typeof INBOX_VIEWS)[number] }
+  | { kind: "inbox"; selectedKey: string | null; view: InboxTabView }
   /** The Chat container; `sessionId` is the `?session=` selection or null. */
   | { kind: "chat"; sessionId: string | null }
   /** A creation flow that has not produced a resource yet. */
@@ -124,7 +126,7 @@ export function parseTabSubject(url: string): TabSubject {
       return {
         kind: "inbox",
         selectedKey: query.get("issue") || null,
-        view: INBOX_VIEWS.find((view) => view === query.get("view")) ?? "inbox",
+        view: INBOX_VIEWS.find((view) => view === query.get("view")) ?? (query.get("issue") ? "inbox" : "plan"),
       };
     case "chat":
       return { kind: "chat", sessionId: query.get("session") || null };

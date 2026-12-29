@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react";
 import { InboxPage as SharedInboxPage } from "@multica/views/inbox";
+import { PlanOrInbox } from "@multica/views/projects/plan";
 import { IssueDetail } from "@multica/views/issues/components";
 import { IssueBrowserFrame } from "./issue-detail-page";
 
@@ -10,5 +11,5 @@ function renderIssueDetail(props: ComponentProps<typeof IssueDetail>) {
 }
 
 export function InboxPage() {
-  return <SharedInboxPage renderIssueDetail={renderIssueDetail} />;
+  return <PlanOrInbox inbox={<SharedInboxPage renderIssueDetail={renderIssueDetail} />} />;
 }

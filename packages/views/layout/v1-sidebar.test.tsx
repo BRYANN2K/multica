@@ -122,6 +122,10 @@ const navState = vi.hoisted(() => ({
 
 vi.mock("../common/use-app-foreground", () => ({ useAppForeground: () => true }));
 
+// The plan reads half the app; its own tests cover it.
+const mockPlan = vi.hoisted(() => ({ count: 0 }));
+vi.mock("../projects/components/plan/use-plan-count", () => ({ usePlanCount: () => mockPlan.count }));
+
 vi.mock("@multica/core/chat", () => ({
   useChatStore: (selector: (s: typeof navState.chat) => unknown) => selector(navState.chat),
 }));
@@ -663,6 +667,7 @@ describe("V1Sidebar (Plan 1: dynamic/static separation + independent Issues sect
     navState.v1PrefsGate = null;
     navState.stuckCount = 0;
     navState.inboxUnread = 0;
+    mockPlan.count = 0;
     navState.inboxItems = [];
     navState.pendingAppRequests = [];
     navState.waitingSummaries = [];
@@ -783,7 +788,7 @@ describe("V1Sidebar (Plan 1: dynamic/static separation + independent Issues sect
     const topNavLinks = Array.from(
       container.querySelectorAll('[data-slot="v1-top-global-nav"] a'),
     ).map((el) => el.textContent?.trim());
-    expect(topNavLinks).toEqual(["Inbox", "Chat", "Docs", "Automation"]);
+    expect(topNavLinks).toEqual(["Plan", "Chat", "Docs", "Automation"]);
 
     // Sections inside scroll nav: Agents, Projects, Issues — NO Workbench section anywhere
     const scrollSections = Array.from(container.querySelectorAll("nav section")).map((el) =>
@@ -897,7 +902,7 @@ describe("V1Sidebar (Plan 1: dynamic/static separation + independent Issues sect
         Array.from(container.querySelectorAll('[data-slot="v1-top-global-nav"] a')).map((el) =>
           el.textContent?.trim(),
         ),
-      ).toEqual(["Inbox", "Chat"]),
+      ).toEqual(["Plan", "Chat"]),
     );
 
     // Hide Issues section via switch
@@ -942,7 +947,7 @@ describe("V1Sidebar (Plan 1: dynamic/static separation + independent Issues sect
         Array.from(container.querySelectorAll('[data-slot="v1-top-global-nav"] a')).map((el) =>
           el.textContent?.trim(),
         ),
-      ).toEqual(["Inbox", "Chat", "Docs", "Automation"]),
+      ).toEqual(["Plan", "Chat", "Docs", "Automation"]),
     );
     expect(
       Array.from(container.querySelectorAll("nav section")).map((el) =>
@@ -966,7 +971,7 @@ describe("V1Sidebar (Plan 1: dynamic/static separation + independent Issues sect
       ),
     );
     const rail = collapsed.container.querySelector('[data-slot="v1-sidebar-rail"]')!;
-    expect(rail.querySelector('a[aria-label="Inbox"]')).not.toBeNull();
+    expect(rail.querySelector('a[aria-label="Plan"]')).not.toBeNull();
     expect(rail.querySelector('a[aria-label="Docs"]')).toBeNull();
     expect(rail.querySelector('a[aria-label="Automation"]')).not.toBeNull();
     expect(rail.querySelector('[data-slot="v1-rail-section-agents"]')).toBeNull();
@@ -1003,7 +1008,7 @@ describe("V1Sidebar (Plan 1: dynamic/static separation + independent Issues sect
       container.querySelectorAll<HTMLAnchorElement>('[data-slot="v1-top-global-nav"] a'),
     ).map((el) => [el.textContent?.trim(), el.getAttribute("href")]);
     expect(topLinks).toEqual([
-      ["Inbox", "/acme/inbox"],
+      ["Plan", "/acme/inbox"],
       ["Chat", "/acme/chat"],
       ["Docs", "/acme/docs"],
       ["Automation", "/acme/autopilots"],
@@ -1460,6 +1465,8 @@ describe("V1Sidebar (Plan 1: dynamic/static separation + independent Issues sect
     ];
     navState.activeTasks = [{ id: "t-1", issue_id: "iss-running", status: "running" }];
     navState.inboxUnread = 4;
+    // The number is the plan's, not the notifications'.
+    mockPlan.count = 2;
 
     const { unmount } = renderV1Sidebar();
     await screen.findByText("Multica 1.0");
@@ -1507,9 +1514,9 @@ describe("V1Sidebar (Plan 1: dynamic/static separation + independent Issues sect
     expanded.unmount();
 
     const collapsed = renderV1Sidebar(false);
-    await screen.findByText("Inbox");
+    await screen.findByText("Plan");
     const railInbox = collapsed.container.querySelector('[data-slot="v1-sidebar-rail"] a[href="/acme/inbox"]');
-    expect(railInbox?.getAttribute("aria-label")).toBe("Inbox · Updates 1");
+    expect(railInbox?.getAttribute("aria-label")).toBe("Plan · Updates 1");
     expect(railInbox?.querySelector('[data-slot="v1-inbox-rail-unread-dot"]')).not.toBeNull();
   });
 
@@ -1522,10 +1529,10 @@ describe("V1Sidebar (Plan 1: dynamic/static separation + independent Issues sect
     navState.inboxUnread = 1;
 
     const workingOnly = renderV1Sidebar(false);
-    await screen.findByText("Inbox");
+    await screen.findByText("Plan");
     const rail1 = workingOnly.container.querySelector('[data-slot="v1-sidebar-rail"]')!;
     const railInbox1 = rail1.querySelector('a[href="/acme/inbox"]');
-    expect(railInbox1?.getAttribute("aria-label")).toBe("Inbox · 1 run in progress");
+    expect(railInbox1?.getAttribute("aria-label")).toBe("Plan · 1 run in progress");
     expect(railInbox1?.querySelector('[data-slot="v1-inbox-rail-unread-dot"]')).toBeNull();
     workingOnly.unmount();
 
@@ -1536,13 +1543,14 @@ describe("V1Sidebar (Plan 1: dynamic/static separation + independent Issues sect
       { id: "n-idle-2", issue_id: "iss-idle-2", type: "mentioned", read: false, archived: false },
     ];
     navState.inboxUnread = 3;
+    mockPlan.count = 2;
 
     const both = renderV1Sidebar(false);
-    await screen.findByText("Inbox");
+    await screen.findByText("Plan");
     const rail2 = both.container.querySelector('[data-slot="v1-sidebar-rail"]')!;
     const railInbox2 = rail2.querySelector('a[href="/acme/inbox"]');
     expect(railInbox2?.getAttribute("aria-label")).toBe(
-      "Inbox · Needs me 2 · 1 run in progress",
+      "Plan · Needs me 2 · 1 run in progress",
     );
     expect(railInbox2?.querySelector('[data-slot="v1-inbox-rail-unread-dot"]')).not.toBeNull();
     both.unmount();
@@ -1566,6 +1574,7 @@ describe("V1Sidebar (Plan 1: dynamic/static separation + independent Issues sect
     ];
     navState.activeTasks = [{ id: "t-1", issue_id: "iss-running", status: "running" }];
     navState.inboxUnread = 3;
+    mockPlan.count = 2;
     navState.v1Prefs = { ...navState.v1Prefs, inboxWorkingShowInSidebar: false };
 
     const expanded = renderV1Sidebar(true);
@@ -1578,11 +1587,11 @@ describe("V1Sidebar (Plan 1: dynamic/static separation + independent Issues sect
     expanded.unmount();
 
     const collapsed = renderV1Sidebar(false);
-    await screen.findByText("Inbox");
+    await screen.findByText("Plan");
     const rail = collapsed.container.querySelector('[data-slot="v1-sidebar-rail"]')!;
     const railInbox = rail.querySelector('a[href="/acme/inbox"]');
     await waitFor(() =>
-      expect(railInbox?.getAttribute("aria-label")).toBe("Inbox · Needs me 2"),
+      expect(railInbox?.getAttribute("aria-label")).toBe("Plan · Needs me 2"),
     );
     expect(railInbox?.querySelector('[data-slot="v1-inbox-rail-unread-dot"]')).not.toBeNull();
     collapsed.unmount();
@@ -1664,7 +1673,7 @@ describe("V1Sidebar (Plan 1: dynamic/static separation + independent Issues sect
     // Workspace scope counts all active non-snoozed workspace issues (3)
     navState.v1Prefs = { ...navState.v1Prefs, inboxWorkingScope: "workspace" };
     const second = renderV1Sidebar();
-    await screen.findByText("Inbox");
+    await screen.findByText("Plan");
     await waitFor(() =>
       expect(
         document.querySelector('[data-slot="v1-inbox-working-badge"]')?.textContent,
@@ -1683,6 +1692,7 @@ describe("V1Sidebar (Plan 1: dynamic/static separation + independent Issues sect
       { id: "t-w", issue_id: "iss-working", status: "running" },
     ];
     navState.inboxUnread = 2;
+    mockPlan.count = 1;
 
     const first = renderV1Sidebar();
     await screen.findByText("Multica 1.0");
@@ -1696,7 +1706,7 @@ describe("V1Sidebar (Plan 1: dynamic/static separation + independent Issues sect
     // Workspace scope still excludes iss-question because it is held in Needs me.
     navState.v1Prefs = { ...navState.v1Prefs, inboxWorkingScope: "workspace" };
     const second = renderV1Sidebar();
-    await screen.findByText("Inbox");
+    await screen.findByText("Plan");
     await waitFor(() =>
       expect(
         document.querySelector('[data-slot="v1-inbox-working-badge"]')?.textContent,
@@ -1711,6 +1721,7 @@ describe("V1Sidebar (Plan 1: dynamic/static separation + independent Issues sect
     ];
     navState.subscribedIssueIds = ["iss-question"];
     navState.inboxUnread = 1;
+    mockPlan.count = 1;
     navState.v1Prefs = { ...navState.v1Prefs, inboxWorkingScope: "workspace" };
 
     // 1. Older unarchived agent_question + newer update on the same active issue -> Needs me=1, Working=0.
@@ -1740,6 +1751,7 @@ describe("V1Sidebar (Plan 1: dynamic/static separation + independent Issues sect
     first.unmount();
 
     // 2. Question is archived while the newer update & running task remain -> Needs me=0, Working=1.
+    mockPlan.count = 0;
     navState.inboxItems = [
       {
         id: "n-q",
@@ -1759,7 +1771,7 @@ describe("V1Sidebar (Plan 1: dynamic/static separation + independent Issues sect
       },
     ];
     const second = renderV1Sidebar();
-    await screen.findByText("Inbox");
+    await screen.findByText("Plan");
     await waitFor(() =>
       expect(
         document.querySelector('[data-slot="v1-inbox-working-badge"]')?.textContent,
@@ -1778,6 +1790,7 @@ describe("V1Sidebar (Plan 1: dynamic/static separation + independent Issues sect
     navState.activeTasks = [{ id: "t-app", issue_id: "iss-app", status: "running" }];
     navState.subscribedIssueIds = ["iss-app"];
     navState.inboxUnread = 1;
+    mockPlan.count = 1;
     navState.v1Prefs = { ...navState.v1Prefs, inboxWorkingScope: "workspace" };
     navState.inboxItems = [
       {
@@ -1812,9 +1825,10 @@ describe("V1Sidebar (Plan 1: dynamic/static separation + independent Issues sect
       first.unmount();
 
       // 2. Last pending request decided while BOTH old app notifications remain unarchived -> Needs me=0, Working=1.
+      mockPlan.count = 0;
       navState.pendingAppRequests = [];
       const second = renderV1Sidebar();
-      await screen.findByText("Inbox");
+      await screen.findByText("Plan");
       await waitFor(() =>
         expect(
           document.querySelector('[data-slot="v1-inbox-working-badge"]')?.textContent,
@@ -1892,6 +1906,7 @@ describe("V1Sidebar (Plan 1: dynamic/static separation + independent Issues sect
       makeWaiting("iss-other-wait"),
     ];
 
+    mockPlan.count = 1;
     // 1. Expanded sidebar: 1 running (2 more waiting), Needs me unread = 1 (iss-mention-wait only; iss-pr-wait status_changed excluded).
     const expanded = renderV1Sidebar(true);
     await screen.findByText("Multica 1.0");
@@ -1907,18 +1922,19 @@ describe("V1Sidebar (Plan 1: dynamic/static separation + independent Issues sect
 
     // 2. Collapsed 52px rail says both ("1 running · 2 waiting") beside the Needs me count.
     const collapsed = renderV1Sidebar(false);
-    await screen.findByText("Inbox");
+    await screen.findByText("Plan");
     const rail = collapsed.container.querySelector('[data-slot="v1-sidebar-rail"]')!;
     const railInbox = rail.querySelector('a[href="/acme/inbox"]');
     await waitFor(() =>
       expect(railInbox?.getAttribute("aria-label")).toBe(
-        "Inbox · Needs me 1 · 1 running · 2 waiting",
+        "Plan · Needs me 1 · 1 running · 2 waiting",
       ),
     );
     expect(railInbox?.querySelector('[data-slot="v1-inbox-rail-unread-dot"]')).not.toBeNull();
     collapsed.unmount();
 
     // 3. Nothing running: tasks that only wait raise no count, label or unread dot.
+    mockPlan.count = 0;
     navState.activeTasks = [];
     navState.inboxUnread = 1;
     navState.inboxItems = [
@@ -1943,10 +1959,10 @@ describe("V1Sidebar (Plan 1: dynamic/static separation + independent Issues sect
     ];
 
     const waitingOnly = renderV1Sidebar(false);
-    await screen.findByText("Inbox");
+    await screen.findByText("Plan");
     const railWaitingOnly = waitingOnly.container.querySelector('[data-slot="v1-sidebar-rail"]')!;
     const railInboxWaitingOnly = railWaitingOnly.querySelector('a[href="/acme/inbox"]');
-    expect(railInboxWaitingOnly?.getAttribute("aria-label")).toBe("Inbox");
+    expect(railInboxWaitingOnly?.getAttribute("aria-label")).toBe("Plan");
     expect(
       railInboxWaitingOnly?.querySelector('[data-slot="v1-inbox-rail-unread-dot"]'),
     ).toBeNull();
