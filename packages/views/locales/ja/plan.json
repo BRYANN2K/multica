@@ -128,6 +128,47 @@
     "verdict": "判定の列",
     "held": "達成",
     "notHeld": "未達成",
-    "notProven": "未証明"
+    "notProven": "未証明",
+    "night_from": "夜の開始時刻",
+    "night_to": "夜の終了時刻",
+    "night_hint": "0～23 時で指定します。夜間は担当なしの時間に数えません。同じ時刻にすると夜間なしになります。",
+    "model_checks": "モデル比較に必要な初回チェック数",
+    "model_checks_hint": "これより少ないと件数だけを表示します。"
+  },
+  "score": {
+    "title": "成果",
+    "weeks_other": "{{count}} 週間",
+    "refresh": "読み直す",
+    "reading": "タスクの履歴を読み込み中",
+    "failed": "タスクの履歴を読み込めませんでした。",
+    "empty": "この期間にエージェントが作業したタスクはありません。",
+    "by_week": "週ごと",
+    "by_week_hint": "数字をクリックすると対象のタスクを表示します。",
+    "week": "週",
+    "week_of": "{{day}}から",
+    "all": "全期間",
+    "held": "初回チェックで合格",
+    "checked": "初回チェック",
+    "not_proven": "未証明の基準",
+    "criteria": "チェックした基準",
+    "delivery": "承認から完了まで（中央値）",
+    "nobody": "担当なし",
+    "nobody_over_other": "担当なしが {{count}} 分超",
+    "cards_other": "{{count}} 件のタスク",
+    "time": "タスクの時間の内訳",
+    "time_hint": "各タスクの最初の実行から完了まで。",
+    "kind": {
+      "agent": "エージェントが作業中",
+      "paused": "保留中",
+      "waits": "他のタスクやイベント待ち",
+      "night": "夜間",
+      "person": "人の対応待ち",
+      "nobody": "担当なし"
+    },
+    "models": "モデル別",
+    "models_hint_other": "初回チェックが {{count}} 件以上のモデルを比較します。",
+    "model": "モデル",
+    "run": "実行時間（中央値）",
+    "too_few_other": "比較まであと {{count}} 件"
   }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TimelineEntry } from "../types";
-import { DEFAULT_VERDICT_TABLE as WORDS, readCriteria as read, readVerdictTable } from "./criteria";
+import { DEFAULT_VERDICT_TABLE as WORDS, readCriteria as read, readVerdictTable, readVerdictRows } from "./criteria";
 
 const readCriteria = (timeline: TimelineEntry[]) => read(timeline, WORDS);
 const at = (n: number) => `2030-01-01T10:${String(n).padStart(2, "0")}:00Z`;
@@ -43,5 +43,18 @@ describe("readCriteria", () => {
     const content = "| Preuve | Critère | État |\n|---|---|---|\n| test | R-1 | ok |\n| shot | R-2 | KO |\n| none | R-3 | ? |";
     expect(read([says(1, content)], words)!.result).toMatchObject({ met: 1, total: 3 });
     expect(readCriteria([says(1, content)])).toBeNull();
+  });
+});
+
+describe("readVerdictRows", () => {
+  it("counts verdicts whatever the rows are called, with or without pipes at the ends", () => {
+    const words = WORDS;
+    expect(readVerdictRows("| AC | Verdict |\n|---|---|\n| Lot 1 (1.1 to 1.4) | **Held** |\n| 8 | Not held, round 1/3 |\n| x | Later |", words)).toEqual(["held", "not_held"]);
+    expect(readVerdictRows("Two tables.\n\nAC | Verdict\n---|---\nA | Held\n\nAC | Verdict\n---|---\nB | Not proven", words)).toEqual(["held", "not_proven"]);
+    expect(readVerdictRows("Held | Not held, as text", words)).toEqual([]);
+  });
+
+  it("reads a table without pipes at the ends, criterion by criterion", () => {
+    expect(readVerdictTable("AC | Verdict\n---|---\nAC-1 | Held", WORDS)).toEqual(new Map([["AC-1", "held"]]));
   });
 });

@@ -65,6 +65,7 @@ export type TabSubject =
   | { kind: "forkFile"; path: string | null }
   | { kind: "forkDiffs" }
   | { kind: "forkTracker" }
+  | { kind: "forkResults" }
   /** The code of one issue, pull request by pull request. */
   | { kind: "forkReview"; id: string }
   | { kind: "forkTerminal"; id: string; title: string | null }
@@ -170,6 +171,8 @@ export function parseTabSubject(url: string): TabSubject {
       return { kind: "forkDiffs" };
     case "tracker":
       return { kind: "forkTracker" };
+    case "results":
+      return { kind: "forkResults" };
     case "review":
       return id ? { kind: "forkReview", id } : { kind: "unknown" };
     case "terminal":
@@ -235,6 +238,8 @@ export function tabSubjectKey(subject: TabSubject): string {
       return "fork-diffs";
     case "forkTracker":
       return "fork-tracker";
+    case "forkResults":
+      return "fork-results";
     case "forkReview":
       return `fork-review:${subject.id}`;
     case "forkTerminal":

@@ -1209,7 +1209,7 @@ function V1WorkspaceSidebarContent({
   const onInbox = isPathWithin(pathname, p.inbox());
   const EntryIcon = guest ? Inbox : ListTree;
   const onDocs = isPathWithin(pathname, p.docs());
-  const hostNav = useHostNav();
+  const hostNav = useHostNav().filter((page) => page.sidebar !== false);
   const onAutomation = isPathWithin(pathname, p.autopilots());
   const onChat = isPathWithin(pathname, p.chat());
   const onDirectory = isPathWithin(pathname, p.agents()) || isPathWithin(pathname, p.squads());
@@ -2245,7 +2245,7 @@ function V1CollapsedRailContent({
   const onAllProjects = pathname === p.projects();
   const onIssues = isV1IssuesPath(pathname, p);
   const onDocs = isPathWithin(pathname, p.docs());
-  const hostNav = useHostNav();
+  const hostNav = useHostNav().filter((page) => page.sidebar !== false);
   const onAutomation = isPathWithin(pathname, p.autopilots());
   const onChat = isPathWithin(pathname, p.chat());
   const onDirectory = isPathWithin(pathname, p.agents()) || isPathWithin(pathname, p.squads());

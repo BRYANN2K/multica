@@ -438,7 +438,8 @@
     "review": "Relecture",
     "review_of": "Relecture {{issue}}",
     "terminal": "Terminal",
-    "tracker": "Issues"
+    "tracker": "Issues",
+    "results": "Résultats"
   },
   "files": {
     "show": "Afficher les fichiers",

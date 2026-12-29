@@ -3,12 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { queryOptions, useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { agentTaskSnapshotOptions } from "@multica/core/agents";
-import { api } from "@multica/core/api";
 import { useAuthStore } from "@multica/core/auth";
 import { issuePullRequestSummariesOptions } from "@multica/core/github/queries";
 import { inboxListOptions } from "@multica/core/inbox/queries";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import { issueWorkflowListOptions, resolveProjectWorkflow, defaultWorkflow } from "@multica/core/issue-workflows/queries";
+import { listAllIssues } from "@multica/core/issues/list-all";
 import { issueKeys } from "@multica/core/issues/queries";
 import { projectListOptions } from "@multica/core/projects";
 import { cardOwner, workflowStep, type CardOwner } from "@multica/core/projects/owner";
@@ -17,26 +17,13 @@ import { usePlanStore } from "@multica/core/projects/plan-store";
 import type { AgentTask, Issue, IssuePullRequestSummary, IssueWorkflow, IssueWorkflowStep, Project } from "@multica/core/types";
 import { useV1WaitingIssues } from "../../../inbox/components/use-v1-waiting-issues";
 
-const PAGE = 100;
-/** Stops a loop on a wrong `total`; no workspace is near it. */
-const MAX_CARDS = 5000;
 const TICK_MS = 30_000;
-
-async function listOpenIssues(): Promise<Issue[]> {
-  const issues: Issue[] = [];
-  while (issues.length < MAX_CARDS) {
-    const page = await api.listIssues({ status_categories: ["unstarted", "started"], limit: PAGE, offset: issues.length });
-    issues.push(...page.issues);
-    if (page.issues.length < PAGE || issues.length >= page.total) break;
-  }
-  return issues;
-}
 
 /** Every open card of the workspace. Under the table keys, so each change of a card refreshes it. */
 export function openIssuesOptions(wsId: string) {
   return queryOptions({
     queryKey: [...issueKeys.tableAll(wsId), "plan"] as const,
-    queryFn: listOpenIssues,
+    queryFn: () => listAllIssues({ status_categories: ["unstarted", "started"] }),
     enabled: !!wsId,
   });
 }

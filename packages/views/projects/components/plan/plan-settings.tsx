@@ -32,7 +32,7 @@ export function PlanSettingsPage() {
   const { t } = useT("plan");
   const settings = usePlanStore((s) => s.settings);
   const change = usePlanStore((s) => s.changeSettings);
-  const number = (key: "nobodyAfterMinutes" | "lowDiskPercent" | "firstRows", min: number, max: number) => ({
+  const number = (key: "nobodyAfterMinutes" | "lowDiskPercent" | "firstRows" | "nightFrom" | "nightTo" | "modelChecks", min: number, max: number) => ({
     type: "number",
     min,
     max,
@@ -58,6 +58,19 @@ export function PlanSettingsPage() {
           </SettingsRow>
           <SettingsRow size="code" anchor="rows" label={t(($) => $.settings.rows)} description={t(($) => $.settings.rows_hint)}>
             <Field label={t(($) => $.settings.rows)} {...number("firstRows", 1, 100)} />
+          </SettingsRow>
+        </SettingsCard>
+      </SettingsSection>
+      <SettingsSection title={t(($) => $.score.title)}>
+        <SettingsCard>
+          <SettingsRow size="code" anchor="night" label={t(($) => $.settings.night_from)} description={t(($) => $.settings.night_hint)}>
+            <Field label={t(($) => $.settings.night_from)} {...number("nightFrom", 0, 23)} />
+          </SettingsRow>
+          <SettingsRow size="code" label={t(($) => $.settings.night_to)}>
+            <Field label={t(($) => $.settings.night_to)} {...number("nightTo", 0, 23)} />
+          </SettingsRow>
+          <SettingsRow size="code" anchor="model-checks" label={t(($) => $.settings.model_checks)} description={t(($) => $.settings.model_checks_hint)}>
+            <Field label={t(($) => $.settings.model_checks)} {...number("modelChecks", 1, 1000)} />
           </SettingsRow>
         </SettingsCard>
       </SettingsSection>

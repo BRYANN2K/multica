@@ -428,7 +428,8 @@
     "review": "审查",
     "review_of": "审查 {{issue}}",
     "terminal": "终端",
-    "tracker": "工单"
+    "tracker": "工单",
+    "results": "成果"
   },
   "files": {
     "show": "显示文件",

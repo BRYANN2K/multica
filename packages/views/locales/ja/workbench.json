@@ -428,7 +428,8 @@
     "review": "レビュー",
     "review_of": "{{issue}} のレビュー",
     "terminal": "ターミナル",
-    "tracker": "チケット"
+    "tracker": "チケット",
+    "results": "成果"
   },
   "files": {
     "show": "ファイルを表示",

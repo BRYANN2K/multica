@@ -428,7 +428,8 @@
     "review": "리뷰",
     "review_of": "{{issue}} 리뷰",
     "terminal": "터미널",
-    "tracker": "티켓"
+    "tracker": "티켓",
+    "results": "결과"
   },
   "files": {
     "show": "파일 표시",

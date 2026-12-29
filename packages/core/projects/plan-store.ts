@@ -16,6 +16,13 @@ export interface PlanSettings {
   lowDiskPercent: number;
   /** Rows a group of the plan shows before "Show more". */
   firstRows: number;
+  /** Hours of the night, not counted as time a card was left alone. The same twice is no night. */
+  nightFrom: number;
+  nightTo: number;
+  /** First checks a model needs before it is compared with another. */
+  modelChecks: number;
+  /** Weeks the results go back. */
+  resultWeeks: number;
   /** The words of the tables in which agents say which criteria hold. */
   verdictTable: VerdictTableWords;
 }
@@ -25,6 +32,10 @@ export const DEFAULT_PLAN_SETTINGS: PlanSettings = {
   autoRestart: false,
   lowDiskPercent: 10,
   firstRows: 5,
+  nightFrom: 0,
+  nightTo: 8,
+  modelChecks: 20,
+  resultWeeks: 4,
   verdictTable: DEFAULT_VERDICT_TABLE,
 };
 

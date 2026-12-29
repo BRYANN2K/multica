@@ -128,6 +128,47 @@
     "verdict": "結論欄",
     "held": "已符合",
     "notHeld": "未符合",
-    "notProven": "未證實"
+    "notProven": "未證實",
+    "night_from": "夜間開始",
+    "night_to": "夜間結束",
+    "night_hint": "0 到 23 點。夜間不計入無人處理的時間。兩個時間相同則不設夜間。",
+    "model_checks": "比較模型所需的首次檢查次數",
+    "model_checks_hint": "少於此數時只顯示次數。"
+  },
+  "score": {
+    "title": "成果",
+    "weeks_other": "{{count}} 週",
+    "refresh": "重新讀取",
+    "reading": "正在讀取任務歷史",
+    "failed": "無法讀取任務歷史。",
+    "empty": "這段時間沒有代理處理過任務。",
+    "by_week": "每週",
+    "by_week_hint": "點擊數字可查看對應的任務。",
+    "week": "週",
+    "week_of": "{{day}} 起",
+    "all": "整段時間",
+    "held": "首次檢查即通過",
+    "checked": "首次檢查",
+    "not_proven": "未證明的標準",
+    "criteria": "已檢查的標準",
+    "delivery": "從批准到完成，中位數",
+    "nobody": "無人處理",
+    "nobody_over_other": "無人處理超過 {{count}} 分鐘",
+    "cards_other": "{{count}} 個任務",
+    "time": "任務的時間花在哪裡",
+    "time_hint": "每個任務從首次執行到結束。",
+    "kind": {
+      "agent": "代理在工作",
+      "paused": "已擱置",
+      "waits": "等待其他任務或事件",
+      "night": "夜間",
+      "person": "等待人處理",
+      "nobody": "無人處理"
+    },
+    "models": "按模型",
+    "models_hint_other": "首次檢查達到 {{count}} 次的模型才會比較。",
+    "model": "模型",
+    "run": "執行時長，中位數",
+    "too_few_other": "還需 {{count}} 次才能比較"
   }
 }

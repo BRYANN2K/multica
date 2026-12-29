@@ -128,6 +128,47 @@
     "verdict": "结论列",
     "held": "已满足",
     "notHeld": "未满足",
-    "notProven": "未证实"
+    "notProven": "未证实",
+    "night_from": "夜间开始",
+    "night_to": "夜间结束",
+    "night_hint": "0 到 23 点。夜间不计入无人处理的时间。两个时间相同则不设夜间。",
+    "model_checks": "比较模型所需的首次检查次数",
+    "model_checks_hint": "少于此数时只显示次数。"
+  },
+  "score": {
+    "title": "成果",
+    "weeks_other": "{{count}} 周",
+    "refresh": "重新读取",
+    "reading": "正在读取任务历史",
+    "failed": "无法读取任务历史。",
+    "empty": "这段时间没有智能体处理过任务。",
+    "by_week": "每周",
+    "by_week_hint": "点击数字可查看对应的任务。",
+    "week": "周",
+    "week_of": "{{day}} 起",
+    "all": "整段时间",
+    "held": "首次检查即通过",
+    "checked": "首次检查",
+    "not_proven": "未证明的标准",
+    "criteria": "已检查的标准",
+    "delivery": "从批准到完成，中位数",
+    "nobody": "无人处理",
+    "nobody_over_other": "无人处理超过 {{count}} 分钟",
+    "cards_other": "{{count}} 个任务",
+    "time": "任务的时间花在哪里",
+    "time_hint": "每个任务从首次运行到结束。",
+    "kind": {
+      "agent": "智能体在工作",
+      "paused": "已搁置",
+      "waits": "等待其他任务或事件",
+      "night": "夜间",
+      "person": "等待人处理",
+      "nobody": "无人处理"
+    },
+    "models": "按模型",
+    "models_hint_other": "首次检查达到 {{count}} 次的模型才会比较。",
+    "model": "模型",
+    "run": "运行时长，中位数",
+    "too_few_other": "还需 {{count}} 次才能比较"
   }
 }

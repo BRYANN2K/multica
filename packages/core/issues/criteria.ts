@@ -44,13 +44,10 @@ function isOneOf(cell: string | undefined, words: string): boolean {
 const CRITERION = /^[A-Z0-9]+(?:-[A-Z0-9]+)*-\d+[a-z]?$/i;
 
 function cells(line: string): string[] | null {
-  const trimmed = line.trim();
-  if (!trimmed.startsWith("|") || !trimmed.endsWith("|") || trimmed.length < 3) return null;
-  return trimmed
-    .slice(1, -1)
-    // A pipe inside a cell is written `\|`.
-    .split(/(?<!\\)\|/)
-    .map((c) => c.replace(/[*`_]/g, "").trim());
+  // The pipes at both ends are optional, and one inside a cell is written `\|`.
+  const parts = line.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "").split(/(?<!\\)\|/);
+  if (parts.length < 2) return null;
+  return parts.map((c) => c.replace(/[*`_]/g, "").trim());
 }
 
 function verdictOf(cell: string | undefined, words: VerdictTableWords): Verdict | null {
@@ -103,6 +100,30 @@ export function readVerdictTable(content: string, words: VerdictTableWords): Map
     }
   }
   return found.size > 0 ? found : "unreadable";
+}
+
+/** The verdict a cell starts with, whatever it adds: `Not held (round 1/3)`. */
+function looseVerdictOf(cell: string | undefined, words: VerdictTableWords): Verdict | null {
+  return verdictOf(cell?.split(/\s*[(,;:]/)[0]?.trim(), words);
+}
+
+/**
+ * The verdict of each row of a comment's tables, whatever the rows are called.
+ * Enough to count them; `readVerdictTable` says which criterion each is about.
+ */
+export function readVerdictRows(content: string, words: VerdictTableWords): Verdict[] {
+  const found: Verdict[] = [];
+  let verdictAt = -1;
+  for (const line of content.split("\n")) {
+    const row = cells(line);
+    if (!row) verdictAt = -1;
+    else if (verdictAt === -1) verdictAt = row.findIndex((c) => isOneOf(c, words.verdict));
+    else {
+      const verdict = looseVerdictOf(row[verdictAt], words);
+      if (verdict) found.push(verdict);
+    }
+  }
+  return found;
 }
 
 /**

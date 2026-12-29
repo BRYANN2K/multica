@@ -458,7 +458,8 @@
     "review": "Ревью",
     "review_of": "Ревью {{issue}}",
     "terminal": "Терминал",
-    "tracker": "Тикеты"
+    "tracker": "Тикеты",
+    "results": "Результаты"
   },
   "files": {
     "show": "Показать файлы",

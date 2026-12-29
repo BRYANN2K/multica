@@ -8,6 +8,8 @@ export interface HostNavPage {
   label: string;
   icon: IconComponent;
   keywords?: readonly string[];
+  /** Set to false for a page opened from another one: only the command menu lists it. */
+  sidebar?: boolean;
   /** Shown at the end of its row. */
   Badge?: ComponentType;
 }

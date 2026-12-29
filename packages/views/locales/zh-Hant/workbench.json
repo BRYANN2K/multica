@@ -428,7 +428,8 @@
     "review": "審查",
     "review_of": "審查 {{issue}}",
     "terminal": "終端機",
-    "tracker": "工單"
+    "tracker": "工單",
+    "results": "成果"
   },
   "files": {
     "show": "顯示檔案",

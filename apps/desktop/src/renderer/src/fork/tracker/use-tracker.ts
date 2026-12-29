@@ -3,38 +3,25 @@
 
 import { useMemo } from "react";
 import { queryOptions, useQueries, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
-import { api } from "@multica/core/api";
 import { useWorkspaceId } from "@multica/core/hooks";
+import { listAllIssues } from "@multica/core/issues/list-all";
 import { issueKeys } from "@multica/core/issues/queries";
 import { projectListOptions, projectResourcesOptions } from "@multica/core/projects";
-import type { Issue, Project, ProjectResource } from "@multica/core/types";
+import type { Project, ProjectResource } from "@multica/core/types";
 import { HIDDEN_SOURCE } from "@shared/fork-settings";
 import type { ForkTicketAccounts, ForkTicketsOpen } from "@shared/fork-tickets";
 import { useForkSettings } from "../shared/settings-store";
 import { openTicketsOptions, ticketAccountsOptions } from "../tickets/ticket-queries";
 import { projectsOfTeams, reposOf, sourceKey, trackerRows, type SourceProjects, type TrackerRow } from "./tracker-model";
 
-const PAGE = 100;
-/** Stops a loop on a wrong `total`. */
-const MAX_TASKS = 5000;
 const NO_PROJECTS: Project[] = [];
 const NO_ROWS: TrackerRow[] = [];
-
-async function listTasks(): Promise<Issue[]> {
-  const tasks: Issue[] = [];
-  while (tasks.length < MAX_TASKS) {
-    const page = await api.listIssues({ limit: PAGE, offset: tasks.length });
-    tasks.push(...page.issues);
-    if (page.issues.length < PAGE || tasks.length >= page.total) break;
-  }
-  return tasks;
-}
 
 /** Every task, finished ones too: their issue may still be open. Under the table keys, so each change of one refreshes it. */
 export const trackerTasksOptions = (wsId: string) =>
   queryOptions({
     queryKey: [...issueKeys.tableAll(wsId), "tracker"] as const,
-    queryFn: listTasks,
+    queryFn: () => listAllIssues(),
     enabled: wsId !== "",
   });
 

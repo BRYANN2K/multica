@@ -63,6 +63,8 @@ function useWorkbenchPages(): readonly HostSettingsPage[] {
           { anchor: "auto-restart", title: tp(($) => $.settings.auto_restart) },
           { anchor: "disk", title: tp(($) => $.settings.disk) },
           { anchor: "rows", title: tp(($) => $.settings.rows) },
+          { anchor: "night", title: tp(($) => $.settings.night_from) },
+          { anchor: "model-checks", title: tp(($) => $.settings.model_checks) },
           { anchor: "words", title: tp(($) => $.settings.words) },
         ],
         Content: PlanPage,

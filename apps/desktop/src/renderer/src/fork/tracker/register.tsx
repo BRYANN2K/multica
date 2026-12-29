@@ -1,7 +1,8 @@
 import { lazy, Suspense, useMemo } from "react";
-import { CircleDot } from "@multica/ui/icons";
+import { CircleDot, Gauge } from "@multica/ui/icons";
 import { registerHostNav, type HostNavPage } from "@multica/views/extensions";
 import { useT } from "@multica/views/i18n";
+import { RESULTS_PATH } from "@multica/views/projects/scoreboard/results-path";
 
 const Count = lazy(() => import("./free-count").then((m) => ({ default: m.FreeCount })));
 
@@ -24,6 +25,7 @@ function usePages(): readonly HostNavPage[] {
         keywords: ["Linear", "GitHub", ...t(($) => $.settings.words.tickets).split(",").map((word) => word.trim())],
         Badge,
       },
+      { path: RESULTS_PATH, label: t(($) => $.tab.results), icon: Gauge, sidebar: false },
     ],
     [t],
   );
