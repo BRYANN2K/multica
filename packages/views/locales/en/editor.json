@@ -210,6 +210,14 @@
     "remove": "Remove",
     "failed_label": "Couldn’t upload {{filename}}"
   },
+  "attachment_row": {
+    "label": "Attachments",
+    "image_mark": "Image #{{number}}",
+    "open": "View {{name}}",
+    "remove": "Remove {{name}}",
+    "retry": "Upload {{name}} again",
+    "failed_hold": "A file did not upload. Try it again or remove it, then send."
+  },
   "title_editor": {
     "title_aria_label": "Title"
   },

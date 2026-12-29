@@ -429,7 +429,8 @@
       "generic": "De vuelta para informar"
     },
     "queue_label": "Recordatorio: {{title}}",
-    "queue_fallback": "Recordatorio"
+    "queue_fallback": "Recordatorio",
+    "count": "{{ready}} de {{total}}"
   },
   "quote": {
     "reply": "Citar y responder",
@@ -444,5 +445,13 @@
     "empty_turn": "Mensaje",
     "jump_top": "Ir arriba",
     "jump_bottom": "Ir abajo"
+  },
+  "model_menu": {
+    "label": "Modelo y esfuerzo",
+    "note": "Cambia {{name}} para todas sus próximas ejecuciones, en todos los chats y todas las tarjetas.",
+    "effort": "Esfuerzo",
+    "effort_default": "Ajuste de la CLI",
+    "empty": "Ningún modelo coincide",
+    "search": "Buscar modelos"
   }
 }

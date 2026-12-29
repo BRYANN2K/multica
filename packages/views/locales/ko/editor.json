@@ -194,6 +194,14 @@
     "remove": "제거",
     "failed_label": "{{filename}}을(를) 업로드하지 못했어요"
   },
+  "attachment_row": {
+    "label": "첨부 파일",
+    "image_mark": "이미지 #{{number}}",
+    "open": "{{name}} 보기",
+    "remove": "{{name}} 제거",
+    "retry": "{{name}} 다시 업로드",
+    "failed_hold": "업로드되지 않은 파일이 있습니다. 다시 시도하거나 제거한 뒤 보내세요."
+  },
   "title_editor": {
     "title_aria_label": "제목"
   },

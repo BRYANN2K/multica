@@ -421,7 +421,8 @@
       "generic": "喚醒回報"
     },
     "queue_label": "喚醒：{{title}}",
-    "queue_fallback": "喚醒"
+    "queue_fallback": "喚醒",
+    "count": "{{ready}}/{{total}}"
   },
   "quote": {
     "reply": "引用回覆",
@@ -436,5 +437,13 @@
     "empty_turn": "訊息",
     "jump_top": "回到頂部",
     "jump_bottom": "跳至底部"
+  },
+  "model_menu": {
+    "label": "模型與推理強度",
+    "note": "將套用於 {{name}} 之後的所有執行，包括所有聊天和卡片。",
+    "effort": "推理強度",
+    "effort_default": "CLI 設定",
+    "empty": "沒有符合的模型",
+    "search": "搜尋模型"
   }
 }

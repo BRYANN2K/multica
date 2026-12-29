@@ -34,6 +34,8 @@ const attachment: Attachment = {
   created_at: "2026-01-01T00:00:00Z",
 };
 const resources = { en: { common: enCommon, chat: enChat, editor: enEditor, issues: enIssues } };
+// The text and the row of attachments above it.
+const SURFACE = '[data-slot="chat-input-surface"]';
 let finishUploads: Array<(value: Attachment) => void>;
 let storedValues: Map<string, string>;
 
@@ -79,7 +81,7 @@ async function pickFile(view: ReturnType<typeof mountComposer>) {
   fireEvent.change(view.container.querySelector('input[type="file"]')!, {
     target: { files: [new File(["synthetic"], "synthetic.txt", { type: "text/plain" })] },
   });
-  await waitFor(() => expect(view.container.querySelector(".tiptap")).toHaveTextContent("synthetic.txt"));
+  await waitFor(() => expect(view.container.querySelector(SURFACE)).toHaveTextContent("synthetic.txt"));
   expect(__trackedUploadCountForTest()).toBe(1);
 }
 
@@ -90,7 +92,7 @@ async function deleteFile(view: ReturnType<typeof mountComposer>) {
   // after an upload insert sits past the card, so Backspace alone misses it.
   act(() => { editor.editor.commands.selectAll(); });
   fireEvent.keyDown(editor, { key: "Backspace", code: "Backspace" });
-  await waitFor(() => expect(editor).not.toHaveTextContent("synthetic.txt"));
+  await waitFor(() => expect(view.container.querySelector(SURFACE)).not.toHaveTextContent("synthetic.txt"));
 }
 
 async function settle() {
@@ -106,17 +108,17 @@ describe("ChatInput pending upload deletion across unmount", () => {
     await pickFile(view);
     view.unmount();
     const reopened = mountComposer();
-    await waitFor(() => expect(reopened.container.querySelector(".tiptap")).toHaveTextContent("synthetic.txt"));
+    await waitFor(() => expect(reopened.container.querySelector(SURFACE)).toHaveTextContent("synthetic.txt"));
     await deleteFile(reopened);
     await settle();
-    expect(reopened.container.querySelector(".tiptap")).not.toHaveTextContent("synthetic.txt");
+    expect(reopened.container.querySelector(SURFACE)).not.toHaveTextContent("synthetic.txt");
     expect(useChatStore.getState().inputDrafts.session ?? "").toBe("");
     expect(useChatStore.getState().inputDraftAttachments.session ?? []).toEqual([]);
     expect(JSON.stringify([...storedValues])).not.toContain("synthetic.txt");
     reopened.unmount();
     const again = mountComposer();
     await waitFor(() => expect(again.container.querySelector(".tiptap")).not.toBeNull());
-    expect(again.container.querySelector(".tiptap")).not.toHaveTextContent("synthetic.txt");
+    expect(again.container.querySelector(SURFACE)).not.toHaveTextContent("synthetic.txt");
   });
 
   it("settles a retained rebuilt placeholder exactly once", async () => {
@@ -124,10 +126,10 @@ describe("ChatInput pending upload deletion across unmount", () => {
     await pickFile(view);
     view.unmount();
     const reopened = mountComposer();
-    await waitFor(() => expect(reopened.container.querySelector(".tiptap")).toHaveTextContent("synthetic.txt"));
+    await waitFor(() => expect(reopened.container.querySelector(SURFACE)).toHaveTextContent("synthetic.txt"));
     await settle();
     await waitFor(() => expect(useChatStore.getState().inputDrafts.session).toContain("synthetic.txt"));
-    expect(reopened.container.querySelector(".tiptap")?.textContent?.match(/synthetic\.txt/g)).toHaveLength(1);
+    expect(reopened.container.querySelector(SURFACE)?.textContent?.match(/synthetic\.txt/g)).toHaveLength(1);
     expect(useChatStore.getState().inputDraftAttachments.session).toHaveLength(1);
     expect(useChatStore.getState().inputDraftAttachments.session?.[0]?.status).toBe("uploaded");
   });
@@ -138,7 +140,7 @@ describe("ChatInput pending upload deletion across unmount", () => {
     view.unmount();
 
     const reopened = mountComposer();
-    await waitFor(() => expect(reopened.container.querySelector(".tiptap")).toHaveTextContent("synthetic.txt"));
+    await waitFor(() => expect(reopened.container.querySelector(SURFACE)).toHaveTextContent("synthetic.txt"));
     const editor = reopened.container.querySelector(".tiptap");
     await deleteFile(reopened);
 
@@ -146,7 +148,7 @@ describe("ChatInput pending upload deletion across unmount", () => {
       useChatStore.getState().setInputDraft("other-session", "Other draft");
       useChatStore.setState({ activeSessionId: "other-session" });
     });
-    await waitFor(() => expect(editor).toHaveTextContent("Other draft"));
+    await waitFor(() => expect(reopened.container.querySelector(SURFACE)).toHaveTextContent("Other draft"));
     expect(reopened.container.querySelector(".tiptap")).toBe(editor);
 
     await settle();
@@ -163,15 +165,15 @@ describe("ChatInput pending upload deletion across unmount", () => {
     await pickFile(view);
     view.unmount();
     const reopened = mountComposer();
-    await waitFor(() => expect(reopened.container.querySelector(".tiptap")).toHaveTextContent("synthetic.txt"));
+    await waitFor(() => expect(reopened.container.querySelector(SURFACE)).toHaveTextContent("synthetic.txt"));
     const editor = reopened.container.querySelector<HTMLElement & { editor: Editor }>(".tiptap")!;
     act(() => { editor.editor.view.dispatch(closeHistory(editor.editor.state.tr)); });
     await deleteFile(reopened);
     fireEvent.keyDown(editor, { key: "z", code: "KeyZ", ctrlKey: true });
-    await waitFor(() => expect(editor).toHaveTextContent("synthetic.txt"));
+    await waitFor(() => expect(reopened.container.querySelector(SURFACE)).toHaveTextContent("synthetic.txt"));
     await settle();
     await waitFor(() => expect(useChatStore.getState().inputDrafts.session).toContain("synthetic.txt"));
-    expect(editor.textContent?.match(/synthetic\.txt/g)).toHaveLength(1);
+    expect(reopened.container.querySelector(SURFACE)?.textContent?.match(/synthetic\.txt/g)).toHaveLength(1);
     expect(useChatStore.getState().inputDraftAttachments.session).toHaveLength(1);
   });
 
@@ -180,7 +182,7 @@ describe("ChatInput pending upload deletion across unmount", () => {
     await pickFile(view);
     view.unmount();
     const reopened = mountComposer();
-    await waitFor(() => expect(reopened.container.querySelector(".tiptap")).toHaveTextContent("synthetic.txt"));
+    await waitFor(() => expect(reopened.container.querySelector(SURFACE)).toHaveTextContent("synthetic.txt"));
     await deleteFile(reopened);
     fireEvent.change(reopened.container.querySelector('input[type="file"]')!, {
       target: { files: [new File(["retained"], "retained.txt", { type: "text/plain" })] },
@@ -200,8 +202,8 @@ describe("ChatInput pending upload deletion across unmount", () => {
       await waitFor(() => expect(__trackedUploadCountForTest()).toBe(index === first ? 1 : 0));
     }
     await waitFor(() => expect(useChatStore.getState().inputDrafts.session).toContain("retained.txt"));
-    expect(reopened.container.querySelector(".tiptap")).not.toHaveTextContent("synthetic.txt");
-    expect(reopened.container.querySelector(".tiptap")).toHaveTextContent("retained.txt");
+    expect(reopened.container.querySelector(SURFACE)).not.toHaveTextContent("synthetic.txt");
+    expect(reopened.container.querySelector(SURFACE)).toHaveTextContent("retained.txt");
     expect(useChatStore.getState().inputDraftAttachments.session).toMatchObject([
       { status: "uploaded", attachment: { id: "upload-result-1" } },
     ]);
@@ -218,7 +220,7 @@ describe("ChatInput pending upload deletion across unmount", () => {
     expect(useChatStore.getState().inputDraftAttachments.session ?? []).toEqual([]);
     const reopened = mountComposer();
     await waitFor(() => expect(reopened.container.querySelector(".tiptap")).not.toBeNull());
-    expect(reopened.container.querySelector(".tiptap")).not.toHaveTextContent("synthetic.txt");
+    expect(reopened.container.querySelector(SURFACE)).not.toHaveTextContent("synthetic.txt");
   });
 
   it("keeps an undeleted upload across unmount and late success", async () => {
@@ -238,7 +240,7 @@ describe("ChatInput pending upload deletion across unmount", () => {
     act(() => { editor.editor.view.dispatch(closeHistory(editor.editor.state.tr)); });
     await deleteFile(view);
     fireEvent.keyDown(editor, { key: "z", code: "KeyZ", ctrlKey: true });
-    await waitFor(() => expect(editor).toHaveTextContent("synthetic.txt"));
+    await waitFor(() => expect(view.container.querySelector(SURFACE)).toHaveTextContent("synthetic.txt"));
     view.unmount();
     await settle();
     expect(useChatStore.getState().inputDrafts.session).toContain("synthetic.txt");
@@ -253,7 +255,7 @@ describe("ChatInput pending upload deletion across unmount", () => {
     const reopened = mountComposer();
     await waitFor(() => expect(reopened.container.querySelector(".tiptap")).not.toBeNull());
     await settle();
-    expect(reopened.container.querySelector(".tiptap")).not.toHaveTextContent("synthetic.txt");
+    expect(reopened.container.querySelector(SURFACE)).not.toHaveTextContent("synthetic.txt");
     expect(useChatStore.getState().inputDrafts.session ?? "").toBe("");
     expect(useChatStore.getState().inputDraftAttachments.session ?? []).toEqual([]);
   });
@@ -265,7 +267,7 @@ describe("ChatInput pending upload deletion across unmount", () => {
     fireEvent.change(view.container.querySelector('input[type="file"]')!, {
       target: { files: [new File(["retained"], "retained.txt", { type: "text/plain" })] },
     });
-    await waitFor(() => expect(view.container.querySelector(".tiptap")).toHaveTextContent("retained.txt"));
+    await waitFor(() => expect(view.container.querySelector(SURFACE)).toHaveTextContent("retained.txt"));
     view.unmount();
     await settle();
     expect(useChatStore.getState().inputDraftAttachments.session).toHaveLength(1);

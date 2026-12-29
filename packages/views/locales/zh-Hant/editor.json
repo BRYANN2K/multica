@@ -203,6 +203,14 @@
     "remove": "移除",
     "failed_label": "{{filename}} 上傳失敗"
   },
+  "attachment_row": {
+    "label": "附件",
+    "image_mark": "圖片 #{{number}}",
+    "open": "檢視{{name}}",
+    "remove": "移除{{name}}",
+    "retry": "重新上傳{{name}}",
+    "failed_hold": "有檔案未上傳成功。請重試或移除後再傳送。"
+  },
   "title_editor": {
     "title_aria_label": "標題"
   },

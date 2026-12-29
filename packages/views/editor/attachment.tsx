@@ -72,7 +72,7 @@ import {
 import { dropdownPrimitives } from "../common/menu-primitives";
 import { CLOSED_ROW_MENU, yieldsToTextMenu, type RowMenuState } from "../common/point-menu";
 import { useAttachmentDownloadResolver } from "./attachment-download-context";
-import { useAttachmentPreview } from "./attachment-preview-modal";
+import { useAttachmentPreview, type PreviewSource } from "./attachment-preview-modal";
 import { usePreviewSequence } from "./preview-sequence-context";
 import { useImageThumbnails } from "./image-thumbnails-context";
 import { OriginalImageMenu } from "./original-image-menu";
@@ -323,6 +323,26 @@ function hasExpiringSignatureQuery(q: URLSearchParams): boolean {
     if (q.has(key)) return true;
   }
   return false;
+}
+
+/**
+ * What a small picture of an inline image needs: a source this client can load
+ * and the source that opens it in the viewer. For a caller that draws its own
+ * frame around the image (the chat composer's row).
+ */
+export function useInlineImage(url: string, filename: string): { src: string; preview: PreviewSource | null } {
+  const { resolveAttachment } = useAttachmentDownloadResolver();
+  const cdnDomain = useConfigStore((s) => s.cdnDomain);
+  const cdnSigned = useConfigStore((s) => s.cdnSigned);
+  const state = normalize({ kind: "url", url, filename }, resolveAttachment, cdnDomain, cdnSigned);
+  const { url: mediaUrl, pending } = useResignedInlineMedia(state.attachmentId, state.url, true);
+  if (pending || !mediaUrl) return { src: "", preview: null };
+  return {
+    src: mediaUrl,
+    preview: state.record
+      ? { kind: "full", attachment: { ...state.record, download_url: mediaUrl } }
+      : { kind: "url", url: mediaUrl, filename, forceKind: "image" },
+  };
 }
 
 // Dispatcher

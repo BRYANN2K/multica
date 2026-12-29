@@ -210,6 +210,14 @@
     "remove": "Supprimer",
     "failed_label": "Impossible d'envoyer {{filename}}"
   },
+  "attachment_row": {
+    "label": "Pièces jointes",
+    "image_mark": "Image #{{number}}",
+    "open": "Voir {{name}}",
+    "remove": "Retirer {{name}}",
+    "retry": "Renvoyer {{name}}",
+    "failed_hold": "Un fichier n’a pas été envoyé. Réessayez ou retirez-le, puis envoyez."
+  },
   "title_editor": {
     "title_aria_label": "Titre"
   },

@@ -11,6 +11,7 @@ const retryMutate = vi.hoisted(() => vi.fn());
 vi.mock("@multica/core/chat/mutations", () => ({
   useCancelChatWakeup: () => ({ mutate: cancelMutate }),
   useRetryChatWakeup: () => ({ mutate: retryMutate, isPending: false }),
+  useFireChatWakeup: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 import { TooltipProvider } from "@multica/ui/components/ui/tooltip";
@@ -92,7 +93,7 @@ describe("isWakeupRunningOut", () => {
 });
 
 describe("ChatWakeupStrip", () => {
-  it("shows the wait that ends first, counts the rest, and cancels it", () => {
+  it("shows the wait that ends first, counts the rest, and cancels it from its panel", () => {
     const now = Date.now();
     renderWithI18n(
       <ChatWakeupStrip
@@ -109,11 +110,43 @@ describe("ChatWakeupStrip", () => {
     expect(screen.getByText("+1")).toBeInTheDocument();
     expect(screen.getByText(/ends in 20 hours/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Cancel wakeup" }));
+    expect(screen.queryByRole("button", { name: "Cancel wakeup" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /PR #42 merged/ }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Cancel wakeup" })[0]!);
     expect(cancelMutate).toHaveBeenCalledWith(
       { sessionId: "session-1", wakeupId: "sooner" },
       expect.anything(),
     );
+  });
+
+  describe("AC-C3-12: one quiet line", () => {
+    const progress = {
+      ready: 0,
+      total: 1,
+      items: [{ issue_id: "i", identifier: "B2K-54", title: "Grid", status: "in_progress", satisfied: false, blocked: false }],
+    } as unknown as ChatWakeup["progress"];
+    const line = (over: Partial<ChatWakeup>) => {
+      const { container } = renderWithI18n(
+        <ChatWakeupStrip sessionId="session-1" wakeups={[wakeup({ id: "w", title: "ready to merge", ...over })]} />,
+      );
+      return container.querySelector('[data-slot="chat-wakeup-strip"]')!;
+    };
+
+    it("names the card, the reminder and the count, without a coloured frame or the due date", () => {
+      const strip = line({ progress });
+      expect(strip.textContent).toBe("Waiting on B2K-54 · ready to merge0 of 1");
+      expect(strip.innerHTML).not.toMatch(/bg-brand|ring-brand|text-warning/);
+    });
+
+    it("uses the warning colour once it runs late", () => {
+      const soon = new Date(Date.now() + 5 * 60_000).toISOString();
+      expect(line({ progress, expires_at: soon }).innerHTML).toContain("text-warning");
+    });
+
+    it("counts a reminder as late once its time has passed", () => {
+      const past = new Date(Date.now() - 5 * 60_000).toISOString();
+      expect(line({ kind: "at", fire_at: past }).innerHTML).toContain("text-warning");
+    });
   });
 
   it("renders nothing without an active wakeup", () => {

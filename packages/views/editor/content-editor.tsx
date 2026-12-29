@@ -40,6 +40,7 @@ import {
   useRef,
   useState,
   type MouseEvent as ReactMouseEvent,
+  type ReactNode,
 } from "react";
 import { useEditor, EditorContent, type Editor } from "@tiptap/react";
 import type { EditorProps } from "@tiptap/pm/view";
@@ -304,6 +305,11 @@ interface ContentEditorBaseProps {
    * to switch documents.
    */
   collaboration?: EditorCollaboration;
+  /**
+   * Draw attachments as small marks in the text and hand the editor to this
+   * function, which lists them outside it. Chosen when the editor mounts.
+   */
+  attachmentRow?: (editor: Editor) => ReactNode;
 }
 
 type ContentEditorValueProps =
@@ -479,6 +485,7 @@ const ContentEditor = forwardRef<ContentEditorRef, ContentEditorProps>(
       flushPendingOnUnmount = false,
       onReady,
       collaboration,
+      attachmentRow,
     },
     ref,
   ) {
@@ -733,6 +740,7 @@ const ContentEditor = forwardRef<ContentEditorRef, ContentEditorProps>(
         },
         resolveIssueIdentifierRef,
         collaboration,
+        attachmentRow: !!attachmentRow,
       }),
     );
     const editorProps = useMemo<EditorProps>(
@@ -1158,7 +1166,10 @@ const ContentEditor = forwardRef<ContentEditorRef, ContentEditorProps>(
       },
       uploadFile: (file: File) => {
         if (!editor || !onUploadFileRef.current) return;
-        const endPos = editor.state.doc.content.size;
+        // A mark sits in the sentence, so with a row it goes to the caret.
+        const endPos = attachmentRow && caretPlacedRef.current
+          ? undefined
+          : editor.state.doc.content.size;
         uploadAndInsertFile(editor, file, onUploadFileRef.current, endPos);
       },
       hasActiveUploads: () => (editor ? hasUploadingNode(editor) : false),
@@ -1236,6 +1247,7 @@ const ContentEditor = forwardRef<ContentEditorRef, ContentEditorProps>(
           className="relative flex min-w-0 flex-1 min-h-full flex-col"
           onMouseDown={handleContainerMouseDown}
         >
+          {attachmentRow?.(editor)}
           <EditorContent className="flex flex-1 flex-col" editor={editor} />
           {showBlockHandles && editor && (
             <BlockHandle editor={editor} containerRef={wrapperRef} />

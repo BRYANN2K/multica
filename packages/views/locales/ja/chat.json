@@ -421,7 +421,8 @@
       "generic": "報告に戻りました"
     },
     "queue_label": "ウェイクアップ：{{title}}",
-    "queue_fallback": "ウェイクアップ"
+    "queue_fallback": "ウェイクアップ",
+    "count": "{{ready}}/{{total}}"
   },
   "quote": {
     "reply": "引用返信",
@@ -436,5 +437,13 @@
     "empty_turn": "メッセージ",
     "jump_top": "先頭へ",
     "jump_bottom": "末尾へ"
+  },
+  "model_menu": {
+    "label": "モデルと思考量",
+    "note": "{{name}} の今後のすべての実行に適用されます。すべてのチャットとカードが対象です。",
+    "effort": "思考量",
+    "effort_default": "CLI の設定",
+    "empty": "一致するモデルがありません",
+    "search": "モデルを検索"
   }
 }

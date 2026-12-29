@@ -421,7 +421,8 @@
       "generic": "보고하러 돌아옴"
     },
     "queue_label": "웨이크업: {{title}}",
-    "queue_fallback": "웨이크업"
+    "queue_fallback": "웨이크업",
+    "count": "{{ready}}/{{total}}"
   },
   "quote": {
     "reply": "인용 답장",
@@ -436,5 +437,13 @@
     "empty_turn": "메시지",
     "jump_top": "맨 위로",
     "jump_bottom": "맨 아래로"
+  },
+  "model_menu": {
+    "label": "모델 및 추론 강도",
+    "note": "모든 채팅과 카드에서 {{name}}의 다음 실행 전체에 적용됩니다.",
+    "effort": "추론 강도",
+    "effort_default": "CLI 설정",
+    "empty": "일치하는 모델이 없습니다",
+    "search": "모델 검색"
   }
 }

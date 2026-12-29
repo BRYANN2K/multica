@@ -191,6 +191,14 @@
     "remove": "Quitar",
     "failed_label": "No se ha podido subir {{filename}}"
   },
+  "attachment_row": {
+    "label": "Archivos adjuntos",
+    "image_mark": "Imagen #{{number}}",
+    "open": "Ver {{name}}",
+    "remove": "Quitar {{name}}",
+    "retry": "Volver a subir {{name}}",
+    "failed_hold": "Un archivo no se subió. Reinténtalo o quítalo y luego envía."
+  },
   "title_editor": {
     "title_aria_label": "Título"
   },

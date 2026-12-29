@@ -56,6 +56,11 @@
   display: block !important;
 }
 
+/* The chat composer lists its files above the text: here they take no room. */
+.rich-text-editor .file-in-row + * {
+  margin-top: 0;
+}
+
 /* The table NodeView (TableView) is a block, and Tiptap marks ProseMirror's
    <tbody> inside it as a wrapper too; it keeps its table display. */
 .rich-text-editor [data-node-view-wrapper].table-node {

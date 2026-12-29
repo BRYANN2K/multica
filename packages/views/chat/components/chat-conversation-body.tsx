@@ -15,6 +15,7 @@ import { ChatAppRequests } from "../../common/app-requests";
 import { useAppShell } from "../../layout/app-shell-context";
 import { AgentAccessRevokedBanner } from "./agent-access-revoked-banner";
 import { ArchivedAgentBanner } from "./archived-agent-banner";
+import { ChatModelButton } from "./chat-model-button";
 import { ChatInput } from "./chat-input";
 import { ChatQuoteContext, useChatQuote } from "./chat-quote";
 import {
@@ -517,6 +518,7 @@ export function ChatConversationBody({
             agentName={agent?.name}
             slashSkills={conversation.slashSkills}
             leftAdornment={inputLeftAdornment}
+            modelControl={agent && !conversation.isAgentArchived ? <ChatModelButton agent={agent} /> : null}
             contextItems={inputContextItems}
             pageContext={inputPageContext}
             projects={inputProjects}

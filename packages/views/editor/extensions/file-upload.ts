@@ -1,5 +1,5 @@
 import { Extension } from "@tiptap/core";
-import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
+import { Plugin, PluginKey, Selection, TextSelection } from "@tiptap/pm/state";
 import type { UploadResult } from "@multica/core/hooks/use-file-upload";
 import { createSafeId } from "@multica/core/utils";
 
@@ -26,6 +26,111 @@ function findUploadNode(editor: any, uploadId: string): { pos: number; node: any
     return undefined;
   });
   return found;
+}
+
+/** The chat composer draws images as inline marks and lists its files above
+ *  the text (see image-mark.tsx). */
+function listsAttachmentsInRow(editor: any): boolean {
+  return editor.schema.nodes.image?.isInline === true;
+}
+
+/** Where a file goes in such a composer: ahead of the text, after the files
+ *  already there. It draws nothing, so it must not split the line being typed. */
+function rowFilePos(editor: any): number {
+  let pos = 0;
+  editor.state.doc.forEach((node: any, offset: number) => {
+    if (offset === pos && node.type.name === "fileCard") pos = offset + node.nodeSize;
+  });
+  return pos;
+}
+
+/** Bytes of the uploads that failed, so the row can offer to try again. */
+const failedFiles = new WeakMap<object, Map<string, File>>();
+
+export function hasFailedUploads(editor: any): boolean {
+  let failed = false;
+  editor.state.doc.descendants((node: any) => {
+    if (node.attrs.uploadFailed) failed = true;
+    return !failed;
+  });
+  return failed;
+}
+
+/** Keep a failed upload in the row. Everywhere else, and for a long paste whose
+ *  text went back into the box, its placeholder leaves the document. */
+function failUploadNode(editor: any, uploadId: string, file: File): boolean {
+  const hit = findUploadNode(editor, uploadId);
+  if (!hit) return false;
+  if (!listsAttachmentsInRow(editor) || pastedTextSource(file) !== undefined) {
+    removeUploadNode(editor, uploadId);
+    return false;
+  }
+  const files = failedFiles.get(editor) ?? new Map<string, File>();
+  files.set(uploadId, file);
+  failedFiles.set(editor, files);
+  editor.view.dispatch(
+    editor.state.tr
+      .setNodeMarkup(hit.pos, undefined, { ...hit.node.attrs, uploading: false, uploadFailed: true })
+      .setMeta("addToHistory", false),
+  );
+  return true;
+}
+
+/** Upload a failed file again, in place. */
+export async function retryFailedUpload(
+  editor: any,
+  uploadId: string,
+  handler: (file: File, uploadId: string) => Promise<UploadResult | null>,
+): Promise<void> {
+  const file = failedFiles.get(editor)?.get(uploadId);
+  const hit = findUploadNode(editor, uploadId);
+  if (!file || !hit) return;
+  // A new id: the draft already closed the record of the first try.
+  const nextId = createSafeId();
+  failedFiles.get(editor)?.delete(uploadId);
+  editor.view.dispatch(
+    editor.state.tr
+      .setNodeMarkup(hit.pos, undefined, {
+        ...hit.node.attrs,
+        uploading: true,
+        uploadFailed: false,
+        uploadId: nextId,
+      })
+      .setMeta("addToHistory", false),
+  );
+  await settleUpload(editor, file, nextId, handler);
+}
+
+/** The failed upload that holds this very file, if any. */
+export function failedUploadIdOf(editor: any, file: File): string | undefined {
+  for (const [id, failed] of failedFiles.get(editor) ?? []) {
+    if (failed === file && findUploadNode(editor, id)) return id;
+  }
+  return undefined;
+}
+
+/** Send the bytes, then swap the placeholder. Returns whether it was kept as failed. */
+async function settleUpload(
+  editor: any,
+  file: File,
+  uploadId: string,
+  handler: (file: File, uploadId: string) => Promise<UploadResult | null>,
+): Promise<boolean> {
+  try {
+    const result = await handler(file, uploadId);
+    // The upload outlives the mount (coordinator-owned, MUL-5181): by the
+    // time it settles this editor may be destroyed. Dispatching against a
+    // destroyed EditorView throws, and the catch would dispatch again —
+    // the write-back path owns delivery for dead editors, not this swap.
+    if (editor.isDestroyed) return false;
+    if (result) {
+      settleUploadNode(editor, uploadId, result);
+      return false;
+    }
+    return failUploadNode(editor, uploadId, file);
+  } catch {
+    return !editor.isDestroyed && failUploadNode(editor, uploadId, file);
+  }
 }
 
 /** Drop this upload's placeholder node, whichever shape it took. */
@@ -67,10 +172,11 @@ export function settleUploadNode(editor: any, uploadId: string, result: UploadRe
       uploadId: null,
     });
   } else if (isImage) {
+    const image = editor.schema.nodes.image.create({ src: href, alt: result.filename, uploading: false });
     tr.replaceWith(
       hit.pos,
       hit.pos + hit.node.nodeSize,
-      editor.schema.nodes.image.create({ src: href, alt: result.filename, uploading: false }),
+      listsAttachmentsInRow(editor) ? editor.schema.nodes.paragraph.create(null, image) : image,
     );
   } else {
     tr.setNodeMarkup(hit.pos, undefined, {
@@ -100,7 +206,7 @@ export function insertUploadPlaceholder(
   // Idempotent: already drawn counts as success, so a caller retrying until
   // it lands cannot be fooled into retrying forever by its own first insert.
   if (findUploadNode(editor, upload.uploadId)) return true;
-  const endPos = editor.state.doc.content.size;
+  const endPos = listsAttachmentsInRow(editor) ? rowFilePos(editor) : editor.state.doc.content.size;
   editor
     .chain()
     .insertContentAt(endPos, {
@@ -218,6 +324,10 @@ export async function uploadAndInsertFile(
   if (isImage) {
     const blobUrl = URL.createObjectURL(file);
     const imgAttrs = { src: blobUrl, alt: file.name, uploading: true, uploadId };
+    // A mark at the end of the text goes after the last word, not under it.
+    if (pos === editor.state.doc.content.size && listsAttachmentsInRow(editor)) {
+      pos = Selection.atEnd(editor.state.doc).from;
+    }
     if (pos !== undefined) {
       editor.chain().focus().insertContentAt(pos, { type: "image", attrs: imgAttrs }).run();
     } else {
@@ -230,24 +340,21 @@ export async function uploadAndInsertFile(
     // synchronous-insert contract (instant preview) depends on.
     void applyImageDimensions(editor, file, blobUrl);
 
-    try {
-      const result = await handler(file, uploadId);
-      // The upload outlives the mount (coordinator-owned, MUL-5181): by the
-      // time it settles this editor may be destroyed. Dispatching against a
-      // destroyed EditorView throws, and the catch would dispatch again —
-      // the write-back path owns delivery for dead editors, not this swap.
-      if (editor.isDestroyed) return;
-      if (result) settleUploadNode(editor, uploadId, result);
-      else removeUploadNode(editor, uploadId);
-    } catch {
-      if (!editor.isDestroyed) removeUploadNode(editor, uploadId);
-    } finally {
-      URL.revokeObjectURL(blobUrl);
-    }
+    // A failed image kept in the row still shows its preview.
+    const kept = await settleUpload(editor, file, uploadId, handler);
+    if (!kept) URL.revokeObjectURL(blobUrl);
   } else {
     // Non-image: insert skeleton fileCard → upload → finalize with real URL
     const cardAttrs = { filename: file.name, href: "", fileSize: file.size, uploading: true, uploadId };
     const insertContent = { type: "fileCard", attrs: cardAttrs };
+    if (listsAttachmentsInRow(editor)) {
+      editor.view.dispatch(
+        editor.state.tr.insert(rowFilePos(editor), editor.schema.nodes.fileCard.create(cardAttrs)),
+      );
+      editor.commands.focus();
+      await settleUpload(editor, file, uploadId, handler);
+      return;
+    }
     if (pos !== undefined) {
       editor.chain().focus().insertContentAt(pos, insertContent).run();
     } else {
@@ -255,16 +362,7 @@ export async function uploadAndInsertFile(
     }
     moveSelectionAfterUploadNode(editor, uploadId);
 
-    try {
-      const result = await handler(file, uploadId);
-      // See the image branch: a settle after this editor's destroy must not
-      // dispatch against the dead EditorView.
-      if (editor.isDestroyed) return;
-      if (result) settleUploadNode(editor, uploadId, result);
-      else removeUploadNode(editor, uploadId);
-    } catch {
-      if (!editor.isDestroyed) removeUploadNode(editor, uploadId);
-    }
+    await settleUpload(editor, file, uploadId, handler);
   }
 }
 

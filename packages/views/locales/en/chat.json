@@ -429,7 +429,8 @@
       "generic": "Back to report"
     },
     "queue_label": "Wakeup: {{title}}",
-    "queue_fallback": "Wakeup"
+    "queue_fallback": "Wakeup",
+    "count": "{{ready}} of {{total}}"
   },
   "quote": {
     "reply": "Reply",
@@ -444,5 +445,13 @@
     "empty_turn": "Message",
     "jump_top": "Jump to top",
     "jump_bottom": "Jump to bottom"
+  },
+  "model_menu": {
+    "label": "Model and effort",
+    "note": "Changes {{name}} for all its next runs, in every chat and on every card.",
+    "effort": "Effort",
+    "effort_default": "CLI setting",
+    "empty": "No model matches",
+    "search": "Search models"
   }
 }

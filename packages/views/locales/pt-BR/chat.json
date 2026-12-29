@@ -429,7 +429,8 @@
       "generic": "Retorno para reportar"
     },
     "queue_label": "Retomada: {{title}}",
-    "queue_fallback": "Retomada"
+    "queue_fallback": "Retomada",
+    "count": "{{ready}} de {{total}}"
   },
   "quote": {
     "reply": "Citar e responder",
@@ -444,5 +445,13 @@
     "empty_turn": "Mensagem",
     "jump_top": "Ir para o topo",
     "jump_bottom": "Ir para o fim"
+  },
+  "model_menu": {
+    "label": "Modelo e esforço",
+    "note": "Altera {{name}} em todas as próximas execuções, em todos os chats e cartões.",
+    "effort": "Esforço",
+    "effort_default": "Configuração da CLI",
+    "empty": "Nenhum modelo encontrado",
+    "search": "Buscar modelos"
   }
 }

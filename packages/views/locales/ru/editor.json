@@ -224,6 +224,14 @@
     "remove": "Удалить",
     "failed_label": "Не удалось загрузить {{filename}}"
   },
+  "attachment_row": {
+    "label": "Вложения",
+    "image_mark": "Изображение #{{number}}",
+    "open": "Открыть: {{name}}",
+    "remove": "Убрать: {{name}}",
+    "retry": "Загрузить снова: {{name}}",
+    "failed_hold": "Файл не загрузился. Повторите загрузку или уберите его, затем отправьте."
+  },
   "title_editor": {
     "title_aria_label": "Заголовок"
   },

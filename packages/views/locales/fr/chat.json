@@ -429,7 +429,8 @@
       "generic": "Retour pour faire le point"
     },
     "queue_label": "Réveil : {{title}}",
-    "queue_fallback": "Réveil"
+    "queue_fallback": "Réveil",
+    "count": "{{ready}} sur {{total}}"
   },
   "quote": {
     "reply": "Citer et répondre",
@@ -444,5 +445,13 @@
     "empty_turn": "Message",
     "jump_top": "Haut de conversation",
     "jump_bottom": "Bas de conversation"
+  },
+  "model_menu": {
+    "label": "Modèle et effort",
+    "note": "Change {{name}} pour toutes ses prochaines exécutions, dans tous les chats et sur toutes les cartes.",
+    "effort": "Effort",
+    "effort_default": "Réglage du CLI",
+    "empty": "Aucun modèle ne correspond",
+    "search": "Rechercher un modèle"
   }
 }

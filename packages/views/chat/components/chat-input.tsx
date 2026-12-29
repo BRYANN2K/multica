@@ -1,6 +1,8 @@
 "use client";
 
 import type { ReactNode, Ref } from "react";
+import { createPortal } from "react-dom";
+import type { Editor } from "@tiptap/core";
 import { use, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@multica/core/appearance";
@@ -63,6 +65,12 @@ import { ReplyAnnotations } from "../../issues/components/reply-annotations";
 import type { ChatAnnotations } from "./use-chat-annotations";
 import { ChatQuoteContext, QuoteBar } from "./chat-quote";
 import { CollapsibleSlot } from "./collapsible-slot";
+import { ComposerAttachments } from "./composer-attachments";
+import {
+  failedUploadIdOf,
+  hasFailedUploads,
+  retryFailedUpload,
+} from "../../editor/extensions/file-upload";
 
 const logger = createLogger("chat.ui");
 const EMPTY_UPLOADS: DraftUpload[] = [];
@@ -221,6 +229,8 @@ interface ChatInputProps {
   slashSkills?: AgentSkillRef[];
   /** Rendered at the bottom-left of the input bar — typically the agent picker. */
   leftAdornment?: ReactNode;
+  /** The bot's model and effort, shown beside Send. */
+  modelControl?: ReactNode;
   /** Current page and recent entries for chat @ suggestions. */
   contextItems?: MentionItem[];
   /** The issue, project, or doc behind the composer. When set, the
@@ -296,6 +306,7 @@ export function ChatInput({
   placeholderOverride,
   slashSkills,
   leftAdornment,
+  modelControl,
   contextItems,
   pageContext,
   projects = [],
@@ -456,11 +467,25 @@ export function ChatInput({
   // and a different rule by the other. Attachments are read live for `key`
   // rather than passed in — during a divergence the rendered `draftAttachments`
   // belongs to the selected draft, not the loaded one.
+  const prunedUploadsRef = useRef(new Map<string, DraftUpload[]>());
   const commitDraft = useCallback(
     (key: string, markdown: string) => {
       setInputDraft(key, markdown);
-      const uploads =
+      let uploads =
         useChatStore.getState().inputDraftAttachments[key] ?? EMPTY_UPLOADS;
+      // Undo can bring back a mark whose upload was pruned below: its record
+      // has to come back too, or the message would name an unbound image.
+      const pruned = prunedUploadsRef.current.get(key) ?? EMPTY_UPLOADS;
+      const restored = pruned.filter(
+        (u) =>
+          u.status === "uploaded" &&
+          isAttachmentReferenced(markdown, u.attachment) &&
+          !uploads.some((kept) => kept.clientUploadId === u.clientUploadId),
+      );
+      if (restored.length > 0) {
+        uploads = [...uploads, ...restored];
+        setInputDraftAttachments(key, uploads);
+      }
       if (uploads.length === 0) return;
       // Prune only COMPLETED uploads the body no longer references — deleting
       // an image's markdown drops the staged upload with it. Placeholders
@@ -470,6 +495,10 @@ export function ChatInput({
         (u) => u.status !== "uploaded" || isAttachmentReferenced(markdown, u.attachment),
       );
       if (referenced.length !== uploads.length) {
+        prunedUploadsRef.current.set(key, [
+          ...pruned.filter((u) => !uploads.includes(u)),
+          ...uploads.filter((u) => !referenced.includes(u)),
+        ]);
         setInputDraftAttachments(key, referenced);
       }
     },
@@ -526,6 +555,13 @@ export function ChatInput({
       return placeholders?.seen.has(id) === true && !placeholders.present.has(id);
     },
   });
+
+  // The attachments of the document, drawn above the scrolling text.
+  const [attachmentSlot, setAttachmentSlot] = useState<HTMLDivElement | null>(null);
+  const rowEditorRef = useRef<Editor | null>(null);
+  const retryUpload = (uploadId: string) => {
+    if (rowEditorRef.current) void retryFailedUpload(rowEditorRef.current, uploadId, handleUpload);
+  };
 
   // Move the editor from the draft it holds to the draft that is selected.
   //
@@ -790,6 +826,12 @@ export function ChatInput({
           noAgent,
           runningWithoutQueueSupport: !!isRunning && !allowSubmitWhileRunning,
         });
+        return false;
+      }
+      // A failed image is not in the message. Say so rather than send a
+      // sentence that points at nothing.
+      if (rowEditorRef.current && hasFailedUploads(rowEditorRef.current)) {
+        toast.info(tEditor(($) => $.attachment_row.failed_hold));
         return false;
       }
       // The editor is still holding a DIFFERENT draft's document than the one
@@ -1429,6 +1471,7 @@ export function ChatInput({
             )}
           </div>
         )}
+        <div ref={setAttachmentSlot} className="contents" />
         <div ref={editorAreaRef} data-mc="chat-input-editor" className="flex-1 min-h-0 overflow-y-auto px-3 py-3">
           <ContentEditor
             // See the editorKey / draftKey split note above — editor identity
@@ -1465,6 +1508,11 @@ export function ChatInput({
               uploadPlaceholdersRef.current.set(key, { seen, present: new Set(uploadIds) });
             }}
             attachments={draftAttachments}
+            attachmentRow={(editor) => {
+              rowEditorRef.current = editor;
+              return attachmentSlot &&
+                createPortal(<ComposerAttachments editor={editor} onRetry={retryUpload} />, attachmentSlot);
+            }}
             debounceMs={100}
             mentionMode={contextItems ? "context" : "default"}
             mentionContextItems={contextItems}
@@ -1487,7 +1535,11 @@ export function ChatInput({
           <StorageLimitNotice
             refusal={storageRefusal}
             onDismiss={dismissStorageRefusal}
-            onRetry={(file) => editorRef.current?.uploadFile(file)}
+            onRetry={(file) => {
+              const failedId = rowEditorRef.current && failedUploadIdOf(rowEditorRef.current, file);
+              if (failedId) retryUpload(failedId);
+              else editorRef.current?.uploadFile(file);
+            }}
             className="mx-2 mb-1"
           />
         )}
@@ -1528,6 +1580,7 @@ export function ChatInput({
               voice.showStrip && "pointer-events-none opacity-0",
             )}
           >
+            {modelControl}
             <VoiceMicButton voice={voice} />
             {pageContext && (
               <IconButton

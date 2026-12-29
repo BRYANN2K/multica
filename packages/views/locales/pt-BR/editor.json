@@ -210,6 +210,14 @@
     "remove": "Remover",
     "failed_label": "Não foi possível enviar {{filename}}"
   },
+  "attachment_row": {
+    "label": "Anexos",
+    "image_mark": "Imagem #{{number}}",
+    "open": "Ver {{name}}",
+    "remove": "Remover {{name}}",
+    "retry": "Enviar {{name}} de novo",
+    "failed_hold": "Um arquivo não foi enviado. Tente de novo ou remova-o e envie."
+  },
   "title_editor": {
     "title_aria_label": "Título"
   },

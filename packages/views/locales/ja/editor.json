@@ -194,6 +194,14 @@
     "remove": "削除",
     "failed_label": "{{filename}} をアップロードできませんでした"
   },
+  "attachment_row": {
+    "label": "添付ファイル",
+    "image_mark": "画像 #{{number}}",
+    "open": "{{name}} を表示",
+    "remove": "{{name}} を削除",
+    "retry": "{{name}} を再アップロード",
+    "failed_hold": "アップロードできなかったファイルがあります。再試行するか削除してから送信してください。"
+  },
   "title_editor": {
     "title_aria_label": "タイトル"
   },
