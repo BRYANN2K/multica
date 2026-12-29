@@ -144,7 +144,10 @@
     "night_to": "Night ends at",
     "night_hint": "Hours, from 0 to 23. The results do not count the night as time alone. The same hour twice turns it off.",
     "model_checks": "First checks before comparing a model",
-    "model_checks_hint": "Below this, the results only show how many there are."
+    "model_checks_hint": "Below this, the results only show how many there are.",
+    "proof": "Proof column",
+    "redo": "To see it again",
+    "commit": "Word before the commit"
   },
   "score": {
     "title": "Results",
@@ -186,5 +189,26 @@
     "run": "Run, median",
     "too_few_one": "{{count}} more needed to compare",
     "too_few_other": "{{count}} more needed to compare"
+  },
+  "proof": {
+    "title": "Criteria",
+    "held_of": "{{met}} of {{total}} met",
+    "without_one": "{{count}} without proof",
+    "without_other": "{{count}} without proof",
+    "show_open": "To look at ({{count}})",
+    "show_all": "All ({{count}})",
+    "none": "no proof",
+    "unchecked": "Not checked",
+    "older": "proof of an older commit",
+    "older_hint": "Made on commit {{sha}}. The branch has changed since.",
+    "commit_line": "Made on commit {{sha}}.",
+    "changed": "changed since the proof",
+    "spec_moved": "The spec changed after these proofs.",
+    "unread_proof": "The last table of proofs could not be read with certainty.",
+    "unread_verdict": "The last check could not be read with certainty.",
+    "see_comment": "See the comment",
+    "see_proof": "See the proof of {{name}}",
+    "see_verdict": "See the check of {{name}}",
+    "copy": "Copy"
   }
 }

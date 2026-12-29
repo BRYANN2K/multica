@@ -724,6 +724,7 @@ describe("with a host that runs code itself", () => {
               usePullRequest: () => null,
               open: null,
               Tickets: null,
+              useProofCode: () => null,
               useRuns: () => ({ live: 1, rows: <p>#12 running</p> }),
               passing: { matches: (env) => env.source === "detected" },
             }}

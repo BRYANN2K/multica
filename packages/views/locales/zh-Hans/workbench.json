@@ -418,7 +418,9 @@
     "run": "运行",
     "run_name": "运行 {{name}}",
     "newer_code": "有更新的代码可运行",
-    "restart_hint": "在最新提交上重新启动"
+    "restart_hint": "在最新提交上重新启动",
+    "open_app": "打开应用",
+    "no_app": "此任务没有可启动的应用"
   },
   "tab": {
     "browser": "浏览器",

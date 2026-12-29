@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Input } from "@multica/ui/components/ui/input";
 import { Switch } from "@multica/ui/components/ui/switch";
 import type { VerdictTableWords } from "@multica/core/issues/criteria";
+import type { ProofTableWords } from "@multica/core/issues/proofs";
 import { DEFAULT_PLAN_SETTINGS, usePlanStore } from "@multica/core/projects/plan-store";
 import { useT } from "../../../i18n";
 import { SettingsCard, SettingsRow, SettingsSection, SettingsTab } from "../../../settings/components/settings-layout";
@@ -26,6 +27,8 @@ export function Field({ label, value, onSave, ...input }: { label: string; value
 }
 
 const WORDS = ["criterion", "verdict", "held", "notHeld", "notProven"] as const satisfies readonly (keyof VerdictTableWords)[];
+
+const PROOF_WORDS = ["proof", "redo", "commit"] as const satisfies readonly (keyof ProofTableWords)[];
 
 /** The settings page of the plan. */
 export function PlanSettingsPage() {
@@ -86,7 +89,19 @@ export function PlanSettingsPage() {
                   // Emptied, a field takes its usual words again.
                   onSave={(text) => {
                     change({ verdictTable: { ...settings.verdictTable, [key]: text || DEFAULT_PLAN_SETTINGS.verdictTable[key] } });
-                                }}
+                  }}
+                />
+              </SettingsRow>
+            );
+          })}
+          {PROOF_WORDS.map((key) => {
+            const label = t(($) => $.settings[key]);
+            return (
+              <SettingsRow key={key} size="text" label={label}>
+                <Field
+                  label={label}
+                  value={settings.proofTable[key]}
+                  onSave={(text) => change({ proofTable: { ...settings.proofTable, [key]: text || DEFAULT_PLAN_SETTINGS.proofTable[key] } })}
                 />
               </SettingsRow>
             );

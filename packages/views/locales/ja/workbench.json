@@ -418,7 +418,9 @@
     "run": "実行",
     "run_name": "{{name}} を実行",
     "newer_code": "より新しいコードがあります",
-    "restart_hint": "最新のコミットで再起動"
+    "restart_hint": "最新のコミットで再起動",
+    "open_app": "アプリを開く",
+    "no_app": "このタスクで起動できるアプリはありません"
   },
   "tab": {
     "browser": "ブラウザ",

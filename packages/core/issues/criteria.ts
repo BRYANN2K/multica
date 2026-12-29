@@ -36,18 +36,23 @@ export const DEFAULT_VERDICT_TABLE: VerdictTableWords = {
   notProven: "Pas prouvé, Not proven",
 };
 
-function isOneOf(cell: string | undefined, words: string): boolean {
+export function isOneOf(cell: string | undefined, words: string): boolean {
   const text = cell?.toLowerCase();
   return !!text && words.toLowerCase().split(",").some((w) => w.trim() === text);
 }
 
 const CRITERION = /^[A-Z0-9]+(?:-[A-Z0-9]+)*-\d+[a-z]?$/i;
 
-function cells(line: string): string[] | null {
+/** The cells of a table's line as they are written. */
+export function rawCells(line: string): string[] | null {
   // The pipes at both ends are optional, and one inside a cell is written `\|`.
   const parts = line.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "").split(/(?<!\\)\|/);
-  if (parts.length < 2) return null;
-  return parts.map((c) => c.replace(/[*`_]/g, "").trim());
+  return parts.length < 2 ? null : parts.map((c) => c.replace(/\\\|/g, "|").trim());
+}
+
+/** The same without marks, to compare them. */
+export function cells(line: string): string[] | null {
+  return rawCells(line)?.map((c) => c.replace(/[*`_]/g, "").trim()) ?? null;
 }
 
 function verdictOf(cell: string | undefined, words: VerdictTableWords): Verdict | null {
@@ -58,7 +63,7 @@ function verdictOf(cell: string | undefined, words: VerdictTableWords): Verdict 
 }
 
 /** `79-1, 79-2` and `AC-3 à AC-5`. Null when a part is not an identifier. */
-function identifiers(cell: string): string[] | null {
+export function identifiers(cell: string): string[] | null {
   const out: string[] = [];
   for (const part of cell.split(/\s*(?:,|;|\bet\b|\band\b)\s*/).filter(Boolean)) {
     const range = /^(\S+?)-(\d+)\s*(?:à|to|→|\.\.)\s*(?:(\S+?)-)?(\d+)$/i.exec(part);

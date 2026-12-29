@@ -418,7 +418,9 @@
     "run": "執行",
     "run_name": "執行 {{name}}",
     "newer_code": "有較新的程式碼可執行",
-    "restart_hint": "在最新提交上重新啟動"
+    "restart_hint": "在最新提交上重新啟動",
+    "open_app": "開啟應用程式",
+    "no_app": "此任務沒有可啟動的應用程式"
   },
   "tab": {
     "browser": "瀏覽器",

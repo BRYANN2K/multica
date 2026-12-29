@@ -15,7 +15,7 @@ import { openReview } from "../shared/open-tab";
 import { issueWorkOptions } from "../shared/queries";
 import { useForkSettings } from "../shared/settings-store";
 import type { WorkbenchT } from "../shared/workbench-t";
-import { useIssueRuns } from "../runs/issue-runs";
+import { useIssueRuns, useProofCode } from "../runs/issue-runs";
 import { isPassing } from "../runs/run-model";
 import { TicketsSection } from "../tickets/tickets-section";
 import { countRead, isRead, leadFiles, splitPath } from "./review-model";
@@ -165,6 +165,7 @@ const ISSUE_CODE: IssueCode = {
   open: (issueId, pr) => openReview(issueId, { pull: pullKey(pr) }),
   Tickets: TicketsSection,
   useRuns: useIssueRuns,
+  useProofCode,
   passing: {
     matches: (env, now) => useForkSettings.getState().hideTestServers && isPassing(env, now),
   },

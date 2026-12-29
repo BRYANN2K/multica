@@ -52,6 +52,8 @@
     "./issues/queries": "./issues/queries.ts",
     "./issues/list-all": "./issues/list-all.ts",
     "./issues/criteria": "./issues/criteria.ts",
+    "./issues/proofs": "./issues/proofs.ts",
+    "./issues/spec-snapshot-store": "./issues/spec-snapshot-store.ts",
     "./issues/blockers": "./issues/blockers.ts",
     "./issues/wakeups": "./issues/wakeups.ts",
     "./issues/environments": "./issues/environments.ts",

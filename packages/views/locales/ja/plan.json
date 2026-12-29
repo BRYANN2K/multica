@@ -133,7 +133,10 @@
     "night_to": "夜の終了時刻",
     "night_hint": "0～23 時で指定します。夜間は担当なしの時間に数えません。同じ時刻にすると夜間なしになります。",
     "model_checks": "モデル比較に必要な初回チェック数",
-    "model_checks_hint": "これより少ないと件数だけを表示します。"
+    "model_checks_hint": "これより少ないと件数だけを表示します。",
+    "proof": "証拠の列",
+    "redo": "再現方法",
+    "commit": "コミットの前の語"
   },
   "score": {
     "title": "成果",
@@ -170,5 +173,25 @@
     "model": "モデル",
     "run": "実行時間（中央値）",
     "too_few_other": "比較まであと {{count}} 件"
+  },
+  "proof": {
+    "title": "基準",
+    "held_of": "{{total}}件中{{met}}件を満たす",
+    "without_other": "証拠なし{{count}}件",
+    "show_open": "要確認（{{count}}）",
+    "show_all": "すべて（{{count}}）",
+    "none": "証拠なし",
+    "unchecked": "未確認",
+    "older": "古いコミットの証拠",
+    "older_hint": "コミット {{sha}} で作成。その後ブランチが変わっています。",
+    "commit_line": "コミット {{sha}} で作成。",
+    "changed": "証拠の後に変更",
+    "spec_moved": "これらの証拠の後に仕様が変わりました。",
+    "unread_proof": "最新の証拠の表を確実に読み取れませんでした。",
+    "unread_verdict": "最新の確認結果を確実に読み取れませんでした。",
+    "see_comment": "コメントを見る",
+    "see_proof": "{{name}} の証拠を見る",
+    "see_verdict": "{{name}} の確認を見る",
+    "copy": "コピー"
   }
 }

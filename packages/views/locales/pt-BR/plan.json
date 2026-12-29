@@ -144,7 +144,10 @@
     "night_to": "Fim da noite",
     "night_hint": "Horas, de 0 a 23. Os resultados não contam a noite como tempo sem ninguém. A mesma hora duas vezes: sem noite.",
     "model_checks": "Primeiros controles antes de comparar um modelo",
-    "model_checks_hint": "Abaixo disso, os resultados mostram só a quantidade."
+    "model_checks_hint": "Abaixo disso, os resultados mostram só a quantidade.",
+    "proof": "Coluna da prova",
+    "redo": "Para refazer",
+    "commit": "Palavra antes do commit"
   },
   "score": {
     "title": "Resultados",
@@ -186,5 +189,26 @@
     "run": "Execução, mediana",
     "too_few_one": "Falta {{count}} para comparar",
     "too_few_other": "Faltam {{count}} para comparar"
+  },
+  "proof": {
+    "title": "Critérios",
+    "held_of": "{{met}} de {{total}} cumpridos",
+    "without_one": "{{count}} sem prova",
+    "without_other": "{{count}} sem prova",
+    "show_open": "A rever ({{count}})",
+    "show_all": "Todos ({{count}})",
+    "none": "sem prova",
+    "unchecked": "Não verificado",
+    "older": "prova de um commit antigo",
+    "older_hint": "Feita no commit {{sha}}. O branch mudou desde então.",
+    "commit_line": "Feita no commit {{sha}}.",
+    "changed": "alterado desde a prova",
+    "spec_moved": "A especificação mudou depois destas provas.",
+    "unread_proof": "A última tabela de provas não pode ser lida com certeza.",
+    "unread_verdict": "A última verificação não pode ser lida com certeza.",
+    "see_comment": "Ver o comentário",
+    "see_proof": "Ver a prova de {{name}}",
+    "see_verdict": "Ver a verificação de {{name}}",
+    "copy": "Copiar"
   }
 }

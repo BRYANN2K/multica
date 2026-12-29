@@ -133,7 +133,10 @@
     "night_to": "밤 끝",
     "night_hint": "0~23시. 밤은 담당 없는 시간으로 세지 않습니다. 같은 시각이면 밤을 쓰지 않습니다.",
     "model_checks": "모델 비교에 필요한 첫 검사 수",
-    "model_checks_hint": "이보다 적으면 개수만 표시합니다."
+    "model_checks_hint": "이보다 적으면 개수만 표시합니다.",
+    "proof": "증거 열",
+    "redo": "다시 확인하기",
+    "commit": "커밋 앞의 단어"
   },
   "score": {
     "title": "결과",
@@ -170,5 +173,25 @@
     "model": "모델",
     "run": "실행, 중앙값",
     "too_few_other": "비교하려면 {{count}}건 더 필요"
+  },
+  "proof": {
+    "title": "기준",
+    "held_of": "{{total}}개 중 {{met}}개 충족",
+    "without_other": "증거 없음 {{count}}개",
+    "show_open": "확인 필요 ({{count}})",
+    "show_all": "모두 ({{count}})",
+    "none": "증거 없음",
+    "unchecked": "확인 안 됨",
+    "older": "이전 커밋의 증거",
+    "older_hint": "커밋 {{sha}}에서 만들었습니다. 이후 브랜치가 바뀌었습니다.",
+    "commit_line": "커밋 {{sha}}에서 만들었습니다.",
+    "changed": "증거 이후 변경됨",
+    "spec_moved": "이 증거 이후 사양이 바뀌었습니다.",
+    "unread_proof": "마지막 증거 표를 확실하게 읽을 수 없습니다.",
+    "unread_verdict": "마지막 확인 결과를 확실하게 읽을 수 없습니다.",
+    "see_comment": "댓글 보기",
+    "see_proof": "{{name}}의 증거 보기",
+    "see_verdict": "{{name}}의 확인 보기",
+    "copy": "복사"
   }
 }

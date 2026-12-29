@@ -418,7 +418,9 @@
     "run": "실행",
     "run_name": "{{name}} 실행",
     "newer_code": "더 새로운 코드가 있음",
-    "restart_hint": "최신 커밋으로 다시 시작"
+    "restart_hint": "최신 커밋으로 다시 시작",
+    "open_app": "앱 열기",
+    "no_app": "이 작업에서 실행할 앱이 없습니다"
   },
   "tab": {
     "browser": "브라우저",

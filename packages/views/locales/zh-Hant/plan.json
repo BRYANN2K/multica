@@ -133,7 +133,10 @@
     "night_to": "夜間結束",
     "night_hint": "0 到 23 點。夜間不計入無人處理的時間。兩個時間相同則不設夜間。",
     "model_checks": "比較模型所需的首次檢查次數",
-    "model_checks_hint": "少於此數時只顯示次數。"
+    "model_checks_hint": "少於此數時只顯示次數。",
+    "proof": "證據欄",
+    "redo": "重現方法",
+    "commit": "提交前的詞"
   },
   "score": {
     "title": "成果",
@@ -170,5 +173,25 @@
     "model": "模型",
     "run": "執行時長，中位數",
     "too_few_other": "還需 {{count}} 次才能比較"
+  },
+  "proof": {
+    "title": "標準",
+    "held_of": "{{total}} 項中 {{met}} 項達成",
+    "without_other": "{{count}} 項沒有證據",
+    "show_open": "待查看（{{count}}）",
+    "show_all": "全部（{{count}}）",
+    "none": "沒有證據",
+    "unchecked": "未檢查",
+    "older": "舊提交的證據",
+    "older_hint": "基於提交 {{sha}}。此後分支已有變化。",
+    "commit_line": "基於提交 {{sha}}。",
+    "changed": "證據之後有改動",
+    "spec_moved": "這些證據之後，規格有改動。",
+    "unread_proof": "無法準確讀取最近的證據表。",
+    "unread_verdict": "無法準確讀取最近的檢查。",
+    "see_comment": "查看評論",
+    "see_proof": "查看 {{name}} 的證據",
+    "see_verdict": "查看 {{name}} 的檢查",
+    "copy": "複製"
   }
 }

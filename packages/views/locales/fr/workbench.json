@@ -428,7 +428,9 @@
     "run": "Lancer",
     "run_name": "Lancer {{name}}",
     "newer_code": "code plus récent à lancer",
-    "restart_hint": "Relancer sur le dernier commit"
+    "restart_hint": "Relancer sur le dernier commit",
+    "open_app": "Ouvrir l’app",
+    "no_app": "Aucune app à lancer pour cette tâche"
   },
   "tab": {
     "browser": "Navigateur",

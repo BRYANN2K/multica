@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@multica/
 import { Spinner } from "@multica/ui/components/ui/spinner";
 import { cn } from "@multica/ui/lib/utils";
 import { useTimeAgo, useT } from "@multica/views/i18n";
+import type { IssueProofCode } from "@multica/views/platform";
 import type { ForkRun } from "@shared/fork-runs";
 import { readCode, useIssuePulls, type IssuePull } from "../shared/issue-pulls";
 import { explain } from "../shared/known-errors";
@@ -136,7 +137,8 @@ function RunRow({ pull, run, onStart }: { pull: IssuePull; run: ForkRun | undefi
   );
 }
 
-export function useIssueRuns(issueId: string) {
+/** The apps an issue can start on this machine. */
+function useRunnable(issueId: string) {
   const qc = useQueryClient();
   const { pulls } = useIssuePulls(issueId);
   const { data: accounts } = useQuery(ticketAccountsOptions());
@@ -163,22 +165,46 @@ export function useIssueRuns(issueId: string) {
 
   const offered = pullsToRun(pulls, accounts?.github?.name, runs);
   const can = useQueries({ queries: offered.map((pull) => canRunOptions(pull.root, readCode(pull)?.headSha ?? "")) });
-  const shown = offered.filter((_, at) => can[at]?.data);
-  if (shown.length === 0) return null;
-
-  const runOf = (key: string) => runs.find((run) => run.key === key);
   return {
-    live: shown.filter(({ key }) => isUp(runOf(key))).length,
-    rows: shown.map((pull) => (
-      <RunRow
-        key={pull.key}
-        pull={pull}
-        run={runOf(pull.key)}
-        onStart={() => {
+    pulls,
+    apps: offered
+      .filter((_, at) => can[at]?.data)
+      .map((pull) => ({
+        pull,
+        run: runs.find((run) => run.key === pull.key),
+        start: () => {
           awaited.current.add(pull.key);
           void api().start({ key: pull.key, root: pull.root, sha: readCode(pull)!.headSha });
-        }}
-      />
-    )),
+        },
+      })),
+  };
+}
+
+export function useIssueRuns(issueId: string) {
+  const { apps } = useRunnable(issueId);
+  if (apps.length === 0) return null;
+  return {
+    live: apps.filter(({ run }) => isUp(run)).length,
+    rows: apps.map(({ pull, run, start }) => <RunRow key={pull.key} pull={pull} run={run} onStart={start} />),
+  };
+}
+
+/** Beside the proofs of an issue: its app, on the commit its pull request is at. */
+export function useProofCode(issueId: string): IssueProofCode | null {
+  const { t } = useT("workbench");
+  const { pulls, apps } = useRunnable(issueId);
+  if (pulls.length === 0) return null;
+  const { run, start } = apps[0] ?? {};
+  const running = run?.phase === "running";
+  return {
+    heads: pulls.flatMap((pull) => readCode(pull)?.headSha ?? []),
+    app: start ? (
+      <Button variant="secondary" size="xs" disabled={isBusy(run)} onClick={() => (running ? openLink({ url: run.url }) : start())}>
+        {isBusy(run) ? <Spinner className="size-3" /> : null}
+        {isBusy(run) ? t(($) => $.runs.phase[run!.phase as "code" | "install" | "start"]) : t(($) => $.runs.open_app)}
+      </Button>
+    ) : (
+      <span className="text-caption text-muted-foreground">{t(($) => $.runs.no_app)}</span>
+    ),
   };
 }

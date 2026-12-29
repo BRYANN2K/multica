@@ -428,7 +428,9 @@
     "run": "Run",
     "run_name": "Run {{name}}",
     "newer_code": "newer code to run",
-    "restart_hint": "Start again on the newest commit"
+    "restart_hint": "Start again on the newest commit",
+    "open_app": "Open the app",
+    "no_app": "No app to start for this task"
   },
   "tab": {
     "browser": "Browser",

@@ -428,7 +428,9 @@
     "run": "Executar",
     "run_name": "Executar {{name}}",
     "newer_code": "há código mais recente",
-    "restart_hint": "Reiniciar no commit mais recente"
+    "restart_hint": "Reiniciar no commit mais recente",
+    "open_app": "Abrir o app",
+    "no_app": "Nenhum app para iniciar nesta tarefa"
   },
   "tab": {
     "browser": "Navegador",

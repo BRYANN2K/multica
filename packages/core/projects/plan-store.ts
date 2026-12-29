@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { defaultStorage } from "../platform";
 import { DEFAULT_VERDICT_TABLE, type VerdictTableWords } from "../issues/criteria";
+import { DEFAULT_PROOF_TABLE, type ProofTableWords } from "../issues/proofs";
 import type { NobodyNotices } from "./owner";
 
 /** What a person chooses about the plan, on this computer. */
@@ -25,6 +26,8 @@ export interface PlanSettings {
   resultWeeks: number;
   /** The words of the tables in which agents say which criteria hold. */
   verdictTable: VerdictTableWords;
+  /** The words of the tables in which agents show that they hold. */
+  proofTable: ProofTableWords;
 }
 
 export const DEFAULT_PLAN_SETTINGS: PlanSettings = {
@@ -37,6 +40,7 @@ export const DEFAULT_PLAN_SETTINGS: PlanSettings = {
   modelChecks: 20,
   resultWeeks: 4,
   verdictTable: DEFAULT_VERDICT_TABLE,
+  proofTable: DEFAULT_PROOF_TABLE,
 };
 
 interface PlanState {

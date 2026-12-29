@@ -174,6 +174,7 @@ import { useGitHubSettings } from "@multica/core/github";
 import { useFeatureEnabled } from "@multica/core/config";
 import { PLUGINS_V1_FLAG } from "@multica/core/feature-flags";
 import { DeliverablesSection } from "./deliverables/deliverables-section";
+import { CriteriaSection } from "./criteria/criteria-section";
 import { IssueAppsSection } from "./issue-apps-section";
 import { DeliverablesOverview } from "./deliverables/deliverables-overview";
 import { IssueTreeDialog } from "./issue-tree-dialog";
@@ -5176,6 +5177,10 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
           })()}
 
           </div>
+
+          {timelineReady && !timelineError && (
+            <CriteriaSection key={issue.id} issue={issue} timeline={timeline} onComment={(commentId) => locateOrigin({ kind: "comment", commentId })} />
+          )}
 
           {/* Sub-issues — Linear-style */}
           {resolvingSubIssues && (expectedChildren.total > 0 ? (

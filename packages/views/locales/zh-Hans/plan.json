@@ -133,7 +133,10 @@
     "night_to": "夜间结束",
     "night_hint": "0 到 23 点。夜间不计入无人处理的时间。两个时间相同则不设夜间。",
     "model_checks": "比较模型所需的首次检查次数",
-    "model_checks_hint": "少于此数时只显示次数。"
+    "model_checks_hint": "少于此数时只显示次数。",
+    "proof": "证据列",
+    "redo": "重现方法",
+    "commit": "提交前的词"
   },
   "score": {
     "title": "成果",
@@ -170,5 +173,25 @@
     "model": "模型",
     "run": "运行时长，中位数",
     "too_few_other": "还需 {{count}} 次才能比较"
+  },
+  "proof": {
+    "title": "标准",
+    "held_of": "{{total}} 项中 {{met}} 项达成",
+    "without_other": "{{count}} 项没有证据",
+    "show_open": "待查看（{{count}}）",
+    "show_all": "全部（{{count}}）",
+    "none": "没有证据",
+    "unchecked": "未检查",
+    "older": "旧提交的证据",
+    "older_hint": "基于提交 {{sha}}。此后分支已有变化。",
+    "commit_line": "基于提交 {{sha}}。",
+    "changed": "证据之后有改动",
+    "spec_moved": "这些证据之后，规格有改动。",
+    "unread_proof": "无法准确读取最近的证据表。",
+    "unread_verdict": "无法准确读取最近的检查。",
+    "see_comment": "查看评论",
+    "see_proof": "查看 {{name}} 的证据",
+    "see_verdict": "查看 {{name}} 的检查",
+    "copy": "复制"
   }
 }
