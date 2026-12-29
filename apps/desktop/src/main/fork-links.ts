@@ -9,6 +9,7 @@ import { FORK_LINK_OPEN_EVENT, FORK_LINK_READY, type ForkLink } from "../shared/
 import { isSafeExternalHttpUrl, openExternalSafely } from "./external-url";
 import { openPageForAgent } from "./fork-browser-bridge";
 import { forkSettings } from "./fork-settings";
+import { personIsHere } from "./fork/page-front";
 
 const DENY = { action: "deny" } as const;
 
@@ -52,7 +53,12 @@ export function openAppLink(host: WebContents, click: Click, inBrowser = false):
 export function openPageLink(guest: WebContents, click: Click): WindowOpenHandlerResponse {
   const { url } = click;
   // An agent's click never puts anything in front of a person.
-  if (isSafeExternalHttpUrl(url) && openPageForAgent(guest, url)) return DENY;
+  if (openPageForAgent(guest, url)) return DENY;
+  // Nor does what a page opens by itself while they are in another app.
+  if (!personIsHere()) {
+    if (isSafeExternalHttpUrl(url)) showInApp(guest.hostWebContents ?? guest, { url, background: true });
+    return DENY;
+  }
   if (!wantsPopup(click)) return openAppLink(guest.hostWebContents ?? guest, click, true);
   // The page talks to this window to learn who signed in, so it has to be a real
   // one. It lives in the session of the page that opened it, just as locked down.

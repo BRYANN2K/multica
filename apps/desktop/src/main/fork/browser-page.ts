@@ -5,6 +5,7 @@
 import { nativeImage, type WebContents } from "electron";
 import { handScript, type HandMove } from "./browser-hand";
 import { parseKey, type PageKey } from "./browser-keys";
+import { RUN_DIALOG, takeHeldDialog, type DialogAnswer, type DialogListener } from "./page-front";
 import { AUDIT_SCRIPT, describeScript, fillScript, pointScript, scrollScript, snapshotScript } from "./browser-scripts";
 
 export interface PagePoint {
@@ -27,11 +28,9 @@ export interface PageDialog {
   message: string;
 }
 
-type DialogAnswer = (accepted: boolean, text: string) => void;
-type DialogListener = (info: { dialogType: string; messageText: string }, answer: DialogAnswer) => void;
-
-/** What Electron emits to have a page's dialog drawn. It has no public name. */
-const RUN_DIALOG = "-run-dialog";
+/** Printing opens a system panel. It comes back with the page. */
+const NO_PRINT = `(() => { const key = Symbol.for("multica.print"); if (!window[key]) { window[key] = window.print; window.print = () => {}; } })()`;
+const PRINT_BACK = `(() => { const key = Symbol.for("multica.print"); if (window[key]) { window.print = window[key]; delete window[key]; } })()`;
 
 /** An answer meant for the agent: what is wrong and what to do about it. */
 export class PageError extends Error {
@@ -92,7 +91,7 @@ export class AgentPage {
   };
 
   /** Take the page: from here on it can put nothing on a person's screen. */
-  private async take(): Promise<void> {
+  async take(): Promise<void> {
     const { guest } = this;
     if (guest.debugger.isAttached()) return;
     guest.debugger.attach("1.3");
@@ -104,8 +103,14 @@ export class AgentPage {
     this.systemDialogs = guest.listeners(RUN_DIALOG as never) as DialogListener[];
     guest.removeAllListeners(RUN_DIALOG as never);
     guest.on(RUN_DIALOG as never, this.onDialog as never);
+    // One that opened while the page was loading is the agent's to answer.
+    const held = takeHeldDialog(guest);
+    if (held) this.onDialog(...held);
+    // A page that waits on a dialog runs nothing until it is answered.
+    void guest.executeJavaScript(NO_PRINT).catch(() => {});
     await Promise.all([
       guest.debugger.sendCommand("Page.enable"),
+      guest.debugger.sendCommand("Page.addScriptToEvaluateOnNewDocument", { source: NO_PRINT }),
       guest.debugger.sendCommand("Page.setInterceptFileChooserDialog", { enabled: true }),
       guest.debugger.sendCommand("Emulation.setFocusEmulationEnabled", { enabled: true }),
     ]);
@@ -118,6 +123,7 @@ export class AgentPage {
     if (guest.isDestroyed()) return;
     // Let go of what the agent still held, or the page would ignore the person's mouse.
     if (this.pressed) void guest.executeJavaScript(handScript([{ do: "up", ...this.at }])).catch(() => {});
+    void guest.executeJavaScript(PRINT_BACK).catch(() => {});
     if (guest.debugger.isAttached()) guest.debugger.detach();
     guest.setBackgroundThrottling(true);
     this.rest();

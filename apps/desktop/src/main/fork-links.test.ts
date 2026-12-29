@@ -6,13 +6,14 @@ const electron = vi.hoisted(() => ({
   openExternal: vi.fn(),
   on: new Map<string, (event: { sender: unknown }, value: unknown) => void>(),
   parent: { name: "window" },
+  focused: true,
 }));
 const forAgent = vi.hoisted(() => vi.fn((_guest: unknown, _url: string) => false));
 
 vi.mock("electron", () => ({
   shell: { openExternal: electron.openExternal },
   ipcMain: { on: (channel: string, handler: never) => electron.on.set(channel, handler) },
-  BrowserWindow: { fromWebContents: () => electron.parent },
+  BrowserWindow: { fromWebContents: () => electron.parent, getFocusedWindow: () => (electron.focused ? electron.parent : null) },
 }));
 const settings = vi.hoisted(() => ({ links: "app" }));
 vi.mock("./fork-settings", () => ({ forkSettings: () => settings }));
@@ -33,6 +34,7 @@ describe("links", () => {
     vi.clearAllMocks();
     forAgent.mockReturnValue(false);
     settings.links = "app";
+    electron.focused = true;
     main = contents();
     window.webContents = main;
     setupForkLinks(() => window as never);
@@ -104,6 +106,17 @@ describe("links", () => {
     it("refuses a small window on anything but a web page", () => {
       const answer = openPageLink(guest() as never, click("file:///etc/hosts", "new-window", "width=500"));
       expect(answer).toEqual({ action: "deny" });
+    });
+
+    it("opens nothing in front of a person who is in another app", () => {
+      electron.focused = false;
+      const deny = { action: "deny" };
+      expect(openPageLink(guest() as never, click(URL_A, "new-window", "width=500"))).toEqual(deny);
+      expect(main.send).toHaveBeenCalledWith(FORK_LINK_OPEN_EVENT, { url: URL_A, background: true });
+      main.send.mockClear();
+      expect(openPageLink(guest() as never, click("about:blank", "new-window", "width=500"))).toEqual(deny);
+      expect(main.send).not.toHaveBeenCalled();
+      expect(window.show).not.toHaveBeenCalled();
     });
 
     it("never puts an agent's window in front of a person", () => {
