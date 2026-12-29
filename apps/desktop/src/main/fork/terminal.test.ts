@@ -136,7 +136,21 @@ describe("an agent at the keyboard", () => {
     await sessions.spawn({ termId: "a", targetId: "local" });
     listeners.data("$ ");
     vi.advanceTimersByTime(500);
-    expect(onState).toHaveBeenCalledExactlyOnceWith({ termId: "a", program: "zsh", driver: null });
+    expect(onState).toHaveBeenCalledExactlyOnceWith({ termId: "a", program: "zsh", busy: false, driver: null });
+  });
+
+  it("is busy while something runs in front of the shell", async () => {
+    const { sessions, pty, listeners } = setup();
+    await sessions.spawn({ termId: "a", targetId: "local" });
+    const print = (program: string) => {
+      Object.assign(pty, { process: program });
+      listeners.data("x");
+      vi.advanceTimersByTime(500);
+      return sessions.snapshot("a").busy;
+    };
+    expect(print("-zsh")).toBe(false);
+    expect(print("vim")).toBe(true);
+    expect(print("/bin/zsh")).toBe(false);
   });
 
   it("answers the program only until a tab does", async () => {

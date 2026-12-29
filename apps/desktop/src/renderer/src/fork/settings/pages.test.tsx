@@ -2,6 +2,8 @@ import type { ReactElement } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
+import { I18nProvider } from "@multica/core/i18n/react";
+import { RESOURCES } from "@multica/views/locales";
 import { DEFAULT_FORK_SETTINGS } from "@shared/fork-settings";
 import { useForkSettings } from "../shared/settings-store";
 import BrowserPage, { describeSites } from "./browser-page";
@@ -9,11 +11,6 @@ import RunningAppsPage from "./running-apps-page";
 import TerminalsPage from "./terminals-page";
 import TicketsPage from "./tickets-page";
 
-vi.mock("@multica/views/i18n", async (original) => ({
-  ...(await original<object>()),
-  useT: () => ({ t: () => "" }),
-  useTimeAgo: () => () => "2 days",
-}));
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
@@ -39,7 +36,9 @@ const api = {
 
 const show = (page: ReactElement) =>
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{page}</QueryClientProvider>,
+    <I18nProvider locale="en" resources={RESOURCES}>
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{page}</QueryClientProvider>
+    </I18nProvider>,
   );
 const press = async (name: string) => fireEvent.click(await screen.findByRole("button", { name }));
 

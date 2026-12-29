@@ -1,0 +1,16 @@
+{
+  "terminal": {
+    "still_running": "{{program}} sigue en ejecución. ¿Detenerlo?",
+    "stop": "Detener",
+    "restart": "Reiniciar",
+    "cancel": "Cancelar",
+    "left": "{{program}} sigue en ejecución",
+    "left_stops_in": "Se detendrá en {{delay}}.",
+    "reopen": "Reabrir"
+  },
+  "settings": {
+    "terminal_grace": "Cerrar una pestaña con un comando en ejecución",
+    "terminal_grace_hint": "El comando sigue durante este tiempo, por si quieres reabrir la pestaña.",
+    "stop_at_once": "Detener al instante"
+  }
+}

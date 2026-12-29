@@ -180,14 +180,14 @@ export function closeTabOf(segment: "browser" | "terminal", id: string): void {
   }
 }
 
-/** Ids of every `/<segment>/<id>` a tab shows or can still go back to. */
-export function reachableIds(segment: "browser" | "terminal"): Set<string> {
-  const ids = new Set<string>();
+/** Every `/<segment>/<id>` a tab shows or can still go back to: its id, and its address. */
+export function reachableTabs(segment: "browser" | "terminal"): Map<string, string> {
+  const ids = new Map<string, string>();
   for (const group of Object.values(useTabStore.getState().byWorkspace)) {
     for (const tab of allTabs(group)) {
       for (const url of [tab.url, ...tab.history.stack]) {
         const parts = splitTabUrl(url).pathname.split("/");
-        if (parts[2] === segment && parts[3]) ids.add(parts[3]);
+        if (parts[2] === segment && parts[3]) ids.set(parts[3], url);
       }
     }
   }

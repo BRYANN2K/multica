@@ -1,0 +1,16 @@
+{
+  "terminal": {
+    "still_running": "{{program}} tourne encore. L’arrêter ?",
+    "stop": "Arrêter",
+    "restart": "Redémarrer",
+    "cancel": "Annuler",
+    "left": "{{program}} tourne encore",
+    "left_stops_in": "Arrêt dans {{delay}}.",
+    "reopen": "Rouvrir"
+  },
+  "settings": {
+    "terminal_grace": "Fermer un onglet où une commande tourne",
+    "terminal_grace_hint": "La commande continue pendant ce délai, le temps de rouvrir l’onglet.",
+    "stop_at_once": "Arrêter tout de suite"
+  }
+}

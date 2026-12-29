@@ -16,6 +16,7 @@ import zhHansInbox from "./zh-Hans/inbox.json";
 import zhHansWorkspace from "./zh-Hans/workspace.json";
 import zhHansProjects from "./zh-Hans/projects.json";
 import zhHansPlan from "./zh-Hans/plan.json";
+import zhHansWorkbench from "./zh-Hans/workbench.json";
 import zhHansAutopilots from "./zh-Hans/autopilots.json";
 import zhHansSkills from "./zh-Hans/skills.json";
 import zhHansChat from "./zh-Hans/chat.json";
@@ -45,6 +46,7 @@ const resources: LocaleResources = {
   workspace: zhHansWorkspace,
   projects: zhHansProjects,
   plan: zhHansPlan,
+  workbench: zhHansWorkbench,
   autopilots: zhHansAutopilots,
   skills: zhHansSkills,
   chat: zhHansChat,

@@ -13,6 +13,8 @@ export interface ForkSettings {
   agentTerminals: boolean;
   /** 0 follows the person's Ghostty. */
   terminalFontSize: number;
+  /** Seconds a running command survives its tab, so that closing can be undone. */
+  terminalGraceSeconds: number;
   /** Show the app of a pull request as soon as it answers. */
   openRuns: boolean;
   /** Minutes without a page open on it. 0 never stops it. */
@@ -29,6 +31,7 @@ export const DEFAULT_FORK_SETTINGS: ForkSettings = {
   agentBrowser: true,
   agentTerminals: true,
   terminalFontSize: 0,
+  terminalGraceSeconds: 30,
   openRuns: true,
   runIdleMinutes: 30,
   hideTestServers: true,
@@ -37,6 +40,7 @@ export const DEFAULT_FORK_SETTINGS: ForkSettings = {
 };
 
 export const TERMINAL_FONT_SIZES = [11, 12, 13, 14, 15, 16, 18, 20];
+export const TERMINAL_GRACE_SECONDS = [0, 10, 30, 60, 300];
 export const RUN_IDLE_MINUTES = [15, 30, 60, 240, 0];
 
 /** Only what is known and of the right kind: the file can be edited by hand. */
@@ -48,6 +52,7 @@ export function readForkSettings(value: unknown): ForkSettings {
   }
   if (settings.links !== "system") settings.links = "app";
   if (!TERMINAL_FONT_SIZES.includes(settings.terminalFontSize as number)) settings.terminalFontSize = 0;
+  if (!TERMINAL_GRACE_SECONDS.includes(settings.terminalGraceSeconds as number)) settings.terminalGraceSeconds = DEFAULT_FORK_SETTINGS.terminalGraceSeconds;
   if (!RUN_IDLE_MINUTES.includes(settings.runIdleMinutes as number)) settings.runIdleMinutes = DEFAULT_FORK_SETTINGS.runIdleMinutes;
   return settings as unknown as ForkSettings;
 }

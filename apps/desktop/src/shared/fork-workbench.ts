@@ -350,6 +350,8 @@ export interface ForkTerminalData {
 export interface ForkTerminalState {
   /** Name of the program in front, e.g. `zsh` or `vim`. */
   program: string;
+  /** A command is running, not just the shell waiting for one. */
+  busy: boolean;
   driver: ForkDriver | null;
 }
 

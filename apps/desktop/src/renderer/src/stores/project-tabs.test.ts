@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { reachableIds, closeTabOf } from "@/fork/shared/open-tab";
+import { reachableTabs, closeTabOf } from "@/fork/shared/open-tab";
 import { issueTabDraft, openIssueTab } from "./issue-tabs";
 import { allTabs, currentProjectId, openTabCounts, projectOfUrl } from "./project-tabs";
 import { getActiveTab, mergePersistedTabs, useTabStore } from "./tab-store";
@@ -45,7 +45,7 @@ describe("tabs belong to a project", () => {
     store().showProject("p1");
     expect(front().history).toEqual({ stack: ["/acme/projects/p1"], index: 0 });
     closeTabOf("browser", "b-1");
-    expect(reachableIds("browser")).toEqual(new Set());
+    expect(reachableTabs("browser")).toEqual(new Map());
   });
 
   it("opens a deeper page of a project in its own tab there", () => {
@@ -71,7 +71,7 @@ describe("tabs belong to a project", () => {
     const terminal = store().openTab("/acme/terminal/t-1?target=x", "", { activate: true });
     const other = store().openTab("/acme/terminal/t-2?target=x", "");
     store().showProject(null);
-    expect(reachableIds("terminal")).toEqual(new Set(["t-1", "t-2"]));
+    expect([...reachableTabs("terminal").keys()]).toEqual(["t-1", "t-2"]);
 
     store().updateTab(terminal, { title: "Shell" });
     store().commitScrollMemento(terminal, "/acme/terminal/t-1", { main: { top: 40, height: 100 } });

@@ -16,6 +16,7 @@ import koInbox from "./ko/inbox.json";
 import koWorkspace from "./ko/workspace.json";
 import koProjects from "./ko/projects.json";
 import koPlan from "./ko/plan.json";
+import koWorkbench from "./ko/workbench.json";
 import koAutopilots from "./ko/autopilots.json";
 import koSkills from "./ko/skills.json";
 import koChat from "./ko/chat.json";
@@ -45,6 +46,7 @@ const resources: LocaleResources = {
   workspace: koWorkspace,
   projects: koProjects,
   plan: koPlan,
+  workbench: koWorkbench,
   autopilots: koAutopilots,
   skills: koSkills,
   chat: koChat,

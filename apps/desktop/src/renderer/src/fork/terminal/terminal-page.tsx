@@ -8,6 +8,7 @@ import { IconButton } from "@multica/ui/components/common/icon-button";
 import { copyText } from "@multica/ui/lib/clipboard";
 import { cn } from "@multica/ui/lib/utils";
 import { AgentChat } from "@multica/views/chat/agent-chat";
+import { useT } from "@multica/views/i18n";
 import { SidePane } from "../browser/side-pane";
 import { AgentPicker, DriverControls, HandOver, useAgents } from "../shared/agent-control";
 import { FindBar } from "../shared/find-bar";
@@ -15,6 +16,8 @@ import { Message } from "../shared/message";
 import { agentForProgram, handOverMessage } from "./terminal-agent";
 import { loadTerminalEngine, type TerminalEngine } from "./terminal-engine";
 import { liveTerminal, type LiveTerminal, type TerminalStatus } from "./terminal-registry";
+
+const BAR = "absolute inset-x-0 bottom-0 flex items-center gap-3 border-t bg-surface-raised px-3 py-2";
 
 function describe({ phase, exitCode, error }: TerminalStatus): string {
   if (phase === "opening") return "Connecting";
@@ -45,6 +48,7 @@ export function TerminalPage() {
 }
 
 function TerminalView({ terminal, engine }: { terminal: LiveTerminal; engine: TerminalEngine }) {
+  const { t } = useT("workbench");
   const status = useSyncExternalStore(terminal.subscribe, terminal.getStatus);
   const container = useRef<HTMLDivElement>(null);
   const [searching, setSearching] = useState(false);
@@ -53,6 +57,19 @@ function TerminalView({ terminal, engine }: { terminal: LiveTerminal; engine: Te
   const [declined, setDeclined] = useState("");
   const [chatOpen, setChatOpen] = useState(true);
   const running = status.phase === "running";
+  const [asked, setAsked] = useState<"restart" | "stop" | null>(null);
+  // The command can end by itself while the question is on screen.
+  const asking = status.busy ? asked : null;
+  const act = (action: "restart" | "stop") => {
+    setAsked(null);
+    void terminal[action]();
+  };
+  const keep = () => {
+    setAsked(null);
+    terminal.term.focus();
+  };
+  /** A shell with nothing running has nothing to lose. */
+  const ask = (action: "restart" | "stop") => (status.busy ? setAsked(action) : act(action));
 
   useLayoutEffect(() => {
     const element = container.current;
@@ -126,10 +143,10 @@ function TerminalView({ terminal, engine }: { terminal: LiveTerminal; engine: Te
           >
             <Copy />
           </IconButton>
-          <IconButton size="icon-xs" label="Restart" onClick={() => void terminal.restart()}>
+          <IconButton size="icon-xs" label="Restart" onClick={() => ask("restart")}>
             <RotateCw />
           </IconButton>
-          <IconButton size="icon-xs" label="Stop" disabled={!running} onClick={() => void terminal.stop()}>
+          <IconButton size="icon-xs" label="Stop" disabled={!running} onClick={() => ask("stop")}>
             <Square />
           </IconButton>
         </div>
@@ -161,8 +178,28 @@ function TerminalView({ terminal, engine }: { terminal: LiveTerminal; engine: Te
       <div className="flex min-h-0 flex-1">
         <div className="relative min-w-0 flex-1" style={{ background: engine.theme().background }}>
           <div ref={container} className="absolute inset-0 pt-2 pl-3" onClick={() => terminal.term.focus()} />
+          {asking ? (
+            <div
+              role="alertdialog"
+              aria-labelledby="terminal-still-running"
+              className={BAR}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") keep();
+              }}
+            >
+              <span id="terminal-still-running" className="mr-auto min-w-0 truncate text-caption">
+                {t(($) => $.terminal.still_running, { program })}
+              </span>
+              <Button size="xs" variant="ghost" onClick={keep}>
+                {t(($) => $.terminal.cancel)}
+              </Button>
+              <Button size="xs" variant="destructive" autoFocus onClick={() => act(asking)}>
+                {t(($) => $.terminal[asking])}
+              </Button>
+            </div>
+          ) : null}
           {status.phase === "exited" || status.phase === "failed" ? (
-            <div className="absolute inset-x-0 bottom-0 flex items-center gap-3 border-t bg-surface-raised px-3 py-2">
+            <div className={BAR}>
               <span className="mr-auto min-w-0 truncate text-caption">{describe(status)}</span>
               <Button size="xs" onClick={() => void terminal.restart()}>
                 <RotateCw />

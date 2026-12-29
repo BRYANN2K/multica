@@ -1,11 +1,15 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { SettingsCard, SettingsRow, SettingsSection, SettingsTab } from "@multica/views/settings";
-import { TERMINAL_FONT_SIZES } from "@shared/fork-settings";
+import { useT } from "@multica/views/i18n";
+import { TERMINAL_FONT_SIZES, TERMINAL_GRACE_SECONDS } from "@shared/fork-settings";
+import { useDelayName } from "../shared/delay-name";
 import { AddTarget, TERMINAL_TARGETS } from "../terminal/terminal-menu";
 import { ConfirmButton } from "./confirm-button";
 import { ChoiceRow, SwitchRow } from "./rows";
 
 export default function TerminalsPage() {
+  const { t } = useT("workbench");
+  const delayName = useDelayName();
   const qc = useQueryClient();
   const api = window.desktopAPI.forkWorkbench;
   const { data: look } = useQuery({
@@ -29,6 +33,16 @@ export default function TerminalsPage() {
               { value: 0, label: look?.fontSize ? `Ghostty (${usual})` : `Default (${usual})` },
               ...TERMINAL_FONT_SIZES.map((size) => ({ value: size, label: String(size) })),
             ]}
+          />
+          <ChoiceRow
+            setting="terminalGraceSeconds"
+            anchor="terminal-grace"
+            label={t(($) => $.settings.terminal_grace)}
+            description={t(($) => $.settings.terminal_grace_hint)}
+            options={TERMINAL_GRACE_SECONDS.map((seconds) => ({
+              value: seconds,
+              label: seconds ? delayName(seconds) : t(($) => $.settings.stop_at_once),
+            }))}
           />
           <SwitchRow
             setting="agentTerminals"

@@ -1,0 +1,16 @@
+{
+  "terminal": {
+    "still_running": "{{program}} 仍在运行。要停止吗？",
+    "stop": "停止",
+    "restart": "重新启动",
+    "cancel": "取消",
+    "left": "{{program}} 仍在运行",
+    "left_stops_in": "将在{{delay}}后停止。",
+    "reopen": "重新打开"
+  },
+  "settings": {
+    "terminal_grace": "关闭有命令在运行的标签页",
+    "terminal_grace_hint": "命令会继续运行这段时间，方便您重新打开标签页。",
+    "stop_at_once": "立即停止"
+  }
+}

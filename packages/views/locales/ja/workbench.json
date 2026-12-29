@@ -1,0 +1,16 @@
+{
+  "terminal": {
+    "still_running": "{{program}} はまだ実行中です。停止しますか？",
+    "stop": "停止",
+    "restart": "再起動",
+    "cancel": "キャンセル",
+    "left": "{{program}} はまだ実行中です",
+    "left_stops_in": "{{delay}}後に停止します。",
+    "reopen": "開き直す"
+  },
+  "settings": {
+    "terminal_grace": "コマンド実行中のタブを閉じるとき",
+    "terminal_grace_hint": "この時間はコマンドが動き続けるので、タブを開き直せます。",
+    "stop_at_once": "すぐに停止"
+  }
+}

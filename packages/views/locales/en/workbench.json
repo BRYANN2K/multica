@@ -1,0 +1,16 @@
+{
+  "terminal": {
+    "still_running": "{{program}} is still running. Stop it?",
+    "stop": "Stop",
+    "restart": "Restart",
+    "cancel": "Cancel",
+    "left": "{{program}} is still running",
+    "left_stops_in": "It stops in {{delay}}.",
+    "reopen": "Reopen"
+  },
+  "settings": {
+    "terminal_grace": "Closing a tab where a command runs",
+    "terminal_grace_hint": "The command keeps running for this long, so you can reopen the tab.",
+    "stop_at_once": "Stop at once"
+  }
+}

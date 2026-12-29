@@ -88,6 +88,7 @@ export function registerWorkbenchSettings(): void {
       keywords: ["Ghostty", "SSH", "shell"],
       rows: [
         { anchor: "text-size", title: "Text size", keywords: ["font"] },
+        { anchor: "terminal-grace", title: "Closing a tab where a command runs", keywords: ["stop", "undo"] },
         { anchor: "terminal-agents", title: "Let agents use terminals" },
         { anchor: "commands", title: "Saved commands", keywords: ["SSH"] },
       ],

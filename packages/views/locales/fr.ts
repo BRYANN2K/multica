@@ -16,6 +16,7 @@ import frInbox from "./fr/inbox.json";
 import frWorkspace from "./fr/workspace.json";
 import frProjects from "./fr/projects.json";
 import frPlan from "./fr/plan.json";
+import frWorkbench from "./fr/workbench.json";
 import frAutopilots from "./fr/autopilots.json";
 import frSkills from "./fr/skills.json";
 import frChat from "./fr/chat.json";
@@ -45,6 +46,7 @@ const resources: LocaleResources = {
   workspace: frWorkspace,
   projects: frProjects,
   plan: frPlan,
+  workbench: frWorkbench,
   autopilots: frAutopilots,
   skills: frSkills,
   chat: frChat,
