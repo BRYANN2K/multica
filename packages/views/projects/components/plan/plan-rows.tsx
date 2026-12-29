@@ -8,7 +8,7 @@ import { cn } from "@multica/ui/lib/utils";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { planSections, withoutStart, type PlanCard, type PlanDone, type PlanSection } from "@multica/core/projects/plan";
 import { useT } from "../../../i18n";
-import { CardLink } from "./card-link";
+import { CardLink, LINKED_ROW, OVER_ROW_LINK, ROW_LINK } from "./card-link";
 import { useAskForSpec } from "./plan-actions";
 import { useClock, useListText, useWaitText } from "./plan-text";
 import type { Plan } from "./use-plan";
@@ -92,7 +92,7 @@ function SectionRows({ section, plan, projectTitle }: { section: PlanSection; pl
 }
 
 const ROW =
-  "relative grid grid-cols-[1rem_4rem_minmax(0,1fr)] items-center gap-x-3 px-4 py-2 text-body @min-[600px]/plan:grid-cols-[1rem_4rem_minmax(0,1fr)_13rem]";
+  "grid grid-cols-[1rem_4rem_minmax(0,1fr)] items-center gap-x-3 px-4 py-2 text-body @min-[600px]/plan:grid-cols-[1rem_4rem_minmax(0,1fr)_13rem]";
 const STATE = "col-start-3 min-w-0 @min-[600px]/plan:col-start-4";
 /** The line down to the next card of the group. */
 const CHAIN = "before:absolute before:top-1/2 before:left-[calc(1.5rem-1px)] before:h-full before:border-l-2 before:content-['']";
@@ -100,10 +100,10 @@ const CHAIN = "before:absolute before:top-1/2 before:left-[calc(1.5rem-1px)] bef
 function DoneRow({ card, title }: { card: PlanDone; title: string }) {
   const { t } = useT("plan");
   return (
-    <li className={cn(ROW, CHAIN, "before:border-success")} data-peek-target={card.id}>
+    <li className={cn(ROW, LINKED_ROW, CHAIN, "before:border-success")} data-peek-target={card.id}>
       <span aria-hidden className="z-1 size-3 justify-self-center rounded-full bg-success" />
       <span className="tabular-nums text-muted-foreground">{card.identifier}</span>
-      <CardLink card={card} className="min-w-0 @min-[600px]/plan:truncate">{title}</CardLink>
+      <CardLink card={card} className={cn("min-w-0 @min-[600px]/plan:truncate", ROW_LINK)}>{title}</CardLink>
       <span className={cn(STATE, "text-success")}>{t(($) => $.row.done)}</span>
     </li>
   );
@@ -120,11 +120,11 @@ const DOT: Record<PlanCard["group"], string> = {
 
 function PlanRow({ card, plan, title, chained = false }: { card: PlanCard; plan: Plan; title: string; chained?: boolean }) {
   return (
-    <li className={cn(ROW, chained && [CHAIN, "before:border-dashed before:border-border"])} data-plan-row={card.group} data-peek-target={card.issue.id}>
+    <li className={cn(ROW, LINKED_ROW, chained && [CHAIN, "before:border-dashed before:border-border"])} data-plan-row={card.group} data-peek-target={card.issue.id}>
       <span aria-hidden className={cn("z-1 size-3 justify-self-center rounded-full border-2", DOT[card.group])} />
       <span className="tabular-nums text-muted-foreground">{card.issue.identifier}</span>
-      <CardLink card={card.issue} className="min-w-0 @min-[600px]/plan:truncate">{title}</CardLink>
-      <span className={STATE}>
+      <CardLink card={card.issue} className={cn("min-w-0 @min-[600px]/plan:truncate", ROW_LINK)}>{title}</CardLink>
+      <span className={cn(STATE, OVER_ROW_LINK)}>
         <RowState card={card} plan={plan} />
       </span>
     </li>

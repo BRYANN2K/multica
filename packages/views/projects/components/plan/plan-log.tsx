@@ -11,7 +11,7 @@ import { useActorName } from "@multica/core/workspace/hooks";
 import { cn } from "@multica/ui/lib/utils";
 import { useT } from "../../../i18n";
 import { useStatusLabel } from "../../../issues/utils/status-label";
-import { CardLink } from "./card-link";
+import { CardLink, ROW_LINK } from "./card-link";
 import { useClock } from "./plan-text";
 
 const LINES = 8;
@@ -87,13 +87,13 @@ export function PlanLog({ projects }: { projects: readonly { id: string; workflo
       {failed && <p className="px-4 pt-3 text-caption text-muted-foreground">{t(($) => $.log.failed)}</p>}
       <ol className="space-y-3 px-4 py-3">
         {lines.slice(0, LINES).map((line) => (
-          <li key={line.entry.id} data-plan-log={line.kind} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 text-body">
+          <li key={line.entry.id} data-plan-log={line.kind} className="relative grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 text-body">
             <time dateTime={line.entry.created_at} className="tabular-nums text-muted-foreground">
               {clock(line.entry.created_at)}
             </time>
             <CardLink
               card={{ id: line.entry.issue_id, identifier: line.entry.issue_identifier }}
-              className={cn(line.kind === "done" && "text-success", line.kind === "back" && "text-destructive")}
+              className={cn(ROW_LINK, line.kind === "done" && "text-success", line.kind === "back" && "text-destructive")}
             >
               {text(line)}
             </CardLink>

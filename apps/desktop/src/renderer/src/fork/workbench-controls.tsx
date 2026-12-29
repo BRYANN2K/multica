@@ -1,7 +1,7 @@
 // The workbench's buttons at the end of the tab bar.
 
 import type { CSSProperties } from "react";
-import { GitBranch, Globe, PanelRight } from "@multica/ui/icons";
+import { Folder, GitBranch, Globe } from "@multica/ui/icons";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { cn } from "@multica/ui/lib/utils";
 import { useT } from "@multica/views/i18n";
@@ -38,7 +38,7 @@ export function WorkbenchControls() {
         className={cn(BUTTON, panelOpen && "bg-muted text-foreground")}
         onClick={togglePanel}
       >
-        <PanelRight className="size-3.5" />
+        <Folder className="size-3.5" />
       </IconButton>
     </div>
   );

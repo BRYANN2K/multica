@@ -545,14 +545,18 @@ function PullRequestRow({
               {stripIssueKeyFromTitle(pr.title, identifier)}
             </p>
             <div className="mt-1 flex items-center gap-2">
-              {/* The number and the pill never yield. The diff and the trailing
+              {/* The number never yields: it keeps its width (one ch per
+                  character), and the pill's label is cut first. The diff and the trailing
                   meta are each one unit: short of room, they wrap whole onto
                   the clipped second line (the tooltip keeps them) instead of
                   being cut mid-word or drawn over the number. The repo name
                   takes no room of its own (zero basis), only what is left
                   over, so it truncates before the diff wraps; its negative
                   margin cancels the gap so it reads `repo#number`. */}
-              <p className="flex h-lh min-w-0 flex-1 flex-wrap items-center gap-x-1.5 overflow-hidden whitespace-nowrap text-caption text-muted-foreground tabular-nums">
+              <p
+                style={{ minWidth: `${String(pr.number).length + 2}ch` }}
+                className="flex h-lh flex-1 flex-wrap items-center gap-x-1.5 overflow-hidden whitespace-nowrap text-caption text-muted-foreground tabular-nums"
+              >
                 {showRepo ? (
                   <span className="-me-1.5 min-w-0 max-w-fit grow basis-0 truncate">{pr.repo_name}</span>
                 ) : null}
@@ -678,21 +682,21 @@ function VerdictPill({
   return (
     <span
       data-testid="pull-request-verdict"
-      title={title ?? pill.title}
+      title={title ?? pill.title ?? pill.label}
       className={cn(
         inline ? null : "ml-auto",
-        "inline-flex h-4.5 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-1.5 text-micro font-medium tabular-nums",
+        "inline-flex h-4.5 min-w-0 items-center gap-1 whitespace-nowrap rounded-full px-1.5 text-micro font-medium tabular-nums",
         TONE_CLASS[pill.tone],
         stale ? "opacity-60" : null,
       )}
     >
       {/* A stale snapshot can't vouch that the checks are still running. */}
       {pill.spin && !stale ? (
-        <Spinner icon={Icon} aria-hidden className="size-3 motion-reduce:animate-none" />
+        <Spinner icon={Icon} aria-hidden className="size-3 shrink-0 motion-reduce:animate-none" />
       ) : (
         <Icon className="size-3 shrink-0" />
       )}
-      {pill.label}
+      <span className="truncate">{pill.label}</span>
     </span>
   );
 }

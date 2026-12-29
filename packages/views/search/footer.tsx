@@ -14,7 +14,7 @@ const BACKSPACE = createShortcutChord("Backspace");
 
 function Hint({ keys, children }: { keys: ReactNode; children: ReactNode }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1.5">
+    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
       {keys}
       <span>{children}</span>
     </span>
@@ -43,7 +43,8 @@ export function PaletteFooter({ mode }: { mode: "root" | "page" }) {
   const { t } = useT("search");
   return (
     <div className="flex items-center gap-4 border-t border-border/80 bg-surface-hover/50 px-4 py-2 text-caption text-muted-foreground">
-      <div className="flex min-w-0 items-center gap-4 overflow-hidden">
+      {/* Short of room, the last hints wrap out of sight: none is cut. */}
+      <div className="flex h-5 min-w-0 flex-wrap items-center gap-x-4 overflow-hidden *:h-5">
         <Hint
           keys={
             <span className="inline-flex gap-0.5">

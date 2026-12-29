@@ -20,8 +20,8 @@ import {
 import { buildAutopilotWebhookUrl } from "@multica/core/autopilots";
 import { api } from "@multica/core/api";
 import { useWorkspaceId } from "@multica/core/hooks";
-import { useIssueRouteRef } from "@multica/core/issues/canonical-id";
-import { useWorkspacePaths } from "@multica/core/paths";
+import { issueDetailOptions } from "@multica/core/issues/queries";
+import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { memberListOptions } from "@multica/core/workspace/queries";
 import { useAutopilotRunsStatus, useFormatLimitDate } from "../../billing/autopilot-limit";
@@ -207,7 +207,9 @@ function RunRow({
 }) {
   const { t, i18n } = useT("autopilots");
   const wsPaths = useWorkspacePaths();
-  const issueRef = useIssueRouteRef(useWorkspaceId(), run.issue_id ?? "");
+  const wsId = useWorkspaceId();
+  // One page of history is short, and the server has no read by several IDs.
+  const { data: issue } = useQuery({ ...issueDetailOptions(wsId, run.issue_id ?? ""), enabled: !!run.issue_id });
   const status = (RUN_VISUAL[run.status as RunStatus] ? (run.status as RunStatus) : "issue_created");
   const visual = RUN_VISUAL[status];
   const StatusIcon = visual.icon;
@@ -252,7 +254,9 @@ function RunRow({
         )}
       >
         {run.issue_id
-          ? t(($) => $.run.issue_linked)
+          ? issue
+            ? <><span className="tabular-nums text-muted-foreground">{issue.identifier}</span> {issue.title}</>
+            : t(($) => $.run.issue_linked)
           : run.failure_reason || statusLabel}
       </span>
       <span className="shrink-0 text-caption text-muted-foreground">
@@ -281,7 +285,7 @@ function RunRow({
 
   if (run.issue_id) {
     return (
-      <AppLink href={wsPaths.issueDetail(issueRef)} className={cn(rowClass, "cursor-pointer")}>
+      <AppLink href={wsPaths.issueDetail(issueRouteRef(issue ?? { id: run.issue_id, identifier: null }))} className={cn(rowClass, "cursor-pointer")}>
         {content}
       </AppLink>
     );

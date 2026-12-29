@@ -4709,11 +4709,13 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
       ? [
           {
             href: paths.projectDetail(breadcrumbProject.id),
-            className: "flex items-center gap-1 min-w-0 max-w-72",
+            title: breadcrumbProject.title,
+            className: "flex items-center gap-1 min-w-4 max-w-72",
             label: (
               <>
                 <ProjectIcon project={breadcrumbProject} size="sm" />
-                <span className="min-w-0 truncate">{breadcrumbProject.title}</span>
+                {/* Two letters of a name say less than its icon alone. */}
+                <span className="min-w-0 truncate @max-[10rem]/crumbs:max-w-0">{breadcrumbProject.title}</span>
               </>
             ),
           },
@@ -4814,7 +4816,9 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             : undefined
       }
       className={cn(
-        "group inline-flex min-w-0 max-w-full overflow-hidden items-center gap-1.5 rounded-md px-1.5 py-1 transition-colors hover:bg-accent",
+        "group inline-flex max-w-full overflow-hidden items-center gap-1.5 rounded-md px-1.5 py-1 transition-colors hover:bg-accent",
+        // Alone, the identifier is short and never cut: the project yields.
+        scrolledPastTitle ? "min-w-0" : "shrink-0",
         inbox ? "@[28rem]/issue-header:-ml-1.5" : "-ml-1.5",
       )}
     >

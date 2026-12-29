@@ -17,7 +17,7 @@ import { useIssuePeekActions } from "../../../issues/surface/peek-context";
 import { useNavigation } from "../../../navigation";
 import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
 import { ApproveDialog } from "./approve-dialog";
-import { CardLink } from "./card-link";
+import { CardLink, LINKED_ROW, OVER_ROW_LINK, ROW_LINK } from "./card-link";
 import { usePlanHost } from "./plan-host";
 import { useAgentName, useClock, useListText } from "./plan-text";
 import { useFirstRows } from "./show-more";
@@ -86,21 +86,23 @@ function Row({ card, first, what, title, button, onPress, disabled, expanded, ch
     <li
       data-plan-ask={card.ask}
       data-peek-target={card.issue.id}
-      className={cn("px-4 py-3", first && "bg-info-soft shadow-[inset_2px_0_0_var(--info)]")}
+      className={cn(first && "bg-info-soft shadow-[inset_2px_0_0_var(--info)]")}
     >
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+      <div className={cn("grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3", LINKED_ROW)}>
         <div className="min-w-0">
           <p className="text-body">
             <span className="font-semibold">{what}</span>{" "}
-            <CardLink card={card.issue} className="text-muted-foreground">
+            <CardLink card={card.issue} className={cn("text-muted-foreground", ROW_LINK)}>
               <span className="tabular-nums">{card.issue.identifier}</span> {title}
             </CardLink>
           </p>
-          <p className="mt-0.5 text-body text-muted-foreground">{children}</p>
+          <p className={cn("mt-0.5 text-body text-muted-foreground", OVER_ROW_LINK)}>{children}</p>
         </div>
-        <Button size="sm" variant={first ? "default" : "outline"} onClick={onPress} disabled={disabled} aria-expanded={expanded}>
-          {button}
-        </Button>
+        <span className={OVER_ROW_LINK}>
+          <Button size="sm" variant={first ? "default" : "outline"} onClick={onPress} disabled={disabled} aria-expanded={expanded}>
+            {button}
+          </Button>
+        </span>
       </div>
       {below}
     </li>
@@ -136,7 +138,7 @@ function AnswerRow({ card, plan, first, title }: AskRowProps) {
       expanded={question ? open : undefined}
       below={
         open && entry && question ? (
-          <div className="mt-3 max-w-3xl border-t pt-3">
+          <div className="mx-4 mb-3 max-w-3xl border-t pt-3">
             <AgentQuestionBody issueId={card.issue.id} entry={entry} question={question} />
           </div>
         ) : null

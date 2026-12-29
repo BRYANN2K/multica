@@ -66,6 +66,12 @@ type TabSnapshot = {
   ids: Set<string>;
 };
 
+/** Pin and Close: 20px to click, around a 14px mark. */
+const TAB_ACTION =
+  "group/action pointer-events-none flex size-5 shrink-0 items-center justify-center text-muted-foreground transition-colors duration-100 ease-ui-out motion-reduce:transition-none group-hover:pointer-events-auto group-active:pointer-events-auto hover:text-foreground";
+const TAB_ACTION_MARK =
+  "flex size-3.5 items-center justify-center rounded-sm transition-colors duration-100 ease-ui-out motion-reduce:transition-none group-hover/action:bg-muted-foreground/20";
+
 function getAddedTabIds(
   previous: TabSnapshot | null,
   strip: string | null,
@@ -363,7 +369,7 @@ function SortableTabItem({
           "min-w-0 flex-1 transition-[padding-right] duration-75 delay-75 ease-ui-out motion-reduce:transition-none",
           "group-hover:duration-75 group-hover:delay-0 group-active:duration-75 group-active:delay-0",
           showCloseButton
-            ? "group-hover:pr-7 group-active:pr-7"
+            ? "group-hover:pr-8 group-active:pr-8"
             : "group-hover:pr-3 group-active:pr-3",
         )}
       >
@@ -385,7 +391,7 @@ function SortableTabItem({
         key={`actions-${actionSlotKey}`}
         data-tab-actions
         className={cn(
-          "pointer-events-none absolute inset-y-1.5 right-1.5 flex items-center gap-0.5",
+          "pointer-events-none absolute inset-y-1.5 right-1 flex items-center",
           "opacity-0 transition-opacity duration-[60ms] delay-0 ease-ui-in motion-reduce:transition-none",
           "group-hover:opacity-100 group-hover:duration-100 group-hover:delay-75 group-hover:ease-ui-out",
           "group-active:opacity-100 group-active:duration-100 group-active:delay-75 group-active:ease-ui-out",
@@ -397,9 +403,11 @@ function SortableTabItem({
           role="button"
           aria-label={pinLabel}
           title={pinLabel}
-          className="pointer-events-none flex size-3.5 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors duration-100 ease-ui-out motion-reduce:transition-none group-hover:pointer-events-auto group-active:pointer-events-auto hover:bg-muted-foreground/20 hover:text-foreground"
+          className={TAB_ACTION}
         >
-          <PinToggleIcon pinned={Boolean(tab.pinned)} className="size-2.5" />
+          <span className={TAB_ACTION_MARK}>
+            <PinToggleIcon pinned={Boolean(tab.pinned)} className="size-2.5" />
+          </span>
         </span>
         {showCloseButton && (
           <span
@@ -407,9 +415,11 @@ function SortableTabItem({
             onPointerDown={stopDragOnAction}
             role="button"
             aria-label={closeLabel}
-            className="pointer-events-none flex size-3.5 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors duration-100 ease-ui-out motion-reduce:transition-none group-hover:pointer-events-auto group-active:pointer-events-auto hover:bg-muted-foreground/20 hover:text-foreground"
+            className={TAB_ACTION}
           >
-            <X className="size-2.5" />
+            <span className={TAB_ACTION_MARK}>
+              <X className="size-2.5" />
+            </span>
           </span>
         )}
       </span>

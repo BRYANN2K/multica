@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   BarChart3,
@@ -353,6 +353,21 @@ export function V1SettingsSidebar({
     ];
   }, [appsAvailable, isGuest, p, t, workspaceScopeLabel]);
 
+  // The page open is always in view, also when it was reached from elsewhere.
+  // Only the menu moves, and only as far as needed.
+  const navRef = useRef<HTMLElement>(null);
+  const navItems = navScopes.flatMap((scope) => scope.subgroups.flatMap((subgroup) => subgroup.items));
+  const openItem = navItems.find((item) => item.active)?.id;
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const current = nav?.querySelector("[aria-current=page]");
+    if (!nav || !current) return;
+    const box = nav.getBoundingClientRect();
+    const line = current.getBoundingClientRect();
+    if (line.top < box.top) nav.scrollTop -= box.top - line.top + line.height;
+    else if (line.bottom > box.bottom) nav.scrollTop += line.bottom - box.bottom + line.height;
+  }, [openItem, navItems.length, query]);
+
   const consolidatedByTab = useMemo(
     () => new Map(consolidatedRoutes.map((route) => [route.tab, route])),
     [consolidatedRoutes],
@@ -473,6 +488,7 @@ export function V1SettingsSidebar({
       </div>
 
       <nav
+        ref={navRef}
         aria-label={tSettings(($) => $.page.title)}
         className="no-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-2.5 pt-0.5 pb-6"
       >

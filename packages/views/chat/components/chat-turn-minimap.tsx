@@ -300,7 +300,7 @@ export function ChatTurnMinimap({
                   setRailHovered(true);
                 }}
                 onClick={() => onJumpToTurn(turn.renderIndex)}
-                className="group/tick flex min-h-[6px] w-[18px] flex-[0_1_0.875rem] cursor-pointer items-center justify-end focus-visible:outline-none"
+                className="group/tick flex min-h-1.5 w-6 flex-[0_1_1.25rem] cursor-pointer items-center justify-end focus-visible:outline-none"
               >
                 <span
                   className={cn(

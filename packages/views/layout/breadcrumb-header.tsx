@@ -8,6 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@multica/ui/components/ui/dropdown-menu";
+import { TruncatedTooltip } from "@multica/ui/components/common/truncated-tooltip";
 import { cn } from "@multica/ui/lib/utils";
 import { useT } from "../i18n";
 import { PageHeader } from "./page-header";
@@ -28,6 +29,8 @@ export interface BreadcrumbSegment {
    * max-w-72` for a truncating segment (e.g. a long project title).
    */
   className?: string;
+  /** The full name, shown on hover while the label is cut. */
+  title?: string;
 }
 
 interface BreadcrumbHeaderProps {
@@ -54,18 +57,20 @@ const CHEVRON = <ChevronRight className="h-3 w-3 text-faint-foreground shrink-0"
 function BreadcrumbLink({ segment, separator }: { segment: BreadcrumbSegment; separator: ReactNode }) {
   return (
     <>
-      <AppLink
-        href={segment.href}
-        newTabTitle={
-          typeof segment.label === "string" ? segment.label : undefined
-        }
-        className={cn(
-          "text-muted-foreground hover:text-foreground transition-colors",
-          segment.className ?? "shrink-0",
-        )}
-      >
-        {segment.label}
-      </AppLink>
+      <TruncatedTooltip content={segment.title} side="bottom">
+        <AppLink
+          href={segment.href}
+          newTabTitle={
+            typeof segment.label === "string" ? segment.label : undefined
+          }
+          className={cn(
+            "text-muted-foreground hover:text-foreground transition-colors",
+            segment.className ?? "shrink-0",
+          )}
+        >
+          {segment.label}
+        </AppLink>
+      </TruncatedTooltip>
       {separator}
     </>
   );
@@ -99,7 +104,7 @@ export function BreadcrumbHeader({
 
   return (
     <PageHeader leading={leading} className={cn("bg-background text-body", className)}>
-      <div className="flex flex-1 items-center gap-1.5 min-w-0">
+      <div className="@container/crumbs flex flex-1 items-center gap-1.5 min-w-0">
         {shouldCollapse && leadingSegment && trailingSegment ? (
           <>
             <BreadcrumbLink segment={leadingSegment} separator={separator} />

@@ -223,8 +223,8 @@ export function KeyboardShortcutsModal({
                   </h3>
                   <ul>
                     {group.rows.map((row) => (
-                      <li key={row.id} className="flex min-h-8 items-center justify-between gap-3 text-body">
-                        <span className="min-w-0 truncate">{row.label}</span>
+                      <li key={row.id} className="flex min-h-8 items-center justify-between gap-3 py-0.5 text-body">
+                        <span className="line-clamp-2 min-w-0">{row.label}</span>
                         <span className="flex shrink-0 items-center gap-1">
                           {row.shortcuts.map((shortcut, index) => (
                             <ShortcutKeycaps key={index} shortcut={shortcut} thenLabel={then} />

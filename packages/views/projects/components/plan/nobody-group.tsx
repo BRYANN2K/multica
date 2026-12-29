@@ -11,7 +11,8 @@ import { agentListOptions } from "@multica/core/workspace/queries";
 import { useT, useTimeAgo } from "../../../i18n";
 import { splitRuntimeName } from "../../../runtimes/components/runtime-machines";
 import { runtimeDisplayName } from "@multica/core/runtimes";
-import { CardLink } from "./card-link";
+import { cn } from "@multica/ui/lib/utils";
+import { CardLink, LINKED_ROW, OVER_ROW_LINK, ROW_LINK } from "./card-link";
 import { useStartAgent } from "./plan-actions";
 import { useFirstRows } from "./show-more";
 import type { Plan } from "./use-plan";
@@ -85,10 +86,10 @@ function NobodyRow({ card, plan, title }: { card: PlanCard; plan: Plan; title: s
   }
 
   return (
-    <li data-peek-target={issue.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3">
+    <li data-peek-target={issue.id} className={cn("grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3", LINKED_ROW)}>
       <div className="min-w-0">
         <p className="text-body">
-          <CardLink card={issue}>
+          <CardLink card={issue} className={ROW_LINK}>
             <span className="tabular-nums text-muted-foreground">{issue.identifier}</span> <span className="font-medium">{title}</span>
           </CardLink>
         </p>
@@ -98,7 +99,7 @@ function NobodyRow({ card, plan, title }: { card: PlanCard; plan: Plan; title: s
             : t(($) => $.nobody.no_run, { since })}
         </p>
       </div>
-      {action}
+      <span className={OVER_ROW_LINK}>{action}</span>
     </li>
   );
 }

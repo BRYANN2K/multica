@@ -36,7 +36,7 @@ import { FileList } from "./file-list";
 import { FileSection, isFolded } from "./file-section";
 import { treeOrder, type ReviewNote } from "./review-model";
 import { foldsOf, notesOf, useReviewStore, viewedOf } from "./review-store";
-import { useReviewScroll } from "./use-review-scroll";
+import { placeOf, useReviewScroll } from "./use-review-scroll";
 
 const NO_FILES: ForkChangedFile[] = [];
 const NO_NOTES: ReviewNote[] = [];
@@ -121,17 +121,20 @@ export function ChangesView({
   const mode = layout === "split" && fits.mode === "split" ? "split" : "unified";
 
   const onRead = useCallback((path: string) => setActive(review, path), [review, setActive]);
-  const goTo = useReviewScroll(scroller, onRead, scrollerElement && files);
-
-  // Back from another tab: return to the file that was being read. The first
-  // one needs no scrolling, and what stands above it would be missed.
-  const restored = useRef("");
   const view = scope ? `${review}:${scopeKey(scope)}` : "";
+  const goTo = useReviewScroll(view, scroller, onRead, scrollerElement && files);
+
+  // Back from another tab: return to the line that was being read, or to its
+  // file. The first one needs no scrolling, and what stands above it would be
+  // missed. Another comparison starts at the top: it has no file in view yet.
+  const restored = useRef("");
   useEffect(() => {
     if (files.length === 0 || restored.current === view) return;
     restored.current = view;
     const at = files.findIndex((file) => file.path === active);
-    if (at > 0) goTo(active);
+    const place = active ? placeOf(view) : undefined;
+    if (place && files.some((file) => file.path === place.path)) goTo(place.path, place.offset);
+    else if (at > 0) goTo(active);
     else {
       onRead(files[0]!.path);
       scroller.current?.scrollTo({ top: 0 });
@@ -173,7 +176,7 @@ export function ChangesView({
     x: () => {
       if (current) setFolds(review, { [current.path]: !isFolded(current, folds[current.path], isViewed(current)) });
     },
-    s: () => set({ layout: layout === "split" ? "unified" : "split" }),
+    d: () => set({ layout: layout === "split" ? "unified" : "split" }),
     "/": () => {
       set({ listOpen: true });
       requestAnimationFrame(() => filter.current?.focus());
@@ -248,7 +251,7 @@ export function ChangesView({
                   ["previous", "K", "k"],
                   ["viewed", "V", "v"],
                   ["fold", "X", "x"],
-                  ["layout", "S", "s"],
+                  ["layout", "D", "d"],
                   ["filter", "/", "/"],
                 ] as const
               ).map(([word, shown, key]) => (
