@@ -664,7 +664,9 @@
         "list_extend": "Étendre la sélection",
         "list_select_all": "Tout sélectionner",
         "list_clear": "Effacer la sélection",
-        "editor_leave": "Quitter le champ"
+        "editor_leave": "Quitter le champ",
+        "page_scroll": "Défiler d'un écran",
+        "page_ends": "Début / fin de la page"
       }
     },
     "fixed_conflicts": {

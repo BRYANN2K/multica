@@ -658,7 +658,9 @@
         "list_extend": "選択を広げる",
         "list_select_all": "すべて選択",
         "list_clear": "選択を解除",
-        "editor_leave": "入力欄から出る"
+        "editor_leave": "入力欄から出る",
+        "page_scroll": "1 画面スクロール",
+        "page_ends": "ページの先頭 / 末尾"
       }
     },
     "fixed_conflicts": {

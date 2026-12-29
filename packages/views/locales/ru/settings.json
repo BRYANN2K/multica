@@ -676,7 +676,9 @@
         "list_extend": "Расширить выделение",
         "list_select_all": "Выбрать все",
         "list_clear": "Снять выделение",
-        "editor_leave": "Выйти из поля"
+        "editor_leave": "Выйти из поля",
+        "page_scroll": "Прокрутить на экран",
+        "page_ends": "Начало / конец страницы"
       }
     },
     "fixed_conflicts": {

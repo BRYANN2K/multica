@@ -28,7 +28,9 @@ type FixedRowId =
   | "list_extend"
   | "list_select_all"
   | "list_clear"
-  | "editor_leave";
+  | "editor_leave"
+  | "page_scroll"
+  | "page_ends";
 
 type Row =
   | { kind: "action"; id: ShortcutActionId }
@@ -91,6 +93,8 @@ const GROUPS: readonly { id: GroupId; rows: readonly Row[] }[] = [
       action("goSettings"),
       action("goBack"),
       action("goForward"),
+      fixed("page_scroll", key("PageUp"), key("PageDown")),
+      fixed("page_ends", key("Home"), key("End")),
     ],
   },
   {

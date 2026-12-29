@@ -658,7 +658,9 @@
         "list_extend": "擴展選取",
         "list_select_all": "全選",
         "list_clear": "取消選取",
-        "editor_leave": "離開輸入框"
+        "editor_leave": "離開輸入框",
+        "page_scroll": "捲動一個畫面",
+        "page_ends": "頁面開頭 / 結尾"
       }
     },
     "fixed_conflicts": {

@@ -93,6 +93,7 @@ import {
   REENGAGE_EDGE_PX,
   useStickToBottom,
 } from "./stick-to-bottom";
+import { useScrollToEnd } from "../../layout/page-scroll-keys";
 import { JumpToLiveEndButton, useJumpToLiveEnd } from "./jump-to-live-end";
 import { formatElapsedMs, formatMessageTime } from "../lib/format";
 import {
@@ -680,6 +681,7 @@ export function ChatMessageList({
     engage();
     jumpToLiveEnd.jump();
   }, [engage, jumpToLiveEnd]);
+  useScrollToEnd(scrollContainerEl, handleJumpToLiveEnd);
 
   const canLoadHistory = active && hasReachedLiveEnd && heldBackRows === 0 &&
     hasOlderMessages && !isFetchingOlderMessages;

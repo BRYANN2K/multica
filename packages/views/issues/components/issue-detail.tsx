@@ -295,6 +295,7 @@ import { useNewCommentsWhileAway } from "../hooks/use-new-comments-while-away";
 import { useInPageFind } from "../hooks/use-in-page-find";
 import { useStickyComposer } from "../hooks/use-sticky-composer";
 import { FindBar } from "./find-bar";
+import { useScrollToEnd } from "../../layout/page-scroll-keys";
 import {
   AnimatedRightSidebar,
   getAnimatedRightSidebarInitialOpen,
@@ -2743,6 +2744,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     nearTopOnly: isMobile,
     tailPending: timelineTailPending,
   });
+  useScrollToEnd(scrollContainerEl, jumpToLatest.jump);
   // Keyed to `away`, not `visible`: mobile hides the button past the top of
   // the page, but the reader has not reached the new comments there.
   const newComments = useNewCommentsWhileAway(normalizedTimeline, {

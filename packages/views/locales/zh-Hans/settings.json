@@ -658,7 +658,9 @@
         "list_extend": "扩展选择",
         "list_select_all": "全选",
         "list_clear": "取消选择",
-        "editor_leave": "离开输入框"
+        "editor_leave": "离开输入框",
+        "page_scroll": "滚动一屏",
+        "page_ends": "页面开头 / 末尾"
       }
     },
     "fixed_conflicts": {

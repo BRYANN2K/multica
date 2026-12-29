@@ -285,7 +285,7 @@ export function ChangesView({
             />
           </aside>
         ) : null}
-        <div ref={attachScroller} tabIndex={-1} className="relative min-w-0 flex-1 overflow-y-auto outline-none">
+        <div ref={attachScroller} data-tab-scroll-root="review" tabIndex={-1} className="relative min-w-0 flex-1 overflow-y-auto outline-none">
           <div className="min-h-full">
             {intro?.(reveal)}
             {error ? (

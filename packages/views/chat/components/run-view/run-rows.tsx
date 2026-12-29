@@ -13,6 +13,7 @@ import { RichContentScrollRootProvider } from "../../../rich-content/scroll-root
 import { commandOf, picturesOf, type RunConversation, type RunEntry, type RunOlder, type RunSteps } from "../../lib/run-conversation";
 import { CHAT_COLUMN, CHAT_GUTTER } from "../chat-column";
 import { ChatVirtualList, type ChatListHandle } from "../chat-virtual-list";
+import { useScrollToEnd } from "../../../layout/page-scroll-keys";
 import { JumpToLiveEndButton, useJumpToLiveEnd } from "../jump-to-live-end";
 import { LIVE_END_ROW_ATTR, useStickToBottom } from "../stick-to-bottom";
 import { RunPictures } from "./run-pictures";
@@ -78,6 +79,12 @@ export const RunRows = memo(function RunRows({ conversation, isLive, footer }: {
     tailIsReply: tail?.content.kind === "message",
   });
 
+  const goToEnd = () => {
+    engage();
+    jumpToEnd.jump();
+  };
+  useScrollToEnd(scroller, goToEnd);
+
   const toggleOlder = () => {
     disengage();
     setOpenOlder((open) => !open);
@@ -126,10 +133,7 @@ export const RunRows = memo(function RunRows({ conversation, isLive, footer }: {
               key="jump-to-live-end"
               hasNewReply={jumpToEnd.hasNewReply}
               isStreaming={isLive}
-              onClick={() => {
-                engage();
-                jumpToEnd.jump();
-              }}
+              onClick={goToEnd}
             />
           )}
         </AnimatePresence>

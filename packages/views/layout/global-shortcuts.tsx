@@ -34,6 +34,7 @@ import { ShortcutKeycaps } from "../common/shortcut-keycaps";
 import { handleWorkspaceUndoKeyDown } from "../common/workspace-undo";
 import { useAppShell } from "./app-shell-context";
 import { openCreateIssueForPath } from "./global-actions";
+import { usePageScrollKeys } from "./page-scroll-keys";
 import { useT } from "../i18n";
 import { useNavigation } from "../navigation";
 
@@ -100,6 +101,7 @@ export const SHORTCUT_SEQUENCE_TIMEOUT_MS = 1500;
 
 /** Executes configurable product-level shortcuts inside the dashboard shell. */
 export function GlobalShortcuts() {
+  usePageScrollKeys();
   const { toggleSidebar } = useSidebar();
   const shell = useAppShell();
   const toggleNav = shell?.toggleNav ?? toggleSidebar;
