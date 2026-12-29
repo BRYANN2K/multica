@@ -68,10 +68,14 @@ var httpForbiddenCodeRe = regexp.MustCompile(`(^|[^0-9a-z])403([^0-9a-z]|$)`)
 // reason: content_filter" (GH #11978).
 var providerContentFilterRe = regexp.MustCompile(`(?:^|[^a-z0-9_])(?:finish_reason|reason|code)["']?\s*[:=]\s*(?:"content_filter"|'content_filter'|content_filter(?:$|[\s"')},;\]]))`)
 
+// providerSafetyFlagWitness is Codex's wording when the provider's safety check
+// declines the request, which carries no reason or code field.
+const providerSafetyFlagWitness = "this content was flagged for possible"
+
 // isProviderContentFilter is shared by Classify and NormalizeDaemonReason so
 // new and old daemons land on the same reason.
 func isProviderContentFilter(lower string) bool {
-	return providerContentFilterRe.MatchString(lower)
+	return providerContentFilterRe.MatchString(lower) || strings.Contains(lower, providerSafetyFlagWitness)
 }
 
 // quotaRejection403Witnesses name an exhausted quota or balance outright. Some

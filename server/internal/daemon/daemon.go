@@ -661,7 +661,10 @@ type Daemon struct {
 	// rateLimitMu guards rateLimitLastPosted, shared between task-time rate-limit
 	// reporting and periodic daemon probing so a partial task snapshot cannot be
 	// masked by stale probe deduplication state.
-	rateLimitMu         sync.Mutex
+	rateLimitMu sync.Mutex
+	// limits remembers which tools are out of quota, for agents with backup
+	// models (model_fallback.go).
+	limits              modelLimits
 	rateLimitLastPosted map[string]agent.RateLimitSnapshot
 
 	// registerSerial holds one mutex per workspace (workspace_id ->
@@ -1072,7 +1075,7 @@ func New(cfg Config, logger *slog.Logger) *Daemon {
 	}
 	d.agentsAvailable.Store(&initialAgents)
 	d.executionEnvironmentCommand = defaultExecutionEnvironmentCommand
-	d.runner = taskRunnerFunc(d.runTask)
+	d.runner = taskRunnerFunc(d.runTaskWithFallbacks)
 	d.runUpdateFn = d.runUpdate
 	return d
 }
@@ -7021,6 +7024,9 @@ func (d *Daemon) handleTaskWithPendingEnvMark(ctx context.Context, task Task, sl
 	// terminal hint for this daemon's own completion report with a redundant
 	// status request.
 	stopWatch()
+	if result.ranProvider != "" {
+		provider = result.ranProvider
+	}
 	if errors.Is(err, errStartClaimRejected) {
 		// The row belongs to another claim (or is terminal). A task-id-only
 		// failure callback from this stale delivery could kill its new owner.
@@ -9583,7 +9589,7 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 	// for compatibility exceptions verified against a specific vendor's CLI,
 	// which must not extend to arbitrary commands sharing a protocol family.
 	var usesCustomProfileCommand bool
-	if customSpec, isCustom := d.customProfileLaunchForRuntime(task.RuntimeID); isCustom {
+	if customSpec, isCustom := d.customProfileLaunchForRuntime(task.RuntimeID); isCustom && !task.attempt.usesOtherTool() {
 		usesCustomProfileCommand = true
 		entry.Path = customSpec.path
 		resolvedVersion = customSpec.version
@@ -9632,7 +9638,12 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 		task.ConnectedApps = markAppsWithoutManagedMcp(task.ConnectedApps)
 	}
 
-	stopPrepareLease := d.startTaskPrepareLeaseExtender(prepareCtx, task, taskLog)
+	stopPrepareLease := func() {}
+	if task.attempt == nil || task.attempt.started == nil {
+		// A later attempt prepares inside a task that is already running, which
+		// has no prepare lease left to extend.
+		stopPrepareLease = d.startTaskPrepareLeaseExtender(prepareCtx, task, taskLog)
+	}
 	defer func() {
 		stopPrepareLease()
 	}()
@@ -9794,7 +9805,13 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 	// an empty <issue>-<task_id> directory per turn (issue #12301).
 	var envClaim *execenv.EnvRootClaim
 	if !localAssignment.UsesWorktree() {
-		envClaim, err = execenv.ClaimEnvRoot(taskRootDirParams(d.cfg.WorkspacesRoot, task))
+		claim := execenv.ClaimEnvRoot
+		if task.attempt.continuesFolder() && localAssignment == nil {
+			// The previous model's work is in this directory, and the plain
+			// claim empties a root its own task left behind.
+			claim = execenv.ClaimEnvRootKeepingWork
+		}
+		envClaim, err = claim(taskRootDirParams(d.cfg.WorkspacesRoot, task))
 		if err != nil {
 			return TaskResult{}, fmt.Errorf("claim execution environment: %w", err)
 		}
@@ -10482,6 +10499,9 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 			if outcome.Branch != "" {
 				taskResult.BranchName = outcome.Branch
 			}
+			if task.attempt != nil {
+				task.attempt.leftoverRef = outcome.LeftoverRef
+			}
 			if finalizeErr == nil {
 				// The configured local_directory becomes authoritative only after
 				// Finalize confirms the disposable task worktree is actually gone.
@@ -10670,7 +10690,7 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 	if supplementSupported {
 		taskCapabilities = append(taskCapabilities, protocol.DaemonCapabilityTaskSupplementV1)
 	}
-	started, err := d.client.StartTask(prepareCtx, task, taskCapabilities...)
+	started, err := d.startTaskOnce(prepareCtx, task, supplementSupported, taskCapabilities...)
 	if err != nil {
 		stopPrepareLease()
 		return TaskResult{}, fmt.Errorf("start task failed: %w", err)
@@ -11453,12 +11473,16 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 
 	// Shared across the resume-retry below so the retry's transcript rows
 	// keep ascending seq values for the same task.
-	var msgSeq atomic.Int32
-	d.reportThinkingLevelWarning(ctx, task.ID, selection.ThinkingLevelWarning, &msgSeq, taskLog)
+	// Attempts with a backup model share it for the same reason.
+	msgSeq := task.attempt.messageSeq()
+	if task.attempt != nil {
+		d.reportTaskNotice(ctx, task.ID, task.attempt.notice, msgSeq, taskLog)
+	}
+	d.reportThinkingLevelWarning(ctx, task.ID, selection.ThinkingLevelWarning, msgSeq, taskLog)
 	if env.CodexHooksFallback != "" {
 		// Successful isolated preparation does not forward helper stderr.
 		taskLog.Warn(env.CodexHooksFallback)
-		d.reportTaskNotice(ctx, task.ID, "Multica: This run continued without inherited Codex hooks. The runtime owner can check the daemon log. The next run will retry inheritance.", &msgSeq, taskLog)
+		d.reportTaskNotice(ctx, task.ID, "Multica: This run continued without inherited Codex hooks. The runtime owner can check the daemon log. The next run will retry inheritance.", msgSeq, taskLog)
 	}
 	var pendingCursorLoginCheck *cursorMcpLoginCheck
 	if provider == "cursor" && (env.CursorDataDir != "" || env.CursorUserDataDir != "") {
@@ -11478,7 +11502,7 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 		if !usesCustomProfileCommand {
 			check.Executable = entry.Path
 		}
-		if !d.reportCursorMcpLoginNotice(ctx, task.ID, check, &msgSeq, taskLog) {
+		if !d.reportCursorMcpLoginNotice(ctx, task.ID, check, msgSeq, taskLog) {
 			pendingCursorLoginCheck = &check
 		}
 	}
@@ -11501,8 +11525,13 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 	defer stopUsageFlush()
 	// MUL-9427: forward the account's rate-limit state the CLI reports, so the
 	// runtime pages show how much of the plan's windows is left.
-	observeRateLimits, stopRateLimitFlush := d.startRateLimitFlush(ctx, task.ID, task.RuntimeID, taskLog)
-	execOpts.OnRateLimits = observeRateLimits
+	observeRateLimits, stopRateLimitFlush := d.startRateLimitFlush(ctx, task.ID, d.rateLimitRuntime(task, provider), task.attempt.usesOtherTool(), taskLog)
+	execOpts.OnRateLimits = func(snap agent.RateLimitSnapshot) {
+		if !usesCustomProfileCommand {
+			d.limits.observe(provider, snap)
+		}
+		observeRateLimits(snap)
+	}
 	defer stopRateLimitFlush()
 	if provider == "codex" {
 		login := codexMcpLogin{
@@ -11524,7 +11553,7 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 			d.contextLedger().Delete(provider, initialPriorSessionID)
 		}
 	}()
-	result, tools, err := d.executeAndDrain(ctx, backend, prompt, execOpts, taskLog, task.ID, env.CodexHome, &msgSeq)
+	result, tools, err := d.executeAndDrain(ctx, backend, prompt, execOpts, taskLog, task.ID, env.CodexHome, msgSeq)
 	if err != nil {
 		return TaskResult{}, err
 	}
@@ -11613,7 +11642,7 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 			d.reportContextReceipt(receiptCtx, task.ID, retryReceipt, taskLog)
 		}(ctx)
 
-		retryResult, retryTools, retryErr := d.executeAndDrain(ctx, backend, freshPrompt, withPriorTaskUsage(execOpts, firstUsage), taskLog, task.ID, env.CodexHome, &msgSeq)
+		retryResult, retryTools, retryErr := d.executeAndDrain(ctx, backend, freshPrompt, withPriorTaskUsage(execOpts, firstUsage), taskLog, task.ID, env.CodexHome, msgSeq)
 		if retryErr != nil {
 			taskLog.Error("fresh session also failed to start; keeping the original poisoned result", "error", retryErr)
 		} else if retryResult.Status != "completed" && retryResult.SessionID == "" {
@@ -11638,7 +11667,7 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 	// pass the very same check in Finalize.
 	if env.LocalWorktree != nil && result.Status == "completed" {
 		if problem := env.LocalWorktree.CheckDelivery(); problem != nil {
-			result, tools = d.repairWorktreeDelivery(ctx, backend, execOpts, result, tools, problem, env, taskLog, task.ID, &msgSeq)
+			result, tools = d.repairWorktreeDelivery(ctx, backend, execOpts, result, tools, problem, env, taskLog, task.ID, msgSeq)
 		}
 	}
 	if unbindSessionMCP != nil {
@@ -11654,7 +11683,7 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 	// Cursor records a server's OAuth challenge only after connecting to it, so
 	// an agent's first run can only learn about a missing login here.
 	if pendingCursorLoginCheck != nil {
-		d.reportCursorMcpLoginNotice(ctx, task.ID, *pendingCursorLoginCheck, &msgSeq, taskLog)
+		d.reportCursorMcpLoginNotice(ctx, task.ID, *pendingCursorLoginCheck, msgSeq, taskLog)
 	}
 
 	// MUL-8188: a resumed run that was cancelled after minutes of total
@@ -12654,7 +12683,7 @@ func (d *Daemon) executeAndDrain(ctx context.Context, backend agent.Backend, pro
 					// preserved), while a session whose rollout never lands is never
 					// pinned. The terminal report is the authoritative writer.
 					// Non-Codex providers (codexHome == "") pin immediately.
-					if msg.SessionID != "" && !sessionPinned.Swap(true) {
+					if msg.SessionID != "" && !sessionPinDisabled(ctx) && !sessionPinned.Swap(true) {
 						sid := msg.SessionID
 						wd := opts.Cwd
 						go func() {

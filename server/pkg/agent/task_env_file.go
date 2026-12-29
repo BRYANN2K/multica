@@ -206,7 +206,13 @@ func PreparePooledChildEnv(baseEnv map[string]string, taskEnvFile, sessionTempDi
 // the same long-name spelling as the daemon's per-task TMPDIR on Windows
 // (#12853).
 func prepareWarmSessionDir(provider string, env map[string]string) (sessionDir, taskEnvFile string, childEnv map[string]string, err error) {
-	sessionDir, err = os.MkdirTemp(util.CanonicalTempDir(), "multica-"+provider+"-warm-*")
+	tempDir := util.CanonicalTempDir()
+	// The daemon can outlive the temp directory it was started with, when the
+	// app that launched it cleans up its own. MkdirTemp does not create it.
+	if err := os.MkdirAll(tempDir, 0o700); err != nil {
+		return "", "", nil, fmt.Errorf("create temp dir for warm %s session: %w", provider, err)
+	}
+	sessionDir, err = os.MkdirTemp(tempDir, "multica-"+provider+"-warm-*")
 	if err != nil {
 		return "", "", nil, fmt.Errorf("create warm %s session dir: %w", provider, err)
 	}

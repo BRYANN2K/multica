@@ -1492,6 +1492,17 @@ func (c *EnvRootClaim) Release() {
 // PrepareParams.EnvRootPreclaimed, or Prepare will try to take a lock this
 // claim already holds and fail.
 func ClaimEnvRoot(params RootDirParams) (*EnvRootClaim, error) {
+	return claimTaskEnvRoot(params, false)
+}
+
+// ClaimEnvRootKeepingWork is ClaimEnvRoot for a second attempt of the same run:
+// the root holds the work the first attempt left, which the next one continues,
+// so it is claimed without being emptied.
+func ClaimEnvRootKeepingWork(params RootDirParams) (*EnvRootClaim, error) {
+	return claimTaskEnvRoot(params, true)
+}
+
+func claimTaskEnvRoot(params RootDirParams, keepWork bool) (*EnvRootClaim, error) {
 	envRoot, err := ResolveRootDir(params)
 	if err != nil {
 		return nil, fmt.Errorf("execenv: resolve env root: %w", err)
@@ -1503,7 +1514,7 @@ func ClaimEnvRoot(params RootDirParams) (*EnvRootClaim, error) {
 	if err != nil {
 		return nil, fmt.Errorf("execenv: %w", err)
 	}
-	if reset {
+	if reset && !keepWork {
 		if err := resetEnvRootContents(envRoot); err != nil {
 			releaseLockFile(lock)
 			return nil, fmt.Errorf("execenv: reset existing env: %w", err)

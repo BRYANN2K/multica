@@ -73,6 +73,9 @@ func perTurnContextBlocks(task Task, opts promptOpts) string {
 		return ""
 	}
 	var b strings.Builder
+	if task.attempt != nil {
+		b.WriteString(task.attempt.handover)
+	}
 	b.WriteString(buildSharedLocalDirectoryBlock(opts.sharedLocalDirectory))
 	b.WriteString(buildWorktreeReplayConflictBlock(opts.worktreeReplayConflicts))
 	b.WriteString(buildWorktreeBranchBlock(opts.worktreeBranch, opts.worktreeBase, opts.worktreeCommitsAllLeftovers))

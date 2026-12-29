@@ -72,6 +72,11 @@ const (
 	// work, so such a daemon keeps getting a fresh directory and the parent's
 	// stays untouched on disk.
 	DaemonCapabilityCheckoutKeepsWorkV1 = "checkout-keeps-work-v1"
+	// DaemonCapabilityModelFallbackV1 advertises that the daemon moves a run to
+	// the agent's next backup model (runtime_config.fallbacks) when one is out
+	// of quota, down or unavailable. The server only stores it: the agent
+	// settings read it to say whether the list has an effect on this machine.
+	DaemonCapabilityModelFallbackV1 = "model-fallback-v1"
 	// DaemonCapabilityJoinedWakeupsV1 advertises that the daemon renders the
 	// claim's wakeup_joined field into the prompt. Only such a claim takes
 	// along the inputs of wakeup rules that waited for this run; for any other

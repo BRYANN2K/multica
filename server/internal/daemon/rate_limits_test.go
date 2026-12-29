@@ -351,7 +351,7 @@ func TestProbeRateLimitsRestoresWeeklyAfterPartialTaskReport(t *testing.T) {
 	d.probeRateLimitsRound(context.Background(), state)
 
 	// 2. Task runs and reports session-only snapshot via task endpoint.
-	observe, stop := d.startRateLimitFlush(context.Background(), "task-1", "rt-1", slog.Default())
+	observe, stop := d.startRateLimitFlush(context.Background(), "task-1", "rt-1", false, slog.Default())
 	observe(rateLimitSnap(sessionPct, time.Now()))
 	stop()
 
@@ -462,7 +462,7 @@ func TestProbeRateLimitsRestoresWeeklyAfterOutOfOrderTaskReport(t *testing.T) {
 	<-probe1Stored
 
 	// 2. Newer task report (t2 > t1, session-only 1 window) completes FIRST.
-	observe, stop := d.startRateLimitFlush(context.Background(), "task-1", "rt-1", slog.Default())
+	observe, stop := d.startRateLimitFlush(context.Background(), "task-1", "rt-1", false, slog.Default())
 	observe(rateLimitSnap(sessionPct, t2))
 	stop()
 

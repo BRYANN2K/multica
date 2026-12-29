@@ -137,10 +137,21 @@ func rateLimitSnapshotsEqual(a, b agent.RateLimitSnapshot) bool {
 // returns a stop func that posts whatever is still unposted. The stop func
 // must run before the task's terminal report so the snapshot from a run that
 // hit its limit is stored.
-func (d *Daemon) startRateLimitFlush(ctx context.Context, taskID, runtimeID string, taskLog *slog.Logger) (observe func(agent.RateLimitSnapshot), stop func()) {
+//
+// The task endpoint stores the snapshot on the task's own runtime. When a
+// backup model runs on another tool, byRuntime posts to that tool's runtime
+// instead; with none registered the snapshot stays on this machine.
+func (d *Daemon) startRateLimitFlush(ctx context.Context, taskID, runtimeID string, byRuntime bool, taskLog *slog.Logger) (observe func(agent.RateLimitSnapshot), stop func()) {
 	reporter := &rateLimitReporter{
 		post: func(ctx context.Context, s agent.RateLimitSnapshot) error {
-			if err := d.client.ReportTaskRateLimits(ctx, taskID, s); err != nil {
+			if byRuntime {
+				if runtimeID == "" {
+					return nil
+				}
+				if err := d.client.ReportRuntimeRateLimits(ctx, runtimeID, s); err != nil {
+					return err
+				}
+			} else if err := d.client.ReportTaskRateLimits(ctx, taskID, s); err != nil {
 				return err
 			}
 			d.recordPostedRateLimits(runtimeID, s)
@@ -182,6 +193,8 @@ type rateLimitProbeTarget struct {
 	provider   string
 	cmd        agent.Command
 	runtimeIDs []string
+	// builtin is false for a custom profile, which may use another account.
+	builtin bool
 }
 
 type rateLimitProbeState struct {
@@ -230,6 +243,7 @@ func (d *Daemon) collectRateLimitProbeTargets(ctx context.Context) []rateLimitPr
 				key:      key,
 				provider: rt.Provider,
 				cmd:      agent.NewCommand(execPath, fixedArgs),
+				builtin:  rt.ProfileID == "",
 			}
 			byKey[key] = t
 			order = append(order, key)
@@ -269,6 +283,9 @@ func (d *Daemon) probeRateLimitsRound(ctx context.Context, state *rateLimitProbe
 		}
 		if snap == nil || (len(snap.Windows) == 0 && snap.Credits == nil) {
 			continue
+		}
+		if target.builtin {
+			d.limits.observe(target.provider, *snap)
 		}
 		for _, runtimeID := range target.runtimeIDs {
 			if ctx.Err() != nil || state.disabled {

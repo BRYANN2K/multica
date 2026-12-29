@@ -79,3 +79,16 @@ func TestNormalizeLegacyContentFilterReason(t *testing.T) {
 		t.Errorf("real network failure changed to %q", got)
 	}
 }
+
+// Verbatim from Codex: the safety check declines the request without a reason
+// or code field.
+func TestClassifyProviderSafetyFlag(t *testing.T) {
+	t.Parallel()
+	const message = "This content was flagged for possible cybersecurity risk. If this seems wrong, try rephrasing your request."
+	if got := Classify(message); got != ReasonAgentProviderContentFilter {
+		t.Errorf("Classify = %q", got)
+	}
+	if got := NormalizeDaemonReason(ReasonAgentUnknown.String(), message); got != ReasonAgentProviderContentFilter {
+		t.Errorf("an older daemon's label normalized to %q", got)
+	}
+}

@@ -81,6 +81,9 @@ type ProjectWorkflowData struct {
 // Task represents a claimed task from the server.
 // Agent data (name, skills) is populated by the claim endpoint.
 type Task struct {
+	// attempt is set by the daemon while an agent with backup models runs
+	// (model_fallback.go). Never on the wire.
+	attempt *runAttempt
 	// StartClaimSupported gates retries when talking to older servers.
 	StartClaimSupported  bool                   `json:"start_claim_supported,omitempty"`
 	DispatchedAt         string                 `json:"dispatched_at,omitempty"`
@@ -407,6 +410,9 @@ type TaskResult struct {
 	// precisely when the abandoned id would otherwise stay selectable.
 	RetiredSessionID string           `json:"-"`
 	Usage            []TaskUsageEntry `json:"usage,omitempty"` // per-model token usage
+	// ranProvider is the tool that produced this result when it may not be the
+	// agent's own (model_fallback.go). Never on the wire.
+	ranProvider string
 }
 
 // PluginHookTool is one agent-trigger plugin hook, as the agent will see it.
