@@ -18,6 +18,7 @@ import { useNavigation } from "../../../navigation";
 import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
 import { ApproveDialog } from "./approve-dialog";
 import { CardLink, LINKED_ROW, OVER_ROW_LINK, ROW_LINK } from "./card-link";
+import { DecisionForm, useDecisionCard } from "./decision-row";
 import { usePlanHost } from "./plan-host";
 import { useAgentName, useClock, useListText } from "./plan-text";
 import { useFirstRows } from "./show-more";
@@ -60,6 +61,8 @@ function AskRow(props: AskRowProps) {
   switch (props.card.ask) {
     case "answer":
       return <AnswerRow {...props} />;
+    case "decide":
+      return <DecideRow {...props} />;
     case "review":
       return <ReviewRow {...props} />;
     case "approve":
@@ -147,6 +150,37 @@ function AnswerRow({ card, plan, first, title }: AskRowProps) {
       {entry && question
         ? t(($) => $.you.asks, { agent: agentName(entry.actor_id), question: question.questions[0]!.title })
         : t(($) => $.you.asks_unread)}
+    </Row>
+  );
+}
+
+function DecideRow({ card, plan, first, title }: AskRowProps) {
+  const { t } = useT("plan");
+  const [open, setOpen] = useState(false);
+  const { choices, freed, others } = useDecisionCard(card, plan);
+  return (
+    <Row
+      card={card}
+      first={first}
+      what={t(($) => $.decision.what)}
+      title={title}
+      button={t(($) => $.decision.what)}
+      onPress={() => setOpen(!open)}
+      expanded={open}
+      below={
+        open ? (
+          <div className="mx-4 mb-3 max-w-3xl border-t pt-3">
+            <DecisionForm card={card} plan={plan} onDone={() => setOpen(false)} />
+          </div>
+        ) : null
+      }
+    >
+      {choices.length > 0 && !open && <span className="block">{choices.join(" / ")}</span>}
+      {freed.length > 0
+        ? t(($) => $.decision.frees_count, { count: freed.length })
+        : others.length > 0
+          ? t(($) => $.decision.holds_count, { count: others.length })
+          : t(($) => $.decision.holds_none)}
     </Row>
   );
 }

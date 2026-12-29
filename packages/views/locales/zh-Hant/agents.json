@@ -360,7 +360,7 @@
       "discard_title": "放棄這次建立？",
       "discard_cancel": "繼續編輯",
       "pick_hint": "選一條繼續。",
-      "banner_other": "您有 {{count}} 條未完成的建立"
+      "banner_other": "你有 {{count}} 條未完成的建立"
     },
     "close": "關閉",
     "steps": {

@@ -32,6 +32,8 @@ export interface PlanSettings {
   proofTable: ProofTableWords;
   /** Titles of the section where an agent says what it decided alone, separated by commas. */
   choiceWords: string;
+  /** Label of the cards that wait for a decision. */
+  decisionLabel: string;
   /** Minutes between two looks at the branches promises were merged into. 0 never tries their commands. */
   promiseMinutes: number;
   /** The words a criterion uses before the promise it takes the place of, separated by commas. */
@@ -60,6 +62,7 @@ export const DEFAULT_PLAN_SETTINGS: PlanSettings = {
   verdictTable: DEFAULT_VERDICT_TABLE,
   proofTable: DEFAULT_PROOF_TABLE,
   choiceWords: DEFAULT_CHOICE_WORDS,
+  decisionLabel: "decision",
   promiseMinutes: 15,
   replaceWords: "Remplace, Replaces",
   returnWords: DEFAULT_RETURN_WORDS,
@@ -84,6 +87,9 @@ interface PlanState {
   /** Merge trains that ended and were put away. */
   hiddenTrains: readonly string[];
   hideTrain: (id: string) => void;
+  /** Labels the app made, by workspace: one a person deleted does not come back. */
+  madeLabels: Readonly<Record<string, string>>;
+  setMadeLabel: (wsId: string, name: string) => void;
   /** The document that holds the promises of a project. */
   registers: Readonly<Record<string, string>>;
   setRegister: (projectId: string, docId: string) => void;
@@ -103,6 +109,8 @@ export const usePlanStore = create<PlanState>()(
       setRestarted: (issueId, status) => set((s) => ({ restarted: { ...s.restarted, [issueId]: status } })),
       hiddenTrains: [],
       hideTrain: (id) => set((s) => ({ hiddenTrains: [id, ...s.hiddenTrains].slice(0, MAX_HIDDEN_TRAINS) })),
+      madeLabels: {},
+      setMadeLabel: (wsId, name) => set((s) => ({ madeLabels: { ...s.madeLabels, [wsId]: name } })),
       registers: {},
       setRegister: (projectId, docId) => set((s) => ({ registers: { ...s.registers, [projectId]: docId } })),
       keptCards: {},

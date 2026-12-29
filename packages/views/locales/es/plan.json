@@ -162,7 +162,9 @@
     "max_rules_hint": "Una línea cada una. Por encima, usted elige cuál sale.",
     "rule_section": "Título de su sección",
     "cause_column": "Columna de la causa",
-    "rule_column": "Columna de la regla propuesta"
+    "rule_column": "Columna de la regla propuesta",
+    "decision_label": "Etiqueta de una decisión",
+    "decision_label_hint": "Una tarea abierta con esta etiqueta le pide una decisión. La lista bajo el título de las opciones las da."
   },
   "score": {
     "title": "Resultados",
@@ -439,5 +441,27 @@
     "col_return": "Devolución",
     "despite": "Vuelve a pasar pese a la regla en uso. Escriba otra o rechace.",
     "in_skill": "{{cause}}, en"
+  },
+  "decision": {
+    "what": "Decidir",
+    "choices": "Opciones",
+    "other": "Otra respuesta",
+    "answer": "Su respuesta",
+    "frees_count_one": "Libera {{count}} tarea.",
+    "frees_count_other": "Libera {{count}} tareas.",
+    "holds_count_one": "Retiene {{count}} tarea que otra cosa también retiene.",
+    "holds_count_other": "Retiene {{count}} tareas que otra cosa también retiene.",
+    "holds_none": "No retiene ninguna tarea.",
+    "stays": "sigue en espera",
+    "still_held": "Aún retenidas por otra cosa:",
+    "lead": "Este comentario se publica en su nombre y luego se cierra la tarea.",
+    "text": "Decisión: {{answer}}",
+    "send": "Publicar y cerrar",
+    "close": "Cerrar la tarea",
+    "not_closed": "Su respuesta está publicada, pero la tarea sigue abierta. {{message}}",
+    "no_end": "Ningún estado de este espacio significa terminado: no se puede cerrar la tarea.",
+    "done": "{{card}} está decidida",
+    "label": "Solo una persona puede resolverlo.",
+    "frees": "Libera"
   }
 }

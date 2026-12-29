@@ -63,6 +63,13 @@ export function PlanSettingsPage() {
           <SettingsRow size="code" anchor="rows" label={t(($) => $.settings.rows)} description={t(($) => $.settings.rows_hint)}>
             <Field label={t(($) => $.settings.rows)} {...number("firstRows", 1, 100)} />
           </SettingsRow>
+          <SettingsRow size="code" anchor="decision" label={t(($) => $.settings.decision_label)} description={t(($) => $.settings.decision_label_hint)}>
+            <Field
+              label={t(($) => $.settings.decision_label)}
+              value={settings.decisionLabel}
+              onSave={(text) => change({ decisionLabel: text || DEFAULT_PLAN_SETTINGS.decisionLabel })}
+            />
+          </SettingsRow>
         </SettingsCard>
       </SettingsSection>
       <SettingsSection title={t(($) => $.score.title)}>

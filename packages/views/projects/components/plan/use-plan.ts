@@ -11,6 +11,7 @@ import { issueWorkflowListOptions, resolveProjectWorkflow, defaultWorkflow } fro
 import { listAllIssues } from "@multica/core/issues/list-all";
 import { issueKeys } from "@multica/core/issues/queries";
 import { projectListOptions } from "@multica/core/projects";
+import { isDecision } from "@multica/core/projects/decisions";
 import { cardOwner, workflowStep, type CardOwner } from "@multica/core/projects/owner";
 import { entryStep, planCard, type PlanCard } from "@multica/core/projects/plan";
 import { usePlanStore } from "@multica/core/projects/plan-store";
@@ -84,6 +85,7 @@ export function usePlan(wsId: string, enabled = true): Plan {
   const waits = useV1WaitingIssues(id, on);
   const statuses = useIssueStatuses(id);
   const now = useNow();
+  const label = usePlanStore((s) => s.settings.decisionLabel);
   const nobodyAfter = usePlanStore((s) => s.settings.nobodyAfterMinutes) * 60_000;
 
   const tasksByIssue = useMemo(() => {
@@ -140,12 +142,13 @@ export function usePlan(wsId: string, enabled = true): Plan {
         userId,
         hasQuestion: questionByIssue.has(issue.id),
         hasPullRequest: (pullsByIssue as Plan["pullsByIssue"])[issue.id]?.some((p) => p.state === "open" || p.state === "draft") ?? false,
+        isDecision: isDecision(issue, label),
         now,
         nobodyAfter,
       });
     });
     return { cards, owners };
-  }, [issues.data, workflowOf, tasksByIssue, waitingByIssueId, known, isParked, userId, questionByIssue, pullsByIssue, now, nobodyAfter]);
+  }, [issues.data, workflowOf, tasksByIssue, waitingByIssueId, known, isParked, userId, questionByIssue, pullsByIssue, label, now, nobodyAfter]);
 
   const parts: [PlanPart, boolean][] = [
     ["runs", down(runs)],

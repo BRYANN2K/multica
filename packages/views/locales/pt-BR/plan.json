@@ -162,7 +162,9 @@
     "max_rules_hint": "Uma linha cada. Acima disso, você escolhe qual sai.",
     "rule_section": "Título da seção",
     "cause_column": "Coluna da causa",
-    "rule_column": "Coluna da regra proposta"
+    "rule_column": "Coluna da regra proposta",
+    "decision_label": "Etiqueta de uma decisão",
+    "decision_label_hint": "Uma tarefa aberta com esta etiqueta pede uma decisão. A lista sob o título das opções as mostra."
   },
   "score": {
     "title": "Resultados",
@@ -439,5 +441,27 @@
     "col_return": "Devolução",
     "despite": "Continua acontecendo apesar da regra em uso. Escreva outra ou recuse.",
     "in_skill": "{{cause}}, em"
+  },
+  "decision": {
+    "what": "Decidir",
+    "choices": "Opções",
+    "other": "Outra resposta",
+    "answer": "Sua resposta",
+    "frees_count_one": "Libera {{count}} tarefa.",
+    "frees_count_other": "Libera {{count}} tarefas.",
+    "holds_count_one": "Segura {{count}} tarefa que outra coisa também segura.",
+    "holds_count_other": "Segura {{count}} tarefas que outra coisa também segura.",
+    "holds_none": "Não segura nenhuma tarefa.",
+    "stays": "continua no backlog",
+    "still_held": "Ainda presas por outra coisa:",
+    "lead": "Este comentário é publicado em seu nome e depois a tarefa é fechada.",
+    "text": "Decisão: {{answer}}",
+    "send": "Publicar e fechar",
+    "close": "Fechar a tarefa",
+    "not_closed": "Sua resposta foi publicada, mas a tarefa continua aberta. {{message}}",
+    "no_end": "Nenhum status deste espaço significa concluído: a tarefa não pode ser fechada.",
+    "done": "{{card}} está decidida",
+    "label": "Só uma pessoa pode resolver.",
+    "frees": "Libera"
   }
 }

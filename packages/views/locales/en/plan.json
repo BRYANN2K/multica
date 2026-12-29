@@ -162,7 +162,9 @@
     "max_rules_hint": "One line each. Above, you choose which one leaves.",
     "rule_section": "Title of their section",
     "cause_column": "Cause column",
-    "rule_column": "Suggested rule column"
+    "rule_column": "Suggested rule column",
+    "decision_label": "Label of a decision",
+    "decision_label_hint": "An open task with this label asks you for a decision. The list under the title of the choices gives them."
   },
   "score": {
     "title": "Results",
@@ -439,5 +441,27 @@
     "col_return": "Return",
     "despite": "It keeps coming back despite the rule in use. Write another one, or refuse.",
     "in_skill": "{{cause}}, in"
+  },
+  "decision": {
+    "what": "Decide",
+    "choices": "Choices",
+    "other": "Another answer",
+    "answer": "Your answer",
+    "frees_count_one": "Frees {{count}} task.",
+    "frees_count_other": "Frees {{count}} tasks.",
+    "holds_count_one": "Holds {{count}} task that something else holds too.",
+    "holds_count_other": "Holds {{count}} tasks that something else holds too.",
+    "holds_none": "Holds no task.",
+    "stays": "stays in the backlog",
+    "still_held": "Still held by something else:",
+    "lead": "This comment is posted in your name, then the task is closed.",
+    "text": "Decision: {{answer}}",
+    "send": "Post and close",
+    "close": "Close the task",
+    "not_closed": "Your answer is posted, but the task is still open. {{message}}",
+    "no_end": "No status of this workspace means done, so this task cannot be closed.",
+    "done": "{{card}} is decided",
+    "label": "Only a person can settle it.",
+    "frees": "Frees"
   }
 }

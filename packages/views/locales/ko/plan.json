@@ -151,7 +151,9 @@
     "max_rules_hint": "규칙마다 한 줄. 넘으면 뺄 규칙을 고릅니다.",
     "rule_section": "섹션 제목",
     "cause_column": "원인 열",
-    "rule_column": "제안 규칙 열"
+    "rule_column": "제안 규칙 열",
+    "decision_label": "결정 라벨",
+    "decision_label_hint": "이 라벨이 붙은 열린 작업은 결정을 요청합니다. 선택지는 제목 아래 목록에서 읽습니다."
   },
   "score": {
     "title": "결과",
@@ -413,5 +415,25 @@
     "col_return": "반려",
     "despite": "적용 중인 규칙이 있어도 다시 생깁니다. 다른 규칙을 쓰거나 거절하세요.",
     "in_skill": "{{cause}}, 스킬:"
+  },
+  "decision": {
+    "what": "결정하기",
+    "choices": "선택지",
+    "other": "다른 답변",
+    "answer": "내 답변",
+    "frees_count_other": "작업 {{count}}개를 풀어 줍니다.",
+    "holds_count_other": "다른 것에도 막힌 작업 {{count}}개를 막고 있습니다.",
+    "holds_none": "막고 있는 작업이 없습니다.",
+    "stays": "백로그에 남음",
+    "still_held": "다른 것에 여전히 막힘:",
+    "lead": "이 댓글을 내 이름으로 올린 뒤 작업을 닫습니다.",
+    "text": "결정: {{answer}}",
+    "send": "올리고 닫기",
+    "close": "작업 닫기",
+    "not_closed": "답변은 올라갔지만 작업이 아직 열려 있습니다. {{message}}",
+    "no_end": "완료를 뜻하는 상태가 없어 이 작업을 닫을 수 없습니다.",
+    "done": "{{card}} 결정 완료",
+    "label": "사람만 정할 수 있습니다.",
+    "frees": "풀리는 작업:"
   }
 }

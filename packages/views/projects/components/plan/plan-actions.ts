@@ -14,7 +14,7 @@ export async function startAgent(issue: Pick<Issue, "id" | "assignee_type" | "as
   else await api.updateIssue(issue.id, { assignee_type: "agent", assignee_id: agentId });
 }
 
-function useRefreshPlan() {
+export function useRefreshPlan() {
   const qc = useQueryClient();
   const wsId = useWorkspaceId();
   return (issueId: string) =>

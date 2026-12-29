@@ -148,10 +148,12 @@
     "effect_cards": "評判規則的任務數",
     "effect_cards_hint": "前後比較的已檢查任務。",
     "max_rules": "技能中的規則數",
-    "max_rules_hint": "每條一行。超出時由您選擇移除哪條。",
+    "max_rules_hint": "每條一行。超出時由你選擇移除哪條。",
     "rule_section": "所在章節標題",
     "cause_column": "原因欄",
-    "rule_column": "建議規則欄"
+    "rule_column": "建議規則欄",
+    "decision_label": "決定的標籤",
+    "decision_label_hint": "帶有此標籤的未完成任務需要你來決定。選項取自其標題下的列表。"
   },
   "score": {
     "title": "成果",
@@ -413,5 +415,25 @@
     "col_return": "退回",
     "despite": "儘管已有規則，問題仍反覆出現。請另寫一條，或拒絕。",
     "in_skill": "{{cause}}，位於"
+  },
+  "decision": {
+    "what": "決定",
+    "choices": "選項",
+    "other": "其他回答",
+    "answer": "你的回答",
+    "frees_count_other": "可解除 {{count}} 個任務的阻塞。",
+    "holds_count_other": "阻塞 {{count}} 個同時受其他任務阻塞的任務。",
+    "holds_none": "沒有阻塞任何任務。",
+    "stays": "留在待辦",
+    "still_held": "仍受其他任務阻塞:",
+    "lead": "將以你的名義發布此評論，然後關閉任務。",
+    "text": "決定: {{answer}}",
+    "send": "發布並關閉",
+    "close": "關閉任務",
+    "not_closed": "回答已發布，但任務仍未關閉。{{message}}",
+    "no_end": "此工作區沒有表示完成的狀態，無法關閉該任務。",
+    "done": "{{card}} 已決定",
+    "label": "只有人才能決定。",
+    "frees": "將解除阻塞:"
   }
 }

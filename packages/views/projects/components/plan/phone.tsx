@@ -24,6 +24,7 @@ import { CriteriaSection } from "../../../issues/components/criteria/criteria-se
 import { PageHeader } from "../../../layout/page-header";
 import { AppLink, useNavigation } from "../../../navigation";
 import { ApproveDialog } from "./approve-dialog";
+import { DecisionForm } from "./decision-row";
 import { useAgentName, useClock } from "./plan-text";
 import { usePlan, type Plan } from "./use-plan";
 
@@ -58,6 +59,8 @@ function useWhat(): (card: PlanCard, pull?: { number: number }) => string {
     switch (card.ask) {
       case "answer":
         return t(($) => $.you.answer);
+      case "decide":
+        return t(($) => $.decision.what);
       case "approve":
         return t(($) => $.you.approve);
       case "review":
@@ -203,6 +206,7 @@ function Decision({ card, plan }: { card: PlanCard; plan: Plan }) {
         ) : (
           <Skeleton className="h-40 w-full" />
         )}
+        {card.ask === "decide" && <DecisionForm card={card} plan={plan} large onDone={() => push(paths.inbox())} />}
         <AppLink href={cardHref} className="flex min-h-11 items-center text-body text-muted-foreground underline underline-offset-4">
           {t(($) => $.phone.open_card)}
         </AppLink>

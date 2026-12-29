@@ -7,7 +7,7 @@ export const PLAN_GROUPS = ["you", "nobody", "running", "blocked", "no_spec", "q
 export type PlanGroup = (typeof PLAN_GROUPS)[number];
 
 /** What the viewer has to do on a card. */
-export type PlanAsk = "answer" | "review" | "approve" | "unblock" | "work";
+export type PlanAsk = "answer" | "decide" | "review" | "approve" | "unblock" | "work";
 
 export interface PlanCard {
   issue: Issue;
@@ -27,6 +27,8 @@ export interface PlanCardInput {
   /** An agent asked the viewer something that is still open. */
   hasQuestion: boolean;
   hasPullRequest: boolean;
+  /** Only a member can settle it, any of them unless it is assigned to one. */
+  isDecision?: boolean;
   now: number;
   /** How long a card may stay with nobody before it is reported, in milliseconds. */
   nobodyAfter: number;
@@ -57,19 +59,20 @@ export function entryStep(workflow: IssueWorkflow | null, isParked: (status: str
   return workflow?.steps.find((s) => !isParked(s.status_key)) ?? null;
 }
 
-function askFor(issue: Issue, workflow: IssueWorkflow | null, hasQuestion: boolean, hasPullRequest: boolean): PlanAsk {
-  if (hasQuestion) return "answer";
+function askFor(issue: Issue, workflow: IssueWorkflow | null, hasPullRequest: boolean): PlanAsk {
   return stepAsk(workflow, issue.status) ?? (hasPullRequest ? "review" : "work");
 }
 
-export function planCard({ issue, owner, workflow, userId, hasQuestion, hasPullRequest, now, nobodyAfter }: PlanCardInput): PlanCard {
+export function planCard({ issue, owner, workflow, userId, hasQuestion, hasPullRequest, isDecision, now, nobodyAfter }: PlanCardInput): PlanCard {
   const step = workflowStep(workflow, issue.status);
+  const decide = !!isDecision && userId !== null && (issue.assignee_type !== "member" || issue.assignee_id === userId);
   const mine =
     hasQuestion ||
+    decide ||
     (userId !== null &&
       ((owner.kind === "person" && owner.memberId === userId) ||
         (owner.kind === "agent" && step?.handler.type === "member" && step.handler.id === userId)));
-  const card = { issue, owner, step, ask: mine ? askFor(issue, workflow, hasQuestion, hasPullRequest) : null };
+  const card = { issue, owner, step, ask: hasQuestion ? ("answer" as const) : decide ? ("decide" as const) : mine ? askFor(issue, workflow, hasPullRequest) : null };
   if (mine) return { ...card, group: "you" };
   if (isAbandoned(owner, now, nobodyAfter)) return { ...card, group: "nobody" };
   if (owner.kind === "agent" && owner.started) return { ...card, group: "running" };
@@ -84,7 +87,7 @@ export function countPlan(cards: readonly PlanCard[]): Record<PlanGroup, number>
   return counts;
 }
 
-const ASK_ORDER: Record<PlanAsk, number> = { answer: 0, review: 1, unblock: 2, approve: 3, work: 4 };
+const ASK_ORDER: Record<PlanAsk, number> = { answer: 0, decide: 1, review: 2, unblock: 3, approve: 4, work: 5 };
 
 /** What waits for the viewer: answers first, then what nothing holds, then the oldest. */
 export function forYou(cards: readonly PlanCard[]): PlanCard[] {

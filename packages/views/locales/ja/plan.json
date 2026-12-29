@@ -151,7 +151,9 @@
     "max_rules_hint": "1 件 1 行。超えると外すルールを選びます。",
     "rule_section": "セクションの見出し",
     "cause_column": "原因の列",
-    "rule_column": "提案ルールの列"
+    "rule_column": "提案ルールの列",
+    "decision_label": "決定待ちのラベル",
+    "decision_label_hint": "このラベルの付いた未完了タスクは決定を求めます。選択肢は見出しの下のリストから読みます。"
   },
   "score": {
     "title": "成果",
@@ -413,5 +415,25 @@
     "col_return": "差し戻し",
     "despite": "使用中のルールがあっても再発しています。別のルールを書くか、却下してください。",
     "in_skill": "{{cause}}、スキル:"
+  },
+  "decision": {
+    "what": "決める",
+    "choices": "選択肢",
+    "other": "別の回答",
+    "answer": "あなたの回答",
+    "frees_count_other": "タスク {{count}} 件を解放します。",
+    "holds_count_other": "他の要因でも止まっているタスク {{count}} 件を止めています。",
+    "holds_none": "止めているタスクはありません。",
+    "stays": "バックログのまま",
+    "still_held": "他の要因でまだ停止:",
+    "lead": "このコメントをあなたの名前で投稿し、タスクを閉じます。",
+    "text": "決定: {{answer}}",
+    "send": "投稿して閉じる",
+    "close": "タスクを閉じる",
+    "not_closed": "回答は投稿されましたが、タスクは開いたままです。{{message}}",
+    "no_end": "完了を意味するステータスがないため、このタスクは閉じられません。",
+    "done": "{{card}} を決定しました",
+    "label": "人だけが決められます。",
+    "frees": "解放されるタスク:"
   }
 }

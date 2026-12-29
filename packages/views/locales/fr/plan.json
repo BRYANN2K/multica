@@ -162,7 +162,9 @@
     "max_rules_hint": "Une ligne chacune. Au-delà, vous choisissez laquelle part.",
     "rule_section": "Titre de leur section",
     "cause_column": "Colonne de la cause",
-    "rule_column": "Colonne de la règle proposée"
+    "rule_column": "Colonne de la règle proposée",
+    "decision_label": "Étiquette d’une décision",
+    "decision_label_hint": "Une tâche ouverte qui la porte vous demande une décision. La liste sous le titre des choix les donne."
   },
   "score": {
     "title": "Résultats",
@@ -439,5 +441,27 @@
     "col_return": "Retour",
     "despite": "Ça revient malgré la règle en place. Écrivez-en une autre, ou refusez.",
     "in_skill": "{{cause}}, dans"
+  },
+  "decision": {
+    "what": "Décider",
+    "choices": "Choix",
+    "other": "Une autre réponse",
+    "answer": "Votre réponse",
+    "frees_count_one": "Libère {{count}} tâche.",
+    "frees_count_other": "Libère {{count}} tâches.",
+    "holds_count_one": "Retient {{count}} tâche, retenue aussi par autre chose.",
+    "holds_count_other": "Retient {{count}} tâches, retenues aussi par autre chose.",
+    "holds_none": "Ne retient aucune tâche.",
+    "stays": "reste dans le backlog",
+    "still_held": "Encore retenues par autre chose :",
+    "lead": "Ce commentaire est publié en votre nom, puis la tâche est fermée.",
+    "text": "Décision : {{answer}}",
+    "send": "Publier et fermer",
+    "close": "Fermer la tâche",
+    "not_closed": "Votre réponse est publiée, mais la tâche est encore ouverte. {{message}}",
+    "no_end": "Aucun statut de cet espace ne veut dire terminé : cette tâche ne peut pas être fermée.",
+    "done": "{{card}} est décidée",
+    "label": "Seule une personne peut trancher.",
+    "frees": "Libère"
   }
 }
