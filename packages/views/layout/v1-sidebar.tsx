@@ -123,6 +123,7 @@ import {
   countV1InboxUnread,
   countV1InboxWorking,
 } from "../inbox/components/v1-inbox-sections";
+import { useHostNav } from "../extensions";
 import { usePlanCount } from "../projects/components/plan/use-plan-count";
 import { useV1InboxPlacement } from "../inbox/components/use-v1-inbox-placement";
 import { deriveIssueSurfaceActivity } from "../issues/surface/activity";
@@ -1208,6 +1209,7 @@ function V1WorkspaceSidebarContent({
   const onInbox = isPathWithin(pathname, p.inbox());
   const EntryIcon = guest ? Inbox : ListTree;
   const onDocs = isPathWithin(pathname, p.docs());
+  const hostNav = useHostNav();
   const onAutomation = isPathWithin(pathname, p.autopilots());
   const onChat = isPathWithin(pathname, p.chat());
   const onDirectory = isPathWithin(pathname, p.agents()) || isPathWithin(pathname, p.squads());
@@ -1871,6 +1873,18 @@ function V1WorkspaceSidebarContent({
               ) : null}
             </AppLink>
           </li>
+          {wsId && !roleLoading && !guest
+            ? hostNav.map(({ path, label, icon, Badge }) => (
+                <TopNavRow
+                  key={path}
+                  href={p.host(path)}
+                  icon={icon}
+                  label={label}
+                  active={isPathWithin(pathname, p.host(path))}
+                  badge={Badge ? <Badge /> : null}
+                />
+              ))
+            : null}
           {wsId && !roleLoading && !guest ? (
             <TopNavRow
               href={p.chat()}
@@ -2231,6 +2245,7 @@ function V1CollapsedRailContent({
   const onAllProjects = pathname === p.projects();
   const onIssues = isV1IssuesPath(pathname, p);
   const onDocs = isPathWithin(pathname, p.docs());
+  const hostNav = useHostNav();
   const onAutomation = isPathWithin(pathname, p.autopilots());
   const onChat = isPathWithin(pathname, p.chat());
   const onDirectory = isPathWithin(pathname, p.agents()) || isPathWithin(pathname, p.squads());
@@ -2513,6 +2528,20 @@ function V1CollapsedRailContent({
             ) : null}
           </AppLink>
         </TooltipHint>
+        {wsId && !roleLoading && !guest
+          ? hostNav.map(({ path, label, icon: Icon }) => (
+              <TooltipHint key={path} label={label} side="right">
+                <AppLink
+                  href={p.host(path)}
+                  aria-label={label}
+                  aria-current={isPathWithin(pathname, p.host(path)) ? "page" : undefined}
+                  className={railItemClass(isPathWithin(pathname, p.host(path)))}
+                >
+                  <Icon aria-hidden="true" className="size-[16px]" />
+                </AppLink>
+              </TooltipHint>
+            ))
+          : null}
         {wsId && !roleLoading && !guest ? (
           <TooltipHint label={t(($) => $.nav.chat)} side="right">
             <AppLink

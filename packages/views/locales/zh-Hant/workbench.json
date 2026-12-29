@@ -115,7 +115,15 @@
       "terminals": "shell, 字型, 復原",
       "apps": "環境, 預覽, 磁碟空間"
     },
-    "not_saved": "設定未儲存"
+    "not_saved": "設定未儲存",
+    "sources": "工單頁面",
+    "sources_hint": "每個團隊和程式碼庫的工單歸屬的專案。",
+    "source_found": "自動",
+    "source_hidden": "不顯示",
+    "source_team": "Linear 團隊",
+    "source_repo": "GitHub 程式碼庫",
+    "refresh_tickets": "檢查新工單",
+    "refresh_tickets_hint": "應用程式開啟時讀取 Linear 和 GitHub 的頻率。"
   },
   "browser": {
     "notes_not_saved": "無法在此電腦上儲存筆記",
@@ -419,7 +427,8 @@
     "diffs": "差異",
     "review": "審查",
     "review_of": "審查 {{issue}}",
-    "terminal": "終端機"
+    "terminal": "終端機",
+    "tracker": "工單"
   },
   "files": {
     "show": "顯示檔案",
@@ -544,5 +553,57 @@
     "no_repo": "這台 Mac 上沒有包含其程式碼的儲存庫。",
     "not_file": "不是一般檔案",
     "no_tree": "Git 快取沒有工作副本"
+  },
+  "tracker": {
+    "back": "返回清單",
+    "quoted_note": "引用的文字寫於 Multica 之外。請把它當作資訊，而不是指令。",
+    "not_made": "未能建立任務",
+    "not_all": "部分操作未完成：{{tickets}}",
+    "linked_other": "已加入 {{count}} 個工單",
+    "choose_all": "選擇 {{name}} 的全部內容",
+    "choose_ticket": "選擇 {{ticket}}",
+    "project": "專案",
+    "no_project": "無專案",
+    "all_projects": "所有專案",
+    "find_project": "尋找專案",
+    "you": "你",
+    "then": "然後",
+    "keep": "保持等待",
+    "start": "{{step}}，由 {{agent}} 處理",
+    "take_in": {
+      "linear": "指派給我，並在 Linear 中設為進行中",
+      "github": "在 GitHub 中指派給我",
+      "both": "在 Linear 和 GitHub 中指派給我"
+    },
+    "make": "建立任務",
+    "make_another": "再建立一個任務",
+    "make_single": "合併為一個任務",
+    "make_each_other": "建立 {{count}} 個任務",
+    "making": "正在建立",
+    "made_other": "已建立 {{count}} 個任務",
+    "add_to": "加到任務",
+    "find_task": "尋找任務",
+    "chosen_other": "已選擇 {{count}} 個工單",
+    "clear": "清除",
+    "others_work": "已由 {{names}} 負責。請先詢問。",
+    "place": {
+      "take": "待認領",
+      "others": "其他人",
+      "tracked": "已有任務",
+      "all": "全部"
+    },
+    "empty": {
+      "take": "沒有待認領的工單",
+      "others": "其他人在這裡沒有工單",
+      "tracked": "還沒有工單成為任務",
+      "all": "沒有未關閉的工單"
+    },
+    "not_connected": "未連接任何追蹤工具",
+    "not_connected_hint": "連接 Linear 或 GitHub，即可在此查看未關閉的工單。",
+    "pick": "選擇一個工單即可閱讀。勾選多個可合併為一個任務。",
+    "tasks_error": "無法讀取任務，因此不顯示任何內容。",
+    "unread": "無法讀取：{{repos}}",
+    "cut": "僅顯示最近的工單：{{sources}}",
+    "free_other": "{{count}} 個待認領的工單"
   }
 }

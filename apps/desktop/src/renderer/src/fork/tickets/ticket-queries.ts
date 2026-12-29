@@ -1,7 +1,7 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useT } from "@multica/views/i18n";
-import type { ForkTicket, ForkTicketPatch, ForkTicketRef, ForkTicketsRead } from "@shared/fork-tickets";
+import type { ForkTicket, ForkTicketPatch, ForkTicketRef, ForkTicketsOpenRequest, ForkTicketsRead } from "@shared/fork-tickets";
 import { explain } from "../shared/known-errors";
 import type { WorkbenchT } from "../shared/workbench-t";
 import { sameTicket } from "./ticket-model";
@@ -45,6 +45,21 @@ export const ticketSearchOptions = (query: string, enabled: boolean) =>
     placeholderData: keepPreviousData,
   });
 
+/** Every open ticket of these places, read again every `minutes` while the app is in front. */
+export const openTicketsOptions = (request: ForkTicketsOpenRequest, minutes: number) =>
+  queryOptions({
+    queryKey: [...keys.lists, "open", request],
+    queryFn: () => api().open(request),
+    staleTime: minutes ? minutes * 30_000 : Infinity,
+    refetchInterval: minutes ? minutes * 60_000 : false,
+    placeholderData: keepPreviousData,
+  });
+
+export function useRefreshOpenTickets() {
+  const qc = useQueryClient();
+  return () => void qc.invalidateQueries({ queryKey: [...keys.lists, "open"] });
+}
+
 const failed = (title: string, t: WorkbenchT) => (error: Error) =>
   void toast.error(title, { description: explain(t, error) });
 
@@ -63,9 +78,10 @@ export function useConnectLinear() {
 export function useUpdateTicket(before: ForkTicket) {
   const { t } = useT("workbench");
   const qc = useQueryClient();
+  const refreshOpen = useRefreshOpenTickets();
   const write = (change: (ticket: ForkTicket) => ForkTicket) =>
     qc.setQueriesData<ForkTicketsRead>({ queryKey: keys.lists }, (read) =>
-      read && { ...read, tickets: read.tickets.map((ticket) => (sameTicket(before)(ticket) ? change(ticket) : ticket)) },
+      read && { ...read, tickets: read.tickets.map((ticket) => (sameTicket(before)(ticket) ? { ...ticket, ...change(ticket) } : ticket)) },
     );
   return useMutation({
     mutationFn: ({ patch }: { patch: ForkTicketPatch; shown?: Partial<ForkTicket> }) =>
@@ -75,7 +91,11 @@ export function useUpdateTicket(before: ForkTicket) {
       if (shown) write((ticket) => ({ ...ticket, ...shown }));
       return before;
     },
-    onSuccess: (ticket) => write(() => ticket),
+    onSuccess: (ticket, { patch }) => {
+      write(() => ticket);
+      // Whose it is decides where it is listed.
+      if (patch.assigneeId !== undefined || patch.stateId) refreshOpen();
+    },
     onError: (error, _change, previous) => {
       failed(t(($) => $.tickets.not_changed, { ticket: before.id }), t)(error);
       if (previous) write(() => previous);

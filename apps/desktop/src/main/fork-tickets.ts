@@ -12,12 +12,17 @@ import {
   FORK_TICKET_CHOICES,
   FORK_TICKET_COMMENT,
   FORK_TICKET_CONNECT,
+  FORK_TICKET_OPEN,
   FORK_TICKET_READ,
   FORK_TICKET_SEARCH,
+  FORK_TICKET_TAKE,
   FORK_TICKET_UPDATE,
+  type ForkTicket,
   type ForkTicketAccounts,
   type ForkTicketPatch,
   type ForkTicketRef,
+  type ForkTicketsOpen,
+  type ForkTicketsOpenRequest,
   type ForkTicketsRead,
 } from "../shared/fork-tickets";
 import { TERMINAL_PATH } from "./fork/terminal-targets";
@@ -119,6 +124,41 @@ async function read(refs: ForkTicketRef[]): Promise<ForkTicketsRead> {
   return result;
 }
 
+async function open({ repos, hiddenTeams }: ForkTicketsOpenRequest): Promise<ForkTicketsOpen> {
+  const result: ForkTicketsOpen = { tickets: [], errors: {}, unread: [], cut: [] };
+  const part = async (provider: "linear" | "github", list: () => Promise<Partial<ForkTicketsOpen> | null>) => {
+    try {
+      const found = await list();
+      result.tickets.push(...(found?.tickets ?? []));
+      result.unread.push(...(found?.unread ?? []));
+      result.cut.push(...(found?.cut ?? []));
+    } catch (error) {
+      result.errors[provider] = error instanceof Error ? error.message : String(error);
+    }
+  };
+  await Promise.all([
+    part("linear", async () => {
+      const found = await getLinear();
+      return found?.account ? found.client.open(found.account.id, hiddenTeams) : null;
+    }),
+    part("github", async () => {
+      const found = repos.length > 0 ? await getGitHub() : null;
+      return found?.account ? found.client.open(found.account.name, repos) : null;
+    }),
+  ]);
+  return result;
+}
+
+async function take(ref: ForkTicketRef): Promise<ForkTicket> {
+  const { linear: person, github: login } = await accounts();
+  const client = await clientOf(ref);
+  const assigneeId = ref.provider === "linear" ? person?.id : login?.name;
+  const [ticket] = await client.read([ref.id]);
+  const waits = ticket?.state.kind === "backlog" || ticket?.state.kind === "todo";
+  const started = waits ? (await client.choices(ref.id)).states.find(({ kind }) => kind === "in_progress") : undefined;
+  return client.update(ref.id, { assigneeId, stateId: started?.id });
+}
+
 export function setupForkTickets(): void {
   ipcMain.handle(FORK_TICKET_ACCOUNTS, (_event, again?: boolean) => {
     if (again) github = null;
@@ -133,5 +173,7 @@ export function setupForkTickets(): void {
   ipcMain.handle(FORK_TICKET_COMMENT, async (_event, ref: ForkTicketRef, body: string) =>
     (await clientOf(ref)).comment(ref.id, body),
   );
+  ipcMain.handle(FORK_TICKET_OPEN, (_event, request: ForkTicketsOpenRequest) => open(request));
+  ipcMain.handle(FORK_TICKET_TAKE, (_event, ref: ForkTicketRef) => take(ref));
   ipcMain.handle(FORK_TICKET_SEARCH, async (_event, query: string) => (await getLinear())?.client.search(query) ?? []);
 }

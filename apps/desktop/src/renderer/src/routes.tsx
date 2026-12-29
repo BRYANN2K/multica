@@ -52,6 +52,7 @@ const DiffsPage = lazy(() => import("./fork/review/diffs-page").then((m) => ({ d
 const IssueReviewPage = lazy(() =>
   import("./fork/review/issue-review-page").then((m) => ({ default: m.IssueReviewPage })),
 );
+const TrackerPage = lazy(() => import("./fork/tracker/tracker-page").then((m) => ({ default: m.TrackerPage })));
 const TerminalPage = lazy(() => import("./fork/terminal/terminal-page").then((m) => ({ default: m.TerminalPage })));
 
 const WORKSPACE_VIEW_SCOPE = { scope_type: "workspace" } as const;
@@ -178,6 +179,7 @@ export const appRoutes: RouteObject[] = [
           { path: "files", element: <FilePage /> },
           { path: "file", element: <FilePage /> },
           { path: "diffs", element: <DiffsPage /> },
+          { path: "tracker", element: <TrackerPage /> },
           { path: "review/:issueId", element: <IssueReviewPage /> },
           { path: "terminal/:termId", element: <TerminalPage /> },
         ],

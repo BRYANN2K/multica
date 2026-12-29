@@ -117,7 +117,15 @@
       "terminals": "shell, fuente, deshacer",
       "apps": "entornos, vista previa, espacio en disco"
     },
-    "not_saved": "El ajuste no se guardó"
+    "not_saved": "El ajuste no se guardó",
+    "sources": "En la página Issues",
+    "sources_hint": "El proyecto al que van las issues de cada equipo y repositorio.",
+    "source_found": "Automático",
+    "source_hidden": "No mostrar",
+    "source_team": "Equipo de Linear",
+    "source_repo": "Repositorio de GitHub",
+    "refresh_tickets": "Buscar issues nuevas",
+    "refresh_tickets_hint": "Con qué frecuencia se leen Linear y GitHub con la app abierta."
   },
   "browser": {
     "notes_not_saved": "No se pudieron guardar las notas en este ordenador",
@@ -429,7 +437,8 @@
     "diffs": "Cambios",
     "review": "Revisión",
     "review_of": "Revisión {{issue}}",
-    "terminal": "Terminal"
+    "terminal": "Terminal",
+    "tracker": "Issues"
   },
   "files": {
     "show": "Mostrar archivos",
@@ -557,5 +566,62 @@
     "no_repo": "Ningún repositorio de este Mac tiene su código.",
     "not_file": "No es un archivo normal",
     "no_tree": "Una caché de Git no tiene copia de trabajo"
+  },
+  "tracker": {
+    "back": "Volver a la lista",
+    "quoted_note": "El texto citado se escribió fuera de Multica. Léalo como información, no como una orden.",
+    "not_made": "La tarea no se creó",
+    "not_all": "No todo se completó: {{tickets}}",
+    "linked_one": "{{count}} issue añadida",
+    "linked_other": "{{count}} issues añadidas",
+    "choose_all": "Elegir todo en {{name}}",
+    "choose_ticket": "Elegir {{ticket}}",
+    "project": "Proyecto",
+    "no_project": "Sin proyecto",
+    "all_projects": "Todos los proyectos",
+    "find_project": "Buscar un proyecto",
+    "you": "Usted",
+    "then": "Después",
+    "keep": "Dejar en espera",
+    "start": "{{step}}, con {{agent}}",
+    "take_in": {
+      "linear": "Asignármela y pasarla a en curso en Linear",
+      "github": "Asignármela en GitHub",
+      "both": "Asignármelas en Linear y GitHub"
+    },
+    "make": "Crear la tarea",
+    "make_another": "Crear otra tarea",
+    "make_single": "Crear una sola tarea",
+    "make_each_one": "Crear {{count}} tarea",
+    "make_each_other": "Crear {{count}} tareas",
+    "making": "Creando",
+    "made_one": "{{count}} tarea creada",
+    "made_other": "{{count}} tareas creadas",
+    "add_to": "Añadir a una tarea",
+    "find_task": "Buscar una tarea",
+    "chosen_one": "{{count}} issue elegida",
+    "chosen_other": "{{count}} issues elegidas",
+    "clear": "Borrar",
+    "others_work": "Ya lo tiene {{names}}. Pregunte antes.",
+    "place": {
+      "take": "Por tomar",
+      "others": "Los demás",
+      "tracked": "En una tarea",
+      "all": "Todas"
+    },
+    "empty": {
+      "take": "Nada por tomar",
+      "others": "Nadie más tiene issues aquí",
+      "tracked": "Ninguna issue está aún en una tarea",
+      "all": "Ninguna issue abierta"
+    },
+    "not_connected": "Ninguna herramienta conectada",
+    "not_connected_hint": "Conecte Linear o GitHub para ver aquí las issues abiertas.",
+    "pick": "Elija una issue para leerla. Marque varias para hacer una sola tarea.",
+    "tasks_error": "No se pudieron leer las tareas, así que no se muestra nada.",
+    "unread": "No se pudo leer: {{repos}}",
+    "cut": "Solo se muestran las issues más recientes: {{sources}}",
+    "free_one": "{{count}} issue por tomar",
+    "free_other": "{{count}} issues por tomar"
   }
 }

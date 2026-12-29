@@ -5,13 +5,20 @@ import { Input } from "@multica/ui/components/ui/input";
 import { cn } from "@multica/ui/lib/utils";
 import { HostMark, HostStatus, SettingsCard, SettingsRow, SettingsSection, SettingsTab } from "@multica/views/settings";
 import { useT } from "@multica/views/i18n";
+import { useWorkspaceId } from "@multica/core/hooks";
+import type { Project } from "@multica/core/types";
+import { HIDDEN_SOURCE, TICKET_REFRESH_MINUTES } from "@shared/fork-settings";
 import type { ForkTicketProvider } from "@shared/fork-tickets";
+import { useDelayName } from "../shared/delay-name";
 import { explain } from "../shared/known-errors";
 import { followLink } from "../shared/open-tab";
+import { useForkSettings } from "../shared/settings-store";
+import { sourceKey } from "../tracker/tracker-model";
+import { useSources } from "../tracker/use-tracker";
 import { TicketLogo, trackerName } from "../tickets/ticket-logo";
 import { ticketAccountsOptions, useConnectLinear } from "../tickets/ticket-queries";
 import { ConfirmButton } from "./confirm-button";
-import { SwitchRow } from "./rows";
+import { ChoiceRow, SelectRow, SwitchRow } from "./rows";
 
 const LINEAR_KEYS = "https://linear.app/settings/account/security";
 
@@ -171,6 +178,67 @@ function GitHubRow() {
   );
 }
 
+const FOUND = "found";
+const NO_PROJECT = "none";
+
+function SourceRow({ source, found, projects }: { source: string; found: string | undefined; projects: readonly Project[] }) {
+  const { t } = useT("workbench");
+  const wsId = useWorkspaceId();
+  const chosen = useForkSettings((state) => state.ticketProjects);
+  const key = sourceKey(wsId, source);
+  const provider = source.slice(0, source.indexOf(":")) as ForkTicketProvider;
+  const name = source.slice(provider.length + 1);
+  const titleOf = (id: string | undefined) => projects.find((project) => project.id === id)?.title ?? t(($) => $.tracker.no_project);
+  const options = [
+    { value: FOUND, label: t(($) => $.settings.source_found) },
+    ...projects.map(({ id, title }) => ({ value: id, label: title })),
+    { value: NO_PROJECT, label: t(($) => $.tracker.no_project) },
+    { value: HIDDEN_SOURCE, label: t(($) => $.settings.source_hidden) },
+  ];
+  const choice = chosen[key];
+  const kind = t(($) => (provider === "linear" ? $.settings.source_team : $.settings.source_repo));
+  return (
+    <SelectRow
+      anchor={`source-${name}`}
+      label={name}
+      description={`${kind} · ${choice === HIDDEN_SOURCE ? t(($) => $.settings.source_hidden) : titleOf(choice ?? found)}`}
+      value={choice === undefined ? FOUND : choice || NO_PROJECT}
+      options={options}
+      toPatch={(next) => {
+        const { [key]: _before, ...others } = chosen;
+        return { ticketProjects: next === FOUND ? others : { ...others, [key]: next === NO_PROJECT ? "" : next } };
+      }}
+    />
+  );
+}
+
+/** What the Issues page reads, and where it puts it. */
+function SourcesSection() {
+  const { t } = useT("workbench");
+  const delayName = useDelayName();
+  const { projects, repos, accounts, sourceProjects } = useSources();
+  const sources = [
+    ...(accounts.data?.linear?.teams ?? []).map((team) => `linear:${team}`),
+    ...(accounts.data?.github ? [...repos.keys()].map((repo) => `github:${repo}`) : []),
+  ];
+  return (
+    <SettingsSection title={t(($) => $.settings.sources)} description={t(($) => $.settings.sources_hint)}>
+      <SettingsCard>
+        {sources.map((source) => (
+          <SourceRow key={source} source={source} found={sourceProjects.found.get(source)} projects={projects} />
+        ))}
+        <ChoiceRow
+          setting="ticketRefreshMinutes"
+          anchor="refresh-tickets"
+          label={t(($) => $.settings.refresh_tickets)}
+          description={t(($) => $.settings.refresh_tickets_hint)}
+          options={TICKET_REFRESH_MINUTES.map((minutes) => ({ value: minutes, label: minutes ? delayName(minutes * 60) : t(($) => $.settings.never) }))}
+        />
+      </SettingsCard>
+    </SettingsSection>
+  );
+}
+
 export default function TicketsPage() {
   const { t } = useT("workbench");
   return (
@@ -189,6 +257,7 @@ export default function TicketsPage() {
           </SettingsRow>
         </SettingsCard>
       </SettingsSection>
+      <SourcesSection />
       <SettingsSection title={t(($) => $.settings.on_issue)}>
         <SettingsCard>
           <SwitchRow

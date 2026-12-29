@@ -45,6 +45,7 @@ function useWorkbenchPages(): readonly HostSettingsPage[] {
         keywords: words(t(($) => $.settings.words.tickets), "Linear", "Jira", "GitHub issues", "tickets"),
         rows: [
           { anchor: "linear", title: "Linear", description: t(($) => $.settings.about.connect), keywords: ["API key"] },
+          { anchor: "refresh-tickets", title: t(($) => $.settings.refresh_tickets) },
           { anchor: "link-branch", title: t(($) => $.settings.link_branch) },
           { anchor: "suggest", title: t(($) => $.settings.suggest) },
         ],

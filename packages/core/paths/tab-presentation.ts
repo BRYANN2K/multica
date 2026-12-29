@@ -68,7 +68,7 @@ export type TabTitleSpec =
   /** A type label (loading / flow / unknown) — localize via `layout.tab.<tabKey>`. */
   | { kind: "tab"; tabKey: TabLabelKey }
   /** A workbench tab: localize via `workbench.tab.<word>`, after the agent that drives it. */
-  | { kind: "workbench"; word: "browser" | "files" | "file" | "diffs" | "review" | "terminal"; agent?: string }
+  | { kind: "workbench"; word: "browser" | "files" | "file" | "diffs" | "review" | "terminal" | "tracker"; agent?: string }
   | { kind: "workbench"; word: "review_of"; issue: string };
 
 export interface TabPresentation {
@@ -301,6 +301,11 @@ export function resolveTabPresentation(
       return {
         visual: { kind: "icon", icon: "GitBranch" },
         title: { kind: "workbench", word: "diffs" },
+      };
+    case "forkTracker":
+      return {
+        visual: { kind: "icon", icon: "CircleDot" },
+        title: { kind: "workbench", word: "tracker" },
       };
     case "forkReview":
       return {

@@ -1,3 +1,4 @@
+export { registerHostNav, useHostNav, type HostNavPage } from "./host-nav";
 export { registerHostSettings, useHostSettings, type HostSettingsPage } from "./host-settings";
 export {
   getProjectFoldersExtension,

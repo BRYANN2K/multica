@@ -71,6 +71,8 @@ export const forkWorkbenchApi: ipc.ForkWorkbenchApi = {
     update: (ref, patch) => ipcRenderer.invoke(tickets.FORK_TICKET_UPDATE, ref, patch),
     comment: (ref, body) => ipcRenderer.invoke(tickets.FORK_TICKET_COMMENT, ref, body),
     search: (query) => ipcRenderer.invoke(tickets.FORK_TICKET_SEARCH, query),
+    open: (request) => ipcRenderer.invoke(tickets.FORK_TICKET_OPEN, request),
+    take: (ref) => ipcRenderer.invoke(tickets.FORK_TICKET_TAKE, ref),
   },
 
   settings: {

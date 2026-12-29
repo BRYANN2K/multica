@@ -106,7 +106,7 @@ export function RootView({ model, rawQuery }: { model: RootModel; rawQuery: stri
       node: (
         <PaletteGroup key="pages" heading={t(($) => $.groups.pages)}>
           {model.pages.map(({ item: page }) => {
-            const PageIcon = routeIconForPath(p[page.key]());
+            const PageIcon = page.icon ?? routeIconForPath(page.href(p));
             return (
               <CommandPrimitive.Item
                 data-mc="palette-item"
@@ -115,7 +115,7 @@ export function RootView({ model, rawQuery }: { model: RootModel; rawQuery: stri
                 value={`page:${page.key}`}
                 onSelect={() => {
                   useCommandFrecencyStore.getState().recordUse(`page:${page.key}`);
-                  palette.navigate(p[page.key]());
+                  palette.navigate(page.href(p));
                 }}
                 className={ROW_CLASS}
               >

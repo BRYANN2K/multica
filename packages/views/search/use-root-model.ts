@@ -11,11 +11,13 @@ import {
 } from "@multica/core/command-bar";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { selectRecentIssues, useRecentIssuesStore } from "@multica/core/issues/stores";
-import { WORKSPACE_PAGES, type WorkspacePageKey } from "@multica/core/paths";
+import { WORKSPACE_PAGES, type WorkspacePageKey, type WorkspacePaths } from "@multica/core/paths";
 import { useIsGuest } from "@multica/core/permissions";
 import { isIssueDirectHit, partitionAggregatedSearchResults } from "@multica/core/search/cancelled-rank";
 import type { SearchDocResult, SearchIssueResult, SearchProjectResult } from "@multica/core/types";
+import type { IconComponent } from "@multica/ui/icons";
 import { useComposioAvailable } from "../common/use-composio-available";
+import { useHostNav } from "../extensions";
 import { useT } from "../i18n";
 import { useAgentCommandGroup, useAutopilotCommandGroup, useChatCommandGroup, useInboxCommandGroup, useProjectCommandGroup } from "./commands/context-commands";
 import { useGlobalCommands } from "./commands/global-commands";
@@ -66,9 +68,12 @@ const PAGE_KEYWORDS: Record<WorkspacePageKey, string[]> = {
 const NAV_PAGE_KEYS = Object.keys(WORKSPACE_PAGES) as WorkspacePageKey[];
 
 export interface NavPage {
-  key: WorkspacePageKey;
+  key: string;
   label: string;
   keywords: string[];
+  href: (paths: WorkspacePaths) => string;
+  /** When its path has none of its own. */
+  icon?: IconComponent;
 }
 
 export type BestMatch =
@@ -228,14 +233,24 @@ export function useRootModel(
   const frecency = useCommandFrecencyStore(selectCommandFrecencyEntries);
 
   const appsAvailable = useComposioAvailable();
+  const hostNav = useHostNav();
   const navPages = useMemo<NavPage[]>(
-    () =>
-      NAV_PAGE_KEYS.filter((key) => key !== "apps" || appsAvailable).map((key) => ({
+    () => [
+      ...NAV_PAGE_KEYS.filter((key) => key !== "apps" || appsAvailable).map((key) => ({
         key,
         label: tNav(($) => $.nav[WORKSPACE_PAGES[key].navKey]),
         keywords: PAGE_KEYWORDS[key],
+        href: (paths: WorkspacePaths) => paths[key](),
       })),
-    [tNav, appsAvailable],
+      ...hostNav.map(({ path, label, icon, keywords = [] }) => ({
+        key: path,
+        label,
+        keywords: [...keywords],
+        href: (paths: WorkspacePaths) => paths.host(path),
+        icon,
+      })),
+    ],
+    [tNav, appsAvailable, hostNav],
   );
 
   return useMemo<RootModel>(() => {

@@ -60,6 +60,33 @@ describe("Linear", () => {
   });
 });
 
+describe("Linear, everything open", () => {
+  const node = (n: number, over: object = {}) => ({
+    identifier: `ABC-${n}`, title: "T", description: null, url: `https://linear.app/acme/issue/ABC-${n}`, priority: 0,
+    state: { id: "s", name: "Todo", type: "unstarted" }, assignee: null, updatedAt: "2026-01-01", team: { key: "ABC" },
+    creator: null, labels: { nodes: [] }, attachments: { nodes: [] }, ...over,
+  });
+  const page = (nodes: object[], hasNextPage = false) => answer({ data: { issues: { nodes, pageInfo: { hasNextPage, endCursor: "next" } } } });
+
+  it("reads page after page, and says whose they are", async () => {
+    const pull = (number: number, metadata: object) => ({ url: `https://github.com/acme/site/pull/${number}`, metadata });
+    fetchMock
+      .mockResolvedValueOnce(page([node(1, { assignee: { id: "me", displayName: "kim" }, attachments: { nodes: [pull(4, { status: "merged" }), pull(5, { draft: true })] } })], true))
+      .mockResolvedValueOnce(page([node(2, { assignee: { id: "u2", displayName: "noa" } })]));
+    const { tickets, cut } = await new Linear("key").open("me", ["OLD"]);
+    expect(tickets.map(({ id, mine }) => [id, mine])).toEqual([["ABC-1", true], ["ABC-2", false]]);
+    expect(tickets[0]!.pulls).toEqual([{ id: "acme/site#5", url: "https://github.com/acme/site/pull/5", draft: true }]);
+    expect(sent(0).body.variables.filter.team).toEqual({ key: { nin: ["OLD"] } });
+    expect(sent(1).body.variables.after).toBe("next");
+    expect(cut).toEqual([]);
+  });
+
+  it("says when it stopped before the end", async () => {
+    fetchMock.mockImplementation(async () => page([node(1)], true));
+    expect((await new Linear("key").open("me", [])).cut).toEqual(["linear:ABC"]);
+  });
+});
+
 describe("GitHub", () => {
   const issue = { html_url: "u", title: "Bug", body: "Text", state: "closed", state_reason: "completed", assignee: null };
 
@@ -67,6 +94,20 @@ describe("GitHub", () => {
     fetchMock.mockImplementation(async (url: string) => (url.endsWith("/2") ? answer({}, 404) : answer(issue)));
     const tickets = await new GitHub("token").read(["acme/site#1", "acme/site#2"]);
     expect(tickets).toEqual([expect.objectContaining({ id: "acme/site#1", priority: null, state: expect.objectContaining({ kind: "done" }) })]);
+  });
+
+  it("asks only the repositories it is given, and says which it could not read", async () => {
+    const open = { number: 7, title: "Bug", body: "", url: "https://github.com/acme/site/issues/7", updatedAt: "2026-01-01", author: { login: "noa" }, labels: { nodes: [] }, assignees: { nodes: [{ login: "kim" }] }, closedByPullRequestsReferences: { nodes: [] } };
+    const issues = (nodes: object[]) => ({ nodes, pageInfo: { hasNextPage: false, endCursor: null } });
+    fetchMock.mockResolvedValue(
+      answer({ data: { r0: { hasIssuesEnabled: true, issues: issues([open]) }, r1: { hasIssuesEnabled: false, issues: issues([]) }, r2: null } }),
+    );
+    const { tickets, unread } = await new GitHub("token").open("kim", ["acme/site", "acme/fork", "acme/gone"]);
+    expect(tickets).toEqual([expect.objectContaining({ id: "acme/site#7", source: "github:acme/site", mine: true, author: "noa" })]);
+    expect(unread).toEqual(["acme/gone"]);
+    expect(sent().body.variables).toMatchObject({ o0: "acme", n0: "site", o1: "acme", n1: "fork" });
+    // The repository a fork comes from is never asked for.
+    expect(sent().body.query).not.toMatch(/parent/);
   });
 
   it("closes with a reason, and opens again", async () => {

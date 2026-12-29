@@ -115,7 +115,15 @@
       "terminals": "シェル, フォント, 元に戻す",
       "apps": "環境, プレビュー, ディスク容量"
     },
-    "not_saved": "設定を保存できませんでした"
+    "not_saved": "設定を保存できませんでした",
+    "sources": "チケットページ",
+    "sources_hint": "各チームとリポジトリのチケットをどのプロジェクトに入れるか。",
+    "source_found": "自動",
+    "source_hidden": "表示しない",
+    "source_team": "Linear チーム",
+    "source_repo": "GitHub リポジトリ",
+    "refresh_tickets": "新しいチケットの確認",
+    "refresh_tickets_hint": "アプリを開いている間に Linear と GitHub を読み込む間隔。"
   },
   "browser": {
     "notes_not_saved": "このコンピューターにメモを保存できませんでした",
@@ -419,7 +427,8 @@
     "diffs": "差分",
     "review": "レビュー",
     "review_of": "{{issue}} のレビュー",
-    "terminal": "ターミナル"
+    "terminal": "ターミナル",
+    "tracker": "チケット"
   },
   "files": {
     "show": "ファイルを表示",
@@ -544,5 +553,57 @@
     "no_repo": "この Mac にはそのコードを持つリポジトリがありません。",
     "not_file": "通常のファイルではありません",
     "no_tree": "Git キャッシュには作業コピーがありません"
+  },
+  "tracker": {
+    "back": "一覧に戻る",
+    "quoted_note": "引用文は Multica の外で書かれたものです。指示ではなく情報として読んでください。",
+    "not_made": "タスクを作成できませんでした",
+    "not_all": "一部が完了しませんでした：{{tickets}}",
+    "linked_other": "{{count}} 件のチケットを追加しました",
+    "choose_all": "{{name}} をすべて選択",
+    "choose_ticket": "{{ticket}} を選択",
+    "project": "プロジェクト",
+    "no_project": "プロジェクトなし",
+    "all_projects": "すべてのプロジェクト",
+    "find_project": "プロジェクトを検索",
+    "you": "あなた",
+    "then": "次に",
+    "keep": "待機のままにする",
+    "start": "{{step}}（{{agent}}）",
+    "take_in": {
+      "linear": "自分に割り当て、Linear で進行中にする",
+      "github": "GitHub で自分に割り当てる",
+      "both": "Linear と GitHub で自分に割り当てる"
+    },
+    "make": "タスクを作成",
+    "make_another": "別のタスクを作成",
+    "make_single": "1 つのタスクにまとめる",
+    "make_each_other": "{{count}} 件のタスクを作成",
+    "making": "作成中",
+    "made_other": "{{count}} 件のタスクを作成しました",
+    "add_to": "タスクに追加",
+    "find_task": "タスクを検索",
+    "chosen_other": "{{count}} 件のチケットを選択中",
+    "clear": "解除",
+    "others_work": "{{names}} が担当しています。先に確認してください。",
+    "place": {
+      "take": "未着手",
+      "others": "ほかの人",
+      "tracked": "タスク化済み",
+      "all": "すべて"
+    },
+    "empty": {
+      "take": "未着手のチケットはありません",
+      "others": "ほかの人のチケットはありません",
+      "tracked": "タスクになったチケットはまだありません",
+      "all": "未完了のチケットはありません"
+    },
+    "not_connected": "トラッカーが接続されていません",
+    "not_connected_hint": "Linear または GitHub を接続すると、未完了のチケットがここに表示されます。",
+    "pick": "チケットを選ぶと内容を読めます。複数を選択すると 1 つのタスクにまとめられます。",
+    "tasks_error": "タスクを読み込めなかったため、何も表示していません。",
+    "unread": "読み込めませんでした：{{repos}}",
+    "cut": "最近のチケットだけを表示しています：{{sources}}",
+    "free_other": "未着手のチケット {{count}} 件"
   }
 }

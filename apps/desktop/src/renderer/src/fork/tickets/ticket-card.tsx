@@ -3,7 +3,7 @@
 import { useState, type ReactElement, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { isImeComposing } from "@multica/core/utils";
-import { ArrowUpRight, Send, Unlink, User } from "@multica/ui/icons";
+import { ArrowUpRight, ChevronLeft, Send, Unlink, User } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import {
@@ -13,6 +13,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@multica/ui/components/ui/dropdown-menu";
+import { cn } from "@multica/ui/lib/utils";
 import { Textarea } from "@multica/ui/components/ui/textarea";
 import { ReadonlyContent } from "@multica/views/editor";
 import { PriorityIcon } from "@multica/views/issues/components/priority-icon";
@@ -71,7 +72,25 @@ const Hint = ({ children }: { children: ReactNode }) => (
   <p className="px-2 py-1 text-caption text-muted-foreground">{children}</p>
 );
 
-export function TicketCard({ ticket, onUnlink }: { ticket: ForkTicket; onUnlink: () => void }) {
+export function TicketCard({
+  ticket,
+  onUnlink,
+  page = false,
+  onBack,
+  details,
+  children,
+}: {
+  ticket: ForkTicket;
+  onUnlink?: () => void;
+  /** Fills a pane, and scrolls as one. */
+  page?: boolean;
+  /** Back to the list, where there is no room for both. */
+  onBack?: () => void;
+  /** Under its state. */
+  details?: ReactNode;
+  /** Stays in view at the end. */
+  children?: ReactNode;
+}) {
   const { t } = useT("workbench");
   const update = useUpdateTicket(ticket);
   const comment = useCommentTicket(ticket);
@@ -93,14 +112,21 @@ export function TicketCard({ ticket, onUnlink }: { ticket: ForkTicket; onUnlink:
   const priorityName = (level: ForkTicketPriority) => t(($) => $.tickets.priority[level]);
 
   return (
-    <div className="flex max-h-[70vh] flex-col">
+    <div className={cn("flex flex-col", page ? "min-h-full" : "max-h-[70vh]")}>
       <div className="flex items-center gap-2 px-3 pt-2">
+        {onBack ? (
+          <IconButton size="icon-xs" label={t(($) => $.tracker.back)} className="@[44rem]/tracker:hidden" onClick={onBack}>
+            <ChevronLeft />
+          </IconButton>
+        ) : null}
         <TicketLogo provider={ticket.provider} />
         <span className="truncate text-caption text-muted-foreground">{ticket.id}</span>
-        <IconButton size="icon-xs" label={t(($) => $.tickets.unlink)} className="ml-auto" onClick={onUnlink}>
-          <Unlink />
-        </IconButton>
-        <Button variant="ghost" size="xs" onClick={() => followLink(ticket.url)}>
+        {onUnlink ? (
+          <IconButton size="icon-xs" label={t(($) => $.tickets.unlink)} className="ml-auto" onClick={onUnlink}>
+            <Unlink />
+          </IconButton>
+        ) : null}
+        <Button variant="ghost" size="xs" className={onUnlink ? undefined : "ml-auto"} onClick={() => followLink(ticket.url)}>
           {t(($) => $.editor.open_in, { app: trackerName(ticket.provider) })}
           <ArrowUpRight />
         </Button>
@@ -188,7 +214,8 @@ export function TicketCard({ ticket, onUnlink }: { ticket: ForkTicket; onUnlink:
           }}
         />
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto border-t px-3 py-2 text-label">
+      {details}
+      <div className={cn("flex-1 border-t px-3 py-2 text-label", !page && "min-h-0 overflow-y-auto")}>
         {ticket.description.trim() ? (
           <ReadonlyContent content={ticket.description} />
         ) : (
@@ -219,6 +246,7 @@ export function TicketCard({ ticket, onUnlink }: { ticket: ForkTicket; onUnlink:
           <Send />
         </IconButton>
       </form>
+      {children}
     </div>
   );
 }

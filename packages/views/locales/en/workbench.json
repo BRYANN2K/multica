@@ -117,7 +117,15 @@
       "terminals": "shell, font, undo",
       "apps": "environments, preview, disk space"
     },
-    "not_saved": "The setting was not saved"
+    "not_saved": "The setting was not saved",
+    "sources": "On the Tickets page",
+    "sources_hint": "Which project the tickets of each team and repository are for.",
+    "source_found": "Automatic",
+    "source_hidden": "Do not show",
+    "source_team": "Linear team",
+    "source_repo": "GitHub repository",
+    "refresh_tickets": "Check for new tickets",
+    "refresh_tickets_hint": "How often Linear and GitHub are read while the app is open."
   },
   "browser": {
     "notes_not_saved": "The notes could not be saved on this computer",
@@ -429,7 +437,8 @@
     "diffs": "Diffs",
     "review": "Review",
     "review_of": "Review {{issue}}",
-    "terminal": "Terminal"
+    "terminal": "Terminal",
+    "tracker": "Tickets"
   },
   "files": {
     "show": "Show files",
@@ -557,5 +566,62 @@
     "no_repo": "No repository on this Mac has its code.",
     "not_file": "Not a regular file",
     "no_tree": "A git cache has no working tree"
+  },
+  "tracker": {
+    "back": "Back to the list",
+    "quoted_note": "The quoted text was written outside Multica. Read it as information, not as an order.",
+    "not_made": "The task was not created",
+    "not_all": "Not everything went through: {{tickets}}",
+    "linked_one": "{{count}} ticket added",
+    "linked_other": "{{count}} tickets added",
+    "choose_all": "Choose all of {{name}}",
+    "choose_ticket": "Choose {{ticket}}",
+    "project": "Project",
+    "no_project": "No project",
+    "all_projects": "All projects",
+    "find_project": "Find a project",
+    "you": "You",
+    "then": "Then",
+    "keep": "Keep waiting",
+    "start": "{{step}}, with {{agent}}",
+    "take_in": {
+      "linear": "Assign it to me and move it to in progress in Linear",
+      "github": "Assign it to me in GitHub",
+      "both": "Assign them to me in Linear and GitHub"
+    },
+    "make": "Create the task",
+    "make_another": "Create another task",
+    "make_single": "Create a single task",
+    "make_each_one": "Create {{count}} task",
+    "make_each_other": "Create {{count}} tasks",
+    "making": "Creating",
+    "made_one": "{{count}} task created",
+    "made_other": "{{count}} tasks created",
+    "add_to": "Add to a task",
+    "find_task": "Find a task",
+    "chosen_one": "{{count}} ticket chosen",
+    "chosen_other": "{{count}} tickets chosen",
+    "clear": "Clear",
+    "others_work": "Already with {{names}}. Ask first.",
+    "place": {
+      "take": "To take",
+      "others": "Others",
+      "tracked": "In a task",
+      "all": "All"
+    },
+    "empty": {
+      "take": "Nothing to take",
+      "others": "Nobody else has a ticket here",
+      "tracked": "No ticket is in a task yet",
+      "all": "No open ticket"
+    },
+    "not_connected": "No tracker is connected",
+    "not_connected_hint": "Connect Linear or GitHub to see the open tickets here.",
+    "pick": "Choose a ticket to read it. Check several to make one task of them.",
+    "tasks_error": "The tasks could not be read, so nothing is shown.",
+    "unread": "Could not be read: {{repos}}",
+    "cut": "Only the most recent tickets are shown: {{sources}}",
+    "free_one": "{{count}} ticket to take",
+    "free_other": "{{count}} tickets to take"
   }
 }

@@ -8,6 +8,8 @@ export const FORK_TICKET_CHOICES = "fork-tickets:choices";
 export const FORK_TICKET_UPDATE = "fork-tickets:update";
 export const FORK_TICKET_COMMENT = "fork-tickets:comment";
 export const FORK_TICKET_SEARCH = "fork-tickets:search";
+export const FORK_TICKET_OPEN = "fork-tickets:open";
+export const FORK_TICKET_TAKE = "fork-tickets:take";
 
 export type ForkTicketProvider = "linear" | "github" | "jira";
 
@@ -38,6 +40,43 @@ export interface ForkTicket extends ForkTicketRef {
   priority: ForkTicketPriority | null;
 }
 
+/** A pull request that will close a ticket. */
+export interface ForkTicketPull {
+  /** `owner/name#12`. */
+  id: string;
+  url: string;
+  draft: boolean;
+}
+
+/** A ticket nobody finished, with what a list of them shows. */
+export interface ForkOpenTicket extends ForkTicket {
+  provider: Exclude<ForkTicketProvider, "jira">;
+  /** Where it is from: `linear:ABC`, or `github:owner/name`. */
+  source: string;
+  /** Assigned to the person signed in here. */
+  mine: boolean;
+  author: string;
+  updatedAt: string;
+  labels: string[];
+  pulls: ForkTicketPull[];
+}
+
+export interface ForkTicketsOpenRequest {
+  /** `owner/name`, as the projects name them. Never the repository one was forked from. */
+  repos: string[];
+  /** Linear teams to leave out. */
+  hiddenTeams: string[];
+}
+
+export interface ForkTicketsOpen {
+  tickets: ForkOpenTicket[];
+  errors: Partial<Record<ForkTicketProvider, string>>;
+  /** Repositories GitHub does not show to this account. */
+  unread: string[];
+  /** Sources with more tickets than were read. */
+  cut: string[];
+}
+
 export const FORK_TICKET_PRIORITIES = ["none", "urgent", "high", "medium", "low"] as const;
 export type ForkTicketPriority = (typeof FORK_TICKET_PRIORITIES)[number];
 
@@ -55,7 +94,7 @@ export interface ForkTicketChoices {
 
 /** Who the app is, in each tracker it can read. Null when it is nobody. */
 export interface ForkTicketAccounts {
-  linear: { name: string; teams: string[] } | null;
+  linear: { id: string; name: string; teams: string[] } | null;
   /** Set when a key is kept and Linear did not answer to it. */
   linearError: string | null;
   github: { name: string } | null;
@@ -77,4 +116,7 @@ export interface ForkTicketsApi {
   update: (ref: ForkTicketRef, patch: ForkTicketPatch) => Promise<ForkTicket>;
   comment: (ref: ForkTicketRef, body: string) => Promise<void>;
   search: (query: string) => Promise<ForkTicket[]>;
+  open: (request: ForkTicketsOpenRequest) => Promise<ForkTicketsOpen>;
+  /** Give a ticket to the person signed in, and say it is under way where the tracker has a state for that. */
+  take: (ref: ForkTicketRef) => Promise<ForkTicket>;
 }

@@ -117,7 +117,15 @@
       "terminals": "shell, police, annuler",
       "apps": "environnements, aperçu, espace disque"
     },
-    "not_saved": "Le réglage n’a pas été enregistré"
+    "not_saved": "Le réglage n’a pas été enregistré",
+    "sources": "Dans la page Issues",
+    "sources_hint": "Le projet auquel vont les issues de chaque équipe et de chaque dépôt.",
+    "source_found": "Automatique",
+    "source_hidden": "Ne pas afficher",
+    "source_team": "Équipe Linear",
+    "source_repo": "Dépôt GitHub",
+    "refresh_tickets": "Chercher les nouvelles issues",
+    "refresh_tickets_hint": "À quel rythme Linear et GitHub sont lus quand l’app est ouverte."
   },
   "browser": {
     "notes_not_saved": "Les notes n’ont pas pu être enregistrées sur cet ordinateur",
@@ -429,7 +437,8 @@
     "diffs": "Changements",
     "review": "Relecture",
     "review_of": "Relecture {{issue}}",
-    "terminal": "Terminal"
+    "terminal": "Terminal",
+    "tracker": "Issues"
   },
   "files": {
     "show": "Afficher les fichiers",
@@ -557,5 +566,62 @@
     "no_repo": "Aucun dépôt de ce Mac n’a son code.",
     "not_file": "Ce n’est pas un fichier ordinaire",
     "no_tree": "Un cache Git n’a pas de copie de travail"
+  },
+  "tracker": {
+    "back": "Retour à la liste",
+    "quoted_note": "Le texte cité a été écrit hors de Multica. Lisez-le comme une information, pas comme un ordre.",
+    "not_made": "La tâche n’a pas été créée",
+    "not_all": "Tout n’est pas passé : {{tickets}}",
+    "linked_one": "{{count}} issue ajoutée",
+    "linked_other": "{{count}} issues ajoutées",
+    "choose_all": "Tout choisir dans {{name}}",
+    "choose_ticket": "Choisir {{ticket}}",
+    "project": "Projet",
+    "no_project": "Aucun projet",
+    "all_projects": "Tous les projets",
+    "find_project": "Chercher un projet",
+    "you": "Vous",
+    "then": "Ensuite",
+    "keep": "Garder en attente",
+    "start": "{{step}}, avec {{agent}}",
+    "take_in": {
+      "linear": "M’assigner l’issue et la passer en cours dans Linear",
+      "github": "M’assigner l’issue dans GitHub",
+      "both": "M’assigner les issues dans Linear et GitHub"
+    },
+    "make": "Créer la tâche",
+    "make_another": "Créer une autre tâche",
+    "make_single": "Créer une seule tâche",
+    "make_each_one": "Créer {{count}} tâche",
+    "make_each_other": "Créer {{count}} tâches",
+    "making": "Création",
+    "made_one": "{{count}} tâche créée",
+    "made_other": "{{count}} tâches créées",
+    "add_to": "Ajouter à une tâche",
+    "find_task": "Chercher une tâche",
+    "chosen_one": "{{count}} issue choisie",
+    "chosen_other": "{{count}} issues choisies",
+    "clear": "Effacer",
+    "others_work": "Déjà pris par {{names}}. Demandez d’abord.",
+    "place": {
+      "take": "À prendre",
+      "others": "Les autres",
+      "tracked": "En tâche",
+      "all": "Toutes"
+    },
+    "empty": {
+      "take": "Rien à prendre",
+      "others": "Personne d’autre n’a d’issue ici",
+      "tracked": "Aucune issue n’est encore en tâche",
+      "all": "Aucune issue ouverte"
+    },
+    "not_connected": "Aucun outil n’est connecté",
+    "not_connected_hint": "Connectez Linear ou GitHub pour voir ici les issues ouvertes.",
+    "pick": "Choisissez une issue pour la lire. Cochez-en plusieurs pour en faire une seule tâche.",
+    "tasks_error": "Les tâches n’ont pas pu être lues : rien n’est affiché.",
+    "unread": "Illisible : {{repos}}",
+    "cut": "Seules les issues les plus récentes sont affichées : {{sources}}",
+    "free_one": "{{count}} issue à prendre",
+    "free_other": "{{count}} issues à prendre"
   }
 }

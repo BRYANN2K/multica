@@ -24,6 +24,7 @@ import {
   FileVideo,
   FileQuestion,
   Globe,
+  CircleDot,
   GitBranch,
   SquareTerminal,
   type IconComponent,
@@ -63,6 +64,7 @@ export const ROUTE_ICON_COMPONENTS: Record<RouteIconName, IconComponent> = {
   FileVideo,
   FileQuestion,
   Globe,
+  CircleDot,
   GitBranch,
   // A prompt alone has no shape to tint.
   Terminal: SquareTerminal,
