@@ -440,10 +440,13 @@
   },
   "model_menu": {
     "label": "모델 및 추론 강도",
-    "note": "모든 채팅과 카드에서 {{name}}의 다음 실행 전체에 적용됩니다.",
+    "note": "{{name}}의 다음 실행 전체(채팅과 카드)에 적용됩니다.",
     "effort": "추론 강도",
     "effort_default": "CLI 설정",
     "empty": "일치하는 모델이 없습니다",
-    "search": "모델 검색"
+    "search": "모델 검색",
+    "effort_start": "더 빠르게",
+    "effort_end": "더 깊게",
+    "effort_clear": "CLI 설정 사용"
   }
 }

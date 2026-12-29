@@ -448,10 +448,13 @@
   },
   "model_menu": {
     "label": "Modelo y esfuerzo",
-    "note": "Cambia {{name}} para todas sus próximas ejecuciones, en todos los chats y todas las tarjetas.",
+    "note": "Se aplica a todas las próximas ejecuciones de {{name}}, chats y tarjetas.",
     "effort": "Esfuerzo",
     "effort_default": "Ajuste de la CLI",
     "empty": "Ningún modelo coincide",
-    "search": "Buscar modelos"
+    "search": "Buscar modelos",
+    "effort_start": "Más rápido",
+    "effort_end": "Más profundo",
+    "effort_clear": "Usar el ajuste de la CLI"
   }
 }

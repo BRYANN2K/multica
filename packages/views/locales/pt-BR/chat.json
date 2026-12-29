@@ -448,10 +448,13 @@
   },
   "model_menu": {
     "label": "Modelo e esforço",
-    "note": "Altera {{name}} em todas as próximas execuções, em todos os chats e cartões.",
+    "note": "Vale para todas as próximas execuções de {{name}}, chats e cartões.",
     "effort": "Esforço",
     "effort_default": "Configuração da CLI",
     "empty": "Nenhum modelo encontrado",
-    "search": "Buscar modelos"
+    "search": "Buscar modelos",
+    "effort_start": "Mais rápido",
+    "effort_end": "Mais profundo",
+    "effort_clear": "Usar a configuração da CLI"
   }
 }

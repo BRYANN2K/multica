@@ -3,7 +3,8 @@
 import { useCallback, useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ChevronDown, Loader2 } from "@multica/ui/icons";
+import { ChevronDown, Loader2, RotateCcw } from "@multica/ui/icons";
+import { IconButton } from "@multica/ui/components/common/icon-button";
 import { Input } from "@multica/ui/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@multica/ui/components/ui/popover";
 import { cn } from "@multica/ui/lib/utils";
@@ -22,6 +23,7 @@ import {
 import { pickModelEntry } from "../../agents/components/inspector/thinking-prop-row";
 import { useExecutionControls } from "../../agents/components/inspector/use-execution-controls";
 import { usePaidFeatureErrorMessage } from "../../billing";
+import { EffortSlider } from "../../common/effort-slider";
 import { useT } from "../../i18n";
 import { PickerItem } from "../../issues/components/pickers";
 
@@ -44,6 +46,8 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [saving, setSaving] = useState(false);
+  // The level just picked, shown while the server saves it.
+  const [pickedLevel, setPickedLevel] = useState<string | null>(null);
 
   const { data: runtimes = [] } = useQuery(runtimeListOptions(wsId));
   const runtime = runtimes.find((r) => r.id === agent.runtime_id) ?? null;
@@ -53,7 +57,6 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
       try {
         const saved = await api.updateAgent(agent.id, data as UpdateAgentRequest);
         cacheAgentResponse(qc, wsId, saved, { insertIntoList: false });
-        setOpen(false);
       } catch (e) {
         refreshFeaturesOnLockedError(qc, wsId, e);
         toast.error(
@@ -77,8 +80,15 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
 
   const provider = runtime?.provider ?? "";
   const models = catalog.data?.models ?? [];
-  const level = agent.thinking_level ?? "";
-  const levels = pickModelEntry(models, agent.model, provider)?.thinking?.supported_levels ?? [];
+  const level = pickedLevel ?? agent.thinking_level ?? "";
+  const entry = pickModelEntry(models, agent.model, provider);
+  const levels = entry?.thinking?.supported_levels ?? [];
+  const changeLevel = (next: string) => {
+    setPickedLevel(next);
+    void update({ thinking_level: next }).finally(() =>
+      setPickedLevel((picked) => (picked === next ? null : picked)),
+    );
+  };
   const modelLabel =
     findModelCapabilityEntry(models, agent.model, provider)?.label ||
     agent.model ||
@@ -103,13 +113,6 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
   const shown = models.filter(
     (m) => !query || m.id.toLowerCase().includes(query) || m.label.toLowerCase().includes(query),
   );
-  const effortOptions = [
-    ...(thinkingLevelRequiredForProvider(provider)
-      ? []
-      : [{ value: "", label: t(($) => $.model_menu.effort_default) }]),
-    ...levels,
-  ];
-
   return (
     <Popover
       open={open}
@@ -135,33 +138,9 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
         sideOffset={8}
         aria-label={t(($) => $.model_menu.label)}
         aria-describedby={noteId}
-        className="max-h-[min(28rem,var(--available-height))] w-72 gap-0 overflow-hidden p-1"
+        className="max-h-[min(30rem,var(--available-height))] w-80 gap-0 overflow-hidden p-1"
       >
-        <p id={noteId} className="shrink-0 px-2 py-1.5 text-caption text-muted-foreground">
-          {t(($) => $.model_menu.note, { name: agent.name })}
-        </p>
-        {levels.length > 0 && (
-          <div className="shrink-0 border-t border-surface-border px-2 py-2">
-            <div className="mb-1.5 text-caption text-muted-foreground">{t(($) => $.model_menu.effort)}</div>
-            <div role="group" aria-label={t(($) => $.model_menu.effort)} className="flex flex-wrap gap-1">
-              {effortOptions.map((option) => (
-                <button
-                  key={option.value || "default"}
-                  type="button"
-                  aria-pressed={option.value === level}
-                  disabled={saving}
-                  onClick={() => {
-                    if (option.value !== level) void update({ thinking_level: option.value });
-                  }}
-                  className="rounded-md px-2 py-0.5 text-caption text-muted-foreground outline-none ring-1 ring-inset ring-surface-border transition-colors hover:bg-accent focus-visible:ring-ring disabled:opacity-50 aria-pressed:bg-surface-selected aria-pressed:text-foreground"
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        <div className="flex min-h-0 flex-1 flex-col border-t border-surface-border pt-1">
+        <div className="flex min-h-0 flex-1 flex-col">
           {models.length >= SEARCH_FROM && (
             <Input
               value={search}
@@ -201,6 +180,36 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
             )}
           </div>
         </div>
+        {levels.length > 1 && (
+          <div className="mt-1 shrink-0 border-t border-surface-border px-1 pt-2 pb-3">
+            <EffortSlider
+              levels={levels}
+              value={level}
+              restingLevel={entry?.thinking?.default_level}
+              label={t(($) => $.model_menu.effort)}
+              unsetLabel={t(($) => $.model_menu.effort_default)}
+              startLabel={t(($) => $.model_menu.effort_start)}
+              endLabel={t(($) => $.model_menu.effort_end)}
+              action={
+                level && !thinkingLevelRequiredForProvider(provider) ? (
+                  <IconButton
+                    variant="ghost"
+                    size="icon-xs"
+                    className="-mr-1 text-muted-foreground"
+                    label={t(($) => $.model_menu.effort_clear)}
+                    onClick={() => changeLevel("")}
+                  >
+                    <RotateCcw aria-hidden />
+                  </IconButton>
+                ) : undefined
+              }
+              onChange={changeLevel}
+            />
+          </div>
+        )}
+        <p id={noteId} className="shrink-0 border-t border-surface-border px-2 py-2 text-caption text-muted-foreground">
+          {t(($) => $.model_menu.note, { name: agent.name })}
+        </p>
       </PopoverContent>
     </Popover>
   );

@@ -440,10 +440,13 @@
   },
   "model_menu": {
     "label": "モデルと思考量",
-    "note": "{{name}} の今後のすべての実行に適用されます。すべてのチャットとカードが対象です。",
+    "note": "{{name}} の今後のすべての実行（チャットとカード）に適用されます。",
     "effort": "思考量",
     "effort_default": "CLI の設定",
     "empty": "一致するモデルがありません",
-    "search": "モデルを検索"
+    "search": "モデルを検索",
+    "effort_start": "速い",
+    "effort_end": "深い",
+    "effort_clear": "CLI の設定に戻す"
   }
 }

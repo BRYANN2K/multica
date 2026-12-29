@@ -448,10 +448,13 @@
   },
   "model_menu": {
     "label": "Modèle et effort",
-    "note": "Change {{name}} pour toutes ses prochaines exécutions, dans tous les chats et sur toutes les cartes.",
+    "note": "Vaut pour toutes les prochaines exécutions de {{name}}, chats et cartes.",
     "effort": "Effort",
     "effort_default": "Réglage du CLI",
     "empty": "Aucun modèle ne correspond",
-    "search": "Rechercher un modèle"
+    "search": "Rechercher un modèle",
+    "effort_start": "Plus rapide",
+    "effort_end": "Plus poussé",
+    "effort_clear": "Revenir au réglage du CLI"
   }
 }

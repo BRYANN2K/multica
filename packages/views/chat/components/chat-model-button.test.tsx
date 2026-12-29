@@ -60,7 +60,7 @@ function mount(over: Partial<Agent> = {}, status = "online") {
   );
 }
 
-const NOTE = "Changes Skippy for all its next runs, in every chat and on every card.";
+const NOTE = "Applies to all of Skippy's next runs, chats and cards.";
 
 describe("ChatModelButton", () => {
   beforeEach(() => {
@@ -82,11 +82,22 @@ describe("ChatModelButton", () => {
     expect(updateAgent).toHaveBeenCalledTimes(1);
   });
 
-  it("changes the effort alone", async () => {
+  it("changes the effort alone, and shows it while it saves", async () => {
+    let finish = (_: unknown) => {};
+    updateAgent.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
     mount();
     fireEvent.click(screen.getByRole("button", { name: /Opus 5.6/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "Low" }));
+    fireEvent.keyDown(await screen.findByRole("slider", { name: "Effort" }), { key: "ArrowLeft" });
     await waitFor(() => expect(updateAgent).toHaveBeenCalledWith("bot", { thinking_level: "low" }));
+    expect(screen.getByRole("slider")).toHaveAttribute("aria-valuetext", "Low");
+    finish({ ...agent, thinking_level: "low" });
+  });
+
+  it("goes back to the CLI setting", async () => {
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: /Opus 5.6/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Use CLI setting" }));
+    await waitFor(() => expect(updateAgent).toHaveBeenCalledWith("bot", { thinking_level: "" }));
   });
 
   it("only shows the value to someone who may not edit the bot, or while its computer is off", () => {

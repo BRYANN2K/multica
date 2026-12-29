@@ -440,10 +440,13 @@
   },
   "model_menu": {
     "label": "模型与推理强度",
-    "note": "将应用于 {{name}} 之后的所有运行，包括所有聊天和卡片。",
+    "note": "将应用于 {{name}} 之后的所有运行，包括聊天和卡片。",
     "effort": "推理强度",
     "effort_default": "CLI 设置",
     "empty": "没有匹配的模型",
-    "search": "搜索模型"
+    "search": "搜索模型",
+    "effort_start": "更快",
+    "effort_end": "更深入",
+    "effort_clear": "使用 CLI 设置"
   }
 }

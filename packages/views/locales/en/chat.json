@@ -448,10 +448,13 @@
   },
   "model_menu": {
     "label": "Model and effort",
-    "note": "Changes {{name}} for all its next runs, in every chat and on every card.",
+    "note": "Applies to all of {{name}}'s next runs, chats and cards.",
     "effort": "Effort",
     "effort_default": "CLI setting",
     "empty": "No model matches",
-    "search": "Search models"
+    "search": "Search models",
+    "effort_start": "Faster",
+    "effort_end": "Deeper",
+    "effort_clear": "Use CLI setting"
   }
 }
