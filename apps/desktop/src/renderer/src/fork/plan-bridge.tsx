@@ -25,6 +25,7 @@ export function PlanBridge({ children }: { children: ReactNode }) {
   const host = useMemo<PlanHost>(
     () => ({
       openReview: (issueId) => openReview(issueId),
+      train: window.desktopAPI.forkWorkbench.train,
       disks: disk && disk.freePercent !== null ? [{ ...disk, freePercent: disk.freePercent }] : [],
     }),
     [disk],

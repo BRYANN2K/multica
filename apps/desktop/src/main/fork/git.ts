@@ -50,6 +50,7 @@ export interface GitOptions {
   /** Exit codes that are an answer rather than a failure (`grep` exits 1 on no match). */
   okCodes?: number[];
   input?: string;
+  env?: Record<string, string>;
 }
 
 export function runGitBuffer(cwd: string, args: string[], options: GitOptions = {}): Promise<Buffer> {
@@ -68,6 +69,7 @@ export function runGitBuffer(cwd: string, args: string[], options: GitOptions = 
           // Reading status must never take the index lock from a working agent.
           GIT_OPTIONAL_LOCKS: "0",
           LC_ALL: "C",
+          ...options.env,
         },
       },
       (error, stdout, stderr) => {

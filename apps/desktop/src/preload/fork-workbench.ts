@@ -2,6 +2,7 @@ import { ipcRenderer } from "electron";
 import * as runs from "../shared/fork-runs";
 import * as settings from "../shared/fork-settings";
 import * as tickets from "../shared/fork-tickets";
+import * as train from "../shared/fork-train";
 import * as ipc from "../shared/fork-workbench";
 
 function listen<T>(channel: string) {
@@ -92,6 +93,14 @@ export const forkWorkbenchApi: ipc.ForkWorkbenchApi = {
     kept: () => ipcRenderer.invoke(runs.FORK_RUN_KEPT),
     remove: (name) => ipcRenderer.invoke(runs.FORK_RUN_REMOVE, name),
     onChange: listen(runs.FORK_RUNS_EVENT),
+  },
+
+  train: {
+    plan: (request) => ipcRenderer.invoke(train.FORK_TRAIN_PLAN, request),
+    start: (plan) => ipcRenderer.invoke(train.FORK_TRAIN_START, plan),
+    stop: (id) => ipcRenderer.invoke(train.FORK_TRAIN_STOP, id),
+    list: () => ipcRenderer.invoke(train.FORK_TRAIN_LIST),
+    onChange: listen(train.FORK_TRAIN_EVENT),
   },
 
   listTerminalTargets: () => ipcRenderer.invoke(ipc.FORK_TERMINAL_LIST_TARGETS),

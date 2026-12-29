@@ -1,11 +1,9 @@
 // Keeps the keys of the trackers, and answers the window with their tickets.
 // No key ever reaches the window: it only learns who is connected.
 
-import { execFile } from "node:child_process";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { promisify } from "node:util";
 import { ipcMain, safeStorage } from "electron";
 import {
   FORK_TICKET_ACCOUNTS,
@@ -25,11 +23,10 @@ import {
   type ForkTicketsOpenRequest,
   type ForkTicketsRead,
 } from "../shared/fork-tickets";
-import { TERMINAL_PATH } from "./fork/terminal-targets";
+import { readGitHubToken } from "./fork/github-token";
 import { GitHub } from "./fork/tickets-github";
 import { Linear } from "./fork/tickets-linear";
 
-const run = promisify(execFile);
 const KEY_PATH = join(homedir(), ".multica", "linear-key");
 /** Signing in or out of `gh` is noticed after this long. */
 const GITHUB_MS = 5 * 60_000;
@@ -56,11 +53,7 @@ async function getLinear() {
 
 async function openGitHub() {
   try {
-    const { stdout } = await run("gh", ["auth", "token", "--hostname", "github.com"], {
-      timeout: 8000,
-      env: { ...process.env, PATH: TERMINAL_PATH, GH_PROMPT_DISABLED: "1" },
-    });
-    const client = new GitHub(stdout.trim());
+    const client = new GitHub(await readGitHubToken());
     return { account: await client.account(), client };
   } catch {
     return null;

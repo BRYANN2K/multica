@@ -43,6 +43,9 @@ export const DEFAULT_PLAN_SETTINGS: PlanSettings = {
   proofTable: DEFAULT_PROOF_TABLE,
 };
 
+/** More than the app keeps. */
+const MAX_HIDDEN_TRAINS = 50;
+
 interface PlanState {
   settings: PlanSettings;
   changeSettings: (patch: Partial<PlanSettings>) => void;
@@ -52,6 +55,9 @@ interface PlanState {
   /** Cards already restarted, with the step they were at. */
   restarted: Readonly<Record<string, string>>;
   setRestarted: (issueId: string, status: string) => void;
+  /** Merge trains that ended and were put away. */
+  hiddenTrains: readonly string[];
+  hideTrain: (id: string) => void;
 }
 
 export const usePlanStore = create<PlanState>()(
@@ -63,6 +69,8 @@ export const usePlanStore = create<PlanState>()(
       setNotices: (wsId, notices) => set((s) => ({ notices: { ...s.notices, [wsId]: notices } })),
       restarted: {},
       setRestarted: (issueId, status) => set((s) => ({ restarted: { ...s.restarted, [issueId]: status } })),
+      hiddenTrains: [],
+      hideTrain: (id) => set((s) => ({ hiddenTrains: [id, ...s.hiddenTrains].slice(0, MAX_HIDDEN_TRAINS) })),
     }),
     {
       name: "multica_plan",

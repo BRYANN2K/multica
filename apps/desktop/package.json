@@ -81,6 +81,7 @@
     "react-router-dom": "^7.6.0",
     "shadcn": "catalog:",
     "sherpa-onnx-node": "2.0.1",
+    "smol-toml": "^1.8.0",
     "sonner": "catalog:",
     "tailwindcss": "catalog:",
     "tw-animate-css": "catalog:",

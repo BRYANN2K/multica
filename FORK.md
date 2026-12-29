@@ -36,6 +36,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `fallback` | Backup models | A run moves to the next model of the agent when one cannot finish it. |
 | `chat` | Chat page | One block per bot, a quiet reading column, the effort slider, cards read as conversations, previews in tabs. |
 | `plan` | Plan and Results pages | The Plan takes the place of the Inbox, whose notifications keep a page; the results are counted on the tasks. |
+| `train` | Merge train | Approved pull requests merged in order from the Plan. `.multica/train.toml` of a repository says where to, and which files keep both sides. |
 | `tabs` | Tabs of a project | Open tabs belong to the project on screen. |
 | `ux` | Reading and errors | Headers and composers stay in view, page keys work without a click, a failed load is said, one word for one thing. |
 

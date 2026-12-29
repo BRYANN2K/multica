@@ -16,6 +16,8 @@ import { IssuePeekHost } from "../../../issues/components/issue-peek";
 import { PageHeader } from "../../../layout/page-header";
 import { AppLink } from "../../../navigation";
 import { CardLink } from "../plan/card-link";
+import { usePlanHost } from "../plan/plan-host";
+import { useTrainRuns } from "../plan/train";
 import { useScoreboard, type Scoreboard } from "./use-scoreboard";
 
 const WEEKS = [4, 8, 26] as const;
@@ -257,6 +259,45 @@ function Models({ board }: { board: Scoreboard }) {
   );
 }
 
+/** What the merge trains gave. Only the app that ran them knows. */
+function MergeTrains() {
+  const { t } = useT("plan");
+  const { time, day } = useNumbers();
+  const runs = useTrainRuns(usePlanHost().train).filter((run) => run.endedAt !== null);
+  if (runs.length === 0) return null;
+  return (
+    <Section title={t(($) => $.score.trains)} hint={t(($) => $.score.trains_hint)}>
+      <div className="overflow-x-auto rounded-lg border">
+        <table className="w-full min-w-md text-label">
+          <thead>
+            <tr>
+              <th scope="col" className={cn(HEAD, "text-left")}>{t(($) => $.score.train_day)}</th>
+              <th scope="col" className={HEAD}>{t(($) => $.score.train_merged)}</th>
+              <th scope="col" className={HEAD}>{t(($) => $.score.train_time)}</th>
+              <th scope="col" className={HEAD}>{t(($) => $.score.train_rounds)}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {runs.map(({ id, startedAt, endedAt, cars, rounds, target }) => (
+              <tr key={id} className="border-t">
+                <th scope="row" className="px-3 py-1.5 text-left font-normal">
+                  {day(startedAt)} <span className="text-muted-foreground">{target}</span>
+                </th>
+                <td className={CELL}>
+                  {cars.filter(({ state }) => state === "merged").length}
+                  <span className="text-muted-foreground"> / {cars.length}</span>
+                </td>
+                <td className={CELL}>{time(endedAt! - startedAt)}</td>
+                <td className={CELL}>{rounds}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Section>
+  );
+}
+
 /** What the work gives, counted on the cards. None of it is sent to an agent. */
 export function ResultsPage() {
   const { t } = useT("plan");
@@ -310,6 +351,7 @@ export function ResultsPage() {
               </Section>
               <Time board={board} />
               <Models board={board} />
+              <MergeTrains />
             </div>
           )}
         </div>

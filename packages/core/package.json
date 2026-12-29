@@ -142,6 +142,7 @@
     "./projects/plan-store": "./projects/plan-store.ts",
     "./projects/retry": "./projects/retry.ts",
     "./projects/scoreboard": "./projects/scoreboard.ts",
+    "./projects/train": "./projects/train.ts",
     "./projects/owner": "./projects/owner.ts",
     "./projects/config": "./projects/config.ts",
     "./projects/folder-tree": "./projects/folder-tree.ts",

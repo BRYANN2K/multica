@@ -20,6 +20,7 @@ import { NobodyGroup } from "./nobody-group";
 import { PlanLog } from "./plan-log";
 import { PlanRows } from "./plan-rows";
 import { useAgentName, useListText } from "./plan-text";
+import { PrepareTrain, ProjectTrains } from "./train";
 import { usePlan, type Plan } from "./use-plan";
 
 /** Takes the reader, and the keyboard, to a group of this plan. */
@@ -141,6 +142,7 @@ function PlanBody({ plan, cards, projectId }: { plan: Plan; cards: readonly Plan
           {groups.map((group) => (
             <section key={group.projectId ?? "none"} className="overflow-hidden rounded-lg border bg-card">
               <PlanHeading project={group.projectId ? projectById.get(group.projectId) : undefined} single={!!projectId} cards={group.cards} plan={plan} />
+              <ProjectTrains cards={group.cards} plan={plan} />
               <PlanRows cards={group.cards} plan={plan} projectTitle={group.projectId ? projectById.get(group.projectId)?.title : undefined} />
             </section>
           ))}
@@ -174,21 +176,24 @@ function PlanHeading({ project, single, cards, plan }: { project?: Project; sing
   const { t } = useT("plan");
   const paths = useWorkspacePaths();
   return (
-    <h2 className="flex items-baseline gap-2 border-b px-4 py-3 text-body font-semibold">
-      {single ? (
-        t(($) => $.title)
-      ) : project ? (
-        <AppLink href={paths.projectDetail(project.id)} className="flex items-center gap-2 rounded-sm outline-none hover:underline focus-visible:ring-1 focus-visible:ring-ring">
-          <ProjectIcon project={project} />
-          {project.title}
-        </AppLink>
-      ) : (
-        t(($) => $.plan.no_project)
-      )}
-      <span className="font-normal text-muted-foreground tabular-nums">
-        {single ? <Crew plan={plan} cards={cards} /> : t(($) => $.count.open, { count: cards.length })}
-      </span>
-    </h2>
+    <div className="flex items-center gap-2 border-b px-4 py-3">
+      <h2 className="flex min-w-0 items-baseline gap-2 text-body font-semibold">
+        {single ? (
+          t(($) => $.title)
+        ) : project ? (
+          <AppLink href={paths.projectDetail(project.id)} className="flex items-center gap-2 rounded-sm outline-none hover:underline focus-visible:ring-1 focus-visible:ring-ring">
+            <ProjectIcon project={project} />
+            {project.title}
+          </AppLink>
+        ) : (
+          t(($) => $.plan.no_project)
+        )}
+        <span className="font-normal text-muted-foreground tabular-nums">
+          {single ? <Crew plan={plan} cards={cards} /> : t(($) => $.count.open, { count: cards.length })}
+        </span>
+      </h2>
+      <PrepareTrain cards={cards} plan={plan} />
+    </div>
   );
 }
 
