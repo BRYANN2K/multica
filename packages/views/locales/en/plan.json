@@ -302,5 +302,23 @@
       "text_conflict_target": "PR #{{number}} left the train to {{target}}. Its merge stops on {{files}}, against {{target}} itself. Take {{target}} into its branch, settle this conflict, then send it for review again.",
       "text_checks": "PR #{{number}} left the train to {{target}}. On commit {{sha}}, built with {{target}} and the pull requests before it, these checks failed: {{checks}}. Fix them, then send it for review again."
     }
+  },
+  "phone": {
+    "back": "For you",
+    "offline": "No network. Nothing you do here is sent.",
+    "no_answer": "The server does not answer. What you see is from {{time}}.",
+    "sent": "Sent, waiting for an agent",
+    "go": "Give my GO",
+    "changed": "The spec changed since you opened it. Nothing was sent. Read the new text first.",
+    "no_reply": "No answer from the server: nothing is confirmed. Try again, it is never posted twice.",
+    "train_add": "Add to the next train",
+    "train_added": "In the next train",
+    "train_remove": "Take it out",
+    "train_ask": "Add PR #{{number}} to the next train?",
+    "train_text": "It will be chosen already when you prepare a train on your computer. Nothing is merged now.",
+    "train_yes": "Add it",
+    "open_card": "Open the whole task",
+    "open_pull": "Read the code on GitHub",
+    "failed": "It was not saved."
   }
 }

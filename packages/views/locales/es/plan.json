@@ -302,5 +302,23 @@
       "text_conflict_target": "La PR #{{number}} salió del tren a {{target}}. Su fusión se detiene en {{files}}, contra {{target}}. Traiga {{target}} a su rama, resuelva este conflicto y envíela otra vez a revisión.",
       "text_checks": "La PR #{{number}} salió del tren a {{target}}. En el commit {{sha}}, hecho con {{target}} y las PR anteriores, fallaron estas comprobaciones: {{checks}}. Corríjalas y envíela otra vez a revisión."
     }
+  },
+  "phone": {
+    "back": "Para usted",
+    "offline": "Sin red. Nada de lo que haga aquí se envía.",
+    "no_answer": "El servidor no responde. Lo que ve es de {{time}}.",
+    "sent": "Enviado, espera a un agente",
+    "go": "Dar mi GO",
+    "changed": "La spec cambió desde que la abrió. No se envió nada. Lea antes el nuevo texto.",
+    "no_reply": "El servidor no respondió: nada está confirmado. Reintente, nunca se publica dos veces.",
+    "train_add": "Añadir al próximo tren",
+    "train_added": "En el próximo tren",
+    "train_remove": "Quitarla",
+    "train_ask": "¿Añadir la PR #{{number}} al próximo tren?",
+    "train_text": "Ya estará elegida cuando prepare un tren en su equipo. No se fusiona nada ahora.",
+    "train_yes": "Añadirla",
+    "open_card": "Abrir toda la tarea",
+    "open_pull": "Leer el código en GitHub",
+    "failed": "No se guardó."
   }
 }

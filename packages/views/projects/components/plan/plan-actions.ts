@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { agentTaskSnapshotKeys } from "@multica/core/agents";
-import { api } from "@multica/core/api";
+import { ApiError, api } from "@multica/core/api";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { issueKeys } from "@multica/core/issues/queries";
 import type { Issue } from "@multica/core/types";
@@ -43,12 +43,22 @@ export function useAskForSpec() {
   });
 }
 
+/** The card is not the one the member read. */
+export class SpecChanged extends Error {}
+
+/** The request left and no answer came: it may have arrived. */
+export const isNoAnswer = (error: unknown): boolean => !(error instanceof ApiError);
+
 /** Posts the approval as the member, addressed to the agent who wrote the spec. */
 export function useApproveSpec() {
   const refresh = useRefreshPlan();
   return useMutation({
-    mutationFn: ({ issueId, content, key }: { issueId: string; content: string; key: string }) =>
-      api.createComment(issueId, content, undefined, undefined, undefined, undefined, undefined, key),
+    // Sent now or not at all: never later, when the network comes back.
+    networkMode: "always",
+    mutationFn: async ({ issueId, content, key, seen }: { issueId: string; content: string; key: string; seen?: string }) => {
+      if (seen !== undefined && ((await api.getIssue(issueId)).description ?? "") !== seen) throw new SpecChanged();
+      return api.createComment(issueId, content, undefined, undefined, undefined, undefined, undefined, key);
+    },
     onSettled: (_data, _error, { issueId }) => refresh(issueId),
   });
 }

@@ -1,4 +1,5 @@
-import type { Issue, IssueBlocker, IssueWorkflow, IssueWorkflowStep } from "../types";
+import { isDeletedComment } from "../issues/comment-deletion";
+import type { Issue, IssueBlocker, IssueWorkflow, IssueWorkflowStep, TimelineEntry } from "../types";
 import { isAbandoned, workflowStep, type CardOwner } from "./owner";
 
 /** The groups of the Plan page. An open card is in exactly one, first match wins. */
@@ -102,6 +103,14 @@ export function specAgent(workflow: IssueWorkflow | null, status: string): strin
     if (handler.type === "agent" && handler.id) return handler.id;
   }
   return null;
+}
+
+/** Whether the member wrote to this agent and nobody answered or moved the card since. */
+export function saidLast(timeline: readonly TimelineEntry[], userId: string, agentId: string): boolean {
+  const last = timeline
+    .filter((e) => (e.type === "comment" ? !isDeletedComment(e) : e.action === "status_changed"))
+    .reduce<TimelineEntry | null>((a, b) => (a && a.created_at > b.created_at ? a : b), null);
+  return last?.type === "comment" && last.actor_type === "member" && last.actor_id === userId && (last.content ?? "").includes(`mention://agent/${agentId}`);
 }
 
 /** A finished card that other cards of the group came after. */

@@ -8,6 +8,10 @@ import { stepAsk, type PlanCard } from "./plan";
 /** Where a repository says how its train works, read on the branch it goes to. */
 export const TRAIN_FILE = ".multica/train.toml";
 
+/** The card's metadata that keeps the number of a pull request chosen for the next train. */
+export const NEXT_TRAIN_KEY = "next_train";
+export const isForNextTrain = (issue: Pick<Issue, "metadata">, number: number): boolean => issue.metadata?.[NEXT_TRAIN_KEY] === number;
+
 /** Why a pull request cannot take a place, or lost it. The words are the page's. */
 export type TrainReason =
   /** It stops on a file no rule joins. `with` is the pull request it stops against, null for the target itself. */

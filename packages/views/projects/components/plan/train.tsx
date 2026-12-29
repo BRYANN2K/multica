@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { keepPreviousData, queryOptions, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@multica/ui/components/ui/alert-dialog";
 import { Button } from "@multica/ui/components/ui/button";
@@ -16,6 +16,7 @@ import { specAgent, type PlanCard } from "@multica/core/projects/plan";
 import { usePlanStore } from "@multica/core/projects/plan-store";
 import {
   TRAIN_FILE,
+  isForNextTrain,
   isTrainLive,
   trainCandidates,
   type TrainApi,
@@ -199,7 +200,10 @@ function SendBack({ car, issue, run, plan }: { car: TrainRunCar; issue: Issue; r
       : reason?.kind === "checks_failed"
         ? t(($) => $.train.back.text_checks, { ...about, sha: short(car.built ?? car.head), checks: list(reason.checks) })
         : "";
+  // A second click comes before the button is drawn disabled.
+  const sending = useRef(false);
   const send = useMutation({
+    networkMode: "always",
     mutationFn: async () => {
       const mention = agentId ? `${agentMention({ id: agentId, name: agentName(agentId) })} ` : "";
       // The same key if it is sent again after a lost answer: the comment is posted once.
@@ -207,6 +211,7 @@ function SendBack({ car, issue, run, plan }: { car: TrainRunCar; issue: Issue; r
       if (back) await api.updateIssue(issue.id, { status: back });
     },
     onSuccess: () => setAsking(false),
+    onSettled: () => (sending.current = false),
   });
   if (send.isSuccess) return <span className="shrink-0 text-muted-foreground">{t(($) => $.train.sent_back)}</span>;
   return (
@@ -233,7 +238,14 @@ function SendBack({ car, issue, run, plan }: { car: TrainRunCar; issue: Issue; r
           )}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={send.isPending}>{t(($) => $.train.cancel)}</AlertDialogCancel>
-            <Button disabled={send.isPending} onClick={() => send.mutate()}>
+            <Button
+              disabled={send.isPending}
+              onClick={() => {
+                if (sending.current) return;
+                sending.current = true;
+                send.mutate();
+              }}
+            >
               {t(($) => $.train.send_back)}
             </Button>
           </AlertDialogFooter>
@@ -301,11 +313,14 @@ function TrainForm({ train, projectId, repo, pulls, onClose }: TrainCandidates &
   const reasonText = useReasonText();
   const qc = useQueryClient();
   const holds = useHolds(pulls);
-  /** What the person chose. Until then, the approved ones whose criteria all hold. */
+  /** What the person chose. Until then, the approved ones whose criteria all hold, and those chosen on the phone. */
   const [picked, setPicked] = useState<number[] | null>(null);
   const [asking, setAsking] = useState<number | null>(null);
   const reading = [...holds.values()].includes(undefined);
-  const order = picked ?? pulls.filter(({ number }) => holds.get(number) === null).map(({ number }) => number);
+  const order = picked ?? pulls
+      // Chosen on the phone, after its criteria were shown there.
+      .filter(({ number, cards }) => holds.get(number) === null || cards.some((card) => isForNextTrain(card, number)))
+      .map(({ number }) => number);
   const byNumber = new Map(pulls.map((pull) => [pull.number, pull]));
   const inTrain = order.flatMap((number) => byNumber.get(number) ?? []);
   const others = pulls.filter(({ number }) => !order.includes(number));

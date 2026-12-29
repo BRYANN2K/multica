@@ -302,5 +302,23 @@
       "text_conflict_target": "O PR #{{number}} saiu do trem para {{target}}. O merge para em {{files}}, contra {{target}}. Traga {{target}} para o branch, resolva este conflito e envie de novo para revisão.",
       "text_checks": "O PR #{{number}} saiu do trem para {{target}}. No commit {{sha}}, feito com {{target}} e os PRs anteriores, estas verificações falharam: {{checks}}. Corrija-as e envie de novo para revisão."
     }
+  },
+  "phone": {
+    "back": "Para você",
+    "offline": "Sem rede. Nada do que você fizer aqui é enviado.",
+    "no_answer": "O servidor não responde. O que você vê é de {{time}}.",
+    "sent": "Enviado, espera um agente",
+    "go": "Dar meu GO",
+    "changed": "A spec mudou desde que você a abriu. Nada foi enviado. Leia antes o novo texto.",
+    "no_reply": "O servidor não respondeu: nada está confirmado. Tente de novo, nunca é publicado duas vezes.",
+    "train_add": "Adicionar ao próximo trem",
+    "train_added": "No próximo trem",
+    "train_remove": "Retirar",
+    "train_ask": "Adicionar o PR #{{number}} ao próximo trem?",
+    "train_text": "Já estará escolhido quando você preparar um trem no computador. Nada é mesclado agora.",
+    "train_yes": "Adicionar",
+    "open_card": "Abrir a tarefa inteira",
+    "open_pull": "Ler o código no GitHub",
+    "failed": "Não foi salvo."
   }
 }

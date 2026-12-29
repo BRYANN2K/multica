@@ -46,6 +46,8 @@ export interface Plan {
   loading: boolean;
   /** The cards themselves could not be read: there is nothing to show. */
   failed: boolean;
+  /** The server stopped answering: when the cards shown were read. */
+  silentSince: number | null;
   retry: () => void;
   now: number;
 }
@@ -166,6 +168,7 @@ export function usePlan(wsId: string, enabled = true): Plan {
     missing: on ? parts.filter(([, isDown]) => isDown).map(([part]) => part) : [],
     loading: on && (pending(issues) || pending(runs) || pending(workflows) || pending(projects) || pending(inbox) || waitsLoading),
     failed: down(issues),
+    silentSince: issues.isError && issues.data !== undefined ? issues.dataUpdatedAt : null,
     retry: () => {
       for (const q of [issues, runs, workflows, projects, inbox, pulls]) if (q.isError) void q.refetch();
       if (waitsFailed) waits.retry();

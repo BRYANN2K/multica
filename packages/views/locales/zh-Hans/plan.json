@@ -283,5 +283,23 @@
       "text_conflict_target": "PR #{{number}} 已离开开往 {{target}} 的列车。它在 {{files}} 上与 {{target}} 冲突。把 {{target}} 并入其分支，解决冲突，再重新送审。",
       "text_checks": "PR #{{number}} 已离开开往 {{target}} 的列车。在与 {{target}} 及其前面的 PR 一起构建的提交 {{sha}} 上，这些检查未通过：{{checks}}。请修复后重新送审。"
     }
+  },
+  "phone": {
+    "back": "等你处理",
+    "offline": "没有网络，此处的操作不会发送。",
+    "no_answer": "服务器无响应，当前内容更新于 {{time}}。",
+    "sent": "已发送，等待智能体",
+    "go": "同意开始",
+    "changed": "打开后规格已更改，未发送任何内容。请先阅读新内容。",
+    "no_reply": "服务器未响应，尚未确认。请重试，不会重复发布。",
+    "train_add": "加入下一趟列车",
+    "train_added": "已加入下一趟列车",
+    "train_remove": "移除",
+    "train_ask": "将 PR #{{number}} 加入下一趟列车？",
+    "train_text": "在电脑上准备列车时会自动选中，现在不会合并任何内容。",
+    "train_yes": "加入",
+    "open_card": "打开完整任务",
+    "open_pull": "在 GitHub 上阅读代码",
+    "failed": "未保存。"
   }
 }

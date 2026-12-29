@@ -6,6 +6,7 @@ import { Button } from "@multica/ui/components/ui/button";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useWorkspacePaths } from "@multica/core/paths";
 import { useIsGuest } from "@multica/core/permissions";
+import { useIsMobile } from "@multica/ui/hooks/use-mobile";
 import { useHostNav } from "../../../extensions/host-nav";
 import { useHostSettings } from "../../../extensions/host-settings";
 import { useT } from "../../../i18n";
@@ -14,6 +15,7 @@ import { IssuePeekHost } from "../../../issues/components/issue-peek";
 import { PageHeader } from "../../../layout/page-header";
 import { AppLink, useNavigation } from "../../../navigation";
 import { RESULTS_PATH } from "../scoreboard/results-path";
+import { PhonePlan } from "./phone";
 import { PlanView } from "./plan-view";
 
 /** What waits for me, what runs and what is stuck, across every project. */
@@ -71,10 +73,14 @@ export function PlanPage() {
 /**
  * The first entry of the sidebar. It opens the plan; a link to a notification
  * or to one of the Inbox's lists still opens `inbox`. Guests read too little
- * for a plan, so they keep the Inbox.
+ * for a plan, so they keep the Inbox. On a phone, the link of a notification
+ * opens what it asks to decide.
  */
 export function PlanOrInbox({ inbox }: { inbox: ReactNode }) {
   const { searchParams } = useNavigation();
   const guest = useIsGuest(useWorkspaceId());
-  return guest || searchParams.has("issue") || searchParams.has("view") ? inbox : <PlanPage />;
+  const phone = useIsMobile();
+  if (guest || searchParams.has("view")) return inbox;
+  if (phone) return <PhonePlan issueId={searchParams.get("issue")} inbox={inbox} />;
+  return searchParams.has("issue") ? inbox : <PlanPage />;
 }

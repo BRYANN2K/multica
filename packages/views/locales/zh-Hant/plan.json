@@ -283,5 +283,23 @@
       "text_conflict_target": "PR #{{number}} 已離開開往 {{target}} 的列車。它在 {{files}} 上與 {{target}} 衝突。把 {{target}} 併入其分支，解決衝突，再重新送審。",
       "text_checks": "PR #{{number}} 已離開開往 {{target}} 的列車。在與 {{target}} 及其前面的 PR 一起建置的提交 {{sha}} 上，這些檢查未通過：{{checks}}。請修正後重新送審。"
     }
+  },
+  "phone": {
+    "back": "等你處理",
+    "offline": "沒有網路，此處的操作不會送出。",
+    "no_answer": "伺服器無回應，目前內容更新於 {{time}}。",
+    "sent": "已傳送，等待代理",
+    "go": "同意開始",
+    "changed": "開啟後規格已變更，未傳送任何內容。請先閱讀新內容。",
+    "no_reply": "伺服器未回應，尚未確認。請重試，不會重複發佈。",
+    "train_add": "加入下一趟列車",
+    "train_added": "已加入下一趟列車",
+    "train_remove": "移除",
+    "train_ask": "將 PR #{{number}} 加入下一趟列車？",
+    "train_text": "在電腦上準備列車時會自動選取，現在不會合併任何內容。",
+    "train_yes": "加入",
+    "open_card": "開啟完整任務",
+    "open_pull": "在 GitHub 上閱讀程式碼",
+    "failed": "未儲存。"
   }
 }

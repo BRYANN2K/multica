@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -13,23 +13,33 @@ import {
 import { Button } from "@multica/ui/components/ui/button";
 import type { Issue } from "@multica/core/types";
 import { useT } from "../../../i18n";
-import { agentMention, useApproveSpec } from "./plan-actions";
+import { agentMention, isNoAnswer, SpecChanged, useApproveSpec } from "./plan-actions";
 
 /** Shows the exact comment before it is posted. Nothing is sent without the second click. */
 export function ApproveDialog({
   issue,
   agent,
+  seen,
+  sendKey,
   onClose,
 }: {
   issue: Pick<Issue, "id" | "identifier" | "title">;
   agent: { id: string; name: string };
+  /** The text the member read. Nothing is sent when it is not the card's any more. */
+  seen?: string;
+  /** Names this approval, when it can be tried again from another opening. */
+  sendKey?: string;
   onClose: () => void;
 }) {
   const { t } = useT("plan");
   const approve = useApproveSpec();
   // One key for this dialog: trying again after a lost answer posts nothing twice.
-  const key = `plan-approve-${issue.id}-${useId()}-${useState(() => Date.now())[0]}`;
+  // A second tap comes before the button is drawn disabled.
+  const sending = useRef(false);
+  const own = `plan-approve-${issue.id}-${useId()}-${useState(() => Date.now())[0]}`;
+  const key = sendKey ?? own;
   const text = t(($) => $.approve.text);
+  const changed = approve.error instanceof SpecChanged;
 
   return (
     <AlertDialog open onOpenChange={(open) => !open && !approve.isPending && onClose()}>
@@ -45,16 +55,25 @@ export function ApproveDialog({
         </blockquote>
         {approve.isError && (
           <p role="alert" className="text-caption text-destructive">
-            {t(($) => $.approve.failed)} {approve.error instanceof Error ? approve.error.message : null}
+            {changed
+              ? t(($) => $.phone.changed)
+              : isNoAnswer(approve.error)
+                ? t(($) => $.phone.no_reply)
+                : `${t(($) => $.approve.failed)} ${approve.error.message}`}
           </p>
         )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={approve.isPending}>{t(($) => $.approve.cancel)}</AlertDialogCancel>
           <Button
-            disabled={approve.isPending}
-            onClick={() =>
-              approve.mutate({ issueId: issue.id, content: `${agentMention(agent)} ${text}`, key }, { onSuccess: onClose })
-            }
+            disabled={approve.isPending || changed}
+            onClick={() => {
+              if (sending.current) return;
+              sending.current = true;
+              approve.mutate(
+                { issueId: issue.id, content: `${agentMention(agent)} ${text}`, key, seen },
+                { onSuccess: onClose, onSettled: () => (sending.current = false) },
+              );
+            }}
           >
             {t(($) => $.approve.send)}
           </Button>

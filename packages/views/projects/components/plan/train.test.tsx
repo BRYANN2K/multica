@@ -108,6 +108,13 @@ describe("preparing a train", () => {
     expect(order()).toEqual(["183", "184"]);
   });
 
+  it("already takes the one chosen on the phone", async () => {
+    mount({}, [], (data) => { Object.assign(data.issues.find(({ id }) => id === "c32")!, { metadata: { next_train: 184 } }); });
+    prepare();
+    await screen.findByRole("button", { name: "Merge 2 pull requests into next" });
+    expect(order()).toEqual(["183", "184"]);
+  });
+
   it("AC-N3-2: says why no train can go there, and starts nothing", async () => {
     mount({ plan: async (request) => ({ ...planOf(request), refusal: { kind: "default_branch", branch: "main" } }) });
     prepare();
