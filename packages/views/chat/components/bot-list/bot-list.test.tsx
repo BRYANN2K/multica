@@ -36,6 +36,7 @@ vi.mock("@multica/core/paths", async (importOriginal) => ({
   useWorkspacePaths: () => ({
     chat: () => "/acme/chat",
     issueDetail: (ref: string) => `/acme/issues/${ref}`,
+    chatRun: (issueId: string, agentId: string) => `/acme/chat?run=${issueId}&by=${agentId}`,
   }),
 }));
 vi.mock("../../../common/actor-avatar", () => ({

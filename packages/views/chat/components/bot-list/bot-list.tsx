@@ -316,9 +316,9 @@ export function BotList({
                 </button>
               )}
               {cards.map((card) => (
-                <CardRow key={card.issueId} card={card} />
+                <CardRow key={card.issueId} card={card} agentId={agent.id} />
               ))}
-              <BlockedCards cards={blocked} forceOpen={searching} />
+              <BlockedCards cards={blocked} agentId={agent.id} forceOpen={searching} />
             </div>
           </CollapsibleContent>
         </Collapsible>

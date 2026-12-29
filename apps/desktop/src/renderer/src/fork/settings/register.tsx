@@ -3,7 +3,7 @@
 // search and the command menu all find them.
 
 import { lazy, Suspense, type ComponentType } from "react";
-import { AppWindow, Globe, ListChecks, ListTree, SquareTerminal } from "@multica/ui/icons";
+import { AppWindow, Globe, ListChecks, ListTree, MessagesSquare, SquareTerminal } from "@multica/ui/icons";
 import { registerHostSettings } from "@multica/views/extensions";
 import { followForkSettings } from "../shared/settings-store";
 
@@ -49,6 +49,20 @@ export function registerWorkbenchSettings(): void {
         { anchor: "words", title: "How your agents write a check", keywords: ["criteria", "verdict"] },
       ],
       Content: page(() => import("@multica/views/projects/plan").then((m) => ({ default: m.PlanSettingsPage }))),
+    },
+    {
+      value: "chat-runs",
+      label: "Runs in chat",
+      icon: MessagesSquare,
+      group: "device",
+      description: "How a bot's run on a card reads as a conversation",
+      keywords: ["conversation", "waiting", "agent log"],
+      rows: [
+        { anchor: "open-messages", title: "Messages left open" },
+        { anchor: "wait-seconds", title: "When a pause counts as waiting", keywords: ["sleep"] },
+        { anchor: "wait-commands", title: "Commands that only wait", keywords: ["GitHub Actions", "CI"] },
+      ],
+      Content: page(() => import("@multica/views/chat/run").then((m) => ({ default: m.RunSettingsPage }))),
     },
     {
       value: "browser",

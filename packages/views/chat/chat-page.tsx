@@ -40,6 +40,7 @@ import { useRegisterCommandBarContext } from "../search/register-context";
 import { CollapsibleSlot } from "./components/collapsible-slot";
 import { IssuePeekHost } from "../issues/components/issue-peek";
 import { ChatPeekScope } from "./components/chat-peek-scope";
+import { RunView } from "./components/run-view/run-view";
 
 /**
  * Chat tab — the first-class two-pane surface (thread list on the left,
@@ -49,7 +50,8 @@ import { ChatPeekScope } from "./components/chat-peek-scope";
  *
  * Selection is URL-addressable via `?session=<id>` so a thread can be
  * deep-linked, opened from a notification, and survive refresh. `?agent=<id>`
- * is the complementary one-shot deep link for a NEW chat.
+ * is the complementary one-shot deep link for a NEW chat. `?run=<issue>&by=<agent>`
+ * shows the run an agent has on a card in place of a chat.
  */
 export function ChatPage() {
   const { t } = useT("chat");
@@ -81,6 +83,8 @@ export function ChatPage() {
   const urlSession = searchParams.get("session") || null;
   const urlAgent = searchParams.get("agent") || null;
   const urlNew = searchParams.get("new") === "1";
+  const urlRun = searchParams.get("run") || null;
+  const urlRunAgent = searchParams.get("by") || null;
 
   // "Composing a brand-new chat" — the user hit ⊕ but hasn't sent yet, so no
   // session exists. At compact widths this decides list-vs-conversation; on desktop the
@@ -95,7 +99,7 @@ export function ChatPage() {
   // Multica 1.0 opens Chat from many places (sidebar, shortcuts, command bar,
   // desktop menu). They all link to the bare page, which returns to the chat
   // this window had open last.
-  const resumesLastChat = v1Enabled && !urlSession && !urlAgent && !urlNew;
+  const resumesLastChat = v1Enabled && !urlSession && !urlAgent && !urlNew && !urlRun;
 
   // URL → store: deep link, refresh, notification click, back/forward.
   useEffect(() => {
@@ -190,6 +194,7 @@ export function ChatPage() {
   const startNewChat = (agent: Agent | null) => {
     supersedeAgentIntent();
     setSessionTransition(null);
+    if (urlRun) replace(wsPaths.chat());
     if (agent) c.handleStartNewChat(agent);
     else c.handleNewChat();
     setComposingNew(true);
@@ -287,7 +292,7 @@ export function ChatPage() {
         sessions={c.sessions}
         activeSessionId={c.activeSessionId}
         composingAgentId={
-          composingNew && !c.activeSessionId ? (c.activeAgent?.id ?? null) : null
+          composingNew && !c.activeSessionId && !urlRun ? (c.activeAgent?.id ?? null) : null
         }
         onSelectSession={handleSelect}
         onStartChat={startNewChat}
@@ -297,7 +302,7 @@ export function ChatPage() {
     </div>
   );
 
-  const compactConversation = isCompact && (!!c.activeSessionId || composingNew);
+  const compactConversation = isCompact && (!!c.activeSessionId || composingNew || !!urlRun);
   const noAgentState = (
     <CollectionPageState
       icon={Bot}
@@ -315,6 +320,7 @@ export function ChatPage() {
     setSessionTransition(null);
     c.setActiveSession(null);
     setComposingNew(false);
+    if (urlRun) replace(wsPaths.chat());
   };
 
   const hasActiveWakeup =
@@ -342,30 +348,31 @@ export function ChatPage() {
     </IconButton>
   ) : null;
 
+  const headerLeading =
+    compactConversation ? (
+      <IconButton
+        label={t(($) => $.page.title)}
+        tooltipSide="bottom"
+        className="text-muted-foreground"
+        onClick={backToList}
+      >
+        <ArrowLeft />
+      </IconButton>
+    ) : v1Enabled ? (
+      <div className="flex items-center gap-1">
+        {effectiveListCollapsed ? <CollapsedNavTrigger /> : null}
+        {v1HistoryToggle}
+      </div>
+    ) : effectiveListCollapsed ? (
+      <CollapsedNavTrigger />
+    ) : undefined;
+
   const conversation = (
     <ChatLookContext value="page">
     <div className={cn("flex flex-1 flex-col min-h-0 @container", CHAT_PAGE_COLUMN)}>
       {c.currentSession ? (
         <ChatSessionHeader
-          leading={
-            compactConversation ? (
-              <IconButton
-                label={t(($) => $.page.title)}
-                tooltipSide="bottom"
-                className="text-muted-foreground"
-                onClick={backToList}
-              >
-                <ArrowLeft />
-              </IconButton>
-            ) : v1Enabled ? (
-              <div className="flex items-center gap-1">
-                {effectiveListCollapsed ? <CollapsedNavTrigger /> : null}
-                {v1HistoryToggle}
-              </div>
-            ) : effectiveListCollapsed ? (
-              <CollapsedNavTrigger />
-            ) : undefined
-          }
+          leading={headerLeading}
           session={c.currentSession}
           agentLoading={c.agentsLoading}
           agent={c.activeAgent}
@@ -420,6 +427,21 @@ export function ChatPage() {
     </ChatLookContext>
   );
 
+  const cardRun = urlRun ? (
+    <ChatLookContext value="page">
+      <div className={cn("flex flex-1 flex-col min-h-0 @container", CHAT_PAGE_COLUMN)}>
+        <RunView
+          key={`${urlRun}:${urlRunAgent}`}
+          wsId={c.wsId}
+          issueId={urlRun}
+          agentId={urlRunAgent}
+          agent={c.availableAgents.find((agent) => agent.id === urlRunAgent) ?? null}
+          leading={headerLeading}
+        />
+      </div>
+    </ChatLookContext>
+  ) : null;
+
   // Shift+Click on an issue mention, or Preview on its hover card, opens the
   // issue beside the conversation; the conversation narrows so both stay
   // whole. On a phone there is no room for two columns, so it becomes a flush
@@ -430,7 +452,7 @@ export function ChatPage() {
       scopeIcon={<MessageSquare className="size-3 shrink-0" aria-hidden="true" />}
     >
       <ChatPeekScope sessionId={c.activeSessionId} messages={c.messages} />
-      {conversation}
+      {cardRun ?? conversation}
     </IssuePeekHost>
   );
 
@@ -439,7 +461,7 @@ export function ChatPage() {
     if (compactConversation) {
       return (
         <div className="flex flex-1 flex-col min-h-0">
-          {!c.currentSession && (
+          {!c.currentSession && !cardRun && (
             <div className="flex h-12 shrink-0 items-center px-2">
               <Button
                 variant="ghost"
@@ -469,10 +491,10 @@ export function ChatPage() {
   }
 
   // -- Desktop: list column + conversation -----------------------------------
-  const hasTarget = !!c.activeSessionId || composingNew;
+  const hasTarget = !!c.activeSessionId || composingNew || !!cardRun;
   const conversationStage = (
     <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
-      {effectiveListCollapsed && !c.currentSession ? (
+      {effectiveListCollapsed && !c.currentSession && !cardRun ? (
         <PageHeader
           leading={
             v1Enabled ? (
