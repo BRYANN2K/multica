@@ -30,6 +30,7 @@
     "machine": "Machine",
     "runtime": "Runtime",
     "attachment": "Attachment",
+    "preview": "Preview",
     "create_agent": "Create agent",
     "my_agents": "My agents' work",
     "unknown": "Unknown page",

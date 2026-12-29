@@ -44,6 +44,7 @@ import {
   type DynamicBlockError,
 } from "./dynamic-block";
 import { useHtmlBlockDocument } from "./hooks/use-html-block-document";
+import { useOpenPreview } from "./preview-origin";
 import { usePreviewReady } from "./hooks/use-preview-ready";
 import {
   HTML_BLOCK_MESSAGE_KEY,
@@ -150,6 +151,7 @@ export function HtmlBlockPreview({
     paused: generating,
     onBuilt: () => setError(null),
   });
+  const openInTab = useOpenPreview(source, title);
 
   return (
     <div ref={hostRef} className="contents">
@@ -163,6 +165,7 @@ export function HtmlBlockPreview({
         fullscreen={generating ? false : fullscreen}
         onFullscreen={generating ? undefined : () => setFullscreen(true)}
         onReload={generating ? undefined : reload}
+        onOpenInTab={generating ? undefined : openInTab}
         bodyHeight={generating ? null : bodyHeight}
         editing={editing}
         preview={({ active, collapsed }) => (

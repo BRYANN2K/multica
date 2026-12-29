@@ -30,6 +30,7 @@
     "machine": "Machine",
     "runtime": "Runtime",
     "attachment": "Pièce jointe",
+    "preview": "Aperçu",
     "create_agent": "Créer un agent",
     "my_agents": "Travail de mes agents",
     "unknown": "Page inconnue",

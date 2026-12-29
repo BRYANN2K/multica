@@ -28,6 +28,7 @@ const AiBuilderSessionPage = lazy(() => import("./pages/ai-builder-session-page"
 const MemberDetailPage = lazy(() => import("./pages/member-detail-page").then((m) => ({ default: m.MemberDetailPage })));
 const RuntimeDetailPage = lazy(() => import("./pages/runtime-detail-page").then((m) => ({ default: m.RuntimeDetailPage })));
 const RuntimeSettingsPage = lazy(() => import("./pages/runtime-detail-page").then((m) => ({ default: m.RuntimeSettingsPage })));
+const ChatPreviewRoute = lazy(() => import("./pages/chat-preview-page").then((m) => ({ default: m.ChatPreviewRoute })));
 const AttachmentPreviewRoute = lazy(() => import("./pages/attachment-preview-page").then((m) => ({ default: m.AttachmentPreviewRoute })));
 const ProjectsPage = lazy(() => import("@multica/views/projects/components").then((m) => ({ default: m.ProjectsPage })));
 const DashboardPage = lazy(() => import("@multica/views/dashboard").then((m) => ({ default: m.DashboardPage })));
@@ -168,6 +169,7 @@ export const appRoutes: RouteObject[] = [
           { path: "squads/:id", element: <SquadDetailPageView /> },
           { path: "inbox", element: <InboxPage /> },
           { path: "chat", element: <ChatPage /> },
+          { path: "chat-preview/:sessionId/:messageId/:previewKey", element: <ChatPreviewRoute /> },
           { path: "attachments/:id/preview", element: <AttachmentPreviewRoute /> },
           { path: "usage", element: <DashboardPage /> },
           { path: "settings", element: <DesktopSettingsRoute /> },

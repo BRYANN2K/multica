@@ -53,6 +53,7 @@ export type TabLabelKey =
   | "machine"
   | "runtime"
   | "attachment"
+  | "preview"
   | "create_issue"
   | "create_agent"
   | "my_agents"
@@ -259,6 +260,11 @@ export function resolveTabPresentation(
       return {
         visual: { kind: "icon", icon: "Bot" },
         title: { kind: "tab", tabKey: "create_agent" },
+      };
+    case "chatPreview":
+      return {
+        visual: { kind: "icon", icon: "FileCode" },
+        title: subject.title ? { kind: "text", text: subject.title } : { kind: "tab", tabKey: "preview" },
       };
     case "forkBrowser": {
       let label = "Browser";

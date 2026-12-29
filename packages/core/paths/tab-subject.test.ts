@@ -27,6 +27,9 @@ describe("parseTabSubject", () => {
     ["/acme/autopilots/a1", { kind: "autopilot", id: "a1" }],
     ["/acme/skills/s1", { kind: "skill", id: "s1" }],
     ["/acme/apps/gmail", { kind: "app", slug: "gmail" }],
+    ["/acme/chat-preview/s1/m1/k1", { kind: "chatPreview", sessionId: "s1", messageId: "m1", key: "k1", title: null }],
+    ["/acme/chat-preview/s1/m1/k1?name=Two%20plans", { kind: "chatPreview", sessionId: "s1", messageId: "m1", key: "k1", title: "Two plans" }],
+    ["/acme/chat-preview/s1", { kind: "unknown" }],
     ["/acme/attachments/att1/preview", { kind: "attachment", id: "att1", filename: null }],
     [
       "/acme/attachments/att1/preview?name=report.pdf",

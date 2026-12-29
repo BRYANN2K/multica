@@ -33,6 +33,7 @@ import {
   AppWindow,
   ChevronDown,
   CodeXml,
+  ExternalLink,
   Eye,
   Maximize2,
   RotateCw,
@@ -139,6 +140,8 @@ interface DynamicBlockProps {
   error?: DynamicBlockError | null;
   /** Shows the fullscreen button when set. */
   onFullscreen?: () => void;
+  /** Opens the preview in a tab of its own. Always shown, unlike the other actions. */
+  onOpenInTab?: () => void;
   /** Reloads the current preview when the kind supports it. */
   onReload?: () => void;
   /** Reveals the mounted preview while its surface is enlarged. */
@@ -179,6 +182,7 @@ export function DynamicBlock({
   error,
   onFullscreen,
   onReload,
+  onOpenInTab,
   fullscreen = false,
   fullscreenButtonRef,
   preview,
@@ -224,6 +228,20 @@ export function DynamicBlock({
     }
   };
 
+  const fullscreenButton = !generating && onFullscreen && (
+    <IconButton
+      ref={fullscreenButtonRef}
+      type="button"
+      variant="ghost"
+      size="icon-xs"
+      className="text-muted-foreground [@media(pointer:coarse)]:size-7"
+      onClick={onFullscreen}
+      label={t(($) => $.code_block.fullscreen)}
+    >
+      <Maximize2 className="size-3.5" />
+    </IconButton>
+  );
+
   const revealClasses =
     !actionsPinned &&
     "group-focus-within/dynamic-block:opacity-100 group-hover/dynamic-block:opacity-100 [@media(hover:hover)]:opacity-0";
@@ -251,7 +269,9 @@ export function DynamicBlock({
         suppressContentEditableWarning
         className={cn(
           "flex h-8 items-center gap-1.5 pr-1.5 pl-3",
-          view === "source" && "border-b border-border/75 dark:border-surface-border/75",
+          // A block that opens elsewhere reads as a small window: bar, then page.
+          onOpenInTab && "@container",
+          (view === "source" || onOpenInTab) && "border-b border-border/75 dark:border-surface-border/75",
         )}
       >
         {!untitledPreview && (
@@ -332,19 +352,7 @@ export function DynamicBlock({
               />
             </IconButton>
           )}
-          {!generating && onFullscreen && (
-            <IconButton
-              ref={fullscreenButtonRef}
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              className="text-muted-foreground [@media(pointer:coarse)]:size-7"
-              onClick={onFullscreen}
-              label={t(($) => $.code_block.fullscreen)}
-            >
-              <Maximize2 className="size-3.5" />
-            </IconButton>
-          )}
+          {!onOpenInTab && fullscreenButton}
           {(!generating || (view === "source" && source.length > 0)) && (
             <IconButton
               type="button"
@@ -358,6 +366,22 @@ export function DynamicBlock({
             </IconButton>
           )}
         </div>
+        {onOpenInTab && (
+          <>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              className="shrink-0 text-muted-foreground"
+              aria-label={t(($) => $.html_block.open_in_tab)}
+              onClick={onOpenInTab}
+            >
+              <ExternalLink aria-hidden className="size-3.5" />
+              <span className="hidden @md:inline">{t(($) => $.html_block.open_in_tab)}</span>
+            </Button>
+            {fullscreenButton}
+          </>
+        )}
       </div>
       <div
         data-dynamic-block-preview=""

@@ -101,6 +101,8 @@ function workspaceScoped(slug: string) {
       `${ws}/chat?agent=${encode(agentId)}`,
     chatSession: (sessionId: string) =>
       `${ws}/chat?session=${encode(sessionId)}`,
+    chatPreview: (sessionId: string, messageId: string, key: string, title?: string) =>
+      `${ws}/chat-preview/${encode(sessionId)}/${encode(messageId)}/${encode(key)}${title ? `?name=${encode(title)}` : ""}`,
     myIssues: () => `${ws}/my-issues`,
     myAgents: () => `${ws}/my-issues?scope=${MY_AGENTS_SCOPE}`,
     views: () => `${ws}/views`,

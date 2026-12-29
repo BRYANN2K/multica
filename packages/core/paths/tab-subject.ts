@@ -59,6 +59,8 @@ export type TabSubject =
   | { kind: "flow"; flow: "create-agent" | "create-issue" }
   /** Fork-only Orca-style Workbench tabs (Desktop). */
   | { kind: "forkBrowser"; id: string; url: string | null; agent: string | null }
+  /** One preview of a chat message, on its own. `title` is the `?name=` hint. */
+  | { kind: "chatPreview"; sessionId: string; messageId: string; key: string; title: string | null }
   | { kind: "forkFiles" }
   | { kind: "forkFile"; path: string | null }
   | { kind: "forkDiffs" }
@@ -153,6 +155,10 @@ export function parseTabSubject(url: string): TabSubject {
       return id
         ? { kind: "attachment", id, filename: query.get("name") || null }
         : { kind: "unknown" };
+    case "chat-preview":
+      return id && segments[3] && segments[4]
+        ? { kind: "chatPreview", sessionId: id, messageId: segments[3], key: segments[4], title: query.get("name") || null }
+        : { kind: "unknown" };
     case "browser":
       return { kind: "forkBrowser", id: id || "default", url: query.get("url") || null, agent: query.get("agent") || null };
     case "files":
@@ -214,6 +220,8 @@ export function tabSubjectKey(subject: TabSubject): string {
       return `chat:${subject.sessionId ?? ""}`;
     case "flow":
       return `flow:${subject.flow}`;
+    case "chatPreview":
+      return `chat-preview:${subject.messageId}:${subject.key}`;
     case "forkBrowser":
       return `fork-browser:${subject.id}`;
     case "forkFiles":

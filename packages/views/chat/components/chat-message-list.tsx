@@ -46,6 +46,8 @@ import { CopyCheckIcon } from "@multica/ui/components/common/copy-check-icon";
 import { useScrollFade } from "@multica/ui/hooks/use-scroll-fade";
 import { useReducedMotion } from "@multica/core/appearance";
 import { isTaskMessageTaskId, taskMessagesOptions } from "@multica/core/chat/queries";
+import { PreviewOriginContext } from "../../editor/preview-origin";
+import { usePreviewOrigin } from "./use-preview-origin";
 import { RichContent } from "../../rich-content";
 import { RichContentScrollRootProvider } from "../../rich-content/scroll-root";
 import { copyText } from "@multica/ui/lib/clipboard";
@@ -1514,6 +1516,8 @@ function AssistantMessage({
     [timeline],
   );
 
+  const previewOrigin = usePreviewOrigin(sessionId, message);
+
   // Content is settled once the persisted message exists; until then text is
   // still arriving and a trailing fence may be half-written.
   const phase: "streaming" | "settled" = message ? "settled" : "streaming";
@@ -1582,6 +1586,7 @@ function AssistantMessage({
     ) : null;
 
   return (
+    <PreviewOriginContext value={previewOrigin}>
     <div className="w-full space-y-1.5">
       {showTimeline && (
         <TimelineView
@@ -1671,6 +1676,7 @@ function AssistantMessage({
         )
       )}
     </div>
+    </PreviewOriginContext>
   );
 }
 
