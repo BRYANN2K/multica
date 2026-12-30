@@ -1,1 +1,21 @@
-{}
+{
+  "providers": "提供商",
+  "machine": "机器",
+  "models": "模型",
+  "search_among": "在 {{formatted}} 个模型中搜索",
+  "recent": "最近使用",
+  "all": "全部",
+  "quota": "{{window}}：{{usage}}",
+  "offline": "{{machine}} 已离线",
+  "offline_hint": "机器恢复后，模型会重新显示。",
+  "offline_short": "离线",
+  "signed_out": "{{machine}} 上的 {{provider}} 未登录",
+  "signed_out_hint": "请在该机器上登录后使用其模型。",
+  "signed_out_short": "未登录",
+  "open_runtime": "打开运行时",
+  "use_runtime": "使用 {{provider}}",
+  "new_session": "此对话将在新会话中继续。",
+  "count": "{{formatted}} 个字符",
+  "put_back": "放回正文",
+  "put_back_failed": "无法放回文本"
+}

@@ -1,1 +1,21 @@
-{}
+{
+  "providers": "Provedor",
+  "machine": "Máquina",
+  "models": "Modelos",
+  "search_among": "Buscar entre {{formatted}}",
+  "recent": "Recentes",
+  "all": "Todos",
+  "quota": "{{window}}: {{usage}}",
+  "offline": "{{machine}} está offline",
+  "offline_hint": "Os modelos voltam quando a máquina voltar.",
+  "offline_short": "offline",
+  "signed_out": "{{provider}} está desconectado em {{machine}}",
+  "signed_out_hint": "Entre na sua conta nessa máquina para usar os modelos.",
+  "signed_out_short": "desconectado",
+  "open_runtime": "Abrir o runtime",
+  "use_runtime": "Usar {{provider}}",
+  "new_session": "Esta conversa vai continuar em uma nova sessão.",
+  "count": "{{formatted}} caracteres",
+  "put_back": "Colocar de volta no texto",
+  "put_back_failed": "Não foi possível devolver o texto"
+}

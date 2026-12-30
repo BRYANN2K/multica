@@ -80,9 +80,14 @@ import {
   hasFailedUploads,
   retryFailedUpload,
 } from "../../editor/extensions/file-upload";
+import { ModelPanelHostContext, useComposerPanel } from "./model-panel/panel-host";
+import { useDraftFade } from "./model-panel/use-draft-fade";
+import { PutBackButton } from "./model-panel/put-back-button";
 
 const logger = createLogger("chat.ui");
 const EMPTY_UPLOADS: DraftUpload[] = [];
+/** A draft this long is worth counting. */
+const COUNT_FROM = 1200;
 /** Editor identity for the chat composer — see the editorKey note below. */
 const CHAT_COMPOSER_EDITOR_KEY = "chat-composer";
 
@@ -241,6 +246,8 @@ interface ChatInputProps {
   leftAdornment?: ReactNode;
   /** The bot's model and effort, shown beside Send. */
   modelControl?: ReactNode;
+  /** The model panel opened or folded. */
+  onModelPanelOpenChange?: (open: boolean) => void;
   /** Current page and recent entries for chat @ suggestions. */
   contextItems?: MentionItem[];
   /** The issue, project, or doc behind the composer. When set, the
@@ -331,6 +338,7 @@ export function ChatInput({
   slashSkills,
   leftAdornment,
   modelControl,
+  onModelPanelOpenChange,
   contextItems,
   pageContext,
   projects = [],
@@ -353,6 +361,7 @@ export function ChatInput({
   const { t } = useT("chat");
   const { t: tEditor } = useT("editor");
   const { t: tIssues } = useT("issues");
+  const { t: tModel, i18n } = useT("model");
   // A touch keyboard has no Shift+Enter: there, Enter keeps going to the next line.
   const sendInChat = !useIsTouchWeb();
   const chatShortcut = useShortcut("sendChat");
@@ -423,7 +432,8 @@ export function ChatInput({
   const draftQuote = useChatStore((s) => (canQuote ? s.inputDraftQuotes[draftKey] : undefined));
   const [isEmpty, setIsEmpty] = useState(!inputDraft.trim());
   const fullWindow = useWindowStore((s) => s.enabled);
-  const windowLook = useChatLook() === "page" && fullWindow;
+  const pageLook = useChatLook() === "page";
+  const windowLook = pageLook && fullWindow;
   const stage = use(ChatStageContext);
   const inStage = stage !== null;
   const watchArg = inStage ? watchArgument(inputDraft) : null;
@@ -752,6 +762,17 @@ export function ChatInput({
     );
   }, [annotationDraftKey, canQuote, commitDraft, draftKey]);
   const stopGuardUntilRef = useRef(0);
+  const panel = useComposerPanel({
+    inline: pageLook,
+    inSession: !!resolvedChatSessionId,
+    wrapperRef: composerRef,
+    // No position: the caret is where it was left.
+    focusText: () => editorRef.current?.focus(),
+    onOpenChange: onModelPanelOpenChange,
+  });
+  const draftFade = useDraftFade(editorAreaRef, panel.unfolded);
+  // The formatting toolbar mounts here: the faded text box would clip it.
+  const [toolbarSlot, setToolbarSlot] = useState<HTMLDivElement | null>(null);
   const [historyIndex, setHistoryIndex] = useState<number | null>(null);
   const historySavedDraftRef = useRef("");
   useEffect(() => {
@@ -1405,7 +1426,7 @@ export function ChatInput({
   });
 
   return (
-    <>
+    <ModelPanelHostContext value={panel.host}>
     {annotationSlot?.composer?.render(canSubmitNow ? {
       submit, submitting, uploading: gate.uploading, restart: false,
       recipients: null, draftContent: inputDraft, annotations,
@@ -1430,10 +1451,12 @@ export function ChatInput({
         // bubble back here so the browser actually reads cursor.
         noAgent && "cursor-not-allowed",
       )}
+      style={panel.wrapperStyle}
     >
       <div
         data-slot="chat-input-surface"
         data-mc="chat-input"
+        data-glass-cover={panel.unfolded || undefined}
         {...(uploadEnabled ? dropZoneProps : {})}
         className={cn(
           // max-h-96 is the absolute ceiling on top of the wrapper's 50%: on a
@@ -1452,6 +1475,7 @@ export function ChatInput({
           noAgent && "pointer-events-none opacity-60",
         )}
         aria-disabled={noAgent || undefined}
+        style={panel.cardStyle}
         ref={voice.rootRef}
         onFocusCapture={voice.onFocusCapture}
         onKeyDown={(event) => {
@@ -1613,8 +1637,19 @@ export function ChatInput({
           />
         )}
         <div ref={setAttachmentSlot} className="contents" />
-        <div ref={editorAreaRef} data-mc="chat-input-editor" className="flex-1 min-h-0 overflow-y-auto px-3 py-3">
+        <div ref={setToolbarSlot} className="contents" />
+        <div
+          ref={editorAreaRef}
+          data-mc="chat-input-editor"
+          style={draftFade}
+          className={cn(
+            "min-h-0 overflow-y-auto px-3 py-3",
+            // With the panel open the text keeps about three lines.
+            panel.unfolded ? "max-h-24 flex-none" : "flex-1",
+          )}
+        >
           <ContentEditor
+            bubbleMenuContainer={toolbarSlot}
             // See the editorKey / draftKey split note above — editor identity
             // intentionally tracks neither the session nor the agent.
             key={editorKey}
@@ -1653,7 +1688,14 @@ export function ChatInput({
             attachmentRow={(editor) => {
               rowEditorRef.current = editor;
               return attachmentSlot &&
-                createPortal(<ComposerAttachments editor={editor} onRetry={retryUpload} />, attachmentSlot);
+                createPortal(
+                  <ComposerAttachments
+                    editor={editor}
+                    onRetry={retryUpload}
+                    fileAction={(item) => <PutBackButton editor={editor} item={item} attachments={draftAttachments} />}
+                  />,
+                  attachmentSlot,
+                );
             }}
             debounceMs={100}
             mentionMode={contextItems ? "context" : "default"}
@@ -1691,6 +1733,7 @@ export function ChatInput({
             className="mx-2 mb-1"
           />
         )}
+        {pageLook && <div ref={panel.setSlot} className="flex min-h-0 flex-col" />}
         <div className="relative flex items-center justify-between gap-1 px-2 pb-2 pt-0">
           <ChatInputVoiceOverlay voice={voice} />
           <div
@@ -1714,7 +1757,7 @@ export function ChatInput({
                 />
               </div>
             )}
-            {windowLook && modelControl && <div className="shrink-0 rounded-lg bg-surface-hover">{modelControl}</div>}
+            {windowLook && modelControl && <div className="shrink-0">{modelControl}</div>}
             {windowLook && projectPill}
             {leftAdornment && (
               <div className="flex min-w-12 max-w-max basis-12 grow shrink-0 items-center overflow-hidden">
@@ -1730,6 +1773,11 @@ export function ChatInput({
               voice.showStrip && "pointer-events-none opacity-0",
             )}
           >
+            {inputDraft.length > COUNT_FROM && (
+              <span data-slot="chat-input-count" className="mr-1 text-micro whitespace-nowrap tabular-nums text-muted-foreground">
+                {tModel(($) => $.count, { formatted: new Intl.NumberFormat(i18n.language).format(inputDraft.length) })}
+              </span>
+            )}
             {!windowLook && modelControl}
             <VoiceMicButton voice={voice} />
             {pageContext && (
@@ -1857,7 +1905,7 @@ export function ChatInput({
         {uploadEnabled && isDragOver && <FileDropOverlay />}
       </div>
     </div>
-    </>
+    </ModelPanelHostContext>
   );
 }
 

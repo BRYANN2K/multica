@@ -1,1 +1,21 @@
-{}
+{
+  "providers": "プロバイダー",
+  "machine": "マシン",
+  "models": "モデル",
+  "search_among": "{{formatted}} 件から検索",
+  "recent": "最近",
+  "all": "すべて",
+  "quota": "{{window}}: {{usage}}",
+  "offline": "{{machine}} はオフラインです",
+  "offline_hint": "マシンが復帰するとモデルも表示されます。",
+  "offline_short": "オフライン",
+  "signed_out": "{{machine}} の {{provider}} はサインアウトしています",
+  "signed_out_hint": "そのマシンでサインインするとモデルを使えます。",
+  "signed_out_short": "サインアウト中",
+  "open_runtime": "ランタイムを開く",
+  "use_runtime": "{{provider}} を使う",
+  "new_session": "この会話は新しいセッションで続きます。",
+  "count": "{{formatted}} 文字",
+  "put_back": "本文に戻す",
+  "put_back_failed": "テキストを戻せませんでした"
+}

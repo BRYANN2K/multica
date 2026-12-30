@@ -1,1 +1,21 @@
-{}
+{
+  "providers": "Provider",
+  "machine": "Machine",
+  "models": "Models",
+  "search_among": "Search {{formatted}} models",
+  "recent": "Recent",
+  "all": "All",
+  "quota": "{{window}}: {{usage}}",
+  "offline": "{{machine}} is offline",
+  "offline_hint": "Its models come back when the machine does.",
+  "offline_short": "offline",
+  "signed_out": "{{provider}} is signed out on {{machine}}",
+  "signed_out_hint": "Sign in on that machine to use its models.",
+  "signed_out_short": "signed out",
+  "open_runtime": "Open the runtime",
+  "use_runtime": "Use {{provider}}",
+  "new_session": "This discussion will continue in a new session.",
+  "count": "{{formatted}} characters",
+  "put_back": "Put back in the text",
+  "put_back_failed": "Couldn't put the text back"
+}

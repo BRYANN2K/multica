@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
 import { Loader2, RotateCcw, X } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
@@ -24,9 +24,12 @@ const REMOVE_CLASS =
 export function ComposerAttachments({
   editor,
   onRetry,
+  fileAction,
 }: {
   editor: Editor;
   onRetry: (uploadId: string) => void;
+  /** What else a file can do, under its name. */
+  fileAction?: (item: RowAttachment) => ReactNode;
 }) {
   const { t } = useT("editor");
   const [items, setItems] = useState(() => listRowAttachments(editor.state.doc));
@@ -80,7 +83,7 @@ export function ComposerAttachments({
                 }}
               />
             ) : (
-              <FileChip key={item.uploadId ?? `${item.url}-${index}`} {...common} />
+              <FileChip key={item.uploadId ?? `${item.url}-${index}`} {...common} action={fileAction?.(item)} />
             );
           })}
         </ul>
@@ -139,7 +142,7 @@ function ImageThumbnail({ item, onRemove, onRetry, onOpen }: ItemProps & { onOpe
   );
 }
 
-function FileChip({ item, onRemove, onRetry }: ItemProps) {
+function FileChip({ item, onRemove, onRetry, action }: ItemProps & { action?: ReactNode }) {
   const Icon = fileIcon("", item.filename);
   return (
     <li
@@ -150,7 +153,10 @@ function FileChip({ item, onRemove, onRetry }: ItemProps) {
       data-upload={item.failed ? "failed" : item.uploading ? "uploading" : undefined}
     >
       <Icon aria-hidden className={cn("size-4 shrink-0", (item.uploading || item.failed) && "invisible")} />
-      <span className="truncate">{item.filename}</span>
+      <span className="flex min-w-0 flex-col items-start">
+        <span className="max-w-full truncate">{item.filename}</span>
+        {action}
+      </span>
       <UploadState item={item} name={item.filename} onRetry={onRetry} file />
       <RemoveButton name={item.filename} onRemove={onRemove} />
     </li>
