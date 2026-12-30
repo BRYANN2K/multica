@@ -118,6 +118,7 @@ import { isFindable } from "./extras/find-units";
 import { MessageTasks } from "./extras/chat-task-cards";
 import { useChoiceOffer } from "./extras/choice-offer";
 import { ChatThinkingStream } from "./chat-thinking-stream";
+import { ChatSoulProvider, useChatSoul } from "./soul/chat-soul";
 import { ChatQuoteContext, QuotedMessageLine, QuoteReplyButton } from "./chat-quote";
 import { BranchButton } from "./chat-branch";
 import { CollapsibleSlot } from "./collapsible-slot";
@@ -703,6 +704,7 @@ export function ChatMessageList({
   );
 
   return (
+    <ChatSoulProvider agentId={agentId}>
     <PreviewSequenceProvider items={previewSequence} dock={use(ChatPreviewDockContext)}>
     {/* Positioning box for the floating "Jump to latest" button, so it stays
      *  pinned above the composer instead of scrolling with the rows. */}
@@ -875,6 +877,7 @@ export function ChatMessageList({
     </div>
     </div>
     </PreviewSequenceProvider>
+    </ChatSoulProvider>
   );
 }
 
@@ -1501,6 +1504,7 @@ function AssistantMessage({
   retryAction?: FailureRetryAction;
 }) {
   const canFetchTaskMessages = isTaskMessageTaskId(taskId);
+  const hasSoul = useChatSoul() !== null;
 
   // Use the shared taskMessagesOptions so this cache entry is the same one
   // seeded by useRealtimeSync during task execution — zero refetch when the
@@ -1567,8 +1571,10 @@ function AssistantMessage({
   const canonicalAnswer =
     !isNoResponse && settledContent?.trim() ? settledContent : undefined;
 
+  // With the agent's light, every run has a head: it says how long it took.
+  const hasLight = hasSoul && taskId !== null;
   const thinkingHeaderOwnsElapsed =
-    hasProcessTimeline && message?.elapsed_ms != null && message.elapsed_ms > 0;
+    (hasProcessTimeline || hasLight) && message?.elapsed_ms != null && message.elapsed_ms > 0;
   const showTimeline = timeline.length > 0 || (!message && !!pendingTask);
   const showFollowUps =
     Boolean(onQuickAction) &&
@@ -1597,6 +1603,16 @@ function AssistantMessage({
     <PreviewOriginContext value={previewOrigin}>
     <div className="w-full space-y-1.5">
       <div data-find-unit={message && isFindable(message) ? message.id : undefined} className="space-y-1.5 empty:hidden">
+      {!showTimeline && hasLight && message && (
+        <ChatThinkingStream
+          sessionId={sessionId}
+          foldKey={foldKey}
+          items={timeline}
+          isStreaming={false}
+          isActivePhase={false}
+          elapsedMs={message.elapsed_ms}
+        />
+      )}
       {showTimeline && (
         <TimelineView
           sessionId={sessionId}
@@ -2083,6 +2099,7 @@ function FailureBubble({
 }) {
   const { t } = useT("chat");
   const locale = useLocale();
+  const hasLight = useChatSoul() !== null;
   const slug = useWorkspaceSlug();
   const navigation = useOptionalNavigation();
   const timeLabel = createdAt ? formatMessageTime(createdAt, locale) : "";
@@ -2152,7 +2169,7 @@ function FailureBubble({
   // Avoid duplicating elapsed time when the WorkLog header above already owns it.
   const hasTimeline = timeline.length > 0;
   const elapsedLabel =
-    !hasTimeline && elapsedMs != null && elapsedMs > 0
+    !hasTimeline && !hasLight && elapsedMs != null && elapsedMs > 0
       ? t(($) => $.message_list.elapsed_meta, { elapsed: formatElapsedMs(elapsedMs) })
       : "";
   const headerMeta = [elapsedLabel, timeLabel].filter(Boolean).join(" · ");
@@ -2175,7 +2192,7 @@ function FailureBubble({
   return (
     <div className="w-full space-y-2">
       {/* Chronological order: work steps that ran before interruption sit above the outcome. */}
-      {hasTimeline && (
+      {(hasTimeline || hasLight) && (
         <TimelineView
           sessionId={sessionId}
           foldKey={foldKey}
@@ -2448,6 +2465,8 @@ function TimelineView({
   defaultExpanded?: boolean;
   interrupted?: boolean;
 }) {
+  // The turn's light opens the turn, so what came before the steps goes under it.
+  const hasLight = useChatSoul() !== null;
   if (phase === "settled" && settledContent !== undefined) {
     const { preface, middle } = splitTimeline(items);
     const { answer, stoppedNotice } = resolveSettledAnswer(settledContent, items, {
@@ -2462,20 +2481,22 @@ function TimelineView({
       answer.trim() !== prefaceText &&
       !answer.trim().startsWith(prefaceText);
 
+    const prefaceBlock = showPrefaceOutside && (
+      <IssuePeekAnchorScope key="preface" scope="preface">
+        <RichContent
+          content={prefaceText}
+          attachments={attachments}
+          density="compact"
+          phase="settled"
+          className="leading-relaxed"
+        />
+      </IssuePeekAnchorScope>
+    );
+
     return (
       <>
-        {showPrefaceOutside && (
-          <IssuePeekAnchorScope key="preface" scope="preface">
-            <RichContent
-              content={prefaceText}
-              attachments={attachments}
-              density="compact"
-              phase="settled"
-              className="leading-relaxed"
-            />
-          </IssuePeekAnchorScope>
-        )}
-        {middle.length > 0 && (
+        {!hasLight && prefaceBlock}
+        {(middle.length > 0 || hasLight) && (
           <ChatThinkingStream
             key="process"
             sessionId={sessionId}
@@ -2488,6 +2509,7 @@ function TimelineView({
             elapsedMs={elapsedMs}
             defaultExpanded={defaultExpanded || Boolean(stoppedNotice)}
             interrupted={interrupted || Boolean(stoppedNotice)}
+            lead={hasLight && prefaceBlock}
           />
         )}
         <div key="answer" data-comment-content={sourceId}>
@@ -2527,7 +2549,7 @@ function TimelineView({
   //     so runtimes that emit commentary before tools or pause mid-answer never
   //     leave the user staring at a frozen screen with zero status.
   const showProcessStream =
-    fold.length > 0 || (Boolean(isStreaming) && !hasFinalText && Boolean(pendingTask));
+    hasLight || fold.length > 0 || (Boolean(isStreaming) && !hasFinalText && Boolean(pendingTask));
   const showLiveTail =
     Boolean(isStreaming) && hasFinalText && Boolean(pendingTask);
   const isProcessActive = Boolean(isStreaming && !hasFinalText);
@@ -2537,34 +2559,37 @@ function TimelineView({
   // the run itself is live — passing `settled` guarantees an unclosed fence
   // inside an earlier step never stays stuck in a generating spinner. Only the
   // trailing `final` region is actively receiving streamed tokens.
+  const prefaceBlock = preface.length > 0 && (
+    <IssuePeekAnchorScope key="preface" scope="preface">
+      <RichContent
+        content={preface.map((t) => t.content ?? "").join("")}
+        attachments={attachments}
+        density="compact"
+        phase="settled"
+        className="leading-relaxed"
+      />
+    </IssuePeekAnchorScope>
+  );
+  const narrationBlock = narration.length > 0 && (
+    // Chronological streaming order: progress narration written BEFORE the
+    // currently running tool/thinking step renders above the active
+    // ThinkingStream so the live execution indicator always stays at the
+    // bottom frontier instead of appearing stranded above written prose.
+    <IssuePeekAnchorScope key={`narration:${narration[0]!.seq}`} scope={`narration:${narration[0]!.seq}`}>
+      <RichContent
+        content={narration.map((t) => t.content ?? "").join("")}
+        attachments={attachments}
+        density="compact"
+        phase="settled"
+        className="leading-relaxed"
+      />
+    </IssuePeekAnchorScope>
+  );
+
   return (
     <>
-      {preface.length > 0 && (
-        <IssuePeekAnchorScope key="preface" scope="preface">
-          <RichContent
-            content={preface.map((t) => t.content ?? "").join("")}
-            attachments={attachments}
-            density="compact"
-            phase="settled"
-            className="leading-relaxed"
-          />
-        </IssuePeekAnchorScope>
-      )}
-      {narration.length > 0 && (
-        // Chronological streaming order: progress narration written BEFORE the
-        // currently running tool/thinking step renders above the active
-        // ThinkingStream so the live execution indicator always stays at the
-        // bottom frontier instead of appearing stranded above written prose.
-        <IssuePeekAnchorScope key={`narration:${narration[0]!.seq}`} scope={`narration:${narration[0]!.seq}`}>
-          <RichContent
-            content={narration.map((t) => t.content ?? "").join("")}
-            attachments={attachments}
-            density="compact"
-            phase="settled"
-            className="leading-relaxed"
-          />
-        </IssuePeekAnchorScope>
-      )}
+      {!hasLight && prefaceBlock}
+      {!hasLight && narrationBlock}
       {showProcessStream && (
         <ChatThinkingStream
           key="process"
@@ -2583,8 +2608,10 @@ function TimelineView({
           startedAt={startedAt}
           defaultExpanded={defaultExpanded}
           interrupted={interrupted}
+          lead={hasLight && prefaceBlock}
         />
       )}
+      {hasLight && narrationBlock}
       {hasFinalText && (
         // Same element type as the settled answer so the handoff keeps it mounted.
         <div key="answer">
@@ -2610,6 +2637,7 @@ function TimelineView({
           isStreaming
           isActivePhase
           startedAt={startedAt}
+          tail
         />
       )}
     </>

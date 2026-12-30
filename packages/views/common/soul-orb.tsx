@@ -1,8 +1,11 @@
 "use client";
 
-import { memo, useEffect, useRef } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { useReducedMotion } from "@multica/core/appearance";
 import { cn } from "@multica/ui/lib/utils";
-import { SOUL_POINTS, soulShape } from "./soul-shape";
+import { useRunAnimationVisibility } from "../issues/components/use-run-comment-motion";
+import { SoulBody } from "./soul-body";
+import { animateSoul, onSoulTheme, soulBitmap, soulPalette } from "./soul-loop";
 
 /** What the agent is doing, as far as the app knows. */
 export type SoulActivity =
@@ -33,23 +36,170 @@ export interface SoulOrbProps {
   className?: string;
 }
 
+/** Past this, a press is a turn of the body and not a click. */
+const DRAG_PIXELS = 4;
+const MAX_DPR = 2;
+
+interface Drag {
+  id: number;
+  x: number;
+  y: number;
+  time: number;
+  travel: number;
+  speed: { x: number; y: number };
+}
+
 /** An agent as a body of light made from its name. Its size and color follow the effort. */
-export const SoulOrb = memo(function SoulOrb({ name, size, className }: SoulOrbProps) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const canvas = ref.current;
+export const SoulOrb = memo(function SoulOrb({
+  name,
+  effort,
+  activity = "rest",
+  beat = 0,
+  size,
+  interactive = false,
+  className,
+}: SoulOrbProps) {
+  const reduceMotion = useReducedMotion();
+  const { ref: visibilityRef, visible } = useRunAnimationVisibility<HTMLCanvasElement>();
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const ref = useCallback(
+    (node: HTMLCanvasElement | null) => {
+      canvasRef.current = node;
+      visibilityRef(node);
+    },
+    [visibilityRef],
+  );
+  const [body] = useState(() => new SoulBody(name, effort, activity));
+  const heard = useRef(beat);
+  const drag = useRef<Drag | null>(null);
+  const dragged = useRef(false);
+  const seen = useRef({ size, visible });
+  seen.current = { size, visible };
+  const leave = useRef<(() => void) | null>(null);
+
+  const paint = useCallback(() => {
+    const canvas = canvasRef.current;
     const context = canvas?.getContext("2d");
     if (!canvas || !context) return;
-    const scale = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = canvas.height = Math.round(size * scale);
-    context.fillStyle = getComputedStyle(canvas).color;
-    const points = soulShape(name);
-    const middle = canvas.width / 2;
-    const dot = Math.max(0.6, canvas.width / 120);
-    for (let i = 0; i < SOUL_POINTS; i++) {
-      context.globalAlpha = 0.15 + 0.3 * Math.max(0, points[i * 3 + 2]!);
-      context.fillRect(middle + points[i * 3]! * middle * 0.72, middle - points[i * 3 + 1]! * middle * 0.72, dot, dot);
+    const palette = soulPalette();
+    const { size: shown } = seen.current;
+    const key = body.restKey();
+    const bitmap =
+      key &&
+      soulBitmap(`${key}|${canvas.width}|${palette.version}`, canvas.width, (still) => body.draw(still, canvas.width, shown, palette));
+    if (bitmap) {
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(bitmap, 0, 0);
+    } else {
+      body.draw(context, canvas.width, shown, palette);
     }
-  }, [name, size]);
-  return <canvas ref={ref} aria-hidden style={{ width: size, height: size }} className={cn("shrink-0 text-foreground", className)} />;
+  }, [body]);
+
+  const step = useCallback(
+    (seconds: number) => {
+      const more = body.step(seconds);
+      paint();
+      return more && seen.current.visible;
+    },
+    [body, paint],
+  );
+
+  /** Paints what changed, and joins the loop for as long as something moves. */
+  const wake = useCallback(() => {
+    paint();
+    if (body.moving() && seen.current.visible) leave.current = animateSoul(step);
+    else leave.current?.();
+  }, [body, paint, step]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const pixels = Math.round(size * Math.min(MAX_DPR, window.devicePixelRatio || 1));
+    if (canvas.width !== pixels) canvas.width = canvas.height = pixels;
+    body.set(name, effort, activity, reduceMotion);
+    if (beat > heard.current) body.ripple();
+    heard.current = beat;
+    wake();
+  }, [activity, beat, body, effort, name, reduceMotion, size, visible, wake]);
+
+  useEffect(() => {
+    const unwatch = onSoulTheme(wake);
+    return () => {
+      unwatch();
+      leave.current?.();
+    };
+  }, [wake]);
+
+  const local = (event: PointerEvent<HTMLCanvasElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const half = box.width / 2 || 1;
+    return { x: (event.clientX - box.left - half) / half, y: (box.top + half - event.clientY) / half };
+  };
+
+  const handlers = interactive
+    ? {
+        onPointerDown: (event: PointerEvent<HTMLCanvasElement>) => {
+          if (event.button !== 0) return;
+          event.currentTarget.setPointerCapture?.(event.pointerId);
+          drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp, travel: 0, speed: { x: 0, y: 0 } };
+          dragged.current = false;
+        },
+        onPointerMove: (event: PointerEvent<HTMLCanvasElement>) => {
+          const held = drag.current;
+          if (held?.id !== event.pointerId) {
+            body.hover(local(event));
+            wake();
+            return;
+          }
+          const dx = event.clientX - held.x;
+          const dy = event.clientY - held.y;
+          held.travel += Math.hypot(dx, dy);
+          const seconds = Math.max(0.008, (event.timeStamp - held.time) / 1000);
+          held.x = event.clientX;
+          held.y = event.clientY;
+          held.time = event.timeStamp;
+          if (held.travel <= DRAG_PIXELS) return;
+          dragged.current = true;
+          // One to one with the surface under the finger.
+          const radius = size * 0.34;
+          held.speed = { x: dx / radius / seconds, y: dy / radius / seconds };
+          body.turn(dx / radius, dy / radius);
+          wake();
+        },
+        onPointerUp: (event: PointerEvent<HTMLCanvasElement>) => {
+          const held = drag.current;
+          drag.current = null;
+          if (held?.id !== event.pointerId) return;
+          if (!dragged.current) body.ripple();
+          else if (event.timeStamp - held.time < 80) body.release(held.speed.x, held.speed.y);
+          wake();
+        },
+        onPointerCancel: () => {
+          drag.current = null;
+        },
+        onPointerLeave: () => {
+          body.hover(null);
+          wake();
+        },
+        // A drag that ends on the light must not click what holds it.
+        onClickCapture: (event: MouseEvent<HTMLCanvasElement>) => {
+          if (!dragged.current) return;
+          dragged.current = false;
+          event.preventDefault();
+          event.stopPropagation();
+        },
+      }
+    : undefined;
+
+  return (
+    <canvas
+      ref={ref}
+      aria-hidden
+      data-slot="soul-orb"
+      data-activity={activity}
+      style={{ width: size, height: size }}
+      className={cn("block shrink-0", interactive && "touch-pan-y cursor-grab active:cursor-grabbing", className)}
+      {...handlers}
+    />
+  );
 });

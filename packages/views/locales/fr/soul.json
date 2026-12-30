@@ -1,1 +1,17 @@
-{}
+{
+  "activity": {
+    "rest": "Au repos",
+    "waiting": "En attente",
+    "thinking": "Réflexion",
+    "writing": "Rédaction",
+    "reading": "Lecture",
+    "searching": "Recherche",
+    "running": "Exécution d'une commande",
+    "editing": "Modification",
+    "browsing": "Navigation sur le web",
+    "done": "Terminé",
+    "failed": "Échec"
+  },
+  "head_label": "{{agent}}, {{activity}}",
+  "head_label_action": "{{agent}}, {{activity}} : {{action}}"
+}
