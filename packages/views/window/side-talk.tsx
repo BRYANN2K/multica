@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Agent, ChatSession } from "@multica/core/types";
 import { useChatStore } from "@multica/core/chat";
 import { useSetChatSessionArchived } from "@multica/core/chat/mutations";
+import { sortChatSessions } from "@multica/core/chat/queries";
 import { useWorkspacePaths } from "@multica/core/paths";
 import { BotList } from "../chat/components/bot-list/bot-list";
 import { BotSearch } from "../chat/components/bot-list/bot-search";
@@ -26,7 +27,17 @@ export function SideTalk({ wsId }: { wsId: string }) {
   const archive = useSetChatSessionArchived();
 
   const onArchive = (session: ChatSession) => {
-    if (session.id === useChatStore.getState().activeSessionId) useChatStore.getState().setActiveSession(null);
+    if (session.id === onScreen) {
+      // The chat on screen leaves: the one under it takes its place, as on the Chat page.
+      const open = sortChatSessions(sessions.filter((s) => s.status !== "archived"));
+      const at = open.findIndex((s) => s.id === session.id);
+      const next = open[at + 1] ?? open[at - 1];
+      if (next) push(paths.chatSession(next.id));
+      else {
+        useChatStore.getState().setActiveSession(null);
+        push(paths.chat());
+      }
+    } else if (session.id === stored) useChatStore.getState().setActiveSession(null);
     archive.mutate({ sessionId: session.id, archived: true });
   };
 
@@ -45,7 +56,11 @@ export function SideTalk({ wsId }: { wsId: string }) {
           sessions={sessions}
           activeSessionId={onScreen}
           composingAgentId={null}
-          onSelectSession={(session) => push(paths.chatSession(session.id))}
+          onSelectSession={(session) => {
+            // Picking a chat is about writing in it: its box takes the keyboard.
+            useChatStore.getState().requestComposerFocus(session.id, "page");
+            push(paths.chatSession(session.id));
+          }}
           onStartChat={(agent: Agent) => push(paths.chatWithAgent(agent.id))}
           onArchive={onArchive}
           onPrefetchSession={prefetch}

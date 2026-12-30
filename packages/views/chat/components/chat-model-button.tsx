@@ -17,6 +17,7 @@ import { runtimeListOptions, runtimeModelsOptions } from "@multica/core/runtimes
 import type { Agent, UpdateAgentRequest } from "@multica/core/types";
 import { cacheAgentResponse, workspaceKeys } from "@multica/core/workspace/queries";
 import {
+  antigravityInheritedThinkingLevel,
   findModelCapabilityEntry,
   thinkingLevelRequiredForProvider,
 } from "../../agents/components/inspector/model-capability";
@@ -97,8 +98,11 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
       setPickedLevel((picked) => (picked === next ? null : picked)),
     );
   };
+  const picked = findModelCapabilityEntry(models, agent.model, provider);
+  // An older setting can name a model with its effort; the menu lists the model alone.
+  const pickedId = picked?.id ?? agent.model;
   const modelLabel =
-    findModelCapabilityEntry(models, agent.model, provider)?.label ||
+    picked?.label ||
     agent.model ||
     tAgents(($) => $.pickers.model_default);
   const levelLabel = levels.find((l) => l.value === level)?.label ?? level;
@@ -188,7 +192,7 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
               title={title}
               levels={levels}
               value={level}
-              restingLevel={entry?.thinking?.default_level}
+              restingLevel={antigravityInheritedThinkingLevel(entry, agent.model, provider)?.value ?? entry?.thinking?.default_level}
               label={t(($) => $.model_menu.effort)}
               unsetLabel={t(($) => $.model_menu.effort_default)}
               startLabel={t(($) => $.model_menu.effort_start)}
@@ -237,7 +241,7 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
                 onBlur={() => setLooking(null)}
               >
                 <PickerItem
-                  selected={m.id === agent.model}
+                  selected={m.id === pickedId}
                   disabled={saving}
                   onClick={() => {
                     if (m.id === agent.model) setOpen(false);
@@ -245,7 +249,7 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
                   }}
                   truncationTooltip={m.label}
                 >
-                  <ConstructMark model={m.id} className={m.id === agent.model ? "text-foreground" : "text-muted-foreground"} />
+                  <ConstructMark model={m.id} className={m.id === pickedId ? "text-foreground" : "text-muted-foreground"} />
                   <span className="min-w-0 truncate">{m.label}</span>
                 </PickerItem>
               </div>
