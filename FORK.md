@@ -36,7 +36,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `fallback` | Backup models | A run moves to the next model of the agent when one cannot finish it. |
 | `chat` | Chat page | One block per bot, a quiet reading column, the effort slider, cards read as conversations, previews in tabs. |
 | `plan` | Plan and Results pages | The Plan takes the place of the Inbox, whose notifications keep a page; the results are counted on the tasks. |
-| `train` | Merge train | Approved pull requests merged in order from the Plan. `.multica/train.toml` of a repository says where to, and which files keep both sides. |
+| `train` | Merge train | Approved pull requests merged in order from the Plan. `.multica/train.toml` of a repository says where to, and which files keep both sides. A branch that keeps no merge commit takes squashes, one after the other. |
 | `phone` | For you, on a phone | On a narrow screen the Plan is a list of decisions: answer, approve a spec, send back, choose the next train. |
 | `branch` | Continue from an answer | A new chat continues from an earlier answer: the daemon forks the provider session at that turn, the first chat keeps its own. |
 | `promises` | Kept promises | Held criteria of done tasks, in one document per project. Their commands run again after each merge, in a folder macOS closes on the rest. |

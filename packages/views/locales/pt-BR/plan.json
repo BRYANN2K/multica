@@ -260,6 +260,7 @@
     "remove": "Retirar #{{number}}",
     "joins": "Os dois lados mantidos em {{files}}",
     "target": "Para {{target}}, agora em {{sha}}.",
+    "squash": "{{target}} não guarda commits de merge: cada pull request é mesclado com squash e verificado depois que o anterior entra.",
     "checks_one": "{{count}} verificação deve estar verde: {{names}}.",
     "checks_other": "{{count}} verificações devem estar verdes: {{names}}.",
     "pushes": "O início adiciona commits a estes branches. Nenhum push é forçado.",
@@ -294,7 +295,7 @@
       "closed_branch": "{{file}} fecha {{branch}} para trens.",
       "no_checks": "Nada diz quais verificações {{branch}} exige. Exija-as no GitHub ou nomeie-as em \"checks\" de {{file}}.",
       "no_push": "Esta conta do GitHub não pode fazer push no repositório.",
-      "no_merge_commits": "O repositório não permite commits de merge, necessários para um trem.",
+      "no_method": "{{branch}} não aceita commits de merge nem squash, e um trem precisa de um dos dois.",
       "no_copy": "Não há cópia deste repositório neste computador.",
       "not_signed_in": "Entre antes no GitHub com o comando gh."
     },

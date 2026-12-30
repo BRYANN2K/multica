@@ -30,6 +30,7 @@ export interface HubRepository {
   defaultBranch: string;
   canPush: boolean;
   mergeCommits: boolean;
+  squash: boolean;
 }
 
 /** GitHub answered, and the answer is no. */
@@ -39,10 +40,12 @@ export interface TrainHub {
   repository(repo: string): Promise<HubRepository>;
   /** Names of the checks a branch asks for before a merge. */
   requiredChecks(repo: string, branch: string): Promise<string[]>;
+  /** Whether a branch refuses merge commits. */
+  isLinear(repo: string, branch: string): Promise<boolean>;
   pulls(repo: string, numbers: number[]): Promise<Map<number, HubPull>>;
   checks(repo: string, sha: string): Promise<HubCheck[]>;
-  /** The merge commit. */
-  merge(repo: string, number: number, sha: string): Promise<string>;
+  /** The commit it made on the target. */
+  merge(repo: string, number: number, sha: string, squash: boolean): Promise<string>;
 }
 
 interface CheckRun {
@@ -92,11 +95,12 @@ export class GitHubTrain implements TrainHub {
   }
 
   async repository(repo: string): Promise<HubRepository> {
-    const found = await this.ask<{ default_branch: string; allow_merge_commit?: boolean; permissions?: { push?: boolean } }>(`/repos/${repo}`);
+    const found = await this.ask<{ default_branch: string; allow_merge_commit?: boolean; allow_squash_merge?: boolean; permissions?: { push?: boolean } }>(`/repos/${repo}`);
     return {
       defaultBranch: found.default_branch,
       canPush: found.permissions?.push === true,
       mergeCommits: found.allow_merge_commit !== false,
+      squash: found.allow_squash_merge !== false,
     };
   }
 
@@ -112,6 +116,21 @@ export class GitHubTrain implements TrainHub {
         ...rules.flatMap(({ parameters }) => parameters?.required_status_checks?.map(({ context }) => context) ?? []),
       ]),
     ];
+  }
+
+  /** Asked this way, no admin right is needed to know. */
+  async isLinear(repo: string, branch: string): Promise<boolean> {
+    const [owner, name] = repo.split("/");
+    const query = `query ($owner: String!, $name: String!, $ref: String!) { repository(owner: $owner, name: $name) {
+      ref(qualifiedName: $ref) { refUpdateRule { requiresLinearHistory } }
+    } }`;
+    const answer = await this.ask<{
+      data?: { repository: { ref: { refUpdateRule: { requiresLinearHistory: boolean } | null } | null } | null };
+      errors?: { message: string }[];
+    }>("/graphql", "POST", { query, variables: { owner, name, ref: `refs/heads/${branch}` } });
+    const found = answer.data?.repository;
+    if (!found) throw new Error(answer.errors?.[0]?.message ?? "GitHub gave no answer");
+    return found.ref?.refUpdateRule?.requiresLinearHistory === true;
   }
 
   async pulls(repo: string, numbers: number[]): Promise<Map<number, HubPull>> {
@@ -172,8 +191,8 @@ export class GitHubTrain implements TrainHub {
     ];
   }
 
-  async merge(repo: string, number: number, sha: string): Promise<string> {
-    const done = await this.ask<{ sha: string }>(`/repos/${repo}/pulls/${number}/merge`, "PUT", { sha, merge_method: "merge" });
+  async merge(repo: string, number: number, sha: string, squash: boolean): Promise<string> {
+    const done = await this.ask<{ sha: string }>(`/repos/${repo}/pulls/${number}/merge`, "PUT", { sha, merge_method: squash ? "squash" : "merge" });
     return done.sha;
   }
 }

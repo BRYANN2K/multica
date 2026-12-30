@@ -260,6 +260,7 @@
     "remove": "Quitar #{{number}}",
     "joins": "Se conservan ambos lados en {{files}}",
     "target": "Hacia {{target}}, ahora en {{sha}}.",
+    "squash": "{{target}} no guarda commits de fusión: cada pull request se fusiona con squash y se comprueba cuando la anterior ya está dentro.",
     "checks_one": "{{count}} comprobación debe estar en verde: {{names}}.",
     "checks_other": "{{count}} comprobaciones deben estar en verde: {{names}}.",
     "pushes": "Al empezar se añaden commits a estas ramas. Ningún push es forzado.",
@@ -294,7 +295,7 @@
       "closed_branch": "{{file}} cierra {{branch}} a los trenes.",
       "no_checks": "Nada indica qué comprobaciones necesita {{branch}}. Exíjalas en GitHub o nómbrelas en «checks» de {{file}}.",
       "no_push": "Esta cuenta de GitHub no puede hacer push en el repositorio.",
-      "no_merge_commits": "El repositorio no permite commits de fusión, que un tren necesita.",
+      "no_method": "{{branch}} no admite ni commits de fusión ni squash, y un tren necesita uno de los dos.",
       "no_copy": "No hay copia de este repositorio en este equipo.",
       "not_signed_in": "Inicie sesión antes en GitHub con el comando gh."
     },

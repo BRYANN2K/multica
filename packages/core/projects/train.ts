@@ -43,7 +43,8 @@ export type TrainRefusal =
   /** Nothing says which checks must be green. */
   | { kind: "no_checks"; branch: string }
   | { kind: "no_push" }
-  | { kind: "no_merge_commits" }
+  /** The target takes neither merge commits nor squashes. */
+  | { kind: "no_method"; branch: string }
   | { kind: "no_copy" }
   | { kind: "not_signed_in" };
 
@@ -71,6 +72,8 @@ export interface TrainPlan {
   projectId: string | null;
   target: string;
   targetSha: string;
+  /** The target keeps no merge commit: each one is squashed, and checked after the one before is in. */
+  squash: boolean;
   checks: string[];
   cars: TrainPlanCar[];
   refusal: TrainRefusal | null;
@@ -92,6 +95,7 @@ export interface TrainRun {
   repo: string;
   projectId: string | null;
   target: string;
+  squash: boolean;
   checks: string[];
   phase: TrainPhase;
   cars: TrainRunCar[];

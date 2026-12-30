@@ -260,6 +260,7 @@
     "remove": "Take #{{number}} out",
     "joins": "Both sides kept in {{files}}",
     "target": "To {{target}}, now at {{sha}}.",
+    "squash": "{{target}} keeps no merge commit: each pull request is squashed, and checked once the one before is in.",
     "checks_one": "{{count}} check must be green: {{names}}.",
     "checks_other": "{{count}} checks must be green: {{names}}.",
     "pushes": "Starting adds commits to these branches. No push is ever forced.",
@@ -294,7 +295,7 @@
       "closed_branch": "{{file}} closes {{branch}} to trains.",
       "no_checks": "Nothing says which checks {{branch}} needs. Require them on GitHub, or name them under \"checks\" in {{file}}.",
       "no_push": "This GitHub account cannot push to the repository.",
-      "no_merge_commits": "The repository does not allow merge commits, which a train needs.",
+      "no_method": "{{branch}} takes neither merge commits nor squashes, and a train needs one of the two.",
       "no_copy": "No copy of this repository on this computer.",
       "not_signed_in": "Sign in to GitHub with the gh command first."
     },

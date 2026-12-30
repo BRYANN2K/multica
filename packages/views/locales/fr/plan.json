@@ -260,6 +260,7 @@
     "remove": "Retirer #{{number}}",
     "joins": "Les deux côtés gardés dans {{files}}",
     "target": "Vers {{target}}, maintenant à {{sha}}.",
+    "squash": "{{target}} ne garde pas de commit de fusion : chaque PR est fusionnée en squash, et contrôlée une fois la précédente fusionnée.",
     "checks_one": "{{count}} contrôle doit être vert : {{names}}.",
     "checks_other": "{{count}} contrôles doivent être verts : {{names}}.",
     "pushes": "Le départ ajoute des commits à ces branches. Aucun push n’est forcé.",
@@ -294,7 +295,7 @@
       "closed_branch": "{{file}} ferme {{branch}} aux trains.",
       "no_checks": "Rien ne dit quels contrôles {{branch}} demande. Exigez-les sur GitHub, ou nommez-les dans « checks » de {{file}}.",
       "no_push": "Ce compte GitHub ne peut pas pousser sur le dépôt.",
-      "no_merge_commits": "Le dépôt n’autorise pas les commits de fusion, dont un train a besoin.",
+      "no_method": "{{branch}} n’accepte ni commit de fusion ni squash, et un train a besoin de l’un des deux.",
       "no_copy": "Aucune copie de ce dépôt sur cet ordinateur.",
       "not_signed_in": "Connectez-vous d’abord à GitHub avec la commande gh."
     },
