@@ -38,6 +38,7 @@ Multica détecte actuellement ces commandes :
 | Muse Code | `muse` | [Installer Muse Code](https://dev.meta.ai/docs/muse-code) |
 | ZCode | `zcode` / ZCode Desktop | [ZCode](https://zcode.z.ai/) |
 | Devin CLI | `devin` | [Installer Devin CLI](https://docs.devin.ai/cli/quickstart) (3000.3.22+). ACP local ; exécuter d'abord `devin auth login` |
+| Mistral Vibe | `vibe-acp` | [Installer Mistral Vibe](https://github.com/mistralai/mistral-vibe) |
 | OpenClaw | `openclaw` | [Installer OpenClaw](https://docs.openclaw.ai/install) |
 | OpenCode | `opencode` | [Démarrage rapide d'OpenCode](https://opencode.ai/en/docs) |
 | Pi coding agent | `pi` | [Pi coding agent](https://github.com/earendil-works/pi) |
@@ -159,6 +160,11 @@ Le daemon enregistre DeepSeek Harness uniquement après la réussite de `dsh --p
 <Accordion title="Devin CLI" id="devin-cli">
 
 Devin s'exécute localement via `devin acp`, et non sur des VM cloud Devin. Exécutez d'abord `devin auth login`. Multica vérifie la version du binaire, et non `agentInfo.version` d'ACP (qui peut valoir `0.0.0-dev`).
+
+</Accordion>
+<Accordion title="Mistral Vibe" id="mistral-vibe">
+
+Installez avec `uv tool install --python 3.14 mistral-vibe`, qui fournit `vibe-acp`, le point d'entrée utilisé par Multica ; une commande `vibe` seule ne suffit pas. Connectez-vous en lançant `vibe`, ou définissez `MISTRAL_API_KEY` pour le daemon.
 
 </Accordion>
 <Accordion title="MiniMax Code" id="minimax-code">

@@ -51,6 +51,7 @@ Multica 当前会检测以下命令：
 | TRAE CLI | `traecli` | [TRAE 官方站](https://www.trae.cn/) |
 | Dim | `dim` | [DimCode](https://dimagent.cn/docs/cli) |
 | Devin CLI | `devin` | [安装 Devin CLI](https://docs.devin.ai/cli/quickstart)（3000.3.22+）；本机 ACP，先运行 `devin auth login` |
+| Mistral Vibe | `vibe-acp` | [安装 Mistral Vibe](https://github.com/mistralai/mistral-vibe) |
 | ZeroClaw | `zeroclaw` | [ZeroClaw 快速开始](https://github.com/zeroclaw-labs/zeroclaw/blob/master/docs/book/src/getting-started/quickstart.md#install) |
 
 "受支持"表示 Multica 能够调用对应 CLI，不代表 Multica 会替你提供该工具的账号、订阅或模型额度。
@@ -159,6 +160,11 @@ DSH CLI 有两种安装方式：安装 Node.js 20+ 后运行 `npm install -g @de
 <Accordion title="Devin CLI" id="devin-cli">
 
 Devin 通过 `devin acp` 在本机运行，不是云端 Devin VM。先运行 `devin auth login`。Multica 检查的是二进制文件的版本，不是 ACP 的 `agentInfo.version`（它可能是 `0.0.0-dev`）。
+
+</Accordion>
+<Accordion title="Mistral Vibe" id="mistral-vibe">
+
+使用 `uv tool install --python 3.14 mistral-vibe` 安装，它会提供 Multica 使用的入口 `vibe-acp`；只有 `vibe` 命令是不够的。运行 `vibe` 登录，或为守护进程设置 `MISTRAL_API_KEY`。
 
 </Accordion>
 <Accordion title="MiniMax Code" id="minimax-code">

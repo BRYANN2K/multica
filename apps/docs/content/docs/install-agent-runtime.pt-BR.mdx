@@ -51,6 +51,7 @@ Atualmente o Multica detecta estes comandos:
 | TRAE CLI | `traecli` | [Site oficial do TRAE](https://www.trae.cn/) |
 | Dim | `dim` | [DimCode](https://dimagent.cn/en/docs/cli) |
 | Devin CLI | `devin` | [Instalar Devin CLI](https://docs.devin.ai/cli/quickstart) |
+| Mistral Vibe | `vibe-acp` | [Instalar o Mistral Vibe](https://github.com/mistralai/mistral-vibe) |
 | ZeroClaw | `zeroclaw` | [Guia rápido do ZeroClaw](https://github.com/zeroclaw-labs/zeroclaw/blob/master/docs/book/src/getting-started/quickstart.md#install) |
 
 "Compatível" significa que o Multica consegue invocar essa CLI. Não significa que o Multica fornece a conta, a assinatura ou a cota de modelos da ferramenta para você.
@@ -159,6 +160,11 @@ O daemon registra o DeepSeek Harness somente depois que `dsh --profile multica -
 <Accordion title="Devin CLI" id="devin-cli">
 
 O Devin executa localmente por meio de `devin acp`, não em VMs do Devin na nuvem. Execute `devin auth login` primeiro. O Multica verifica a versão do binário, não `agentInfo.version` do ACP (que pode ser `0.0.0-dev`).
+
+</Accordion>
+<Accordion title="Mistral Vibe" id="mistral-vibe">
+
+Instale com `uv tool install --python 3.14 mistral-vibe`, que fornece o `vibe-acp`, o ponto de entrada usado pelo Multica; um comando `vibe` sozinho não basta. Entre na conta executando `vibe` ou defina `MISTRAL_API_KEY` para o daemon.
 
 </Accordion>
 <Accordion title="MiniMax Code" id="minimax-code">

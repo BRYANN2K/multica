@@ -354,6 +354,7 @@ The daemon auto-detects these AI CLIs on your PATH:
 | [Reasonix](https://github.com/esengine/DeepSeek-Reasonix) | `reasonix` | DeepSeek-focused ACP coding agent (run `reasonix setup` first) |
 | Dim | `dim` | DimCode ACP coding agent (speaks the ACP protocol via `dim acp`) |
 | [Devin CLI](https://docs.devin.ai/cli/quickstart) | `devin` | Version 3000.3.22+. Host-local ACP (`devin acp`), not cloud Devin VMs. Run `devin auth login` first. |
+| [Mistral Vibe](https://github.com/mistralai/mistral-vibe) | `vibe-acp` | ACP via `vibe-acp`; a `vibe` command alone does not count. Sign in with `vibe` or set `MISTRAL_API_KEY`. |
 | Kiro CLI | `kiro-cli` | Kiro ACP coding agent |
 | [Qoder CLI](https://docs.qoder.com/) | `qodercli` | Qoder ACP coding agent |
 | [Qoder CN CLI](https://help.aliyun.com/en/lingma/qodercli-cn/product-overview/what-is-qoder-cli-cn) | `qoderclicn` | Qoder CN ACP coding agent |
@@ -565,6 +566,8 @@ Agent-specific overrides:
 | `MULTICA_DIM_MODEL` | Override the Dim model used |
 | `MULTICA_DEVIN_PATH` | Custom path to the `devin` binary |
 | `MULTICA_DEVIN_MODEL` | Override the Devin model used |
+| `MULTICA_VIBE_PATH` | Custom path to the `vibe-acp` executable |
+| `MULTICA_VIBE_MODEL` | Override the Mistral Vibe model used |
 | `MULTICA_KIRO_PATH` | Custom path to the `kiro-cli` binary |
 | `MULTICA_KIRO_MODEL` | Override the Kiro model used |
 | `MULTICA_QODER_PATH` | Custom path to the `qodercli` binary |

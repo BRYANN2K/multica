@@ -38,6 +38,7 @@ Multica는 현재 다음 명령을 감지합니다.
 | Muse Code | `muse` | [Muse Code 설치](https://dev.meta.ai/docs/muse-code) |
 | ZCode | `zcode` / ZCode Desktop | [ZCode](https://zcode.z.ai/) |
 | Devin CLI | `devin` | [Devin CLI 설치](https://docs.devin.ai/cli/quickstart) (3000.3.22+). 로컬 ACP이며 먼저 `devin auth login` 실행 |
+| Mistral Vibe | `vibe-acp` | [Mistral Vibe 설치](https://github.com/mistralai/mistral-vibe) |
 | OpenClaw | `openclaw` | [OpenClaw 설치](https://docs.openclaw.ai/install) |
 | OpenCode | `opencode` | [OpenCode 빠른 시작](https://opencode.ai/en/docs) |
 | Pi coding agent | `pi` | [Pi coding agent](https://github.com/earendil-works/pi) |
@@ -159,6 +160,11 @@ DSH CLI는 Node.js 20+를 설치하고 `npm install -g @deepseek-ai/dsh`를 실�
 <Accordion title="Devin CLI" id="devin-cli">
 
 Devin은 클라우드 Devin VM이 아니라 `devin acp`를 통해 로컬에서 실행됩니다. 먼저 `devin auth login`을 실행하세요. Multica는 ACP의 `agentInfo.version`(`0.0.0-dev`일 수 있음)이 아니라 바이너리 자체의 버전을 확인합니다.
+
+</Accordion>
+<Accordion title="Mistral Vibe" id="mistral-vibe">
+
+`uv tool install --python 3.14 mistral-vibe`로 설치하면 Multica가 사용하는 진입점 `vibe-acp`가 함께 설치됩니다. `vibe` 명령만으로는 충분하지 않습니다. `vibe`를 실행해 로그인하거나 데몬에 `MISTRAL_API_KEY`를 설정하세요.
 
 </Accordion>
 <Accordion title="MiniMax Code" id="minimax-code">

@@ -37,6 +37,7 @@ Install steps are in [Install AI coding tools](/install-agent-runtime).
 | MiniMax Code | `mcode` | ✓ | ✓ | ✓ | `.minimax/skills/` |
 | Muse Code | `muse` | ✓ | — | ✓ | `.agents/skills/` |
 | Devin CLI | `devin` | ✓ | ✓ | ✓ | `.devin/skills/` |
+| Mistral Vibe | `vibe-acp` | ✓ | ✓ | ✓ | `.multica/vibe/.vibe/skills/` |
 | OpenClaw | `openclaw` | ✓ | ✓ | ✓ | `skills/` |
 | OpenCode | `opencode` | ✓ | ✓ | ✓ | `.opencode/skills/` |
 | Pi | `pi` | ✓ | ✓ | ✓ | `.pi/skills/` |
@@ -118,13 +119,15 @@ If you do not pick a model, Multica uses the tool's own default. If the list is 
 
 For Kiro CLI, the **Thinking** picker in agent creation and settings lists the effort levels advertised for the selected model. The choice applies to new and resumed sessions. Leave it unset to use Kiro's own effort setting. Models or CLI versions that return no effort options keep the picker hidden.
 
-Devin's picker lists the model choices advertised by its ACP session. Choose a canonical model ID, an unambiguous session model name or catalog family slug/alias (such as `opus`), or leave the model empty for the CLI default. Family aliases that require `devin models list` can still require a saved CLI login; if alias resolution fails, select a model ID from the picker. Multica confirms the actual session model before sending the prompt; a fallback to another family is rejected. Ambiguous names, arbitrary partial names, or unavailable variants require a canonical ID rather than a guessed match. Usage is attributed to the reported model, not the launch flag. Adaptive usage stays under the reported Adaptive routing ID, not an inferred underlying model.
+Devin's picker lists the model choices advertised by its ACP session. Choose a canonical model ID, an unambiguous session model name or catalog family slug/alias (such as `opus`), or leave the model empty for the CLI default. Family aliases that require `devin models list` can still require a saved CLI login; if alias resolution fails, select a model ID from the picker. Multica confirms the actual session model before sending the prompt; a fallback to another family is rejected. Ambiguous names, arbitrary partial names, or unavailable variants require a canonical ID rather than a guessed match. Usage is attributed to the reported model, not the launch flag. Adaptive usage stays under the reported Adaptive routing ID, not an inferred underlying model. Devin reports reasoning effort for one model at a time, so levels are offered only for the model a new session starts on.
 
 Devin reads `WINDSURF_API_KEY` when set, otherwise the login saved by `devin auth login`; unknown ACP auth methods do not block that stored login. Model discovery uses the daemon user's credentials: a key set only in an agent's custom environment is unavailable to the runtime model picker. An empty session model list prompts you to check those credentials and your team's model allowlist. Multica preserves Devin's configured session mode rather than raising permissions. If it defaults to `plan`, switch to an editing mode in Devin before dispatching work that must change files.
 
+Mistral Vibe runs through `vibe-acp`. Its models and each model's thinking levels come from the session it opens, and Multica auto-approves its tool calls. It accepts stdio and HTTP MCP servers, not SSE. Task skills are written to `.multica/vibe/.vibe/skills/`; your own are imported from `$VIBE_HOME/skills` (default `~/.vibe/skills`) and `~/.agents/skills`.
+
 QwenPaw and ZeroClaw are exceptions: they do not accept a model chosen from Multica, so the picker is inert and shows "Managed by runtime". Choose the model in the tool's own configuration instead. An empty model list for these tools is expected and does not mean the runtime is offline.
 
-For Antigravity, use the model picker to select the exact reasoning variant shown by `agy models`, including any suffix. Multica has no separate **Thinking** setting for Antigravity. If you pass `--effort` in custom arguments, Antigravity checks whether it can be combined with the selected model.
+For Antigravity, pick the model in the model picker, then the reasoning level in **Thinking**. Multica reads both from the installed `agy`. An agent saved with a suffixed name such as `…-high` keeps working. A **Thinking** level needs an explicit model. While **Thinking** is unset, you can still pass `--effort` in custom arguments; once it is set, it replaces that argument.
 
 Agent custom arguments can also include `--settings` with inline JSON or a settings-file path for that run. Multica forwards it only when the selected command advertises `--settings` in `--help`; if the probe fails or the flag is absent, it remains filtered. Daemon-wide extra arguments still cannot inject settings, and Multica keeps control of protocol-critical flags.
 

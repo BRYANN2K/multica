@@ -38,6 +38,7 @@ Multica は現在、次のコマンドを検出します。
 | Muse Code | `muse` | [Muse Code のインストール](https://dev.meta.ai/docs/muse-code) |
 | ZCode | `zcode` / ZCode Desktop | [ZCode](https://zcode.z.ai/) |
 | Devin CLI | `devin` | [Devin CLI のインストール](https://docs.devin.ai/cli/quickstart)（3000.3.22+）。ローカル ACP。先に `devin auth login` を実行 |
+| Mistral Vibe | `vibe-acp` | [Mistral Vibe のインストール](https://github.com/mistralai/mistral-vibe) |
 | OpenClaw | `openclaw` | [OpenClaw のインストール](https://docs.openclaw.ai/install) |
 | OpenCode | `opencode` | [OpenCode クイックスタート](https://opencode.ai/en/docs) |
 | Pi coding agent | `pi` | [Pi coding agent](https://github.com/earendil-works/pi) |
@@ -159,6 +160,11 @@ DSH CLI は、Node.js 20+ をインストールして `npm install -g @deepseek-
 <Accordion title="Devin CLI" id="devin-cli">
 
 Devin はクラウドの Devin VM ではなく、`devin acp` 経由でローカル実行されます。先に `devin auth login` を実行してください。Multica は ACP の `agentInfo.version`（`0.0.0-dev` の場合があります）ではなく、バイナリ自体のバージョンを確認します。
+
+</Accordion>
+<Accordion title="Mistral Vibe" id="mistral-vibe">
+
+`uv tool install --python 3.14 mistral-vibe` でインストールすると、Multica が使うエントリポイント `vibe-acp` が入ります。`vibe` コマンドだけでは足りません。`vibe` を実行してログインするか、デーモンに `MISTRAL_API_KEY` を設定してください。
 
 </Accordion>
 <Accordion title="MiniMax Code" id="minimax-code">
