@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type MouseEvent } from "react";
+import { useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { PinToggleIcon } from "@multica/ui/components/common/toggle-icons";
 import { AppWindow, Check, ChevronDown, Link2, Mail, Pin, Plus, Settings, SlidersHorizontal, UserPlus } from "@multica/ui/icons";
@@ -135,10 +135,13 @@ export function RailWorkspaces({
   variant = "tile",
   className,
   onCustomizeSidebar,
+  menuItems,
 }: {
   variant?: "tile" | "row";
   className?: string;
   onCustomizeSidebar?: () => void;
+  /** More of the menu, under the workspaces: where the shell has no sidebar. */
+  menuItems?: ReactNode;
 } = {}) {
   const { t } = useT("layout");
   const workspace = useCurrentWorkspace();
@@ -284,6 +287,7 @@ export function RailWorkspaces({
               );
             })}
           </DropdownMenuGroup>
+          {menuItems}
           {onCustomizeSidebar && (
             <>
               <DropdownMenuSeparator />

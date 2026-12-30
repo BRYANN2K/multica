@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronsDownUp, FolderGit2, GitBranch, RefreshCw, Search, X } from "@multica/ui/icons";
 import { isImeComposing } from "@multica/core/utils";
 import { useT } from "@multica/views/i18n";
+import { cn } from "@multica/ui/lib/utils";
 import { Button } from "@multica/ui/components/ui/button";
 import { Spinner } from "@multica/ui/components/ui/spinner";
 import { IconButton } from "@multica/ui/components/common/icon-button";
@@ -48,18 +49,18 @@ function useActiveFile(root: string): string {
   return query.get("root") === root ? (query.get("path") ?? "") : "";
 }
 
-export function FilesPanel() {
+export function FilesPanel({ className }: { className?: string }) {
   const open = useWorkbenchStore((state) => state.panelOpen);
-  return open ? <OpenPanel /> : null;
+  return open ? <OpenPanel className={className} /> : null;
 }
 
-function OpenPanel() {
+function OpenPanel({ className }: { className?: string }) {
   const { t } = useT("workbench");
   const width = useWorkbenchStore((state) => state.panelWidth);
   const setWidth = useWorkbenchStore((state) => state.setPanelWidth);
   const { source, loading } = useSource();
   return (
-    <aside aria-label={t(($) => $.files.panel)} className="relative mr-2 mb-2 shrink-0" style={{ width }}>
+    <aside aria-label={t(($) => $.files.panel)} className={cn("relative mr-2 mb-2 shrink-0", className)} style={{ width }}>
       <ResizeHandle
         label={t(($) => $.files.resize)}
         edge="left"

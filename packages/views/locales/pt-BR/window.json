@@ -1,3 +1,65 @@
 {
-  "title": "Janela"
+  "title": "Janela",
+  "modes": {
+    "label": "Modo de trabalho",
+    "pilot": "Pilotar",
+    "tasks": "Tarefas",
+    "talk": "Conversar",
+    "review": "Revisar"
+  },
+  "search": "Buscar",
+  "side": {
+    "label": "Lista lateral",
+    "show": "Mostrar a lista lateral",
+    "hide": "Ocultar a lista lateral",
+    "places": "Destinos",
+    "notifications": "Notificações",
+    "notifications_unread_one": "Notificações, {{count}} não lida",
+    "notifications_unread_other": "Notificações, {{count}} não lidas"
+  },
+  "panel": {
+    "label": "Painel direito",
+    "description": "Detalhes da aba aberta",
+    "show": "Mostrar o painel direito",
+    "hide": "Ocultar o painel direito",
+    "resize": "Redimensionar o painel direito"
+  },
+  "beside": {
+    "put": "Colocar ao lado",
+    "back": "Voltar para as abas",
+    "label": "Ao lado",
+    "resize": "Redimensionar a visão lateral",
+    "drop": "Solte para colocar ao lado"
+  },
+  "tab": {
+    "waiting": "Esperando por você",
+    "running": "Em execução",
+    "held_by": "Com {{agent}}",
+    "beside": "Ao lado"
+  },
+  "status": {
+    "label": "Status",
+    "at_work_one": "{{count}} trabalhando",
+    "at_work_other": "{{count}} trabalhando",
+    "waiting_one": "{{count}} espera por você",
+    "waiting_other": "{{count}} esperam por você",
+    "machines_offline_one": "{{count}} máquina offline",
+    "machines_offline_other": "{{count}} máquinas offline",
+    "online_names_one": "{{names}} online",
+    "online_names_other": "{{names}} online",
+    "online_count_one": "{{count}} máquina online",
+    "online_count_other": "{{count}} máquinas online",
+    "offline_more_one": "{{count}} offline",
+    "offline_more_other": "{{count}} offline",
+    "ahead_one": "{{count}} à frente de {{branch}}",
+    "ahead_other": "{{count}} à frente de {{branch}}",
+    "level": "igual a {{branch}}"
+  },
+  "menu": {
+    "sidebar": "Barra lateral completa"
+  },
+  "setting": {
+    "title": "Janela completa",
+    "description": "Uma barra superior com quatro modos de trabalho, abas, uma lista lateral, um painel direito e uma linha de status."
+  }
 }

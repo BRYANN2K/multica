@@ -46,3 +46,10 @@ export { PreferenceSaveFailureToast } from "./preference-save-failure-toast";
 export { NewIssueButton, SearchButton, openCreateIssueForPath } from "./global-actions";
 export { NavigationProgress } from "./navigation-progress";
 export { PanelDisclosure } from "./panel-nav";
+// Pieces of the sidebar that the desktop's full window arranges itself.
+export { RailWorkspaces } from "./rail-workspaces";
+export { AccountMenu } from "./account-menu";
+export { V1SettingsSidebar } from "./v1-settings-sidebar";
+export { RealtimeConnectionStatus } from "./realtime-status";
+export { TrialStatus } from "../billing/trial-status";
+export { useOwnOfflineRunsAlert } from "./panels/team-status";

@@ -1,3 +1,65 @@
 {
-  "title": "Ventana"
+  "title": "Ventana",
+  "modes": {
+    "label": "Modo de trabajo",
+    "pilot": "Dirigir",
+    "tasks": "Tareas",
+    "talk": "Conversar",
+    "review": "Revisar"
+  },
+  "search": "Buscar",
+  "side": {
+    "label": "Lista lateral",
+    "show": "Mostrar la lista lateral",
+    "hide": "Ocultar la lista lateral",
+    "places": "Destinos",
+    "notifications": "Notificaciones",
+    "notifications_unread_one": "Notificaciones, {{count}} sin leer",
+    "notifications_unread_other": "Notificaciones, {{count}} sin leer"
+  },
+  "panel": {
+    "label": "Panel derecho",
+    "description": "Detalles de la pestaña abierta",
+    "show": "Mostrar el panel derecho",
+    "hide": "Ocultar el panel derecho",
+    "resize": "Cambiar el tamaño del panel derecho"
+  },
+  "beside": {
+    "put": "Poner al lado",
+    "back": "Volver a las pestañas",
+    "label": "Al lado",
+    "resize": "Cambiar el tamaño de la vista lateral",
+    "drop": "Suelta para poner al lado"
+  },
+  "tab": {
+    "waiting": "Te está esperando",
+    "running": "En ejecución",
+    "held_by": "A cargo de {{agent}}",
+    "beside": "Al lado"
+  },
+  "status": {
+    "label": "Estado",
+    "at_work_one": "{{count}} trabajando",
+    "at_work_other": "{{count}} trabajando",
+    "waiting_one": "{{count}} te espera",
+    "waiting_other": "{{count}} te esperan",
+    "machines_offline_one": "{{count}} máquina sin conexión",
+    "machines_offline_other": "{{count}} máquinas sin conexión",
+    "online_names_one": "{{names}} en línea",
+    "online_names_other": "{{names}} en línea",
+    "online_count_one": "{{count}} máquina en línea",
+    "online_count_other": "{{count}} máquinas en línea",
+    "offline_more_one": "{{count}} sin conexión",
+    "offline_more_other": "{{count}} sin conexión",
+    "ahead_one": "{{count}} por delante de {{branch}}",
+    "ahead_other": "{{count}} por delante de {{branch}}",
+    "level": "al día con {{branch}}"
+  },
+  "menu": {
+    "sidebar": "Barra lateral completa"
+  },
+  "setting": {
+    "title": "Ventana completa",
+    "description": "Una barra superior con cuatro modos de trabajo, pestañas, una lista lateral, un panel derecho y una línea de estado."
+  }
 }

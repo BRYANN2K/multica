@@ -11,6 +11,7 @@ import {
 } from "@multica/core/navigation";
 import { useSidebar } from "@multica/ui/components/ui/sidebar";
 import { RESOURCES } from "@multica/views/locales";
+import { useWindowStore } from "@multica/core/window";
 import { useTabStore } from "@/stores/tab-store";
 import { useWindowOverlayStore } from "@/stores/window-overlay-store";
 import type { AppMenuCommand } from "../../../shared/app-menu";
@@ -189,6 +190,17 @@ vi.mock("./tab-content", () => ({
     );
   },
 }));
+vi.mock("@/fork/window", () => ({
+  BesidePane: () => null,
+  FrameHost: ({ children }: { children: ReactNode }) => <>{children}</>,
+  FrameSettingsNav: () => null,
+  FrameTop: () => <div data-testid="frame-top" />,
+  RightColumn: () => <div data-testid="frame-right" />,
+  SideColumn: () => <div data-testid="frame-side" />,
+  StatusLine: () => <div data-testid="frame-status" />,
+  useBesideTab: () => null,
+  useSideList: () => [true, () => {}],
+}));
 vi.mock("./window-overlay", () => ({ WindowOverlay: () => null }));
 vi.mock("./daemon-panel", () => ({ DaemonPanel: () => null }));
 vi.mock("./update-notification", () => ({
@@ -225,6 +237,8 @@ describe("DesktopShell Multica 1.0 frameless layout (1A)", () => {
     state.menuHandler = null;
     state.tabContentMounts = 0;
     localStorage.clear();
+    // These cases describe the shell without the full window.
+    useWindowStore.setState({ enabled: false });
     useV1LayoutOverrideStore.setState({ classicByUserId: {} });
     registerAuthStore(
       createAuthStore({
@@ -267,6 +281,25 @@ describe("DesktopShell Multica 1.0 frameless layout (1A)", () => {
         },
       },
     });
+  });
+
+  it("swaps the frame for the full window and back without remounting the page", () => {
+    const { getByLabelText, getByTestId, queryByTestId } = renderDesktopShell();
+    fireEvent.change(getByLabelText("Draft editor"), { target: { value: "kept" } });
+
+    act(() => useWindowStore.setState({ enabled: true }));
+    for (const part of ["frame-top", "frame-side", "frame-right", "frame-status"]) {
+      expect(getByTestId(part)).toBeInTheDocument();
+    }
+    expect(queryByTestId("v1-sidebar")).toBeNull();
+    expect(queryByTestId("tab-bar")).toBeNull();
+    expect(getByTestId("projects-feature-intro-modal")).toBeInTheDocument();
+
+    act(() => useWindowStore.setState({ enabled: false }));
+    expect(queryByTestId("frame-top")).toBeNull();
+    expect(getByTestId("v1-sidebar")).toBeInTheDocument();
+    expect(getByLabelText("Draft editor")).toHaveValue("kept");
+    expect(state.tabContentMounts).toBe(1);
   });
 
   it("restores top TabBar and multi-tab chrome while removing AppRail, bottom bar, and floating chat, and keeps unified V1Sidebar below", () => {

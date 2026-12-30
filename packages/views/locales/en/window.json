@@ -1,3 +1,65 @@
 {
-  "title": "Window"
+  "title": "Window",
+  "modes": {
+    "label": "Work mode",
+    "pilot": "Pilot",
+    "tasks": "Tasks",
+    "talk": "Chat",
+    "review": "Review"
+  },
+  "search": "Search",
+  "side": {
+    "label": "Side list",
+    "show": "Show the side list",
+    "hide": "Hide the side list",
+    "places": "Places",
+    "notifications": "Notifications",
+    "notifications_unread_one": "Notifications, {{count}} unread",
+    "notifications_unread_other": "Notifications, {{count}} unread"
+  },
+  "panel": {
+    "label": "Right panel",
+    "description": "Details about the open tab",
+    "show": "Show the right panel",
+    "hide": "Hide the right panel",
+    "resize": "Resize the right panel"
+  },
+  "beside": {
+    "put": "Put beside",
+    "back": "Back to the tabs",
+    "label": "Beside",
+    "resize": "Resize the side view",
+    "drop": "Drop to put beside"
+  },
+  "tab": {
+    "waiting": "Waiting for you",
+    "running": "Running",
+    "held_by": "Held by {{agent}}",
+    "beside": "Beside"
+  },
+  "status": {
+    "label": "Status",
+    "at_work_one": "{{count}} at work",
+    "at_work_other": "{{count}} at work",
+    "waiting_one": "{{count}} waiting for you",
+    "waiting_other": "{{count}} waiting for you",
+    "machines_offline_one": "{{count}} machine offline",
+    "machines_offline_other": "{{count}} machines offline",
+    "online_names_one": "{{names}} online",
+    "online_names_other": "{{names}} online",
+    "online_count_one": "{{count}} machine online",
+    "online_count_other": "{{count}} machines online",
+    "offline_more_one": "{{count}} offline",
+    "offline_more_other": "{{count}} offline",
+    "ahead_one": "{{count}} ahead of {{branch}}",
+    "ahead_other": "{{count}} ahead of {{branch}}",
+    "level": "level with {{branch}}"
+  },
+  "menu": {
+    "sidebar": "Full sidebar"
+  },
+  "setting": {
+    "title": "Full window",
+    "description": "A top bar with four work modes, tabs, a side list, a right panel and a status line."
+  }
 }

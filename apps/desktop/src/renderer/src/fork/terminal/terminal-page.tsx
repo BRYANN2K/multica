@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -12,6 +12,7 @@ import { useT } from "@multica/views/i18n";
 import { SidePane } from "../browser/side-pane";
 import { AgentPicker, DriverControls, HandOver, useAgents } from "../shared/agent-control";
 import { FindBar } from "../shared/find-bar";
+import { BesideButton, InBeside, ownsKeys } from "../window/beside-button";
 import { explain } from "../shared/known-errors";
 import { Message } from "../shared/message";
 import type { WorkbenchT } from "../shared/workbench-t";
@@ -29,9 +30,13 @@ function describe(t: WorkbenchT, { phase, exitCode, error }: TerminalStatus): st
 }
 
 export function TerminalPage() {
-  const { t } = useT("workbench");
   const { termId = "default" } = useParams<{ termId: string }>();
   const [params] = useSearchParams();
+  return <TerminalScreen termId={termId} params={params} />;
+}
+
+export function TerminalScreen({ termId, params }: { termId: string; params: URLSearchParams }) {
+  const { t } = useT("workbench");
   const targetId = params.get("target") || "local";
   const label = params.get("title") ?? "";
   const cwd = params.get("cwd") ?? "";
@@ -54,6 +59,7 @@ function TerminalView({ terminal, engine }: { terminal: LiveTerminal; engine: Te
   const { t } = useT("workbench");
   const status = useSyncExternalStore(terminal.subscribe, terminal.getStatus);
   const container = useRef<HTMLDivElement>(null);
+  const beside = useContext(InBeside);
   const [searching, setSearching] = useState(false);
   const agents = useAgents();
   const [picked, setPicked] = useState<string | null>(null);
@@ -82,20 +88,21 @@ function TerminalView({ terminal, engine }: { terminal: LiveTerminal; engine: Te
     observer.observe(element);
     return () => {
       observer.disconnect();
-      terminal.detach();
+      terminal.detach(element);
     };
   }, [terminal]);
 
   useEffect(() => {
     const listener = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== "f" || !event.metaKey || event.shiftKey || event.altKey) return;
+      if (!ownsKeys(event, beside)) return;
       event.preventDefault();
       event.stopPropagation();
       setSearching(true);
     };
     window.addEventListener("keydown", listener, true);
     return () => window.removeEventListener("keydown", listener, true);
-  }, []);
+  }, [beside]);
 
   const { chat, driver, program } = status;
   const suggested = chat || driver || declined === program ? null : agentForProgram(agents, program);
@@ -152,6 +159,7 @@ function TerminalView({ terminal, engine }: { terminal: LiveTerminal; engine: Te
           <IconButton size="icon-xs" label={t(($) => $.terminal.stop)} disabled={!running} onClick={() => ask("stop")}>
             <Square />
           </IconButton>
+          <BesideButton />
         </div>
       </header>
       {searching ? (

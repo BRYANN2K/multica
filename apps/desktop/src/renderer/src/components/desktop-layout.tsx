@@ -10,6 +10,7 @@ import { useV1LayoutOverride } from "@multica/core/navigation";
 import { useIsGuest } from "@multica/core/permissions";
 import { runtimeListOptions } from "@multica/core/runtimes/queries";
 import { getShortcut, type ShortcutChord } from "@multica/core/shortcuts";
+import { useWindowStore } from "@multica/core/window";
 import { agentListOptions } from "@multica/core/workspace/queries";
 import { UI_EASE_OUT, UI_MOTION_DURATION } from "@multica/ui/lib/motion";
 import { cn } from "@multica/ui/lib/utils";
@@ -85,6 +86,17 @@ import {
 } from "./update-notification";
 import { WindowHistoryButtons, WindowToolbar } from "./window-toolbar";
 import { useWindowChrome } from "@/hooks/use-window-chrome";
+import {
+  BesidePane,
+  FrameHost,
+  FrameSettingsNav,
+  FrameTop,
+  RightColumn,
+  SideColumn,
+  StatusLine,
+  useBesideTab,
+  useSideList,
+} from "@/fork/window";
 
 const TOP_BAR_HEIGHT_CLASS = "h-10";
 const RAIL_WIDTH = 48;
@@ -196,12 +208,14 @@ function MainCanvas({
   showWorkspaceLoading,
   v1 = false,
   leadingSlot,
+  className,
 }: {
   children: React.ReactNode;
   railMounted: boolean;
   showWorkspaceLoading: boolean;
   v1?: boolean;
   leadingSlot?: React.ReactNode;
+  className?: string;
 }) {
   const { isCompact } = useSidebar();
   const { t } = useT("layout");
@@ -222,6 +236,7 @@ function MainCanvas({
         "relative mr-2 flex min-h-0 flex-1 flex-row overflow-hidden rounded-page bg-page-canvas shadow-page ring-hairline ring-page-border",
         isCompact ? "ml-2" : "ml-0",
         v1 ? "mb-2" : "mb-2 md:mb-0",
+        className,
       )}
     >
       {railMounted && !v1 && <SpacePanel />}
@@ -663,6 +678,11 @@ export function DesktopShell() {
   const slug = activeWorkspace ? activeWorkspace.slug : null;
   const { workspaceV1, v1LayoutEnabled: v1Enabled } = useV1LayoutOverride(activeWorkspace);
   const isV1Shell = Boolean(slug && v1Enabled);
+  const framed = useWindowStore((s) => s.enabled) && isV1Shell;
+  // In the full window the sidebar's state is the side list's, so the
+  // shortcut, the menu command and the narrow sheet keep working.
+  const [sideOpen, setSideOpen] = useSideList();
+  const split = useBesideTab() !== null && framed;
   const renderedPathname = useRenderedRouteStore((s) => s.pathname);
   const hasWindowOverlay = useWindowOverlayStore((s) => s.overlay !== null);
 
@@ -697,6 +717,8 @@ export function DesktopShell() {
           <SidebarProvider
             hasExternalTrigger
             compactBreakpoint={v1Enabled ? 901 : undefined}
+            open={framed ? sideOpen : undefined}
+            onOpenChange={framed ? setSideOpen : undefined}
             className="flex-1 bg-app-shell [--sidebar-wrapper-fill:var(--app-shell)]"
           >
             <UpdatePromptProvider>
@@ -721,10 +743,13 @@ export function DesktopShell() {
                   {/* Keep one stable tree around MainCanvas/TabContent so
                       toggling v1 <-> classic only swaps surrounding chrome
                       without unmounting the active page or dropping drafts. */}
+                  <FrameHost>
                   <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-                    {isV1Shell ? <DesktopV1TopBar /> : null}
-                    <div className="flex min-h-0 min-w-0 flex-1">
-                      {isV1Shell ? (
+                    {framed ? <FrameTop /> : isV1Shell ? <DesktopV1TopBar /> : null}
+                    <div className={cn("flex min-h-0 min-w-0 flex-1", framed && "px-2")}>
+                      {framed ? (
+                        <SideColumn />
+                      ) : isV1Shell ? (
                         <>
                           <V1Sidebar
                             flushTop
@@ -761,11 +786,16 @@ export function DesktopShell() {
                           railMounted={Boolean(slug)}
                           showWorkspaceLoading={!slug}
                           v1={isV1Shell}
+                          className={cn(
+                            framed && "mx-0 mb-0",
+                            split && "overflow-visible rounded-none bg-transparent shadow-none ring-0",
+                          )}
                           leadingSlot={
                             isV1Shell ? (
                               <>
                                 <KeptRowsRelease />
                                 <V1DocsTreeColumn />
+                                {framed && <FrameSettingsNav />}
                               </>
                             ) : null
                           }
@@ -779,8 +809,25 @@ export function DesktopShell() {
                           <NavigationProgress />
                           {slug && <WorkspaceTrialNotices />}
                           {slug && <HeldRunsNotice />}
-                          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-                            <TabContent />
+                          <div
+                            className={cn(
+                              "relative flex min-h-0 min-w-0 flex-1 flex-col",
+                              split && "flex-row gap-2",
+                            )}
+                          >
+                            <div
+                              className={
+                                framed
+                                  ? cn(
+                                      "flex min-h-0 min-w-0 flex-1 flex-col",
+                                      split && "overflow-hidden rounded-page border border-page-border bg-page-canvas",
+                                    )
+                                  : "contents"
+                              }
+                            >
+                              <TabContent />
+                            </div>
+                            {framed && <BesidePane />}
                             {slug && <BrowserHost />}
                           </div>
                           {slug && !isV1Shell && <FloatingChat />}
@@ -796,9 +843,12 @@ export function DesktopShell() {
                         </MainCanvas>
                         {slug && !isV1Shell && <AppBottomBar />}
                       </div>
-                      {slug && <FilesPanel />}
+                      {framed && <RightColumn />}
+                      {slug && <FilesPanel className={framed ? "mr-0 mb-0 ml-2" : undefined} />}
                     </div>
+                    {framed && <StatusLine />}
                   </div>
+                  </FrameHost>
                 </PlanBridge>
                 </IssueCodeHost>
                 </ShellRouteDataPrefetch>

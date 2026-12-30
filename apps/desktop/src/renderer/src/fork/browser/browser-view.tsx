@@ -1,6 +1,6 @@
 // One browser tab: the address bar, the page itself, and the tools around it.
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -47,6 +47,7 @@ import { AgentPicker, DriverControls, HandOver, useAgents } from "../shared/agen
 import { FindBar } from "../shared/find-bar";
 import { Message } from "../shared/message";
 import { browserUrl } from "../shared/open-tab";
+import { BesideButton, ownsKeys } from "../window/beside-button";
 import { useAgentPages, usePageUse } from "./agent-pages";
 import { BrowserLogs } from "./browser-logs";
 import { BrowserNotes } from "./browser-notes";
@@ -97,11 +98,22 @@ export function BrowserView({
   tabId,
   initialUrl,
   active,
+  beside = false,
+  alone = false,
+  split,
 }: {
   tabId: string;
   initialUrl: string;
+  /** In the center. */
   active: boolean;
+  /** Shown beside the center. */
+  beside?: boolean;
+  /** Beside a center that is not a page: keys from inside the page are for it. */
+  alone?: boolean;
+  /** Where it sits when the area is shared with the other one. */
+  split?: CSSProperties;
 }) {
+  const shown = active || beside;
   const { t } = useT("workbench");
   const api = window.desktopAPI.forkWorkbench;
   const [src, setSrc] = useState(() => parseAddress(initialUrl));
@@ -218,13 +230,13 @@ export function BrowserView({
   // Coming back to a page that failed tries again: its server may be up now.
   const retry = useRef(() => {});
   retry.current = () => page.error && page.url && go(page.url);
-  useEffect(() => void (active && retry.current()), [active]);
+  useEffect(() => void (shown && retry.current()), [shown]);
 
   // Coming to the front makes this the page agents drive by default.
   useEffect(() => {
     if (active && ready) report();
-    if (!active) webview?.blur();
-  }, [active, ready, webview, report]);
+    if (!shown) webview?.blur();
+  }, [active, shown, ready, webview, report]);
 
   // The tab carries the name of the agent until a person takes it or it is done.
   const agentName = driver && !driver.held ? driver.name : "";
@@ -256,10 +268,10 @@ export function BrowserView({
   }, [webview, ready, annotating]);
 
   useEffect(() => {
-    if (!active) return;
+    if (!shown) return;
     if (!src) addressField.current?.focus();
     const listener = (event: KeyboardEvent) => {
-      if (!event.metaKey || event.shiftKey || event.altKey) return;
+      if (!event.metaKey || event.shiftKey || event.altKey || !ownsKeys(event, beside)) return;
       const key = event.key.toLowerCase();
       if (key !== "l" && key !== "f") return;
       event.preventDefault();
@@ -269,18 +281,18 @@ export function BrowserView({
     };
     window.addEventListener("keydown", listener, true);
     return () => window.removeEventListener("keydown", listener, true);
-  }, [active, src]);
+  }, [shown, beside, src]);
 
   // The same keys while the page has the keyboard, and reloading from anywhere.
   useEffect(() => {
-    if (!active) return;
+    if (!active && !(beside && alone)) return;
     return api.onBrowserKey(({ key }) => {
       if (key === "address") addressField.current?.focus();
       else if (key === "find") setFinding(true);
       else if (key === "reload") webview?.reload();
       else webview?.reloadIgnoringCache();
     });
-  }, [active, api, webview]);
+  }, [active, beside, alone, api, webview]);
 
   const saveNote = (note: string) => {
     if (!picked) return;
@@ -317,15 +329,18 @@ export function BrowserView({
   return (
     <div
       ref={root}
-      inert={!active}
-      aria-hidden={!active}
+      inert={!shown}
+      aria-hidden={!shown}
       data-fork-browser={tabId}
+      data-beside-pane={beside || undefined}
+      style={split}
       // Out of sight rather than hidden, and never quite transparent while an
       // agent uses it: Chrome stops drawing what nobody could see.
       className={cn(
         "absolute inset-0 flex flex-col bg-page-canvas",
-        !active && "pointer-events-none",
-        !active && (driver ? "opacity-[0.001]" : "opacity-0"),
+        split && "overflow-hidden rounded-page border border-page-border",
+        !shown && "pointer-events-none",
+        !shown && (driver ? "opacity-[0.001]" : "opacity-0"),
       )}
     >
       <div className="relative flex h-11 shrink-0 items-center gap-1 border-b px-2">
@@ -476,6 +491,7 @@ export function BrowserView({
             </div>
           </DropdownMenuContent>
         </DropdownMenu>
+        <BesideButton />
         {page.loading ? (
           <div
             aria-hidden

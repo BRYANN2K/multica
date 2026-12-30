@@ -1,3 +1,81 @@
 {
-  "title": "Окно"
+  "title": "Окно",
+  "modes": {
+    "label": "Режим работы",
+    "pilot": "Управление",
+    "tasks": "Задачи",
+    "talk": "Чат",
+    "review": "Ревью"
+  },
+  "search": "Поиск",
+  "side": {
+    "label": "Боковой список",
+    "show": "Показать боковой список",
+    "hide": "Скрыть боковой список",
+    "places": "Разделы",
+    "notifications": "Уведомления",
+    "notifications_unread_one": "Уведомления, {{count}} непрочитанное",
+    "notifications_unread_few": "Уведомления, {{count}} непрочитанных",
+    "notifications_unread_many": "Уведомления, {{count}} непрочитанных",
+    "notifications_unread_other": "Уведомления, {{count}} непрочитанных"
+  },
+  "panel": {
+    "label": "Правая панель",
+    "description": "Сведения об открытой вкладке",
+    "show": "Показать правую панель",
+    "hide": "Скрыть правую панель",
+    "resize": "Изменить ширину правой панели"
+  },
+  "beside": {
+    "put": "Открыть сбоку",
+    "back": "Вернуть во вкладки",
+    "label": "Сбоку",
+    "resize": "Изменить ширину бокового вида",
+    "drop": "Отпустите, чтобы открыть сбоку"
+  },
+  "tab": {
+    "waiting": "Ждёт вас",
+    "running": "Выполняется",
+    "held_by": "Исполнитель: {{agent}}",
+    "beside": "Сбоку"
+  },
+  "status": {
+    "label": "Состояние",
+    "at_work_one": "{{count}} за работой",
+    "at_work_few": "{{count}} за работой",
+    "at_work_many": "{{count}} за работой",
+    "at_work_other": "{{count}} за работой",
+    "waiting_one": "{{count}} ждёт вас",
+    "waiting_few": "{{count}} ждут вас",
+    "waiting_many": "{{count}} ждут вас",
+    "waiting_other": "{{count}} ждут вас",
+    "machines_offline_one": "{{count}} машина не в сети",
+    "machines_offline_few": "{{count}} машины не в сети",
+    "machines_offline_many": "{{count}} машин не в сети",
+    "machines_offline_other": "{{count}} машины не в сети",
+    "online_names_one": "{{names}} в сети",
+    "online_names_few": "{{names}} в сети",
+    "online_names_many": "{{names}} в сети",
+    "online_names_other": "{{names}} в сети",
+    "online_count_one": "{{count}} машина в сети",
+    "online_count_few": "{{count}} машины в сети",
+    "online_count_many": "{{count}} машин в сети",
+    "online_count_other": "{{count}} машины в сети",
+    "offline_more_one": "{{count}} не в сети",
+    "offline_more_few": "{{count}} не в сети",
+    "offline_more_many": "{{count}} не в сети",
+    "offline_more_other": "{{count}} не в сети",
+    "ahead_one": "на {{count}} впереди {{branch}}",
+    "ahead_few": "на {{count}} впереди {{branch}}",
+    "ahead_many": "на {{count}} впереди {{branch}}",
+    "ahead_other": "на {{count}} впереди {{branch}}",
+    "level": "наравне с {{branch}}"
+  },
+  "menu": {
+    "sidebar": "Вся боковая панель"
+  },
+  "setting": {
+    "title": "Полное окно",
+    "description": "Верхняя панель с четырьмя режимами работы, вкладки, боковой список, правая панель и строка состояния."
+  }
 }

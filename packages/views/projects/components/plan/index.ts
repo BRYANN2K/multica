@@ -4,3 +4,5 @@ export { PlanHostProvider, type PlanDisk, type PlanHost } from "./plan-host";
 export { PlanWatcher } from "./plan-watcher";
 export { PlanSettingsPage } from "./plan-settings";
 export { useFirstRows } from "./show-more";
+export { usePlan } from "./use-plan";
+export { usePlanHost } from "./plan-host";
