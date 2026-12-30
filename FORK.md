@@ -46,6 +46,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `returns` | Rules drawn from returns | The results list what was refused and why. The third return with one cause proposes one line for a skill, which a person accepts, edits, refuses or takes out. |
 | `guide` | Review guide | A review opens on what moved, what changes for the user, what the agent chose alone, and the files in the order to read them. |
 | `tabs` | Tabs of a project | Open tabs belong to the project on screen. |
+| `enter` | Enter sends in the chat | The chat has its own send key, Enter unless changed in the settings. Every other field keeps Send. |
 | `ux` | Reading and errors | Headers and composers stay in view, page keys work without a click, a failed load is said, one word for one thing. |
 
 ## Shared files
@@ -116,6 +117,10 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/paths/tab-subject.ts` | diffs-pr, workbench, external, chat, plan |
 | `packages/core/realtime/use-realtime-sync-task-messages.test.tsx` | runfiles |
 | `packages/core/realtime/use-realtime-sync.ts` | runfiles |
+| `packages/core/shortcuts/definitions.ts` | enter |
+| `packages/core/shortcuts/index.ts` | enter |
+| `packages/core/shortcuts/store.test.ts` | enter |
+| `packages/core/shortcuts/store.ts` | enter |
 | `packages/core/types/chat.ts` | branch |
 | `packages/core/types/github.ts` | diffs-pr |
 | `packages/core/types/inbox.ts` | stalled |
@@ -140,7 +145,8 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/chat/components/chat-conversation-body.test.tsx` | ux |
 | `packages/views/chat/components/chat-conversation-body.tsx` | chat, ux |
 | `packages/views/chat/components/chat-input-upload-unmount.test.tsx` | chat |
-| `packages/views/chat/components/chat-input.tsx` | chat |
+| `packages/views/chat/components/chat-input.test.tsx` | enter |
+| `packages/views/chat/components/chat-input.tsx` | chat, enter |
 | `packages/views/chat/components/chat-message-list.test.tsx` | calls |
 | `packages/views/chat/components/chat-message-list.tsx` | chat, ux, branch |
 | `packages/views/chat/components/chat-session-header.tsx` | chat |
@@ -171,10 +177,12 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/docs/components/doc-not-found.test.tsx` | ux |
 | `packages/views/docs/components/doc-page.tsx` | ux |
 | `packages/views/editor/attachment.tsx` | chat |
-| `packages/views/editor/content-editor.tsx` | chat |
+| `packages/views/editor/content-editor.tsx` | chat, enter |
 | `packages/views/editor/dynamic-block.tsx` | chat |
 | `packages/views/editor/extensions/file-upload.ts` | chat |
-| `packages/views/editor/extensions/index.ts` | chat |
+| `packages/views/editor/extensions/index.ts` | chat, enter |
+| `packages/views/editor/extensions/submit-shortcut.test.ts` | enter |
+| `packages/views/editor/extensions/submit-shortcut.ts` | enter |
 | `packages/views/editor/html-block-preview.tsx` | chat |
 | `packages/views/editor/index.ts` | workbench |
 | `packages/views/editor/styles/shell.css` | chat |
@@ -229,16 +237,25 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/layout/v1-sidebar.tsx` | external, plan, tabs |
 | `packages/views/locales/*/*.json` | diffs-pr, annotate, calls, history, runfiles, stalled, fallback, chat, plan, tabs, ux |
 | `packages/views/locales/en.ts` | workbench, plan |
+| `packages/views/locales/en/settings.json` | enter |
 | `packages/views/locales/es.ts` | workbench, plan |
+| `packages/views/locales/es/settings.json` | enter |
 | `packages/views/locales/fr.ts` | workbench, plan |
+| `packages/views/locales/fr/settings.json` | enter |
 | `packages/views/locales/ja.ts` | workbench, plan |
+| `packages/views/locales/ja/settings.json` | enter |
 | `packages/views/locales/ko.ts` | workbench, plan |
+| `packages/views/locales/ko/settings.json` | enter |
 | `packages/views/locales/pt-BR.ts` | workbench, plan |
+| `packages/views/locales/pt-BR/settings.json` | enter |
 | `packages/views/locales/ru.ts` | workbench, plan |
+| `packages/views/locales/ru/settings.json` | enter |
 | `packages/views/locales/zh-Hans.ts` | workbench, plan |
+| `packages/views/locales/zh-Hans/settings.json` | enter |
 | `packages/views/locales/zh-Hant.ts` | workbench, plan |
+| `packages/views/locales/zh-Hant/settings.json` | enter |
 | `packages/views/modals/keyboard-shortcuts.test.tsx` | ux |
-| `packages/views/modals/keyboard-shortcuts.tsx` | ux |
+| `packages/views/modals/keyboard-shortcuts.tsx` | ux, enter |
 | `packages/views/navigation/types.ts` | tabs |
 | `packages/views/package.json` | runfiles, workbench, external, chat, plan |
 | `packages/views/platform/index.ts` | diffs-pr, annotate, runfiles, workbench, external |
@@ -255,6 +272,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/settings/components/appearance-tab.test.tsx` | runfiles |
 | `packages/views/settings/components/appearance-tab.tsx` | runfiles |
 | `packages/views/settings/components/keyboard-shortcuts-tab.test.tsx` | plan |
+| `packages/views/settings/components/keyboard-shortcuts-tab.tsx` | enter |
 | `packages/views/settings/components/settings-page.test.tsx` | workbench, external |
 | `packages/views/settings/components/settings-page.tsx` | workbench, external |
 | `packages/views/settings/components/use-settings-search-index.ts` | workbench, external |

@@ -41,6 +41,7 @@ import { attachmentToDraftUpload, type DraftUpload } from "@multica/core/drafts"
 import { createLogger } from "@multica/core/logger";
 import { hasActiveSkillRef } from "@multica/core/markdown";
 import { shortcutModifiersMatchEvent, useShortcut, type ShortcutChord } from "@multica/core/shortcuts";
+import { useIsTouchWeb } from "@multica/ui/hooks/use-mobile";
 import { ShortcutKeycaps } from "../../common/shortcut-keycaps";
 import type { MentionItem } from "../../editor/extensions/mention-suggestion";
 import { escapeMarkdownLabel } from "../../editor/utils/escape-markdown-label";
@@ -77,11 +78,12 @@ const EMPTY_UPLOADS: DraftUpload[] = [];
 /** Editor identity for the chat composer — see the editorKey note below. */
 const CHAT_COMPOSER_EDITOR_KEY = "chat-composer";
 
-function useAlternateSendHeld(shortcut: ShortcutChord | null) {
+function useAlternateSendHeld(shortcuts: readonly (ShortcutChord | null)[] | null) {
   const [held, setHeld] = useState(false);
   useEffect(() => {
-    if (!shortcut) return;
-    const update = (event: KeyboardEvent) => setHeld(shortcutModifiersMatchEvent(shortcut, event));
+    if (!shortcuts) return;
+    const update = (event: KeyboardEvent) =>
+      setHeld(shortcuts.some((shortcut) => shortcut && shortcutModifiersMatchEvent(shortcut, event)));
     const reset = () => setHeld(false);
     window.addEventListener("keydown", update, true);
     window.addEventListener("keyup", update, true);
@@ -92,8 +94,8 @@ function useAlternateSendHeld(shortcut: ShortcutChord | null) {
       window.removeEventListener("blur", reset);
       reset();
     };
-  }, [shortcut]);
-  return held && !!shortcut;
+  }, [shortcuts]);
+  return held && !!shortcuts;
 }
 
 function attachmentReferenceUrls(attachment: Attachment): string[] {
@@ -343,8 +345,16 @@ export function ChatInput({
   const { t } = useT("chat");
   const { t: tEditor } = useT("editor");
   const { t: tIssues } = useT("issues");
-  const sendShortcut = useShortcut("send");
-  const altSendShortcut = useMemo(() => alternateSubmitShortcut(sendShortcut), [sendShortcut]);
+  // A touch keyboard has no Shift+Enter: there, Enter keeps going to the next line.
+  const sendInChat = !useIsTouchWeb();
+  const chatShortcut = useShortcut("sendChat");
+  const generalShortcut = useShortcut("send");
+  const sendShortcut = (sendInChat && chatShortcut) || generalShortcut;
+  const altSendShortcuts = useMemo(
+    () => [alternateSubmitShortcut(sendShortcut), alternateSubmitShortcut(generalShortcut)],
+    [sendShortcut, generalShortcut],
+  );
+  const altSendShortcut = altSendShortcuts[0];
   const defaultRunReply = useCommentComposerStore((s) => s.runningAgentReply);
   // A capability update must not let a later ordinary message jump ahead.
   // The alternate action still offers an explicit steer once supported.
@@ -1272,7 +1282,7 @@ export function ChatInput({
   const primaryQueues = sendsWhileRunning && (!canChooseRunMode || queueByDefault);
   // Only the button previews the alternate action. The editor already routes
   // each shortcut to its own handler, independently of the preview.
-  const alternateHeld = useAlternateSendHeld(canChooseRunMode && !hidden ? altSendShortcut : null);
+  const alternateHeld = useAlternateSendHeld(canChooseRunMode && !hidden ? altSendShortcuts : null);
   const buttonQueues = alternateHeld ? !primaryQueues : primaryQueues;
   const modeLabel = buttonQueues ? t(($) => $.input.queue) : t(($) => $.input.steer);
   const steerLabel = tIssues(($) => $.comment.recipient_steer);
@@ -1552,6 +1562,7 @@ export function ChatInput({
               // upload's own completion dispatch.
               commitDraft(editorDraftKeyRef.current, md);
             }}
+            sendInChat={sendInChat}
             onSubmit={submit}
             onAlternateSubmit={canChooseRunMode ? submitAlternate : undefined}
             onUploadFile={uploadEnabled ? handleUpload : undefined}

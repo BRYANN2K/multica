@@ -224,4 +224,10 @@ describe("shortcut sequences in the store", () => {
     expect(findShortcutConflict("nextInboxItem", createShortcutChord("J"))).toBeNull();
     expect(findShortcutConflict("prevInboxItem", createShortcutChord("K"))).toBeNull();
   });
+
+  it("lets the two send keys share Enter", () => {
+    expect(getShortcut("sendChat")).toEqual(createShortcutChord("Enter"));
+    expect(findShortcutConflict("send", createShortcutChord("Enter"))).toBeNull();
+    expect(findShortcutConflict("sendChat", createShortcutChord("Enter", { primary: true }))).toBeNull();
+  });
 });

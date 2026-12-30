@@ -212,6 +212,55 @@ describe("submit shortcut matching", () => {
   });
 });
 
+describe("the chat's own send key", () => {
+  const open = (inChat: boolean, content = "hello") => {
+    const sent = { now: 0, other: 0 };
+    const editor = new Editor({
+      element: document.createElement("div"),
+      content,
+      extensions: [
+        StarterKit.configure({ listItem: false }),
+        PatchedListItem,
+        Markdown,
+        createSubmitShortcutExtension(() => { sent.now += 1; return true; }, undefined, () => { sent.other += 1; return true; }, () => inChat),
+      ],
+    });
+    editors.push(editor);
+    return { editor, sent };
+  };
+  afterEach(() => useShortcutStore.getState().resetAll());
+
+  it("sends on Enter and on the general key, and breaks the line on Shift+Enter", () => {
+    const { editor, sent } = open(true);
+    editor.commands.focus("end");
+    expect(press(editor, event("Enter"))).toBe(true);
+    expect(press(editor, event("Enter", { ctrlKey: true }))).toBe(true);
+    expect(sent).toEqual({ now: 2, other: 0 });
+    press(editor, event("Enter", { altKey: true }));
+    expect(sent).toEqual({ now: 2, other: 1 });
+    press(editor, event("Enter", { shiftKey: true }));
+    expect(sent).toEqual({ now: 2, other: 1 });
+    expect(editor.state.doc.childCount).toBe(2);
+  });
+
+  it("leaves Enter alone in every other field", () => {
+    const { editor, sent } = open(false);
+    press(editor, event("Enter"));
+    expect(sent.now).toBe(0);
+    press(editor, event("Enter", { ctrlKey: true }));
+    expect(sent.now).toBe(1);
+  });
+
+  it("follows the setting", () => {
+    useShortcutStore.getState().setShortcut("sendChat", createShortcutChord("Enter", { primary: true }));
+    const { editor, sent } = open(true);
+    press(editor, event("Enter"));
+    expect(sent.now).toBe(0);
+    press(editor, event("Enter", { ctrlKey: true }));
+    expect(sent.now).toBe(1);
+  });
+});
+
 describe("Send = Enter editor behavior", () => {
   it("lets an open high-priority suggestion picker consume Enter first", () => {
     useShortcutStore.getState().setShortcut("send", createShortcutChord("Enter"));

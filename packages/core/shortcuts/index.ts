@@ -1,6 +1,7 @@
 export {
   FIXED_CONFLICT_SHORTCUTS,
   SHORTCUT_ACTIONS,
+  isSendAction,
   SHORTCUT_ACTION_BY_ID,
   createShortcutChord,
   createShortcutSequence,

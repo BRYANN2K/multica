@@ -7,6 +7,7 @@ import {
   FIXED_CONFLICT_SHORTCUTS,
   SHORTCUT_ACTIONS,
   SHORTCUT_ACTION_BY_ID,
+  isSendAction,
   isShortcutAllowedForAction,
   parseLegacyShortcut,
   shortcutChordEquals,
@@ -189,7 +190,7 @@ export function findShortcutConflict(
   event?: KeyboardEvent,
 ): ShortcutConflictId | null {
   for (const action of SHORTCUT_ACTIONS) {
-    if (action.id === actionId) continue;
+    if (action.id === actionId || (isSendAction(actionId) && isSendAction(action.id))) continue;
     const existing = getShortcut(action.id);
     if (!existing) continue;
     if (

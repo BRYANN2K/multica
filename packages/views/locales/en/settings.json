@@ -568,6 +568,10 @@
         "label": "Send",
         "description": "Also submits new issues."
       },
+      "sendChat": {
+        "label": "Send in chat",
+        "description": "Other fields keep their own Send key, which works in the chat too."
+      },
       "goBack": {
         "label": "Go back",
         "description": "Navigate back through history, like a browser."
