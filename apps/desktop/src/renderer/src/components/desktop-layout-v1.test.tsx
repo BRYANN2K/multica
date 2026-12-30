@@ -195,10 +195,12 @@ vi.mock("@/fork/window", () => ({
   FrameHost: ({ children }: { children: ReactNode }) => <>{children}</>,
   FrameSettingsNav: () => null,
   FrameTop: () => <div data-testid="frame-top" />,
+  PlaceFrame: ({ children }: { children: ReactNode }) => <div className="flex h-screen">{children}</div>,
   RightColumn: () => <div data-testid="frame-right" />,
   SideColumn: () => <div data-testid="frame-side" />,
   StatusLine: () => <div data-testid="frame-status" />,
   useBesideTab: () => null,
+  useHomeFrame: () => {},
   useSideList: () => [true, () => {}],
   useWindowGround: () => {},
 }));

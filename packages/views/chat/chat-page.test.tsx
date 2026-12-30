@@ -1150,6 +1150,31 @@ describe("ChatPage across multica_v1", () => {
     expect(screen.getByText("chat-input")).toBeInTheDocument();
   });
 
+  it("keeps ?home=1 as an empty chat, without returning to the last one", () => {
+    storeRef.current = { activeSessionId: "session-1" };
+    const { replace } = renderInShell(true, "home=1");
+    expect(storeRef.current.activeSessionId).toBeNull();
+    expect(replace).not.toHaveBeenCalled();
+    expect(screen.getByText("chat-input")).toBeInTheDocument();
+  });
+
+  it("stays at the home when an agent is chosen from the address", () => {
+    const { replace } = renderInShell(true, "home=1&agent=agent-1");
+    expect(replace).toHaveBeenCalledWith("/acme/chat?home=1");
+  });
+
+  it("gives way to the session its first message creates", () => {
+    const { replace, rerender } = renderPage("home=1", { v1: true, hosted: true });
+    const composer = screen.getByText("chat-input");
+    act(() => {
+      storeRef.current = { activeSessionId: "session-1" };
+      storeListeners.forEach((listener) => listener());
+    });
+    expect(replace).toHaveBeenCalledWith("/acme/chat?session=session-1");
+    rerender({ search: "session=session-1" });
+    expect(screen.getByText("chat-input")).toBe(composer);
+  });
+
   it("keeps the bare link's empty selection in the classic layout", () => {
     storeRef.current = { activeSessionId: "session-1" };
     renderInShell(false);

@@ -158,6 +158,7 @@ export const HelpCircle = /* @__PURE__ */ createIcon("HelpCircle", glyph.CircleH
 export const Highlighter = /* @__PURE__ */ createIcon("Highlighter", glyph.Highlighter);
 export const History = /* @__PURE__ */ createIcon("History", glyph.History);
 export const Hourglass = /* @__PURE__ */ createIcon("Hourglass", glyph.Hourglass);
+export const House = /* @__PURE__ */ createIcon("House", glyph.House);
 export const Image = /* @__PURE__ */ createIcon("Image", glyph.Image);
 export const ImageIcon = /* @__PURE__ */ createIcon("ImageIcon", glyph.Image);
 export const ImagePlus = /* @__PURE__ */ createIcon("ImagePlus", glyph.ImagePlus);

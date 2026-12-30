@@ -8,3 +8,5 @@ export { RightColumn } from "./right-column";
 export { SideColumn } from "./side-column";
 export { StatusLine } from "./status-line";
 export { useWindowGround } from "./use-window-ground";
+export { PlaceFrame } from "./place-frame";
+export { useHomeFrame } from "./start";

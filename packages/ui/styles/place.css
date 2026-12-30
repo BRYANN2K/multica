@@ -1,0 +1,267 @@
+/* The place behind the whole full window (apps/desktop fork/window/place-frame).
+ * While nothing is sent the frame has no surface of its own: it stands in the
+ * place's colors, over the scene drawn under it. Sending takes it away, then the
+ * app comes back as it always looks. Popovers, menus and dialogs are drawn
+ * outside the frame and keep their normal look. The --scene-* colors are
+ * scene.css's. */
+
+[data-place] {
+  /* Said once, from the page's own tokens: the frame below redefines them. */
+  --place-ground: var(--scene-ground);
+  --place-ink: var(--foreground);
+  --place-ink-muted: var(--muted-foreground);
+  --place-light: var(--construct-cold);
+}
+
+/* The chat inside takes the same ground, not one mixed from it again. */
+[data-place] .first-place {
+  --scene-ground: var(--place-ground);
+}
+
+/* ── The layers under the frame ── */
+
+[data-slot="place-host"] {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+
+[data-slot="place-ground"] {
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  background: var(--place-ground);
+}
+
+/* The place's own ground behind the top and the bottom, where text is read. */
+[data-slot="place-veil"] {
+  --veil: color-mix(in oklab, var(--place-ground) 80%, transparent);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom, var(--place-ground) 40px, var(--veil) 78px, transparent 116px),
+    linear-gradient(to top, var(--place-ground) 22px, transparent 60px);
+}
+
+.dark [data-slot="place-veil"] {
+  background:
+    linear-gradient(to bottom, var(--veil), transparent 104px),
+    linear-gradient(to top, var(--veil), transparent 54px);
+}
+
+/* ── The frame in the place's colors ── */
+
+:root:root [data-place]:is([data-place="first"], [data-place="leaving"]) [data-slot="sidebar-wrapper"] {
+  --app-shell: var(--place-ground);
+  --page-canvas: var(--place-ground);
+  --background: var(--place-ground);
+  --sidebar: transparent;
+  --surface: color-mix(in oklab, var(--place-ground) 80%, transparent);
+  --card: var(--surface);
+  --surface-hover: color-mix(in oklab, var(--scene-shrine) 9%, transparent);
+  --surface-selected: color-mix(in oklab, var(--scene-shrine) 13%, transparent);
+  --accent: var(--surface-hover);
+  --muted: var(--surface-hover);
+  --secondary: var(--surface-hover);
+  --sidebar-accent: var(--surface-hover);
+  --foreground: color-mix(in oklab, var(--scene-shrine) 6%, var(--place-ink));
+  --card-foreground: var(--foreground);
+  --accent-foreground: var(--foreground);
+  --secondary-foreground: var(--foreground);
+  --surface-selected-foreground: var(--foreground);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-accent-foreground: var(--foreground);
+  --muted-foreground: color-mix(in oklab, var(--scene-shrine) 22%, var(--place-ink-muted));
+  --faint-foreground: var(--muted-foreground);
+  --border: color-mix(in oklab, var(--scene-shrine) 14%, transparent);
+  --surface-border: var(--border);
+  --sidebar-border: var(--border);
+  --page-border-color: var(--border);
+  --input: var(--border);
+  color: var(--foreground);
+  background-color: transparent;
+}
+
+/* No pane: no fill, no ring, no shadow. */
+:root:root [data-place]:is([data-place="first"], [data-place="leaving"]) [data-slot="sidebar-wrapper"] :is([data-mc="page"], [data-window-pane], [data-slot="window-beside"]) {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+:root:root [data-place]:is([data-place="first"], [data-place="leaving"]) [data-slot="sidebar-wrapper"]
+  :is(.bg-background, .bg-page-canvas, .bg-app-shell, .bg-sidebar):where(:not(.sticky, .absolute, .fixed)) {
+  background-color: transparent;
+}
+
+/* An open list has a veil of its own, fading toward the middle. */
+[data-place]:is([data-place="first"], [data-place="leaving"]) :is([data-slot="window-side"]:not([inert]), [data-slot="window-panel"])::before {
+  content: "";
+  position: absolute;
+  /* From edge to edge of the window: a veil that stops short shows its corner. */
+  top: -88px;
+  bottom: -32px;
+  z-index: -1;
+  pointer-events: none;
+}
+
+[data-place]:is([data-place="first"], [data-place="leaving"]) [data-slot="window-side"]:not([inert])::before {
+  left: -8px;
+  right: -32px;
+  background: linear-gradient(to right, color-mix(in oklab, var(--place-ground) 86%, transparent) 76%, transparent);
+}
+
+[data-place]:is([data-place="first"], [data-place="leaving"]) [data-slot="window-panel"]::before {
+  left: -32px;
+  right: -8px;
+  background: linear-gradient(to left, color-mix(in oklab, var(--place-ground) 86%, transparent) 78%, transparent);
+}
+
+/* The mode switch: a line around it, and the light under the mode in front. */
+:root:root [data-place]:is([data-place="first"], [data-place="leaving"]) [data-slot="window-modes"] [data-mc="segmented-toggle"] {
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+:root:root [data-place]:is([data-place="first"], [data-place="leaving"]) [data-slot="window-modes"] [data-slot="segmented-toggle-indicator"] {
+  background-color: var(--surface-selected);
+  box-shadow: none;
+}
+
+[data-place]:is([data-place="first"], [data-place="leaving"]) [data-slot="window-modes"] button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  right: 30%;
+  bottom: -4px;
+  left: 30%;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--place-light);
+  box-shadow: 0 0 8px 1px var(--place-light);
+}
+
+/* ── Leaving: the frame goes outwards. The layout does not move. ── */
+
+[data-place]:is([data-place="first"], [data-place="leaving"])
+  :is([data-slot="main-top-bar"], [data-slot="window-tab-row"], [data-slot="window-status"], [data-slot="window-side"], [data-slot="window-panel"], [data-slot="place-veil"]) {
+  transition:
+    transform var(--duration-ui-narrative) var(--ease-ui-in),
+    opacity var(--duration-ui-narrative) var(--ease-ui-in);
+}
+
+[data-place="leaving"]
+  :is([data-slot="main-top-bar"], [data-slot="window-tab-row"], [data-slot="window-status"], [data-slot="window-side"], [data-slot="window-panel"], [data-slot="place-veil"]) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-place="leaving"] :is([data-slot="main-top-bar"], [data-slot="window-tab-row"]) {
+  transform: translateY(-34px) scale(1.05);
+}
+
+[data-place="leaving"] [data-slot="window-status"] {
+  transform: translateY(20px);
+}
+
+[data-place="leaving"] [data-slot="window-side"] {
+  transform: translateX(-90px) scale(1.12);
+}
+
+[data-place="leaving"] [data-slot="window-panel"] {
+  transform: translateX(90px) scale(1.12);
+}
+
+/* ── Landing: each pane is uncovered from the top, behind a line of light. ── */
+
+:root:root [data-place="landing"] [data-slot="sidebar-wrapper"] {
+  background-color: transparent;
+}
+
+[data-place="landing"] [data-slot="place-veil"] {
+  background: var(--glass-frame, var(--app-shell));
+  animation: place-fade-in var(--duration-ui-narrative) var(--ease-ui-out) both;
+}
+
+[data-place="landing"] [data-slot="place-ground"] {
+  animation: place-fade-out var(--duration-ui-narrative) var(--ease-ui-out) both;
+}
+
+[data-place="landing"] :is([data-slot="main-top-bar"], [data-slot="window-tab-row"], [data-slot="window-status"]) {
+  animation: place-fade-in var(--duration-ui-narrative) var(--ease-ui-out) both;
+}
+
+[data-place="landing"] [data-slot="window-side"] {
+  --place-delay: 120ms;
+}
+
+[data-place="landing"] [data-slot="window-panel"] > [data-window-pane] {
+  --place-delay: 240ms;
+  position: relative;
+}
+
+[data-place="landing"] :is([data-slot="main-canvas"], [data-slot="window-side"], [data-slot="window-panel"] > [data-window-pane]) {
+  animation: place-uncover var(--duration-ui-narrative) var(--ease-ui-out) var(--place-delay, 0ms) both;
+}
+
+/* The line is the bottom edge of a box as tall as the pane: moving the box
+   moves the line by the pane's height. */
+[data-place="landing"] :is([data-slot="main-canvas"], [data-slot="window-side"], [data-slot="window-panel"] > [data-window-pane])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  background: linear-gradient(to top, var(--place-light) 2px, color-mix(in oklab, var(--place-light) 45%, transparent) 2px, transparent 24px);
+  animation:
+    place-line var(--duration-ui-narrative) var(--ease-ui-out) var(--place-delay, 0ms) both,
+    place-fade-out var(--duration-ui-micro) linear calc(var(--place-delay, 0ms) + var(--duration-ui-narrative)) forwards;
+}
+
+@keyframes place-uncover {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes place-line {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes place-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes place-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* A plain fade: nothing travels. */
+@media (prefers-reduced-motion: reduce) {
+  [data-place="leaving"]
+    :is([data-slot="main-top-bar"], [data-slot="window-tab-row"], [data-slot="window-status"], [data-slot="window-side"], [data-slot="window-panel"]) {
+    transform: none;
+  }
+
+  [data-place="landing"] :is([data-slot="main-canvas"], [data-slot="window-side"], [data-slot="window-panel"] > [data-window-pane]) {
+    animation: place-fade-in var(--duration-ui-fast) var(--ease-ui-out) both;
+  }
+
+  [data-place="landing"] :is([data-slot="main-canvas"], [data-slot="window-side"], [data-slot="window-panel"] > [data-window-pane])::after {
+    display: none;
+    animation: none;
+  }
+}

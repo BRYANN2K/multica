@@ -2,6 +2,7 @@
   "title": "Window",
   "modes": {
     "label": "Work mode",
+    "home": "Home",
     "pilot": "Pilot",
     "tasks": "Tasks",
     "talk": "Chat",
@@ -66,5 +67,11 @@
     "desktop": "Desktop",
     "plain": "Plain",
     "transparency": "Transparency"
+  },
+  "start": {
+    "title": "Opens on",
+    "description": "What the app shows when it starts. A link or a notification still opens its page.",
+    "home": "Home",
+    "last": "Last page"
   }
 }

@@ -11,7 +11,9 @@ import { useActiveTabUrl } from "@/stores/tab-store";
 import { modeOfUrl } from "./model";
 
 function SideBody() {
-  const mode = modeOfUrl(useActiveTabUrl() ?? "/") ?? "tasks";
+  const front = modeOfUrl(useActiveTabUrl() ?? "/") ?? "tasks";
+  // The home lists the discussions: what one opens there is one of them.
+  const mode = front === "home" ? "talk" : front;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <WindowSideList mode={mode} />

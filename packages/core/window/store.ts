@@ -4,13 +4,17 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { defaultStorage } from "../platform";
 
-/** The four ways to look at the work, in the order of the window's switch. */
-export const WINDOW_MODES = ["pilot", "tasks", "talk", "review"] as const;
+/** The home and the four ways to look at the work, in the order of the window's switch. */
+export const WINDOW_MODES = ["home", "pilot", "tasks", "talk", "review"] as const;
 export type WindowMode = (typeof WINDOW_MODES)[number];
 
 /** What lies behind the window's glass: a painted night, the desktop, or nothing. */
 export const WINDOW_GROUNDS = ["night", "desktop", "plain"] as const;
 export type WindowGround = (typeof WINDOW_GROUNDS)[number];
+
+/** What the app opens on at a cold start. */
+export const WINDOW_STARTS = ["home", "last"] as const;
+export type WindowStart = (typeof WINDOW_STARTS)[number];
 
 /** A ground the glass shows something of. */
 export type GlassGround = Exclude<WindowGround, "plain">;
@@ -22,6 +26,8 @@ interface WindowState {
   /** The full-window layout. Off, the former shell comes back as it was. */
   enabled: boolean;
   setEnabled: (enabled: boolean) => void;
+  start: WindowStart;
+  setStart: (start: WindowStart) => void;
   ground: WindowGround;
   setGround: (ground: WindowGround) => void;
   /** Each ground keeps its own amount: a desktop needs more than the night. */
@@ -38,6 +44,8 @@ export const useWindowStore = create<WindowState>()(
     (set) => ({
       enabled: true,
       setEnabled: (enabled) => set({ enabled }),
+      start: "home",
+      setStart: (start) => set({ start }),
       ground: "desktop",
       setGround: (ground) => set({ ground }),
       glass: { night: 34, desktop: 60 },

@@ -4,6 +4,7 @@
 import type { PanelPlace } from "@multica/core/panel";
 import type { WindowMode } from "@multica/core/window";
 import { paths } from "@multica/core/paths";
+import { homeUrl, isHomeUrl } from "@/stores/home-url";
 import { splitTabUrl, type WorkspaceTabGroup } from "@/stores/tab-store";
 
 function parse(url: string) {
@@ -15,8 +16,9 @@ function parse(url: string) {
 /** The place of a tab, per workspace and project: what each project remembers. */
 export const scopeOf = (slug: string, projectId: string | null): string => `${slug}/${projectId ?? ""}`;
 
-/** Null for a page that belongs to none of the four modes. */
+/** Null for a page that belongs to no mode. */
 export function modeOfUrl(url: string): WindowMode | null {
+  if (isHomeUrl(url)) return "home";
   const { page, id } = parse(url);
   switch (page) {
     case "inbox":
@@ -54,6 +56,8 @@ export const sideKey = (url: string): SideKey => (isBoard(url) ? "board" : (mode
 export function modeRoot(mode: WindowMode, slug: string, projectId: string | null): string {
   const workspace = paths.workspace(slug);
   switch (mode) {
+    case "home":
+      return homeUrl(slug);
     case "pilot":
       return workspace.inbox();
     case "tasks":
@@ -88,6 +92,8 @@ export function issueRefOf(url: string): string | null {
 export function placeOf(url: string, projectId: string | null, issueId: string | null): PanelPlace {
   const { page, id, query } = parse(url);
   if (issueRefOf(url)) return { kind: "issue", id: issueId, projectId };
+  // No chat there yet: the panel tells about the person's work.
+  if (isHomeUrl(url)) return { kind: "overview", id: null, projectId };
   if (page === "chat") return { kind: "chat", id: query.get("session"), projectId };
   if (page === "terminal" && id) return { kind: "terminal", id, projectId };
   if (page === "browser" && id) return { kind: "browser", id, projectId };

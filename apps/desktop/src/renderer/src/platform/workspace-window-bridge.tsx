@@ -5,6 +5,7 @@ import { workspaceSlugForPath } from "@multica/core/paths";
 import { useWorkspaceList } from "@multica/core/workspace";
 import { useT } from "@multica/views/i18n";
 import { useTabStore } from "@/stores/tab-store";
+import { pageAsked } from "@/fork/window/start";
 import {
   nextWorkspaceForNewWindow,
   openWorkspaceInNewWindow,
@@ -37,6 +38,7 @@ export function WorkspaceWindowBridge() {
       window.desktopAPI.onOpenWorkspacePath?.(({ path, navigate }) => {
         const slug = workspaceSlugForPath(path);
         if (!slug) return;
+        pageAsked();
         useTabStore.getState().switchWorkspace(slug, path);
         if (navigate) useTabStore.getState().navigateActiveSession(path);
       }),

@@ -75,3 +75,14 @@ describe("beside", () => {
     expect(afterBeside({ tabs: [{ id: "a" }] as never, recentTabIds: ["a"] }, "a")).toBeNull();
   });
 });
+
+describe("the home", () => {
+  it("is the Chat page with nothing sent, until the address names a session", () => {
+    expect(modeRoot("home", "acme", "p1")).toBe("/acme/chat?home=1");
+    expect(modeOfUrl("/acme/chat?home=1")).toBe("home");
+    expect(sideKey("/acme/chat?home=1&agent=a1")).toBe("home");
+    expect(modeOfUrl("/acme/chat?home=1&session=s1")).toBe("talk");
+    expect(modeOfUrl("/acme/chat")).toBe("talk");
+    expect(placeOf("/acme/chat?home=1", "p1", null)).toEqual({ kind: "overview", id: null, projectId: "p1" });
+  });
+});

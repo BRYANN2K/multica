@@ -19,6 +19,7 @@ import { useAgentPages } from "../browser/agent-pages";
 import { openTerminals, watchTerminals } from "../terminal/terminal-registry";
 import { canBeside, issueRefOf } from "./model";
 import { closeBeside, putBeside, useBesideTab } from "./frame";
+import { goHome } from "./home";
 
 /** What every tab reads, gathered once for the row. */
 interface Row {
@@ -149,6 +150,7 @@ export function TabRow() {
     Lead,
     Trail,
     Menu,
+    newTab: () => goHome(),
     drag: (tabId, at) => {
       setOver(tabId && movable(tabId) ? onEdge(at) : null);
       return tabId !== null && at.y > TABS_BOTTOM;

@@ -27,6 +27,7 @@ import {
   resolveDesktopEmergencyLocale,
 } from "./components/emergency-copy";
 import { useTabStore } from "./stores/tab-store";
+import { closesWindow } from "./stores/home-url";
 import { useWindowOverlayStore } from "./stores/window-overlay-store";
 import { useOpenSettingsShortcut } from "./hooks/use-open-settings-shortcut";
 import { useTabSelectionShortcut } from "./hooks/use-tab-selection-shortcut";
@@ -80,9 +81,10 @@ function useCmdWCloseTab() {
         return;
       }
       const group = byWorkspace[activeWorkspaceSlug];
-      if (!group || (group.tabs.length <= 1 && !group.projectId)) {
+      if (closesWindow(group)) {
         // Last tab (or no tabs) — close the window. The last tab of a project
         // only closes the project: the workspace's own tabs are behind it.
+        // In the full window the last tab leads home first.
         window.desktopAPI.closeWindow();
         return;
       }

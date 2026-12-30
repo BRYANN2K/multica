@@ -47,6 +47,7 @@ import { cn } from "@multica/ui/lib/utils";
 import { useTabStore, useActiveGroup, type Tab } from "@/stores/tab-store";
 import { openIssueTab, useIssueTabTitle } from "@/stores/issue-tabs";
 import { currentProjectId } from "@/stores/project-tabs";
+import { isHomeUrl } from "@/stores/home-url";
 import { useT } from "@multica/views/i18n";
 import {
   useTabPresentation,
@@ -85,6 +86,8 @@ export interface TabFrame {
   drag: (tabId: string | null, at: Point) => boolean;
   /** True when a tab let go there is taken, so it is not reordered. */
   drop: (tabId: string, at: Point) => boolean;
+  /** What "+" opens there instead: the home, which the strip does not show. */
+  newTab: () => void;
 }
 
 type Point = { x: number; y: number };
@@ -715,7 +718,7 @@ function NewTabEdgeFeedback({
   );
 }
 
-function NewTabButton() {
+function NewTabButton({ onOpen }: { onOpen: () => void }) {
   const { t } = useT("settings");
   const newTabLabel = t(($) => $.desktop.tab_bar.new);
 
@@ -723,7 +726,7 @@ function NewTabButton() {
     <TooltipHint label={newTabLabel} side="bottom">
       <button
         type="button"
-        onClick={openIssueTab}
+        onClick={onOpen}
         aria-label={newTabLabel}
         style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}
         className="flex size-7 shrink-0 items-center justify-center self-center rounded-md text-faint-foreground transition-colors hover:bg-muted/50 hover:text-muted-foreground"
@@ -761,7 +764,9 @@ export function TabBar({ v1 = false, frame }: { v1?: boolean; frame?: TabFrame }
   );
 
   const strip = activeWorkspaceSlug && `${activeWorkspaceSlug}/${currentProjectId(group) ?? ""}`;
-  const tabs = group?.tabs ?? [];
+  const allTabs = group?.tabs ?? [];
+  // In the window the home is not a tab a person sees.
+  const tabs = frame ? allTabs.filter((tab) => !isHomeUrl(tab.url)) : allTabs;
   const activeTabId = group?.activeTabId ?? "";
   const tabIds = tabs.map((t) => t.id);
   const tabOrder = tabIds.join("\0");
@@ -840,8 +845,8 @@ export function TabBar({ v1 = false, frame }: { v1?: boolean; frame?: TabFrame }
     frame?.drag(null, NOWHERE);
     if (frame?.drop(String(active.id), pointerOf(event))) return;
     if (!over || active.id === over.id) return;
-    const from = tabs.findIndex((t) => t.id === active.id);
-    const to = tabs.findIndex((t) => t.id === over.id);
+    const from = allTabs.findIndex((t) => t.id === active.id);
+    const to = allTabs.findIndex((t) => t.id === over.id);
     // The store clamps the destination to within the source tab's zone
     // (pinned vs unpinned), so this call is safe even when the user tries
     // to drag across the boundary — the tab will land at the boundary.
@@ -899,7 +904,8 @@ export function TabBar({ v1 = false, frame }: { v1?: boolean; frame?: TabFrame }
                       key={tab.id}
                       tab={tab}
                       isActive={tab.id === activeTabId}
-                      isOnly={tabs.length === 1 && !currentProjectId(group)}
+                      // There, closing the last one leads home.
+                      isOnly={!frame && tabs.length === 1 && !currentProjectId(group)}
                       canCloseOthers={tabs.some(
                         (candidate) => candidate.id !== tab.id && !candidate.pinned,
                       )}
@@ -936,7 +942,7 @@ export function TabBar({ v1 = false, frame }: { v1?: boolean; frame?: TabFrame }
           shouldReduceMotion={shouldReduceMotion}
         />
       </div>
-      {group && <NewTabButton />}
+      {group && <NewTabButton onOpen={frame?.newTab ?? openIssueTab} />}
     </div>
   );
 }

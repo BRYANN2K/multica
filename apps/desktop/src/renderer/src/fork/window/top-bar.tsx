@@ -1,10 +1,10 @@
-// The window's top bar: the workspace and the way around on the left, the four
-// modes in the middle, what opens on the right.
+// The window's top bar: the workspace and the way around on the left, the home
+// and the four modes in the middle, what opens on the right.
 
 import type { CSSProperties, KeyboardEvent } from "react";
 import { useSearchStore } from "@multica/core/command-bar";
-import { WINDOW_MODES, useWindowStore, type WindowMode } from "@multica/core/window";
-import { PanelLeft, PanelRight, Search } from "@multica/ui/icons";
+import { WINDOW_MODES, type WindowMode } from "@multica/core/window";
+import { House, PanelLeft, PanelRight, Search } from "@multica/ui/icons";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { useSidebar } from "@multica/ui/components/ui/sidebar";
 import { cn } from "@multica/ui/lib/utils";
@@ -17,7 +17,7 @@ import { useWindowChrome } from "@/hooks/use-window-chrome";
 import { useActiveTabUrl } from "@/stores/tab-store";
 import { WorkbenchControls } from "../workbench";
 import { useWorkbenchStore } from "../shared/workbench-store";
-import { goMode, toggleRightPanel, useBesideTab } from "./frame";
+import { goMode, toggleRightPanel, useBesideTab, usePanelOpen } from "./frame";
 import { modeOfUrl } from "./model";
 import { useFrameStore } from "./store";
 import { WorkspaceMenu } from "./workspace-menu";
@@ -42,14 +42,24 @@ function ModeSwitch() {
   };
 
   return (
-    <div role="group" aria-label={t(($) => $.modes.label)} onKeyDown={onKeyDown} style={NO_DRAG}>
+    <div role="group" data-slot="window-modes" aria-label={t(($) => $.modes.label)} onKeyDown={onKeyDown} style={NO_DRAG}>
       <SegmentedToggle<WindowMode | "">
         // No page of a mode in front: none is pressed.
         value={mode ?? ""}
         onChange={(next) => next && goMode(next)}
         equalWidth={false}
         buttonClassName="px-3 py-1 text-label max-[900px]:px-2 max-[900px]:text-caption focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
-        options={WINDOW_MODES.map((id) => [id, t(($) => $.modes[id])] as const)}
+        options={WINDOW_MODES.map((id) => {
+          const label = t(($) => $.modes[id]);
+          if (id !== "home") return [id, label] as const;
+          return [
+            id,
+            <>
+              <House aria-hidden className="size-3.5" />
+              {label}
+            </>,
+          ] as const;
+        })}
       />
     </div>
   );
@@ -59,7 +69,7 @@ function ModeSwitch() {
 function PanelButton() {
   const { t } = useT("window");
   const { isCompact } = useSidebar();
-  const panel = useWindowStore((state) => state.panelOpen);
+  const panel = usePanelOpen();
   const sheet = useFrameStore((state) => state.panelSheet);
   const files = useWorkbenchStore((state) => state.panelOpen);
   const beside = useBesideTab() !== null;

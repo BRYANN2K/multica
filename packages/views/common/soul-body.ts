@@ -144,7 +144,7 @@ export function soulPointCount(size: number): number {
   return SOUL_POINTS;
 }
 
-function colorOf(effort: number | null, palette: SoulPalette): string {
+export function colorOf(effort: number | null, palette: Pick<SoulPalette, "cold" | "warm" | "hot" | "trace">): string {
   if (effort === null) return `color-mix(in oklab, ${palette.cold} 45%, ${palette.trace})`;
   const at = Math.round(clamp01(effort) * 50) / 25;
   return at < 1

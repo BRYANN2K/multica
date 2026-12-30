@@ -97,6 +97,8 @@ import {
   useBesideTab,
   useSideList,
   useWindowGround,
+  PlaceFrame,
+  useHomeFrame,
 } from "@/fork/window";
 
 const TOP_BAR_HEIGHT_CLASS = "h-10";
@@ -680,6 +682,7 @@ export function DesktopShell() {
   const { workspaceV1, v1LayoutEnabled: v1Enabled } = useV1LayoutOverride(activeWorkspace);
   const isV1Shell = Boolean(slug && v1Enabled);
   const framed = useWindowStore((s) => s.enabled) && isV1Shell;
+  useHomeFrame(slug, framed);
   // In the full window the sidebar's state is the side list's, so the
   // shortcut, the menu command and the narrow sheet keep working.
   const [sideOpen, setSideOpen] = useSideList();
@@ -702,7 +705,7 @@ export function DesktopShell() {
       <WorkspaceSlugProvider slug={slug}>
         <ProjectActivityProvider>
         <DesktopInboxBridge />
-        <div className="flex h-screen">
+        <PlaceFrame framed={framed}>
           {/* The wrapper alone paints the frame: a second fill under it would
               double the frame's glass over a theme's backdrop.
               bg-app-shell is the wrapper's non-inset fill, so it also owns the
@@ -857,7 +860,7 @@ export function DesktopShell() {
               </AppShellProvider>
             </UpdatePromptProvider>
           </SidebarProvider>
-        </div>
+        </PlaceFrame>
         {slug && <ModalRegistry />}
         {slug && <SearchCommand />}
         <DesktopDaemonLogsDialog

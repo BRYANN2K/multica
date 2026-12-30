@@ -1,9 +1,10 @@
 // The frame's state as the app sees it: the tab store read through the rules of
 // `model`, and the moves made from the top bar and the tab row.
 
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { useWindowStore, type WindowMode } from "@multica/core/window";
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { usePlaceStore, useWindowStore, type WindowMode } from "@multica/core/window";
 import { useAppShell } from "@multica/views/layout";
+import { isHomeUrl } from "@/stores/home-url";
 import { currentProjectId } from "@/stores/project-tabs";
 import {
   splitTabUrl,
@@ -14,6 +15,7 @@ import {
   type WorkspaceTabGroup,
 } from "@/stores/tab-store";
 import { useWorkbenchStore } from "../shared/workbench-store";
+import { goHome } from "./home";
 import { afterBeside, canBeside, modeOfUrl, modeRoot, scopeOf, sideKey } from "./model";
 import { BESIDE_WIDTH, useFrameStore } from "./store";
 
@@ -35,12 +37,51 @@ export function useScope(): string {
   return slug ? scopeOf(slug, currentProjectId(group)) : "";
 }
 
+/** The value it had when `held` began, for as long as it lasts. */
+function useHeld<T>(value: T, held: boolean): T {
+  const [kept, setKept] = useState(value);
+  if (!held && kept !== value) setKept(value);
+  return held ? kept : value;
+}
+
+/**
+ * Whether the frame is laid out for the home. The first message turns its
+ * address into a chat's while the place is still being left: the sides do not
+ * move until the app lands.
+ */
+export function useOnHome(): boolean {
+  const home = isHomeUrl(useActiveTabUrl() ?? "");
+  const leaving = usePlaceStore((state) => state.phase === "leaving");
+  return useHeld(home, leaving);
+}
+
+/** The files panel left open elsewhere stays off the home, and the other way round. */
+export function useHomeFiles(onHome: boolean): void {
+  useLayoutEffect(() => {
+    const { filesAtHome, otherFiles, swapFiles } = useFrameStore.getState();
+    if (filesAtHome === onHome) return;
+    const files = useWorkbenchStore.getState();
+    swapFiles(onHome, files.panelOpen);
+    if (files.panelOpen !== otherFiles) files.togglePanel();
+  }, [onHome]);
+}
+
+/** Whether the right panel was left open, here. */
+export function usePanelOpen(): boolean {
+  const onHome = useOnHome();
+  const home = useFrameStore((state) => state.homePanel);
+  const usual = useWindowStore((state) => state.panelOpen);
+  return onHome ? home : usual;
+}
+
 /** The tab shown beside the center, or null. The tab in front is never it. */
 export function useBesideTab(): Tab | null {
   const scope = useScope();
   const id = useFrameStore((state) => state.beside[scope]);
   const group = useActiveGroup();
-  if (!id || !group || group.activeTabId === id) return null;
+  // The home shows nothing beside: it comes back with the next page.
+  const onHome = useOnHome();
+  if (onHome || !id || !group || group.activeTabId === id) return null;
   const tab = group.tabs.find((candidate) => candidate.id === id);
   return tab && canBeside(tab.url) ? tab : null;
 }
@@ -81,17 +122,29 @@ export function goMode(mode: WindowMode): void {
   if (!now) return;
   const { slug, group, scope } = now;
   const root = modeRoot(mode, slug, currentProjectId(group));
+  if (mode === "home") {
+    goHome();
+    return;
+  }
   const front = group.tabs.find((tab) => tab.id === group.activeTabId);
   const frontMode = front ? modeOfUrl(front.url) : null;
   const target = frontMode === mode ? root : (useFrameStore.getState().places[scope]?.[mode] ?? root);
   const path = splitTabUrl(target).pathname;
   const store = useTabStore.getState();
-  const open = group.tabs.find((tab) => splitTabUrl(tab.url).pathname === path);
+  const pages = group.tabs.filter((tab) => !isHomeUrl(tab.url));
+  const open = pages.find((tab) => splitTabUrl(tab.url).pathname === path);
+  // The home is never turned into another page: from there, the last page seen is the one in front.
+  const from =
+    frontMode === "home"
+      ? (group.recentTabIds.map((id) => pages.find((tab) => tab.id === id)).find(Boolean) ?? pages.at(-1))
+      : front;
+  const fromMode = from ? modeOfUrl(from.url) : null;
   if (open) {
     store.setActiveTab(open.id);
     if (open.url !== target) store.navigateActiveSession(target, { replace: true });
-  } else if (front && !front.pinned && frontMode) {
+  } else if (from && !from.pinned && fromMode) {
     // A page of the workspace gives way to another; a terminal or a file stays.
+    store.setActiveTab(from.id);
     store.navigateActiveSession(target);
   } else {
     store.openTab(target, "", { activate: true });
@@ -104,7 +157,8 @@ export function useModeMemory(): void {
   const scope = useScope();
   useEffect(() => {
     const mode = url ? modeOfUrl(url) : null;
-    if (mode && scope) useFrameStore.getState().rememberPlace(scope, mode, url!);
+    // The home has one address: there is nothing to remember of it.
+    if (mode && mode !== "home" && scope) useFrameStore.getState().rememberPlace(scope, mode, url!);
   }, [url, scope]);
 }
 
@@ -131,11 +185,12 @@ function watchCramped(onChange: () => void): () => void {
 /**
  * Whether the side list is open, and how to change it. The choice is kept per
  * mode. With something beside, or little room, it starts closed and what is
- * done to it is not kept.
+ * done to it is not kept. On the home it starts closed too.
  */
 export function useSideList(): [boolean, (open: boolean) => void] {
   const url = useActiveTabUrl() ?? "";
-  const key = sideKey(url);
+  const onHome = useOnHome();
+  const key = onHome ? "home" : sideKey(url);
   const kept = useFrameStore((state) => state.side[key]);
   const beside = useBesideTab() !== null;
   const narrow = useSyncExternalStore(watchCramped, cramped);
@@ -143,8 +198,9 @@ export function useSideList(): [boolean, (open: boolean) => void] {
   useEffect(() => {
     if (!beside) setPassing(false);
   }, [beside]);
-  const usual = kept ?? key !== "board";
-  const open = narrow || beside ? passing : usual;
+  const usual = kept ?? (key !== "board" && key !== "home");
+  const leaving = usePlaceStore((state) => state.phase === "leaving");
+  const open = useHeld(narrow || beside ? passing : usual, leaving);
   const setOpen = (next: boolean) => {
     // Asked at the moment of the change: the shell closes it on the way into a
     // narrow window, before the width is rendered.
@@ -162,7 +218,11 @@ export function toggleRightPanel(compact: boolean): void {
     return;
   }
   const files = useWorkbenchStore.getState();
-  const { panelOpen, setPanelOpen } = useWindowStore.getState();
+  const now = current();
+  const front = now?.group.tabs.find((tab) => tab.id === now.group.activeTabId);
+  const onHome = isHomeUrl(front?.url ?? "");
+  const panelOpen = onHome ? useFrameStore.getState().homePanel : useWindowStore.getState().panelOpen;
+  const setPanelOpen = onHome ? useFrameStore.getState().setHomePanel : useWindowStore.getState().setPanelOpen;
   if (files.panelOpen) {
     // The files sit where the panel does: closing them shows it.
     files.togglePanel();

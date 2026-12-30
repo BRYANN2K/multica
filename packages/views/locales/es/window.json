@@ -2,6 +2,7 @@
   "title": "Ventana",
   "modes": {
     "label": "Modo de trabajo",
+    "home": "Inicio",
     "pilot": "Dirigir",
     "tasks": "Tareas",
     "talk": "Conversar",
@@ -66,5 +67,11 @@
     "desktop": "Escritorio",
     "plain": "Liso",
     "transparency": "Transparencia"
+  },
+  "start": {
+    "title": "Abrir en",
+    "description": "Lo que muestra la aplicación al arrancar. Un enlace o una notificación siguen abriendo su página.",
+    "home": "Inicio",
+    "last": "Última página"
   }
 }

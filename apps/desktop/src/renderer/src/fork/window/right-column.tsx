@@ -13,7 +13,7 @@ import { useActiveTabUrl } from "@/stores/tab-store";
 import { useWorkbenchStore } from "../shared/workbench-store";
 import { ResizeHandle } from "../shared/resize-handle";
 import { useIssueTickets } from "../tickets/use-issue-tickets";
-import { toggleRightPanel, useBesideTab } from "./frame";
+import { toggleRightPanel, useBesideTab, usePanelOpen } from "./frame";
 import { useFrameStore } from "./store";
 
 const PANEL_WIDTH = 384;
@@ -49,7 +49,7 @@ export function RightColumn() {
   const { t } = useT("window");
   const { isCompact } = useSidebar();
   const host = useWindowHost();
-  const open = useWindowStore((state) => state.panelOpen);
+  const open = usePanelOpen();
   const width = useWindowStore((state) => state.panelWidth);
   const setWidth = useWindowStore((state) => state.setPanelWidth);
   const sheet = useFrameStore((state) => state.panelSheet);

@@ -2,6 +2,7 @@
   "title": "Janela",
   "modes": {
     "label": "Modo de trabalho",
+    "home": "Início",
     "pilot": "Pilotar",
     "tasks": "Tarefas",
     "talk": "Conversar",
@@ -66,5 +67,11 @@
     "desktop": "Área de trabalho",
     "plain": "Liso",
     "transparency": "Transparência"
+  },
+  "start": {
+    "title": "Abrir em",
+    "description": "O que o aplicativo mostra ao iniciar. Um link ou uma notificação continuam abrindo a página deles.",
+    "home": "Início",
+    "last": "Última página"
   }
 }

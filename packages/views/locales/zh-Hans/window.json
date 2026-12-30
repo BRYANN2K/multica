@@ -2,6 +2,7 @@
   "title": "窗口",
   "modes": {
     "label": "工作模式",
+    "home": "首页",
     "pilot": "掌控",
     "tasks": "任务",
     "talk": "聊天",
@@ -59,5 +60,11 @@
     "desktop": "桌面",
     "plain": "纯色",
     "transparency": "透明度"
+  },
+  "start": {
+    "title": "启动时打开",
+    "description": "应用启动时显示的内容。链接或通知仍会打开对应页面。",
+    "home": "首页",
+    "last": "上次页面"
   }
 }

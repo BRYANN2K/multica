@@ -18,6 +18,7 @@ import {
 import { createSafeId } from "@multica/core/utils";
 import { paths, workspaceSlugForPath } from "@multica/core/paths";
 import { isIssueUuid } from "@multica/core/issues/canonical-id";
+import { homeLeads, homeUrl, isHomeUrl } from "./home-url";
 
 // Tab sessions hold serializable URLs, identity, virtual history, and view
 // mementos. The coordinator projects the active session onto the single router;
@@ -396,6 +397,8 @@ export function isIssueDraftPath(url: string): boolean {
  */
 export function resourceKeyForUrl(url: string): string {
   const { pathname, suffix } = splitTabUrl(url);
+  // Its own identity, so that opening the Chat page never lands on the home.
+  if (isHomeUrl(url)) return `${pathname}?home=1`;
   const params = searchParamsOfSuffix(suffix);
   const view = params.get("view");
   if (view) return `${pathname}?view=${encodeURIComponent(view)}`;
@@ -661,7 +664,7 @@ function withBrowsingVisit(
   options: BrowsingVisitOptions = {},
 ): WorkspaceTabGroup {
   const clean = sanitizeTabPath(url);
-  if (!clean || workspaceSlugForPath(clean) !== slug || isIssueDraftPath(clean)) return group;
+  if (!clean || workspaceSlugForPath(clean) !== slug || isIssueDraftPath(clean) || isHomeUrl(clean)) return group;
   const historyKey = browsingHistoryKeyForUrl(clean);
   const replacedHistoryKey = options.replacedUrl
     ? browsingHistoryKeyForUrl(options.replacedUrl)
@@ -873,9 +876,11 @@ function appendClosedTabs(
   slug: string,
   entries: readonly ClosedTabEntry[],
 ): Record<string, ClosedTabEntry[]> {
-  if (entries.length === 0) return closedTabs;
+  // The home is never brought back: it is one step away.
+  const kept = entries.filter((entry) => !isHomeUrl(entry.url));
+  if (kept.length === 0) return closedTabs;
   const prev = closedTabs[slug] ?? [];
-  const next = [...prev, ...entries].slice(-MAX_CLOSED_TABS_PER_WORKSPACE);
+  const next = [...prev, ...kept].slice(-MAX_CLOSED_TABS_PER_WORKSPACE);
   return { ...closedTabs, [slug]: next };
 }
 
@@ -1226,11 +1231,21 @@ export const useTabStore = create<TabStore>()(
         if (!hit) return;
         const { slug, group, index, back } = hit;
         const closing = group.tabs[index];
+        const reseed = () => (homeLeads() ? makeSession(homeUrl(slug), "") : defaultTabFor(slug));
+
+        if (homeLeads() && group.tabs.length === 1 && !isHomeUrl(closing.url)) {
+          const home = reseed();
+          set({
+            byWorkspace: { ...byWorkspace, [slug]: back(reconcileGroup(group, [home], home.id)) },
+            closedTabs: appendClosedTabs(closedTabs, slug, [closedEntry(group, closing)]),
+          });
+          return;
+        }
 
         if (group.tabs.length === 1 && group.projectId) {
           // The last tab of a project: there is nothing left to show in it.
           const shown = currentProjectId(byWorkspace[slug]);
-          const next = swapProject(group, shown === group.projectId ? null : shown, () => defaultTabFor(slug));
+          const next = swapProject(group, shown === group.projectId ? null : shown, reseed);
           set({
             byWorkspace: { ...byWorkspace, [slug]: dropProject(next, group.projectId) },
             closedTabs: appendClosedTabs(closedTabs, slug, [closedEntry(group, closing)]),
@@ -1242,7 +1257,7 @@ export const useTabStore = create<TabStore>()(
           // Last tab in this workspace — reseed a default so the workspace
           // always has at least one tab. Closing a workspace as an explicit
           // action is a separate concern (Leave/Delete in Settings).
-          const fresh = defaultTabFor(slug);
+          const fresh = reseed();
           const nextGroup = withBrowsingVisit(
             reconcileGroup(group, [fresh], fresh.id),
             slug,

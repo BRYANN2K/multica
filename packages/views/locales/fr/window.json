@@ -2,6 +2,7 @@
   "title": "Fenêtre",
   "modes": {
     "label": "Mode de travail",
+    "home": "Accueil",
     "pilot": "Piloter",
     "tasks": "Tâches",
     "talk": "Discuter",
@@ -66,5 +67,11 @@
     "desktop": "Bureau",
     "plain": "Uni",
     "transparency": "Transparence"
+  },
+  "start": {
+    "title": "Ouvrir sur",
+    "description": "Ce que l'application affiche au démarrage. Un lien ou une notification ouvre toujours sa page.",
+    "home": "Accueil",
+    "last": "Dernière page"
   }
 }
