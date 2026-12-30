@@ -5,6 +5,7 @@ import { AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import { chatQuickActionsPendingOptions } from "@multica/core/chat/queries";
+import { cn } from "@multica/ui/lib/utils";
 import { useRegenerateChatQuickActions, useRetryChatWakeup } from "@multica/core/chat/mutations";
 import { useT } from "../../i18n";
 import { useQuickActionsPendingTimeout } from "@multica/core/chat/use-quick-actions-pending-timeout";
@@ -51,6 +52,8 @@ import {
 import { useChatFocusRedirect } from "./use-chat-focus-redirect";
 import { useQuickActionsFailureToast } from "./use-quick-actions-failure-toast";
 import { pendingFocusRequest } from "./use-chat-input-focus";
+import { useFirstLayer } from "./first-message/use-first-layer";
+import type { FirstScreenOptions } from "./first-message/use-first-screen";
 
 const EMPTY_MESSAGES: ChatMessage[] = [];
 const EMPTY_PROMPTS: string[] = [];
@@ -141,6 +144,8 @@ export interface ChatConversationBodyProps {
   onInputProjectChange?: (projectId: string | null) => void;
   inputProjectContextUnsupported?: boolean;
   inputIsProjectUpdating?: boolean;
+  /** Gives the empty chat its own screen, with the message box in the middle. */
+  firstScreen?: FirstScreenOptions;
 }
 
 /**
@@ -185,6 +190,7 @@ export function ChatConversationBody({
   onInputProjectChange,
   inputProjectContextUnsupported,
   inputIsProjectUpdating,
+  firstScreen,
 }: ChatConversationBodyProps) {
   const {
     sessionId,
@@ -410,6 +416,16 @@ export function ChatConversationBody({
     };
   }
   const messageListKey = stableListKeyRef.current.key;
+  const first = useFirstLayer({
+    options: firstScreen,
+    conversation,
+    listKey: messageListKey,
+    stageRef,
+    projects: inputProjects,
+    projectId: inputProjectId ?? null,
+    onProjectChange: onInputProjectChange,
+    projectUpdating: inputIsProjectUpdating,
+  });
   const sayInChat = useCallback((text: string) => void handleSend(text), [handleSend]);
   const page = useChatLook() === "page";
   const [typed, setTyped] = useState<number | null>(null);
@@ -434,8 +450,10 @@ export function ChatConversationBody({
     <ChatStageContext value={chatStage}>
     <ChatMessagesContext value={messages}>
     <ChatTasksProvider messages={messages}>
-      <div ref={stageRef} className="relative flex min-h-0 flex-1 flex-col">
-        {unmountMessagesWhenInactive ? (
+      <div ref={stageRef} data-first={first.phase} className={cn("relative flex min-h-0 flex-1 flex-col", first.className)}>
+        {first.above}
+        <div className={first.messagesClassName}>
+        {first.phase === "first" ? null : unmountMessagesWhenInactive ? (
           <AnimatePresence initial={false}>
             {isActive && (
               <ChatWindowMessages
@@ -514,6 +532,7 @@ export function ChatConversationBody({
         ) : (
           emptyState
         )}
+        </div>
 
         {sessionId && (
           <ChatFind
@@ -546,16 +565,19 @@ export function ChatConversationBody({
             optimisticClear
             promptHistory={promptHistory}
             onPageScroll={handlePageScroll}
+            {...first.composerProps}
             onSend={async (content, attachmentIds, commitInput, attachments, options) => {
               const close = imageReply.dismiss.current;
               // Quoting while reading history stays put; at the live end it
               // follows the reply like any other send.
               const keepReadingPosition =
                 options?.keepReadingPosition && scrollHandleRef.current?.isAtLiveEnd() === false;
-              const accepted = await handleSend(content, attachmentIds, commitInput, attachments, {
-                ...options,
-                keepReadingPosition,
-              });
+              const accepted = await first.send(() =>
+                handleSend(content, attachmentIds, commitInput, attachments, {
+                  ...options,
+                  keepReadingPosition,
+                }),
+              );
               if (accepted) close?.();
               return accepted;
             }}
@@ -599,6 +621,7 @@ export function ChatConversationBody({
             annotations={annotations}
           />
         </ReplyComposer>
+        {first.below}
       </div>
     </ChatTasksProvider>
     </ChatMessagesContext>

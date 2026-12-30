@@ -10,7 +10,7 @@ import { cn } from "@multica/ui/lib/utils";
 import { useReducedMotion } from "@multica/core/appearance";
 import { useRequiredWorkspaceSlug, useWorkspacePaths } from "@multica/core/paths";
 import { getCurrentSlug } from "@multica/core/platform";
-import { useChatStore } from "@multica/core/chat";
+import { DRAFT_NEW_SESSION, useChatStore } from "@multica/core/chat";
 import type { Agent, ChatSession } from "@multica/core/types";
 import { ActorAvatar } from "../common/actor-avatar";
 import { CollectionPageState } from "../layout/collection-page";
@@ -305,6 +305,19 @@ export function ChatPage() {
     setComposingNew(true);
   };
 
+  // The first screen's choice of agent: the new chat keeps its draft and project.
+  const chooseAgent = (agent: Agent) => {
+    supersedeAgentIntent();
+    setSessionTransition(null);
+    if (c.activeSessionId) {
+      const { inputDrafts, setInputDraft } = useChatStore.getState();
+      const draft = inputDrafts[c.activeSessionId];
+      if (draft && !inputDrafts[DRAFT_NEW_SESSION]) setInputDraft(DRAFT_NEW_SESSION, draft);
+    }
+    c.handleSelectAgent(agent);
+    setComposingNew(true);
+  };
+
   // ⊕ in the list header. At compact widths the draft replaces the list, so it
   // gets a history entry of its own and Back returns to the list.
   const startNewChatFromList = (agent: Agent | null) => {
@@ -553,6 +566,15 @@ export function ChatPage() {
         inputProjectContextUnsupported={c.projectContextUnsupported}
         onInputProjectChange={changeProjectContext}
         inputIsProjectUpdating={c.isProjectUpdating}
+        firstScreen={
+          c.currentSession?.branched_from
+            ? undefined
+            : {
+                agents: c.availableAgents,
+                firstTime: c.sessions.length === 0,
+                onChooseAgent: chooseAgent,
+              }
+        }
       />
     </div>
     </ChatLookContext>

@@ -1,1 +1,18 @@
-{}
+{
+  "title": "무엇을 작업할까요?",
+  "with_agent": "{agent}와(과) 함께",
+  "with_agent_or_project": "{agent}와(과) 함께, 또는 {project}",
+  "with_agent_on_project": "{agent}와(과) {project}에서",
+  "choose_project": "프로젝트 선택",
+  "change_project": "프로젝트 변경: {{name}}",
+  "change_agent": "에이전트 변경: {{name}}",
+  "agents": "에이전트",
+  "search": "에이전트 {{total}}개 검색",
+  "no_match": "일치하는 에이전트가 없습니다",
+  "offline": "오프라인",
+  "scene_setting": "첫 메시지 뒤의 배경",
+  "scene_setting_hint": "빈 채팅 뒤에 장면을 그립니다. 끄면 같은 화면이 단색 배경에 표시됩니다.",
+  "souls_setting": "채팅의 에이전트 빛",
+  "souls_setting_hint": "각 에이전트를 이름으로 만든 빛으로 표시합니다. 끄면 원래 사진으로 돌아갑니다.",
+  "placeholder": "아이디어, 작업, 질문"
+}

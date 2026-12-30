@@ -226,6 +226,7 @@ vi.mock("sonner", () => ({
 }));
 
 vi.mock("@multica/core/chat", () => ({
+  DRAFT_NEW_SESSION: "__new__",
   useChatStore: Object.assign(
     (selector?: (s: { activeSessionId: string | null }) => unknown) =>
       selector ? selector(storeRef.current) : storeRef.current,
@@ -914,8 +915,9 @@ describe("ChatPage responsive layout", () => {
       layout.width = width;
       renderPage("agent=agent-1");
 
-      const welcome = screen.getByText("chat-empty-state").parentElement;
-      expect(welcome).toHaveClass("flex-1", "min-h-0");
+      // The first screen stands in for the empty state, above the composer.
+      const welcome = document.querySelector('[data-first-overlay="hero"]');
+      expect(welcome).toHaveClass("min-h-0", "shrink");
       expect(welcome).not.toContainElement(screen.getByText("chat-input"));
     },
   );

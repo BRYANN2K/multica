@@ -1,1 +1,18 @@
-{}
+{
+  "title": "No que vamos trabalhar?",
+  "with_agent": "com {agent}",
+  "with_agent_or_project": "com {agent}, ou {project}",
+  "with_agent_on_project": "com {agent}, em {project}",
+  "choose_project": "escolha um projeto",
+  "change_project": "Trocar de projeto: {{name}}",
+  "change_agent": "Trocar de agente: {{name}}",
+  "agents": "Agentes",
+  "search": "Pesquisar entre {{total}} agentes",
+  "no_match": "Nenhum agente corresponde",
+  "offline": "Offline",
+  "scene_setting": "Cenário atrás da primeira mensagem",
+  "scene_setting_hint": "Desenha um cenário atrás de um chat vazio. Desativado, a mesma tela fica sobre um fundo liso.",
+  "souls_setting": "Luzes dos agentes nos chats",
+  "souls_setting_hint": "Mostra cada agente como uma luz formada a partir do nome. Desativado, as fotos voltam.",
+  "placeholder": "Uma ideia, uma tarefa, uma pergunta"
+}

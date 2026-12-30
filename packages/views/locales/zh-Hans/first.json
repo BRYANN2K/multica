@@ -1,1 +1,18 @@
-{}
+{
+  "title": "我们要做什么？",
+  "with_agent": "与 {agent} 一起",
+  "with_agent_or_project": "与 {agent} 一起，或{project}",
+  "with_agent_on_project": "与 {agent} 一起，在 {project} 中",
+  "choose_project": "选择项目",
+  "change_project": "更换项目：{{name}}",
+  "change_agent": "更换智能体：{{name}}",
+  "agents": "智能体",
+  "search": "搜索 {{total}} 个智能体",
+  "no_match": "没有匹配的智能体",
+  "offline": "离线",
+  "scene_setting": "首条消息背后的场景",
+  "scene_setting_hint": "在空白聊天背后绘制场景。关闭后，同样的界面显示在纯色背景上。",
+  "souls_setting": "聊天中的智能体光体",
+  "souls_setting_hint": "将每个智能体显示为由其名称生成的光体。关闭后恢复其头像。",
+  "placeholder": "一个想法、一项任务、一个问题"
+}
