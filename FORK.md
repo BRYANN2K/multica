@@ -54,12 +54,15 @@ files it **shares** with the original, because those are the ones a merge can br
 | `window` | Full window | The frame, the side list, the Pilot page, the board and the task page as one window, with the night, the desktop or nothing behind it. One setting goes back to the classic layout. |
 | `panel` | Right panel views | A person, or the agent working for them, keeps views beside the work. They are stored per person, can be undone, and are written with `multica panel`. |
 | `choices` | Choices as buttons | A question with choices ends with a `choices` block; the server keeps them as the quick actions of the answer. |
+| `chat` | Chat in the window | Numbered choices, one live line per task named, search, `/watch`, quote or turn a selection into a task, and what changed since the last visit (`views/chat/components/extras`). |
+| `runtime-truth` | Models, effort and quota as each CLI says them | Discovery and quota come from the protocol or the CLI, and an unknown quota says why. |
+| `vibe` | Mistral Vibe runtime | A new provider is listed in every provider registry. |
 
 ## Shared files
 
 | File | Features |
 | --- | --- |
-| `` | window |
+| `` | chat |
 | `README.ja.md` | history |
 | `README.md` | history |
 | `README.pt-BR.md` | history |
@@ -101,14 +104,16 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/desktop/tsconfig.web.json` | annotate |
 | `apps/desktop/vitest.config.ts` | annotate |
 | `apps/docs/content/docs/*` | diffs-pr, annotate, envs, history, runfiles |
+| `apps/mobile/components/chat/chat-message-list.tsx` | chat |
 | `apps/mobile/components/inbox/detail-label.tsx` | stalled |
 | `apps/mobile/locales/*/*.json` | stalled |
 | `apps/web/app/[workspaceSlug]/(dashboard)/inbox/page.tsx` | plan |
 | `apps/web/app/globals.css` | look, model |
 | `packages/core/agents/index.ts` | fallback |
+| `packages/core/agents/mcp-support.ts` | vibe |
 | `packages/core/api/client.test.ts` | diffs-pr, runfiles |
 | `packages/core/api/client.ts` | diffs-pr, annotate, runfiles, external, branch, pulls, window |
-| `packages/core/api/schemas.ts` | diffs-pr, branch, pulls |
+| `packages/core/api/schemas.ts` | diffs-pr, branch, pulls, runtime-truth |
 | `packages/core/appearance/built-in-themes.ts` | look |
 | `packages/core/appearance/index.test.ts` | look |
 | `packages/core/appearance/index.ts` | look |
@@ -130,11 +135,14 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/paths/tab-subject.ts` | diffs-pr, workbench, external, chat, plan |
 | `packages/core/realtime/use-realtime-sync-task-messages.test.tsx` | runfiles |
 | `packages/core/realtime/use-realtime-sync.ts` | runfiles, pulls, window |
+| `packages/core/runtimes/display.ts` | vibe |
+| `packages/core/runtimes/rate-limits.ts` | runtime-truth, vibe |
 | `packages/core/shortcuts/definitions.ts` | enter |
 | `packages/core/shortcuts/index.ts` | enter |
 | `packages/core/shortcuts/store.test.ts` | enter |
 | `packages/core/shortcuts/store.ts` | enter |
-| `packages/core/types/chat.ts` | branch |
+| `packages/core/types/agent.ts` | runtime-truth, vibe |
+| `packages/core/types/chat.ts` | branch, chat |
 | `packages/core/types/events.ts` | window |
 | `packages/core/types/github.ts` | diffs-pr |
 | `packages/core/types/inbox.ts` | stalled |
@@ -148,8 +156,15 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/ui/package.json` | look, model, window |
 | `packages/views/agents/components/agent-advanced-settings.test.tsx` | fallback |
 | `packages/views/agents/components/agent-advanced-settings.tsx` | fallback |
+| `packages/views/agents/components/inspector/model-capability.test.ts` | runtime-truth |
+| `packages/views/agents/components/inspector/model-capability.ts` | runtime-truth |
+| `packages/views/agents/components/inspector/model-change-cleanup.test.ts` | runtime-truth |
+| `packages/views/agents/components/inspector/model-change-cleanup.ts` | runtime-truth |
 | `packages/views/agents/components/inspector/model-picker.tsx` | fallback |
-| `packages/views/agents/components/inspector/thinking-prop-row.tsx` | chat |
+| `packages/views/agents/components/inspector/thinking-picker.test.tsx` | runtime-truth |
+| `packages/views/agents/components/inspector/thinking-picker.tsx` | runtime-truth |
+| `packages/views/agents/components/inspector/thinking-prop-row.test.tsx` | runtime-truth |
+| `packages/views/agents/components/inspector/thinking-prop-row.tsx` | chat, runtime-truth |
 | `packages/views/agents/components/tabs/activity-tab.tsx` | runfiles |
 | `packages/views/agents/components/tabs/runtime-config-tab.tsx` | fallback |
 | `packages/views/autopilots/components/autopilot-detail-page.test.tsx` | ux |
@@ -164,17 +179,19 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/chat/components/chat-input-upload-unmount.test.tsx` | chat |
 | `packages/views/chat/components/chat-input.test.tsx` | enter |
 | `packages/views/chat/components/chat-input.tsx` | chat, enter |
-| `packages/views/chat/components/chat-message-list.test.tsx` | calls |
+| `packages/views/chat/components/chat-message-list.test.tsx` | calls, chat |
 | `packages/views/chat/components/chat-message-list.tsx` | chat, ux, branch, pulls |
 | `packages/views/chat/components/chat-session-header.tsx` | chat |
 | `packages/views/chat/components/chat-thinking-stream.test.tsx` | calls |
 | `packages/views/chat/components/chat-thinking-stream.tsx` | calls, chat |
 | `packages/views/chat/components/chat-thread-list.tsx` | chat |
 | `packages/views/chat/components/chat-turn-minimap.tsx` | ux |
+| `packages/views/chat/components/chat-virtual-list.tsx` | chat |
 | `packages/views/chat/components/chat-wakeups.test.tsx` | chat |
 | `packages/views/chat/components/chat-wakeups.tsx` | chat |
 | `packages/views/chat/components/chat-window-messages.tsx` | ux |
 | `packages/views/chat/components/chat-window.tsx` | branch |
+| `packages/views/chat/components/use-chat-annotations.ts` | chat |
 | `packages/views/chat/components/use-chat-controller.test.tsx` | chat |
 | `packages/views/chat/components/use-chat-controller.ts` | chat |
 | `packages/views/chat/components/use-chat-conversation.ts` | ux |
@@ -199,6 +216,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/editor/dynamic-block.tsx` | chat |
 | `packages/views/editor/extensions/file-upload.ts` | chat |
 | `packages/views/editor/extensions/index.ts` | chat, enter |
+| `packages/views/editor/extensions/slash-command-suggestion.tsx` | chat |
 | `packages/views/editor/extensions/submit-shortcut.test.ts` | enter |
 | `packages/views/editor/extensions/submit-shortcut.ts` | enter |
 | `packages/views/editor/html-block-preview.tsx` | chat |
@@ -225,6 +243,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/issues/components/comment-composers.test.tsx` | annotate, runfiles |
 | `packages/views/issues/components/comment-input.tsx` | annotate, runfiles, window |
 | `packages/views/issues/components/composer-focus.ts` | runfiles |
+| `packages/views/issues/components/find-bar.tsx` | chat |
 | `packages/views/issues/components/index.ts` | external |
 | `packages/views/issues/components/inline-comment-run.test.tsx` | calls |
 | `packages/views/issues/components/inline-comment-run.tsx` | calls |
@@ -244,6 +263,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/issues/components/task-run-labels.ts` | runfiles |
 | `packages/views/issues/components/thread-minimap.test.tsx` | runfiles |
 | `packages/views/issues/components/thread-minimap.tsx` | runfiles |
+| `packages/views/issues/components/use-comment-annotations.tsx` | chat |
 | `packages/views/issues/hooks/use-in-page-find.ts` | window |
 | `packages/views/issues/surface/issue-surface.test.tsx` | window |
 | `packages/views/issues/surface/issue-surface.tsx` | window |
@@ -262,7 +282,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/layout/v1-settings-sidebar.tsx` | ux |
 | `packages/views/layout/v1-sidebar.test.tsx` | plan |
 | `packages/views/layout/v1-sidebar.tsx` | external, plan, tabs, window |
-| `packages/views/locales/*/*.json` | diffs-pr, annotate, calls, history, runfiles, stalled, fallback, chat, plan, tabs, ux |
+| `packages/views/locales/*/*.json` | diffs-pr, annotate, calls, history, runfiles, stalled, fallback, chat, plan, tabs, ux, runtime-truth |
 | `packages/views/locales/en.ts` | workbench, plan, window |
 | `packages/views/locales/en/settings.json` | enter |
 | `packages/views/locales/es.ts` | workbench, plan, window |
@@ -289,10 +309,14 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/projects/components/index.ts` | tabs |
 | `packages/views/projects/components/project-detail.test.tsx` | ux |
 | `packages/views/projects/components/project-detail.tsx` | ux |
+| `packages/views/projects/components/project-workbench-chat-r3.test.tsx` | chat |
 | `packages/views/projects/components/project-workbench-peek-anchor.test.tsx` | window |
 | `packages/views/projects/components/project-workbench.tsx` | plan, window |
 | `packages/views/projects/components/workbench-storage.ts` | plan |
+| `packages/views/runtimes/components/provider-logo.tsx` | vibe |
+| `packages/views/runtimes/components/rate-limit-section.tsx` | runtime-truth |
 | `packages/views/runtimes/components/runtime-machines.ts` | fallback |
+| `packages/views/runtimes/components/runtime-profile-catalog.ts` | vibe |
 | `packages/views/runtimes/index.ts` | window |
 | `packages/views/search/commands/global-commands.tsx` | tabs |
 | `packages/views/search/footer.tsx` | ux |
@@ -309,6 +333,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/settings/index.ts` | workbench, external |
 | `packages/views/test/issue-detail-harness.tsx` | window |
 | `pnpm-lock.yaml` | annotate, runfiles, workbench |
+| `scripts/agent-cli-command-names.txt` | vibe |
 | `server/cmd/migrate/main.go` | runfiles, panel |
 | `server/cmd/multica/cmd_environment.go` | envs |
 | `server/cmd/multica/main.go` | panel |
@@ -316,18 +341,23 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/cmd/server/listeners_scope_test.go` | panel |
 | `server/cmd/server/private_project_routes_test.go` | runfiles, panel |
 | `server/cmd/server/router.go` | diffs-pr, runfiles, branch, panel |
+| `server/internal/daemon/agents_probe.go` | vibe |
 | `server/internal/daemon/client.go` | runfiles, fallback, branch |
 | `server/internal/daemon/client_test.go` | fallback |
-| `server/internal/daemon/daemon.go` | runfiles, fallback, branch |
+| `server/internal/daemon/config.go` | vibe |
+| `server/internal/daemon/daemon.go` | runfiles, fallback, branch, runtime-truth, vibe |
+| `server/internal/daemon/execenv/context.go` | vibe |
 | `server/internal/daemon/execenv/execenv.go` | fallback |
+| `server/internal/daemon/execenv/runtime_config.go` | vibe |
 | `server/internal/daemon/execenv/runtime_config_kind_test.go` | envs |
 | `server/internal/daemon/execenv/runtime_config_sections.go` | envs, panel, choices |
 | `server/internal/daemon/gc.go` | gc, runfiles |
 | `server/internal/daemon/gc_git_state.go` | gc |
 | `server/internal/daemon/gc_policy_test.go` | gc |
 | `server/internal/daemon/health.go` | runfiles |
+| `server/internal/daemon/local_skills.go` | vibe |
 | `server/internal/daemon/prompt.go` | fallback, branch |
-| `server/internal/daemon/rate_limits.go` | fallback |
+| `server/internal/daemon/rate_limits.go` | fallback, runtime-truth |
 | `server/internal/daemon/rate_limits_test.go` | fallback |
 | `server/internal/daemon/terminal_report_queue.go` | branch |
 | `server/internal/daemon/types.go` | fallback, branch |
@@ -340,12 +370,15 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/handler/github.go` | diffs-pr |
 | `server/internal/handler/github_test.go` | diffs-pr |
 | `server/internal/handler/handler.go` | runfiles |
+| `server/internal/handler/runtime_rate_limit.go` | runtime-truth |
+| `server/internal/handler/runtime_rate_limit_test.go` | runtime-truth |
 | `server/internal/handler/task_transcript_purge.go` | runfiles |
 | `server/internal/handler/workspace_delete_manifest_test.go` | runfiles, branch, panel |
 | `server/internal/handler/workspace_revoke.go` | panel |
 | `server/internal/inbox/registry.go` | stalled |
 | `server/internal/inbox/snooze.go` | stalled |
 | `server/internal/issueworkflow/statusmap.go` | stalled |
+| `server/internal/metrics/labels.go` | vibe |
 | `server/internal/middleware/guest.go` | panel |
 | `server/internal/service/builtin_skills/multica-platform/references/environments.md` | envs |
 | `server/internal/service/chat_quick_actions.go` | choices |
@@ -353,11 +386,29 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/service/issue_wakeup.go` | stalled |
 | `server/internal/service/runtime_teardown.go` | branch |
 | `server/internal/service/task.go` | choices |
-| `server/pkg/agent/agent.go` | branch |
+| `server/pkg/agent/agent.go` | branch, vibe |
+| `server/pkg/agent/antigravity.go` | runtime-truth |
+| `server/pkg/agent/antigravity_catalog_unix_test.go` | runtime-truth |
+| `server/pkg/agent/antigravity_env_test.go` | runtime-truth |
+| `server/pkg/agent/antigravity_mcp_test.go` | runtime-truth |
+| `server/pkg/agent/antigravity_test.go` | runtime-truth |
 | `server/pkg/agent/claude.go` | branch |
 | `server/pkg/agent/claude_process.go` | branch |
 | `server/pkg/agent/codex.go` | branch |
+| `server/pkg/agent/devin.go` | runtime-truth |
+| `server/pkg/agent/devin_test.go` | runtime-truth |
+| `server/pkg/agent/grok_test.go` | runtime-truth |
+| `server/pkg/agent/launch.go` | vibe |
+| `server/pkg/agent/managed_mcp_support.go` | vibe |
+| `server/pkg/agent/models.go` | runtime-truth, vibe |
+| `server/pkg/agent/models_test.go` | runtime-truth |
+| `server/pkg/agent/omp_test.go` | runtime-truth |
+| `server/pkg/agent/rate_limit_probe.go` | runtime-truth, vibe |
+| `server/pkg/agent/rate_limit_probe_unix_test.go` | runtime-truth |
+| `server/pkg/agent/rate_limits.go` | runtime-truth |
 | `server/pkg/agent/task_env_file.go` | fallback |
+| `server/pkg/agent/thinking.go` | runtime-truth, vibe |
+| `server/pkg/agent/thinking_test.go` | runtime-truth |
 | `server/pkg/db/generated/models.go` | runfiles, branch, panel |
 | `server/pkg/db/generated/storage_cleanup.sql.go` | panel |
 | `server/pkg/db/generated/wakeup.sql.go` | stalled |
