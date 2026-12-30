@@ -13,6 +13,8 @@ function mount(value = "high") {
   const onChange = vi.fn();
   const view = render(
     <EffortSlider
+      model="opus"
+      title="Opus"
       levels={levels}
       value={value}
       restingLevel="medium"
@@ -90,6 +92,6 @@ describe("EffortSlider", () => {
     const { slider, container } = mount("");
     expect(slider).toHaveAttribute("aria-valuetext", "CLI setting");
     expect(slider).toHaveAttribute("aria-valuenow", "1");
-    expect(container.querySelector("[data-on]")).toBeNull();
+    expect(container.querySelector("[data-lit]")).toBeNull();
   });
 });

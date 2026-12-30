@@ -36,7 +36,8 @@
     "./styles/theme-variables.css": "./styles/theme-variables.css",
     "./styles/appearance.css": "./styles/appearance.css",
     "./styles/base.css": "./styles/base.css",
-    "./styles/bot-ring.css": "./styles/bot-ring.css"
+    "./styles/bot-ring.css": "./styles/bot-ring.css",
+    "./styles/construct.css": "./styles/construct.css"
   },
   "dependencies": {
     "@base-ui/react": "catalog:",
