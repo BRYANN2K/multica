@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence } from "motion/react";
 import { MessageSquarePlus } from "@multica/ui/icons";
 import { toast } from "sonner";
@@ -36,7 +36,7 @@ function nodeTouchesTrackedSource(node: Node, trackedIds: ReadonlySet<string>): 
   return false;
 }
 
-export function useCommentAnnotations({ issueId, draftKey, sources, enabled, onAdded, onOpen, onRevealCollapsed, editable = false, markerZIndex, questionId }: {
+export function useCommentAnnotations({ issueId, draftKey, sources, enabled, onAdded, onOpen, onRevealCollapsed, editable = false, markerZIndex, questionId, selectionActions }: {
   issueId?: string;
   draftKey: CommentDraftKey;
   sources: { id: string; name: string; revision?: number }[];
@@ -51,6 +51,8 @@ export function useCommentAnnotations({ issueId, draftKey, sources, enabled, onA
   markerZIndex?: number;
   /** The open question whose card holds these annotations and sends them with the answer. */
   questionId?: string;
+  /** More to do with a selection, beside annotating it. */
+  selectionActions?: (quote: string, done: () => void) => ReactNode;
 }) {
   const { t } = useT("issues");
   const cardRef = useRef<HTMLDivElement | null>(null);
@@ -456,11 +458,11 @@ export function useCommentAnnotations({ issueId, draftKey, sources, enabled, onA
               onRemove={editingExisting ? () => {
                 useCommentDraftStore.getState().removeAnnotation(draftKey, editing.id);
                 close(true);
-              } : undefined} /> : <Button ref={actionRef} variant="ghost" size="sm"
+              } : undefined} /> : <><Button ref={actionRef} variant="ghost" size="sm"
                 onMouseDown={(event) => event.preventDefault()} onClick={() => add(selection)}>
                 <MessageSquarePlus />{t(($) => draftKey.startsWith("new:") ? $.reply.annotations.add_comment
                   : questionId ? $.reply.annotations.add_answer : $.reply.annotations.add)}
-              </Button>}
+              </Button>{selectionActions?.(selection.quote, () => dismiss())}</>}
           </div>
           {error && <p role="alert" className="mt-1 max-w-72 rounded-lg bg-popover p-2 text-caption text-destructive shadow-menu">
             {selection.quote.length > MAX_ANNOTATION_QUOTE_LENGTH

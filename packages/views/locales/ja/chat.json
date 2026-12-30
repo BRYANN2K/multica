@@ -81,6 +81,7 @@
     "cancel_edit": "キャンセル"
   },
   "message_list": {
+    "choice_marked": "Enter キーで選択肢 {{number}} を回答します：{{label}}",
     "jump_to_latest": "最新に移動",
     "new_reply": "新しい返信",
     "show_details": "詳細を表示",
@@ -364,7 +365,12 @@
     "delete": "チャットを削除",
     "archive": "チャットをアーカイブ",
     "unarchive": "アーカイブを解除",
-    "title_menu_hint": "クリックでメニュー、ダブルクリックで名前変更"
+    "title_menu_hint": "クリックでメニュー、ダブルクリックで名前変更",
+    "state": {
+      "work": "作業中",
+      "wait": "あなたの返事待ち",
+      "failed": "失敗"
+    }
   },
   "wakeup": {
     "ready": "{{ready}}/{{total}} 件準備完了",
@@ -426,7 +432,9 @@
     },
     "queue_label": "ウェイクアップ：{{title}}",
     "queue_fallback": "ウェイクアップ",
-    "count": "{{ready}}/{{total}}"
+    "count": "{{ready}}/{{total}}",
+    "cancelled": "ウェイクアップをキャンセルしました",
+    "cancelled_issues_other": "ウェイクアップをキャンセルしました · {{count}} 件のイシューに影響はありません"
   },
   "quote": {
     "reply": "引用返信",
@@ -595,5 +603,40 @@
       "wait_commands_hint": "各コマンドの単語を順番どおりに入力します。複数の場合はカンマで区切ります。"
     }
   },
-  "conversation_load_failed": "チャットを読み込めませんでした"
+  "conversation_load_failed": "チャットを読み込めませんでした",
+  "find": {
+    "open": "チャット内を検索",
+    "placeholder": "チャット内を検索…",
+    "retry": "再試行",
+    "covered_all_other": "チャット全体を検索 · {{count}} 件",
+    "covered_loading_other": "{{count}} 件を検索、さらに前を読み込み中…",
+    "covered_loaded_other": "直近 {{count}} 件。入力すると以前のメッセージも読み込みます",
+    "covered_failed_other": "{{count}} 件を検索。以前のメッセージは読み込めませんでした"
+  },
+  "selection": {
+    "create_task": "タスクを作成",
+    "quote": "引用",
+    "from_chat": "このチャットから"
+  },
+  "since": {
+    "title": "前回の表示以降",
+    "open": "オープン",
+    "dismiss": "閉じる",
+    "setting": "前回の表示以降の変化を知らせる",
+    "setting_hint": "新しい回答と、動きのあったプルリクエストやタスクを1行で表示します。",
+    "turns_other": "新しい回答 {{count}} 件"
+  },
+  "task_card": {
+    "work": "エージェントが作業中",
+    "wait": "他のタスク待ち",
+    "criteria_other": "基準 {{held}}/{{count}}"
+  },
+  "watch": {
+    "command": "プルリクエストやタスクを見張る",
+    "title": "見張る対象",
+    "hint": "選択するか、プルリクエストのアドレスか番号を入力してください。",
+    "needs_chat": "最初のメッセージを送ってから、ここで見張りを始めてください。",
+    "started": "{{name}} の見張りを始めました",
+    "task_message": "{{task}} を見張って、動きがあれば教えてください。"
+  }
 }

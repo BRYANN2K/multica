@@ -18,6 +18,12 @@ import { AgentAccessRevokedBanner } from "./agent-access-revoked-banner";
 import { ArchivedAgentBanner } from "./archived-agent-banner";
 import { ChatModelButton } from "./chat-model-button";
 import { DiscussionPullsProvider } from "./discussion/discussion-pulls";
+import { ChatFind } from "./extras/chat-find";
+import type { ChoiceOffer } from "./extras/choice-offer";
+import { ChatSinceVisit } from "./extras/chat-since-visit";
+import { ChatMessagesContext, ChatStageContext, type ChatStage } from "./extras/chat-stage-context";
+import { ChatTasksProvider } from "./extras/chat-task-cards";
+import { useChatLook } from "./chat-look";
 import { ChatInput } from "./chat-input";
 import { ChatQuoteContext, useChatQuote } from "./chat-quote";
 import {
@@ -405,11 +411,29 @@ export function ChatConversationBody({
   }
   const messageListKey = stableListKeyRef.current.key;
   const sayInChat = useCallback((text: string) => void handleSend(text), [handleSend]);
+  const page = useChatLook() === "page";
+  const [typed, setTyped] = useState<number | null>(null);
+  const offerRef = useRef<ChoiceOffer | null>(null);
+  const chatStage = useMemo<ChatStage>(
+    () => ({
+      sessionId,
+      projectId: inputProjectId ?? null,
+      typed,
+      setTyped,
+      offerRef,
+      insertIntoDraft,
+      say: canSend ? sayInChat : null,
+    }),
+    [sessionId, inputProjectId, typed, insertIntoDraft, canSend, sayInChat],
+  );
 
   return (
     <ChatQuoteContext value={quote}>
     <ImageReplyContext value={imageReplyValue}>
     <DiscussionPullsProvider sessionId={sessionId} messages={messages} agentId={agent?.id} wakeups={wakeups} say={canSend ? sayInChat : null}>
+    <ChatStageContext value={chatStage}>
+    <ChatMessagesContext value={messages}>
+    <ChatTasksProvider messages={messages}>
       <div ref={stageRef} className="relative flex min-h-0 flex-1 flex-col">
         {unmountMessagesWhenInactive ? (
           <AnimatePresence initial={false}>
@@ -491,6 +515,22 @@ export function ChatConversationBody({
           emptyState
         )}
 
+        {sessionId && (
+          <ChatFind
+            key={`find:${sessionId}`}
+            stageRef={stageRef}
+            sessionId={sessionId}
+            messages={messages}
+            revealRef={annotations.revealSourceRef}
+            source={messagePages}
+            enabled={page && isMessagesVisible}
+          />
+        )}
+
+        {sessionId && page && hasMessages && (
+          <ChatSinceVisit key={`visit:${sessionId}`} sessionId={sessionId} messages={messages} settled={!isFetchingMessages} active={isActive} />
+        )}
+
         <CollapsibleSlot slotKey={statusBannerSlotKey} visible={statusBannerKind !== null}>
           {statusBanner}
         </CollapsibleSlot>
@@ -560,6 +600,9 @@ export function ChatConversationBody({
           />
         </ReplyComposer>
       </div>
+    </ChatTasksProvider>
+    </ChatMessagesContext>
+    </ChatStageContext>
     </DiscussionPullsProvider>
     </ImageReplyContext>
     </ChatQuoteContext>

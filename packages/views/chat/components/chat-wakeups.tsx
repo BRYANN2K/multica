@@ -501,8 +501,8 @@ export function ChatWakeupStrip({
     const total = w.progress?.total ?? 0;
     const msg =
       total > 0
-        ? `Wakeup cancelled · ${total} ${total === 1 ? "issue" : "issues"} unaffected`
-        : "Wakeup cancelled";
+        ? text.t(($) => $.wakeup.cancelled_issues, { count: total })
+        : text.t(($) => $.wakeup.cancelled);
     setCancelNotice(msg);
     if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
     noticeTimerRef.current = setTimeout(() => setCancelNotice(null), 4000);

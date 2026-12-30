@@ -90,6 +90,7 @@
     "cancel_edit": "Отмена"
   },
   "message_list": {
+    "choice_marked": "Нажмите Enter, чтобы ответить вариантом {{number}}: {{label}}",
     "jump_to_latest": "К последним сообщениям",
     "new_reply": "Новый ответ",
     "show_details": "Показать детали",
@@ -391,7 +392,12 @@
     "archive": "Архивировать чат",
     "unarchive": "Разархивировать чат",
     "delete": "Удалить чат",
-    "title_menu_hint": "Нажмите для меню, двойной клик для переименования"
+    "title_menu_hint": "Нажмите для меню, двойной клик для переименования",
+    "state": {
+      "work": "Работает",
+      "wait": "Ждёт вашего ответа",
+      "failed": "Сбой"
+    }
   },
   "wakeup": {
     "ready": "Готово {{ready}}/{{total}}",
@@ -453,7 +459,12 @@
     },
     "queue_label": "Напоминание: {{title}}",
     "queue_fallback": "Напоминание",
-    "count": "{{ready}} из {{total}}"
+    "count": "{{ready}} из {{total}}",
+    "cancelled": "Напоминание отменено",
+    "cancelled_issues_one": "Напоминание отменено · {{count}} задача не затронута",
+    "cancelled_issues_few": "Напоминание отменено · {{count}} задачи не затронуты",
+    "cancelled_issues_many": "Напоминание отменено · {{count}} задач не затронуто",
+    "cancelled_issues_other": "Напоминание отменено · {{count}} задач не затронуто"
   },
   "quote": {
     "reply": "Цитировать",
@@ -661,5 +672,58 @@
       "wait_commands_hint": "Слова каждой команды по порядку. Разделяйте команды запятыми."
     }
   },
-  "conversation_load_failed": "Не удалось загрузить чат"
+  "conversation_load_failed": "Не удалось загрузить чат",
+  "find": {
+    "open": "Найти в чате",
+    "placeholder": "Найти в чате…",
+    "retry": "Повторить",
+    "covered_all_one": "Весь чат · {{count}} сообщение",
+    "covered_all_few": "Весь чат · {{count}} сообщения",
+    "covered_all_many": "Весь чат · {{count}} сообщений",
+    "covered_all_other": "Весь чат · {{count}} сообщений",
+    "covered_loading_one": "Просмотрено {{count}} сообщение, читаем более ранние…",
+    "covered_loading_few": "Просмотрено {{count}} сообщения, читаем более ранние…",
+    "covered_loading_many": "Просмотрено {{count}} сообщений, читаем более ранние…",
+    "covered_loading_other": "Просмотрено {{count}} сообщений, читаем более ранние…",
+    "covered_loaded_one": "{{count}} недавнее сообщение, ранние читаются при вводе",
+    "covered_loaded_few": "{{count}} недавних сообщения, ранние читаются при вводе",
+    "covered_loaded_many": "{{count}} недавних сообщений, ранние читаются при вводе",
+    "covered_loaded_other": "{{count}} недавних сообщений, ранние читаются при вводе",
+    "covered_failed_one": "Просмотрено {{count}} сообщение, ранние прочитать не удалось",
+    "covered_failed_few": "Просмотрено {{count}} сообщения, ранние прочитать не удалось",
+    "covered_failed_many": "Просмотрено {{count}} сообщений, ранние прочитать не удалось",
+    "covered_failed_other": "Просмотрено {{count}} сообщений, ранние прочитать не удалось"
+  },
+  "selection": {
+    "create_task": "Создать задачу",
+    "quote": "Цитировать",
+    "from_chat": "Из этого чата"
+  },
+  "since": {
+    "title": "С вашего прошлого визита",
+    "open": "Открыт",
+    "dismiss": "Скрыть",
+    "setting": "Сообщать, что изменилось с прошлого визита",
+    "setting_hint": "Одна строка с новыми ответами и изменившимися pull request и задачами.",
+    "turns_one": "{{count}} новый ответ",
+    "turns_few": "{{count}} новых ответа",
+    "turns_many": "{{count}} новых ответов",
+    "turns_other": "{{count}} новых ответов"
+  },
+  "task_card": {
+    "work": "Агент работает над ней",
+    "wait": "Ждёт другие задачи",
+    "criteria_one": "{{held}}/{{count}} критерий",
+    "criteria_few": "{{held}}/{{count}} критерия",
+    "criteria_many": "{{held}}/{{count}} критериев",
+    "criteria_other": "{{held}}/{{count}} критериев"
+  },
+  "watch": {
+    "command": "Наблюдать за pull request или задачей",
+    "title": "Что наблюдать",
+    "hint": "Выберите или введите адрес или номер pull request.",
+    "needs_chat": "Отправьте первое сообщение, затем запустите наблюдение здесь.",
+    "started": "Наблюдение за {{name}} запущено",
+    "task_message": "Наблюдайте за {{task}} и сообщите, когда она сдвинется."
+  }
 }

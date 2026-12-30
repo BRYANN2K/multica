@@ -84,6 +84,7 @@
     "cancel_edit": "Annuler"
   },
   "message_list": {
+    "choice_marked": "Appuyez sur Entrée pour répondre avec le choix {{number}} : {{label}}",
     "jump_to_latest": "Aller au plus récent",
     "new_reply": "Nouvelle réponse",
     "show_details": "Afficher les détails",
@@ -373,7 +374,12 @@
     "archive": "Archiver la discussion",
     "unarchive": "Désarchiver la discussion",
     "delete": "Supprimer la discussion",
-    "title_menu_hint": "Cliquer pour les options, double-cliquer pour renommer"
+    "title_menu_hint": "Cliquer pour les options, double-cliquer pour renommer",
+    "state": {
+      "work": "Au travail",
+      "wait": "Attend votre réponse",
+      "failed": "En échec"
+    }
   },
   "wakeup": {
     "ready": "{{ready}}/{{total}} prêts",
@@ -435,7 +441,10 @@
     },
     "queue_label": "Réveil : {{title}}",
     "queue_fallback": "Réveil",
-    "count": "{{ready}} sur {{total}}"
+    "count": "{{ready}} sur {{total}}",
+    "cancelled": "Réveil annulé",
+    "cancelled_issues_one": "Réveil annulé · {{count}} issue inchangée",
+    "cancelled_issues_other": "Réveil annulé · {{count}} issues inchangées"
   },
   "quote": {
     "reply": "Citer et répondre",
@@ -617,5 +626,46 @@
       "wait_commands_hint": "Les mots de chaque commande, dans l'ordre. Séparez plusieurs commandes par des virgules."
     }
   },
-  "conversation_load_failed": "Impossible de charger la conversation"
+  "conversation_load_failed": "Impossible de charger la conversation",
+  "find": {
+    "open": "Rechercher dans la discussion",
+    "placeholder": "Rechercher dans la discussion…",
+    "retry": "Réessayer",
+    "covered_all_one": "Toute la discussion · {{count}} message",
+    "covered_all_other": "Toute la discussion · {{count}} messages",
+    "covered_loading_one": "{{count}} message lu, lecture des plus anciens…",
+    "covered_loading_other": "{{count}} messages lus, lecture des plus anciens…",
+    "covered_loaded_one": "{{count}} message récent, les plus anciens sont lus quand vous saisissez",
+    "covered_loaded_other": "{{count}} messages récents, les plus anciens sont lus quand vous saisissez",
+    "covered_failed_one": "{{count}} message lu, les plus anciens n’ont pas pu l’être",
+    "covered_failed_other": "{{count}} messages lus, les plus anciens n’ont pas pu l’être"
+  },
+  "selection": {
+    "create_task": "Créer une tâche",
+    "quote": "Citer",
+    "from_chat": "Depuis cette discussion"
+  },
+  "since": {
+    "title": "Depuis votre dernière visite",
+    "open": "Ouverte",
+    "dismiss": "Masquer",
+    "setting": "Indiquer ce qui a changé depuis votre dernière visite",
+    "setting_hint": "Une ligne avec les nouvelles réponses, les pull requests et les tâches qui ont bougé.",
+    "turns_one": "{{count}} nouvelle réponse",
+    "turns_other": "{{count}} nouvelles réponses"
+  },
+  "task_card": {
+    "work": "Un agent y travaille",
+    "wait": "En attente d’autres tâches",
+    "criteria_one": "{{held}}/{{count}} critère",
+    "criteria_other": "{{held}}/{{count}} critères"
+  },
+  "watch": {
+    "command": "Surveiller une pull request ou une tâche",
+    "title": "Que surveiller",
+    "hint": "Choisissez, ou saisissez l’adresse ou le numéro d’une pull request.",
+    "needs_chat": "Envoyez un premier message, puis lancez la surveillance ici.",
+    "started": "Surveillance de {{name}} lancée",
+    "task_message": "Surveillez {{task}} et prévenez-moi quand elle avance."
+  }
 }

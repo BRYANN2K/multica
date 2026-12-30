@@ -1,7 +1,7 @@
 "use client";
 
 import { use, useEffect, useRef, useState, type ReactNode } from "react";
-import { Archive, ArchiveRestore, ChevronDown, Monitor, MoreHorizontal, Pencil, Settings2, Trash2 } from "@multica/ui/icons";
+import { Archive, ArchiveRestore, ChevronDown, Monitor, MoreHorizontal, Pencil, Search, Settings2, Trash2 } from "@multica/ui/icons";
 import { SidebarToggleIcon } from "@multica/ui/components/ui/sidebar";
 import { Skeleton } from "@multica/ui/components/ui/skeleton";
 import { IconButton } from "@multica/ui/components/common/icon-button";
@@ -29,9 +29,11 @@ import {
   useSetChatSessionArchived,
 } from "@multica/core/chat/mutations";
 import { useChatStore } from "@multica/core/chat";
+import { useWindowStore } from "@multica/core/window";
 import type { Agent, ChatMessage, ChatSession } from "@multica/core/types";
 import { isImeComposing } from "@multica/core/utils";
 import { ActorAvatar } from "../../common/actor-avatar";
+import { BotRing, type BotRingState } from "../../common/bot-ring";
 import { useAppShell } from "../../layout/app-shell-context";
 import { BreadcrumbHeader } from "../../layout/breadcrumb-header";
 import { V1AgentSidebarMenuItem } from "../../layout/v1-agent-sidebar-toggle";
@@ -43,6 +45,7 @@ import { useSaveOnLeave } from "../../common/use-save-on-leave";
 import { ChatPreviewDockContext } from "../../editor/preview-dock";
 import { useRightSidebarShortcut } from "../../layout/animated-right-sidebar";
 import { ChatCardsButton } from "./chat-cards-button";
+import { requestChatFind } from "./extras/find-request";
 import { ChatAutomationButton } from "./chat-automation-button";
 import { ChatWakeupHeaderButton, useChatWakeups } from "./chat-wakeups";
 
@@ -61,6 +64,7 @@ export function ChatSessionHeader({
   messages = NO_MESSAGES,
   onArchive,
   leading,
+  working = false,
 }: {
   session: ChatSession;
   agent: Agent | null;
@@ -77,6 +81,8 @@ export function ChatSessionHeader({
    * back to the list at compact widths. Nothing renders there without one.
    */
   leading?: ReactNode;
+  /** The agent is on a turn of this chat right now. */
+  working?: boolean;
 }) {
   const { t } = useT("chat");
   const { t: tCommon } = useT("common");
@@ -88,6 +94,8 @@ export function ChatSessionHeader({
   const setActiveSession = useChatStore((s) => s.setActiveSession);
   const wakeups = useChatWakeups(session.id);
   const v1Enabled = useAppShell()?.v1Enabled ?? false;
+  const windowLook = useWindowStore((s) => s.enabled);
+  const ring = agentRing(working, messages.at(-1));
 
   const isArchived = session.status === "archived";
 
@@ -308,13 +316,21 @@ export function ChatSessionHeader({
       <BreadcrumbHeader
         leading={leading ?? false}
         className="border-b-transparent"
-        separator={<span aria-hidden="true" className="shrink-0 text-faint-foreground">/</span>}
+        separator={windowLook ? <span aria-hidden="true" /> : <span aria-hidden="true" className="shrink-0 text-faint-foreground">/</span>}
         segments={
           agent
             ? [
                 {
                   href: wsPaths.agentDetail(agent.id),
-                  label: (
+                  label: windowLook ? (
+                    <>
+                      <span className="relative inline-flex">
+                        <ActorAvatar actorType="agent" actorId={agent.id} size="lg" profileLink={false} showStatusDot />
+                        <BotRing state={ring} label={ring === "rest" ? undefined : t(($) => $.header.state[ring])} />
+                      </span>
+                      <span className="sr-only">{agent.name}</span>
+                    </>
+                  ) : (
                     <>
                       <ActorAvatar
                         actorType="agent"
@@ -334,6 +350,15 @@ export function ChatSessionHeader({
         leaf={agentLoading && !agent ? <Skeleton className="h-5 w-40" /> : leaf}
         actions={
           <div className="flex items-center gap-0.5">
+          <IconButton
+            label={t(($) => $.find.open)}
+            shortcut={<ActionShortcutKeycaps action="findInIssue" />}
+            tooltipSide="bottom"
+            className="text-muted-foreground"
+            onClick={() => requestChatFind(session.id)}
+          >
+            <Search className="h-4 w-4" />
+          </IconButton>
           <ChatCardsButton messages={messages} />
           {v1Enabled ? (
             <ChatAutomationButton sessionId={session.id} wakeups={wakeups} agentId={session.agent_id} />
@@ -380,6 +405,13 @@ export function ChatSessionHeader({
       </AlertDialog>
     </>
   );
+}
+
+/** The state of the agent in this chat: at work, asking something, or failed. */
+function agentRing(working: boolean, last: ChatMessage | undefined): BotRingState {
+  if (working) return "work";
+  if (last?.failure_reason) return "failed";
+  return last?.role === "assistant" && last.quick_actions?.some((action) => action.choice) ? "wait" : "rest";
 }
 
 function ChatSidebarToggle() {

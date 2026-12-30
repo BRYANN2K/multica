@@ -528,7 +528,7 @@ function QuickActions({
       className="flex-row flex-wrap gap-2 pt-0.5"
       accessibilityLabel={t("a11y.suggested_followups")}
     >
-      {actions.slice(0, 3).map((action, index) => (
+      {actions.slice(0, 6).map((action, index) => (
         <Pressable
           key={`${action.label}-${index}`}
           accessibilityRole="button"

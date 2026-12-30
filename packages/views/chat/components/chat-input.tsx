@@ -65,6 +65,14 @@ import { composeAnnotatedReply, EMPTY_REPLY_ANNOTATIONS, hasReplyIntent } from "
 import { ReplyAnnotations } from "../../issues/components/reply-annotations";
 import type { ChatAnnotations } from "./use-chat-annotations";
 import { ChatQuoteContext, QuoteBar } from "./chat-quote";
+import { useWindowStore } from "@multica/core/window";
+import { CHAT_COMMAND_PREFIX } from "../../editor/extensions/slash-command-suggestion";
+import { watchArgument } from "../lib/watch-command";
+import { useChatLook } from "./chat-look";
+import { ChatStageContext } from "./extras/chat-stage-context";
+import { typedChoice } from "./extras/choice-offer";
+import { ChatWatchPicker, type ChatWatchHandle } from "./extras/chat-watch-picker";
+import "./extras/chat-run-light.css";
 import { CollapsibleSlot } from "./collapsible-slot";
 import { ComposerAttachments } from "./composer-attachments";
 import {
@@ -414,6 +422,20 @@ export function ChatInput({
   const canQuote = Boolean(use(ChatQuoteContext)?.onQuote);
   const draftQuote = useChatStore((s) => (canQuote ? s.inputDraftQuotes[draftKey] : undefined));
   const [isEmpty, setIsEmpty] = useState(!inputDraft.trim());
+  const fullWindow = useWindowStore((s) => s.enabled);
+  const windowLook = useChatLook() === "page" && fullWindow;
+  const stage = use(ChatStageContext);
+  const inStage = stage !== null;
+  const watchArg = inStage ? watchArgument(inputDraft) : null;
+  const watchRef = useRef<ChatWatchHandle>(null);
+  const chatCommands = useMemo(
+    () => ({
+      getQuickActions: () => [
+        { id: `${CHAT_COMMAND_PREFIX}watch`, name: "watch", description: t(($) => $.watch.command) },
+      ],
+    }),
+    [t],
+  );
   // `isEmpty` tracks the LIVE editor, which the persisted draft lags by a
   // debounce, so the send affordance cannot be derived from `inputDraft` alone.
   // But `isEmpty` is never re-derived when the composer switches draft slots
@@ -597,6 +619,16 @@ export function ChatInput({
       },
     },
   );
+
+  // A digit alone names a choice; with anything attached to it, it is a message.
+  const setTyped = stage?.setTyped;
+  const addsToText = draftUploads.length > 0 || annotations.length > 0 || !!draftQuote || !!attachedPage;
+  const boxChoice = addsToText ? null : typedChoice(inputDraft);
+  useEffect(() => {
+    if (!setTyped) return;
+    setTyped(boxChoice);
+    return () => setTyped(null);
+  }, [setTyped, boxChoice]);
 
   // The attachments of the document, drawn above the scrolling text.
   const [attachmentSlot, setAttachmentSlot] = useState<HTMLDivElement | null>(null);
@@ -875,6 +907,14 @@ export function ChatInput({
       const forcedMode = submitModeOverrideRef.current;
       submitModeOverrideRef.current = null;
       editorScrubbedRef.current = false;
+      // `/watch` starts a watch from here; it is never posted as a message.
+      if (watchRef.current) {
+        const argument = watchArgument(content);
+        if (argument !== null) {
+          watchRef.current.run(argument);
+          return false;
+        }
+      }
       // Same tick as `normalize`, so this is exactly what `content` quotes.
       const annotationKeyAtSend = annotationDraftKey;
       const sentAnnotationsSnapshot = annotationKeyAtSend
@@ -913,6 +953,16 @@ export function ChatInput({
           loaded: editorDraftKeyRef.current,
           selected: draftKey,
         });
+        return false;
+      }
+      // Enter on the digit of a choice on screen answers with that choice.
+      const offer = stage?.offerRef.current;
+      const picked = offer && !addsToText ? typedChoice(content) : null;
+      if (offer && picked !== null && picked < offer.count) {
+        editorRef.current?.clearContent();
+        clearInputDraft(draftKey);
+        setIsEmpty(true);
+        offer.pick(picked);
         return false;
       }
       // Only send attachment IDs for uploads still present in the content.
@@ -1267,6 +1317,38 @@ export function ChatInput({
     !submitting &&
     !isProjectUpdating;
   const selectedProject = projects.find((project) => project.id === projectId);
+  const projectPill = selectedProject && (
+    <>
+      <div
+        className={cn(
+          "inline-flex max-w-full",
+          !projectSelectionEnabled && "pointer-events-none opacity-60",
+        )}
+      >
+        <ProjectPicker
+          projectId={selectedProject.id}
+          onUpdate={(updates) => onProjectChange?.(updates.project_id ?? null)}
+          disabled={!projectSelectionEnabled}
+          triggerRender={
+            <ClearablePillButton
+              disabled={!projectSelectionEnabled}
+              aria-label={t(($) => $.input.change_project_context)}
+              title={t(($) => $.input.change_project_context)}
+              onClear={() => onProjectChange?.(null)}
+              clearLabel={t(($) => $.input.remove_project_context)}
+              className="border-surface-border bg-surface-raised font-medium text-foreground"
+            />
+          }
+        />
+      </div>
+      {projectContextUnsupported && (
+        <span className="inline-flex min-w-0 items-center gap-1 text-caption text-warning">
+          <TriangleAlert className="size-3 shrink-0" />
+          {t(($) => $.input.project_context_unsupported)}
+        </span>
+      )}
+    </>
+  );
   const canSubmitNow = !disabled && !noAgent && (!isRunning || !!allowSubmitWhileRunning);
   const hasSkillRef = hasActiveSkillRef(inputDraft);
   const sendsWhileRunning =
@@ -1377,6 +1459,12 @@ export function ChatInput({
           const inEditor =
             event.target instanceof Node && Boolean(editorAreaRef.current?.contains(event.target));
 
+          if (inEditor && watchRef.current && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+            event.preventDefault();
+            watchRef.current.move(event.key === "ArrowUp" ? -1 : 1);
+            return;
+          }
+
           // PageUp / PageDown inside composer scrolls the conversation feed
           // directly when the editor itself has no vertical room left.
           if (
@@ -1469,6 +1557,11 @@ export function ChatInput({
           togglePageContext();
         }}
       >
+        {windowLook && isRunning && (
+          <span aria-hidden className="chat-run-light">
+            <i />
+          </span>
+        )}
         <CollapsibleSlot slotKey="chat-quote-slot" visible={!!draftQuote}>
           {draftQuote && (
             <QuoteBar quoted={draftQuote} onClear={() => setInputDraftQuote(draftKey, null)} />
@@ -1505,37 +1598,19 @@ export function ChatInput({
             </span>
           </div>
         )}
-        {selectedProject && (
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 pt-3">
-            <div
-              className={cn(
-                "inline-flex max-w-full",
-                !projectSelectionEnabled && "pointer-events-none opacity-60",
-              )}
-            >
-              <ProjectPicker
-                projectId={selectedProject.id}
-                onUpdate={(updates) => onProjectChange?.(updates.project_id ?? null)}
-                disabled={!projectSelectionEnabled}
-                triggerRender={
-                  <ClearablePillButton
-                    disabled={!projectSelectionEnabled}
-                    aria-label={t(($) => $.input.change_project_context)}
-                    title={t(($) => $.input.change_project_context)}
-                    onClear={() => onProjectChange?.(null)}
-                    clearLabel={t(($) => $.input.remove_project_context)}
-                    className="border-surface-border bg-surface-raised font-medium text-foreground"
-                  />
-                }
-              />
-            </div>
-            {projectContextUnsupported && (
-              <span className="inline-flex min-w-0 items-center gap-1 text-caption text-warning">
-                <TriangleAlert className="size-3 shrink-0" />
-                {t(($) => $.input.project_context_unsupported)}
-              </span>
-            )}
-          </div>
+        {!windowLook && projectPill && (
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 pt-3">{projectPill}</div>
+        )}
+        {watchArg !== null && (
+          <ChatWatchPicker
+            ref={watchRef}
+            argument={watchArg}
+            onDone={() => {
+              clearInputDraft(draftKey);
+              editorRef.current?.clearContent();
+              setIsEmpty(true);
+            }}
+          />
         )}
         <div ref={setAttachmentSlot} className="contents" />
         <div ref={editorAreaRef} data-mc="chat-input-editor" className="flex-1 min-h-0 overflow-y-auto px-3 py-3">
@@ -1586,6 +1661,12 @@ export function ChatInput({
             disableSkills={slashSkills === undefined}
             skillPickerMode="execute"
             slashSkills={slashSkills}
+            // Only a conversation has `/` commands; the Agent Builder's box has none.
+            {...(inStage && {
+              enableSlashCommands: true,
+              slashCommandMode: "command" as const,
+              quickActionMenu: chatCommands,
+            })}
             // The bubble menu carries the only affordance that can strip
             // formatting — "Normal text" (setParagraph) plus the mark/list
             // toggles. Once a `# ` input rule or a Markdown/HTML paste turns a
@@ -1633,6 +1714,8 @@ export function ChatInput({
                 />
               </div>
             )}
+            {windowLook && modelControl && <div className="shrink-0 rounded-lg bg-surface-hover">{modelControl}</div>}
+            {windowLook && projectPill}
             {leftAdornment && (
               <div className="flex min-w-12 max-w-max basis-12 grow shrink-0 items-center overflow-hidden">
                 {leftAdornment}
@@ -1647,7 +1730,7 @@ export function ChatInput({
               voice.showStrip && "pointer-events-none opacity-0",
             )}
           >
-            {modelControl}
+            {!windowLook && modelControl}
             <VoiceMicButton voice={voice} />
             {pageContext && (
               <IconButton

@@ -2943,3 +2943,33 @@ describe("UserMessageBubble steer pending state and media layout (U2/U3)", () =>
     expect(screen.getByTestId("project-chat-notice")).toHaveTextContent("Switched Lead Agent to Emacs.");
   });
 });
+
+describe("ChatMessageList choices of an answer", () => {
+  it("shows up to six, numbered, and offers no refresh", async () => {
+    const choices = Array.from({ length: 6 }, (_, i) => ({ label: `Option ${i + 1}`, prompt: `Option ${i + 1}`, choice: true }));
+    render(
+      <I18nProvider locale="en" resources={TEST_RESOURCES}>
+        <QueryClientProvider client={new QueryClient()}>
+          <ChatMessageList
+            messages={[{
+              id: "assistant-1",
+              chat_session_id: "session-1",
+              role: "assistant",
+              content: "Which one?",
+              task_id: null,
+              created_at: "2026-07-22T00:00:00Z",
+              quick_actions: choices,
+            }]}
+            pendingTask={null}
+            availability="online"
+            onQuickAction={vi.fn()}
+            onRegenerateQuickActions={vi.fn()}
+          />
+        </QueryClientProvider>
+      </I18nProvider>,
+    );
+
+    expect(await screen.findByRole("button", { name: "Option 6" })).toHaveTextContent("6Option 6");
+    expect(screen.queryByRole("button", { name: /suggest/i })).not.toBeInTheDocument();
+  });
+});
