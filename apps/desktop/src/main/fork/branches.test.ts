@@ -60,7 +60,11 @@ beforeAll(() => {
   commit("a step");
   run(work, "switch", "-q", "dev");
   run(work, "merge", "-q", "--no-ff", "-m", "Merge pull request #5 from acme/side", "-m", "feat: five", "side");
-  run(work, "push", "-q", "origin", "dev", "staging");
+  // Another way to release: the branch is merged as it is, twice.
+  run(work, "switch", "-qc", "trial", "main");
+  run(work, "merge", "-q", "--no-ff", "-m", "Merge pull request #6 from acme/dev", "-m", "Release", "dev~2");
+  run(work, "merge", "-q", "--no-ff", "-m", "Merge branch 'dev' into trial", "dev");
+  run(work, "push", "-q", "origin", "dev", "staging", "trial");
   const bare = join(root, "cache.git");
   run(root, "clone", "-q", "--bare", origin, bare);
   spy.root = bare;
@@ -80,6 +84,15 @@ it("AC-P3-1, AC-P3-6: counts what each branch waits for, and writes nothing to t
   ]);
   expect(run(join(root, "origin.git"), "show-ref")).toBe(before);
   expect([...new Set(spy.calls)].filter((command) => !["rev-parse", "fetch", "log", "config", "symbolic-ref"].includes(command))).toEqual([]);
+});
+
+it("counts what a release brought, not the release itself", async () => {
+  const { branches } = await readBranches("acme/shop", ["dev", "trial", "main"]);
+  expect(branches.map(({ behind }) => behind && { pulls: behind.pulls.map(({ number }) => number).sort(), others: behind.others })).toEqual([
+    null,
+    { pulls: [], others: 0 },
+    { pulls: [1, 2, 4, 5], others: 1 },
+  ]);
 });
 
 it("AC-P3-2: says that the remote does not answer, with the last known state", async () => {

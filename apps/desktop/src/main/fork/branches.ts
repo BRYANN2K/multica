@@ -21,12 +21,32 @@ async function noteRead(repo: string, at: number): Promise<void> {
   await writeFile(READS, `${JSON.stringify({ ...times, [repo]: at })}\n`, "utf-8");
 }
 
-async function commits(root: string, range: string, options: string[]): Promise<BranchCommit[]> {
-  const out = await runGit(root, ["log", "-z", `--max-count=${MAX_COMMITS}`, "--format=%s%x1f%b", ...options, range, "--"]);
+interface ReadCommit extends BranchCommit {
+  sha: string;
+}
+
+async function commits(root: string, range: string, options: string[] = []): Promise<ReadCommit[]> {
+  const out = await runGit(root, ["log", "-z", `--max-count=${MAX_COMMITS}`, "--format=%H%x1f%s%x1f%b", ...options, range, "--"]);
   return out.split("\0").filter(Boolean).map((one) => {
-    const [subject = "", body = ""] = one.split("\x1f");
-    return { subject, body };
+    const [sha = "", subject = "", body = ""] = one.split("\x1f");
+    return { sha, subject, body };
   });
+}
+
+/**
+ * What arrived in a range, one entry for each arrival. The merge of a release
+ * branch says only that a release was made: what it brought is read instead.
+ */
+async function arrivals(root: string, range: string, names: readonly string[]): Promise<ReadCommit[]> {
+  const isRelease = ({ subject }: ReadCommit) => {
+    const [, from] = /^Merge (?:pull request #\d+ from [\w.-]+\/|(?:remote-tracking )?branch '(?:origin\/)?)([^'\s]+)/.exec(subject) ?? [];
+    return from !== undefined && names.includes(from);
+  };
+  const direct = await commits(root, range, ["--first-parent"]);
+  const all = await Promise.all(
+    direct.map(async (one) => (isRelease(one) ? (await commits(root, `${one.sha}^1..${one.sha}^2`, ["--first-parent"])).filter((inside) => !isRelease(inside)) : [one])),
+  );
+  return [...new Map(all.flat().map((one) => [one.sha, one])).values()];
 }
 
 /** The branches of a repository on this disk, as its remote had them when it was last read. */
@@ -44,8 +64,8 @@ export async function readBranchesIn(root: string, names: string[]): Promise<Rel
       const before = branches[i - 1];
       if (!before) return { ...branch, behind: null };
       const [missing, taken] = await Promise.all([
-        commits(root, `${branch.commit}..${before.commit}`, ["--first-parent"]),
-        commits(root, `${before.commit}..${branch.commit}`, []),
+        arrivals(root, `${branch.commit}..${before.commit}`, names),
+        commits(root, `${before.commit}..${branch.commit}`),
       ]);
       return { ...branch, behind: waitingBetween(missing, taken) };
     }),
