@@ -153,7 +153,11 @@
     "cause_column": "원인 열",
     "rule_column": "제안 규칙 열",
     "decision_label": "결정 라벨",
-    "decision_label_hint": "이 라벨이 붙은 열린 작업은 결정을 요청합니다. 선택지는 제목 아래 목록에서 읽습니다."
+    "decision_label_hint": "이 라벨이 붙은 열린 작업은 결정을 요청합니다. 선택지는 제목 아래 목록에서 읽습니다.",
+    "release_branches": "릴리스 브랜치",
+    "release_branches_hint": "순서대로 쉼표로 구분합니다. 저장소에 둘 이상 있으면 계획에 표시합니다.",
+    "branch_minutes": "브랜치 확인 간격",
+    "branch_minutes_hint": "분. 계획이 화면에 있는 동안만."
   },
   "score": {
     "title": "결과",
@@ -435,5 +439,25 @@
     "done": "{{card}} 결정 완료",
     "label": "사람만 정할 수 있습니다.",
     "frees": "풀리는 작업:"
+  },
+  "release": {
+    "level": "{{branch}}와 같음",
+    "behind_other": "PR {{count}}개 뒤처짐",
+    "others_other": "기타 커밋 {{count}}개",
+    "promote": "승격…",
+    "promoting": "승격 중: {{card}}",
+    "not_here": "{{repo}}가 이 컴퓨터에 없어 브랜치를 읽을 수 없습니다.",
+    "offline_since": "원격이 응답하지 않습니다. {{time}} 기준 상태입니다.",
+    "offline": "원격이 응답하지 않습니다. 오래된 정보일 수 있습니다.",
+    "failed": "{{repo}}의 브랜치를 읽지 못했습니다. {{message}}",
+    "leaving": "포함될 항목",
+    "lead": "{{agent}}가 이 목록이 담긴 작업을 받아 시작합니다. 작업에 직접 쓰기 전에는 아무것도 병합되지 않습니다.",
+    "lead_nobody": "이 목록으로 작업을 만듭니다. 이 프로젝트의 작업을 시작하는 에이전트가 없어 아무도 받지 않습니다.",
+    "create": "작업 만들기",
+    "not_made": "작업이 만들어지지 않았습니다. {{message}}",
+    "not_marked": "작업은 있지만 계획이 아직 모릅니다. 다시 시도해도 두 개가 되지 않습니다. {{message}}",
+    "card_title": "{{from}}를 {{to}}로 승격",
+    "card_ask": "아래 내용으로 `{{from}}`에서 `{{to}}`로 풀 리퀘스트를 하나 연다.",
+    "card_limit": "사람이 이 작업에 쓰기 전에는 병합하지 않는다. 그사이 브랜치가 바뀌었으면 무엇이 바뀌었는지 알린다."
   }
 }

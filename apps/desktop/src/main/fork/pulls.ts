@@ -36,7 +36,7 @@ export async function repositoryOf(repo: string): Promise<string> {
 const updates = new Map<string, Promise<string | null>>();
 
 /** Ask GitHub for the latest commits. One at a time per repository. */
-function update(root: string, pulls: ForkPullRequest[]): Promise<string | null> {
+export function update(root: string, pulls: ForkPullRequest[]): Promise<string | null> {
   const running = updates.get(root);
   const next = (running ?? Promise.resolve(null)).then(async () => {
     const missing = await Promise.all(

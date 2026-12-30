@@ -153,7 +153,11 @@
     "cause_column": "原因の列",
     "rule_column": "提案ルールの列",
     "decision_label": "決定待ちのラベル",
-    "decision_label_hint": "このラベルの付いた未完了タスクは決定を求めます。選択肢は見出しの下のリストから読みます。"
+    "decision_label_hint": "このラベルの付いた未完了タスクは決定を求めます。選択肢は見出しの下のリストから読みます。",
+    "release_branches": "リリースのブランチ",
+    "release_branches_hint": "順番にカンマ区切りで。リポジトリに二つ以上あると表示します。",
+    "branch_minutes": "ブランチの確認間隔",
+    "branch_minutes_hint": "分。プラン表示中のみ。"
   },
   "score": {
     "title": "成果",
@@ -435,5 +439,25 @@
     "done": "{{card}} を決定しました",
     "label": "人だけが決められます。",
     "frees": "解放されるタスク:"
+  },
+  "release": {
+    "level": "{{branch}} と同じ",
+    "behind_other": "PR {{count}} 件の遅れ",
+    "others_other": "他のコミット {{count}} 件",
+    "promote": "昇格…",
+    "promoting": "昇格中: {{card}}",
+    "not_here": "{{repo}} はこのコンピューターにないため、ブランチを読み取れません。",
+    "offline_since": "リモートが応答しません。{{time}} 時点の状態です。",
+    "offline": "リモートが応答しません。古い情報の可能性があります。",
+    "failed": "{{repo}} のブランチを読み取れませんでした。{{message}}",
+    "leaving": "含まれるもの",
+    "lead": "{{agent}} がこの一覧のタスクを受け取り、開始します。あなたがタスクに書くまでマージされません。",
+    "lead_nobody": "この一覧でタスクを作成します。このプロジェクトのタスクを始めるエージェントがいないため、担当者はいません。",
+    "create": "タスクを作成",
+    "not_made": "タスクは作成されていません。{{message}}",
+    "not_marked": "タスクはありますが、プランにまだ反映されていません。再試行しても二つにはなりません。{{message}}",
+    "card_title": "{{from}} を {{to}} へ昇格",
+    "card_ask": "以下の内容で `{{from}}` から `{{to}}` へのプルリクエストを一つ開く。",
+    "card_limit": "人がこのタスクに書くまでマージしない。その後ブランチが動いていたら、変更点を書く。"
   }
 }

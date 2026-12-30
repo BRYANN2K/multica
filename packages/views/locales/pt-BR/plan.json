@@ -164,7 +164,11 @@
     "cause_column": "Coluna da causa",
     "rule_column": "Coluna da regra proposta",
     "decision_label": "Etiqueta de uma decisão",
-    "decision_label_hint": "Uma tarefa aberta com esta etiqueta pede uma decisão. A lista sob o título das opções as mostra."
+    "decision_label_hint": "Uma tarefa aberta com esta etiqueta pede uma decisão. A lista sob o título das opções as mostra.",
+    "release_branches": "Branches de uma publicação",
+    "release_branches_hint": "Em ordem, separados por vírgulas. O plano os mostra quando um repositório tem ao menos dois.",
+    "branch_minutes": "Reler os branches",
+    "branch_minutes_hint": "Minutos, enquanto o plano está na tela."
   },
   "score": {
     "title": "Resultados",
@@ -463,5 +467,27 @@
     "done": "{{card}} está decidida",
     "label": "Só uma pessoa pode resolver.",
     "frees": "Libera"
+  },
+  "release": {
+    "level": "em dia com {{branch}}",
+    "behind_one": "{{count}} PR atrás",
+    "behind_other": "{{count}} PRs atrás",
+    "others_one": "{{count}} outro commit",
+    "others_other": "{{count}} outros commits",
+    "promote": "Promover…",
+    "promoting": "Promoção em curso: {{card}}",
+    "not_here": "{{repo}} não está neste computador: não é possível ler os branches.",
+    "offline_since": "O remoto não responde. Estado de {{time}}.",
+    "offline": "O remoto não responde. Isto pode ser antigo.",
+    "failed": "Não foi possível ler os branches de {{repo}}. {{message}}",
+    "leaving": "O que sairia",
+    "lead": "{{agent}} recebe uma tarefa com esta lista e começa. Nada é mesclado antes de você escrever isso nela.",
+    "lead_nobody": "Uma tarefa é criada com esta lista. Nenhum agente inicia as tarefas deste projeto: ninguém a recebe.",
+    "create": "Criar a tarefa",
+    "not_made": "Nenhuma tarefa foi criada. {{message}}",
+    "not_marked": "A tarefa existe, mas o plano ainda não a conhece. Tente de novo: não haverá outra. {{message}}",
+    "card_title": "Promover {{from}} para {{to}}",
+    "card_ask": "Abrir uma pull request de `{{from}}` para `{{to}}` com o que segue.",
+    "card_limit": "Não mesclar antes que uma pessoa escreva isso nesta tarefa. Se um branch mudou desde então, dizer o que mudou."
   }
 }

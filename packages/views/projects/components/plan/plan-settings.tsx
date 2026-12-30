@@ -36,7 +36,7 @@ export function PlanSettingsPage() {
   const { t } = useT("plan");
   const settings = usePlanStore((s) => s.settings);
   const change = usePlanStore((s) => s.changeSettings);
-  const number = (key: "nobodyAfterMinutes" | "lowDiskPercent" | "firstRows" | "nightFrom" | "nightTo" | "modelChecks" | "promiseMinutes" | "returnsBeforeRule" | "effectCards" | "maxRules", min: number, max: number) => ({
+  const number = (key: "nobodyAfterMinutes" | "lowDiskPercent" | "firstRows" | "nightFrom" | "nightTo" | "modelChecks" | "promiseMinutes" | "returnsBeforeRule" | "effectCards" | "maxRules" | "branchMinutes", min: number, max: number) => ({
     type: "number",
     min,
     max,
@@ -62,6 +62,16 @@ export function PlanSettingsPage() {
           </SettingsRow>
           <SettingsRow size="code" anchor="rows" label={t(($) => $.settings.rows)} description={t(($) => $.settings.rows_hint)}>
             <Field label={t(($) => $.settings.rows)} {...number("firstRows", 1, 100)} />
+          </SettingsRow>
+          <SettingsRow size="text" anchor="branches" label={t(($) => $.settings.release_branches)} description={t(($) => $.settings.release_branches_hint)}>
+            <Field
+              label={t(($) => $.settings.release_branches)}
+              value={settings.releaseBranches}
+              onSave={(text) => change({ releaseBranches: text || DEFAULT_PLAN_SETTINGS.releaseBranches })}
+            />
+          </SettingsRow>
+          <SettingsRow size="code" label={t(($) => $.settings.branch_minutes)} description={t(($) => $.settings.branch_minutes_hint)}>
+            <Field label={t(($) => $.settings.branch_minutes)} {...number("branchMinutes", 1, 24 * 60)} />
           </SettingsRow>
           <SettingsRow size="code" anchor="decision" label={t(($) => $.settings.decision_label)} description={t(($) => $.settings.decision_label_hint)}>
             <Field

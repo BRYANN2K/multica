@@ -164,7 +164,11 @@
     "cause_column": "Cause column",
     "rule_column": "Suggested rule column",
     "decision_label": "Label of a decision",
-    "decision_label_hint": "An open task with this label asks you for a decision. The list under the title of the choices gives them."
+    "decision_label_hint": "An open task with this label asks you for a decision. The list under the title of the choices gives them.",
+    "release_branches": "Branches of a release",
+    "release_branches_hint": "In order, separated by commas. The plan shows them where a repository has at least two.",
+    "branch_minutes": "Look at the branches",
+    "branch_minutes_hint": "Minutes, while the plan is on screen."
   },
   "score": {
     "title": "Results",
@@ -463,5 +467,27 @@
     "done": "{{card}} is decided",
     "label": "Only a person can settle it.",
     "frees": "Frees"
+  },
+  "release": {
+    "level": "up to date with {{branch}}",
+    "behind_one": "{{count}} PR behind",
+    "behind_other": "{{count}} PRs behind",
+    "others_one": "{{count}} other commit",
+    "others_other": "{{count}} other commits",
+    "promote": "Promote...",
+    "promoting": "Being promoted: {{card}}",
+    "not_here": "{{repo}} is not on this computer: its branches cannot be read.",
+    "offline_since": "The remote does not answer. State of {{time}}.",
+    "offline": "The remote does not answer. This may be old.",
+    "failed": "The branches of {{repo}} could not be read. {{message}}",
+    "leaving": "What would leave",
+    "lead": "{{agent}} gets one task with this list, and starts on it. Nothing is merged before you write it there.",
+    "lead_nobody": "This makes one task with this list. No agent starts the tasks of this project, so nobody gets it.",
+    "create": "Create the task",
+    "not_made": "No task was created. {{message}}",
+    "not_marked": "The task exists, but the plan does not know it yet. Try again: no second one is made. {{message}}",
+    "card_title": "Promote {{from}} to {{to}}",
+    "card_ask": "Open one pull request from `{{from}}` to `{{to}}` with what follows.",
+    "card_limit": "Do not merge it before a person writes it on this task. If a branch moved since, say what changed."
   }
 }

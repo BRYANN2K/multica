@@ -21,6 +21,7 @@ import { PlanLog } from "./plan-log";
 import { PlanRows } from "./plan-rows";
 import { useAgentName, useListText } from "./plan-text";
 import { BrokenPromises } from "../promises/promises-section";
+import { ReleaseLines } from "./release-line";
 import { PrepareTrain, ProjectTrains } from "./train";
 import { usePlan, type Plan } from "./use-plan";
 
@@ -143,6 +144,7 @@ function PlanBody({ plan, cards, projectId }: { plan: Plan; cards: readonly Plan
           {groups.map((group) => (
             <section key={group.projectId ?? "none"} className="overflow-hidden rounded-lg border bg-card">
               <PlanHeading project={group.projectId ? projectById.get(group.projectId) : undefined} single={!!projectId} cards={group.cards} plan={plan} />
+              {group.projectId && projectById.has(group.projectId) && <ReleaseLines project={projectById.get(group.projectId)!} cards={group.cards} plan={plan} />}
               <ProjectTrains cards={group.cards} plan={plan} />
               <PlanRows cards={group.cards} plan={plan} projectTitle={group.projectId ? projectById.get(group.projectId)?.title : undefined} />
             </section>

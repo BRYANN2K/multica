@@ -164,7 +164,11 @@
     "cause_column": "Columna de la causa",
     "rule_column": "Columna de la regla propuesta",
     "decision_label": "Etiqueta de una decisión",
-    "decision_label_hint": "Una tarea abierta con esta etiqueta le pide una decisión. La lista bajo el título de las opciones las da."
+    "decision_label_hint": "Una tarea abierta con esta etiqueta le pide una decisión. La lista bajo el título de las opciones las da.",
+    "release_branches": "Ramas de una publicación",
+    "release_branches_hint": "En orden, separadas por comas. El plan las muestra cuando un repositorio tiene al menos dos.",
+    "branch_minutes": "Revisar las ramas",
+    "branch_minutes_hint": "Minutos, mientras el plan está en pantalla."
   },
   "score": {
     "title": "Resultados",
@@ -463,5 +467,27 @@
     "done": "{{card}} está decidida",
     "label": "Solo una persona puede resolverlo.",
     "frees": "Libera"
+  },
+  "release": {
+    "level": "al día con {{branch}}",
+    "behind_one": "{{count}} PR por detrás",
+    "behind_other": "{{count}} PR por detrás",
+    "others_one": "{{count}} commit más",
+    "others_other": "{{count}} commits más",
+    "promote": "Promover…",
+    "promoting": "Promoción en curso: {{card}}",
+    "not_here": "{{repo}} no está en este ordenador: no se pueden leer sus ramas.",
+    "offline_since": "El remoto no responde. Estado de {{time}}.",
+    "offline": "El remoto no responde. Esto puede ser antiguo.",
+    "failed": "No se pudieron leer las ramas de {{repo}}. {{message}}",
+    "leaving": "Lo que saldría",
+    "lead": "{{agent}} recibe una tarea con esta lista y empieza. Nada se fusiona hasta que usted lo escriba en ella.",
+    "lead_nobody": "Se crea una tarea con esta lista. Ningún agente inicia las tareas de este proyecto: nadie la recibe.",
+    "create": "Crear la tarea",
+    "not_made": "No se creó ninguna tarea. {{message}}",
+    "not_marked": "La tarea existe, pero el plan aún no la conoce. Reintente: no se creará otra. {{message}}",
+    "card_title": "Promover {{from}} a {{to}}",
+    "card_ask": "Abrir una pull request de `{{from}}` a `{{to}}` con lo siguiente.",
+    "card_limit": "No fusionarla antes de que una persona lo escriba en esta tarea. Si una rama cambió desde entonces, decir qué cambió."
   }
 }

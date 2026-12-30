@@ -153,7 +153,11 @@
     "cause_column": "原因欄",
     "rule_column": "建議規則欄",
     "decision_label": "決定的標籤",
-    "decision_label_hint": "帶有此標籤的未完成任務需要你來決定。選項取自其標題下的列表。"
+    "decision_label_hint": "帶有此標籤的未完成任務需要你來決定。選項取自其標題下的列表。",
+    "release_branches": "發布經過的分支",
+    "release_branches_hint": "依順序用逗號分隔。儲存庫中至少有兩個時，計畫會顯示它們。",
+    "branch_minutes": "查看分支的間隔",
+    "branch_minutes_hint": "分鐘，僅在計畫顯示時。"
   },
   "score": {
     "title": "成果",
@@ -435,5 +439,25 @@
     "done": "{{card}} 已決定",
     "label": "只有人才能決定。",
     "frees": "將解除阻塞:"
+  },
+  "release": {
+    "level": "與 {{branch}} 一致",
+    "behind_other": "落後 {{count}} 個 PR",
+    "others_other": "其他 {{count}} 個提交",
+    "promote": "提升...",
+    "promoting": "提升中: {{card}}",
+    "not_here": "{{repo}} 不在這台電腦上，無法讀取其分支。",
+    "offline_since": "遠端儲存庫無回應。顯示 {{time}} 的狀態。",
+    "offline": "遠端儲存庫無回應，內容可能已過時。",
+    "failed": "無法讀取 {{repo}} 的分支。{{message}}",
+    "leaving": "將包含的內容",
+    "lead": "{{agent}} 會收到一個包含此列表的任務並開始。在你寫明之前不會合併任何內容。",
+    "lead_nobody": "將用此列表建立一個任務。沒有代理負責啟動此專案的任務，因此無人接收。",
+    "create": "建立任務",
+    "not_made": "未建立任務。{{message}}",
+    "not_marked": "任務已存在，但計畫尚未識別。請重試，不會重複建立。{{message}}",
+    "card_title": "將 {{from}} 提升到 {{to}}",
+    "card_ask": "從 `{{from}}` 向 `{{to}}` 開啟一個包含以下內容的拉取請求。",
+    "card_limit": "在有人於此任務中寫明之前不要合併。如果分支此後有變動，說明變化。"
   }
 }

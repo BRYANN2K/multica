@@ -1,3 +1,4 @@
+import { repoOf } from "@multica/core/projects/branches";
 import { describe, expect, it } from "vitest";
 import type { ForkOpenTicket } from "@shared/fork-tickets";
 import {
@@ -6,7 +7,6 @@ import {
   highestPriority,
   nextKey,
   projectsOfTeams,
-  repoOf,
   reposOf,
   taskText,
   trackerRows,

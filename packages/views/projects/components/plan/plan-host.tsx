@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
+import type { ReadBranches } from "@multica/core/projects/branches";
 import type { PromisesApi } from "@multica/core/projects/promises";
 import type { TrainApi } from "@multica/core/projects/train";
 
@@ -16,6 +17,8 @@ export interface PlanHost {
   /** Opens the review of a card's code. Without it, the card itself opens. */
   openReview?: (issueId: string) => void;
   disks?: readonly PlanDisk[];
+  /** Where the code of a repository is, branch by branch. */
+  readBranches?: ReadBranches;
   /** Merges several approved pull requests in order. */
   train?: TrainApi;
   /** Tries the commands of the promises, and knows where they were merged. */

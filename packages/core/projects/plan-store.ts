@@ -32,6 +32,10 @@ export interface PlanSettings {
   proofTable: ProofTableWords;
   /** Titles of the section where an agent says what it decided alone, separated by commas. */
   choiceWords: string;
+  /** Branches a release goes through, in order, separated by commas. */
+  releaseBranches: string;
+  /** Minutes between two looks at them, while the plan is on screen. */
+  branchMinutes: number;
   /** Label of the cards that wait for a decision. */
   decisionLabel: string;
   /** Minutes between two looks at the branches promises were merged into. 0 never tries their commands. */
@@ -62,6 +66,8 @@ export const DEFAULT_PLAN_SETTINGS: PlanSettings = {
   verdictTable: DEFAULT_VERDICT_TABLE,
   proofTable: DEFAULT_PROOF_TABLE,
   choiceWords: DEFAULT_CHOICE_WORDS,
+  releaseBranches: "dev, staging, main",
+  branchMinutes: 5,
   decisionLabel: "decision",
   promiseMinutes: 15,
   replaceWords: "Remplace, Replaces",

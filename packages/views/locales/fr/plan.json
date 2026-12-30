@@ -164,7 +164,11 @@
     "cause_column": "Colonne de la cause",
     "rule_column": "Colonne de la règle proposée",
     "decision_label": "Étiquette d’une décision",
-    "decision_label_hint": "Une tâche ouverte qui la porte vous demande une décision. La liste sous le titre des choix les donne."
+    "decision_label_hint": "Une tâche ouverte qui la porte vous demande une décision. La liste sous le titre des choix les donne.",
+    "release_branches": "Branches d’une mise en ligne",
+    "release_branches_hint": "Dans l’ordre, séparées par des virgules. Le plan les montre quand un dépôt en a au moins deux.",
+    "branch_minutes": "Relire les branches",
+    "branch_minutes_hint": "Minutes, tant que le plan est à l’écran."
   },
   "score": {
     "title": "Résultats",
@@ -463,5 +467,27 @@
     "done": "{{card}} est décidée",
     "label": "Seule une personne peut trancher.",
     "frees": "Libère"
+  },
+  "release": {
+    "level": "à jour avec {{branch}}",
+    "behind_one": "il manque {{count}} PR",
+    "behind_other": "il manque {{count}} PR",
+    "others_one": "{{count}} autre commit",
+    "others_other": "{{count}} autres commits",
+    "promote": "Promouvoir…",
+    "promoting": "Promotion en cours : {{card}}",
+    "not_here": "{{repo}} n’est pas sur cet ordinateur : ses branches ne peuvent pas être lues.",
+    "offline_since": "Le dépôt distant ne répond pas. Dernière lecture : {{time}}.",
+    "offline": "Le dépôt distant ne répond pas. Ceci peut être ancien.",
+    "failed": "Les branches de {{repo}} n’ont pas pu être lues. {{message}}",
+    "leaving": "Ce qui partirait",
+    "lead": "{{agent}} reçoit une tâche avec cette liste, et commence. Rien n’est fusionné avant que vous l’écriviez sur la tâche.",
+    "lead_nobody": "Une tâche est créée avec cette liste. Aucun agent ne commence les tâches de ce projet : personne ne la reçoit.",
+    "create": "Créer la tâche",
+    "not_made": "Aucune tâche n’a été créée. {{message}}",
+    "not_marked": "La tâche existe, mais le plan ne la connaît pas encore. Réessayez : il n’y en aura pas deux. {{message}}",
+    "card_title": "Promouvoir {{from}} vers {{to}}",
+    "card_ask": "Ouvrir une pull request de `{{from}}` vers `{{to}}` avec ce qui suit.",
+    "card_limit": "Ne pas la fusionner avant qu’une personne l’écrive sur cette tâche. Si une branche a bougé depuis, dire ce qui a changé."
   }
 }

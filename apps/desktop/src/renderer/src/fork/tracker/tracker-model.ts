@@ -1,6 +1,7 @@
 // The open issues of Linear and GitHub beside the tasks they became: whose they
 // are, which project they are for, and what a task made from them says.
 
+import { repoOf } from "@multica/core/projects/branches";
 import type { Issue, IssuePriority, ProjectResource } from "@multica/core/types";
 import { HIDDEN_SOURCE } from "@shared/fork-settings";
 import type { ForkOpenTicket, ForkTicketState } from "@shared/fork-tickets";
@@ -19,12 +20,6 @@ export interface TrackerRow {
   projectId: string | null;
   tasks: LinkedTask[];
   place: Exclude<Place, "all">;
-}
-
-/** `owner/name` of a GitHub address, however it is written. */
-export function repoOf(url: string): string | null {
-  const [, repo] = /github\.com[/:]([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/.exec(url.trim()) ?? [];
-  return repo ?? null;
 }
 
 /** The repositories the projects name, each with the project that named it first. */

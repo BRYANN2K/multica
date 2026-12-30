@@ -153,7 +153,11 @@
     "cause_column": "原因列",
     "rule_column": "建议规则列",
     "decision_label": "决定的标签",
-    "decision_label_hint": "带有此标签的未完成任务需要你来决定。选项取自其标题下的列表。"
+    "decision_label_hint": "带有此标签的未完成任务需要你来决定。选项取自其标题下的列表。",
+    "release_branches": "发布经过的分支",
+    "release_branches_hint": "按顺序用逗号分隔。仓库中至少有两个时，计划会显示它们。",
+    "branch_minutes": "查看分支的间隔",
+    "branch_minutes_hint": "分钟，仅在计划显示时。"
   },
   "score": {
     "title": "成果",
@@ -435,5 +439,25 @@
     "done": "{{card}} 已决定",
     "label": "只有人才能决定。",
     "frees": "将解除阻塞:"
+  },
+  "release": {
+    "level": "与 {{branch}} 一致",
+    "behind_other": "落后 {{count}} 个 PR",
+    "others_other": "其他 {{count}} 个提交",
+    "promote": "提升...",
+    "promoting": "提升中: {{card}}",
+    "not_here": "{{repo}} 不在这台电脑上，无法读取其分支。",
+    "offline_since": "远程仓库无响应。显示 {{time}} 的状态。",
+    "offline": "远程仓库无响应，内容可能已过时。",
+    "failed": "无法读取 {{repo}} 的分支。{{message}}",
+    "leaving": "将包含的内容",
+    "lead": "{{agent}} 会收到一个包含此列表的任务并开始。在你写明之前不会合并任何内容。",
+    "lead_nobody": "将用此列表创建一个任务。没有智能体负责启动此项目的任务，因此无人接收。",
+    "create": "创建任务",
+    "not_made": "未创建任务。{{message}}",
+    "not_marked": "任务已存在，但计划尚未识别。请重试，不会重复创建。{{message}}",
+    "card_title": "将 {{from}} 提升到 {{to}}",
+    "card_ask": "从 `{{from}}` 向 `{{to}}` 打开一个包含以下内容的拉取请求。",
+    "card_limit": "在有人于此任务中写明之前不要合并。如果分支此后有变动，说明变化。"
   }
 }
