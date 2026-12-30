@@ -8,6 +8,7 @@ copilot
 cursor-agent
 deveco
 devin
+vibe-acp
 dim
 dsh
 grok

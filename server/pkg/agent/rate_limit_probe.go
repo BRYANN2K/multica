@@ -62,6 +62,7 @@ var rateLimitProbeProviders = map[string]bool{
 	"antigravity": true,
 	"grok":        true,
 	"devin":       true,
+	"vibe":        true,
 }
 
 // SupportsRateLimitProbe reports whether provider has an active official-CLI
@@ -81,6 +82,8 @@ func ProbeRateLimits(ctx context.Context, provider string, cmd Command) (*RateLi
 		return probeAntigravityRateLimits(ctx, cmd)
 	case "grok":
 		return probeGrokRateLimits(ctx, cmd)
+	case "vibe":
+		return probeVibeRateLimits(ctx, cmd)
 	case "devin":
 		// No CLI command or ACP method reports Devin's quota.
 		return unavailableRateLimits(RateLimitsNotExposed), nil

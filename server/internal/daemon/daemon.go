@@ -7895,6 +7895,7 @@ var runtimeDisplayNameOverrides = map[string]string{
 	"qoderclicn": "Qoder CN",
 	"qwen":       "Qwen Code",
 	"qwenpaw":    "QwenPaw",
+	"vibe":       "Mistral Vibe",
 	"mcode":      "MiniMax Code",
 	"muse":       "Muse Code",
 	"museapp":    "Muse app",
@@ -7941,7 +7942,9 @@ func providerDisplayName(name string) string {
 // was run for 1.5.2.
 func providerNeedsInlineSystemPrompt(provider string) bool {
 	switch provider {
-	case "openclaw", "kimi", "traecli", "qwenpaw":
+	// vibe reads a workdir's AGENTS.md only once the person has trusted the
+	// folder, and the daemon records no trust for them.
+	case "openclaw", "kimi", "traecli", "qwenpaw", "vibe":
 		return true
 	default:
 		return false

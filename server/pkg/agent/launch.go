@@ -569,6 +569,7 @@ var launchPrefixBlockedArgs = map[string]map[string]blockedArgMode{
 	"traecli":     traecliBlockedArgs,
 	"dim":         dimBlockedArgs,
 	"devin":       devinBlockedArgs,
+	"vibe":        vibeBlockedArgs,
 	"zeroclaw":    zeroclawBlockedArgs,
 	"zcode":       zcodeBlockedArgs,
 }

@@ -263,6 +263,12 @@ func localSkillRootsForProvider(provider string) ([]localSkillRoot, bool, error)
 			providerRoot = filepath.Join(home, ".minimax", "skills")
 		case "devin":
 			providerRoot, additionalProviderRoots = devinLocalSkillRoots(home, runtime.GOOS, os.Getenv("XDG_CONFIG_HOME"), os.Getenv("APPDATA"))
+		case "vibe":
+			vibeHome := strings.TrimSpace(os.Getenv("VIBE_HOME"))
+			if vibeHome == "" {
+				vibeHome = filepath.Join(home, ".vibe")
+			}
+			providerRoot = filepath.Join(vibeHome, "skills")
 		case "muse":
 			configHome := os.Getenv("XDG_CONFIG_HOME")
 			if configHome == "" {

@@ -28,6 +28,7 @@ var managedMcpSupport = map[string]bool{
 	"pi":          true,
 	"qoder":       true,
 	"qoderclicn":  true,
+	"vibe":        true,
 	"qwen":        true,
 	"qwenpaw":     true,
 	"reasonix":    true,

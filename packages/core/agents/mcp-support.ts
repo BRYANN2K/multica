@@ -30,6 +30,7 @@ const MCP_SUPPORTED_PROVIDERS = new Set([
   "qwenpaw",
   "mcode",
   "devin",
+  "vibe",
   "traecli",
   "dim",
   "omp",

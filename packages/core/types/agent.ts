@@ -147,6 +147,7 @@ export const RUNTIME_PROFILE_PROTOCOL_FAMILIES = [
   "mcode",
   "muse",
   "devin",
+  "vibe",
   "zeroclaw",
   "zcode",
 ] as const;

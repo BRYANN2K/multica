@@ -16,6 +16,7 @@ const RATE_LIMIT_PROVIDERS = new Set([
   "antigravity",
   "grok",
   "devin",
+  "vibe",
 ]);
 
 export function runtimeReportsRateLimits(provider: string): boolean {

@@ -179,6 +179,7 @@ var (
 		"reasonix":      "reasonix",
 		"dim":           "dim",
 		"devin":         "devin",
+		"vibe":          "vibe",
 		"mcode":         "mcode",
 		"muse":          "muse",
 		"zeroclaw":      "zeroclaw",

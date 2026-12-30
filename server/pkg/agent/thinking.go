@@ -1138,6 +1138,9 @@ var acpCatalogThinkingProviders = map[string]bool{
 	// prompt, so the level reaches the provider request. The option disappears
 	// for variants that do not think, so the catalog is per model.
 	"mcode": true,
+	// vibe 3.2.10: each `model` choice lists its levels, and set_config_option
+	// `thinking` writes the running session's setting (vibe/acp/agent.py).
+	"vibe": true,
 	// devin 3000.18.13: session/new advertises option id `thought_level`, and
 	// set_config_option moves it for the session only. That the level reaches
 	// the model request is the CLI's own contract, not observed here.
