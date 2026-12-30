@@ -631,7 +631,7 @@ function SortableCustomizeSectionRow({
   );
 }
 
-function V1CustomizeSidebarPopover({
+export function V1CustomizeSidebarPopover({
   open,
   onOpenChange,
   anchorRef,

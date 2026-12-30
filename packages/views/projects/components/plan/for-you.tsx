@@ -117,7 +117,7 @@ function Row({ card, first, what, title, button, onPress, disabled, expanded, ch
   );
 }
 
-function useOpenCard() {
+export function useOpenCard() {
   const peek = useIssuePeekActions();
   const { push } = useNavigation();
   const paths = useWorkspacePaths();
@@ -190,10 +190,9 @@ function DecideRow({ card, plan, first, title }: AskRowProps) {
   );
 }
 
-function ReviewRow({ card, plan, first, note, title }: AskRowProps) {
+/** What is known of the work to review: its pull request, the last check of its criteria, its checks. */
+export function useReviewFacts(card: PlanCard, plan: Plan) {
   const { t } = useT("plan");
-  const host = usePlanHost();
-  const openCard = useOpenCard();
   const pull = plan.pullsByIssue[card.issue.id]?.find((p) => p.state === "open" || p.state === "draft");
   const { data: timeline } = useQuery(issueTimelineOptions(card.issue.id));
   const { data: detail } = useQuery({ ...issuePullRequestsOptions(card.issue.id), enabled: !!pull });
@@ -223,7 +222,14 @@ function ReviewRow({ card, plan, first, note, title }: AskRowProps) {
       ) : null,
     );
   }
-  const shown = facts.filter(Boolean);
+  return { pull, criteria: result ?? null, facts: facts.filter(Boolean) };
+}
+
+function ReviewRow({ card, plan, first, note, title }: AskRowProps) {
+  const { t } = useT("plan");
+  const host = usePlanHost();
+  const openCard = useOpenCard();
+  const { pull, facts: shown } = useReviewFacts(card, plan);
 
   return (
     <Row
@@ -247,7 +253,7 @@ function ReviewRow({ card, plan, first, note, title }: AskRowProps) {
   );
 }
 
-function ReadingReason({ note }: { note: ReadingNote }) {
+export function ReadingReason({ note }: { note: ReadingNote }) {
   const { t } = useT("plan");
   const list = useListText();
   const pulls = list(note.numbers.map((number) => `#${number}`));

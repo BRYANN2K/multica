@@ -1,3 +1,108 @@
 {
-  "title": "Piloter"
+  "title": "Piloter",
+  "page": {
+    "nothing": "Rien ne vous attend",
+    "today": "Aujourd’hui",
+    "all": "Tout le plan",
+    "waiting_one": "{{count}} chose vous attend",
+    "waiting_other": "{{count}} choses vous attendent"
+  },
+  "side": {
+    "label": "Liste du travail",
+    "find": "Trouver une tâche",
+    "filters": "Afficher",
+    "filter": {
+      "all": "Tout",
+      "working": "Au travail",
+      "waiting": "Vous attend"
+    },
+    "state": {
+      "waiting": "Vous attend",
+      "working": "Un agent travaille",
+      "nobody": "Personne dessus",
+      "blocked": "Bloquée",
+      "queued": "En file",
+      "backlog": "Dans le backlog"
+    },
+    "criteria": "{{met}} critères tenus sur {{total}}",
+    "no_project": "Sans projet",
+    "at_rest": "au repos",
+    "open_project": "Ouvrir {{name}}",
+    "failed": "Les tâches n’ont pas pu être chargées.",
+    "retry": "Réessayer",
+    "empty": "Aucune tâche ouverte.",
+    "empty_filter": "Rien ici.",
+    "all_projects": "Tous les projets",
+    "chats": "Discussions",
+    "counted": "{{label}}, {{count}}",
+    "documents": "Documents",
+    "automations": "Automatisations",
+    "agent": {
+      "waiting": "Vous attend",
+      "working": "Au travail",
+      "offline": "Hors ligne",
+      "queued": "En file",
+      "ready": "À jour"
+    },
+    "notifications": "Notifications",
+    "skills": "Skills",
+    "more": "Plus",
+    "new_issue": "Nouvelle tâche",
+    "plan": "Plan",
+    "projects": "Projets",
+    "squads": "Squads",
+    "apps": "Apps",
+    "all_views": "Toutes les vues",
+    "working_one": "{{count}} au travail",
+    "working_other": "{{count}} au travail"
+  },
+  "day": {
+    "title": "La journée des agents",
+    "now": "maintenant",
+    "delivered": "{{agent}} a livré {{issue}} à {{time}}",
+    "delivered_unnamed": "{{agent}} a terminé une exécution à {{time}}",
+    "replying": "répond dans une discussion",
+    "working": "au travail",
+    "state": {
+      "queued": "en file",
+      "offline": "hors ligne",
+      "ready": "Prêt",
+      "rest": "au repos"
+    }
+  },
+  "deck": {
+    "title": "Décisions",
+    "settled": "Tout est réglé.",
+    "position": "Décision {{at}} sur {{total}}",
+    "count": "{{at}} sur {{total}}",
+    "previous": "Précédente",
+    "next": "Suivante",
+    "try": "Essayer",
+    "try_named": "Essayer {{name}}",
+    "kind": {
+      "answer": "Question",
+      "decide": "Décision",
+      "pull": "PR #{{number}} à relire",
+      "review": "À relire",
+      "approve": "Spec à valider",
+      "unblock": "Bloquée",
+      "work": "À vous"
+    },
+    "asked_by": "{{agent}} demande",
+    "asks": "Un agent attend votre réponse.",
+    "open": "Ouvrir",
+    "review": "Relire",
+    "hold_merge": "Maintenir pour fusionner",
+    "merge": "Fusionner",
+    "read_spec": "Lire la spec",
+    "merges_into_one": "Fusionne dans {{target}} quand {{checks}} passe.",
+    "merges_into_other": "Fusionne dans {{target}} quand ces contrôles passent : {{checks}}."
+  },
+  "words": {
+    "title": "Dernière réponse de {{agent}}",
+    "replying": "répond…",
+    "quote": "Citer",
+    "open": "Dans la discussion",
+    "placeholder": "Écrire à {{agent}}"
+  }
 }

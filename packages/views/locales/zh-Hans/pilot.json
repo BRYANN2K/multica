@@ -1,3 +1,105 @@
 {
-  "title": "驾驶"
+  "title": "驾驶舱",
+  "page": {
+    "nothing": "没有事项在等你",
+    "today": "今天",
+    "all": "完整计划",
+    "waiting_other": "{{count}} 件事在等你"
+  },
+  "side": {
+    "label": "工作列表",
+    "find": "查找任务",
+    "filters": "显示",
+    "filter": {
+      "all": "全部",
+      "working": "进行中",
+      "waiting": "等你处理"
+    },
+    "state": {
+      "waiting": "等你处理",
+      "working": "智能体正在处理",
+      "nobody": "无人处理",
+      "blocked": "受阻",
+      "queued": "排队中",
+      "backlog": "待规划"
+    },
+    "criteria": "已满足 {{met}}/{{total}} 条标准",
+    "no_project": "无项目",
+    "at_rest": "空闲",
+    "open_project": "打开 {{name}}",
+    "failed": "无法加载任务。",
+    "retry": "重试",
+    "empty": "没有未完成的任务。",
+    "empty_filter": "这里没有内容。",
+    "all_projects": "所有项目",
+    "chats": "对话",
+    "counted": "{{label}}，{{count}}",
+    "documents": "知识库",
+    "automations": "自动化",
+    "agent": {
+      "waiting": "等你处理",
+      "working": "工作中",
+      "offline": "离线",
+      "queued": "排队中",
+      "ready": "已跟进"
+    },
+    "notifications": "通知",
+    "skills": "Skills",
+    "more": "更多",
+    "new_issue": "新建任务",
+    "plan": "计划",
+    "projects": "项目",
+    "squads": "小队",
+    "apps": "应用",
+    "all_views": "所有视图",
+    "working_other": "{{count}} 进行中"
+  },
+  "day": {
+    "title": "智能体的一天",
+    "now": "现在",
+    "delivered": "{{agent}} 于 {{time}} 交付了 {{issue}}",
+    "delivered_unnamed": "{{agent}} 于 {{time}} 完成了一次运行",
+    "replying": "正在对话中回复",
+    "working": "工作中",
+    "state": {
+      "queued": "排队中",
+      "offline": "离线",
+      "ready": "就绪",
+      "rest": "休息中"
+    }
+  },
+  "deck": {
+    "title": "待决事项",
+    "settled": "全部处理完毕。",
+    "position": "第 {{at}} 项决定，共 {{total}} 项",
+    "count": "{{at}} / {{total}}",
+    "previous": "上一项",
+    "next": "下一项",
+    "try": "试用",
+    "try_named": "试用 {{name}}",
+    "kind": {
+      "answer": "提问",
+      "decide": "决定",
+      "pull": "待评审 PR #{{number}}",
+      "review": "待评审",
+      "approve": "待批准的 Spec",
+      "unblock": "受阻",
+      "work": "由你处理"
+    },
+    "asked_by": "{{agent}} 提问",
+    "asks": "智能体在等你回复。",
+    "open": "打开",
+    "review": "评审",
+    "hold_merge": "长按合并",
+    "merge": "合并",
+    "read_spec": "阅读 Spec",
+    "merges_into_other": "{{checks}} 通过后合并到 {{target}}。"
+  },
+  "words": {
+    "title": "{{agent}} 的最新回复",
+    "replying": "正在回复...",
+    "quote": "引用",
+    "open": "在对话中查看",
+    "placeholder": "给 {{agent}} 发消息"
+  }
 }

@@ -1,3 +1,105 @@
 {
-  "title": "駕駛"
+  "title": "駕駛艙",
+  "page": {
+    "nothing": "沒有事項在等你",
+    "today": "今天",
+    "all": "完整計畫",
+    "waiting_other": "{{count}} 件事在等你"
+  },
+  "side": {
+    "label": "工作清單",
+    "find": "尋找任務",
+    "filters": "顯示",
+    "filter": {
+      "all": "全部",
+      "working": "進行中",
+      "waiting": "等你處理"
+    },
+    "state": {
+      "waiting": "等你處理",
+      "working": "AI 代理正在處理",
+      "nobody": "無人處理",
+      "blocked": "受阻",
+      "queued": "排隊中",
+      "backlog": "待規劃"
+    },
+    "criteria": "已滿足 {{met}}/{{total}} 條標準",
+    "no_project": "無專案",
+    "at_rest": "閒置",
+    "open_project": "開啟 {{name}}",
+    "failed": "無法載入任務。",
+    "retry": "重試",
+    "empty": "沒有未完成的任務。",
+    "empty_filter": "這裡沒有內容。",
+    "all_projects": "所有專案",
+    "chats": "對話",
+    "counted": "{{label}}，{{count}}",
+    "documents": "知識庫",
+    "automations": "自動化",
+    "agent": {
+      "waiting": "等你處理",
+      "working": "工作中",
+      "offline": "離線",
+      "queued": "排隊中",
+      "ready": "已跟進"
+    },
+    "notifications": "通知",
+    "skills": "Skills",
+    "more": "更多",
+    "new_issue": "新增任務",
+    "plan": "計畫",
+    "projects": "專案",
+    "squads": "小隊",
+    "apps": "應用程式",
+    "all_views": "所有檢視",
+    "working_other": "{{count}} 進行中"
+  },
+  "day": {
+    "title": "AI 代理的一天",
+    "now": "現在",
+    "delivered": "{{agent}} 於 {{time}} 交付了 {{issue}}",
+    "delivered_unnamed": "{{agent}} 於 {{time}} 完成了一次執行",
+    "replying": "正在對話中回覆",
+    "working": "工作中",
+    "state": {
+      "queued": "排隊中",
+      "offline": "離線",
+      "ready": "就緒",
+      "rest": "休息中"
+    }
+  },
+  "deck": {
+    "title": "待決事項",
+    "settled": "全部處理完畢。",
+    "position": "第 {{at}} 項決定，共 {{total}} 項",
+    "count": "{{at}} / {{total}}",
+    "previous": "上一項",
+    "next": "下一項",
+    "try": "試用",
+    "try_named": "試用 {{name}}",
+    "kind": {
+      "answer": "提問",
+      "decide": "決定",
+      "pull": "待審查 PR #{{number}}",
+      "review": "待審查",
+      "approve": "待核准的 Spec",
+      "unblock": "受阻",
+      "work": "由你處理"
+    },
+    "asked_by": "{{agent}} 提問",
+    "asks": "AI 代理在等你回覆。",
+    "open": "開啟",
+    "review": "審查",
+    "hold_merge": "長按合併",
+    "merge": "合併",
+    "read_spec": "閱讀 Spec",
+    "merges_into_other": "{{checks}} 通過後合併到 {{target}}。"
+  },
+  "words": {
+    "title": "{{agent}} 的最新回覆",
+    "replying": "正在回覆…",
+    "quote": "引用",
+    "open": "在對話中查看",
+    "placeholder": "傳訊息給 {{agent}}"
+  }
 }

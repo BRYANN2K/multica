@@ -1,3 +1,108 @@
 {
-  "title": "Pilot"
+  "title": "Pilot",
+  "page": {
+    "nothing": "Nothing waits for you",
+    "today": "Today",
+    "all": "The whole plan",
+    "waiting_one": "{{count}} thing waits for you",
+    "waiting_other": "{{count}} things wait for you"
+  },
+  "side": {
+    "label": "Work list",
+    "find": "Find a task",
+    "filters": "Show",
+    "filter": {
+      "all": "All",
+      "working": "At work",
+      "waiting": "Waiting for you"
+    },
+    "state": {
+      "waiting": "Waits for you",
+      "working": "An agent is at work",
+      "nobody": "Nobody is on it",
+      "blocked": "Blocked",
+      "queued": "Queued",
+      "backlog": "In the backlog"
+    },
+    "criteria": "{{met}} of {{total}} criteria met",
+    "no_project": "No project",
+    "at_rest": "idle",
+    "open_project": "Open {{name}}",
+    "failed": "The tasks could not be loaded.",
+    "retry": "Try again",
+    "empty": "No open task.",
+    "empty_filter": "Nothing here.",
+    "all_projects": "All projects",
+    "chats": "Chats",
+    "counted": "{{label}}, {{count}}",
+    "documents": "Docs",
+    "automations": "Automations",
+    "agent": {
+      "waiting": "Waiting for you",
+      "working": "At work",
+      "offline": "Offline",
+      "queued": "Queued",
+      "ready": "Up to date"
+    },
+    "notifications": "Notifications",
+    "skills": "Skills",
+    "more": "More",
+    "new_issue": "New issue",
+    "plan": "Plan",
+    "projects": "Projects",
+    "squads": "Squads",
+    "apps": "Apps",
+    "all_views": "All views",
+    "working_one": "{{count}} at work",
+    "working_other": "{{count}} at work"
+  },
+  "day": {
+    "title": "The agents’ day",
+    "now": "now",
+    "delivered": "{{agent}} delivered {{issue}} at {{time}}",
+    "delivered_unnamed": "{{agent}} finished a run at {{time}}",
+    "replying": "replies in a chat",
+    "working": "at work",
+    "state": {
+      "queued": "queued",
+      "offline": "offline",
+      "ready": "Ready",
+      "rest": "at rest"
+    }
+  },
+  "deck": {
+    "title": "Decisions",
+    "settled": "All settled.",
+    "position": "Decision {{at}} of {{total}}",
+    "count": "{{at}} of {{total}}",
+    "previous": "Previous",
+    "next": "Next",
+    "try": "Try it",
+    "try_named": "Try {{name}}",
+    "kind": {
+      "answer": "Question",
+      "decide": "Decision",
+      "pull": "PR #{{number}} to review",
+      "review": "To review",
+      "approve": "Spec to approve",
+      "unblock": "Blocked",
+      "work": "Yours"
+    },
+    "asked_by": "{{agent}} asks",
+    "asks": "An agent waits for your answer.",
+    "open": "Open",
+    "review": "Review",
+    "hold_merge": "Hold to merge",
+    "merge": "Merge",
+    "read_spec": "Read the spec",
+    "merges_into_one": "Merges into {{target}} once {{checks}} passes.",
+    "merges_into_other": "Merges into {{target}} once these pass: {{checks}}."
+  },
+  "words": {
+    "title": "Latest reply from {{agent}}",
+    "replying": "replying...",
+    "quote": "Quote",
+    "open": "In the chat",
+    "placeholder": "Write to {{agent}}"
+  }
 }
