@@ -1,3 +1,314 @@
 {
-  "title": "面板"
+  "title": "面板",
+  "empty": "這裡目前沒有可顯示的內容。",
+  "directs": "帶領 {{names}}",
+  "state": {
+    "working": "工作中",
+    "waiting": "等待中",
+    "answering": "正在回覆",
+    "failed": "失敗"
+  },
+  "tab": {
+    "overview": "總覽",
+    "issue": "此任務",
+    "chat": "此對話",
+    "terminal": "此終端機",
+    "browser": "此頁面",
+    "file": "此檔案",
+    "new": "新檢視"
+  },
+  "block": {
+    "pull_requests": "提取要求",
+    "try": "試用",
+    "properties": "屬性",
+    "linked": "連結的 Issue",
+    "relations": "關聯",
+    "deliverables": "交付項目",
+    "wakeups": "待兌現事項",
+    "time": "各步驟耗時",
+    "criteria": "驗收標準",
+    "runs": "執行",
+    "tasks": "任務",
+    "files": "檔案",
+    "counts": "未結任務",
+    "agents": "AI 代理",
+    "nobody": "已停滯，無人處理",
+    "machines": "機器",
+    "quotas": "配額",
+    "release": "發布",
+    "train": "合併佇列",
+    "terminals": "執行中的終端機",
+    "note": "備註",
+    "list": "清單",
+    "table": "表格",
+    "chart": "圖表",
+    "progress": "進度",
+    "steps": "步驟",
+    "buttons": "按鈕"
+  },
+  "about": {
+    "pull_requests": "狀態與檢查結果。",
+    "try": "任務中正在執行的環境。",
+    "properties": "狀態、負責人、優先順序等，可編輯。",
+    "linked": "任務連結的 Linear、GitHub、Jira 項目。",
+    "relations": "父任務、阻擋項目與重複項目。",
+    "deliverables": "任務產出的檔案。",
+    "wakeups": "AI 代理承諾之後處理的事項。",
+    "time": "任務在每個步驟停留的時間。",
+    "criteria": "驗收標準及其佐證。",
+    "runs": "任務最近的執行紀錄。",
+    "tasks": "對話中提到或正在處理的任務。",
+    "files": "對話或任務中的檔案。",
+    "counts": "依處理方統計的未結任務。",
+    "agents": "誰正在工作。",
+    "nobody": "無人處理而停滯的任務。",
+    "machines": "AI 代理執行所在機器及連線狀態。",
+    "quotas": "各帳戶的用量。",
+    "release": "分支之間待發布的變更。",
+    "train": "依合併順序排列的已核准提取要求。",
+    "terminals": "仍在執行的終端機，可停止。",
+    "note": "一段簡短文字。",
+    "list": "項目清單，可附連結。",
+    "table": "列與欄。",
+    "chart": "長條圖或折線圖。",
+    "progress": "某件事進行到哪裡。",
+    "steps": "已完成、進行中與待辦。",
+    "buttons": "按鈕向 AI 代理傳送一則寫好的訊息，傳送前可先閱讀。"
+  },
+  "unknown": {
+    "title": "未知區塊",
+    "text": "此應用程式無法辨識區塊「{{type}}」。"
+  },
+  "drag": {
+    "picked": "已拿起{{name}}。",
+    "over": "{{name}}位於第 {{position}} 個，共 {{total}} 個。",
+    "dropped": "已將{{name}}放到第 {{position}} 個，共 {{total}} 個。",
+    "cancelled": "已取消移動{{name}}。",
+    "instructions": "按空白鍵拿起區塊，用方向鍵移動，再按空白鍵放下，按 Esc 取消。"
+  },
+  "edit": {
+    "hint": "拖曳區塊即可移動",
+    "move": "移動{{name}}",
+    "pin": "釘選{{name}}",
+    "unpin": "取消釘選{{name}}",
+    "menu": "{{name}}的選項",
+    "up": "上移",
+    "down": "下移",
+    "half": "半寬",
+    "full": "全寬",
+    "remove": "移除",
+    "remove_named": "移除{{name}}",
+    "removed": "區塊已移除",
+    "undo": "復原",
+    "failed": "變更未儲存",
+    "restore": "恢復預設檢視",
+    "delete_view": "刪除此檢視"
+  },
+  "catalog": {
+    "title": "新增區塊",
+    "description": "區塊呈現應用程式已掌握的資訊。沒有內容時保持隱藏。",
+    "search": "搜尋區塊",
+    "new_view": "新增空白檢視",
+    "none": "沒有符合的區塊。",
+    "nothing": "目前沒有可顯示的內容。",
+    "written": "內容由 AI 代理撰寫。",
+    "ask": "請求產生",
+    "ask_named": "請 {{agent}} 產生：{{name}}",
+    "add": "新增",
+    "added": "已在此檢視",
+    "add_named": "新增{{name}}",
+    "done": "區塊已新增。有內容時才會顯示。",
+    "group": {
+      "work": "工作",
+      "workspace": "工作區",
+      "tools": "機器與發布",
+      "free": "由 AI 代理撰寫"
+    },
+    "full": "此檢視已滿：{{max}} 個區塊。"
+  },
+  "recipe": {
+    "title": "檢視設定",
+    "apply": "套用",
+    "close": "關閉",
+    "error": {
+      "syntax": "這不是有效的 JSON。",
+      "shape": "設定必須是以大括號包住的物件。",
+      "title": "\"title\" 必須是非空白文字。",
+      "blocks": "\"blocks\" 必須是清單。",
+      "html": "\"html\" 必須是文字。",
+      "block_type": "第 {{at}} 個區塊：缺少 \"type\"。",
+      "block_size": "第 {{at}} 個區塊：\"size\" 必須是 \"half\" 或 \"full\"。",
+      "block_config": "第 {{at}} 個區塊：\"config\" 必須是物件。",
+      "block_id": "第 {{at}} 個區塊：\"id\" 為空或重複。",
+      "title_long": "\"title\" 超過 80 個字元。",
+      "html_big": "\"html\" 超過 200 KB。",
+      "block_config_big": "第 {{at}} 個區塊：\"config\" 超過 4 KB。",
+      "over_limit": "一個檢視最多 24 個區塊。"
+    }
+  },
+  "changed": {
+    "by": "{{agent}} 修改了此檢視",
+    "undo": "復原",
+    "dismiss": "忽略"
+  },
+  "suggest": {
+    "edit": "編輯建議",
+    "number": "建議 {{number}}",
+    "save": "儲存",
+    "reset": "恢復預設",
+    "issue": {
+      "a": "時間花在哪裡了？",
+      "b": "還剩什麼要做？",
+      "c": "我需要檢查什麼？"
+    },
+    "overview": {
+      "a": "今天有什麼需要我處理？",
+      "b": "從昨天起有哪些進展？",
+      "c": "哪些卡住了？"
+    },
+    "chat": {
+      "a": "總結這段對話",
+      "b": "列出已做的決定",
+      "c": "你還欠我什麼？"
+    },
+    "terminal": {
+      "a": "這裡在執行什麼？",
+      "b": "保留有用的指令",
+      "c": "解釋最近的錯誤"
+    },
+    "browser": {
+      "a": "檢查這個頁面",
+      "b": "記錄我對它的意見",
+      "c": "這個頁面應該做什麼？"
+    },
+    "file": {
+      "a": "誰改過這個檔案？",
+      "b": "解釋這個檔案",
+      "c": "哪些內容依賴它？"
+    }
+  },
+  "ask": {
+    "field": "向 {{agent}} 請求一個檢視",
+    "send": "傳送",
+    "failed": "訊息未傳送。",
+    "message": "{{text}}\n\n（來自右側面板的請求：請用面板檢視回答。位置：{{place}}）",
+    "waiting": "{{agent}} 正在準備檢視...",
+    "no_view": "{{agent}} 已結束，但沒有產生檢視。",
+    "open_chat": "開啟對話",
+    "block": "新增一個「{{name}}」區塊："
+  },
+  "buttons": {
+    "sent": "已傳送給 {{agent}}。",
+    "failed": "未傳送，請再按一次。",
+    "send": "傳送",
+    "cancel": "取消"
+  },
+  "agents": {
+    "idle": "閒置",
+    "running_other": "{{count}} 個執行中"
+  },
+  "counts": {
+    "you": "等你處理",
+    "running": "執行中",
+    "blocked": "受阻",
+    "nobody": "無人處理"
+  },
+  "nobody": {
+    "open": "開啟"
+  },
+  "machines": {
+    "disk": "磁碟",
+    "free": "剩餘 {{percent}}%",
+    "online": "連線中",
+    "offline": "離線"
+  },
+  "terminals": {
+    "stop": "停止{{name}}"
+  },
+  "release": {
+    "waiting_other": "{{count}} 項待發布"
+  },
+  "train": {
+    "ready": "已核准",
+    "car": {
+      "waiting": "等待中",
+      "checking": "檢查中",
+      "merged": "已合併",
+      "out": "已移出"
+    }
+  },
+  "run": {
+    "running": "執行中",
+    "failed": "失敗",
+    "completed": "已完成",
+    "cancelled": "已取消",
+    "waiting": "排隊中"
+  },
+  "steps": {
+    "done": "已完成",
+    "current": "進行中",
+    "todo": "待辦"
+  },
+  "progress": {
+    "of": "{{done}}/{{total}}",
+    "percent": "{{percent}}%"
+  },
+  "linked": {
+    "github": "GitHub",
+    "jira": "Jira",
+    "linear": "Linear"
+  },
+  "relations": {
+    "parent": "父項",
+    "blocked_by": "受阻於",
+    "blocking": "阻擋",
+    "duplicate": "重複"
+  },
+  "deliverables": {
+    "version_other": "{{count}} 個版本"
+  },
+  "wakeups": {
+    "owes": "{{agent}} 待兌現"
+  },
+  "time": {
+    "under_minute": "< 1 分鐘"
+  },
+  "criteria": {
+    "held": "已滿足 {{held}}/{{total}}",
+    "verdict": {
+      "held": "已滿足",
+      "not_held": "未滿足",
+      "not_proven": "未證實",
+      "unchecked": "未檢查"
+    }
+  },
+  "properties": {
+    "failed": "變更未儲存",
+    "status": "狀態",
+    "assignee": "負責人",
+    "priority": "優先順序",
+    "due": "截止日期",
+    "project": "專案",
+    "nobody": "無",
+    "labels": "標籤"
+  },
+  "pull": {
+    "failed_other": "{{count}} 項失敗",
+    "running_other": "{{count}} 項執行中",
+    "passed_other": "{{count}} 項通過",
+    "state": {
+      "merged": "已合併",
+      "closed": "已關閉"
+    },
+    "review": "審查"
+  },
+  "try": {
+    "failed": "操作失敗",
+    "port": "連接埠 {{port}}",
+    "open": "開啟",
+    "beside": "在旁邊開啟",
+    "log": "終端機",
+    "restart": "重新啟動",
+    "stop": "停止"
+  }
 }

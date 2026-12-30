@@ -1,3 +1,314 @@
 {
-  "title": "面板"
+  "title": "面板",
+  "empty": "这里暂时没有可显示的内容。",
+  "directs": "带领 {{names}}",
+  "state": {
+    "working": "工作中",
+    "waiting": "等待中",
+    "answering": "正在回复",
+    "failed": "失败"
+  },
+  "tab": {
+    "overview": "总览",
+    "issue": "此任务",
+    "chat": "此对话",
+    "terminal": "此终端",
+    "browser": "此页面",
+    "file": "此文件",
+    "new": "新视图"
+  },
+  "block": {
+    "pull_requests": "拉取请求",
+    "try": "试用",
+    "properties": "属性",
+    "linked": "关联的 Issue",
+    "relations": "关系",
+    "deliverables": "交付物",
+    "wakeups": "待兑现事项",
+    "time": "各步骤耗时",
+    "criteria": "验收标准",
+    "runs": "运行",
+    "tasks": "任务",
+    "files": "文件",
+    "counts": "进行中的任务",
+    "agents": "智能体",
+    "nobody": "已停滞，无人处理",
+    "machines": "机器",
+    "quotas": "配额",
+    "release": "发布",
+    "train": "合并队列",
+    "terminals": "运行中的终端",
+    "note": "备注",
+    "list": "列表",
+    "table": "表格",
+    "chart": "图表",
+    "progress": "进度",
+    "steps": "步骤",
+    "buttons": "按钮"
+  },
+  "about": {
+    "pull_requests": "状态与检查结果。",
+    "try": "任务中正在运行的环境。",
+    "properties": "状态、负责人、优先级等，可编辑。",
+    "linked": "任务关联的 Linear、GitHub、Jira 条目。",
+    "relations": "父任务、阻塞项与重复项。",
+    "deliverables": "任务产出的文件。",
+    "wakeups": "智能体承诺之后处理的事项。",
+    "time": "任务在每一步停留的时间。",
+    "criteria": "验收标准及其证据。",
+    "runs": "任务最近的运行记录。",
+    "tasks": "对话中提到或正在处理的任务。",
+    "files": "对话或任务中的文件。",
+    "counts": "按处理方统计的未完成任务。",
+    "agents": "谁在工作。",
+    "nobody": "无人处理而停滞的任务。",
+    "machines": "智能体运行所在机器及在线状态。",
+    "quotas": "各账户的用量。",
+    "release": "分支之间待发布的更改。",
+    "train": "按合并顺序排列的已批准拉取请求。",
+    "terminals": "仍在运行的终端，可停止。",
+    "note": "一段简短文字。",
+    "list": "条目列表，可带链接。",
+    "table": "行与列。",
+    "chart": "柱状图或折线图。",
+    "progress": "某件事进行到哪里。",
+    "steps": "已完成、进行中与待办。",
+    "buttons": "按钮向智能体发送一条写好的消息，发送前可先阅读。"
+  },
+  "unknown": {
+    "title": "未知区块",
+    "text": "此应用无法识别区块\"{{type}}\"。"
+  },
+  "drag": {
+    "picked": "已拾起{{name}}。",
+    "over": "{{name}}位于第 {{position}} 个，共 {{total}} 个。",
+    "dropped": "已将{{name}}放到第 {{position}} 个，共 {{total}} 个。",
+    "cancelled": "已取消移动{{name}}。",
+    "instructions": "按空格拾起区块，用方向键移动，再按空格放下，按 Esc 取消。"
+  },
+  "edit": {
+    "hint": "拖动区块即可移动",
+    "move": "移动{{name}}",
+    "pin": "固定{{name}}",
+    "unpin": "取消固定{{name}}",
+    "menu": "{{name}}的选项",
+    "up": "上移",
+    "down": "下移",
+    "half": "半宽",
+    "full": "全宽",
+    "remove": "移除",
+    "remove_named": "移除{{name}}",
+    "removed": "区块已移除",
+    "undo": "撤销",
+    "failed": "更改未保存",
+    "restore": "恢复默认视图",
+    "delete_view": "删除此视图"
+  },
+  "catalog": {
+    "title": "添加区块",
+    "description": "区块展示应用已掌握的信息。没有内容时保持隐藏。",
+    "search": "搜索区块",
+    "new_view": "新建空视图",
+    "none": "没有匹配的区块。",
+    "nothing": "暂无可显示的内容。",
+    "written": "内容由智能体编写。",
+    "ask": "请求生成",
+    "ask_named": "请 {{agent}} 生成：{{name}}",
+    "add": "添加",
+    "added": "已在此视图",
+    "add_named": "添加{{name}}",
+    "done": "区块已添加。有内容时才会显示。",
+    "group": {
+      "work": "工作",
+      "workspace": "工作区",
+      "tools": "机器与发布",
+      "free": "由智能体编写"
+    },
+    "full": "此视图已满：{{max}} 个区块。"
+  },
+  "recipe": {
+    "title": "视图配置",
+    "apply": "应用",
+    "close": "关闭",
+    "error": {
+      "syntax": "这不是有效的 JSON。",
+      "shape": "配置必须是用花括号括起的对象。",
+      "title": "\"title\" 必须是非空文本。",
+      "blocks": "\"blocks\" 必须是列表。",
+      "html": "\"html\" 必须是文本。",
+      "block_type": "第 {{at}} 个区块：缺少 \"type\"。",
+      "block_size": "第 {{at}} 个区块：\"size\" 必须是 \"half\" 或 \"full\"。",
+      "block_config": "第 {{at}} 个区块：\"config\" 必须是对象。",
+      "block_id": "第 {{at}} 个区块：\"id\" 为空或重复。",
+      "title_long": "\"title\" 超过 80 个字符。",
+      "html_big": "\"html\" 超过 200 KB。",
+      "block_config_big": "第 {{at}} 个区块：\"config\" 超过 4 KB。",
+      "over_limit": "一个视图最多 24 个区块。"
+    }
+  },
+  "changed": {
+    "by": "{{agent}} 修改了此视图",
+    "undo": "撤销",
+    "dismiss": "忽略"
+  },
+  "suggest": {
+    "edit": "编辑建议",
+    "number": "建议 {{number}}",
+    "save": "保存",
+    "reset": "恢复默认",
+    "issue": {
+      "a": "时间花在哪里了？",
+      "b": "还剩什么要做？",
+      "c": "我需要检查什么？"
+    },
+    "overview": {
+      "a": "今天有什么需要我处理？",
+      "b": "从昨天起有哪些进展？",
+      "c": "哪些卡住了？"
+    },
+    "chat": {
+      "a": "总结这段对话",
+      "b": "列出已做的决定",
+      "c": "你还欠我什么？"
+    },
+    "terminal": {
+      "a": "这里在运行什么？",
+      "b": "保留有用的命令",
+      "c": "解释最近的错误"
+    },
+    "browser": {
+      "a": "检查这个页面",
+      "b": "记录我对它的意见",
+      "c": "这个页面应该做什么？"
+    },
+    "file": {
+      "a": "谁改过这个文件？",
+      "b": "解释这个文件",
+      "c": "哪些内容依赖它？"
+    }
+  },
+  "ask": {
+    "field": "向 {{agent}} 请求一个视图",
+    "send": "发送",
+    "failed": "消息未发送。",
+    "message": "{{text}}\n\n（来自右侧面板的请求：请用面板视图回答。位置：{{place}}）",
+    "waiting": "{{agent}} 正在准备视图...",
+    "no_view": "{{agent}} 已结束，但没有生成视图。",
+    "open_chat": "打开对话",
+    "block": "添加一个\"{{name}}\"区块："
+  },
+  "buttons": {
+    "sent": "已发送给 {{agent}}。",
+    "failed": "未发送，请再按一次。",
+    "send": "发送",
+    "cancel": "取消"
+  },
+  "agents": {
+    "idle": "空闲",
+    "running_other": "{{count}} 个运行中"
+  },
+  "counts": {
+    "you": "等你处理",
+    "running": "运行中",
+    "blocked": "受阻",
+    "nobody": "无人处理"
+  },
+  "nobody": {
+    "open": "打开"
+  },
+  "machines": {
+    "disk": "磁盘",
+    "free": "剩余 {{percent}}%",
+    "online": "在线",
+    "offline": "离线"
+  },
+  "terminals": {
+    "stop": "停止{{name}}"
+  },
+  "release": {
+    "waiting_other": "{{count}} 项待发布"
+  },
+  "train": {
+    "ready": "已批准",
+    "car": {
+      "waiting": "等待中",
+      "checking": "检查中",
+      "merged": "已合并",
+      "out": "已移出"
+    }
+  },
+  "run": {
+    "running": "运行中",
+    "failed": "失败",
+    "completed": "已完成",
+    "cancelled": "已取消",
+    "waiting": "排队中"
+  },
+  "steps": {
+    "done": "已完成",
+    "current": "进行中",
+    "todo": "待办"
+  },
+  "progress": {
+    "of": "{{done}}/{{total}}",
+    "percent": "{{percent}}%"
+  },
+  "linked": {
+    "github": "GitHub",
+    "jira": "Jira",
+    "linear": "Linear"
+  },
+  "relations": {
+    "parent": "父项",
+    "blocked_by": "受阻于",
+    "blocking": "阻塞",
+    "duplicate": "重复"
+  },
+  "deliverables": {
+    "version_other": "{{count}} 个版本"
+  },
+  "wakeups": {
+    "owes": "{{agent}} 待兑现"
+  },
+  "time": {
+    "under_minute": "< 1 分钟"
+  },
+  "criteria": {
+    "held": "已满足 {{held}}/{{total}}",
+    "verdict": {
+      "held": "已满足",
+      "not_held": "未满足",
+      "not_proven": "未证实",
+      "unchecked": "未检查"
+    }
+  },
+  "properties": {
+    "failed": "更改未保存",
+    "status": "状态",
+    "assignee": "负责人",
+    "priority": "优先级",
+    "due": "截止日期",
+    "project": "项目",
+    "nobody": "无",
+    "labels": "标签"
+  },
+  "pull": {
+    "failed_other": "{{count}} 项失败",
+    "running_other": "{{count}} 项运行中",
+    "passed_other": "{{count}} 项通过",
+    "state": {
+      "merged": "已合并",
+      "closed": "已关闭"
+    },
+    "review": "审查"
+  },
+  "try": {
+    "failed": "操作失败",
+    "port": "端口 {{port}}",
+    "open": "打开",
+    "beside": "在旁边打开",
+    "log": "终端",
+    "restart": "重启",
+    "stop": "停止"
+  }
 }

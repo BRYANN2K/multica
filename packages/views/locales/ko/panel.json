@@ -1,3 +1,314 @@
 {
-  "title": "패널"
+  "title": "패널",
+  "empty": "아직 표시할 내용이 없습니다.",
+  "directs": "{{names}} 지휘",
+  "state": {
+    "working": "작업 중",
+    "waiting": "대기 중",
+    "answering": "답변 중",
+    "failed": "실패"
+  },
+  "tab": {
+    "overview": "전체",
+    "issue": "이 작업",
+    "chat": "이 채팅",
+    "terminal": "이 터미널",
+    "browser": "이 페이지",
+    "file": "이 파일",
+    "new": "새 보기"
+  },
+  "block": {
+    "pull_requests": "풀 리퀘스트",
+    "try": "사용해 보기",
+    "properties": "속성",
+    "linked": "연결된 이슈",
+    "relations": "관계",
+    "deliverables": "산출물",
+    "wakeups": "남은 약속",
+    "time": "단계별 시간",
+    "criteria": "기준",
+    "runs": "실행",
+    "tasks": "작업",
+    "files": "파일",
+    "counts": "열린 작업",
+    "agents": "에이전트",
+    "nobody": "담당자 없이 멈춤",
+    "machines": "컴퓨터",
+    "quotas": "할당량",
+    "release": "배포",
+    "train": "병합 트레인",
+    "terminals": "실행 중인 터미널",
+    "note": "메모",
+    "list": "목록",
+    "table": "표",
+    "chart": "차트",
+    "progress": "진행률",
+    "steps": "단계",
+    "buttons": "버튼"
+  },
+  "about": {
+    "pull_requests": "상태와 검사 결과.",
+    "try": "작업에서 실행 중인 환경.",
+    "properties": "상태, 담당자, 우선순위 등을 수정.",
+    "linked": "작업의 Linear, GitHub, Jira 항목.",
+    "relations": "상위 작업, 차단, 중복.",
+    "deliverables": "작업이 만든 파일.",
+    "wakeups": "에이전트가 다시 확인하겠다고 한 것.",
+    "time": "각 단계에 머문 시간.",
+    "criteria": "승인 기준과 근거.",
+    "runs": "작업의 최근 실행.",
+    "tasks": "채팅에서 언급했거나 작업 중인 작업.",
+    "files": "채팅 또는 작업의 파일.",
+    "counts": "담당 상태별 열린 작업.",
+    "agents": "누가 작업 중인지.",
+    "nobody": "담당자 없이 멈춘 작업.",
+    "machines": "에이전트 실행 위치와 접속 상태.",
+    "quotas": "계정별 사용량.",
+    "release": "브랜치 사이에 대기 중인 변경.",
+    "train": "승인된 풀 리퀘스트를 병합 순서로.",
+    "terminals": "실행 중인 터미널과 중지 버튼.",
+    "note": "짧은 글.",
+    "list": "항목 목록, 링크 포함 가능.",
+    "table": "행과 열.",
+    "chart": "막대 또는 선.",
+    "progress": "어디까지 진행됐는지.",
+    "steps": "완료, 진행 중, 할 일.",
+    "buttons": "버튼은 정해진 메시지를 에이전트에게 보냅니다. 보내기 전에 읽을 수 있습니다."
+  },
+  "unknown": {
+    "title": "알 수 없는 블록",
+    "text": "이 앱은 \"{{type}}\" 블록을 알지 못합니다."
+  },
+  "drag": {
+    "picked": "{{name}}을(를) 집었습니다.",
+    "over": "{{name}}: {{total}}개 중 {{position}}번째 위치.",
+    "dropped": "{{name}}을(를) {{total}}개 중 {{position}}번째에 놓았습니다.",
+    "cancelled": "{{name}} 이동을 취소했습니다.",
+    "instructions": "스페이스로 블록을 집고 화살표로 옮긴 뒤 스페이스로 놓습니다. Esc로 취소합니다."
+  },
+  "edit": {
+    "hint": "블록을 끌어 옮기세요",
+    "move": "{{name}} 이동",
+    "pin": "{{name}} 고정",
+    "unpin": "{{name}} 고정 해제",
+    "menu": "{{name}} 옵션",
+    "up": "위로 이동",
+    "down": "아래로 이동",
+    "half": "절반 너비",
+    "full": "전체 너비",
+    "remove": "제거",
+    "remove_named": "{{name}} 제거",
+    "removed": "블록을 제거했습니다",
+    "undo": "실행 취소",
+    "failed": "변경 사항이 저장되지 않았습니다",
+    "restore": "기본 보기로 되돌리기",
+    "delete_view": "이 보기 삭제"
+  },
+  "catalog": {
+    "title": "블록 추가",
+    "description": "블록은 앱이 아는 정보를 보여 줍니다. 보여 줄 내용이 없으면 숨겨집니다.",
+    "search": "블록 검색",
+    "new_view": "빈 보기 만들기",
+    "none": "일치하는 블록이 없습니다.",
+    "nothing": "아직 표시할 내용이 없습니다.",
+    "written": "내용은 에이전트가 작성합니다.",
+    "ask": "요청하기",
+    "ask_named": "{{agent}}에게 요청: {{name}}",
+    "add": "추가",
+    "added": "추가됨",
+    "add_named": "{{name}} 추가",
+    "done": "블록을 추가했습니다. 보여 줄 내용이 있으면 나타납니다.",
+    "group": {
+      "work": "업무",
+      "workspace": "워크스페이스",
+      "tools": "컴퓨터와 배포",
+      "free": "에이전트 작성"
+    },
+    "full": "이 보기는 가득 찼습니다: 블록 {{max}}개."
+  },
+  "recipe": {
+    "title": "보기 구성",
+    "apply": "적용",
+    "close": "닫기",
+    "error": {
+      "syntax": "올바른 JSON이 아닙니다.",
+      "shape": "구성은 중괄호로 감싼 객체여야 합니다.",
+      "title": "\"title\"은 비어 있지 않은 텍스트여야 합니다.",
+      "blocks": "\"blocks\"는 목록이어야 합니다.",
+      "html": "\"html\"은 텍스트여야 합니다.",
+      "block_type": "블록 {{at}}: \"type\"이 없습니다.",
+      "block_size": "블록 {{at}}: \"size\"는 \"half\" 또는 \"full\"이어야 합니다.",
+      "block_config": "블록 {{at}}: \"config\"는 객체여야 합니다.",
+      "block_id": "블록 {{at}}: \"id\"가 비어 있거나 중복됩니다.",
+      "title_long": "\"title\"이 80자를 넘습니다.",
+      "html_big": "\"html\"이 200KB를 넘습니다.",
+      "block_config_big": "블록 {{at}}: \"config\"가 4KB를 넘습니다.",
+      "over_limit": "보기 하나에는 블록을 24개까지 넣을 수 있습니다."
+    }
+  },
+  "changed": {
+    "by": "{{agent}}이(가) 이 보기를 변경했습니다",
+    "undo": "실행 취소",
+    "dismiss": "닫기"
+  },
+  "suggest": {
+    "edit": "추천 문구 편집",
+    "number": "추천 {{number}}",
+    "save": "저장",
+    "reset": "기본값으로 되돌리기",
+    "issue": {
+      "a": "시간이 어디에 쓰이나요?",
+      "b": "남은 일은 무엇인가요?",
+      "c": "무엇을 확인해야 하나요?"
+    },
+    "overview": {
+      "a": "오늘 내가 처리할 일은?",
+      "b": "어제부터 무엇이 진행됐나요?",
+      "c": "막힌 것은 무엇인가요?"
+    },
+    "chat": {
+      "a": "이 채팅을 요약해 줘",
+      "b": "결정 사항을 정리해 줘",
+      "c": "아직 남은 약속은?"
+    },
+    "terminal": {
+      "a": "여기서 무엇이 실행 중인가요?",
+      "b": "유용한 명령을 남겨 줘",
+      "c": "마지막 오류를 설명해 줘"
+    },
+    "browser": {
+      "a": "이 페이지를 확인해 줘",
+      "b": "이 페이지에 대한 의견을 적어 줘",
+      "c": "이 페이지는 무엇을 해야 하나요?"
+    },
+    "file": {
+      "a": "이 파일을 누가 수정했나요?",
+      "b": "이 파일을 설명해 줘",
+      "c": "이 파일에 의존하는 것은?"
+    }
+  },
+  "ask": {
+    "field": "{{agent}}에게 보기 요청",
+    "send": "보내기",
+    "failed": "메시지를 보내지 못했습니다.",
+    "message": "{{text}}\n\n(오른쪽 패널에서 요청함: 패널 보기로 답해 주세요. 위치: {{place}})",
+    "waiting": "{{agent}}이(가) 보기를 준비하고 있습니다...",
+    "no_view": "{{agent}}이(가) 보기 없이 작업을 마쳤습니다.",
+    "open_chat": "채팅 열기",
+    "block": "\"{{name}}\" 블록을 추가해 줘: "
+  },
+  "buttons": {
+    "sent": "{{agent}}에게 보냈습니다.",
+    "failed": "보내지 못했습니다. 다시 누르세요.",
+    "send": "보내기",
+    "cancel": "취소"
+  },
+  "agents": {
+    "idle": "유휴",
+    "running_other": "{{count}}개 실행 중"
+  },
+  "counts": {
+    "you": "내 차례",
+    "running": "실행 중",
+    "blocked": "차단됨",
+    "nobody": "담당 없음"
+  },
+  "nobody": {
+    "open": "열기"
+  },
+  "machines": {
+    "disk": "디스크",
+    "free": "{{percent}}% 남음",
+    "online": "온라인",
+    "offline": "오프라인"
+  },
+  "terminals": {
+    "stop": "{{name}} 중지"
+  },
+  "release": {
+    "waiting_other": "{{count}}건 대기"
+  },
+  "train": {
+    "ready": "승인됨",
+    "car": {
+      "waiting": "대기 중",
+      "checking": "검사 중",
+      "merged": "병합됨",
+      "out": "제외됨"
+    }
+  },
+  "run": {
+    "running": "실행 중",
+    "failed": "실패",
+    "completed": "완료",
+    "cancelled": "취소됨",
+    "waiting": "대기 중"
+  },
+  "steps": {
+    "done": "완료",
+    "current": "현재",
+    "todo": "할 일"
+  },
+  "progress": {
+    "of": "{{total}}개 중 {{done}}개",
+    "percent": "{{percent}}%"
+  },
+  "linked": {
+    "github": "GitHub",
+    "jira": "Jira",
+    "linear": "Linear"
+  },
+  "relations": {
+    "parent": "상위",
+    "blocked_by": "차단 원인",
+    "blocking": "차단 중",
+    "duplicate": "중복"
+  },
+  "deliverables": {
+    "version_other": "버전 {{count}}개"
+  },
+  "wakeups": {
+    "owes": "{{agent}}의 남은 약속"
+  },
+  "time": {
+    "under_minute": "1분 미만"
+  },
+  "criteria": {
+    "held": "{{held}}/{{total}} 충족",
+    "verdict": {
+      "held": "충족",
+      "not_held": "미충족",
+      "not_proven": "입증 안 됨",
+      "unchecked": "확인 안 됨"
+    }
+  },
+  "properties": {
+    "failed": "변경 사항이 저장되지 않았습니다",
+    "status": "상태",
+    "assignee": "담당자",
+    "priority": "우선순위",
+    "due": "마감일",
+    "project": "프로젝트",
+    "nobody": "없음",
+    "labels": "라벨"
+  },
+  "pull": {
+    "failed_other": "실패 {{count}}",
+    "running_other": "실행 중 {{count}}",
+    "passed_other": "통과 {{count}}",
+    "state": {
+      "merged": "병합됨",
+      "closed": "닫힘"
+    },
+    "review": "리뷰"
+  },
+  "try": {
+    "failed": "작업에 실패했습니다",
+    "port": "포트 {{port}}",
+    "open": "열기",
+    "beside": "옆에 열기",
+    "log": "터미널",
+    "restart": "다시 시작",
+    "stop": "중지"
+  }
 }

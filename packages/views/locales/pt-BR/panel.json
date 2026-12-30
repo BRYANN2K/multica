@@ -1,3 +1,320 @@
 {
-  "title": "Painel"
+  "title": "Painel",
+  "empty": "Ainda não há nada para mostrar aqui.",
+  "directs": "Coordena {{names}}",
+  "state": {
+    "working": "Trabalhando",
+    "waiting": "Aguardando",
+    "answering": "Respondendo",
+    "failed": "Falhou"
+  },
+  "tab": {
+    "overview": "Visão geral",
+    "issue": "Esta tarefa",
+    "chat": "Esta conversa",
+    "terminal": "Este terminal",
+    "browser": "Esta página",
+    "file": "Este arquivo",
+    "new": "Nova visão"
+  },
+  "block": {
+    "pull_requests": "Pull requests",
+    "try": "Testar",
+    "properties": "Propriedades",
+    "linked": "Issues vinculadas",
+    "relations": "Relações",
+    "deliverables": "Entregáveis",
+    "wakeups": "Pendências",
+    "time": "Tempo por etapa",
+    "criteria": "Critérios",
+    "runs": "Execuções",
+    "tasks": "Tarefas",
+    "files": "Arquivos",
+    "counts": "Tarefas abertas",
+    "agents": "Agentes",
+    "nobody": "Paradas, sem ninguém",
+    "machines": "Máquinas",
+    "quotas": "Cotas",
+    "release": "Entrega",
+    "train": "Fila de merge",
+    "terminals": "Terminais abertos",
+    "note": "Nota",
+    "list": "Lista",
+    "table": "Tabela",
+    "chart": "Gráfico",
+    "progress": "Progresso",
+    "steps": "Etapas",
+    "buttons": "Botões"
+  },
+  "about": {
+    "pull_requests": "O estado e as verificações.",
+    "try": "Ambientes em execução da tarefa.",
+    "properties": "Status, responsável, prioridade e mais, editáveis.",
+    "linked": "Itens do Linear, GitHub e Jira da tarefa.",
+    "relations": "Tarefa principal, bloqueios e duplicatas.",
+    "deliverables": "Arquivos que a tarefa produziu.",
+    "wakeups": "O que o agente disse que vai retomar.",
+    "time": "Quanto tempo a tarefa ficou em cada etapa.",
+    "criteria": "Critérios de aceitação e suas provas.",
+    "runs": "As últimas execuções da tarefa.",
+    "tasks": "Tarefas citadas na conversa ou em andamento.",
+    "files": "Arquivos da conversa ou da tarefa.",
+    "counts": "Tarefas abertas por quem as detém.",
+    "agents": "Quem está trabalhando.",
+    "nobody": "Tarefas paradas sem ninguém.",
+    "machines": "Onde os agentes rodam, online ou não.",
+    "quotas": "Quanto de cada conta foi usado.",
+    "release": "O que espera entre suas branches.",
+    "train": "Pull requests aprovadas, na ordem de merge.",
+    "terminals": "Terminais ainda em execução, com botão para parar.",
+    "note": "Um texto curto.",
+    "list": "Linhas, com links se houver.",
+    "table": "Linhas e colunas.",
+    "chart": "Barras ou uma linha.",
+    "progress": "Até onde algo chegou.",
+    "steps": "Feito, atual e a fazer.",
+    "buttons": "Um botão envia ao agente uma mensagem escrita. Você a lê antes de sair."
+  },
+  "unknown": {
+    "title": "Bloco desconhecido",
+    "text": "Este aplicativo não conhece o bloco \"{{type}}\"."
+  },
+  "drag": {
+    "picked": "{{name}} selecionado.",
+    "over": "{{name}} está na posição {{position}} de {{total}}.",
+    "dropped": "{{name}} solto na posição {{position}} de {{total}}.",
+    "cancelled": "Movimento de {{name}} cancelado.",
+    "instructions": "Pressione espaço para pegar o bloco, as setas para movê-lo, espaço para soltá-lo e esc para cancelar."
+  },
+  "edit": {
+    "hint": "Arraste um bloco para movê-lo",
+    "move": "Mover {{name}}",
+    "pin": "Fixar {{name}}",
+    "unpin": "Desafixar {{name}}",
+    "menu": "Opções de {{name}}",
+    "up": "Mover para cima",
+    "down": "Mover para baixo",
+    "half": "Meia largura",
+    "full": "Largura total",
+    "remove": "Remover",
+    "remove_named": "Remover {{name}}",
+    "removed": "Bloco removido",
+    "undo": "Desfazer",
+    "failed": "A alteração não foi salva",
+    "restore": "Restaurar a visão padrão",
+    "delete_view": "Excluir esta visão"
+  },
+  "catalog": {
+    "title": "Adicionar um bloco",
+    "description": "Os blocos mostram o que o aplicativo sabe. Cada um fica oculto até ter algo a dizer.",
+    "search": "Pesquisar blocos",
+    "new_view": "Nova visão vazia",
+    "none": "Nenhum bloco corresponde.",
+    "nothing": "Ainda não há nada para mostrar.",
+    "written": "Um agente escreve o conteúdo.",
+    "ask": "Pedir um",
+    "ask_named": "Pedir a {{agent}}: {{name}}",
+    "add": "Adicionar",
+    "added": "Nesta visão",
+    "add_named": "Adicionar {{name}}",
+    "done": "Bloco adicionado. Ele aparece quando tiver algo a dizer.",
+    "group": {
+      "work": "Trabalho",
+      "workspace": "Espaço de trabalho",
+      "tools": "Máquinas e entrega",
+      "free": "Escritos por agentes"
+    },
+    "full": "Esta visão está cheia: {{max}} blocos."
+  },
+  "recipe": {
+    "title": "Receita da visão",
+    "apply": "Aplicar",
+    "close": "Fechar",
+    "error": {
+      "syntax": "Isto não é um JSON válido.",
+      "shape": "A receita deve ser um objeto entre chaves.",
+      "title": "\"title\" deve ser um texto não vazio.",
+      "blocks": "\"blocks\" deve ser uma lista.",
+      "html": "\"html\" deve ser um texto.",
+      "block_type": "Bloco {{at}}: falta \"type\".",
+      "block_size": "Bloco {{at}}: \"size\" deve ser \"half\" ou \"full\".",
+      "block_config": "Bloco {{at}}: \"config\" deve ser um objeto.",
+      "block_id": "Bloco {{at}}: \"id\" está vazio ou repetido.",
+      "title_long": "\"title\" passa de 80 caracteres.",
+      "html_big": "\"html\" passa de 200 KB.",
+      "block_config_big": "Bloco {{at}}: \"config\" passa de 4 KB.",
+      "over_limit": "Uma visão tem no máximo 24 blocos."
+    }
+  },
+  "changed": {
+    "by": "{{agent}} alterou esta visão",
+    "undo": "Desfazer",
+    "dismiss": "Dispensar"
+  },
+  "suggest": {
+    "edit": "Editar sugestões",
+    "number": "Sugestão {{number}}",
+    "save": "Salvar",
+    "reset": "Restaurar as padrão",
+    "issue": {
+      "a": "Para onde vai o tempo?",
+      "b": "O que falta fazer?",
+      "c": "O que devo verificar?"
+    },
+    "overview": {
+      "a": "O que precisa de mim hoje?",
+      "b": "O que avançou desde ontem?",
+      "c": "O que está travado?"
+    },
+    "chat": {
+      "a": "Resuma esta conversa",
+      "b": "Liste as decisões",
+      "c": "O que você me deve?"
+    },
+    "terminal": {
+      "a": "O que está rodando aqui?",
+      "b": "Guarde os comandos úteis",
+      "c": "Explique o último erro"
+    },
+    "browser": {
+      "a": "Verifique esta página",
+      "b": "Anote minhas observações",
+      "c": "O que esta página deve fazer?"
+    },
+    "file": {
+      "a": "Quem mexeu neste arquivo?",
+      "b": "Explique este arquivo",
+      "c": "O que depende dele?"
+    }
+  },
+  "ask": {
+    "field": "Peça uma visão a {{agent}}",
+    "send": "Enviar",
+    "failed": "A mensagem não foi enviada.",
+    "message": "{{text}}\n\n(Pedido pelo painel direito: responda com uma visão do painel. Local: {{place}})",
+    "waiting": "{{agent}} está preparando a visão...",
+    "no_view": "{{agent}} terminou sem criar uma visão.",
+    "open_chat": "Abrir a conversa",
+    "block": "Adicione um bloco \"{{name}}\": "
+  },
+  "buttons": {
+    "sent": "Enviado para {{agent}}.",
+    "failed": "Não enviado. Pressione novamente.",
+    "send": "Enviar",
+    "cancel": "Cancelar"
+  },
+  "agents": {
+    "idle": "Ocioso",
+    "running_one": "{{count}} execução",
+    "running_other": "{{count}} execuções"
+  },
+  "counts": {
+    "you": "Para você",
+    "running": "Em execução",
+    "blocked": "Bloqueadas",
+    "nobody": "Sem ninguém"
+  },
+  "nobody": {
+    "open": "Abrir"
+  },
+  "machines": {
+    "disk": "Disco",
+    "free": "{{percent}}% livre",
+    "online": "Online",
+    "offline": "Offline"
+  },
+  "terminals": {
+    "stop": "Parar {{name}}"
+  },
+  "release": {
+    "waiting_one": "{{count}} em espera",
+    "waiting_other": "{{count}} em espera"
+  },
+  "train": {
+    "ready": "Aprovada",
+    "car": {
+      "waiting": "Aguardando",
+      "checking": "Verificando",
+      "merged": "Mesclada",
+      "out": "Excluída"
+    }
+  },
+  "run": {
+    "running": "Em execução",
+    "failed": "Falhou",
+    "completed": "Concluída",
+    "cancelled": "Cancelada",
+    "waiting": "Na fila"
+  },
+  "steps": {
+    "done": "Feito",
+    "current": "Agora",
+    "todo": "A fazer"
+  },
+  "progress": {
+    "of": "{{done}} de {{total}}",
+    "percent": "{{percent}}%"
+  },
+  "linked": {
+    "github": "GitHub",
+    "jira": "Jira",
+    "linear": "Linear"
+  },
+  "relations": {
+    "parent": "Principal",
+    "blocked_by": "Bloqueada por",
+    "blocking": "Bloqueia",
+    "duplicate": "Duplicata"
+  },
+  "deliverables": {
+    "version_one": "{{count}} versão",
+    "version_other": "{{count}} versões"
+  },
+  "wakeups": {
+    "owes": "Pendências de {{agent}}"
+  },
+  "time": {
+    "under_minute": "< 1 min"
+  },
+  "criteria": {
+    "held": "{{held}}/{{total}} atendidos",
+    "verdict": {
+      "held": "Atendido",
+      "not_held": "Não atendido",
+      "not_proven": "Não comprovado",
+      "unchecked": "Não verificado"
+    }
+  },
+  "properties": {
+    "failed": "A alteração não foi salva",
+    "status": "Status",
+    "assignee": "Responsável",
+    "priority": "Prioridade",
+    "due": "Prazo",
+    "project": "Projeto",
+    "nobody": "Ninguém",
+    "labels": "Etiquetas"
+  },
+  "pull": {
+    "failed_one": "{{count}} falhou",
+    "failed_other": "{{count}} falharam",
+    "running_one": "{{count}} em execução",
+    "running_other": "{{count}} em execução",
+    "passed_one": "{{count}} passou",
+    "passed_other": "{{count}} passaram",
+    "state": {
+      "merged": "Mesclada",
+      "closed": "Fechada"
+    },
+    "review": "Revisar"
+  },
+  "try": {
+    "failed": "A ação falhou",
+    "port": "porta {{port}}",
+    "open": "Abrir",
+    "beside": "Abrir ao lado",
+    "log": "Terminal",
+    "restart": "Reiniciar",
+    "stop": "Parar"
+  }
 }

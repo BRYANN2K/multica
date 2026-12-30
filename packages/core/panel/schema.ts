@@ -23,6 +23,8 @@ export const PanelViewSchema: z.ZodType<PanelView> = z.object({
   html: z.string().nullable(),
   created_by_type: z.enum(["member", "agent"]),
   created_by_id: z.string(),
+  changed_by_type: z.enum(["member", "agent"]),
+  changed_by_id: z.string(),
   revision: z.number(),
   can_undo: z.boolean(),
   created_at: z.string(),

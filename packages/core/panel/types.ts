@@ -43,6 +43,9 @@ export interface PanelView {
   html: string | null;
   created_by_type: "member" | "agent";
   created_by_id: string;
+  /** Who made the revision on screen. */
+  changed_by_type: "member" | "agent";
+  changed_by_id: string;
   /** Goes up by one on each change. Undo goes back to the one before. */
   revision: number;
   can_undo: boolean;

@@ -1,3 +1,314 @@
 {
-  "title": "パネル"
+  "title": "パネル",
+  "empty": "まだ表示するものはありません。",
+  "directs": "{{names}} を統括",
+  "state": {
+    "working": "作業中",
+    "waiting": "待機中",
+    "answering": "返信中",
+    "failed": "失敗"
+  },
+  "tab": {
+    "overview": "全体",
+    "issue": "このタスク",
+    "chat": "このチャット",
+    "terminal": "このターミナル",
+    "browser": "このページ",
+    "file": "このファイル",
+    "new": "新しいビュー"
+  },
+  "block": {
+    "pull_requests": "プルリクエスト",
+    "try": "試す",
+    "properties": "プロパティ",
+    "linked": "リンクされた Issue",
+    "relations": "関係",
+    "deliverables": "成果物",
+    "wakeups": "約束した対応",
+    "time": "ステップごとの時間",
+    "criteria": "受け入れ条件",
+    "runs": "実行",
+    "tasks": "タスク",
+    "files": "ファイル",
+    "counts": "未完了のタスク",
+    "agents": "エージェント",
+    "nobody": "担当者がなく停止中",
+    "machines": "マシン",
+    "quotas": "利用枠",
+    "release": "リリース",
+    "train": "マージトレイン",
+    "terminals": "実行中のターミナル",
+    "note": "メモ",
+    "list": "リスト",
+    "table": "表",
+    "chart": "グラフ",
+    "progress": "進捗",
+    "steps": "ステップ",
+    "buttons": "ボタン"
+  },
+  "about": {
+    "pull_requests": "状態とチェック結果。",
+    "try": "タスクで起動中の環境。",
+    "properties": "ステータス、担当者、優先度などを編集。",
+    "linked": "タスクの Linear、GitHub、Jira の項目。",
+    "relations": "親タスク、ブロック、重複。",
+    "deliverables": "タスクが作成したファイル。",
+    "wakeups": "エージェントが後で対応すると決めたこと。",
+    "time": "各ステップに留まった時間。",
+    "criteria": "受け入れ条件とその根拠。",
+    "runs": "タスクの直近の実行。",
+    "tasks": "チャットで触れた、または作業中のタスク。",
+    "files": "チャットやタスクのファイル。",
+    "counts": "担当状況ごとの未完了タスク。",
+    "agents": "誰が作業中か。",
+    "nobody": "担当者なしで止まっているタスク。",
+    "machines": "エージェントの実行先と接続状況。",
+    "quotas": "各アカウントの使用量。",
+    "release": "ブランチ間で反映待ちの変更。",
+    "train": "承認済みプルリクエストをマージ順に表示。",
+    "terminals": "実行中のターミナルと停止ボタン。",
+    "note": "短い文章。",
+    "list": "項目の一覧、リンク付きも可。",
+    "table": "行と列。",
+    "chart": "棒グラフか折れ線。",
+    "progress": "どこまで進んだか。",
+    "steps": "完了、実行中、未着手。",
+    "buttons": "ボタンは決まったメッセージをエージェントに送ります。送る前に内容を確認できます。"
+  },
+  "unknown": {
+    "title": "不明なブロック",
+    "text": "このアプリはブロック「{{type}}」に対応していません。"
+  },
+  "drag": {
+    "picked": "{{name}}を持ち上げました。",
+    "over": "{{name}}は{{total}}件中{{position}}番目です。",
+    "dropped": "{{name}}を{{total}}件中{{position}}番目に置きました。",
+    "cancelled": "{{name}}の移動をキャンセルしました。",
+    "instructions": "スペースでブロックを持ち上げ、矢印で移動し、スペースで置きます。Esc でキャンセルします。"
+  },
+  "edit": {
+    "hint": "ブロックはドラッグで移動",
+    "move": "{{name}}を移動",
+    "pin": "{{name}}をピン留め",
+    "unpin": "{{name}}のピン留めを解除",
+    "menu": "{{name}}のオプション",
+    "up": "上へ移動",
+    "down": "下へ移動",
+    "half": "半分の幅",
+    "full": "全幅",
+    "remove": "削除",
+    "remove_named": "{{name}}を削除",
+    "removed": "ブロックを削除しました",
+    "undo": "元に戻す",
+    "failed": "変更は保存されませんでした",
+    "restore": "標準のビューに戻す",
+    "delete_view": "このビューを削除"
+  },
+  "catalog": {
+    "title": "ブロックを追加",
+    "description": "ブロックはアプリが把握している情報を表示します。表示する内容がない間は隠れます。",
+    "search": "ブロックを検索",
+    "new_view": "空のビューを作成",
+    "none": "一致するブロックはありません。",
+    "nothing": "まだ表示するものはありません。",
+    "written": "内容はエージェントが作成します。",
+    "ask": "依頼する",
+    "ask_named": "{{agent}}に依頼: {{name}}",
+    "add": "追加",
+    "added": "追加済み",
+    "add_named": "{{name}}を追加",
+    "done": "ブロックを追加しました。内容があるときに表示されます。",
+    "group": {
+      "work": "作業",
+      "workspace": "ワークスペース",
+      "tools": "マシンとリリース",
+      "free": "エージェントが作成"
+    },
+    "full": "このビューは上限の {{max}} ブロックです。"
+  },
+  "recipe": {
+    "title": "ビューの定義",
+    "apply": "適用",
+    "close": "閉じる",
+    "error": {
+      "syntax": "有効な JSON ではありません。",
+      "shape": "定義は波かっこで囲んだオブジェクトにしてください。",
+      "title": "\"title\" には空でない文字列が必要です。",
+      "blocks": "\"blocks\" は配列にしてください。",
+      "html": "\"html\" は文字列にしてください。",
+      "block_type": "ブロック {{at}}: \"type\" がありません。",
+      "block_size": "ブロック {{at}}: \"size\" は \"half\" か \"full\" にしてください。",
+      "block_config": "ブロック {{at}}: \"config\" はオブジェクトにしてください。",
+      "block_id": "ブロック {{at}}: \"id\" が空か重複しています。",
+      "title_long": "\"title\" が 80 文字を超えています。",
+      "html_big": "\"html\" が 200 KB を超えています。",
+      "block_config_big": "ブロック {{at}}: \"config\" が 4 KB を超えています。",
+      "over_limit": "1 つのビューのブロックは 24 個までです。"
+    }
+  },
+  "changed": {
+    "by": "{{agent}}がこのビューを変更しました",
+    "undo": "元に戻す",
+    "dismiss": "閉じる"
+  },
+  "suggest": {
+    "edit": "提案を編集",
+    "number": "提案 {{number}}",
+    "save": "保存",
+    "reset": "標準に戻す",
+    "issue": {
+      "a": "時間はどこにかかっていますか？",
+      "b": "残りの作業は何ですか？",
+      "c": "何を確認すればよいですか？"
+    },
+    "overview": {
+      "a": "今日、私の対応が必要なものは？",
+      "b": "昨日から何が進みましたか？",
+      "c": "止まっているものは？"
+    },
+    "chat": {
+      "a": "このチャットを要約して",
+      "b": "決定事項を一覧にして",
+      "c": "まだ残っている対応は？"
+    },
+    "terminal": {
+      "a": "ここで何が動いていますか？",
+      "b": "役立つコマンドを残して",
+      "c": "直近のエラーを説明して"
+    },
+    "browser": {
+      "a": "このページを確認して",
+      "b": "このページへの指摘をまとめて",
+      "c": "このページは何をすべきですか？"
+    },
+    "file": {
+      "a": "このファイルを触ったのは誰？",
+      "b": "このファイルを説明して",
+      "c": "このファイルに依存しているものは？"
+    }
+  },
+  "ask": {
+    "field": "{{agent}}にビューを依頼",
+    "send": "送信",
+    "failed": "メッセージは送信されませんでした。",
+    "message": "{{text}}\n\n（右パネルからの依頼です。パネルのビューで回答してください。場所: {{place}}）",
+    "waiting": "{{agent}}がビューを準備しています...",
+    "no_view": "{{agent}}はビューを作成せずに終了しました。",
+    "open_chat": "チャットを開く",
+    "block": "「{{name}}」ブロックを追加して: "
+  },
+  "buttons": {
+    "sent": "{{agent}}に送信しました。",
+    "failed": "送信できませんでした。もう一度押してください。",
+    "send": "送信",
+    "cancel": "キャンセル"
+  },
+  "agents": {
+    "idle": "待機",
+    "running_other": "{{count}} 件実行中"
+  },
+  "counts": {
+    "you": "あなた待ち",
+    "running": "実行中",
+    "blocked": "ブロック中",
+    "nobody": "担当なし"
+  },
+  "nobody": {
+    "open": "開く"
+  },
+  "machines": {
+    "disk": "ディスク",
+    "free": "空き {{percent}}%",
+    "online": "オンライン",
+    "offline": "オフライン"
+  },
+  "terminals": {
+    "stop": "{{name}}を停止"
+  },
+  "release": {
+    "waiting_other": "{{count}} 件待ち"
+  },
+  "train": {
+    "ready": "承認済み",
+    "car": {
+      "waiting": "待機中",
+      "checking": "確認中",
+      "merged": "マージ済み",
+      "out": "対象外"
+    }
+  },
+  "run": {
+    "running": "実行中",
+    "failed": "失敗",
+    "completed": "完了",
+    "cancelled": "キャンセル",
+    "waiting": "待機中"
+  },
+  "steps": {
+    "done": "完了",
+    "current": "現在",
+    "todo": "未着手"
+  },
+  "progress": {
+    "of": "{{total}} 件中 {{done}} 件",
+    "percent": "{{percent}}%"
+  },
+  "linked": {
+    "github": "GitHub",
+    "jira": "Jira",
+    "linear": "Linear"
+  },
+  "relations": {
+    "parent": "親",
+    "blocked_by": "ブロック元",
+    "blocking": "ブロック中",
+    "duplicate": "重複"
+  },
+  "deliverables": {
+    "version_other": "{{count}} バージョン"
+  },
+  "wakeups": {
+    "owes": "{{agent}}の約束した対応"
+  },
+  "time": {
+    "under_minute": "1分未満"
+  },
+  "criteria": {
+    "held": "{{held}}/{{total}} 達成",
+    "verdict": {
+      "held": "達成",
+      "not_held": "未達成",
+      "not_proven": "未立証",
+      "unchecked": "未確認"
+    }
+  },
+  "properties": {
+    "failed": "変更は保存されませんでした",
+    "status": "ステータス",
+    "assignee": "担当者",
+    "priority": "優先度",
+    "due": "期限",
+    "project": "プロジェクト",
+    "nobody": "なし",
+    "labels": "ラベル"
+  },
+  "pull": {
+    "failed_other": "失敗 {{count}}",
+    "running_other": "実行中 {{count}}",
+    "passed_other": "成功 {{count}}",
+    "state": {
+      "merged": "マージ済み",
+      "closed": "クローズ"
+    },
+    "review": "レビュー"
+  },
+  "try": {
+    "failed": "操作に失敗しました",
+    "port": "ポート {{port}}",
+    "open": "開く",
+    "beside": "横に開く",
+    "log": "ターミナル",
+    "restart": "再起動",
+    "stop": "停止"
+  }
 }
