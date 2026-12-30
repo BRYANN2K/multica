@@ -103,6 +103,10 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
   );
   useEffect(() => (setPhase ? () => setPhase("closed") : undefined), [setPhase]);
 
+  // The message leaves with the model on screen: the choice is over.
+  const whenSent = host?.whenSent;
+  useEffect(() => (open ? whenSent?.(() => close(false)) : undefined), [open, whenSent, close]);
+
   // Inside the box there is no popover to say when to leave: a click outside it, or Escape.
   useEffect(() => {
     if (!open || !inline || !host) return;

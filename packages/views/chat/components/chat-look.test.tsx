@@ -120,12 +120,12 @@ describe("Chat page header", () => {
 
   it("opens the newest card of the chat, and closes it again", () => {
     const { rerender } = render(wrap(<ChatSessionHeader session={session} agent={agent} messages={messages} />));
-    fireEvent.click(screen.getByRole("button", { name: "2 cards of this chat" }));
+    fireEvent.click(screen.getByRole("button", { name: "2 tasks of this chat" }));
     expect(peek.open).toHaveBeenCalledWith(B);
 
     peek.id = B;
     rerender(wrap(<ChatSessionHeader session={session} agent={agent} messages={[...messages]} />));
-    fireEvent.click(screen.getByRole("button", { name: "2 cards of this chat" }));
+    fireEvent.click(screen.getByRole("button", { name: "2 tasks of this chat" }));
     expect(peek.close).toHaveBeenCalledOnce();
   });
 

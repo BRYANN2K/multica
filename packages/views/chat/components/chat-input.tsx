@@ -1186,6 +1186,7 @@ export function ChatInput({
         });
       }
 
+      panel.sent();
       const sendPromise = Promise.resolve(
         onSend(...sendArgs, {
           queue: !!queue,

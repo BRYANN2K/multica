@@ -255,7 +255,7 @@ describe("RunView", () => {
 
   it("says when the card has no run", async () => {
     mount({ tasks: [] });
-    expect(await screen.findByText("No run on this card yet")).toBeTruthy();
+    expect(await screen.findByText("No run on this task yet")).toBeTruthy();
     expect(screen.queryByRole("textbox", { name: "message" })).toBeNull();
   });
 });

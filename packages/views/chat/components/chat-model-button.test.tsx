@@ -60,7 +60,7 @@ function mount(over: Partial<Agent> = {}, status = "online") {
   );
 }
 
-const NOTE = "Applies to all of Skippy's next runs, chats and cards.";
+const NOTE = "Applies to all of Skippy's next runs, chats and tasks.";
 
 describe("ChatModelButton", () => {
   beforeEach(() => {
