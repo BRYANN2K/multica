@@ -181,6 +181,17 @@
     "no_matching_language": "Nenhuma linguagem encontrada",
     "live_preview": "Pré-visualizar"
   },
+  "html_block": {
+    "open_in_tab": "Abrir em uma aba",
+    "image_too_large": "Imagem com mais de {{limit}} MB",
+    "image_over_count": "Mais de {{limit}} imagens nesta página",
+    "image_page_full": "As imagens desta página passam de {{limit}} MB",
+    "image_unavailable": "Não foi possível carregar esta imagem",
+    "image_blocked": "Só aparecem as imagens anexadas a esta mensagem",
+    "gone_title": "Esta prévia não está mais no chat",
+    "load_error": "Não foi possível carregar o chat",
+    "back_to_chat": "Ir para o chat"
+  },
   "dynamic_block": {
     "preview": "Visualizar",
     "source": "Código-fonte",
@@ -209,6 +220,14 @@
     "interrupted": "Envio interrompido — o arquivo não foi salvo. Anexe-o novamente.",
     "remove": "Remover",
     "failed_label": "Não foi possível enviar {{filename}}"
+  },
+  "attachment_row": {
+    "label": "Anexos",
+    "image_mark": "Imagem #{{number}}",
+    "open": "Ver {{name}}",
+    "remove": "Remover {{name}}",
+    "retry": "Enviar {{name}} de novo",
+    "failed_hold": "Um arquivo não foi enviado. Tente de novo ou remova-o e envie."
   },
   "title_editor": {
     "title_aria_label": "Título"

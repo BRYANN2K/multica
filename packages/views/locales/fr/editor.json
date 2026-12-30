@@ -181,6 +181,17 @@
     "no_matching_language": "Aucun langage trouvé",
     "live_preview": "Aperçu"
   },
+  "html_block": {
+    "open_in_tab": "Ouvrir dans un onglet",
+    "image_too_large": "Image de plus de {{limit}} Mo",
+    "image_over_count": "Plus de {{limit}} images dans cette page",
+    "image_page_full": "Les images de cette page dépassent {{limit}} Mo",
+    "image_unavailable": "Cette image n'a pas pu être chargée",
+    "image_blocked": "Seules les images jointes à ce message sont affichées",
+    "gone_title": "Cet aperçu n'est plus dans la discussion",
+    "load_error": "La discussion n'a pas pu être chargée",
+    "back_to_chat": "Aller à la discussion"
+  },
   "dynamic_block": {
     "preview": "Aperçu",
     "source": "Source",
@@ -209,6 +220,14 @@
     "interrupted": "Envoi interrompu — le fichier n'a pas été enregistré. Joignez-le de nouveau.",
     "remove": "Supprimer",
     "failed_label": "Impossible d'envoyer {{filename}}"
+  },
+  "attachment_row": {
+    "label": "Pièces jointes",
+    "image_mark": "Image #{{number}}",
+    "open": "Voir {{name}}",
+    "remove": "Retirer {{name}}",
+    "retry": "Renvoyer {{name}}",
+    "failed_hold": "Un fichier n’a pas été envoyé. Réessayez ou retirez-le, puis envoyez."
   },
   "title_editor": {
     "title_aria_label": "Titre"
@@ -341,19 +360,19 @@
     "collapse": "Replier la section"
   },
   "inline_create_issue": {
-    "trigger": "Créer un ticket",
-    "dialog_label": "Créer un ticket",
-    "title_label": "Titre du ticket",
-    "title_placeholder": "Titre du ticket...",
+    "trigger": "Créer une tâche",
+    "dialog_label": "Créer une tâche",
+    "title_label": "Titre de la tâche",
+    "title_placeholder": "Titre de la tâche...",
     "full_form": "Formulaire complet",
     "cancel": "Annuler",
-    "submit": "Créer un ticket",
+    "submit": "Créer une tâche",
     "submitting": "Création...",
     "retry": "Réessayer",
     "long_selection_hint": "Une sélection longue sera remplacée par une puce. Utilisez Formulaire complet pour conserver le texte dans la description.",
     "created_from_doc": "Créé depuis le document {{doc}}.",
-    "create_failed": "Impossible de créer le ticket. Veuillez réessayer.",
-    "create_failed_with_reason": "Impossible de créer le ticket : {{reason}}"
+    "create_failed": "Impossible de créer la tâche. Veuillez réessayer.",
+    "create_failed_with_reason": "Impossible de créer la tâche : {{reason}}"
   },
   "skill_picker": {
     "group_enabled": "Actif sur l'agent",

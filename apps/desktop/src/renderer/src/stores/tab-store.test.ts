@@ -748,6 +748,22 @@ describe("issue UUID and identifier URLs share one tab", () => {
 });
 
 describe("navigateActiveSession", () => {
+  it("does not carry the name of the page it leaves", () => {
+    const store = useTabStore.getState();
+    store.switchWorkspace("acme");
+    const title = () => getActiveTab(useTabStore.getState())!.title;
+    store.updateTab(getActiveTab(useTabStore.getState())!.id, { title: "All issues" });
+    store.navigateActiveSession("/acme/projects/p1");
+    expect(title()).toBe("");
+    store.updateTab(getActiveTab(useTabStore.getState())!.id, { title: "Apollo" });
+    store.navigateActiveSession("/acme/projects/p1?tab=board");
+    expect(title()).toBe("Apollo");
+    store.navigateActiveSession("/acme/issues");
+    expect(title()).toBe("All issues");
+    store.goBack();
+    expect(title()).toBe("Apollo");
+  });
+
   it("updates url, resourceKey, and pushes onto the virtual history", () => {
     const store = useTabStore.getState();
     store.switchWorkspace("acme");

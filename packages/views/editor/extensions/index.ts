@@ -72,6 +72,7 @@ import { createSubmitShortcutExtension } from "./submit-shortcut";
 import { createFileUploadExtension } from "./file-upload";
 import { FileCardExtension } from "./file-card";
 import { ImageView } from "./image-view";
+import { createAttachmentRowExtensions } from "./image-mark";
 import { BlockMathExtension, InlineMathExtension } from "./math";
 import { HighlightExtension } from "./highlight";
 import { CalloutExtension } from "./callout";
@@ -184,6 +185,8 @@ export interface EditorExtensionsOptions {
    * history comes from Yjs so undo only reverts this user's changes.
    */
   collaboration?: EditorCollaboration;
+  /** Draw attachments as marks, for a host that lists them in a row outside the text. */
+  attachmentRow?: boolean;
 }
 
 export function createEditorExtensions(
@@ -197,6 +200,7 @@ export function createEditorExtensions(
       // Yjs owns history in a collaborative document: its undo only reverts
       // this user's own changes, never a collaborator's or an agent's.
       ...(options.collaboration ? { undoRedo: false } : {}),
+      ...(options.attachmentRow ? { paragraph: false } : {}),
     }),
     PatchedListItem,
     PatchedOrderedList,
@@ -216,7 +220,7 @@ export function createEditorExtensions(
     // linkOnPaste relies on Link's handlePaste plugin firing first;
     // markdownPaste's handlePaste is a catch-all that returns true.
     LinkExtension,
-    ImageExtension,
+    ...(options.attachmentRow ? createAttachmentRowExtensions() : [ImageExtension]),
     // renderWrapper wraps the table in `<div class="tableWrapper">` (the same
     // wrapper the resizable NodeView emits), which prose.css styles with
     // `overflow-x: auto`. Without it a wide table is a bare <table> that can't
@@ -258,7 +262,7 @@ export function createEditorExtensions(
     // Make Cmd+C / Cmd+X / drag write Markdown source to clipboard text/plain
     // so users can copy rich content out as the original Markdown.
     createMarkdownCopyExtension(),
-    FileCardExtension,
+    ...(options.attachmentRow ? [] : [FileCardExtension]),
     // Must precede the mention and slash pickers: it supplies the "the user
     // typed this trigger" signal their `shouldShow` reads (MUL-5429).
     SuggestionTriggerArmingExtension,

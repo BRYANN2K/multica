@@ -20,13 +20,17 @@ export interface HostSettingsPage {
 
 const NO_PAGES: readonly HostSettingsPage[] = [];
 
-let pages = NO_PAGES;
+let useRegistered = () => NO_PAGES;
 
-/** Called once at app start, before the first render. */
-export function registerHostSettings(next: readonly HostSettingsPage[]): void {
-  pages = next;
+/**
+ * Called once at app start, before the first render. The host gives a hook, so
+ * that its pages are named in the language of the app.
+ */
+export function registerHostSettings(usePages: () => readonly HostSettingsPage[]): void {
+  useRegistered = usePages;
 }
 
-export function getHostSettings(): readonly HostSettingsPage[] {
-  return pages;
+export function useHostSettings(): readonly HostSettingsPage[] {
+  return useRegistered();
 }
+

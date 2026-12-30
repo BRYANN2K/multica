@@ -174,6 +174,17 @@
     "no_matching_language": "無符合語言",
     "live_preview": "預覽"
   },
+  "html_block": {
+    "open_in_tab": "在分頁中開啟",
+    "image_too_large": "圖片超過 {{limit}} MB",
+    "image_over_count": "此頁面的圖片超過 {{limit}} 張",
+    "image_page_full": "此頁面的圖片總計超過 {{limit}} MB",
+    "image_unavailable": "無法載入此圖片",
+    "image_blocked": "僅顯示此訊息附帶的圖片",
+    "gone_title": "此預覽已不在對話中",
+    "load_error": "無法載入對話",
+    "back_to_chat": "前往對話"
+  },
   "dynamic_block": {
     "preview": "預覽",
     "source": "原始碼",
@@ -202,6 +213,14 @@
     "interrupted": "上傳已中斷——檔案未儲存。請重新新增。",
     "remove": "移除",
     "failed_label": "{{filename}} 上傳失敗"
+  },
+  "attachment_row": {
+    "label": "附件",
+    "image_mark": "圖片 #{{number}}",
+    "open": "檢視{{name}}",
+    "remove": "移除{{name}}",
+    "retry": "重新上傳{{name}}",
+    "failed_hold": "有檔案未上傳成功。請重試或移除後再傳送。"
   },
   "title_editor": {
     "title_aria_label": "標題"

@@ -27,6 +27,9 @@ describe("parseTabSubject", () => {
     ["/acme/autopilots/a1", { kind: "autopilot", id: "a1" }],
     ["/acme/skills/s1", { kind: "skill", id: "s1" }],
     ["/acme/apps/gmail", { kind: "app", slug: "gmail" }],
+    ["/acme/chat-preview/s1/m1/k1", { kind: "chatPreview", sessionId: "s1", messageId: "m1", key: "k1", title: null }],
+    ["/acme/chat-preview/s1/m1/k1?name=Two%20plans", { kind: "chatPreview", sessionId: "s1", messageId: "m1", key: "k1", title: "Two plans" }],
+    ["/acme/chat-preview/s1", { kind: "unknown" }],
     ["/acme/attachments/att1/preview", { kind: "attachment", id: "att1", filename: null }],
     [
       "/acme/attachments/att1/preview?name=report.pdf",
@@ -49,12 +52,13 @@ describe("parseTabSubject", () => {
       { kind: "runtime", machineId: "machine-1", runtimeId: "rt-2" },
     ],
     // Containers — selection (and archived sub-list) live in the query string
-    ["/acme/inbox", { kind: "inbox", selectedKey: null, view: "inbox" }],
+    ["/acme/inbox", { kind: "inbox", selectedKey: null, view: "plan" }],
+    ["/acme/inbox?view=inbox", { kind: "inbox", selectedKey: null, view: "inbox" }],
     ["/acme/inbox?issue=MUL-9", { kind: "inbox", selectedKey: "MUL-9", view: "inbox" }],
     ["/acme/inbox?view=archived", { kind: "inbox", selectedKey: null, view: "archived" }],
     ["/acme/inbox?view=snoozed&issue=MUL-9", { kind: "inbox", selectedKey: "MUL-9", view: "snoozed" }],
     ["/acme/inbox?view=waiting&issue=MUL-9", { kind: "inbox", selectedKey: "MUL-9", view: "waiting" }],
-    ["/acme/inbox?view=nope", { kind: "inbox", selectedKey: null, view: "inbox" }],
+    ["/acme/inbox?view=nope", { kind: "inbox", selectedKey: null, view: "plan" }],
     [
       "/acme/inbox?view=archived&issue=MUL-9",
       { kind: "inbox", selectedKey: "MUL-9", view: "archived" },

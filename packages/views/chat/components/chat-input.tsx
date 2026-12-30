@@ -1,6 +1,8 @@
 "use client";
 
 import type { ReactNode, Ref } from "react";
+import { createPortal } from "react-dom";
+import type { Editor } from "@tiptap/core";
 import { use, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@multica/core/appearance";
@@ -63,6 +65,12 @@ import { ReplyAnnotations } from "../../issues/components/reply-annotations";
 import type { ChatAnnotations } from "./use-chat-annotations";
 import { ChatQuoteContext, QuoteBar } from "./chat-quote";
 import { CollapsibleSlot } from "./collapsible-slot";
+import { ComposerAttachments } from "./composer-attachments";
+import {
+  failedUploadIdOf,
+  hasFailedUploads,
+  retryFailedUpload,
+} from "../../editor/extensions/file-upload";
 
 const logger = createLogger("chat.ui");
 const EMPTY_UPLOADS: DraftUpload[] = [];
@@ -221,6 +229,8 @@ interface ChatInputProps {
   slashSkills?: AgentSkillRef[];
   /** Rendered at the bottom-left of the input bar — typically the agent picker. */
   leftAdornment?: ReactNode;
+  /** The bot's model and effort, shown beside Send. */
+  modelControl?: ReactNode;
   /** Current page and recent entries for chat @ suggestions. */
   contextItems?: MentionItem[];
   /** The issue, project, or doc behind the composer. When set, the
@@ -237,10 +247,18 @@ interface ChatInputProps {
    *  project submenu. */
   projectContextUnsupported?: boolean;
   /** Monotonic nonce bumped by the owner whenever the compose box should grab
-   *  keyboard focus — currently on "new chat" so the user can type right away.
-   *  0 (the initial value) is inert, so a plain deep-link open never steals
-   *  focus; only an explicit bump does. */
+   *  keyboard focus — on a new chat, or once a switch to a chat has landed
+   *  with its draft loaded (`useComposerFocusRequest`), so the user can type
+   *  right away. 0 (the initial value) is inert, so a plain deep-link open
+   *  never steals focus; only an explicit bump does. */
   focusRequest?: number;
+  /** Called with `focusRequest` once it has been handled. An owner that
+   *  outlives this composer passes 0 afterwards so a remounted composer
+   *  doesn't replay it. */
+  onFocusRequestApplied?: (request: number) => void;
+  /** Reports the draft the editor holds (`null` once unmounted). It lags the
+   *  selected chat while an in-flight upload pins the previous draft. */
+  onDraftLoaded?: (draftKey: string | null) => void;
   /**
    * Optional storage/identity isolation for embedded chat surfaces that use
    * the shared composer without participating in the global chat selection
@@ -248,6 +266,12 @@ interface ChatInputProps {
    */
   draftKeyOverride?: string;
   editorKeyOverride?: string;
+  /**
+   * Server chat session ID to bind uploaded draft attachments to at upload
+   * time (`POST /api/upload-file` `chat_session_id`). Keeps project-chat
+   * drafts scoped to the owner's private session before send and after removal.
+   */
+  chatSessionId?: string | null;
   /** Mounted but not shown (the closed floating window): voice input is off. */
   hidden?: boolean;
   /** Saved quotes from this session's replies, sent ahead of the typed text. */
@@ -296,6 +320,7 @@ export function ChatInput({
   placeholderOverride,
   slashSkills,
   leftAdornment,
+  modelControl,
   contextItems,
   pageContext,
   projects = [],
@@ -304,8 +329,11 @@ export function ChatInput({
   isProjectUpdating,
   projectContextUnsupported,
   focusRequest,
+  onFocusRequestApplied,
+  onDraftLoaded,
   draftKeyOverride,
   editorKeyOverride,
+  chatSessionId,
   hidden = false,
   annotations: annotationSlot,
   optimisticClear = false,
@@ -358,6 +386,12 @@ export function ChatInput({
   // Embedded surfaces (Agent Builder) still pass `editorKeyOverride` to isolate
   // their own composer.
   const draftKey = draftKeyOverride ?? activeSessionId ?? DRAFT_NEW_SESSION;
+  const resolvedChatSessionId =
+    chatSessionId !== undefined
+      ? chatSessionId || undefined
+      : draftKeyOverride
+        ? undefined
+        : activeSessionId || undefined;
   // Select a primitive — empty-string fallback keeps referential stability.
   const inputDraft = useChatStore((s) => s.inputDrafts[draftKey] ?? "");
   const storeUploads = useChatStore(
@@ -416,6 +450,7 @@ export function ChatInput({
   // `draftKey` answers "what is selected"; this answers "what is loaded". Every
   // write the editor drives must use the latter.
   const editorDraftKeyRef = useRef(draftKey);
+  const editorChatSessionIdRef = useRef(resolvedChatSessionId);
   const uploadPlaceholdersRef = useRef(new Map<string, {
     seen: Set<string>;
     present: Set<string>;
@@ -456,11 +491,25 @@ export function ChatInput({
   // and a different rule by the other. Attachments are read live for `key`
   // rather than passed in — during a divergence the rendered `draftAttachments`
   // belongs to the selected draft, not the loaded one.
+  const prunedUploadsRef = useRef(new Map<string, DraftUpload[]>());
   const commitDraft = useCallback(
     (key: string, markdown: string) => {
       setInputDraft(key, markdown);
-      const uploads =
+      let uploads =
         useChatStore.getState().inputDraftAttachments[key] ?? EMPTY_UPLOADS;
+      // Undo can bring back a mark whose upload was pruned below: its record
+      // has to come back too, or the message would name an unbound image.
+      const pruned = prunedUploadsRef.current.get(key) ?? EMPTY_UPLOADS;
+      const restored = pruned.filter(
+        (u) =>
+          u.status === "uploaded" &&
+          isAttachmentReferenced(markdown, u.attachment) &&
+          !uploads.some((kept) => kept.clientUploadId === u.clientUploadId),
+      );
+      if (restored.length > 0) {
+        uploads = [...uploads, ...restored];
+        setInputDraftAttachments(key, uploads);
+      }
       if (uploads.length === 0) return;
       // Prune only COMPLETED uploads the body no longer references — deleting
       // an image's markdown drops the staged upload with it. Placeholders
@@ -470,6 +519,10 @@ export function ChatInput({
         (u) => u.status !== "uploaded" || isAttachmentReferenced(markdown, u.attachment),
       );
       if (referenced.length !== uploads.length) {
+        prunedUploadsRef.current.set(key, [
+          ...pruned.filter((u) => !uploads.includes(u)),
+          ...uploads.filter((u) => !referenced.includes(u)),
+        ]);
         setInputDraftAttachments(key, referenced);
       }
     },
@@ -518,14 +571,29 @@ export function ChatInput({
     gate,
     storageRefusal,
     dismissStorageRefusal,
-  } = useCoordinatedUploads(uploadBinding, storeUploads, {}, uploadGate, editorRef, {
-    resolveUploadTarget: () => makeUploadBinding(editorDraftKeyRef.current),
-    liveRegistryKey: `chat:${loadedDraftKey}`,
-    isUploadPlaceholderDeleted: (id) => {
-      const placeholders = uploadPlaceholdersRef.current.get(editorDraftKeyRef.current);
-      return placeholders?.seen.has(id) === true && !placeholders.present.has(id);
+  } = useCoordinatedUploads(
+    uploadBinding,
+    storeUploads,
+    { chatSessionId: resolvedChatSessionId },
+    uploadGate,
+    editorRef,
+    {
+      resolveUploadTarget: () => makeUploadBinding(editorDraftKeyRef.current),
+      resolveUploadContext: () => ({ chatSessionId: editorChatSessionIdRef.current }),
+      liveRegistryKey: `chat:${loadedDraftKey}`,
+      isUploadPlaceholderDeleted: (id) => {
+        const placeholders = uploadPlaceholdersRef.current.get(editorDraftKeyRef.current);
+        return placeholders?.seen.has(id) === true && !placeholders.present.has(id);
+      },
     },
-  });
+  );
+
+  // The attachments of the document, drawn above the scrolling text.
+  const [attachmentSlot, setAttachmentSlot] = useState<HTMLDivElement | null>(null);
+  const rowEditorRef = useRef<Editor | null>(null);
+  const retryUpload = (uploadId: string) => {
+    if (rowEditorRef.current) void retryFailedUpload(rowEditorRef.current, uploadId, handleUpload);
+  };
 
   // Move the editor from the draft it holds to the draft that is selected.
   //
@@ -551,9 +619,16 @@ export function ChatInput({
   // sync effect had already skipped on a dirty editor; and a layout effect is
   // part of the commit, so no pending debounce timer can fire ahead of it.
   const deferredAdoptRef = useRef(false);
+  // Whether a focus request has landed in the loaded draft (see below).
+  const draftFocusedRef = useRef(false);
   useLayoutEffect(() => {
     const loadedKey = editorDraftKeyRef.current;
-    if (loadedKey === draftKey) return;
+    if (loadedKey === draftKey) {
+      // Keep the upload session id in sync when the draft key stays stable
+      // while its backing session initializes (e.g. picking a Project Lead).
+      editorChatSessionIdRef.current = resolvedChatSessionId;
+      return;
+    }
     if (editorRef.current?.hasActiveUploads() === true) {
       // Pinned. Stay bound to the source draft until the upload settles.
       deferredAdoptRef.current = true;
@@ -571,6 +646,8 @@ export function ChatInput({
     pruneDeletedPendingUploads(loadedKey);
     uploadPlaceholdersRef.current.delete(loadedKey);
     editorDraftKeyRef.current = draftKey;
+    editorChatSessionIdRef.current = resolvedChatSessionId;
+    draftFocusedRef.current = false;
     setLoadedDraftKey(draftKey);
     const incoming = useChatStore.getState().inputDrafts[draftKey] ?? "";
     if (!deferredAdoptRef.current) {
@@ -583,16 +660,31 @@ export function ChatInput({
     logger.debug("input.draft adopting after upload settled", { key: draftKey });
     editorRef.current?.adoptContent(incoming);
     setIsEmpty(!incoming.trim());
-  }, [draftKey, uploadGate.uploading, commitDraft, pruneDeletedPendingUploads]);
+  }, [draftKey, resolvedChatSessionId, uploadGate.uploading, commitDraft, pruneDeletedPendingUploads]);
 
   // Grab keyboard focus when the owner bumps `focusRequest` (a new chat was
-  // started) so the user can type immediately. The editor's `focus()` latches
-  // through to `onCreate` when it isn't mounted yet, so this works even on the
-  // first render of a freshly-mounted compose box. `0` is inert on purpose.
+  // started, or a switch to a chat landed) so the user can type immediately.
+  // The editor's `focus()` latches through to `onCreate` when it isn't mounted
+  // yet, so this works even on the first render of a freshly-mounted compose
+  // box. `0` is inert on purpose. Handled requests are reported back so the
+  // owner can stop passing them to a later composer.
+  //
+  // Loading a draft keeps the previous draft's caret offset, so the first focus
+  // after each load goes to the end. Later ones (the window reopening on the
+  // same chat) leave the caret where the person left it.
   useEffect(() => {
     if (!focusRequest) return;
-    editorRef.current?.focus();
+    editorRef.current?.focus(draftFocusedRef.current ? undefined : "end");
+    draftFocusedRef.current = true;
+    onFocusRequestApplied?.(focusRequest);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per request
   }, [focusRequest]);
+
+  useEffect(() => {
+    if (!onDraftLoaded) return;
+    onDraftLoaded(loadedDraftKey);
+    return () => onDraftLoaded(null);
+  }, [loadedDraftKey, onDraftLoaded]);
 
   // Flush into the subscribed draft before waiting. Reading the live editor
   // alone can miss the next change if a character is typed and erased inside
@@ -790,6 +882,12 @@ export function ChatInput({
           noAgent,
           runningWithoutQueueSupport: !!isRunning && !allowSubmitWhileRunning,
         });
+        return false;
+      }
+      // A failed image is not in the message. Say so rather than send a
+      // sentence that points at nothing.
+      if (rowEditorRef.current && hasFailedUploads(rowEditorRef.current)) {
+        toast.info(tEditor(($) => $.attachment_row.failed_hold));
         return false;
       }
       // The editor is still holding a DIFFERENT draft's document than the one
@@ -1429,6 +1527,7 @@ export function ChatInput({
             )}
           </div>
         )}
+        <div ref={setAttachmentSlot} className="contents" />
         <div ref={editorAreaRef} data-mc="chat-input-editor" className="flex-1 min-h-0 overflow-y-auto px-3 py-3">
           <ContentEditor
             // See the editorKey / draftKey split note above — editor identity
@@ -1465,6 +1564,11 @@ export function ChatInput({
               uploadPlaceholdersRef.current.set(key, { seen, present: new Set(uploadIds) });
             }}
             attachments={draftAttachments}
+            attachmentRow={(editor) => {
+              rowEditorRef.current = editor;
+              return attachmentSlot &&
+                createPortal(<ComposerAttachments editor={editor} onRetry={retryUpload} />, attachmentSlot);
+            }}
             debounceMs={100}
             mentionMode={contextItems ? "context" : "default"}
             mentionContextItems={contextItems}
@@ -1487,7 +1591,11 @@ export function ChatInput({
           <StorageLimitNotice
             refusal={storageRefusal}
             onDismiss={dismissStorageRefusal}
-            onRetry={(file) => editorRef.current?.uploadFile(file)}
+            onRetry={(file) => {
+              const failedId = rowEditorRef.current && failedUploadIdOf(rowEditorRef.current, file);
+              if (failedId) retryUpload(failedId);
+              else editorRef.current?.uploadFile(file);
+            }}
             className="mx-2 mb-1"
           />
         )}
@@ -1528,6 +1636,7 @@ export function ChatInput({
               voice.showStrip && "pointer-events-none opacity-0",
             )}
           >
+            {modelControl}
             <VoiceMicButton voice={voice} />
             {pageContext && (
               <IconButton

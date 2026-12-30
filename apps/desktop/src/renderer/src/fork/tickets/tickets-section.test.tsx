@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { setApiInstance } from "@multica/core/api";
 import { issuePullRequestsOptions } from "@multica/core/github";
 import { issueDetailOptions } from "@multica/core/issues/queries";
+import { I18nProvider } from "@multica/core/i18n/react";
+import { RESOURCES } from "@multica/views/locales";
 import type { ForkTicket, ForkTicketRef } from "@shared/fork-tickets";
 import { useForkSettings } from "../shared/settings-store";
 import { TicketsSection } from "./tickets-section";
@@ -67,9 +69,11 @@ function show(description: string, { metadata = {}, branches = [] as string[] } 
     })),
   } as never);
   render(
-    <QueryClientProvider client={client}>
-      <TicketsSection issueId="i1" />
-    </QueryClientProvider>,
+    <I18nProvider locale="en" resources={RESOURCES}>
+      <QueryClientProvider client={client}>
+        <TicketsSection issueId="i1" />
+      </QueryClientProvider>
+    </I18nProvider>,
   );
 }
 

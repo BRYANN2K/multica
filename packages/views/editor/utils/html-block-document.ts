@@ -1,5 +1,6 @@
 import { EMBED_TOKENS, embedTokenDeclarations } from "@multica/core/appearance";
 import type { EmbedTheme } from "../../common/embed-theme";
+import { htmlBlockGuard } from "./html-block-guard";
 import { withFragmentNavShim } from "./iframe-fragment-nav";
 
 /**
@@ -174,15 +175,15 @@ export function mentionsThemeTokens(html: string): boolean {
 export const NO_HTML_BLOCK_THEME: HtmlBlockTheme = { declarations: "", colorScheme: "light" };
 
 /**
- * The srcdoc for a ```html block: theme tokens and the bridge in front of the
+ * The srcdoc for a ```html block: theme tokens, policy and bridge in front of the
  * author's markup (after a leading doctype, which must stay first), and the
  * fragment-navigation shim after it.
  */
-export function buildHtmlBlockDocument(html: string, theme: HtmlBlockTheme): string {
+export function buildHtmlBlockDocument(html: string, theme: HtmlBlockTheme, blockedImage = ""): string {
   const root = usesThemeTokens(html)
     ? `${theme.declarations};color-scheme:${theme.colorScheme}`
     : theme.declarations;
-  const prefix = `<style>:root{${root}}</style><script>${BRIDGE_SCRIPT}</script>`;
+  const prefix = `<style>:root{${root}}</style>${htmlBlockGuard(blockedImage)}<script>${BRIDGE_SCRIPT}</script>`;
   const doctype = DOCTYPE_RE.exec(html)?.[0];
   const body = doctype
     ? doctype + prefix + html.slice(doctype.length)

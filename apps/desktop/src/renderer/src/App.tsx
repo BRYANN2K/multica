@@ -80,8 +80,9 @@ function useCmdWCloseTab() {
         return;
       }
       const group = byWorkspace[activeWorkspaceSlug];
-      if (!group || group.tabs.length <= 1) {
-        // Last tab (or no tabs) — close the window.
+      if (!group || (group.tabs.length <= 1 && !group.projectId)) {
+        // Last tab (or no tabs) — close the window. The last tab of a project
+        // only closes the project: the workspace's own tabs are behind it.
         window.desktopAPI.closeWindow();
         return;
       }

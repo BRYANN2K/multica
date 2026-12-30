@@ -16,11 +16,13 @@ type TooltipSide = ComponentProps<typeof TooltipHint>["side"];
 
 /**
  * Opens the create-issue modal the way the `C` shortcut does: a project
- * page files the issue into that project, anywhere else starts it empty.
+ * page files the issue into that project, and so do the tabs opened in one.
+ * Anywhere else starts it empty.
  */
-export function openCreateIssueForPath(pathname: string) {
+export function openCreateIssueForPath(pathname: string, openProjectId?: string | null) {
   const projectMatch = pathname.match(/^\/[^/]+\/projects\/([^/]+)$/);
-  openCreateIssueWithPreference(projectMatch ? { project_id: projectMatch[1] } : undefined);
+  const projectId = projectMatch?.[1] ?? openProjectId;
+  openCreateIssueWithPreference(projectId ? { project_id: projectId } : undefined);
 }
 
 function DraftDot() {
@@ -42,7 +44,7 @@ export function NewIssueButton({
   tourAnchor?: TourAnchor;
 }) {
   const { t } = useT("layout");
-  const { pathname } = useNavigation();
+  const { pathname, openProjectId } = useNavigation();
   const shortcut = useShortcut("createIssue");
   const label = t(($) => $.sidebar.new_issue);
   return (
@@ -57,7 +59,7 @@ export function NewIssueButton({
         aria-label={label}
         data-action="new-issue"
         data-tour-anchor={tourAnchor}
-        onClick={() => openCreateIssueForPath(pathname)}
+        onClick={() => openCreateIssueForPath(pathname, openProjectId)}
         className={className}
       >
         <span className="relative flex">

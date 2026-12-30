@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlarmClock, BellOff, CheckCircle2, ChevronDown, ChevronUp, Clock, RotateCcw, X } from "@multica/ui/icons";
+import { AlarmClock, BellOff, CheckCircle2, ChevronDown, Clock, RotateCcw, X } from "@multica/ui/icons";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { Button } from "@multica/ui/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@multica/ui/components/ui/collapsible";
-import { Popover, PopoverContent, PopoverTrigger } from "@multica/ui/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger, type PopoverHandle } from "@multica/ui/components/ui/popover";
 import { cn } from "@multica/ui/lib/utils";
 import { chatWakeupsOptions } from "@multica/core/chat/queries";
 import { useCancelChatWakeup, useFireChatWakeup, useRetryChatWakeup } from "@multica/core/chat/mutations";
@@ -135,11 +135,7 @@ function useWakeupText() {
   };
 }
 
-function useCancel(
-  sessionId: string,
-  onCancelled?: (wakeup: ChatWakeup) => void,
-  onCancelError?: () => void,
-) {
+function useCancel(sessionId: string, onCancelled?: (wakeup: ChatWakeup) => void) {
   const { t } = useT("chat");
   const cancel = useCancelChatWakeup();
   return (wakeup: ChatWakeup) => {
@@ -147,10 +143,7 @@ function useCancel(
     cancel.mutate(
       { sessionId, wakeupId: wakeup.id },
       {
-        onError: () => {
-          onCancelError?.();
-          toast.error(t(($) => $.wakeup.cancel_failed));
-        },
+        onError: () => toast.error(t(($) => $.wakeup.cancel_failed)),
       },
     );
   };
@@ -476,19 +469,20 @@ function WakeupPanel({
 const PANEL_CLASS = "max-h-[min(28rem,var(--available-height))] w-80 gap-0 overflow-hidden p-1";
 
 /**
- * What the agent is waiting on, just above the composer: the wait that ends
- * soonest, its deadline, live multi-issue progress when available, and the rest
- * behind "+N". Briefly confirms cancellation without disturbing the draft.
+ * What the agent is waiting on, just above the composer, in one quiet line: the
+ * wait that ends soonest, its progress, and the rest behind "+N". The deadline,
+ * the issues and Cancel are in the panel it opens. Briefly confirms cancellation
+ * without disturbing the draft.
  */
 export function ChatWakeupStrip({
   sessionId,
   wakeups,
-  v1,
+  v1Panel,
 }: {
   sessionId: string | null;
   wakeups: ChatWakeup[];
-  /** Multica 1.0's list and cancel, which offers Undo instead of a notice here. */
-  v1?: { panel: (close: () => void) => ReactNode; onCancel: (wakeup: ChatWakeup) => void };
+  /** Multica 1.0's list, whose cancel offers Undo instead of a notice here. */
+  v1Panel?: (close: () => void) => ReactNode;
 }) {
   const text = useWakeupText();
   const now = useNow();
@@ -514,12 +508,6 @@ export function ChatWakeupStrip({
     noticeTimerRef.current = setTimeout(() => setCancelNotice(null), 4000);
   };
 
-  const clearCancelNotice = () => {
-    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
-    setCancelNotice(null);
-  };
-
-  const cancel = useCancel(sessionId ?? "", handleCancelled, clearCancelNotice);
   const active = activeWakeupsByDeadline(wakeups);
   const head = active[0];
 
@@ -542,78 +530,50 @@ export function ChatWakeupStrip({
     );
   }
 
-  const urgent = isWakeupRunningOut(head, now);
+  // A reminder has no window to run out of; it is late once its time has passed.
+  const late =
+    isWakeupRunningOut(head, now) ||
+    (head.kind === "at" && Date.parse(head.fire_at ?? "") < now - MINUTE);
   const label = text.t(($) => $.wakeup.panel_title);
   const progress = head.progress && head.progress.total > 0 ? head.progress : null;
-  const remainingItems = progress ? progress.items.filter((i) => !i.satisfied) : [];
-  const remainingHint =
-    remainingItems.length === 1
-      ? remainingItems[0]!.title || remainingItems[0]!.identifier
-      : remainingItems.length > 1
-        ? `${remainingItems.length} remaining`
-        : null;
-  const pct = progress ? Math.min(100, Math.round((progress.ready / progress.total) * 100)) : 0;
-  const deadlineClock = formatDeadlineClock(head.expires_at);
+  const missing = progress ? progress.items.filter((i) => !i.satisfied).map((i) => i.identifier) : [];
+  const waitingFor =
+    missing.slice(0, 2).join(", ") + (missing.length > 2 ? ` +${missing.length - 2}` : "");
 
   return (
-    <div data-slot="chat-wakeup-strip" className={cn(CHAT_GUTTER, "mb-1.5")}>
-      <div
-        className={cn(
-          CHAT_COLUMN,
-          "flex min-w-0 items-center gap-1.5 rounded-lg px-2.5 py-1 text-caption ring-1",
-          urgent
-            ? "bg-warning/10 text-foreground ring-warning/30"
-            : v1
-              ? "bg-brand/10 text-foreground ring-inset ring-brand/30"
-              : "bg-surface text-muted-foreground ring-surface-border",
-        )}
-      >
+    <div data-slot="chat-wakeup-strip" className={cn(CHAT_GUTTER, "mb-1")}>
+      <div className={cn(CHAT_COLUMN, "flex min-w-0")}>
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger
-            aria-label={label}
-            className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-sm py-0.5 text-left outline-none focus-visible:ring-1 focus-visible:ring-brand"
+            data-late={late || undefined}
+            className={cn(
+              "flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 text-left text-caption outline-none transition-colors focus-visible:ring-1 focus-visible:ring-ring",
+              late ? "text-warning" : "text-muted-foreground hover:text-foreground",
+            )}
           >
-            <AlarmClock aria-hidden className={cn("size-3.5 shrink-0", !urgent && "text-brand")} />
-            {progress ? (
-              <>
-                <span className="shrink-0 font-medium text-foreground">{head.title}</span>
-                <span
-                  aria-hidden
-                  className="h-1.5 w-10 shrink-0 overflow-hidden rounded-full bg-muted"
-                >
-                  <span
-                    className="block h-full rounded-full bg-brand transition-[width] duration-200"
-                    style={{ width: `${pct}%` }}
-                  />
-                </span>
-                <span className="shrink-0 font-medium text-foreground tabular-nums">
-                  {text.t(($) => $.wakeup.ready, { ready: progress.ready, total: progress.total })}
-                </span>
-                {remainingHint && (
-                  <span className="min-w-0 truncate text-muted-foreground">
-                    · {text.t(($) => $.wakeup.waiting, { name: remainingHint })}
+            <AlarmClock aria-hidden className="size-3.5 shrink-0" />
+            <span className="min-w-0 truncate">
+              {waitingFor ? (
+                <>
+                  <span className={cn("font-medium", !late && "text-foreground")}>
+                    {text.t(($) => $.wakeup.waiting, { name: waitingFor })}
                   </span>
-                )}
-                {open ? (
-                  <ChevronDown aria-hidden className="size-3 shrink-0 text-muted-foreground" />
-                ) : (
-                  <ChevronUp aria-hidden className="size-3 shrink-0 text-muted-foreground" />
-                )}
-                <span className="ml-auto shrink-0 text-muted-foreground tabular-nums">
-                  {deadlineClock ? text.t(($) => $.wakeup.due, { time: deadlineClock }) : text.timing(head, now)}
-                </span>
-              </>
-            ) : (
-              <>
-                <span className="min-w-0 truncate">
+                  {` · ${head.title}`}
+                </>
+              ) : (
+                <span className={cn("font-medium", !late && "text-foreground")}>
                   {text.t(($) => $.wakeup.strip_waiting, { title: head.title })}
                 </span>
-                <span className="shrink-0">· {text.timing(head, now)}</span>
-              </>
-            )}
+              )}
+            </span>
             {active.length > 1 && (
               <span className="shrink-0 rounded-sm bg-muted px-1 text-foreground">+{active.length - 1}</span>
             )}
+            <span className="ml-auto shrink-0 tabular-nums">
+              {progress
+                ? text.t(($) => $.wakeup.count, { ready: progress.ready, total: progress.total })
+                : text.timing(head, now)}
+            </span>
           </PopoverTrigger>
           <PopoverContent
             align="start"
@@ -621,10 +581,10 @@ export function ChatWakeupStrip({
             sideOffset={8}
             aria-label={label}
             // The 1.0 list brings its own padding.
-            className={cn(PANEL_CLASS, v1 && "p-0")}
+            className={cn(PANEL_CLASS, v1Panel && "p-0")}
           >
-            {v1 ? (
-              v1.panel(() => setOpen(false))
+            {v1Panel ? (
+              v1Panel(() => setOpen(false))
             ) : (
               <WakeupPanel
                 wakeups={wakeups}
@@ -635,15 +595,6 @@ export function ChatWakeupStrip({
             )}
           </PopoverContent>
         </Popover>
-        <IconButton
-          variant="ghost"
-          size="icon-xs"
-          className="shrink-0 text-current"
-          label={text.t(($) => $.wakeup.cancel)}
-          onClick={() => (v1 ? v1.onCancel(head) : cancel(head))}
-        >
-          <X aria-hidden />
-        </IconButton>
       </div>
     </div>
   );
@@ -672,6 +623,11 @@ export function ChatWakeupHeaderButton({ sessionId, wakeups }: { sessionId: stri
   );
 }
 
+/** The project's check-in card. Where one is given, each check-in divider opens it. */
+export const CheckinCardContext = createContext<CheckinCard | null>(null);
+/** The payload aligns the card with the trigger that opened it. */
+export type CheckinCard = PopoverHandle<"start" | "center">;
+
 /**
  * The input row of a wakeup turn: a divider saying why the agent came back,
  * in place of a message the person never wrote.
@@ -679,6 +635,15 @@ export function ChatWakeupHeaderButton({ sessionId, wakeups }: { sessionId: stri
 export function ChatWakeupDivider({ message, wakeup }: { message: ChatMessage; wakeup: ChatWakeup | undefined }) {
   const { t } = useT("chat");
   const { t: projects } = useT("projects");
+  const card = useContext(CheckinCardContext);
+  // The virtualized list drops this row once it is scrolled away. An open card
+  // would be left without an anchor, so it closes with the row.
+  const trigger = useCallback(
+    (node: HTMLElement | null) => () => {
+      if (node?.hasAttribute("data-popup-open")) card?.close();
+    },
+    [card],
+  );
   const isProjectCheckin = message.message_kind === "project_checkin";
   let reason = isProjectCheckin ? projects(($) => $.wakeup.project) : t(($) => $.wakeup.divider.generic);
   let suffix = "";
@@ -691,13 +656,28 @@ export function ChatWakeupDivider({ message, wakeup }: { message: ChatMessage; w
   } else if (isProjectCheckin) {
     suffix = formatDeadlineClock(message.created_at);
   }
-  return (
-    <div data-slot="chat-wakeup-divider" className="flex items-center gap-2 py-1 text-caption text-muted-foreground">
-      <span aria-hidden className="h-px flex-1 bg-surface-border" />
+  const label = (
+    <>
       <AlarmClock aria-hidden className="size-3.5 shrink-0 text-brand" />
       <span className="min-w-0 truncate">
         {suffix ? `${reason} · ${suffix}` : reason}
       </span>
+    </>
+  );
+  return (
+    <div data-slot="chat-wakeup-divider" className="flex items-center gap-2 py-1 text-caption text-muted-foreground">
+      <span aria-hidden className="h-px flex-1 bg-surface-border" />
+      {isProjectCheckin && card ? (
+        <PopoverTrigger
+          ref={trigger}
+          handle={card}
+          payload="center"
+          className="-my-0.5 flex min-w-0 items-center gap-2 rounded-md px-1.5 py-0.5 outline-none transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring data-[popup-open]:bg-surface-selected data-[popup-open]:text-foreground"
+        >
+          {label}
+          <ChevronDown aria-hidden className="-ml-1 size-3 shrink-0 text-faint-foreground" />
+        </PopoverTrigger>
+      ) : label}
       <span aria-hidden className="h-px flex-1 bg-surface-border" />
     </div>
   );

@@ -21,7 +21,7 @@ import { toast } from "sonner";
 import { copyText } from "@multica/ui/lib/clipboard";
 import { cn } from "@multica/ui/lib/utils";
 import { DOC_READING_GUTTER, READING_COLUMN } from "../../layout/reading-column";
-import { Button } from "@multica/ui/components/ui/button";
+import { Button, buttonVariants } from "@multica/ui/components/ui/button";
 import { TooltipHint } from "@multica/ui/components/common/tooltip-hint";
 import { TruncatedTooltip } from "@multica/ui/components/common/truncated-tooltip";
 import { Skeleton } from "@multica/ui/components/ui/skeleton";
@@ -71,9 +71,10 @@ import { ShortcutKeycaps } from "../../common/shortcut-keycaps";
 import { rendersAsPlainText } from "../../rich-content/markdown-limit";
 import { BreadcrumbHeader } from "../../layout/breadcrumb-header";
 import { useV1DocsTreeVisible } from "../../layout/v1-docs-tree-column";
+import { LoadError } from "../../layout/load-error";
 import { AppLink, useNavigation } from "../../navigation";
 import { useRestoredScrollRef } from "../../platform/scroll-restoration";
-import { useT, useTimeAgo } from "../../i18n";
+import { useLocale, useT, useTimeAgo } from "../../i18n";
 import { useDocDraft } from "./use-doc-draft";
 import { useDocCollab, type DocCollaborator } from "./use-doc-collab";
 import { findDocSession, liveEditingOff, peekDocLive, prefetchDocLive } from "./doc-live-session";
@@ -146,6 +147,7 @@ export function DocPage({
 }) {
   const wsId = useWorkspaceId();
   const { t } = useT("docs");
+  const paths = useWorkspacePaths();
   const query = useQuery(docDetailOptions(wsId, docId));
   const liveSettled = useLiveInfoSettled(docId);
   const loadedDocId = query.data?.id ?? null;
@@ -159,9 +161,16 @@ export function DocPage({
     return (
       <DocPageSkeleton docId={docId}>
         {query.isError ? (
-          <Button onClick={() => void query.refetch()}>
-            {t(($) => $.editor.retry)}
-          </Button>
+          <LoadError
+            title={t(($) => $.load_failed)}
+            onRetry={query.refetch}
+            isRetrying={query.isFetching}
+            back={
+              <AppLink href={paths.docs()} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                {t(($) => $.kb)}
+              </AppLink>
+            }
+          />
         ) : null}
       </DocPageSkeleton>
     );
@@ -347,6 +356,7 @@ function DocEditor({
   const { t } = useT("docs");
   const { t: tCommon } = useT("common");
   const { t: tEditor } = useT("editor");
+  const locale = useLocale();
   const p = useWorkspacePaths();
   const wsId = useWorkspaceId();
   const docsTreeVisible = useV1DocsTreeVisible();
@@ -811,7 +821,7 @@ function DocEditor({
       />
       {longDraft && status !== "too_long" && status !== "conflict" && (
         <div role="status" className="border-b bg-muted/50 px-6 py-2 text-body text-muted-foreground">
-          {t(($) => $.editor.solo_long, { max: LIVE_MAX_CHARS.toLocaleString() })}
+          {t(($) => $.editor.solo_long, { max: LIVE_MAX_CHARS.toLocaleString(locale) })}
         </div>
       )}
       {solo && status === "conflict" && (
@@ -836,10 +846,10 @@ function DocEditor({
       {solo && status === "too_long" && tooLong && (
         <div role="alert" className="border-b bg-warning/10 px-6 py-2 text-body">
           {tooLong.actual === undefined
-            ? t(($) => $.editor.too_long_uncounted, { max: tooLong.max.toLocaleString() })
+            ? t(($) => $.editor.too_long_uncounted, { max: tooLong.max.toLocaleString(locale) })
             : t(($) => $.editor.too_long, {
-                max: tooLong.max.toLocaleString(),
-                actual: tooLong.actual.toLocaleString(),
+                max: tooLong.max.toLocaleString(locale),
+                actual: tooLong.actual.toLocaleString(locale),
               })}
         </div>
       )}
@@ -902,7 +912,7 @@ function DocEditor({
                         </time>
                       </TooltipTrigger>
                       <TooltipContent side="bottom">
-                        {new Date(doc.updatedAt).toLocaleString()}
+                        {new Date(doc.updatedAt).toLocaleString(locale)}
                         <span className="text-muted-foreground">{t(($) => $.view_history)}</span>
                       </TooltipContent>
                     </Tooltip>

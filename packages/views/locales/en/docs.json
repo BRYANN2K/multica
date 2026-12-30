@@ -1,5 +1,6 @@
 {
   "untitled": "Untitled",
+  "load_failed": "Could not load this document",
   "version_number": "v{{number}}",
   "kb": "Docs",
   "actions": {
@@ -84,6 +85,8 @@
   },
   "history": {
     "title": "History",
+    "load_failed": "Could not load the history",
+    "version_load_failed": "Could not load this version",
     "current": "Current",
     "restore": "Restore this version",
     "loading": "Loading...",

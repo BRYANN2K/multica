@@ -17,6 +17,7 @@ vi.mock("@/fork/workbench", () => ({
   BrowserHost: () => null,
   FilesPanel: () => null,
   IssueCodeHost: ({ children }: { children: React.ReactNode }) => children,
+  PlanBridge: ({ children }: { children: React.ReactNode }) => children,
   WorkbenchControls: () => null,
   WorkbenchSync: () => null,
 }));

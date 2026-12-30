@@ -5,6 +5,11 @@ export interface NavigationAdapter {
   pathname: string;
   searchParams: URLSearchParams;
   /**
+   * Desktop only: the project whose tabs are on screen, whatever page they
+   * show. Null outside any project, undefined where tabs have no project.
+   */
+  openProjectId?: string | null;
+  /**
    * Current fragment, including its leading `#`, or `""` when the location has
    * none. Part of "where am I" alongside `pathname` / `searchParams`: shared
    * views that rebuild the current URL (copy link, feedback) must keep a deep
@@ -73,4 +78,15 @@ export interface NavigationAdapter {
    * it via `forward?.()`.
    */
   forward?: () => void;
+  /** Push a same-page URL with a return path tied to the new history entry. */
+  pushWithReturnPath?: (path: string) => void;
+  /** Consume the previous entry only if the current entry was pushed from this path. */
+  backToReturnPath?: (path: string) => boolean;
+  /**
+   * Path and query of the current entry when it was pushed from `from`, else
+   * null. Tells a list from a same-URL draft pushed over it.
+   */
+  returnEntryPath?: (from: string) => string | null;
+  /** Replace the current URL keeping its return path; false when it has none. */
+  replaceReturnEntry?: (path: string) => boolean;
 }

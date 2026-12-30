@@ -2,6 +2,8 @@ import { ipcRenderer } from "electron";
 import * as runs from "../shared/fork-runs";
 import * as settings from "../shared/fork-settings";
 import * as tickets from "../shared/fork-tickets";
+import * as promises from "../shared/fork-promises";
+import * as train from "../shared/fork-train";
 import * as ipc from "../shared/fork-workbench";
 
 function listen<T>(channel: string) {
@@ -36,13 +38,18 @@ export const forkWorkbenchApi: ipc.ForkWorkbenchApi = {
   readStatus: (projectRoot) => ipcRenderer.invoke(ipc.FORK_WORKBENCH_STATUS, projectRoot),
 
   readPulls: (repo, pulls) => ipcRenderer.invoke(ipc.FORK_WORKBENCH_PULLS, { repo, pulls }),
+  readOpenPulls: (repo, numbers) => ipcRenderer.invoke(ipc.FORK_WORKBENCH_OPEN_PULLS, repo, numbers),
+  readBranches: (repo, names) => ipcRenderer.invoke(ipc.FORK_WORKBENCH_BRANCHES, repo, names),
   readIssueWork: (identifier) => ipcRenderer.invoke(ipc.FORK_WORKBENCH_ISSUE_WORK, identifier),
 
+  readDisk: () => ipcRenderer.invoke(ipc.FORK_WORKBENCH_DISK),
   listLocalServers: () => ipcRenderer.invoke(ipc.FORK_WORKBENCH_LOCAL_SERVERS),
   registerBrowserTab: (payload) => ipcRenderer.invoke(ipc.FORK_BROWSER_REGISTER_TAB, payload),
   unregisterBrowserTab: (tabId) => ipcRenderer.invoke(ipc.FORK_BROWSER_UNREGISTER_TAB, tabId),
   syncBrowserAnnotations: (tabId, annotations) =>
     ipcRenderer.invoke(ipc.FORK_BROWSER_SYNC_ANNOTATIONS, { tabId, annotations }),
+  readBrowserAnnotations: (tabId) => ipcRenderer.invoke(ipc.FORK_BROWSER_READ_ANNOTATIONS, tabId),
+  onBrowserKey: listen(ipc.FORK_BROWSER_KEY_EVENT),
   getBrowserLogs: (webContentsId) => ipcRenderer.invoke(ipc.FORK_BROWSER_GET_LOGS, webContentsId),
   onOpenBrowserTab: listen(ipc.FORK_BROWSER_OPEN_TAB_EVENT),
   onCloseBrowserTab: listen(ipc.FORK_BROWSER_CLOSE_TAB_EVENT),
@@ -68,6 +75,8 @@ export const forkWorkbenchApi: ipc.ForkWorkbenchApi = {
     update: (ref, patch) => ipcRenderer.invoke(tickets.FORK_TICKET_UPDATE, ref, patch),
     comment: (ref, body) => ipcRenderer.invoke(tickets.FORK_TICKET_COMMENT, ref, body),
     search: (query) => ipcRenderer.invoke(tickets.FORK_TICKET_SEARCH, query),
+    open: (request) => ipcRenderer.invoke(tickets.FORK_TICKET_OPEN, request),
+    take: (ref) => ipcRenderer.invoke(tickets.FORK_TICKET_TAKE, ref),
   },
 
   settings: {
@@ -87,6 +96,21 @@ export const forkWorkbenchApi: ipc.ForkWorkbenchApi = {
     kept: () => ipcRenderer.invoke(runs.FORK_RUN_KEPT),
     remove: (name) => ipcRenderer.invoke(runs.FORK_RUN_REMOVE, name),
     onChange: listen(runs.FORK_RUNS_EVENT),
+  },
+
+  train: {
+    plan: (request) => ipcRenderer.invoke(train.FORK_TRAIN_PLAN, request),
+    start: (plan) => ipcRenderer.invoke(train.FORK_TRAIN_START, plan),
+    stop: (id) => ipcRenderer.invoke(train.FORK_TRAIN_STOP, id),
+    list: () => ipcRenderer.invoke(train.FORK_TRAIN_LIST),
+    onChange: listen(train.FORK_TRAIN_EVENT),
+  },
+  promises: {
+    merged: (pulls) => ipcRenderer.invoke(promises.FORK_PROMISES_MERGED, pulls),
+    watch: (workspace, checks, everyMinutes) => ipcRenderer.invoke(promises.FORK_PROMISES_WATCH, workspace, checks, everyMinutes),
+    run: () => ipcRenderer.invoke(promises.FORK_PROMISES_RUN),
+    state: () => ipcRenderer.invoke(promises.FORK_PROMISES_STATE),
+    onChange: listen(promises.FORK_PROMISES_EVENT),
   },
 
   listTerminalTargets: () => ipcRenderer.invoke(ipc.FORK_TERMINAL_LIST_TARGETS),

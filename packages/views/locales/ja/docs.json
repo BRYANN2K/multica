@@ -1,5 +1,6 @@
 {
   "untitled": "無題",
+  "load_failed": "このドキュメントを読み込めませんでした",
   "version_number": "v{{number}}",
   "kb": "ドキュメント",
   "actions": {
@@ -84,6 +85,8 @@
   },
   "history": {
     "title": "履歴",
+    "load_failed": "履歴を読み込めませんでした",
+    "version_load_failed": "このバージョンを読み込めませんでした",
     "current": "現在",
     "restore": "このバージョンを復元",
     "loading": "読み込み中...",

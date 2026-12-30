@@ -1,5 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { I18nProvider } from "@multica/core/i18n/react";
+import { RESOURCES } from "@multica/views/locales";
 import { fitScale, PageStage } from "./page-stage";
 
 describe("fitScale", () => {
@@ -16,6 +18,7 @@ describe("fitScale", () => {
 
 describe("PageStage", () => {
   const stage = (held: boolean | null) => (
+    <I18nProvider locale="en" resources={RESOURCES}>
     <PageStage
       size={null}
       driver={held === null ? null : { name: "Skippy", held }}
@@ -23,6 +26,7 @@ describe("PageStage", () => {
     >
       <p>page</p>
     </PageStage>
+    </I18nProvider>
   );
   it("shows whose hand is on the page, until a person takes it", () => {
     const { rerender } = render(stage(false));

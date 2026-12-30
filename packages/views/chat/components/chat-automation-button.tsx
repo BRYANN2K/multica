@@ -161,19 +161,15 @@ function ChatFollowupPanel({
 
 /** The strip above the composer, with the same rows and Undo as the header's list. */
 export function V1ChatFollowupStrip({ sessionId, wakeups }: { sessionId: string; wakeups: ChatWakeup[] }) {
-  const { cancel } = useCancelChatFollowup();
   return (
     <ChatWakeupStrip
       sessionId={sessionId}
       wakeups={wakeups}
-      v1={{
-        panel: (close) => (
-          <AutomationPanel>
-            <ChatFollowupPanel sessionId={sessionId} wakeups={wakeups} onSettled={close} />
-          </AutomationPanel>
-        ),
-        onCancel: (wakeup) => void cancel(wakeup),
-      }}
+      v1Panel={(close) => (
+        <AutomationPanel>
+          <ChatFollowupPanel sessionId={sessionId} wakeups={wakeups} onSettled={close} />
+        </AutomationPanel>
+      )}
     />
   );
 }

@@ -26,7 +26,9 @@ import {
 import { Spinner } from "@multica/ui/components/ui/spinner";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { useContainerSplitMode } from "@multica/views/common/split-diff";
+import { useT } from "@multica/views/i18n";
 import type { ForkChangedFile, ForkChangesResult, ForkReviewScope } from "@shared/fork-workbench";
+import { explain } from "../shared/known-errors";
 import { Message } from "../shared/message";
 import { scopeKey } from "../shared/queries";
 import { ResizeHandle } from "../shared/resize-handle";
@@ -34,7 +36,7 @@ import { FileList } from "./file-list";
 import { FileSection, isFolded } from "./file-section";
 import { treeOrder, type ReviewNote } from "./review-model";
 import { foldsOf, notesOf, useReviewStore, viewedOf } from "./review-store";
-import { useReviewScroll } from "./use-review-scroll";
+import { placeOf, useReviewScroll } from "./use-review-scroll";
 
 const NO_FILES: ForkChangedFile[] = [];
 const NO_NOTES: ReviewNote[] = [];
@@ -68,6 +70,8 @@ export interface ChangesViewProps {
   intro?: (reveal: (path: string) => void) => ReactNode;
   footer?: (reveal: (path: string) => void) => ReactNode;
   empty: ReactNode;
+  /** Paths in the order to read them, for the flat list and its page. Folders have their own. */
+  order?: readonly string[];
   /** Shown instead of the whole change of a file. */
   parts?: ReadonlyMap<string, FilePart>;
   refreshing: boolean;
@@ -88,10 +92,12 @@ export function ChangesView({
   intro,
   footer,
   empty,
+  order,
   parts,
   refreshing,
   onRefresh,
 }: ChangesViewProps) {
+  const { t } = useT("workbench");
   const layout = useReviewStore((state) => state.layout);
   const ignoreWhitespace = useReviewStore((state) => state.ignoreWhitespace);
   const listOpen = useReviewStore((state) => state.listOpen);
@@ -103,7 +109,13 @@ export function ChangesView({
   const jump = useReviewStore((state) => state.jump);
   const { set, setActive, setFolds, setViewed } = useReviewStore.getState();
 
-  const files = useMemo(() => treeOrder(changes?.files ?? NO_FILES), [changes?.files]);
+  const flat = useReviewStore((state) => state.fileList === "flat");
+  const files = useMemo(() => {
+    const found = treeOrder(changes?.files ?? NO_FILES);
+    if (!flat || !order) return found;
+    const place = new Map(order.map((path, i) => [path, i]));
+    return found.toSorted((a, b) => (place.get(a.path) ?? Infinity) - (place.get(b.path) ?? Infinity));
+  }, [changes?.files, flat, order]);
   const notesByPath = useMemo(() => Map.groupBy(notes, (note) => note.path), [notes]);
   const isViewed = useCallback((file: ForkChangedFile) => viewed[file.path] === file.signature, [viewed]);
 
@@ -118,17 +130,20 @@ export function ChangesView({
   const mode = layout === "split" && fits.mode === "split" ? "split" : "unified";
 
   const onRead = useCallback((path: string) => setActive(review, path), [review, setActive]);
-  const goTo = useReviewScroll(scroller, onRead, scrollerElement && files);
-
-  // Back from another tab: return to the file that was being read. The first
-  // one needs no scrolling, and what stands above it would be missed.
-  const restored = useRef("");
   const view = scope ? `${review}:${scopeKey(scope)}` : "";
+  const goTo = useReviewScroll(view, scroller, onRead, scrollerElement && files);
+
+  // Back from another tab: return to the line that was being read, or to its
+  // file. The first one needs no scrolling, and what stands above it would be
+  // missed. Another comparison starts at the top: it has no file in view yet.
+  const restored = useRef("");
   useEffect(() => {
     if (files.length === 0 || restored.current === view) return;
     restored.current = view;
     const at = files.findIndex((file) => file.path === active);
-    if (at > 0) goTo(active);
+    const place = active ? placeOf(view) : undefined;
+    if (place && files.some((file) => file.path === place.path)) goTo(place.path, place.offset);
+    else if (at > 0) goTo(active);
     else {
       onRead(files[0]!.path);
       scroller.current?.scrollTo({ top: 0 });
@@ -170,7 +185,7 @@ export function ChangesView({
     x: () => {
       if (current) setFolds(review, { [current.path]: !isFolded(current, folds[current.path], isViewed(current)) });
     },
-    s: () => set({ layout: layout === "split" ? "unified" : "split" }),
+    d: () => set({ layout: layout === "split" ? "unified" : "split" }),
     "/": () => {
       set({ listOpen: true });
       requestAnimationFrame(() => filter.current?.focus());
@@ -199,7 +214,7 @@ export function ChangesView({
       <header className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b px-3 py-1.5">
         <IconButton
           size="icon-xs"
-          label={listOpen ? "Hide file list" : "Show file list"}
+          label={listOpen ? t(($) => $.review.list_hide) : t(($) => $.review.list_show)}
           aria-pressed={listOpen}
           onClick={() => set({ listOpen: !listOpen })}
         >
@@ -210,16 +225,16 @@ export function ChangesView({
           {tools?.(reveal)}
           <IconButton
             size="icon-xs"
-            label={layout === "split" ? "Show as one column" : "Show side by side"}
+            label={layout === "split" ? t(($) => $.review.one_column) : t(($) => $.review.side_by_side)}
             onClick={() => set({ layout: layout === "split" ? "unified" : "split" })}
           >
             {layout === "split" ? <Rows2 /> : <Columns2 />}
           </IconButton>
-          <IconButton size="icon-xs" label="Refresh" onClick={onRefresh}>
+          <IconButton size="icon-xs" label={t(($) => $.common.refresh)} onClick={onRefresh}>
             <RefreshCw className={refreshing ? "animate-spin motion-reduce:animate-none" : undefined} />
           </IconButton>
           <DropdownMenu>
-            <DropdownMenuTrigger render={<IconButton size="icon-xs" label="Review options" />}>
+            <DropdownMenuTrigger render={<IconButton size="icon-xs" label={t(($) => $.review.options)} />}>
               <Settings2 />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
@@ -227,30 +242,30 @@ export function ChangesView({
                 checked={ignoreWhitespace}
                 onCheckedChange={(checked) => set({ ignoreWhitespace: checked })}
               >
-                Ignore whitespace
+                {t(($) => $.review.ignore_whitespace)}
               </DropdownMenuCheckboxItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => foldAll(false)}>
                 <ChevronsUpDown />
-                Unfold all files
+                {t(($) => $.review.unfold_all)}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => foldAll(true)}>
                 <ChevronsDownUp />
-                Fold all files
+                {t(($) => $.review.fold_all)}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               {(
                 [
-                  ["Next file", "J", "j"],
-                  ["Previous file", "K", "k"],
-                  ["Mark viewed", "V", "v"],
-                  ["Fold file", "X", "x"],
-                  ["Switch layout", "S", "s"],
-                  ["Filter files", "/", "/"],
+                  ["next", "J", "j"],
+                  ["previous", "K", "k"],
+                  ["viewed", "V", "v"],
+                  ["fold", "X", "x"],
+                  ["layout", "D", "d"],
+                  ["filter", "/", "/"],
                 ] as const
-              ).map(([label, shown, key]) => (
+              ).map(([word, shown, key]) => (
                 <DropdownMenuItem key={key} onClick={actions[key]}>
-                  {label}
+                  {t(($) => $.review.key[word])}
                   <DropdownMenuShortcut>{shown}</DropdownMenuShortcut>
                 </DropdownMenuItem>
               ))}
@@ -261,7 +276,7 @@ export function ChangesView({
 
       <div className="flex min-h-0 flex-1">
         {listOpen && (aside || files.length > 0) ? (
-          <aside aria-label="Changed files" className="relative flex shrink-0 flex-col border-r" style={{ width: listWidth }}>
+          <aside aria-label={t(($) => $.review.files)} className="relative flex shrink-0 flex-col border-r" style={{ width: listWidth }}>
             {aside}
             {files.length > 0 ? (
               <FileList
@@ -275,7 +290,7 @@ export function ChangesView({
             ) : null}
             {asideEnd}
             <ResizeHandle
-              label="Resize file list"
+              label={t(($) => $.review.list_resize)}
               edge="right"
               width={listWidth}
               min={200}
@@ -285,20 +300,20 @@ export function ChangesView({
             />
           </aside>
         ) : null}
-        <div ref={attachScroller} tabIndex={-1} className="relative min-w-0 flex-1 overflow-y-auto outline-none">
+        <div ref={attachScroller} data-tab-scroll-root="review" tabIndex={-1} className="relative min-w-0 flex-1 overflow-y-auto outline-none">
           <div className="min-h-full">
             {intro?.(reveal)}
             {error ? (
               <Message
                 icon={GitBranch}
-                title="These changes could not be read"
+                title={t(($) => $.review.changes_error)}
                 action={
                   <Button variant="outline" size="xs" onClick={onRefresh}>
-                    Try again
+                    {t(($) => $.common.try_again)}
                   </Button>
                 }
               >
-                {error}
+                {explain(t, error)}
               </Message>
             ) : !scope || !changes ? (
               <div className="flex justify-center py-16">

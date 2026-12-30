@@ -19,6 +19,8 @@ import type search from "../locales/en/search.json";
 import type inbox from "../locales/en/inbox.json";
 import type workspace from "../locales/en/workspace.json";
 import type projects from "../locales/en/projects.json";
+import type plan from "../locales/en/plan.json";
+import type workbench from "../locales/en/workbench.json";
 import type autopilots from "../locales/en/autopilots.json";
 import type skills from "../locales/en/skills.json";
 import type chat from "../locales/en/chat.json";
@@ -61,6 +63,8 @@ declare global {
     inbox: typeof inbox;
     workspace: typeof workspace;
     projects: typeof projects;
+    plan: typeof plan;
+    workbench: typeof workbench;
     autopilots: typeof autopilots;
     skills: typeof skills;
     chat: typeof chat;

@@ -62,10 +62,16 @@ interface Session {
   /** Whether a tab answers the program's questions about its terminal. */
   attached: boolean;
   program: string;
+  /** The program the terminal was opened on: alone in front, nothing is running. */
+  shell: string;
   programTimer: ReturnType<typeof setTimeout> | null;
   driver: ForkDriver | null;
   driverTimer: ReturnType<typeof setTimeout> | null;
 }
+
+/** A login shell calls itself `-zsh`. */
+const programName = (path: string) => path.split("/").at(-1)!.replace(/^-/, "");
+const isBusy = ({ program, shell }: Session) => program !== "" && program !== shell;
 
 const MAX_BUFFER = 400_000;
 /** Group output for a frame or so: a build log arrives in thousands of chunks. */
@@ -187,6 +193,7 @@ export class TerminalSessions {
         screen,
         attached,
         program: "",
+        shell: programName(command.file),
         programTimer: null,
         driver: null,
         driverTimer: null,
@@ -233,7 +240,7 @@ export class TerminalSessions {
   private lookAtProgram(session: Session): void {
     session.programTimer = null;
     if (!session.running) return;
-    const program = (session.pty.process ?? "").split("/").at(-1)!.replace(/^-/, "");
+    const program = programName(session.pty.process ?? "");
     if (program === session.program) return;
     session.program = program;
     this.announce(session);
@@ -241,7 +248,7 @@ export class TerminalSessions {
 
   private announce(session: Session): void {
     const { termId, program, driver } = session;
-    if (this.owns(session)) this.options.onState({ termId, program, driver });
+    if (this.owns(session)) this.options.onState({ termId, program, busy: isBusy(session), driver });
   }
 
   private setDriver(session: Session, driver: ForkDriver | null): void {
@@ -367,6 +374,7 @@ export class TerminalSessions {
       cols: session?.cols ?? 0,
       rows: session?.rows ?? 0,
       program: session?.program ?? "",
+      busy: session ? isBusy(session) : false,
       driver: session?.driver ?? null,
     };
   }

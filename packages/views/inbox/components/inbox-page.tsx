@@ -81,6 +81,7 @@ import {
   BookCheck,
   ListChecks,
   AlarmClock,
+  ChevronLeft,
   Hourglass,
 } from "@multica/ui/icons";
 import type { InboxItem, TimelineEntry } from "@multica/core/types";
@@ -134,6 +135,7 @@ import {
   partitionV1InboxItems,
   placeV1InboxItem,
   presentV1InboxItem,
+  v1OpenQuestionMarks,
 } from "./v1-inbox-sections";
 import { useV1InboxPlacement } from "./use-v1-inbox-placement";
 import {
@@ -155,6 +157,7 @@ import {
 } from "./inbox-display";
 import { AutopilotQuotaNotice } from "./autopilot-quota-notice";
 import { AppCallQuotaNotice } from "./app-call-quota-notice";
+import { StorageQuotaNotice } from "./storage-quota-notice";
 import { QuickCreateFailedNotice, QuickCreateResubmitButton } from "./quick-create-failed-notice";
 import { openQuickCreateFullForm } from "./quick-create-recovery";
 import { InboxEmptyState } from "./inbox-empty-state";
@@ -437,6 +440,10 @@ export function InboxPage({ renderIssueDetail = (props) => <IssueDetail {...prop
   const v1LiveSplit = useMemo(
     () => (v1Enabled && tab === "inbox" ? partitionV1InboxItems(visibleItems, v1Placement) : null),
     [v1Enabled, tab, visibleItems, v1Placement],
+  );
+  const v1OpenQuestions = useMemo(
+    () => (v1LiveSplit ? v1OpenQuestionMarks(v1LiveSplit.updates, v1Placement) : undefined),
+    [v1LiveSplit, v1Placement],
   );
   // The Waiting tab has no filters, and its count shows on every tab, so it is
   // read from the whole Inbox rather than from the rows the filters leave.
@@ -1348,7 +1355,7 @@ export function InboxPage({ renderIssueDetail = (props) => <IssueDetail {...prop
   // -- Shared sub-components --------------------------------------------------
 
   const tabLabel = {
-    inbox: v1Enabled ? t(($) => $.list.needs_me_title) : t(($) => $.page.title),
+    inbox: t(($) => $.page.title),
     waiting: t(($) => $.list.waiting_title),
     snoozed: t(($) => $.list.snoozed_title),
     archived: t(($) => $.list.archived_title),
@@ -1372,11 +1379,26 @@ export function InboxPage({ renderIssueDetail = (props) => <IssueDetail {...prop
           waiting={hasWaitingTab ? v1WaitingEntries.length : undefined}
           snoozed={snoozed.rows.length}
           size={isCompact ? "page" : "section"}
-          inboxLabel={v1Enabled ? t(($) => $.list.needs_me_title) : undefined}
           className="text-body font-medium"
         />
       }
-      leading={<CollapsedNavTrigger />}
+      leading={
+        <>
+          <CollapsedNavTrigger />
+          {/* The plan leads here, and a guest has none. */}
+          {!isGuest && (
+            <IconButton
+              size="icon-xs"
+              label={t(($) => $.page.back_to_plan)}
+              tooltipSide="bottom"
+              render={<AppLink href={wsPaths.inbox()} />}
+              nativeButton={false}
+            >
+              <ChevronLeft />
+            </IconButton>
+          )}
+        </>
+      }
     >
       {!listsIssues && (
         <InboxFilterMenu
@@ -1594,9 +1616,9 @@ export function InboxPage({ renderIssueDetail = (props) => <IssueDetail {...prop
           workingEntries={v1WorkingEntries}
           selectedKey={selectedKey}
           keptRow={pageKeptRow}
+          openQuestions={v1OpenQuestions}
           onSelect={handleSelect}
           onSelectIssue={handleSelectWorkingIssue}
-          onAction={handleArchive}
           workingOnlyFilter={effectiveFilters.agent === "running"}
           isHydrating={v1WorkingLoading}
           isGuest={isGuest}
@@ -1630,7 +1652,6 @@ export function InboxPage({ renderIssueDetail = (props) => <IssueDetail {...prop
           loadingMore={archiveQuery.isFetchingNextPage}
           loadMoreError={archiveQuery.isFetchNextPageError}
           onSelect={handleSelect}
-          onAction={isArchivedView ? handleUnarchive : handleArchive}
           emptyLabel={
             hasActiveFilters && visibleItems.length === 0
               ? t(($) => $.filters.empty)
@@ -1860,6 +1881,8 @@ export function InboxPage({ renderIssueDetail = (props) => <IssueDetail {...prop
         <AutopilotQuotaNotice item={detailItem} />
       ) : detailItem.type === "app_tool_calls_quota_exceeded" ? (
         <AppCallQuotaNotice item={detailItem} />
+      ) : detailItem.type === "storage_quota_exceeded" ? (
+        <StorageQuotaNotice item={detailItem} />
       ) : detailItem.type === "quick_create_failed" ? (
         <QuickCreateFailedNotice item={detailItem} />
       ) : detailItem.type === "project_owner_joined" && detailItem.details?.joined_by ? (

@@ -3,7 +3,7 @@
 import { useState, type ReactElement, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { isImeComposing } from "@multica/core/utils";
-import { ArrowUpRight, Send, Unlink, User } from "@multica/ui/icons";
+import { ArrowUpRight, ChevronLeft, Send, Unlink, User } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import {
@@ -13,10 +13,12 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@multica/ui/components/ui/dropdown-menu";
+import { cn } from "@multica/ui/lib/utils";
 import { Textarea } from "@multica/ui/components/ui/textarea";
 import { ReadonlyContent } from "@multica/views/editor";
 import { PriorityIcon } from "@multica/views/issues/components/priority-icon";
 import { StatusIcon } from "@multica/views/issues/components/status-icon";
+import { useT } from "@multica/views/i18n";
 import {
   FORK_TICKET_PRIORITIES,
   type ForkTicket,
@@ -28,13 +30,6 @@ import { Picker } from "../shared/picker";
 import { ticketChoicesOptions, useCommentTicket, useUpdateTicket } from "./ticket-queries";
 import { TicketLogo, trackerName } from "./ticket-logo";
 
-const PRIORITY_NAMES: Record<ForkTicketPriority, string> = {
-  none: "No priority",
-  urgent: "Urgent",
-  high: "High",
-  medium: "Medium",
-  low: "Low",
-};
 const NOBODY = "nobody";
 
 export function TicketStateIcon({ state }: { state: ForkTicketState }) {
@@ -43,6 +38,7 @@ export function TicketStateIcon({ state }: { state: ForkTicketState }) {
 
 /** The states of the ticket's own tracker, asked for when the menu opens. */
 export function StateMenu({ ticket, trigger }: { ticket: ForkTicket; trigger: ReactElement }) {
+  const { t } = useT("workbench");
   const [open, setOpen] = useState(false);
   const choices = useQuery({ ...ticketChoicesOptions(ticket), enabled: open });
   const update = useUpdateTicket(ticket);
@@ -65,8 +61,8 @@ export function StateMenu({ ticket, trigger }: { ticket: ForkTicket; trigger: Re
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
-        {choices.isPending ? <Hint>Loading the other states</Hint> : null}
-        {choices.error ? <Hint>The other states could not be read</Hint> : null}
+        {choices.isPending ? <Hint>{t(($) => $.tickets.states_loading)}</Hint> : null}
+        {choices.error ? <Hint>{t(($) => $.tickets.states_error)}</Hint> : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -76,7 +72,26 @@ const Hint = ({ children }: { children: ReactNode }) => (
   <p className="px-2 py-1 text-caption text-muted-foreground">{children}</p>
 );
 
-export function TicketCard({ ticket, onUnlink }: { ticket: ForkTicket; onUnlink: () => void }) {
+export function TicketCard({
+  ticket,
+  onUnlink,
+  page = false,
+  onBack,
+  details,
+  children,
+}: {
+  ticket: ForkTicket;
+  onUnlink?: () => void;
+  /** Fills a pane, and scrolls as one. */
+  page?: boolean;
+  /** Back to the list, where there is no room for both. */
+  onBack?: () => void;
+  /** Under its state. */
+  details?: ReactNode;
+  /** Stays in view at the end. */
+  children?: ReactNode;
+}) {
+  const { t } = useT("workbench");
   const update = useUpdateTicket(ticket);
   const comment = useCommentTicket(ticket);
   const choices = useQuery(ticketChoicesOptions(ticket));
@@ -94,22 +109,30 @@ export function TicketCard({ ticket, onUnlink }: { ticket: ForkTicket; onUnlink:
   };
   const people = choices.data?.people ?? [];
   const { priority } = ticket;
+  const priorityName = (level: ForkTicketPriority) => t(($) => $.tickets.priority[level]);
 
   return (
-    <div className="flex max-h-[70vh] flex-col">
+    <div className={cn("flex flex-col", page ? "min-h-full" : "max-h-[70vh]")}>
       <div className="flex items-center gap-2 px-3 pt-2">
+        {onBack ? (
+          <IconButton size="icon-xs" label={t(($) => $.tracker.back)} className="@[44rem]/tracker:hidden" onClick={onBack}>
+            <ChevronLeft />
+          </IconButton>
+        ) : null}
         <TicketLogo provider={ticket.provider} />
         <span className="truncate text-caption text-muted-foreground">{ticket.id}</span>
-        <IconButton size="icon-xs" label="Unlink from this issue" className="ml-auto" onClick={onUnlink}>
-          <Unlink />
-        </IconButton>
-        <Button variant="ghost" size="xs" onClick={() => followLink(ticket.url)}>
-          Open in {trackerName(ticket.provider)}
+        {onUnlink ? (
+          <IconButton size="icon-xs" label={t(($) => $.tickets.unlink)} className="ml-auto" onClick={onUnlink}>
+            <Unlink />
+          </IconButton>
+        ) : null}
+        <Button variant="ghost" size="xs" className={onUnlink ? undefined : "ml-auto"} onClick={() => followLink(ticket.url)}>
+          {t(($) => $.editor.open_in, { app: trackerName(ticket.provider) })}
           <ArrowUpRight />
         </Button>
       </div>
       <textarea
-        aria-label="Title"
+        aria-label={t(($) => $.tickets.name)}
         rows={1}
         value={title ?? ticket.title}
         onChange={(event) => setTitle(event.target.value.replaceAll("\n", " "))}
@@ -131,7 +154,7 @@ export function TicketCard({ ticket, onUnlink }: { ticket: ForkTicket; onUnlink:
         <StateMenu
           ticket={ticket}
           trigger={
-            <Button variant="ghost" size="xs" aria-label={`Status: ${ticket.state.name}`}>
+            <Button variant="ghost" size="xs" aria-label={t(($) => $.tickets.status, { status: ticket.state.name })}>
               <TicketStateIcon state={ticket.state} />
               {ticket.state.name}
             </Button>
@@ -141,9 +164,9 @@ export function TicketCard({ ticket, onUnlink }: { ticket: ForkTicket; onUnlink:
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
-                <Button variant="ghost" size="xs" aria-label={`Priority: ${PRIORITY_NAMES[priority]}`}>
+                <Button variant="ghost" size="xs" aria-label={t(($) => $.tickets.priority_is, { priority: priorityName(priority) })}>
                   <PriorityIcon priority={priority} />
-                  {PRIORITY_NAMES[priority]}
+                  {priorityName(priority)}
                 </Button>
               }
             />
@@ -157,7 +180,7 @@ export function TicketCard({ ticket, onUnlink }: { ticket: ForkTicket; onUnlink:
                 {FORK_TICKET_PRIORITIES.map((item) => (
                   <DropdownMenuRadioItem key={item} value={item}>
                     <PriorityIcon priority={item} />
-                    {PRIORITY_NAMES[item]}
+                    {priorityName(item)}
                   </DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>
@@ -165,20 +188,20 @@ export function TicketCard({ ticket, onUnlink }: { ticket: ForkTicket; onUnlink:
           </DropdownMenu>
         ) : null}
         <Picker
-          label="Assignee"
-          placeholder="Assign to"
-          empty={choices.isPending ? "Loading" : "Nobody found"}
+          label={t(($) => $.tickets.assignee)}
+          placeholder={t(($) => $.tickets.assign_to)}
+          empty={choices.isPending ? t(($) => $.tickets.loading) : t(($) => $.tickets.nobody_found)}
           value={ticket.assignee?.id ?? NOBODY}
           trigger={
-            <Button variant="ghost" size="xs" aria-label={`Assignee: ${ticket.assignee?.name ?? "nobody"}`}>
+            <Button variant="ghost" size="xs" aria-label={t(($) => $.tickets.assignee_is, { name: ticket.assignee?.name ?? t(($) => $.tickets.unassigned) })}>
               <User />
-              {ticket.assignee?.name ?? "Unassigned"}
+              {ticket.assignee?.name ?? t(($) => $.tickets.unassigned)}
             </Button>
           }
           groups={[
             {
               items: [
-                { value: NOBODY, label: "Unassigned" },
+                { value: NOBODY, label: t(($) => $.tickets.unassigned) },
                 ...people.map(({ id, name }) => ({ value: id, label: name })),
               ],
             },
@@ -191,11 +214,12 @@ export function TicketCard({ ticket, onUnlink }: { ticket: ForkTicket; onUnlink:
           }}
         />
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto border-t px-3 py-2 text-label">
+      {details}
+      <div className={cn("flex-1 border-t px-3 py-2 text-label", !page && "min-h-0 overflow-y-auto")}>
         {ticket.description.trim() ? (
           <ReadonlyContent content={ticket.description} />
         ) : (
-          <p className="text-muted-foreground">No description</p>
+          <p className="text-muted-foreground">{t(($) => $.tickets.no_description)}</p>
         )}
       </div>
       <form
@@ -206,8 +230,8 @@ export function TicketCard({ ticket, onUnlink }: { ticket: ForkTicket; onUnlink:
         }}
       >
         <Textarea
-          aria-label={`Comment on ${ticket.id}`}
-          placeholder={`Comment on ${ticket.id}`}
+          aria-label={t(($) => $.tickets.comment_on, { ticket: ticket.id })}
+          placeholder={t(($) => $.tickets.comment_on, { ticket: ticket.id })}
           rows={1}
           value={reply}
           onChange={(event) => setReply(event.target.value)}
@@ -218,10 +242,11 @@ export function TicketCard({ ticket, onUnlink }: { ticket: ForkTicket; onUnlink:
           }}
           className="max-h-32 min-h-8"
         />
-        <IconButton type="submit" size="icon-sm" label="Send comment" disabled={!reply.trim() || comment.isPending}>
+        <IconButton type="submit" size="icon-sm" label={t(($) => $.tickets.send_comment)} disabled={!reply.trim() || comment.isPending}>
           <Send />
         </IconButton>
       </form>
+      {children}
     </div>
   );
 }

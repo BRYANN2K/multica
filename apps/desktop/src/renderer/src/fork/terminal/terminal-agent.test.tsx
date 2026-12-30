@@ -2,6 +2,8 @@ import type { ReactElement } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { I18nProvider } from "@multica/core/i18n/react";
+import { RESOURCES } from "@multica/views/locales";
 import type { Agent } from "@multica/core/types";
 import { DriverControls, HandOver } from "../shared/agent-control";
 import { agentForProgram, handOverMessage } from "./terminal-agent";
@@ -17,7 +19,13 @@ const onStarted = vi.fn();
 const compose = (task: string) => handOverMessage(task, "t-1", "burner");
 
 const show = (element: ReactElement) =>
-  render(<QueryClientProvider client={new QueryClient()}>{element}</QueryClientProvider>);
+  render(element, {
+    wrapper: ({ children }) => (
+      <I18nProvider locale="en" resources={RESOURCES}>
+        <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
+      </I18nProvider>
+    ),
+  });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -58,7 +66,7 @@ describe("handing a terminal to an agent", () => {
 
   it("lets the person take over and hand back", () => {
     const onHold = vi.fn();
-    const { rerender } = render(<DriverControls driver={{ name: "Burner", held: false }} onHold={onHold} />);
+    const { rerender } = show(<DriverControls driver={{ name: "Burner", held: false }} onHold={onHold} />);
     fireEvent.click(screen.getByRole("button", { name: "Take over" }));
     expect(onHold).toHaveBeenLastCalledWith(true);
     rerender(<DriverControls driver={{ name: "Burner", held: true }} onHold={onHold} />);

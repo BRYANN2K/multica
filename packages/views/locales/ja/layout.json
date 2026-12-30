@@ -1,5 +1,6 @@
 {
   "nav": {
+    "plan": "プラン",
     "inbox": "インボックス",
     "chat": "チャット",
     "my_issues": "マイタスク",
@@ -29,6 +30,7 @@
     "machine": "マシン",
     "runtime": "ランタイム",
     "attachment": "添付ファイル",
+    "preview": "プレビュー",
     "create_agent": "エージェントを作成",
     "my_agents": "マイエージェントの作業",
     "unknown": "不明なページ",
@@ -431,5 +433,11 @@
     "note_label": "要素のメモ",
     "note_save": "保存",
     "note_cancel": "キャンセル"
+  },
+  "project_tabs": {
+    "switch": "プロジェクトを切り替え",
+    "general": "全般",
+    "open_other": "開いているタブ {{count}} 件",
+    "move": "移動先"
   }
 }

@@ -8,7 +8,7 @@
  * as the "no assignee" column.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ViewStoreProvider } from "@multica/core/issues/stores/view-store-context";
 import { getIssueSurfaceViewStore } from "@multica/core/issues/stores/surface-view-store";
@@ -169,12 +169,13 @@ const PROJECT_DESCRIPTORS = [
 function makeGroupBranches(
   descriptors: IssueGroupBranches["descriptors"],
   issues: Issue[],
+  pagination: IssueGroupBranches["pagination"] = {},
 ): IssueGroupBranches {
   return {
     enabled: true,
     descriptors,
     issues,
-    pagination: {},
+    pagination,
     total: issues.length,
     isLoading: false,
     isRefreshing: false,
@@ -218,11 +219,13 @@ describe("Board grouped by project", () => {
     issues = ISSUES,
     scrollAdapter = { get: () => undefined },
     sortBy,
+    pagination,
   }: {
     descriptors?: IssueGroupBranches["descriptors"];
     issues?: Issue[];
     scrollAdapter?: ScrollRestorationAdapter;
     sortBy?: SortField;
+    pagination?: IssueGroupBranches["pagination"];
   } = {}) {
     const store = getIssueSurfaceViewStore(
       `board-project-${Math.floor(Math.random() * 1e9)}`,
@@ -246,7 +249,7 @@ describe("Board grouped by project", () => {
             projectMap={
               new Map([[ACME_ID, makeProject(ACME_ID, "Acme Corp", "🚀")]])
             }
-            groupBranches={makeGroupBranches(descriptors, issues)}
+            groupBranches={makeGroupBranches(descriptors, issues, pagination)}
           />
           </IssueContextMenuProvider>
           </ScrollRestorationProvider>
@@ -254,6 +257,20 @@ describe("Board grouped by project", () => {
       </QueryClientProvider>,
     );
   }
+
+  it("says once that the board could not be read, instead of calling every column empty", () => {
+    const retry = vi.fn();
+    const failed = { isError: true, loaded: 0, total: 0, hasMore: false, isLoading: false, isFetching: false, loadMore: vi.fn(), retry };
+    const descriptors = [NO_PROJECT_DESCRIPTOR, ...PROJECT_DESCRIPTORS];
+    render({
+      descriptors,
+      issues: [],
+      pagination: Object.fromEntries(descriptors.map((descriptor) => [descriptor.key, failed])),
+    });
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("alert").querySelector("button")!);
+    expect(retry).toHaveBeenCalled();
+  });
 
   it("titles each column with its project, never with its id", () => {
     render();

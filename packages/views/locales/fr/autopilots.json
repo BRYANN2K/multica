@@ -269,7 +269,7 @@
     "type_label": "Type",
     "type_schedule": "Planification",
     "type_webhook": "Webhook",
-    "label_field": "Libellé (facultatif)",
+    "label_field": "Nom (facultatif)",
     "label_placeholder": "ex. Matin en semaine",
     "webhook_help": "Multica générera une URL de webhook après l'enregistrement. Envoyez-y n'importe quel JSON en POST pour déclencher cette automatisation.",
     "submit": "Ajouter un déclencheur",
@@ -280,7 +280,7 @@
   },
   "edit_trigger_dialog": {
     "title": "Modifier la planification",
-    "label_field": "Libellé (facultatif)",
+    "label_field": "Nom (facultatif)",
     "label_placeholder": "ex. Matin en semaine",
     "enabled_label": "Activé",
     "submit": "Enregistrer",
@@ -514,7 +514,7 @@
       "cancel": "Annuler",
       "confirm": "Supprimer définitivement",
       "deleting": "Suppression…",
-      "title_multiple": "Supprimer {{count}} autopilotes ?",
+      "title_multiple": "Supprimer {{count}} automatisations ?",
       "description_single": "« {{name}} » et son historique d'exécution seront définitivement supprimés."
     }
   },
@@ -590,7 +590,7 @@
         }
       },
       "art": {
-        "issue_inbox": "État vide des groupes de la boîte de réception",
+        "issue_inbox": "État vide des groupes de notifications",
         "issue_board": "Colonnes du tableau redimensionnables",
         "issue_paste": "Coller des images dans les commentaires",
         "reply": "« La PR est fusionnée. Je mets à jour la doc et je ferme la tâche. »",
@@ -627,7 +627,7 @@
   },
   "automation": {
     "tabs": {
-      "routines": "Routines",
+      "routines": "Automatisations",
       "followups": "Suivis"
     },
     "carriers": {
@@ -645,7 +645,7 @@
       "customize": "Personnaliser"
     },
     "routines": {
-      "new_routine": "Nouvelle routine",
+      "new_routine": "Nouvelle automatisation",
       "active": "Actives",
       "webhook": "Sur événement webhook",
       "api": "Sur appel API",
@@ -657,10 +657,10 @@
       "checkin_started": "Bilan lancé",
       "checkin_owner_only": "Seule la personne qui a créé le chat du projet peut gérer ce bilan",
       "checkin_needs_lead": "Désignez d’abord un agent responsable du projet",
-      "read_only": "Vous ne pouvez pas modifier cette routine",
-      "load_error": "Impossible de charger les routines",
-      "loading": "Chargement des routines...",
-      "no_matches": "Aucune routine correspondante"
+      "read_only": "Vous ne pouvez pas modifier cette automatisation",
+      "load_error": "Impossible de charger les automatisations",
+      "loading": "Chargement des automatisations...",
+      "no_matches": "Aucune automatisation correspondante"
     },
     "followups": {
       "scopes": {
@@ -697,15 +697,15 @@
       "loading": "Chargement des règles..."
     },
     "popover": {
-      "title": "Suivis et routines",
+      "title": "Suivis et automatisations",
       "all_automation": "Toute l’automatisation",
       "next_run": "prochaine : {{time}}",
       "followups_empty": "Aucun suivi dans ce chat.",
-      "routines_empty": "Cet agent n’a pas encore de routine."
+      "routines_empty": "Cet agent n’a pas encore d’automatisation."
     },
     "silence": {
       "quiet_title": "Heures calmes par défaut",
-      "quiet_description": "Les routines planifiées attendent la fin de cette plage. Chaque routine peut définir la sienne.",
+      "quiet_description": "Les automatisations planifiées attendent la fin de cette plage. Chacune peut définir la sienne.",
       "save_error": "Impossible d’enregistrer les réglages d’automatisation"
     }
   }

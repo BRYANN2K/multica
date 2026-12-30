@@ -43,6 +43,7 @@ import {
   Layers,
   Link2,
   ListTodo,
+  ListTree,
   Lock,
   MessageSquare,
   Monitor,
@@ -82,7 +83,7 @@ import {
   type BuiltinViewKey,
   type SidebarViewItem,
 } from "@multica/core/issue-views/sidebar-views";
-import { MULTICA_V1_FLAG } from "@multica/core/feature-flags";
+import { isProjectWorkbenchEnabled } from "@multica/core/feature-flags";
 import { issueViewTarget } from "@multica/core/issue-views/view-target";
 import { isIssueUuid } from "@multica/core/issues/canonical-id";
 import { issueDetailOptions } from "@multica/core/issues/queries";
@@ -122,6 +123,8 @@ import {
   countV1InboxUnread,
   countV1InboxWorking,
 } from "../inbox/components/v1-inbox-sections";
+import { useHostNav } from "../extensions";
+import { usePlanCount } from "../projects/components/plan/use-plan-count";
 import { useV1InboxPlacement } from "../inbox/components/use-v1-inbox-placement";
 import { deriveIssueSurfaceActivity } from "../issues/surface/activity";
 import { useT } from "../i18n";
@@ -359,7 +362,8 @@ function ProjectSidebarRow({
   guest: boolean;
 }) {
   const { t } = useT("layout");
-  const { push } = useNavigation();
+  const { push, openProjectId } = useNavigation();
+  const open = openProjectId === entry.project.id;
   const rowMenu = useRowMenu();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortableRow(entry.project.id);
 
@@ -378,7 +382,7 @@ function ProjectSidebarRow({
         href={href}
         data-mc="nav-item"
         draggable={false}
-        aria-current={entry.active ? "page" : undefined}
+        aria-current={entry.active ? "page" : open || undefined}
         onContextMenu={(event) => {
           event.stopPropagation();
           rowMenu.openAtPointer(event);
@@ -387,7 +391,9 @@ function ProjectSidebarRow({
           "flex h-7 items-center gap-2 rounded-nav-item px-2 text-label transition-colors outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
           entry.active
             ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
-            : "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-foreground",
+            : open
+              ? "bg-sidebar-accent/60 font-medium text-foreground hover:bg-sidebar-accent"
+              : "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-foreground",
           isDragging && "pointer-events-none",
         )}
       >
@@ -480,7 +486,7 @@ function CustomIssueViewRow({
       </AppLink>
       {rowMenu.menu.point ? (
         <DropdownMenu open={rowMenu.menu.open} onOpenChange={rowMenu.onOpenChange}>
-          <DropdownMenuContent align="start" anchor={rowMenu.anchor} className="w-48">
+          <DropdownMenuContent align="start" anchor={rowMenu.anchor} className="w-auto min-w-48">
             <DropdownMenuItem onClick={onCopyLink}>
               <Link2 />
               {t(($) => $.panels.work.view_copy_link)}
@@ -651,7 +657,7 @@ function V1CustomizeSidebarPopover({
   const savedSections = useMemo(() => availableV1Sections(prefs.sectionOrder), [prefs.sectionOrder]);
   const { ids: sections, hold: holdSections } = useHeldOrder(savedSections);
   const fixedEntries = [
-    { key: "inbox", icon: Inbox, label: t(($) => $.nav.inbox) },
+    { key: "inbox", icon: ListTree, label: t(($) => $.nav.plan) },
     { key: "chat", icon: MessageSquare, label: t(($) => $.nav.chat) },
   ];
 
@@ -903,8 +909,11 @@ function useV1InboxSidebarCounts({
     [deduplicatedInboxItems, placement],
   );
 
+  // The entry opens the plan, so it counts cards. A guest still has the Inbox.
+  const planCount = usePlanCount(memberWsId ?? "", !!memberWsId);
+
   return {
-    inboxUnread: rawInboxItems ? unread.needsMe : inboxUnreadRaw,
+    inboxUnread: memberWsId ? planCount : rawInboxItems ? unread.needsMe : inboxUnreadRaw,
     inboxUpdates: rawInboxItems ? unread.updates : 0,
     inboxWorkingCount,
     inboxWorkingTooltip,
@@ -982,7 +991,7 @@ function V1WorkspaceSidebarContent({
   const shell = useAppShell();
   const workspace = useCurrentWorkspace();
   const wsId = workspace?.id ?? "";
-  const workbenchEnabled = workspace?.feature_flags?.[MULTICA_V1_FLAG] === true;
+  const workbenchEnabled = isProjectWorkbenchEnabled(workspace);
   const userId = useAuthStore((s) => s.user?.id);
   const { role, isLoading: roleLoading } = useCurrentMember(wsId);
   const guest = role === "guest";
@@ -1198,7 +1207,9 @@ function V1WorkspaceSidebarContent({
   );
 
   const onInbox = isPathWithin(pathname, p.inbox());
+  const EntryIcon = guest ? Inbox : ListTree;
   const onDocs = isPathWithin(pathname, p.docs());
+  const hostNav = useHostNav().filter((page) => page.sidebar !== false);
   const onAutomation = isPathWithin(pathname, p.autopilots());
   const onChat = isPathWithin(pathname, p.chat());
   const onDirectory = isPathWithin(pathname, p.agents()) || isPathWithin(pathname, p.squads());
@@ -1755,7 +1766,7 @@ function V1WorkspaceSidebarContent({
 
       {sidebarMenu.menu.point && sidebarMenuTarget ? (
         <DropdownMenu open={sidebarMenu.menu.open} onOpenChange={sidebarMenu.onOpenChange}>
-          <DropdownMenuContent align="start" anchor={sidebarMenu.anchor} className="w-52">
+          <DropdownMenuContent align="start" anchor={sidebarMenu.anchor} className="w-auto min-w-52 max-w-[min(24rem,calc(100vw-1rem))]">
             {sidebarMenuTarget.kind === "top" && sidebarMenuTarget.item !== "inbox" ? (
               <>
                 <DropdownMenuItem
@@ -1817,7 +1828,7 @@ function V1WorkspaceSidebarContent({
               )}
             >
               <span className="flex size-4 shrink-0 items-center justify-center">
-                <Inbox
+                <EntryIcon
                   aria-hidden="true"
                   className={cn(
                     "size-[15px] shrink-0",
@@ -1825,7 +1836,7 @@ function V1WorkspaceSidebarContent({
                   )}
                 />
               </span>
-              <span className="min-w-0 flex-1 truncate">{t(($) => $.nav.inbox)}</span>
+              <span className="min-w-0 flex-1 truncate">{t(($) => (guest ? $.nav.inbox : $.nav.plan))}</span>
               {!guest && prefs.inboxWorkingShowInSidebar && inboxWorkingCount > 0 ? (
                 <TooltipHint
                   label={inboxWorkingTooltip}
@@ -1862,6 +1873,18 @@ function V1WorkspaceSidebarContent({
               ) : null}
             </AppLink>
           </li>
+          {wsId && !roleLoading && !guest
+            ? hostNav.map(({ path, label, icon, Badge }) => (
+                <TopNavRow
+                  key={path}
+                  href={p.host(path)}
+                  icon={icon}
+                  label={label}
+                  active={isPathWithin(pathname, p.host(path))}
+                  badge={Badge ? <Badge /> : null}
+                />
+              ))
+            : null}
           {wsId && !roleLoading && !guest ? (
             <TopNavRow
               href={p.chat()}
@@ -2109,7 +2132,7 @@ function V1CollapsedRailContent({
     inboxWorkingScope: prefs.inboxWorkingScope,
   });
   const inboxRailLabel = useMemo(() => {
-    const parts: string[] = [t(($) => $.nav.inbox)];
+    const parts: string[] = [t(($) => (guest ? $.nav.inbox : $.nav.plan))];
     if (inboxUnread > 0) {
       parts.push(
         `${tInbox(($) => $.list.needs_me_title)} ${inboxUnread > 99 ? "99+" : inboxUnread}`,
@@ -2217,10 +2240,12 @@ function V1CollapsedRailContent({
   }
   const unlistedReplies = useHasUnlistedReplies(visibleIds);
   const onInbox = isPathWithin(pathname, p.inbox());
+  const EntryIcon = guest ? Inbox : ListTree;
   const onAllAgents = pathname === p.agents() || pathname === p.squads();
   const onAllProjects = pathname === p.projects();
   const onIssues = isV1IssuesPath(pathname, p);
   const onDocs = isPathWithin(pathname, p.docs());
+  const hostNav = useHostNav().filter((page) => page.sidebar !== false);
   const onAutomation = isPathWithin(pathname, p.autopilots());
   const onChat = isPathWithin(pathname, p.chat());
   const onDirectory = isPathWithin(pathname, p.agents()) || isPathWithin(pathname, p.squads());
@@ -2493,7 +2518,7 @@ function V1CollapsedRailContent({
             aria-current={onInbox ? "page" : undefined}
             className={railItemClass(onInbox)}
           >
-            <Inbox aria-hidden="true" className="size-[16px]" />
+            <EntryIcon aria-hidden="true" className="size-[16px]" />
             {inboxUnread > 0 || inboxUpdates > 0 ? (
               <span
                 data-slot="v1-inbox-rail-unread-dot"
@@ -2503,6 +2528,20 @@ function V1CollapsedRailContent({
             ) : null}
           </AppLink>
         </TooltipHint>
+        {wsId && !roleLoading && !guest
+          ? hostNav.map(({ path, label, icon: Icon }) => (
+              <TooltipHint key={path} label={label} side="right">
+                <AppLink
+                  href={p.host(path)}
+                  aria-label={label}
+                  aria-current={isPathWithin(pathname, p.host(path)) ? "page" : undefined}
+                  className={railItemClass(isPathWithin(pathname, p.host(path)))}
+                >
+                  <Icon aria-hidden="true" className="size-[16px]" />
+                </AppLink>
+              </TooltipHint>
+            ))
+          : null}
         {wsId && !roleLoading && !guest ? (
           <TooltipHint label={t(($) => $.nav.chat)} side="right">
             <AppLink

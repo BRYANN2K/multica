@@ -28,6 +28,14 @@ export interface IssueRuns {
   rows: ReactNode;
 }
 
+/** What the host knows of the code behind the proofs of an issue. */
+export interface IssueProofCode {
+  /** The commit each pull request is at now. */
+  heads: readonly string[];
+  /** Starts the app of the issue, or says why it cannot. */
+  app: ReactNode;
+}
+
 /**
  * A host that can read code itself, such as Desktop with the repository on the
  * same machine. Without one, pull requests open where they are hosted.
@@ -41,8 +49,9 @@ export interface IssueCode {
   /** The tickets of other trackers an issue covers. */
   Tickets: ComponentType<{ issueId: string }> | null;
   useRuns: (issueId: string) => IssueRuns | null;
+  useProofCode: (issueId: string) => IssueProofCode | null;
   /** Environments folded away under a line of their own. */
-  passing: { matches: (env: IssueEnvironment, now: number) => boolean; label: (count: number) => string } | null;
+  passing: { matches: (env: IssueEnvironment, now: number) => boolean } | null;
 }
 
 const Context = createContext<IssueCode>({
@@ -51,6 +60,7 @@ const Context = createContext<IssueCode>({
   open: null,
   Tickets: null,
   useRuns: () => null,
+  useProofCode: () => null,
   passing: null,
 });
 /** Give it one value for its whole life: rows call its hooks. */

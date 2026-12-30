@@ -4,6 +4,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FolderGit2, GitBranch } from "@multica/ui/icons";
 import { Spinner } from "@multica/ui/components/ui/spinner";
+import { useT } from "@multica/views/i18n";
 import type { ForkGitRefsResult, ForkProjectEntry, ForkReviewScope } from "@shared/fork-workbench";
 import { Message } from "../shared/message";
 import { changesOptions, forkKeys, initialScopeOptions, isLive, refsOptions } from "../shared/queries";
@@ -16,6 +17,7 @@ import { useReviewStore } from "./review-store";
 import { ScopeBar, ScopeSuggestions } from "./scope-bar";
 
 export function DiffsPage() {
+  const { t } = useT("workbench");
   const { source, loading } = useSource();
   const refs = useQuery(refsOptions(source?.isGitRepo ? source.path : ""));
 
@@ -26,19 +28,19 @@ export function DiffsPage() {
   );
   if (!loading && !source) {
     body = (
-      <Message icon={FolderGit2} title="No folder for this project yet">
-        Pick a folder above, or attach a repository to the project.
+      <Message icon={FolderGit2} title={t(($) => $.diffs.no_folder)}>
+        {t(($) => $.diffs.no_folder_hint)}
       </Message>
     );
   } else if (source && !source.isGitRepo) {
     body = (
-      <Message icon={GitBranch} title="Not a git repository">
+      <Message icon={GitBranch} title={t(($) => $.diffs.not_git)}>
         {source.path}
       </Message>
     );
   } else if (refs.data && !refs.data.ok) {
     body = (
-      <Message icon={GitBranch} title="This repository could not be read">
+      <Message icon={GitBranch} title={t(($) => $.diffs.repo_error)}>
         {refs.data.error}
       </Message>
     );
@@ -56,6 +58,7 @@ export function DiffsPage() {
 }
 
 function Review({ source, refs }: { source: ForkProjectEntry; refs: ForkGitRefsResult }) {
+  const { t } = useT("workbench");
   const root = source.path;
   const client = useQueryClient();
   const initial = useQuery(initialScopeOptions(root, refs));
@@ -85,7 +88,7 @@ function Review({ source, refs }: { source: ForkProjectEntry; refs: ForkGitRefsR
       tools={(reveal) => (
         <NotesPopover
           root={root}
-          title={`Review of ${refs.currentBranch || source.name}`}
+          title={t(($) => $.review.title_of, { what: refs.currentBranch || source.name })}
           worktreeTask={source.worktreeTask}
           onJump={(note) => reveal(note.path)}
         />
@@ -94,10 +97,10 @@ function Review({ source, refs }: { source: ForkProjectEntry; refs: ForkGitRefsR
         scope ? (
           <Message
             icon={GitBranch}
-            title="Nothing changed here"
+            title={t(($) => $.review.nothing_changed)}
             action={<ScopeSuggestions refs={refs} scope={scope} onChange={change} />}
           >
-            {`Compared: ${describeScope(scope)}.`}
+            {t(($) => $.scope.compared, { what: describeScope(scope, t) })}
           </Message>
         ) : null
       }

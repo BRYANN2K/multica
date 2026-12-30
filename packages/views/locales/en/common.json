@@ -51,6 +51,7 @@
   "delete": "Delete",
   "confirm": "Confirm",
   "more_actions": "More actions",
+  "retry": "Retry",
   "loading": "Loading...",
   "time": {
     "just_now": "just now",

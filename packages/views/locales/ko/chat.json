@@ -103,7 +103,7 @@
       "local_directory_missing": "이 프로젝트에 연결된 로컬 폴더가 에이전트를 실행하는 머신에 더 이상 없어 실행이 시작되지 않았습니다. 폴더를 복원한 뒤 다시 시도하세요. 다른 폴더를 쓰려면 그 머신의 데스크톱 앱에서 프로젝트를 열고 \"리소스\"에서 기존 폴더를 제거한 뒤 \"추가 → 로컬 폴더...\"로 다시 연결하세요. 브라우저에서는 폴더를 선택할 수 없습니다.",
       "provider_network": "모델 서비스와의 연결이 끊겨 답변을 완료하지 못했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요.",
       "provider_content_filter": "모델 서비스의 콘텐츠 필터가 이번 실행을 차단했습니다. 같은 요청은 다시 차단될 가능성이 높으니 표현을 바꾸거나 공급자의 콘텐츠 필터 설정을 확인해 주세요.",
-      "provider_auth_or_access": "제공자가 이 에이전트의 자격 증명 또는 접근을 거부했습니다. API 키나 계정이 만료되었거나 권한이 없는지 확인하세요.",
+      "provider_auth_or_access": "제공자가 이 에이전트의 자격 증명 또는 접근을 거부했습니다. API 키 또는 계정 로그인 상태와 요청한 리소스에 대한 접근 권한을 확인한 뒤 다시 시도하세요.",
       "provider_quota_limit": "에이전트의 모델 계정 잔액이 부족합니다. 충전하거나 계정을 변경한 뒤 시도해 주세요.",
       "provider_capacity_or_rate_limit": "모델 서비스가 혼잡하거나 요청 한도에 걸렸습니다. 잠시 후 다시 시도해 주세요.",
       "context_overflow": "이 채팅이 모델에서 처리할 수 있는 길이를 초과했습니다. 계속하려면 새 채팅을 시작하세요.",
@@ -146,6 +146,7 @@
     "collapse_message": "접기",
     "thinking": {
       "worked_for": "{{elapsed}} 동안 작업함",
+      "working_for": "{{elapsed}}째 작업 중",
       "finished_thinking": "생각 완료",
       "sources_more": "+{{count}}개 더",
       "earlier_steps_other": "이전 {{count}}개 단계 보기",
@@ -355,6 +356,9 @@
     "failed_reason": "응답 실패 · {{reason}}"
   },
   "header": {
+    "main_chat": "기본 채팅",
+    "main_menu_hint": "클릭하면 옵션이 열립니다",
+    "cards_other": "이 채팅의 카드 {{count}}개",
     "agent_settings": "에이전트 설정",
     "rename": "이름 변경",
     "delete": "채팅 삭제",
@@ -421,7 +425,8 @@
       "generic": "보고하러 돌아옴"
     },
     "queue_label": "웨이크업: {{title}}",
-    "queue_fallback": "웨이크업"
+    "queue_fallback": "웨이크업",
+    "count": "{{ready}}/{{total}}"
   },
   "quote": {
     "reply": "인용 답장",
@@ -436,5 +441,83 @@
     "empty_turn": "메시지",
     "jump_top": "맨 위로",
     "jump_bottom": "맨 아래로"
-  }
+  },
+  "model_menu": {
+    "label": "모델 및 추론 강도",
+    "note": "{{name}}의 다음 실행 전체(채팅과 카드)에 적용됩니다.",
+    "effort": "추론 강도",
+    "effort_default": "CLI 설정",
+    "empty": "일치하는 모델이 없습니다",
+    "search": "모델 검색",
+    "effort_start": "더 빠르게",
+    "effort_end": "더 깊게",
+    "effort_clear": "CLI 설정 사용"
+  },
+  "bots": {
+    "search": "검색",
+    "clear_search": "검색 지우기",
+    "working_other": "카드 {{count}}개 작업 중",
+    "waiting_other": "카드 {{count}}개 대기 중",
+    "failed": "마지막 실행 실패",
+    "failed_card": "{{card}}: 실패",
+    "idle": "쉬는 중",
+    "idle_threads_other": "쉬는 중 · 스레드 {{count}}개",
+    "cards_waiting_other": "보류 중인 카드 {{count}}개",
+    "card_running": "실행 중",
+    "card_queued": "대기열에 있음",
+    "more_threads_other": "{{count}}개 더",
+    "unread_other": "읽지 않은 메시지 {{count}}개",
+    "fold": "{{bot}} 접기",
+    "unfold": "{{bot}} 펼치기",
+    "new_thread": "{{bot}}와 새 스레드",
+    "set_main": "기본 채팅으로 지정",
+    "unset_main": "일반 스레드로 변경",
+    "others": "기타 채팅",
+    "no_match": "결과 없음",
+    "cards_error": "카드를 불러오지 못했습니다.",
+    "retry": "다시 시도"
+  },
+  "run": {
+    "seconds": "{{n}}초",
+    "minutes": "{{n}}분",
+    "hours": "{{h}}시간 {{m}}분",
+    "waiting_for": "{{time}}째 대기 중",
+    "working_for": "{{time}}째 작업 중",
+    "thinking_for": "{{time}}째 생각 중",
+    "starting": "시작하는 중",
+    "completed": "완료",
+    "failed": "실패",
+    "stopped": "중지됨",
+    "total": "총 {{total}}",
+    "total_waited": "총 {{total}}, 대기 {{waited}}",
+    "open_card": "{{card}} 열기",
+    "older": "이전, {{from}}~{{to}}",
+    "waited": "{{time}} 대기함",
+    "open_picture": "{{name}} 열기",
+    "more_pictures": "이미지 {{n}}개 더 보기",
+    "details": "세부 정보",
+    "write": "실행을 멈추지 않고 {{bot}}에게 쓰기",
+    "write_after": "{{bot}}은(는) 이 실행 중에는 읽을 수 없습니다. 메시지는 실행이 끝난 뒤 읽습니다",
+    "write_new": "{{bot}}에게 써서 새 실행 시작",
+    "after_run": "이 실행 후 읽음",
+    "newer": "더 최근 실행이 시작되었습니다.",
+    "open_newer": "열기",
+    "none": "이 카드에는 아직 실행이 없습니다",
+    "load_failed": "실행을 불러오지 못했습니다.",
+    "stop_failed": "실행을 중지하지 못했습니다.",
+    "messages_other": "메시지 {{count}}개",
+    "steps_other": "{{count}}단계",
+    "files_other": "파일 {{count}}개",
+    "settings": {
+      "title": "채팅의 실행",
+      "description": "카드에서 봇의 실행을 대화로 보여 주는 방식입니다.",
+      "open_messages": "열어 둘 메시지 수",
+      "open_messages_hint": "봇의 최근 메시지입니다. 이전 메시지는 한 줄로 접힙니다.",
+      "wait_seconds": "대기로 보는 일시 정지 시간",
+      "wait_seconds_hint": "명령의 sleep 초입니다. 더 짧으면 작업으로 봅니다.",
+      "wait_commands": "대기만 하는 명령",
+      "wait_commands_hint": "각 명령의 단어를 순서대로 입력하세요. 여러 개는 쉼표로 구분합니다."
+    }
+  },
+  "conversation_load_failed": "채팅을 불러오지 못했습니다"
 }

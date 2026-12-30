@@ -1,5 +1,6 @@
 {
   "nav": {
+    "plan": "計畫",
     "inbox": "收件箱",
     "chat": "聊天",
     "my_issues": "我的任務",
@@ -29,6 +30,7 @@
     "machine": "機器",
     "runtime": "執行時",
     "attachment": "附件",
+    "preview": "預覽",
     "create_agent": "建立 AI 代理",
     "my_agents": "我的 AI 代理在做",
     "unknown": "未知頁面",
@@ -431,5 +433,11 @@
     "note_label": "元素備註",
     "note_save": "儲存",
     "note_cancel": "取消"
+  },
+  "project_tabs": {
+    "switch": "切換專案",
+    "general": "一般",
+    "open_other": "{{count}} 個開啟的分頁",
+    "move": "移動到"
   }
 }

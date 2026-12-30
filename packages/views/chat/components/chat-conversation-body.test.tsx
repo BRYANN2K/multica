@@ -168,6 +168,18 @@ function renderStage(
 }
 
 describe("ChatConversationBody", () => {
+  it("does not show a conversation it could not read as an empty one", () => {
+    const refetchMessages = vi.fn();
+    renderStage(makeConversation({
+      hasMessages: false,
+      messagesFailed: true,
+      refetchMessages,
+    } as unknown as Partial<ChatConversation>));
+    expect(screen.queryByTestId("empty-state")).not.toBeInTheDocument();
+    screen.getByRole("alert").querySelector("button")!.click();
+    expect(refetchMessages).toHaveBeenCalledOnce();
+  });
+
   it("provides ImageReplyContext, annotations, and MUL-11727 queue props to the shared stage", () => {
     captured.imageReplyAgent = null;
     const conv = makeConversation({
@@ -186,6 +198,7 @@ describe("ChatConversationBody", () => {
     expect(captured.chatInputProps?.hasOrderedFollowUps).toBe(true);
     expect(captured.chatInputProps?.restoreDeferredMessage).toBe("waiting");
     expect(captured.chatInputProps?.draftKeyOverride).toBe("project-workbench:p1");
+    expect(captured.chatInputProps?.chatSessionId).toBe("sess-1");
     expect(captured.chatInputProps?.annotations).toBeTruthy();
   });
 

@@ -5,15 +5,19 @@ import { useIssueOpeningStore } from "@multica/core/issues/stores/issue-opening-
 import { paths, workspaceSlugForPath } from "@multica/core/paths";
 import { defaultStorage } from "@multica/core/platform";
 import { createSafeId } from "@multica/core/utils";
-import { isIssueDraftPath, resourceKeyForUrl, useTabStore, type WorkspaceTabGroup } from "./tab-store";
+import { allTabs, currentProjectId } from "./project-tabs";
+import { isIssueDraftPath, resourceKeyForUrl, useTabStore, type TabSession, type WorkspaceTabGroup } from "./tab-store";
 
 export function openIssueTab() {
-  const { activeWorkspaceSlug, addTab, setActiveTab } = useTabStore.getState();
+  const { activeWorkspaceSlug, byWorkspace, addTab, setActiveTab } = useTabStore.getState();
   if (!activeWorkspaceSlug) return;
   const workspace = paths.workspace(activeWorkspaceSlug);
   const url = useIssueOpeningStore.getState().newTabTarget === "issues"
     ? workspace.issues()
     : workspace.composeIssue(createSafeId());
+  // A task written among the tabs of a project starts in that project.
+  const projectId = currentProjectId(byWorkspace[activeWorkspaceSlug]);
+  if (projectId && isIssueDraftPath(url)) issueTabDraft(url).getState().setDraft({ projectId });
   const id = addTab(url, "");
   if (id) setActiveTab(id);
 }
@@ -22,7 +26,7 @@ const storageKey = "multica_issue_tab";
 const drafts = new Map<string, ReturnType<typeof createIssueDraftStore>>();
 
 function retainsDraft(group: WorkspaceTabGroup | undefined, url: string) {
-  return group?.tabs.some((tab) => tab.history.stack.includes(url));
+  return group && allTabs(group).some((tab) => tab.history.stack.includes(url));
 }
 
 // A tab gets a new session id on reopen. Its local route survives both reopen
@@ -99,7 +103,7 @@ export function replaceIssueTab(slug: string, source: string, destination: strin
   useTabStore.setState((state) => {
     const group = state.byWorkspace[slug];
     if (!group) return state;
-    const tabs = group.tabs.map((tab) => {
+    const replaceIn = (tabs: TabSession[]) => tabs.map((tab) => {
       if (!tab.history.stack.includes(source)) return tab;
       const stack = tab.history.stack.map((url) => url === source ? destination : url);
       return {
@@ -112,12 +116,15 @@ export function replaceIssueTab(slug: string, source: string, destination: strin
         history: { ...tab.history, stack },
       };
     });
+    const otherProjects = group.otherProjects && Object.fromEntries(
+      Object.entries(group.otherProjects).map(([key, project]) => [key, { ...project, tabs: replaceIn(project.tabs) }]),
+    );
     const closed = state.closedTabs[slug];
     return {
-      byWorkspace: { ...state.byWorkspace, [slug]: { ...group, tabs } },
+      byWorkspace: { ...state.byWorkspace, [slug]: { ...group, tabs: replaceIn(group.tabs), ...(otherProjects && { otherProjects }) } },
       closedTabs: closed ? {
         ...state.closedTabs,
-        [slug]: closed.map((entry) => entry.url === source ? { url: destination, title: "" } : entry),
+        [slug]: closed.map((entry) => entry.url === source ? { ...entry, url: destination, title: "" } : entry),
       } : state.closedTabs,
     };
   });

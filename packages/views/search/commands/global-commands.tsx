@@ -68,7 +68,7 @@ export function useGlobalCommands(contexts: readonly CommandBarContext[]): Palet
   const guest = useIsGuest(workspace?.id);
 
   const projectContext = contexts.find((c) => c.kind === "project");
-  const projectId = projectContext?.kind === "project" ? projectContext.project.id : null;
+  const projectId = projectContext?.kind === "project" ? projectContext.project.id : navigation.openProjectId;
   const inboxContext = contexts.find((c) => c.kind === "inbox");
   const inbox = inboxContext?.kind === "inbox" ? inboxContext : null;
   const { pathname } = navigation;

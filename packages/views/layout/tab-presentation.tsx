@@ -14,7 +14,7 @@ import {
   type TabEntityData,
   type TabLabelKey,
 } from "@multica/core/paths";
-import { useCanonicalIssue } from "@multica/core/issues/canonical-id";
+import { isIssueUuid, useCanonicalIssue } from "@multica/core/issues/canonical-id";
 import { projectDetailOptions } from "@multica/core/projects/queries";
 import { autopilotDetailOptions } from "@multica/core/autopilots/queries";
 import {
@@ -260,6 +260,7 @@ function useTabTitle(
   pending = false,
 ): string {
   const { t: layoutT } = useT("layout");
+  const { t: workbenchT } = useT("workbench");
   const persisted = fallbackTitle?.trim();
   switch (spec.kind) {
     case "text":
@@ -268,6 +269,12 @@ function useTabTitle(
       return pending && persisted
         ? persisted
         : layoutT(($) => $.nav[spec.navKey]);
+    case "workbench": {
+      if (spec.word === "review_of") return workbenchT(($) => $.tab.review_of, { issue: spec.issue });
+      const { word, agent } = spec;
+      const name = workbenchT(($) => $.tab[word]);
+      return agent ? `${agent} · ${name}` : name;
+    }
     case "tab": {
       if (spec.tabKey === "create_issue") return layoutT(($) => $.sidebar.new_issue);
       if (pending || PENDING_RESOURCE_KEYS.has(spec.tabKey)) {
@@ -316,7 +323,9 @@ export function useTabPresentation(
   const selectionPending =
     (subject.kind === "inbox" && !!subject.selectedKey && !data.inboxSelection) ||
     (subject.kind === "chat" && !!subject.sessionId && !data.chatSessionTitle);
-  const title = useTabTitle(titleSpec, fallbackTitle, selectionPending);
+  // The address already names an issue ("MUL-7"), whether or not it can be read.
+  const addressName = subject.kind === "issue" && !isIssueUuid(subject.id) && /-\d+$/.test(subject.id) ? subject.id : undefined;
+  const title = useTabTitle(titleSpec, fallbackTitle?.trim() || addressName, selectionPending);
 
   // The actor avatar resolves through workspace directory queries and throws
   // if rendered before the workspace exists. Until it does, show a type icon.

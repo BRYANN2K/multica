@@ -191,6 +191,14 @@
     "remove": "Quitar",
     "failed_label": "No se ha podido subir {{filename}}"
   },
+  "attachment_row": {
+    "label": "Archivos adjuntos",
+    "image_mark": "Imagen #{{number}}",
+    "open": "Ver {{name}}",
+    "remove": "Quitar {{name}}",
+    "retry": "Volver a subir {{name}}",
+    "failed_hold": "Un archivo no se subió. Reinténtalo o quítalo y luego envía."
+  },
   "title_editor": {
     "title_aria_label": "Título"
   },
@@ -209,6 +217,17 @@
     "export_png": "Descargar PNG",
     "export_svg": "Descargar SVG",
     "export_source": "Descargar .mmd"
+  },
+  "html_block": {
+    "open_in_tab": "Abrir en una pestaña",
+    "image_too_large": "Imagen de más de {{limit}} MB",
+    "image_over_count": "Más de {{limit}} imágenes en esta página",
+    "image_page_full": "Las imágenes de esta página superan {{limit}} MB",
+    "image_unavailable": "No se pudo cargar esta imagen",
+    "image_blocked": "Solo se muestran las imágenes adjuntas a este mensaje",
+    "gone_title": "Esta vista previa ya no está en el chat",
+    "load_error": "No se pudo cargar el chat",
+    "back_to_chat": "Ir al chat"
   },
   "dynamic_block": {
     "preview": "Vista previa",

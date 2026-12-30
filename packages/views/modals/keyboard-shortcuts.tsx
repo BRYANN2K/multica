@@ -28,7 +28,9 @@ type FixedRowId =
   | "list_extend"
   | "list_select_all"
   | "list_clear"
-  | "editor_leave";
+  | "editor_leave"
+  | "page_scroll"
+  | "page_ends";
 
 type Row =
   | { kind: "action"; id: ShortcutActionId }
@@ -91,6 +93,8 @@ const GROUPS: readonly { id: GroupId; rows: readonly Row[] }[] = [
       action("goSettings"),
       action("goBack"),
       action("goForward"),
+      fixed("page_scroll", key("PageUp"), key("PageDown")),
+      fixed("page_ends", key("Home"), key("End")),
     ],
   },
   {
@@ -219,8 +223,8 @@ export function KeyboardShortcutsModal({
                   </h3>
                   <ul>
                     {group.rows.map((row) => (
-                      <li key={row.id} className="flex min-h-8 items-center justify-between gap-3 text-body">
-                        <span className="min-w-0 truncate">{row.label}</span>
+                      <li key={row.id} className="flex min-h-8 items-center justify-between gap-3 py-0.5 text-body">
+                        <span className="line-clamp-2 min-w-0">{row.label}</span>
                         <span className="flex shrink-0 items-center gap-1">
                           {row.shortcuts.map((shortcut, index) => (
                             <ShortcutKeycaps key={index} shortcut={shortcut} thenLabel={then} />

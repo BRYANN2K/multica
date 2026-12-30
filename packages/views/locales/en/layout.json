@@ -1,5 +1,6 @@
 {
   "nav": {
+    "plan": "Plan",
     "inbox": "Inbox",
     "chat": "Chat",
     "my_issues": "My issues",
@@ -29,6 +30,7 @@
     "machine": "Machine",
     "runtime": "Runtime",
     "attachment": "Attachment",
+    "preview": "Preview",
     "create_agent": "Create agent",
     "my_agents": "My agents' work",
     "unknown": "Unknown page",
@@ -444,5 +446,12 @@
     "note_label": "Element note",
     "note_save": "Save",
     "note_cancel": "Cancel"
+  },
+  "project_tabs": {
+    "switch": "Switch project",
+    "general": "General",
+    "open_one": "{{count}} open tab",
+    "open_other": "{{count}} open tabs",
+    "move": "Move to"
   }
 }

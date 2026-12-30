@@ -28,6 +28,7 @@ const AiBuilderSessionPage = lazy(() => import("./pages/ai-builder-session-page"
 const MemberDetailPage = lazy(() => import("./pages/member-detail-page").then((m) => ({ default: m.MemberDetailPage })));
 const RuntimeDetailPage = lazy(() => import("./pages/runtime-detail-page").then((m) => ({ default: m.RuntimeDetailPage })));
 const RuntimeSettingsPage = lazy(() => import("./pages/runtime-detail-page").then((m) => ({ default: m.RuntimeSettingsPage })));
+const ChatPreviewRoute = lazy(() => import("./pages/chat-preview-page").then((m) => ({ default: m.ChatPreviewRoute })));
 const AttachmentPreviewRoute = lazy(() => import("./pages/attachment-preview-page").then((m) => ({ default: m.AttachmentPreviewRoute })));
 const ProjectsPage = lazy(() => import("@multica/views/projects/components").then((m) => ({ default: m.ProjectsPage })));
 const DashboardPage = lazy(() => import("@multica/views/dashboard").then((m) => ({ default: m.DashboardPage })));
@@ -51,6 +52,8 @@ const DiffsPage = lazy(() => import("./fork/review/diffs-page").then((m) => ({ d
 const IssueReviewPage = lazy(() =>
   import("./fork/review/issue-review-page").then((m) => ({ default: m.IssueReviewPage })),
 );
+const ResultsPage = lazy(() => import("@multica/views/projects/scoreboard").then((m) => ({ default: m.ResultsPage })));
+const TrackerPage = lazy(() => import("./fork/tracker/tracker-page").then((m) => ({ default: m.TrackerPage })));
 const TerminalPage = lazy(() => import("./fork/terminal/terminal-page").then((m) => ({ default: m.TerminalPage })));
 
 const WORKSPACE_VIEW_SCOPE = { scope_type: "workspace" } as const;
@@ -168,6 +171,7 @@ export const appRoutes: RouteObject[] = [
           { path: "squads/:id", element: <SquadDetailPageView /> },
           { path: "inbox", element: <InboxPage /> },
           { path: "chat", element: <ChatPage /> },
+          { path: "chat-preview/:sessionId/:messageId/:previewKey", element: <ChatPreviewRoute /> },
           { path: "attachments/:id/preview", element: <AttachmentPreviewRoute /> },
           { path: "usage", element: <DashboardPage /> },
           { path: "settings", element: <DesktopSettingsRoute /> },
@@ -176,6 +180,8 @@ export const appRoutes: RouteObject[] = [
           { path: "files", element: <FilePage /> },
           { path: "file", element: <FilePage /> },
           { path: "diffs", element: <DiffsPage /> },
+          { path: "tracker", element: <TrackerPage /> },
+          { path: "results", element: <ResultsPage /> },
           { path: "review/:issueId", element: <IssueReviewPage /> },
           { path: "terminal/:termId", element: <TerminalPage /> },
         ],

@@ -43,11 +43,13 @@ import { useScrollFade } from "@multica/ui/hooks/use-scroll-fade";
 import { cn } from "@multica/ui/lib/utils";
 import { useTabStore, useActiveGroup, type Tab } from "@/stores/tab-store";
 import { openIssueTab, useIssueTabTitle } from "@/stores/issue-tabs";
+import { currentProjectId } from "@/stores/project-tabs";
 import { useT } from "@multica/views/i18n";
 import {
   useTabPresentation,
   ResourceLeadingVisual,
 } from "@multica/views/layout";
+import { MoveTabMenu, ProjectTabsSwitcher } from "./project-tabs";
 import { parseEntityWindowPath } from "../../../shared/entity-window";
 
 const TAB_SCROLL_FADE_SIZE = 24;
@@ -59,18 +61,25 @@ const REDUCED_ATTENTION_HOLD_MS = 250;
 const REDUCED_EDGE_FEEDBACK_MS = 250;
 
 type TabSnapshot = {
-  workspaceSlug: string | null;
+  /** Which strip: the workspace, and the project of it on screen. */
+  strip: string | null;
   ids: Set<string>;
 };
 
+/** Pin and Close: 20px to click, around a 14px mark. */
+const TAB_ACTION =
+  "group/action pointer-events-none flex size-5 shrink-0 items-center justify-center text-muted-foreground transition-colors duration-100 ease-ui-out motion-reduce:transition-none group-hover:pointer-events-auto group-active:pointer-events-auto hover:text-foreground";
+const TAB_ACTION_MARK =
+  "flex size-3.5 items-center justify-center rounded-sm transition-colors duration-100 ease-ui-out motion-reduce:transition-none group-hover/action:bg-muted-foreground/20";
+
 function getAddedTabIds(
   previous: TabSnapshot | null,
-  workspaceSlug: string | null,
+  strip: string | null,
   currentIds: string[],
 ) {
   if (
     !previous ||
-    previous.workspaceSlug !== workspaceSlug ||
+    previous.strip !== strip ||
     currentIds.length <= previous.ids.size
   ) {
     return [];
@@ -154,7 +163,7 @@ function SortableTabItem({
   tab: Tab;
   isActive: boolean;
   /**
-   * True iff this is the only tab in the workspace. Hiding X on the last
+   * True iff this is the only tab of the workspace, outside any project. Hiding X on the last
    * tab matches existing behavior and avoids the surprise of the store's
    * last-tab reseed kicking in. Pinned tabs always hide X (RFC §3 D3c).
    */
@@ -360,7 +369,7 @@ function SortableTabItem({
           "min-w-0 flex-1 transition-[padding-right] duration-75 delay-75 ease-ui-out motion-reduce:transition-none",
           "group-hover:duration-75 group-hover:delay-0 group-active:duration-75 group-active:delay-0",
           showCloseButton
-            ? "group-hover:pr-7 group-active:pr-7"
+            ? "group-hover:pr-8 group-active:pr-8"
             : "group-hover:pr-3 group-active:pr-3",
         )}
       >
@@ -382,7 +391,7 @@ function SortableTabItem({
         key={`actions-${actionSlotKey}`}
         data-tab-actions
         className={cn(
-          "pointer-events-none absolute inset-y-1.5 right-1.5 flex items-center gap-0.5",
+          "pointer-events-none absolute inset-y-1.5 right-1 flex items-center",
           "opacity-0 transition-opacity duration-[60ms] delay-0 ease-ui-in motion-reduce:transition-none",
           "group-hover:opacity-100 group-hover:duration-100 group-hover:delay-75 group-hover:ease-ui-out",
           "group-active:opacity-100 group-active:duration-100 group-active:delay-75 group-active:ease-ui-out",
@@ -394,9 +403,11 @@ function SortableTabItem({
           role="button"
           aria-label={pinLabel}
           title={pinLabel}
-          className="pointer-events-none flex size-3.5 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors duration-100 ease-ui-out motion-reduce:transition-none group-hover:pointer-events-auto group-active:pointer-events-auto hover:bg-muted-foreground/20 hover:text-foreground"
+          className={TAB_ACTION}
         >
-          <PinToggleIcon pinned={Boolean(tab.pinned)} className="size-2.5" />
+          <span className={TAB_ACTION_MARK}>
+            <PinToggleIcon pinned={Boolean(tab.pinned)} className="size-2.5" />
+          </span>
         </span>
         {showCloseButton && (
           <span
@@ -404,9 +415,11 @@ function SortableTabItem({
             onPointerDown={stopDragOnAction}
             role="button"
             aria-label={closeLabel}
-            className="pointer-events-none flex size-3.5 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors duration-100 ease-ui-out motion-reduce:transition-none group-hover:pointer-events-auto group-active:pointer-events-auto hover:bg-muted-foreground/20 hover:text-foreground"
+            className={TAB_ACTION}
           >
-            <X className="size-2.5" />
+            <span className={TAB_ACTION_MARK}>
+              <X className="size-2.5" />
+            </span>
           </span>
         )}
       </span>
@@ -506,6 +519,7 @@ function SortableTabItem({
                 {t(($) => $.desktop.tab_bar.copy_link)}
               </ContextMenuItem>
             )}
+            <MoveTabMenu tabId={tab.id} />
             <ContextMenuSeparator />
             <ContextMenuItem
               variant="destructive"
@@ -695,6 +709,7 @@ export function TabBar({ v1 = false }: { v1?: boolean } = {}) {
     }),
   );
 
+  const strip = activeWorkspaceSlug && `${activeWorkspaceSlug}/${currentProjectId(group) ?? ""}`;
   const tabs = group?.tabs ?? [];
   const activeTabId = group?.activeTabId ?? "";
   const tabIds = tabs.map((t) => t.id);
@@ -704,7 +719,7 @@ export function TabBar({ v1 = false }: { v1?: boolean } = {}) {
     .join("\0");
   const addedTabIds = getAddedTabIds(
     previousTabsRef.current,
-    activeWorkspaceSlug,
+    strip,
     tabIds,
   );
   const addedTabIdSet = new Set(addedTabIds);
@@ -718,11 +733,11 @@ export function TabBar({ v1 = false }: { v1?: boolean } = {}) {
     const currentTabIds = tabOrder ? tabOrder.split("\0") : [];
     const newlyAddedIds = getAddedTabIds(
       previousTabsRef.current,
-      activeWorkspaceSlug,
+      strip,
       currentTabIds,
     );
     previousTabsRef.current = {
-      workspaceSlug: activeWorkspaceSlug,
+      strip,
       ids: new Set(currentTabIds),
     };
 
@@ -741,7 +756,7 @@ export function TabBar({ v1 = false }: { v1?: boolean } = {}) {
 
     keepTabVisible(tabScrollRef.current);
   }, [
-    activeWorkspaceSlug,
+    strip,
     activeTabId,
     shouldReduceMotion,
     tabLayoutKey,
@@ -787,6 +802,7 @@ export function TabBar({ v1 = false }: { v1?: boolean } = {}) {
         v1 ? "w-fit gap-0 pl-0 pr-2" : "w-full gap-1.5 px-2",
       )}
     >
+      <ProjectTabsSwitcher />
       <div className="relative flex h-full min-w-0 flex-1 items-center">
         <DndContext
           sensors={sensors}
@@ -805,14 +821,14 @@ export function TabBar({ v1 = false }: { v1?: boolean } = {}) {
             style={tabFadeStyle}
           >
             <SortableContext items={tabIds} strategy={horizontalListSortingStrategy}>
-              <AnimatePresence key={activeWorkspaceSlug ?? "none"}>
+              <AnimatePresence key={strip ?? "none"}>
                 {tabs.flatMap((tab, index) => {
                   const nodes = [
                     <SortableTabItem
                       key={tab.id}
                       tab={tab}
                       isActive={tab.id === activeTabId}
-                      isOnly={tabs.length === 1}
+                      isOnly={tabs.length === 1 && !currentProjectId(group)}
                       canCloseOthers={tabs.some(
                         (candidate) => candidate.id !== tab.id && !candidate.pinned,
                       )}

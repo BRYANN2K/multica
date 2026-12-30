@@ -2,23 +2,22 @@ import type { ReactElement } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
+import { setApiInstance } from "@multica/core/api";
+import { I18nProvider } from "@multica/core/i18n/react";
+import { RESOURCES } from "@multica/views/locales";
 import { DEFAULT_FORK_SETTINGS } from "@shared/fork-settings";
+import { englishT } from "../shared/english-t";
 import { useForkSettings } from "../shared/settings-store";
 import BrowserPage, { describeSites } from "./browser-page";
 import RunningAppsPage from "./running-apps-page";
 import TerminalsPage from "./terminals-page";
 import TicketsPage from "./tickets-page";
 
-vi.mock("@multica/views/i18n", async (original) => ({
-  ...(await original<object>()),
-  useT: () => ({ t: () => "" }),
-  useTimeAgo: () => () => "2 days",
-}));
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
 const none = { linear: null, linearError: null, github: null };
-const kim = { ...none, linear: { name: "kim", teams: ["ABC"] } };
+const kim = { ...none, linear: { id: "u1", name: "kim", teams: ["ABC"] } };
 const kept = (inUse: boolean) => ({ name: "acme-app-12", label: "acme-app #12", bytes: 5_000_000, usedAt: 0, inUse });
 
 const api = {
@@ -39,14 +38,23 @@ const api = {
 
 const show = (page: ReactElement) =>
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{page}</QueryClientProvider>,
+    <I18nProvider locale="en" resources={RESOURCES}>
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{page}</QueryClientProvider>
+    </I18nProvider>,
   );
+vi.mock("@multica/core/hooks", () => ({ useWorkspaceId: () => "ws" }));
+
 const press = async (name: string) => fireEvent.click(await screen.findByRole("button", { name }));
 
 beforeEach(() => {
   vi.clearAllMocks();
   useForkSettings.setState(DEFAULT_FORK_SETTINGS);
   window.desktopAPI = { forkWorkbench: api } as never;
+  setApiInstance({
+    listProjects: async () => ({ projects: [{ id: "p1", title: "Shop" }], total: 1 }),
+    listProjectResources: async () => ({ resources: [], total: 0 }),
+    listIssues: async () => ({ issues: [], total: 0 }),
+  } as never);
 });
 
 it("connects Linear, saying why when it is refused", async () => {
@@ -91,7 +99,7 @@ it("clears the browser once confirmed", async () => {
   await press("Clear browsing data");
   await press("Clear");
   await waitFor(() => expect(api.settings.clearBrowser).toHaveBeenCalled());
-  expect(describeSites(["a", "b", "c", "d", "e", "f"])).toBe("a, b, c, d and 2 more");
+  expect(describeSites(englishT, ["a", "b", "c", "d", "e", "f"])).toBe("a, b, c, d and 2 more");
 });
 
 it("lists saved commands only, and removes one", async () => {
@@ -115,4 +123,16 @@ it("does not offer to delete an app that is running", async () => {
   api.runs.kept.mockResolvedValueOnce([kept(true)]);
   show(<RunningAppsPage />);
   expect((await screen.findByRole("button", { name: "Delete acme-app #12" })).hasAttribute("disabled")).toBe(true);
+});
+
+it("puts the tickets of a team in a project, or leaves them out", async () => {
+  api.tickets.accounts.mockResolvedValue(kim);
+  show(<TicketsPage />);
+  const choice = await screen.findByRole("combobox", { name: "ABC" });
+  expect(screen.getByText("Linear team · No project")).toBeTruthy();
+  fireEvent.keyDown(choice, { key: "ArrowDown" });
+  const shop = await screen.findByRole("option", { name: "Shop" });
+  fireEvent.pointerDown(shop, { pointerType: "touch" });
+  fireEvent.click(shop);
+  await waitFor(() => expect(api.settings.set).toHaveBeenLastCalledWith({ ticketProjects: { "ws/linear:ABC": "p1" } }));
 });

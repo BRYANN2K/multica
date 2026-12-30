@@ -12,8 +12,6 @@ const PASSING_MS = 5 * 60_000;
 export const isPassing = (env: Pick<IssueEnvironment, "source" | "started_at" | "ended_at">, now: number): boolean =>
   env.source === "detected" && (env.ended_at !== null || now - new Date(env.started_at).getTime() < PASSING_MS);
 
-export const passingLabel = (count: number) => `${count} test ${count === 1 ? "server" : "servers"} hidden`;
-
 export const isBusy = (run: ForkRun | undefined) =>
   run?.phase === "code" || run?.phase === "install" || run?.phase === "start";
 export const isUp = (run: ForkRun | undefined) => isBusy(run) || run?.phase === "running";

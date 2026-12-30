@@ -117,7 +117,8 @@ export function ThinkingSettingField({
   );
 }
 
-function pickModelEntry(
+/** The catalog entry whose effort levels apply to this agent. */
+export function pickModelEntry(
   models: RuntimeModel[],
   model: string,
   provider: string,

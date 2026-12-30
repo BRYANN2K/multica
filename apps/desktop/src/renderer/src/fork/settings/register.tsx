@@ -2,9 +2,10 @@
 // behaves on this computer. Listed with the app's own, so the navigation, its
 // search and the command menu all find them.
 
-import { lazy, Suspense, type ComponentType } from "react";
-import { AppWindow, Globe, ListChecks, SquareTerminal } from "@multica/ui/icons";
-import { registerHostSettings } from "@multica/views/extensions";
+import { lazy, Suspense, useMemo, type ComponentType } from "react";
+import { AppWindow, Globe, ListChecks, ListTree, MessagesSquare, SquareTerminal } from "@multica/ui/icons";
+import { registerHostSettings, type HostSettingsPage } from "@multica/views/extensions";
+import { useT } from "@multica/views/i18n";
 import { followForkSettings } from "../shared/settings-store";
 
 function page(load: () => Promise<{ default: ComponentType }>): ComponentType {
@@ -18,65 +19,120 @@ function page(load: () => Promise<{ default: ComponentType }>): ComponentType {
   };
 }
 
+// Made once: a page made again at each draw would lose what is typed in it.
+const TicketsPage = page(() => import("./tickets-page"));
+const PlanPage = page(() => import("@multica/views/projects/plan").then((m) => ({ default: m.PlanSettingsPage })));
+const RunsPage = page(() => import("@multica/views/chat/run").then((m) => ({ default: m.RunSettingsPage })));
+const BrowserPage = page(() => import("./browser-page"));
+const TerminalsPage = page(() => import("./terminals-page"));
+const RunningAppsPage = page(() => import("./running-apps-page"));
+
+/** Words that find a page: those of the language, then names that are the same in all. */
+const words = (translated: string, ...names: string[]) => [...translated.split(",").map((word) => word.trim()), ...names];
+
+function useWorkbenchPages(): readonly HostSettingsPage[] {
+  const { t } = useT("workbench");
+  const { t: tp } = useT("plan");
+  const { t: tc } = useT("chat");
+  return useMemo(
+    () => [
+      {
+        value: "tickets",
+        label: t(($) => $.tickets.title),
+        icon: ListChecks,
+        group: "connections",
+        description: t(($) => $.settings.about.tickets),
+        keywords: words(t(($) => $.settings.words.tickets), "Linear", "Jira", "GitHub issues", "tickets"),
+        rows: [
+          { anchor: "linear", title: "Linear", description: t(($) => $.settings.about.connect), keywords: ["API key"] },
+          { anchor: "refresh-tickets", title: t(($) => $.settings.refresh_tickets) },
+          { anchor: "link-branch", title: t(($) => $.settings.link_branch) },
+          { anchor: "suggest", title: t(($) => $.settings.suggest) },
+        ],
+        Content: TicketsPage,
+      },
+      {
+        value: "plan",
+        label: tp(($) => $.title),
+        icon: ListTree,
+        group: "device",
+        description: tp(($) => $.settings.description),
+        keywords: words(t(($) => $.settings.words.plan), "Inbox"),
+        rows: [
+          { anchor: "nobody", title: tp(($) => $.settings.nobody) },
+          { anchor: "auto-restart", title: tp(($) => $.settings.auto_restart) },
+          { anchor: "disk", title: tp(($) => $.settings.disk) },
+          { anchor: "rows", title: tp(($) => $.settings.rows) },
+          { anchor: "night", title: tp(($) => $.settings.night_from) },
+          { anchor: "model-checks", title: tp(($) => $.settings.model_checks) },
+          { anchor: "words", title: tp(($) => $.settings.words) },
+        ],
+        Content: PlanPage,
+      },
+      {
+        value: "chat-runs",
+        label: tc(($) => $.run.settings.title),
+        icon: MessagesSquare,
+        group: "device",
+        description: tc(($) => $.run.settings.description),
+        keywords: words(t(($) => $.settings.words.runs)),
+        rows: [
+          { anchor: "open-messages", title: tc(($) => $.run.settings.open_messages) },
+          { anchor: "wait-seconds", title: tc(($) => $.run.settings.wait_seconds), keywords: ["sleep"] },
+          { anchor: "wait-commands", title: tc(($) => $.run.settings.wait_commands), keywords: ["GitHub Actions", "CI"] },
+        ],
+        Content: RunsPage,
+      },
+      {
+        value: "browser",
+        label: t(($) => $.tab.browser),
+        icon: Globe,
+        group: "device",
+        description: t(($) => $.settings.about.browser),
+        keywords: words(t(($) => $.settings.words.browser)),
+        rows: [
+          { anchor: "links", title: t(($) => $.settings.links), keywords: [t(($) => $.settings.default_browser)] },
+          { anchor: "browser-agents", title: t(($) => $.settings.agent_browser) },
+          { anchor: "sites", title: t(($) => $.settings.sign_ins), keywords: ["cookies", t(($) => $.settings.clear_browser)] },
+        ],
+        Content: BrowserPage,
+      },
+      {
+        value: "terminals",
+        label: t(($) => $.settings.terminals),
+        icon: SquareTerminal,
+        group: "device",
+        description: t(($) => $.settings.about.terminals),
+        keywords: words(t(($) => $.settings.words.terminals), "Ghostty", "SSH"),
+        rows: [
+          { anchor: "text-size", title: t(($) => $.settings.text_size) },
+          { anchor: "terminal-grace", title: t(($) => $.settings.terminal_grace) },
+          { anchor: "terminal-agents", title: t(($) => $.settings.agent_terminals) },
+          { anchor: "commands", title: t(($) => $.terminal.saved_commands), keywords: ["SSH"] },
+        ],
+        Content: TerminalsPage,
+      },
+      {
+        value: "running-apps",
+        label: t(($) => $.settings.apps),
+        icon: AppWindow,
+        group: "device",
+        description: t(($) => $.settings.about.apps),
+        keywords: words(t(($) => $.settings.words.apps), "Run", "dev server"),
+        rows: [
+          { anchor: "open-ready", title: t(($) => $.settings.open_ready) },
+          { anchor: "idle", title: t(($) => $.settings.idle) },
+          { anchor: "test-servers", title: t(($) => $.settings.test_servers) },
+          { anchor: "kept", title: t(($) => $.settings.kept) },
+        ],
+        Content: RunningAppsPage,
+      },
+    ],
+    [t, tp, tc],
+  );
+}
+
 export function registerWorkbenchSettings(): void {
   followForkSettings();
-  registerHostSettings([
-    {
-      value: "tickets",
-      label: "Tickets",
-      icon: ListChecks,
-      group: "connections",
-      description: "Linear, GitHub and Jira tickets on your issues",
-      keywords: ["Linear", "Jira", "GitHub issues", "tracker"],
-      rows: [
-        { anchor: "linear", title: "Linear", description: "Connect your account", keywords: ["API key"] },
-        { anchor: "link-branch", title: "Link the ticket of a pull request" },
-        { anchor: "suggest", title: "Suggest tickets named in the text" },
-      ],
-      Content: page(() => import("./tickets-page")),
-    },
-    {
-      value: "browser",
-      label: "Browser",
-      icon: Globe,
-      group: "device",
-      description: "Where links open, and what agents may do",
-      keywords: ["links", "cookies", "sign-in"],
-      rows: [
-        { anchor: "links", title: "Open links in", keywords: ["default browser"] },
-        { anchor: "browser-agents", title: "Let agents use the browser" },
-        { anchor: "sites", title: "Saved sign-ins", keywords: ["cookies", "clear browsing data"] },
-      ],
-      Content: page(() => import("./browser-page")),
-    },
-    {
-      value: "terminals",
-      label: "Terminals",
-      icon: SquareTerminal,
-      group: "device",
-      description: "Text size, agents and saved commands",
-      keywords: ["Ghostty", "SSH", "shell"],
-      rows: [
-        { anchor: "text-size", title: "Text size", keywords: ["font"] },
-        { anchor: "terminal-agents", title: "Let agents use terminals" },
-        { anchor: "commands", title: "Saved commands", keywords: ["SSH"] },
-      ],
-      Content: page(() => import("./terminals-page")),
-    },
-    {
-      value: "running-apps",
-      label: "Running apps",
-      icon: AppWindow,
-      group: "device",
-      description: "Apps started from a pull request",
-      keywords: ["Run", "environments", "preview", "dev server"],
-      rows: [
-        { anchor: "open-ready", title: "Open an app when it is ready" },
-        { anchor: "idle", title: "Stop an app nobody looks at" },
-        { anchor: "test-servers", title: "Hide test servers", keywords: ["environments"] },
-        { anchor: "kept", title: "Kept on this Mac", keywords: ["disk space", "storage"] },
-      ],
-      Content: page(() => import("./running-apps-page")),
-    },
-  ]);
+  registerHostSettings(useWorkbenchPages);
 }

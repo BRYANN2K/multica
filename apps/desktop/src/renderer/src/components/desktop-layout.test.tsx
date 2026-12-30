@@ -21,6 +21,7 @@ vi.mock("@/fork/workbench", () => ({
   BrowserHost: () => null,
   FilesPanel: () => null,
   IssueCodeHost: ({ children }: { children: React.ReactNode }) => children,
+  PlanBridge: ({ children }: { children: React.ReactNode }) => children,
   WorkbenchControls: () => null,
   WorkbenchSync: () => null,
 }));
@@ -95,9 +96,13 @@ vi.mock("@multica/views/search", () => ({
   SearchCommand: () => null,
 }));
 vi.mock("@multica/views/chat/floating-chat", () => ({ FloatingChat: () => null }));
+vi.mock("@multica/views/run-verification", () => ({ HeldRunsNotice: () => null }));
 vi.mock("@multica/views/star-prompt", () => ({ StarPrompt: () => null }));
 vi.mock("@multica/views/whats-new", () => ({ WhatsNewDeck: () => null }));
 vi.mock("@multica/views/layout-tour", () => ({ LayoutTour: () => null }));
+vi.mock("@multica/views/projects/components/projects-feature-intro-modal", () => ({
+  ProjectsFeatureIntroModal: () => null,
+}));
 vi.mock("@multica/views/billing", () => ({ WorkspaceTrialNotices: () => null }));
 vi.mock("@multica/views/projects/components/project-chat-activity", () => ({
   ProjectActivityProvider: ({ children }: { children: ReactNode }) => <>{children}</>,

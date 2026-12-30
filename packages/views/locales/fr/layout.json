@@ -1,6 +1,7 @@
 {
   "nav": {
-    "inbox": "Boîte de réception",
+    "plan": "Plan",
+    "inbox": "Notifications",
     "chat": "Discussion",
     "my_issues": "Mes tâches",
     "issues": "Tâches",
@@ -29,6 +30,7 @@
     "machine": "Machine",
     "runtime": "Runtime",
     "attachment": "Pièce jointe",
+    "preview": "Aperçu",
     "create_agent": "Créer un agent",
     "my_agents": "Travail de mes agents",
     "unknown": "Page inconnue",
@@ -77,7 +79,7 @@
       "title": "Commencez ici chaque jour",
       "new_issue": "Accessible depuis toute page",
       "new_issue_collapsed": "Dépliez la barre, tout en haut",
-      "inbox": "Traitez « À traiter » d'abord",
+      "inbox": "Commencez par les notifications",
       "chat": "Vos échanges précédents"
     },
     "dock": {
@@ -89,16 +91,16 @@
       "settings": "Membres, préférences et skills"
     },
     "lead": {
-      "title": "Choisissez un Lead Agent",
+      "title": "Choisissez un agent principal",
       "title_chosen": "Donnez l'objectif à {{agent}}",
-      "title_on_board": "Parler à votre Lead Agent",
+      "title_on_board": "Parler à votre agent principal",
       "body": "Décrivez votre objectif : il découpe les tâches et suit l'avancement.",
       "body_chosen": "Il découpe les tâches et suit l'avancement. Cliquez sur son nom pour changer.",
       "body_on_board": "Ouvrez « {{chat}} » et décrivez votre objectif : il découpe les tâches et suit l'avancement."
     },
     "create": {
       "title": "Commencez par un projet",
-      "body": "Créez un projet, choisissez un Lead Agent et donnez-lui votre objectif."
+      "body": "Créez un projet, choisissez un agent principal et donnez-lui votre objectif."
     },
     "board": {
       "title": "{{view}} est ici",
@@ -110,13 +112,13 @@
       "close": "Fermer",
       "open_sidebar": "Cliquez sur {{icon}} en haut à gauche pour ouvrir la barre latérale",
       "new_issue": "Haut de la barre latérale",
-      "inbox": "Traitez « À traiter » d'abord",
+      "inbox": "Commencez par les notifications",
       "agents": "Bas de la barre, créer un agent",
       "board": "Basculez en haut du projet"
     },
     "replay": {
       "title": "Découvrir la nouvelle interface",
-      "body": "Où trouver discussions, agents, boîte de réception et tableau.",
+      "body": "Où trouver discussions, agents, notifications et tableau.",
       "action": "Revoir"
     }
   },
@@ -245,9 +247,9 @@
       "view_duplicate": "Dupliquer",
       "view_delete": "Supprimer la vue",
       "new_issue_here": "Nouvelle tâche dans ce projet",
-      "inbox_actions": "Actions de la boîte de réception",
+      "inbox_actions": "Actions des notifications",
       "inbox_empty": "Aucune notification",
-      "inbox_settings": "Affichage de la boîte de réception",
+      "inbox_settings": "Affichage des notifications",
       "inbox_all": "Toutes les notifications",
       "inbox_compact": "Lignes compactes",
       "inbox_open": "Ouvrir",
@@ -420,7 +422,7 @@
   },
   "preview": {
     "close_browser": "Fermer le navigateur",
-    "comment_current_issue": "Commenter le ticket actuel",
+    "comment_current_issue": "Commenter la tâche actuelle",
     "hide_confirm": "Fermer le navigateur ? Les notes non envoyées seront conservées.",
     "address_placeholder": "Saisir une URL",
     "back": "Précédent",
@@ -436,7 +438,7 @@
     "remove": "Supprimer la note",
     "no_screenshot": "Pas d'image",
     "sending": "Envoi…",
-    "sent_comment": "Ajouté à l'issue",
+    "sent_comment": "Ajouté à la tâche",
     "send_failed": "Impossible d'envoyer les notes.",
     "close_confirm": "Cet onglet a des notes non envoyées. Le fermer et les abandonner ?",
     "screenshot_uploading": "Envoi de la capture…",
@@ -444,5 +446,12 @@
     "note_label": "Note de l’élément",
     "note_save": "Enregistrer",
     "note_cancel": "Annuler"
+  },
+  "project_tabs": {
+    "switch": "Changer de projet",
+    "general": "Général",
+    "open_one": "{{count}} onglet ouvert",
+    "open_other": "{{count}} onglets ouverts",
+    "move": "Déplacer vers"
   }
 }

@@ -10,8 +10,10 @@ import { Spinner } from "@multica/ui/components/ui/spinner";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { copyText } from "@multica/ui/lib/clipboard";
 import { ReadonlyContent } from "@multica/views/editor";
+import { useT } from "@multica/views/i18n";
 import type { ForkFileReadResult } from "@shared/fork-workbench";
 import { FindBar } from "../shared/find-bar";
+import { explain } from "../shared/known-errors";
 import { Message } from "../shared/message";
 import { OpenInEditor } from "../shared/open-in-editor";
 import { openDiffs } from "../shared/open-tab";
@@ -23,11 +25,11 @@ import { useReviewStore } from "../review/review-store";
 import { CodeView, findMatches, type CodeViewHandle } from "./code-view";
 
 const NO_LINES: string[] = [];
+const MB = 1_048_576;
 
-const copy = (text: string, what: string) =>
-  void copyText(text).then((ok) => (ok ? toast.success(`${what} copied`) : toast.error("Copy failed")));
 
 export function FilePage() {
+  const { t } = useT("workbench");
   const [params] = useSearchParams();
   const root = params.get("root") ?? "";
   const path = params.get("path") ?? "";
@@ -40,10 +42,10 @@ export function FilePage() {
     return (
       <Message
         icon={FileSearch}
-        title="No file open"
+        title={t(($) => $.files.none_open)}
         action={
           <Button variant="outline" size="xs" onClick={() => openPanel("files")}>
-            Browse files
+            {t(($) => $.files.browse)}
           </Button>
         }
       />
@@ -72,6 +74,11 @@ function OpenFile({
   line: number;
   file: ForkFileReadResult;
 }) {
+  const { t } = useT("workbench");
+  const copy = (text: string) =>
+    void copyText(text).then((ok) =>
+      ok ? toast.success(t(($) => $.common.copied)) : toast.error(t(($) => $.common.copy_failed)),
+    );
   const { dir, name } = splitPath(path);
   const markdown = /\.(md|mdx|markdown)$/i.test(path);
   const canPreview = (markdown || Boolean(file.imageDataUrl)) && Boolean(file.content);
@@ -155,24 +162,24 @@ function OpenFile({
           </span>
         ) : null}
         {selection ? (
-          <Button variant="ghost" size="xs" onClick={() => copy(reference, "Reference")}>
+          <Button variant="ghost" size="xs" onClick={() => copy(reference)}>
             <Copy />
-            {selection[0] === selection[1] ? `Line ${selection[0]}` : `Lines ${selection[0]} to ${selection[1]}`}
+            {selection[0] === selection[1] ? t(($) => $.notes.line, { line: selection[0] }) : t(($) => $.notes.lines, { lines: selection.join("-") })}
           </Button>
         ) : null}
         <div className="ml-auto flex shrink-0 items-center gap-1">
           {status && status !== "D" ? (
             <Button variant="outline" size="xs" onClick={showChanges}>
-              Show changes
+              {t(($) => $.files.show_changes)}
             </Button>
           ) : null}
           {canPreview ? (
             <Segments
-              label="Show file as"
+              label={t(($) => $.files.show_as)}
               value={view}
               options={[
-                ["preview", "Preview"],
-                ["code", "Code"],
+                ["preview", t(($) => $.files.preview)],
+                ["code", t(($) => $.files.code)],
               ]}
               onChange={setView}
             />
@@ -180,7 +187,7 @@ function OpenFile({
           {showCode ? (
             <IconButton
               size="icon-xs"
-              label="Find in file (⌘F)"
+              label={`${t(($) => $.files.find_in)} (⌘F)`}
               onClick={() => {
                 setFinding(true);
                 requestAnimationFrame(() => findField.current?.focus());
@@ -189,7 +196,7 @@ function OpenFile({
               <Search />
             </IconButton>
           ) : null}
-          <IconButton size="icon-xs" label="Copy path" onClick={() => copy(path, "Path")}>
+          <IconButton size="icon-xs" label={t(($) => $.common.copy_path)} onClick={() => copy(path)}>
             <Copy />
           </IconButton>
           {file.fullPath ? <OpenInEditor path={file.fullPath} /> : null}
@@ -199,7 +206,7 @@ function OpenFile({
       {finding && showCode ? (
         <FindBar
           ref={findField}
-          label="Find in file"
+          label={t(($) => $.files.find_in)}
           query={query}
           found={{ at: at + 1, count: matches.length }}
           onQuery={(next) => {
@@ -212,17 +219,20 @@ function OpenFile({
       ) : null}
       {file.truncated ? (
         <p className="shrink-0 border-b bg-warning/10 px-3 py-1.5 text-caption">
-          This file is {(file.size / 1_048_576).toFixed(1)} MB. Only its first 2 MB are shown.
+          {t(($) => $.files.truncated, {
+            size: (file.size / MB).toFixed(1),
+            shown: Math.round((file.content?.length ?? 0) / MB),
+          })}
         </p>
       ) : null}
 
       {!file.ok ? (
-        <Message icon={FileSearch} title="This file could not be read">
-          {file.error}
+        <Message icon={FileSearch} title={t(($) => $.files.read_error)}>
+          {file.error && explain(t, file.error)}
         </Message>
       ) : showCode ? (
         lines.length === 0 ? (
-          <Message title="Empty file" />
+          <Message title={t(($) => $.files.empty_file)} />
         ) : (
           <CodeView
             ref={code}
@@ -250,8 +260,8 @@ function OpenFile({
           </div>
         </div>
       ) : (
-        <Message icon={FileSearch} title="Binary file">
-          {`${(file.size / 1024).toFixed(0)} KB, nothing to read here.`}
+        <Message icon={FileSearch} title={t(($) => $.files.binary)}>
+          {t(($) => $.files.binary_hint, { size: (file.size / 1024).toFixed(0) })}
         </Message>
       )}
     </div>

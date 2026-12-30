@@ -1,1 +1,8 @@
-export { InboxPage as default } from "@multica/views/inbox";
+"use client";
+
+import { InboxPage } from "@multica/views/inbox";
+import { PlanOrInbox } from "@multica/views/projects/plan";
+
+export default function PlanRoute() {
+  return <PlanOrInbox inbox={<InboxPage />} />;
+}

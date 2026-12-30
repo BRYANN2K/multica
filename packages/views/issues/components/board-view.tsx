@@ -43,6 +43,7 @@ import { stepHandlerActor, useStepHandlerLabel } from "../../workflows/step-hand
 import { projectListOptions } from "@multica/core/projects/queries";
 import { BoardCardContent } from "./board-card";
 import { InfiniteScrollSentinel } from "./infinite-scroll-sentinel";
+import { LoadError } from "../../layout/load-error";
 import { ListLoadMoreFooter } from "./list-load-more-footer";
 import type { ChildProgress } from "./list-row";
 import type { IssueCreateDefaults } from "../surface/types";
@@ -839,6 +840,18 @@ function BoardViewImpl({
     clearColumns();
   }, [clearColumns, isDraggingRef]);
 
+  // Nothing at all could be read: one message for the board, not one per column.
+  const pages = groups.map((group) => (isStatusGroup(group) ? statusPagination?.[group.status] : groupPagination?.[group.id]));
+  if (issues.length === 0 && pages.length > 0 && pages.every((page) => page?.isError && page.loaded === 0)) {
+    return (
+      <LoadError
+        title={t(($) => $.board.load_failed)}
+        onRetry={() => pages.forEach((page) => page?.retry())}
+        isRetrying={pages.some((page) => page?.isFetching)}
+      />
+    );
+  }
+
   return (
     <BoardWorkflowContext.Provider value={boardWorkflow}>
     <DndContext
@@ -1014,6 +1027,7 @@ const ServerPaginatedBoardColumn = memo(function ServerPaginatedBoardColumn({
       projectMap={projectMap}
       totalCount={page?.total ?? group.totalCount}
       isLoading={page?.isLoading}
+      isError={page?.isError}
       projectId={projectId}
       onCreateIssue={onCreateIssue}
       sortLabel={sortLabel}

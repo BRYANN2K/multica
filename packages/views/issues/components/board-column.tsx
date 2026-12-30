@@ -111,6 +111,7 @@ export const BoardColumn = memo(function BoardColumn({
   projectMap,
   totalCount,
   isLoading = false,
+  isError = false,
   footer,
   projectId,
   onCreateIssue,
@@ -123,6 +124,8 @@ export const BoardColumn = memo(function BoardColumn({
   projectMap?: Map<string, Project>;
   totalCount?: number;
   isLoading?: boolean;
+  /** The column could not be read: it is not called empty. */
+  isError?: boolean;
   footer?: ReactNode;
   /** When set, the per-column "+" pre-fills the project on the create form. */
   projectId?: string;
@@ -250,12 +253,12 @@ export const BoardColumn = memo(function BoardColumn({
           </motion.div>
         )}
       </AnimatePresence>
-      <div className="mb-2 flex min-h-7 items-center justify-between gap-2 px-1.5">
+      <div className={`mb-2 flex min-h-7 items-center justify-between ${status ? "gap-1 pl-1" : "gap-2 px-1.5"}`}>
         <BoardGroupHeading group={group} count={totalCount ?? issueIds.length} />
 
-        {/* Right: step handler + add + menu */}
-        <div className="flex min-w-0 items-center gap-1">
-          {status && <WorkflowStepHandlerBadge status={status} />}
+        {status && <WorkflowStepHandlerBadge status={status} />}
+
+        <div className="flex shrink-0 items-center gap-1 empty:hidden">
           {/* Column-header popups mount lazily: a board/swimlane renders one
               header per column and almost none of these menus/tooltips are
               ever opened — eagerly mounting them dominated surface mount
@@ -469,7 +472,7 @@ export const BoardColumn = memo(function BoardColumn({
                     </div>
                   ))}
                 </div>
-              ) : issueIds.length === 0 ? (
+              ) : issueIds.length === 0 && !isError ? (
                 <p className="py-8 text-center text-caption text-muted-foreground">
                   {t(($) => $.board.empty_column)}
                 </p>

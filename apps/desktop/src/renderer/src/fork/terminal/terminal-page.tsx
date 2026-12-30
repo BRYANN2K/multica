@@ -8,22 +8,28 @@ import { IconButton } from "@multica/ui/components/common/icon-button";
 import { copyText } from "@multica/ui/lib/clipboard";
 import { cn } from "@multica/ui/lib/utils";
 import { AgentChat } from "@multica/views/chat/agent-chat";
+import { useT } from "@multica/views/i18n";
 import { SidePane } from "../browser/side-pane";
 import { AgentPicker, DriverControls, HandOver, useAgents } from "../shared/agent-control";
 import { FindBar } from "../shared/find-bar";
+import { explain } from "../shared/known-errors";
 import { Message } from "../shared/message";
+import type { WorkbenchT } from "../shared/workbench-t";
 import { agentForProgram, handOverMessage } from "./terminal-agent";
 import { loadTerminalEngine, type TerminalEngine } from "./terminal-engine";
 import { liveTerminal, type LiveTerminal, type TerminalStatus } from "./terminal-registry";
 
-function describe({ phase, exitCode, error }: TerminalStatus): string {
-  if (phase === "opening") return "Connecting";
-  if (phase === "running") return "Running";
-  if (phase === "failed") return error;
-  return exitCode === null ? "Stopped" : `Ended with code ${exitCode}`;
+const BAR = "absolute inset-x-0 bottom-0 flex items-center gap-3 border-t bg-surface-raised px-3 py-2";
+
+function describe(t: WorkbenchT, { phase, exitCode, error }: TerminalStatus): string {
+  if (phase === "opening") return t(($) => $.terminal.connecting);
+  if (phase === "running") return t(($) => $.terminal.running);
+  if (phase === "failed") return error ? explain(t, error) : t(($) => $.known.not_started);
+  return exitCode === null ? t(($) => $.terminal.stopped) : t(($) => $.terminal.ended, { code: exitCode });
 }
 
 export function TerminalPage() {
+  const { t } = useT("workbench");
   const { termId = "default" } = useParams<{ termId: string }>();
   const [params] = useSearchParams();
   const targetId = params.get("target") || "local";
@@ -39,12 +45,13 @@ export function TerminalPage() {
     () => (engine ? liveTerminal(termId, { targetId, label, cwd }, engine) : null),
     [engine, termId, targetId, label, cwd],
   );
-  if (error) return <Message title="The terminal did not load">{error.message}</Message>;
+  if (error) return <Message title={t(($) => $.terminal.not_loaded)}>{error.message}</Message>;
   if (!engine || !terminal) return null;
   return <TerminalView key={termId} terminal={terminal} engine={engine} />;
 }
 
 function TerminalView({ terminal, engine }: { terminal: LiveTerminal; engine: TerminalEngine }) {
+  const { t } = useT("workbench");
   const status = useSyncExternalStore(terminal.subscribe, terminal.getStatus);
   const container = useRef<HTMLDivElement>(null);
   const [searching, setSearching] = useState(false);
@@ -53,6 +60,19 @@ function TerminalView({ terminal, engine }: { terminal: LiveTerminal; engine: Te
   const [declined, setDeclined] = useState("");
   const [chatOpen, setChatOpen] = useState(true);
   const running = status.phase === "running";
+  const [asked, setAsked] = useState<"restart" | "stop" | null>(null);
+  // The command can end by itself while the question is on screen.
+  const asking = status.busy ? asked : null;
+  const act = (action: "restart" | "stop") => {
+    setAsked(null);
+    void terminal[action]();
+  };
+  const keep = () => {
+    setAsked(null);
+    terminal.term.focus();
+  };
+  /** A shell with nothing running has nothing to lose. */
+  const ask = (action: "restart" | "stop") => (status.busy ? setAsked(action) : act(action));
 
   useLayoutEffect(() => {
     const element = container.current;
@@ -93,16 +113,16 @@ function TerminalView({ terminal, engine }: { terminal: LiveTerminal; engine: Te
             running ? "bg-success" : status.phase === "opening" ? "bg-warning" : "bg-muted-foreground/40",
           )}
         />
-        <span className="shrink-0 text-label font-medium">{status.label || "Terminal"}</span>
+        <span className="shrink-0 text-label font-medium">{status.label || t(($) => $.tab.terminal)}</span>
         <span className="min-w-0 truncate text-caption text-muted-foreground">
-          {running ? <span className="font-mono">{folder}</span> : describe(status)}
+          {running ? <span className="font-mono">{folder}</span> : describe(t, status)}
         </span>
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <DriverControls driver={driver} onHold={(held) => terminal.hold(held)} />
           {chat ? (
             <IconButton
               size="icon-xs"
-              label={`Conversation with ${chatAgent?.name ?? "the agent"}`}
+              label={chatAgent ? t(($) => $.agent.chat_with, { agent: chatAgent.name }) : t(($) => $.agent.chat)}
               aria-pressed={chatOpen}
               onClick={() => setChatOpen(!chatOpen)}
             >
@@ -112,24 +132,24 @@ function TerminalView({ terminal, engine }: { terminal: LiveTerminal; engine: Te
           {running ? (
             <AgentPicker agents={agents} onPick={setPicked} />
           ) : null}
-          <IconButton size="icon-xs" label="Find (⌘F)" aria-pressed={searching} onClick={() => setSearching(true)}>
+          <IconButton size="icon-xs" label={t(($) => $.terminal.find_key)} aria-pressed={searching} onClick={() => setSearching(true)}>
             <Search />
           </IconButton>
           <IconButton
             size="icon-xs"
-            label="Copy ID for multica-terminal"
+            label={t(($) => $.terminal.copy_id)}
             onClick={() =>
               void copyText(terminal.id).then((ok) =>
-                ok ? toast.success("Terminal ID copied") : toast.error("Copy failed"),
+                ok ? toast.success(t(($) => $.terminal.id_copied)) : toast.error(t(($) => $.common.copy_failed)),
               )
             }
           >
             <Copy />
           </IconButton>
-          <IconButton size="icon-xs" label="Restart" onClick={() => void terminal.restart()}>
+          <IconButton size="icon-xs" label={t(($) => $.terminal.restart)} onClick={() => ask("restart")}>
             <RotateCw />
           </IconButton>
-          <IconButton size="icon-xs" label="Stop" disabled={!running} onClick={() => void terminal.stop()}>
+          <IconButton size="icon-xs" label={t(($) => $.terminal.stop)} disabled={!running} onClick={() => ask("stop")}>
             <Square />
           </IconButton>
         </div>
@@ -161,18 +181,38 @@ function TerminalView({ terminal, engine }: { terminal: LiveTerminal; engine: Te
       <div className="flex min-h-0 flex-1">
         <div className="relative min-w-0 flex-1" style={{ background: engine.theme().background }}>
           <div ref={container} className="absolute inset-0 pt-2 pl-3" onClick={() => terminal.term.focus()} />
+          {asking ? (
+            <div
+              role="alertdialog"
+              aria-labelledby="terminal-still-running"
+              className={BAR}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") keep();
+              }}
+            >
+              <span id="terminal-still-running" className="mr-auto min-w-0 truncate text-caption">
+                {t(($) => $.terminal.still_running, { program })}
+              </span>
+              <Button size="xs" variant="ghost" onClick={keep}>
+                {t(($) => $.terminal.cancel)}
+              </Button>
+              <Button size="xs" variant="destructive" autoFocus onClick={() => act(asking)}>
+                {t(($) => $.terminal[asking])}
+              </Button>
+            </div>
+          ) : null}
           {status.phase === "exited" || status.phase === "failed" ? (
-            <div className="absolute inset-x-0 bottom-0 flex items-center gap-3 border-t bg-surface-raised px-3 py-2">
-              <span className="mr-auto min-w-0 truncate text-caption">{describe(status)}</span>
+            <div className={BAR}>
+              <span className="mr-auto min-w-0 truncate text-caption">{describe(t, status)}</span>
               <Button size="xs" onClick={() => void terminal.restart()}>
                 <RotateCw />
-                Restart
+                {t(($) => $.terminal.restart)}
               </Button>
             </div>
           ) : null}
         </div>
         {chat && chatOpen ? (
-          <SidePane title={chatAgent?.name ?? "Agent"} onClose={() => setChatOpen(false)}>
+          <SidePane title={chatAgent?.name ?? t(($) => $.agent.name)} onClose={() => setChatOpen(false)}>
             <AgentChat key={chat.sessionId} agent={chatAgent} sessionId={chat.sessionId} />
           </SidePane>
         ) : null}
@@ -182,6 +222,7 @@ function TerminalView({ terminal, engine }: { terminal: LiveTerminal; engine: Te
 }
 
 function TerminalFind({ terminal, onClose }: { terminal: LiveTerminal; onClose: () => void }) {
+  const { t } = useT("workbench");
   const [query, setQuery] = useState("");
   const [found, setFound] = useState<{ at: number; count: number } | null>(null);
 
@@ -194,7 +235,7 @@ function TerminalFind({ terminal, onClose }: { terminal: LiveTerminal; onClose: 
 
   return (
     <FindBar
-      label="Find in terminal"
+      label={t(($) => $.terminal.find_in)}
       query={query}
       found={found}
       onQuery={(next) => {

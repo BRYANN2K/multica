@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
   AlarmClock,
   Archive,
@@ -23,10 +23,8 @@ import { toast } from "sonner";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { paths, useWorkspaceSlug } from "@multica/core/paths";
 import { useWorkspacePresenceMap } from "@multica/core/agents";
-import { api } from "@multica/core/api";
 import {
   pendingChatTasksOptions,
-  chatKeys,
   myChatWakeupsOptions,
   sortChatSessions,
 } from "@multica/core/chat/queries";
@@ -48,19 +46,16 @@ import {
 } from "../../common/row-actions-menu";
 import { CLOSED_ROW_MENU, shouldOpenRowMenu, type RowMenuState } from "../../common/point-menu";
 import { resolveClickIntent, useOptionalNavigation } from "../../navigation";
-import { createLogger } from "@multica/core/logger";
-import { removeChatMessageFromCaches } from "@multica/core/realtime";
 import { useLocale, useT } from "../../i18n";
 import { useAppShell } from "../../layout/app-shell-context";
 import { V1_UNREAD_BADGE_CLASS } from "../../layout/rail-styles";
 import { resolveChatFailureMeta } from "../lib/chat-failure";
 import { SessionHistoryList } from "./session-history-list";
 import { SessionRenameInput } from "./session-rename-input";
-
-const apiLogger = createLogger("chat.api");
+import { useStopChatTask } from "./use-stop-chat-task";
 
 // IM-style timestamp: today → clock, this year → M/D, else full date.
-function formatChatTime(dateStr: string, locale: string): string {
+export function formatChatTime(dateStr: string, locale: string): string {
   const d = new Date(dateStr);
   const now = new Date();
   if (d.toDateString() === now.toDateString()) {
@@ -105,6 +100,8 @@ export function ChatThreadList({
   onSelectSession,
   onArchive,
   onPrefetchSession,
+  onLeaveArchive,
+  scrollRestoration = false,
 }: {
   sessions: ChatSession[];
   agents: Agent[];
@@ -117,6 +114,10 @@ export function ChatThreadList({
   onArchive: (session: ChatSession) => void;
   /** Warm a session's messages and context on pointer hover or keyboard focus. */
   onPrefetchSession?: (sessionId: string) => void;
+  /** Show the archived view alone, for a list that draws the open chats itself. */
+  onLeaveArchive?: () => void;
+  /** Restore the history view's scroll position for this route (see `SessionHistoryList`). */
+  scrollRestoration?: boolean;
 }) {
   const { t } = useT("chat");
   const { t: tCommon } = useT("common");
@@ -154,14 +155,18 @@ export function ChatThreadList({
   // Which view is showing. Falls back to history when the archived list drains
   // (last chat unarchived / deleted) so we never strand the user on an empty
   // archive.
-  const [view, setView] = useState<"history" | "archived">("history");
+  const [view, setView] = useState<"history" | "archived">(
+    onLeaveArchive ? "archived" : "history",
+  );
+  const leaveArchive = onLeaveArchive ?? (() => setView("history"));
   useEffect(() => {
-    if (view === "archived" && archivedSessions.length === 0) setView("history");
+    if (view === "archived" && archivedSessions.length === 0) leaveArchive();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- leave once when the archive drains
   }, [view, archivedSessions.length]);
 
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
   const [confirmingStopId, setConfirmingStopId] = useState<string | null>(null);
-  const [stoppingTaskId, setStoppingTaskId] = useState<string | null>(null);
+  const { stopTask, stoppingTaskId } = useStopChatTask(wsId);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const updateSession = useUpdateChatSession();
   // One right-click menu for every row; it keeps the session it opened on
@@ -174,7 +179,6 @@ export function ChatThreadList({
   const setPinned = useSetChatSessionPinned();
   const setArchived = useSetChatSessionArchived();
   const setActiveSession = useChatStore((s) => s.setActiveSession);
-  const queryClient = useQueryClient();
 
   const { data: pending } = useQuery(pendingChatTasksOptions(wsId));
   const { data: myWakeups } = useQuery(myChatWakeupsOptions(wsId));
@@ -209,40 +213,7 @@ export function ChatThreadList({
   const handleConfirmStop = (
     session: ChatSession,
     task: PendingChatTasksResponse["tasks"][number],
-  ) => {
-    setStoppingTaskId(task.task_id);
-    queryClient.setQueryData<PendingChatTasksResponse>(chatKeys.pendingTasks(wsId), (current) => {
-      if (!current) return current;
-      return {
-        ...current,
-        tasks: current.tasks.filter((item) => item.task_id !== task.task_id),
-      };
-    });
-    queryClient.setQueryData(chatKeys.pendingTask(session.id), {});
-    queryClient.invalidateQueries({ queryKey: chatKeys.messages(session.id) });
-    queryClient.invalidateQueries({ queryKey: chatKeys.messagesPage(session.id) });
-
-    api.cancelTaskById(task.task_id).then(
-      (result) => {
-        const restored = result.cancelled_chat_message;
-        if (restored?.restore_to_input) {
-          removeChatMessageFromCaches(queryClient, restored.chat_session_id, restored.message_id);
-        }
-        apiLogger.info("cancelTask.success (list row)", { taskId: task.task_id, sessionId: session.id });
-      },
-      (err) =>
-        apiLogger.warn("cancelTask.error (list row; task may have already finished)", {
-          taskId: task.task_id,
-          sessionId: session.id,
-          err,
-        }),
-    ).finally(() => {
-      queryClient.invalidateQueries({ queryKey: chatKeys.pendingTasks(wsId) });
-      queryClient.invalidateQueries({ queryKey: chatKeys.pendingTask(session.id) });
-      setStoppingTaskId(null);
-      setConfirmingStopId(null);
-    });
-  };
+  ) => stopTask(session.id, task.task_id, () => setConfirmingStopId(null));
 
   // One list drives every action surface — the compact menu without hover,
   // the hover strip with it, and the right-click menu — so they cannot drift.
@@ -667,7 +638,7 @@ export function ChatThreadList({
       <div className="flex h-full min-h-0 flex-col">
         <button
           type="button"
-          onClick={() => setView("history")}
+          onClick={leaveArchive}
           className="flex w-full shrink-0 items-center gap-1.5 rounded-md px-2 py-2 text-left text-caption font-medium text-muted-foreground outline-none transition-colors hover:bg-accent/50 hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
         >
           <ChevronLeft className="size-4 shrink-0" />
@@ -724,6 +695,7 @@ export function ChatThreadList({
         renderRow={renderRow}
         footer={archivedEntry}
         animateExit
+        scrollRestoration={scrollRestoration}
       />
       {rowContextMenu}
     </>
@@ -771,7 +743,7 @@ function RowAction({
   );
 }
 
-function ConfirmRow({
+export function ConfirmRow({
   label,
   cancelText,
   confirmText,

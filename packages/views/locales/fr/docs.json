@@ -1,5 +1,6 @@
 {
   "untitled": "Sans titre",
+  "load_failed": "Impossible de charger ce document",
   "version_number": "v{{number}}",
   "kb": "Documents",
   "actions": {
@@ -84,6 +85,8 @@
   },
   "history": {
     "title": "Historique",
+    "load_failed": "Impossible de charger l'historique",
+    "version_load_failed": "Impossible de charger cette version",
     "current": "Actuelle",
     "restore": "Restaurer cette version",
     "loading": "Chargement...",

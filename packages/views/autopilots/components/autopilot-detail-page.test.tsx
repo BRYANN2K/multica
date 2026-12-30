@@ -9,11 +9,13 @@ import { renderWithI18n } from "../../test/i18n";
 const update = vi.fn();
 const runNow = vi.fn();
 const cancelTaskById = vi.fn();
+const readIssue = vi.fn();
 let detail: { autopilot: Autopilot; triggers: AutopilotTrigger[]; collaborators: [] };
 let runs: AutopilotRun[];
 
 vi.mock("@multica/core/hooks", () => ({ useWorkspaceId: () => "ws" }));
 vi.mock("@multica/core/paths", () => ({
+  issueRouteRef: (issue: { id: string; identifier?: string | null }) => issue.identifier || issue.id,
   useWorkspacePaths: () => ({
     autopilots: () => "/ws/autopilots",
     autopilotDetail: (id: string) => `/ws/autopilots/${id}`,
@@ -38,6 +40,9 @@ vi.mock("@multica/core/autopilots/queries", () => ({
   autopilotRunsOptions: () => ({ queryKey: ["runs"], queryFn: async () => runs }),
   autopilotQuotaUsageOptions: () => ({ queryKey: ["usage"], queryFn: async () => null }),
   autopilotRunOptions: () => ({ queryKey: ["run"], queryFn: async () => null }),
+}));
+vi.mock("@multica/core/issues/queries", () => ({
+  issueDetailOptions: (_wsId: string, id: string) => ({ queryKey: ["issue", id], queryFn: () => readIssue(id) }),
 }));
 vi.mock("@multica/core/autopilots/mutations", () => ({
   useUpdateAutopilot: () => ({ mutate: update }),
@@ -158,6 +163,7 @@ beforeEach(() => {
   runNow.mockReset();
   cancelTaskById.mockReset();
   detail = { autopilot: makeAutopilot(), triggers: [scheduleTrigger], collaborators: [] };
+  readIssue.mockReset().mockRejectedValue(new Error("not found"));
   runs = [
     run({ id: "r1", issue_id: "issue-24" }),
     run({ id: "r2", status: "failed", failure_reason: "Runtime is offline" }),
@@ -232,6 +238,14 @@ describe("AutopilotDetailPage", () => {
     expect(await within(history).findByText("2")).toBeVisible();
     expect(within(history).getByRole("link", { name: /Issue linked/ })).toHaveAttribute("href", "/ws/issues/issue-24");
     expect(within(history).getByText("Runtime is offline")).toHaveClass("text-destructive");
+  });
+
+  it("names the issue each run made", async () => {
+    readIssue.mockResolvedValue({ id: "issue-24", identifier: "EX-24", title: "Read the open requests" });
+    mount();
+    const line = await screen.findByRole("link", { name: /EX-24 Read the open requests/ });
+    expect(line).toHaveAttribute("href", "/ws/issues/EX-24");
+    expect(readIssue).toHaveBeenCalledTimes(1);
   });
 
   it("stops a running run-only run from its history row", async () => {

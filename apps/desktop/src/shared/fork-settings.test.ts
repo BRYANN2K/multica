@@ -10,6 +10,7 @@ it("keeps what was chosen, and leaves out what makes no sense", () => {
     links: "system",
     agentBrowser: "no",
     terminalFontSize: 900,
+    terminalGraceSeconds: -5,
     runIdleMinutes: 0,
     openRuns: false,
     unknown: 1,

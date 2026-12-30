@@ -2,6 +2,7 @@
 
 import {
   FORK_TICKET_PRIORITIES,
+  type ForkOpenTicket,
   type ForkTicket,
   type ForkTicketChoices,
   type ForkTicketPatch,
@@ -10,12 +11,24 @@ import {
 
 const API = "https://api.linear.app/graphql";
 const TIMEOUT_MS = 15_000;
+/** Linear counts the cost of a request by its page, and refuses a large one. */
+const PAGE = 100;
+/** Stops a list that never ends. */
+const MAX_PAGES = 5;
 const TICKET = "id identifier title description url priority state { id name type } assignee { id displayName }";
 
 interface LinearState {
   id: string;
   name: string;
   type: string;
+}
+
+interface LinearOpenIssue extends LinearIssue {
+  updatedAt: string;
+  team: { key: string };
+  creator: { displayName: string } | null;
+  labels: { nodes: { name: string }[] };
+  attachments: { nodes: { url: string; metadata?: { draft?: boolean; status?: string } | null }[] };
 }
 
 interface LinearIssue {
@@ -46,7 +59,7 @@ const toState = ({ id, name, type }: LinearState): ForkTicketState => ({
   kind: type === "started" && /review/i.test(name) ? "in_review" : (KINDS[type] ?? "todo"),
 });
 
-const toTicket = (issue: LinearIssue): ForkTicket => ({
+const toTicket = (issue: LinearIssue): ForkTicket & { provider: "linear" } => ({
   provider: "linear",
   id: issue.identifier,
   url: issue.url,
@@ -79,11 +92,50 @@ export class Linear {
     return answer.data;
   }
 
-  async account(): Promise<{ name: string; teams: string[] }> {
-    const { viewer, teams } = await this.ask<{ viewer: { displayName: string }; teams: { nodes: { key: string }[] } }>(
-      "query { viewer { displayName } teams(first: 250) { nodes { key } } }",
+  async account(): Promise<{ id: string; name: string; teams: string[] }> {
+    const { viewer, teams } = await this.ask<{ viewer: { id: string; displayName: string }; teams: { nodes: { key: string }[] } }>(
+      "query { viewer { id displayName } teams(first: 250) { nodes { key } } }",
     );
-    return { name: viewer.displayName, teams: teams.nodes.map(({ key }) => key) };
+    return { id: viewer.id, name: viewer.displayName, teams: teams.nodes.map(({ key }) => key) };
+  }
+
+  /** Every ticket nobody finished, in the teams this person sees. */
+  async open(viewerId: string, hiddenTeams: string[]): Promise<{ tickets: ForkOpenTicket[]; cut: string[] }> {
+    const filter = {
+      state: { type: { nin: ["completed", "canceled", "duplicate"] } },
+      ...(hiddenTeams.length > 0 ? { team: { key: { nin: hiddenTeams } } } : {}),
+    };
+    const found: LinearOpenIssue[] = [];
+    let after: string | null = null;
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const { issues }: { issues: { nodes: LinearOpenIssue[]; pageInfo: { hasNextPage: boolean; endCursor: string } } } =
+        await this.ask(
+          `query ($filter: IssueFilter, $after: String) { issues(filter: $filter, first: ${PAGE}, after: $after, orderBy: updatedAt) {
+            nodes { ${TICKET} updatedAt team { key } creator { displayName } labels(first: 5) { nodes { name } } attachments(first: 5) { nodes { url metadata } } }
+            pageInfo { hasNextPage endCursor }
+          } }`,
+          { filter, after },
+        );
+      found.push(...issues.nodes);
+      after = issues.pageInfo.hasNextPage ? issues.pageInfo.endCursor : null;
+      if (!after) break;
+    }
+    return {
+      tickets: found.map((issue) => ({
+        ...toTicket(issue),
+        source: `linear:${issue.team.key}`,
+        mine: issue.assignee?.id === viewerId,
+        author: issue.creator?.displayName ?? "",
+        updatedAt: issue.updatedAt,
+        labels: issue.labels.nodes.map(({ name }) => name),
+        pulls: issue.attachments.nodes.flatMap(({ url, metadata }) => {
+          const [, repo, number] = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)/.exec(url) ?? [];
+          const over = metadata?.status === "merged" || metadata?.status === "closed";
+          return repo && !over ? [{ id: `${repo}#${number}`, url, draft: metadata?.draft === true || metadata?.status === "draft" }] : [];
+        }),
+      })),
+      cut: after ? [...new Set(found.map((issue) => `linear:${issue.team.key}`))] : [],
+    };
   }
 
   /** The tickets that exist among these. */

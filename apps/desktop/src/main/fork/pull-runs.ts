@@ -8,7 +8,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readdir, rm, stat, utimes } from "node:fs/promises";
 import { connect, createServer } from "node:net";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { ForkKeptRun, ForkRun, ForkRunPhase, ForkRunRequest } from "../../shared/fork-runs";
 import { gitLine, runGit } from "./git";
 import { TERMINAL_PATH } from "./terminal-targets";
@@ -29,6 +29,15 @@ const MANAGERS: [file: string, command: string, install: string[]][] = [
   ["package-lock.json", "npm", ["ci"]],
 ];
 
+/** The command that installs what a folder needs, as its lock file says. */
+export function installerOf(cwd: string): [command: string, ...args: string[]] {
+  const [, command = "npm", args = ["install"]] = MANAGERS.find(([file]) => existsSync(join(cwd, file))) ?? [];
+  return [command, ...args];
+}
+
+/** Every command an installer may start. */
+export const PACKAGE_MANAGERS = [...new Set(MANAGERS.map(([, command]) => command))];
+
 /** How long one of the two servers is waited for once the other is there. */
 const SECOND_MS = 12_000;
 
@@ -36,7 +45,7 @@ const SECOND_MS = 12_000;
  * Starts a command that never outlives the app: when the app goes, however it
  * goes, the pipe it holds closes and the whole group is told to end.
  */
-const GUARD = 'exec 3<&0; "$@" </dev/null & app=$!; { cat <&3 >/dev/null; kill -TERM 0; } & wait $app';
+export const GUARD = 'exec 3<&0; "$@" </dev/null & app=$!; { cat <&3 >/dev/null; kill -TERM 0; } & wait $app';
 
 interface Live extends ForkRun {
   log: string;
@@ -88,6 +97,23 @@ async function answersWithPage(url: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/** Puts a commit of the repository at `root` in a folder of its own. */
+export async function checkOut(root: string, cwd: string, sha: string): Promise<void> {
+  const folder = dirname(cwd);
+  await mkdir(folder, { recursive: true });
+  if (!existsSync(join(cwd, ".git"))) {
+    // Shares the objects of the repository it comes from, and writes nothing there.
+    await rm(cwd, { recursive: true, force: true });
+    await runGit(folder, ["clone", "--quiet", "--shared", "--no-checkout", "--", root, cwd], SLOW);
+    // A cache may hold only some files: the others come from where it got its own.
+    for (const name of ["url", "promisor", "partialclonefilter"]) {
+      const value = await gitLine(root, ["config", "--get", `remote.origin.${name}`]);
+      if (value) await runGit(cwd, ["config", `remote.origin.${name}`, value]);
+    }
+  }
+  await runGit(cwd, ["-c", "core.hooksPath=/dev/null", "checkout", "--quiet", "--force", "--detach", sha], SLOW);
 }
 
 export class PullRuns {
@@ -282,27 +308,17 @@ export class PullRuns {
 
   private async bringUp(run: Live, root: string): Promise<void> {
     const cwd = join(this.folder, folderName(run.key));
-    await mkdir(this.folder, { recursive: true });
-    if (!existsSync(join(cwd, ".git"))) {
-      // Shares the objects of the repository it comes from, and writes nothing there.
-      await rm(cwd, { recursive: true, force: true });
-      await runGit(this.folder, ["clone", "--quiet", "--shared", "--no-checkout", "--", root, cwd], SLOW);
-      // A cache may hold only some files: the others come from where it got its own.
-      for (const name of ["url", "promisor", "partialclonefilter"]) {
-        const value = await gitLine(root, ["config", "--get", `remote.origin.${name}`]);
-        if (value) await runGit(cwd, ["config", `remote.origin.${name}`, value]);
-      }
-    }
-    await runGit(cwd, ["-c", "core.hooksPath=/dev/null", "checkout", "--quiet", "--force", "--detach", run.sha], SLOW);
+    await checkOut(root, cwd, run.sha);
     await utimes(cwd, new Date(), new Date());
     if (!this.isCurrent(run)) return;
 
-    const [, manager = "npm", install = ["install"]] = MANAGERS.find(([file]) => existsSync(join(cwd, file))) ?? [];
+    const install = installerOf(cwd);
+    const [manager] = install;
     this.enter(run, "install");
-    const installer = this.launch(run, cwd, [manager, ...install]);
+    const installer = this.launch(run, cwd, install);
     const code = await this.exit(installer);
     if (!this.isCurrent(run)) return;
-    if (code !== 0) throw new Error(`${manager} ${install[0]} failed`);
+    if (code !== 0) throw new Error(`${manager} ${install[1]} failed`);
 
     // Two ports: most projects have one server, some have one for the pages and
     // one behind them. Vite reads its own name, everything else reads PORT.

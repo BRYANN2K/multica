@@ -242,6 +242,7 @@ const push = vi.fn();
 let searchParams = new URLSearchParams();
 
 vi.mock("../../navigation", () => ({
+  AppLink: ({ href, ...props }: { href: string }) => <a href={href} {...props} />,
   useNavigation: () => ({ searchParams, replace, push }),
   useOptionalNavigation: () => ({ searchParams, replace, push, getShareableUrl: (href: string) => href }),
   resolveClickIntent: () => "push",
@@ -273,8 +274,10 @@ vi.mock("./inbox-list", () => ({
     onSelect,
     emptyLabel,
     emptyAction,
+    openQuestions,
   }: {
     items: InboxItem[];
+    openQuestions?: ReadonlyMap<string, number>;
     view: string;
     onSelect: (item: InboxItem) => void;
     emptyLabel?: string;
@@ -282,7 +285,7 @@ vi.mock("./inbox-list", () => ({
   }) => (
     <div data-testid="list" data-view={view}>
       {items.map((i) => (
-        <button key={i.id} data-testid="row" onClick={() => onSelect(i)}>
+        <button key={i.id} data-testid="row" data-open-questions={openQuestions?.get(i.id)} onClick={() => onSelect(i)}>
           {i.id}
         </button>
       ))}
@@ -540,7 +543,7 @@ describe("InboxPage", () => {
     act(() => useInboxFilterStore.getState().setAgent("workspace-1", "idle"));
 
     expect(screen.queryByTestId("issue-detail")).toBeNull();
-    expect(replace).toHaveBeenLastCalledWith("/acme/inbox");
+    expect(replace).toHaveBeenLastCalledWith("/acme/inbox?view=inbox");
   });
 
   it("enabling unread closes a read notification pinned by idle", () => {
@@ -794,10 +797,10 @@ describe("InboxPage", () => {
 
     expect(screen.queryByTestId("row")).toBeNull();
     // The test's `useT` names every control "Inbox"; the header's batch menu
-    // shares the name, so skip the menu trigger.
+    // and its link to the plan share the name, so skip both.
     const clearFilters = screen
       .getAllByRole("button", { name: "Inbox" })
-      .find((button) => !button.hasAttribute("aria-haspopup"));
+      .find((button) => !button.hasAttribute("aria-haspopup") && !button.hasAttribute("href"));
     fireEvent.click(clearFilters!);
     expect(screen.getByTestId("row")).toHaveTextContent("todo-high");
   });
@@ -1882,7 +1885,7 @@ describe("InboxPage", () => {
     });
 
     expect(archiveMutate).toHaveBeenCalledWith("inbox-needs", expect.any(Object));
-    expect(replace).toHaveBeenCalledWith("/acme/inbox");
+    expect(replace).toHaveBeenCalledWith("/acme/inbox?view=inbox");
     expect(replace).not.toHaveBeenCalledWith(expect.stringContaining("issue=issue-working"));
   });
 
@@ -2108,6 +2111,26 @@ describe("InboxPage", () => {
       listData.v1Prefs = undefined;
       listData.tasks = [];
     }
+  });
+
+  it("marks the reply with the question set aside, also when the filters leave the question out", () => {
+    reset();
+    layout.width = DESKTOP;
+    listData.active = [
+      item({ id: "reply", issue_id: "issue-a", type: "new_comment", read: false, created_at: "2026-12-28T05:30:00Z" }),
+      item({ id: "question", issue_id: "issue-a", type: "agent_question", severity: "action_required", read: true, created_at: "2026-12-28T05:10:00Z", settled_at: "2026-12-28T05:20:00Z" }),
+    ];
+    render(
+      <SidebarProvider>
+        <AppShellProvider v1Enabled>
+          <InboxPage />
+        </AppShellProvider>
+      </SidebarProvider>,
+    );
+    const shown = () => screen.getAllByTestId("row").map((row) => [row.textContent, row.dataset.openQuestions]);
+    expect(shown()).toEqual([["reply", "1"]]);
+    act(() => useInboxFilterStore.getState().toggleUnreadOnly("workspace-1"));
+    expect(shown()).toEqual([["reply", "1"]]);
   });
 
   it("lists a mention in Needs me and a finished result below it while other agents run, and counts only the mention", () => {
@@ -2704,7 +2727,7 @@ describe("InboxPage", () => {
       const view = render(page());
       listData.waitingLoading = false;
       view.rerender(page());
-      expect(replace.mock.calls).toEqual([["/acme/inbox"]]);
+      expect(replace.mock.calls).toEqual([["/acme/inbox?view=inbox"]]);
     });
 
     it("acts on a waiting issue's notification and leaves the issue open", () => {
@@ -2807,7 +2830,7 @@ describe("InboxPage", () => {
         view.rerender(page());
         act(() => useInboxSelectionStore.getState().forgetRows("workspace-1", ["iss-other"]));
         expect(screen.queryByTestId("issue-detail")).not.toBeInTheDocument();
-        expect(replace.mock.calls).toEqual([["/acme/inbox"]]);
+        expect(replace.mock.calls).toEqual([["/acme/inbox?view=inbox"]]);
       });
 
       it("opens on its issue page when the reader comes back to it", () => {
@@ -3039,7 +3062,7 @@ describe("InboxPage", () => {
       });
 
       expect(screen.queryByTestId("issue-detail")).not.toBeInTheDocument();
-      expect(replace).toHaveBeenLastCalledWith("/acme/inbox");
+      expect(replace).toHaveBeenLastCalledWith("/acme/inbox?view=inbox");
       expect(replace).not.toHaveBeenCalledWith("/acme/issues/issue-other");
     } finally {
       listData.v1Prefs = undefined;
@@ -3101,7 +3124,7 @@ describe("InboxPage", () => {
       );
 
       expect(screen.queryByTestId("issue-detail")).not.toBeInTheDocument();
-      expect(replace).toHaveBeenLastCalledWith("/acme/inbox");
+      expect(replace).toHaveBeenLastCalledWith("/acme/inbox?view=inbox");
       expect(replace).not.toHaveBeenCalledWith("/acme/issues/issue-other");
     } finally {
       listData.v1Prefs = undefined;
@@ -3171,7 +3194,7 @@ describe("InboxPage", () => {
       );
 
       expect(screen.queryByTestId("issue-detail")).not.toBeInTheDocument();
-      expect(replace).toHaveBeenLastCalledWith("/acme/inbox");
+      expect(replace).toHaveBeenLastCalledWith("/acme/inbox?view=inbox");
       expect(replace).not.toHaveBeenCalledWith("/acme/issues/issue-running");
     } finally {
       listData.v1Prefs = undefined;

@@ -35,6 +35,7 @@ import {
   FileText,
   Filter,
   Layers,
+  ListTree,
   ChevronDown,
   Plus,
   Search,
@@ -96,6 +97,7 @@ import { ArchivedProjectNotice, ArchivedProjectTag } from "./project-archive";
 import { ProjectActivityPanel } from "./project-activity";
 import { ProjectWorkbenchChat } from "./project-workbench-chat";
 import { createOverviewDraft } from "@multica/core/projects";
+import { PlanView } from "./plan/plan-view";
 import { ProjectWorkbenchOverview } from "./project-workbench-overview";
 import {
   readSavedWorkbenchDisplay,
@@ -250,7 +252,7 @@ function WorkbenchIssuesToolbar({
             type="button"
             data-testid="project-workbench-issues-filter-btn"
             className={cn(
-              "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-caption transition-colors cursor-pointer",
+              "inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 text-caption transition-colors cursor-pointer",
               activeFilterCount > 0
                 ? "border-foreground/25 bg-surface-selected font-medium text-foreground"
                 : "border-border bg-surface text-muted-foreground hover:bg-surface-hover hover:text-foreground",
@@ -994,7 +996,7 @@ export function ProjectWorkbench({
         data-testid={expanded ? "project-workbench-restore-split-btn" : undefined}
         data-tour-anchor={expanded ? ("conversation" satisfies TourAnchor) : undefined}
         onClick={expanded ? handleRestoreSplit : undefined}
-        className="relative h-7 rounded-md px-2 hover:text-foreground aria-pressed:bg-surface aria-pressed:text-foreground aria-pressed:shadow-surface"
+        className="relative h-7 whitespace-nowrap rounded-md px-2 hover:text-foreground aria-pressed:bg-surface aria-pressed:text-foreground aria-pressed:shadow-surface"
       >
         {t(($) => $.workbench.conversation)}
         {expanded && <ProjectReplyMark projectId={project.id} className="absolute top-0.5 right-0.5" />}
@@ -1012,7 +1014,7 @@ export function ProjectWorkbench({
           data-testid={expanded ? undefined : "project-workbench-expand-btn"}
           aria-pressed={expanded}
           onClick={expanded ? () => layoutTrigger.current?.click() : handleExpandIssues}
-          className="h-7 rounded-md px-2 hover:text-foreground"
+          className="h-7 whitespace-nowrap rounded-md px-2 hover:text-foreground"
         >
           {label}
         </button>
@@ -1144,7 +1146,7 @@ export function ProjectWorkbench({
                     ref={focusBack}
                     data-testid="project-workbench-back-btn"
                     onClick={() => setPeek(null)}
-                    className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-label text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground cursor-pointer"
+                    className="inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-label text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground cursor-pointer"
                   >
                     <ArrowLeft className="size-3.5" />
                     <span>
@@ -1221,6 +1223,14 @@ export function ProjectWorkbench({
               >
                 <FileText className="hidden size-3.5 @min-[360px]/workbench-right:block" />
                 <span className="truncate">{t(($) => $.workbench.tab_overview)}</span>
+              </TabsTrigger>
+              <TabsTrigger
+                value="plan"
+                className="min-w-0 flex-initial px-2 text-label"
+                data-testid="project-workbench-tab-plan"
+              >
+                <ListTree className="hidden size-3.5 @min-[360px]/workbench-right:block" />
+                <span className="truncate">{t(($) => $.workbench.tab_plan)}</span>
               </TabsTrigger>
               <TabsTrigger
                 value="issues"
@@ -1305,6 +1315,8 @@ export function ProjectWorkbench({
             onOpenWorkflow={onOpenWorkflow}
           />
         )}
+
+        {rightTab === "plan" && <PlanView projectId={project.id} />}
 
         {/* TAB 2: ISSUES (Strictly List mode in dual-pane right column) */}
         {rightTab === "issues" && (

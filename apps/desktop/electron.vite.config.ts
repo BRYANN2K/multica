@@ -6,8 +6,11 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   main: {
     plugins: [
-      // Bundled as in the renderer: one engine, whichever side reads a terminal.
-      externalizeDepsPlugin({ exclude: ["ghostty-web"] }),
+      // `@multica/core` ships TypeScript source via `exports`; bundle it into
+      // main so runtime imports such as `@multica/core/api/schema` resolve.
+      // ghostty-web is bundled as in the renderer: one engine, whichever side
+      // reads a terminal.
+      externalizeDepsPlugin({ exclude: ["@multica/core", "ghostty-web"] }),
       {
         // src/main/index.ts loads main-app.ts only after taking the
         // single-instance lock, so a second instance started for a

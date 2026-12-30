@@ -1,9 +1,42 @@
 // GitHub issues, as whoever is signed in to the `gh` command on this machine.
 
-import type { ForkTicket, ForkTicketChoices, ForkTicketPatch, ForkTicketState } from "../../shared/fork-tickets";
+import type { ForkOpenTicket, ForkTicket, ForkTicketChoices, ForkTicketPatch, ForkTicketState } from "../../shared/fork-tickets";
 
 const API = "https://api.github.com";
 const TIMEOUT_MS = 15_000;
+
+const PAGE = 100;
+/** Stops a list that never ends. */
+const MAX_PAGES = 5;
+/** Issues only: pull requests are not in this list, and neither is what a fork was made from. */
+const OPEN_ISSUES = `hasIssuesEnabled issues(states: OPEN, first: ${PAGE}, after: $AFTER, orderBy: { field: UPDATED_AT, direction: DESC }) {
+  nodes {
+    number title body url updatedAt author { login }
+    assignees(first: 10) { nodes { login } }
+    labels(first: 5) { nodes { name } }
+    closedByPullRequestsReferences(first: 5) { nodes { number url isDraft state repository { nameWithOwner } } }
+  }
+  pageInfo { hasNextPage endCursor }
+}`;
+
+interface GitHubOpenIssue {
+  number: number;
+  title: string;
+  body: string;
+  url: string;
+  updatedAt: string;
+  author: { login: string } | null;
+  assignees: { nodes: { login: string }[] };
+  labels: { nodes: { name: string }[] } | null;
+  closedByPullRequestsReferences: {
+    nodes: { number: number; url: string; isDraft: boolean; state: string; repository: { nameWithOwner: string } }[];
+  } | null;
+}
+
+interface GitHubOpenRepo {
+  hasIssuesEnabled: boolean;
+  issues: { nodes: GitHubOpenIssue[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } };
+}
 
 const OPEN: ForkTicketState = { id: "open", name: "Open", kind: "todo" };
 const DONE: ForkTicketState = { id: "completed", name: "Closed", kind: "done" };
@@ -24,7 +57,7 @@ function pathOf(id: string): { repo: string; issue: string } {
   return { repo: `/repos/${match[1]}`, issue: `/repos/${match[1]}/issues/${match[2]}` };
 }
 
-const toTicket = (id: string, issue: GitHubIssue): ForkTicket => ({
+const toTicket = (id: string, issue: GitHubIssue): ForkTicket & { provider: "github" } => ({
   provider: "github",
   id,
   url: issue.html_url,
@@ -34,6 +67,29 @@ const toTicket = (id: string, issue: GitHubIssue): ForkTicket => ({
   assignee: issue.assignee && { id: issue.assignee.login, name: issue.assignee.login },
   priority: null,
 });
+
+function toOpenTicket(repo: string, issue: GitHubOpenIssue, login: string): ForkOpenTicket {
+  const people = issue.assignees.nodes;
+  const assignee = people.find((person) => person.login === login) ?? people[0] ?? null;
+  const pulls = (issue.closedByPullRequestsReferences?.nodes ?? []).filter(({ state }) => state === "OPEN");
+  return {
+    provider: "github",
+    id: `${repo}#${issue.number}`,
+    url: issue.url,
+    title: issue.title,
+    description: issue.body,
+    // GitHub says no more than "open": its pull request tells how far it is.
+    state: pulls.length === 0 ? OPEN : { ...OPEN, kind: pulls.some(({ isDraft }) => !isDraft) ? "in_review" : "in_progress" },
+    assignee: assignee && { id: assignee.login, name: assignee.login },
+    priority: null,
+    source: `github:${repo}`,
+    mine: assignee?.login === login,
+    author: issue.author?.login ?? "",
+    updatedAt: issue.updatedAt,
+    labels: issue.labels?.nodes.map(({ name }) => name) ?? [],
+    pulls: pulls.map(({ number, url, isDraft, repository }) => ({ id: `${repository.nameWithOwner}#${number}`, url, draft: isDraft })),
+  };
+}
 
 export class GitHub {
   constructor(private readonly token: string) {}
@@ -54,6 +110,38 @@ export class GitHub {
   async account(): Promise<{ name: string } | null> {
     const user = await this.ask<{ login: string }>("/user");
     return user && { name: user.login };
+  }
+
+  /** Every open issue of these repositories, and of no other. */
+  async open(login: string, repos: string[]): Promise<{ tickets: ForkOpenTicket[]; unread: string[]; cut: string[] }> {
+    const tickets: ForkOpenTicket[] = [];
+    const unread: string[] = [];
+    let left = repos.flatMap((repo) => {
+      const [owner, name] = repo.split("/");
+      return owner && name ? [{ repo, owner, name, after: null as string | null }] : [];
+    });
+    for (let page = 0; page < MAX_PAGES && left.length > 0; page++) {
+      const variables = Object.fromEntries(left.flatMap(({ owner, name, after }, at) => [[`o${at}`, owner], [`n${at}`, name], [`a${at}`, after]]));
+      const query = `query (${left.map((_, at) => `$o${at}: String!, $n${at}: String!, $a${at}: String`).join(", ")}) {
+        ${left.map((_, at) => `r${at}: repository(owner: $o${at}, name: $n${at}, followRenames: true) { ${OPEN_ISSUES.replace("$AFTER", `$a${at}`)} }`).join("\n")}
+      }`;
+      const answer = await this.ask<{ data?: Record<string, GitHubOpenRepo | null>; errors?: { message: string }[] }>("/graphql", "POST", { query, variables });
+      if (!answer?.data) throw new Error(`GitHub: ${answer?.errors?.[0]?.message ?? "no answer"}`);
+      const next: typeof left = [];
+      for (const [at, from] of left.entries()) {
+        const found = answer.data[`r${at}`];
+        if (!found) {
+          unread.push(from.repo);
+          continue;
+        }
+        if (!found.hasIssuesEnabled) continue;
+        for (const issue of found.issues.nodes) tickets.push(toOpenTicket(from.repo, issue, login));
+        const { hasNextPage, endCursor } = found.issues.pageInfo;
+        if (hasNextPage && endCursor) next.push({ ...from, after: endCursor });
+      }
+      left = next;
+    }
+    return { tickets, unread, cut: left.map(({ repo }) => `github:${repo}`) };
   }
 
   async read(ids: string[]): Promise<ForkTicket[]> {

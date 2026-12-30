@@ -4,6 +4,7 @@
 
 import { nativeImage, type WebContents } from "electron";
 import { handScript, type HandMove } from "./browser-hand";
+import { typeAsAgent } from "./page-shortcuts";
 import { parseKey, type PageKey } from "./browser-keys";
 import { RUN_DIALOG, takeHeldDialog, type DialogAnswer, type DialogListener } from "./page-front";
 import { AUDIT_SCRIPT, describeScript, fillScript, pointScript, scrollScript, snapshotScript } from "./browser-scripts";
@@ -309,9 +310,11 @@ export class AgentPage {
   private stroke({ keyCode, modifiers, text, edit }: PageKey): void {
     const { guest } = this;
     if (edit) return guest[edit]();
-    guest.sendInputEvent({ type: "keyDown", keyCode, modifiers });
-    if (text) guest.sendInputEvent({ type: "char", keyCode: text, modifiers });
-    guest.sendInputEvent({ type: "keyUp", keyCode, modifiers });
+    typeAsAgent(guest, () => {
+      guest.sendInputEvent({ type: "keyDown", keyCode, modifiers });
+      if (text) guest.sendInputEvent({ type: "char", keyCode: text, modifiers });
+      guest.sendInputEvent({ type: "keyUp", keyCode, modifiers });
+    });
   }
 
   /** Let the page deal with what it was sent. */

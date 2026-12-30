@@ -1,5 +1,6 @@
 {
   "untitled": "未命名",
+  "load_failed": "无法加载此文档",
   "version_number": "v{{number}}",
   "kb": "知识库",
   "actions": {
@@ -84,6 +85,8 @@
   },
   "history": {
     "title": "历史",
+    "load_failed": "无法加载历史记录",
+    "version_load_failed": "无法加载此版本",
     "current": "当前",
     "restore": "恢复此版本",
     "loading": "加载中...",

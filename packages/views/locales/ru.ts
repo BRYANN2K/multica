@@ -15,6 +15,8 @@ import ruSearch from "./ru/search.json";
 import ruInbox from "./ru/inbox.json";
 import ruWorkspace from "./ru/workspace.json";
 import ruProjects from "./ru/projects.json";
+import ruPlan from "./ru/plan.json";
+import ruWorkbench from "./ru/workbench.json";
 import ruAutopilots from "./ru/autopilots.json";
 import ruSkills from "./ru/skills.json";
 import ruChat from "./ru/chat.json";
@@ -43,6 +45,8 @@ const resources: LocaleResources = {
   inbox: ruInbox,
   workspace: ruWorkspace,
   projects: ruProjects,
+  plan: ruPlan,
+  workbench: ruWorkbench,
   autopilots: ruAutopilots,
   skills: ruSkills,
   chat: ruChat,

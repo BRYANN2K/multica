@@ -13,6 +13,7 @@ import type { Issue } from "@multica/core/types";
 import { ChevronDown, Search, Send } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import { IconButton } from "@multica/ui/components/common/icon-button";
+import { useT } from "@multica/views/i18n";
 import { useWorkbenchStore } from "./workbench-store";
 
 export function SendToIssue({
@@ -24,6 +25,7 @@ export function SendToIssue({
   content: () => string;
   onSent: () => void;
 }) {
+  const { t } = useT("workbench");
   const wsId = useWorkspaceId();
   const lastIssueId = useWorkbenchStore((state) => state.lastIssueId);
   const [chosen, setChosen] = useState<Issue | null>(null);
@@ -59,8 +61,8 @@ export function SendToIssue({
               event.stopPropagation();
               setSearching(false);
             }}
-            aria-label="Find the issue to send the notes to"
-            placeholder="Find the issue to send them to"
+            aria-label={t(($) => $.notes.find_issue)}
+            placeholder={t(($) => $.notes.find_issue)}
             className="min-w-0 flex-1 bg-transparent text-label outline-none placeholder:text-muted-foreground"
           />
         </label>
@@ -98,23 +100,23 @@ export function SendToIssue({
             { content: content() },
             {
               onSuccess: () => {
-                toast.success(`Notes sent to ${issue.identifier}`);
+                toast.success(t(($) => $.notes.sent_to, { issue: issue.identifier }));
                 onSent();
               },
-              onError: (error) => toast.error("The notes were not sent", { description: error.message }),
+              onError: (error) => toast.error(t(($) => $.notes.not_sent), { description: error.message }),
             },
           )
         }
       >
         <Send />
         <span className="truncate">
-          {send.isPending ? "Sending" : `Comment on ${issue.identifier} ${issue.title}`}
+          {send.isPending ? t(($) => $.common.sending) : t(($) => $.notes.comment_on, { issue: issue.identifier, title: issue.title })}
         </span>
       </Button>
       <IconButton
         size="icon-xs"
         variant="outline"
-        label="Send to another issue"
+        label={t(($) => $.notes.other_issue)}
         onClick={() => setSearching(true)}
       >
         <ChevronDown />

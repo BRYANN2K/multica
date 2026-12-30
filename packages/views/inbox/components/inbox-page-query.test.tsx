@@ -39,6 +39,7 @@ const push = vi.fn();
 let searchParams = new URLSearchParams();
 let onNavigate: ((path: string) => void) | null = null;
 vi.mock("../../navigation", () => ({
+  AppLink: ({ href, ...props }: { href: string }) => <a href={href} {...props} />,
   useNavigation: () => ({
     searchParams,
     replace: (path: string) => {
@@ -53,20 +54,19 @@ vi.mock("../../navigation", () => ({
   useReportNavigating: () => {},
 }));
 vi.mock("@multica/ui/hooks/use-mobile", () => ({ useIsCompact: () => true }));
+let contextRowActions: { onAction: (id: string) => void } | null = null;
 vi.mock("./inbox-list", () => ({
   InboxList: ({
     items,
     onSelect,
-    onAction,
   }: {
     items: InboxItem[];
     onSelect: (item: InboxItem) => void;
-    onAction: (id: string) => void;
   }) => (
     <div>{items.map((row) => (
       <div key={row.id}>
         <button data-read={row.read} onClick={() => onSelect(row)}>{row.id}</button>
-        <button onClick={() => onAction(row.id)}>archive:{row.id}</button>
+        <button onClick={() => contextRowActions?.onAction(row.id)}>archive:{row.id}</button>
       </div>
     ))}</div>
   ),
@@ -79,7 +79,16 @@ vi.mock("./inbox-filter-menu", () => ({
   },
 }));
 vi.mock("./inbox-context-menu", () => ({
-  InboxContextMenuProvider: ({ children }: { children: ReactNode }) => children,
+  InboxContextMenuProvider: ({
+    actions,
+    children,
+  }: {
+    actions: { onAction: (id: string) => void };
+    children: ReactNode;
+  }) => {
+    contextRowActions = actions;
+    return children;
+  },
 }));
 vi.mock("./inbox-detail-label", () => ({ useTypeLabels: () => ({}) }));
 vi.mock("../../i18n", () => {
@@ -165,7 +174,7 @@ it("clears a remembered selection after leaving Inbox, archiving the read notifi
   replace.mockClear();
   renderPage();
 
-  await waitFor(() => expect(replace).toHaveBeenLastCalledWith("/acme/inbox"));
+  await waitFor(() => expect(replace).toHaveBeenLastCalledWith("/acme/inbox?view=inbox"));
   expect(replace).not.toHaveBeenCalledWith("/acme/issues/issue-a");
 });
 
@@ -209,7 +218,7 @@ it("remembers workspace A after visiting workspace B and losing A's cached notif
   replace.mockClear();
   renderPage();
 
-  await waitFor(() => expect(replace).toHaveBeenLastCalledWith("/acme/inbox"));
+  await waitFor(() => expect(replace).toHaveBeenLastCalledWith("/acme/inbox?view=inbox"));
   expect(replace).not.toHaveBeenCalledWith("/acme/issues/issue-a");
 });
 
@@ -528,7 +537,7 @@ it("lets the open notification go once its issue is deleted, rather than keep it
   rows = [];
   await act(async () => { await onInboxIssueDeleted(qc, "workspace-1", "issue-a"); });
   await waitFor(() => expect(screen.queryByTestId("detail")).not.toBeInTheDocument());
-  expect(replace).toHaveBeenLastCalledWith("/acme/inbox");
+  expect(replace).toHaveBeenLastCalledWith("/acme/inbox?view=inbox");
 });
 
 function DisabledInboxObserver() {

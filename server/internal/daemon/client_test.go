@@ -62,6 +62,9 @@ func TestClient_IdentityHeaders_PostJSON(t *testing.T) {
 			// built-in in_progress / in_review rules to [Project workflow],
 			// rules this daemon's brief no longer states (MUL-8145).
 			protocol.DaemonCapabilityWorkflowStatusRulesV1,
+			// The agent settings tell the owner their backup models have no
+			// effect on a machine that does not advertise it.
+			protocol.DaemonCapabilityModelFallbackV1,
 		} {
 			if !capabilities[want] {
 				t.Errorf("X-Client-Capabilities missing %q: %v", want, capabilities)

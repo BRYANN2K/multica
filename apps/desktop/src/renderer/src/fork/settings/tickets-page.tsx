@@ -4,12 +4,21 @@ import { Button } from "@multica/ui/components/ui/button";
 import { Input } from "@multica/ui/components/ui/input";
 import { cn } from "@multica/ui/lib/utils";
 import { HostMark, HostStatus, SettingsCard, SettingsRow, SettingsSection, SettingsTab } from "@multica/views/settings";
+import { useT } from "@multica/views/i18n";
+import { useWorkspaceId } from "@multica/core/hooks";
+import type { Project } from "@multica/core/types";
+import { HIDDEN_SOURCE, TICKET_REFRESH_MINUTES } from "@shared/fork-settings";
 import type { ForkTicketProvider } from "@shared/fork-tickets";
+import { useDelayName } from "../shared/delay-name";
+import { explain } from "../shared/known-errors";
 import { followLink } from "../shared/open-tab";
+import { useForkSettings } from "../shared/settings-store";
+import { sourceKey } from "../tracker/tracker-model";
+import { useSources } from "../tracker/use-tracker";
 import { TicketLogo, trackerName } from "../tickets/ticket-logo";
-import { reasonOf, ticketAccountsOptions, useConnectLinear } from "../tickets/ticket-queries";
+import { ticketAccountsOptions, useConnectLinear } from "../tickets/ticket-queries";
 import { ConfirmButton } from "./confirm-button";
-import { SwitchRow } from "./rows";
+import { ChoiceRow, SelectRow, SwitchRow } from "./rows";
 
 const LINEAR_KEYS = "https://linear.app/settings/account/security";
 
@@ -31,6 +40,7 @@ function TrackerLabel({ provider, connected, status }: { provider: ForkTicketPro
 const Detail = ({ children }: { children: string }) => <span className="block pl-12">{children}</span>;
 
 function LinearRow() {
+  const { t } = useT("workbench");
   const { data: accounts, isPending } = useQuery(ticketAccountsOptions());
   const connect = useConnectLinear();
   const [open, setOpen] = useState(false);
@@ -53,30 +63,36 @@ function LinearRow() {
             provider="linear"
             connected={Boolean(account)}
             status={
-              isPending ? "Checking" : account ? `Connected as ${account.name}` : problem ? "Not answering" : "Not connected"
+              isPending
+                ? t(($) => $.common.checking)
+                : account
+                  ? t(($) => $.settings.connected_as, { name: account.name })
+                  : problem
+                    ? t(($) => $.settings.not_answering)
+                    : t(($) => $.settings.not_connected)
             }
           />
         }
         description={
           <Detail>
             {problem
-              ? problem
+              ? explain(t, problem)
               : account
-              ? `Teams: ${account.teams.join(", ")}`
-              : "See and change its tickets from an issue: status, title, priority, assignee and comments."}
+                ? t(($) => $.settings.teams, { teams: account.teams.join(", ") })
+                : t(($) => $.settings.linear_hint)}
           </Detail>
         }
       >
         {account || problem ? (
           <ConfirmButton
-            label="Disconnect"
-            title="Disconnect Linear?"
-            description="The key is deleted from this Mac. Tickets stay linked to their issues, without their status."
+            label={t(($) => $.settings.disconnect)}
+            title={t(($) => $.settings.disconnect_ask, { name: trackerName("linear") })}
+            description={t(($) => $.settings.disconnect_hint)}
             onConfirm={() => connect.mutateAsync("")}
           />
         ) : open || isPending ? null : (
           <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-            Connect
+            {t(($) => $.tickets.connect)}
           </Button>
         )}
       </SettingsRow>
@@ -90,10 +106,10 @@ function LinearRow() {
         >
           <div className="flex items-center justify-between gap-4">
             <label htmlFor="linear-key" className="text-label font-medium">
-              Personal API key
+              {t(($) => $.settings.api_key)}
             </label>
             <Button type="button" variant="link" size="xs" className="px-0" onClick={() => followLink(LINEAR_KEYS)}>
-              Create one in Linear
+              {t(($) => $.settings.create_key)}
             </Button>
           </div>
           <Input
@@ -112,14 +128,14 @@ function LinearRow() {
             role={connect.isError ? "alert" : undefined}
             className={cn("text-caption", connect.isError ? "text-destructive" : "text-muted-foreground")}
           >
-            {connect.isError ? reasonOf(connect.error) : "Kept encrypted on this Mac. Agents do not get it."}
+            {connect.isError ? explain(t, connect.error) : t(($) => $.settings.key_kept)}
           </p>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" size="sm" onClick={close}>
-              Cancel
+              {t(($) => $.common.cancel)}
             </Button>
             <Button type="submit" size="sm" disabled={!key.trim() || connect.isPending}>
-              {connect.isPending ? "Connecting" : "Connect"}
+              {connect.isPending ? t(($) => $.tickets.connecting) : t(($) => $.tickets.connect)}
             </Button>
           </div>
         </form>
@@ -129,6 +145,7 @@ function LinearRow() {
 }
 
 function GitHubRow() {
+  const { t } = useT("workbench");
   const qc = useQueryClient();
   const { data: accounts, isPending, isFetching } = useQuery(ticketAccountsOptions());
   const account = accounts?.github;
@@ -143,54 +160,117 @@ function GitHubRow() {
         <TrackerLabel
           provider="github"
           connected={Boolean(account)}
-          status={isPending ? "Checking" : account ? `Connected as ${account.name}` : "Not connected"}
+          status={isPending ? t(($) => $.common.checking) : account ? t(($) => $.settings.connected_as, { name: account.name }) : t(($) => $.settings.not_connected)}
         />
       }
       description={
         <Detail>
-          {account ? "Uses the GitHub command line signed in on this Mac." : "Run gh auth login in a terminal, then check again."}
+          {account ? t(($) => $.settings.github_on) : t(($) => $.settings.github_off)}
         </Detail>
       }
     >
       {account || isPending ? null : (
         <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void check()}>
-          Check again
+          {t(($) => $.settings.check_again)}
         </Button>
       )}
     </SettingsRow>
   );
 }
 
-export default function TicketsPage() {
+const FOUND = "found";
+const NO_PROJECT = "none";
+
+function SourceRow({ source, found, projects }: { source: string; found: string | undefined; projects: readonly Project[] }) {
+  const { t } = useT("workbench");
+  const wsId = useWorkspaceId();
+  const chosen = useForkSettings((state) => state.ticketProjects);
+  const key = sourceKey(wsId, source);
+  const provider = source.slice(0, source.indexOf(":")) as ForkTicketProvider;
+  const name = source.slice(provider.length + 1);
+  const titleOf = (id: string | undefined) => projects.find((project) => project.id === id)?.title ?? t(($) => $.tracker.no_project);
+  const options = [
+    { value: FOUND, label: t(($) => $.settings.source_found) },
+    ...projects.map(({ id, title }) => ({ value: id, label: title })),
+    { value: NO_PROJECT, label: t(($) => $.tracker.no_project) },
+    { value: HIDDEN_SOURCE, label: t(($) => $.settings.source_hidden) },
+  ];
+  const choice = chosen[key];
+  const kind = t(($) => (provider === "linear" ? $.settings.source_team : $.settings.source_repo));
   return (
-    <SettingsTab title="Tickets" scope="device" showScopeBadge>
-      <SettingsSection title="Accounts" description="Tickets are read and changed as you. Each member connects their own.">
+    <SelectRow
+      anchor={`source-${name}`}
+      label={name}
+      description={`${kind} · ${choice === HIDDEN_SOURCE ? t(($) => $.settings.source_hidden) : titleOf(choice ?? found)}`}
+      value={choice === undefined ? FOUND : choice || NO_PROJECT}
+      options={options}
+      toPatch={(next) => {
+        const { [key]: _before, ...others } = chosen;
+        return { ticketProjects: next === FOUND ? others : { ...others, [key]: next === NO_PROJECT ? "" : next } };
+      }}
+    />
+  );
+}
+
+/** What the Issues page reads, and where it puts it. */
+function SourcesSection() {
+  const { t } = useT("workbench");
+  const delayName = useDelayName();
+  const { projects, repos, accounts, sourceProjects } = useSources();
+  const sources = [
+    ...(accounts.data?.linear?.teams ?? []).map((team) => `linear:${team}`),
+    ...(accounts.data?.github ? [...repos.keys()].map((repo) => `github:${repo}`) : []),
+  ];
+  return (
+    <SettingsSection title={t(($) => $.settings.sources)} description={t(($) => $.settings.sources_hint)}>
+      <SettingsCard>
+        {sources.map((source) => (
+          <SourceRow key={source} source={source} found={sourceProjects.found.get(source)} projects={projects} />
+        ))}
+        <ChoiceRow
+          setting="ticketRefreshMinutes"
+          anchor="refresh-tickets"
+          label={t(($) => $.settings.refresh_tickets)}
+          description={t(($) => $.settings.refresh_tickets_hint)}
+          options={TICKET_REFRESH_MINUTES.map((minutes) => ({ value: minutes, label: minutes ? delayName(minutes * 60) : t(($) => $.settings.never) }))}
+        />
+      </SettingsCard>
+    </SettingsSection>
+  );
+}
+
+export default function TicketsPage() {
+  const { t } = useT("workbench");
+  return (
+    <SettingsTab title={t(($) => $.tickets.title)} scope="device" showScopeBadge>
+      <SettingsSection title={t(($) => $.settings.accounts)} description={t(($) => $.settings.accounts_hint)}>
         <SettingsCard>
           <LinearRow />
           <GitHubRow />
           <SettingsRow
             anchor="jira"
             size="none"
-            label={<TrackerLabel provider="jira" connected={false} status="Links only" />}
-            description={<Detail>A Jira ticket can be linked to an issue. Its status is not shown.</Detail>}
+            label={<TrackerLabel provider="jira" connected={false} status={t(($) => $.settings.links_only)} />}
+            description={<Detail>{t(($) => $.settings.jira_hint)}</Detail>}
           >
             {null}
           </SettingsRow>
         </SettingsCard>
       </SettingsSection>
-      <SettingsSection title="On an issue">
+      <SourcesSection />
+      <SettingsSection title={t(($) => $.settings.on_issue)}>
         <SettingsCard>
           <SwitchRow
             setting="linkBranchTickets"
             anchor="link-branch"
-            label="Link the ticket of a pull request"
-            description="When the name of its branch contains one, such as feat/abc-12-zoom."
+            label={t(($) => $.settings.link_branch)}
+            description={t(($) => $.settings.link_branch_hint)}
           />
           <SwitchRow
             setting="suggestTickets"
             anchor="suggest"
-            label="Suggest tickets named in the text"
-            description="You choose which ones the issue covers."
+            label={t(($) => $.settings.suggest)}
+            description={t(($) => $.settings.suggest_hint)}
           />
         </SettingsCard>
       </SettingsSection>

@@ -17,6 +17,8 @@ import {
   isVisibleChatMessage,
   mergeOptimisticMessages,
 } from "./use-chat-conversation";
+import { useT } from "../../i18n";
+import { LoadError } from "../../layout/load-error";
 
 const EMPTY_OPTIMISTIC: ChatMessage[] = [];
 
@@ -91,6 +93,7 @@ export function ChatWindowMessages({
   showMinimap?: boolean;
   children: ReactNode;
 }) {
+  const { t } = useT("chat");
   const isPresent = useIsPresent();
   const prefersReducedMotion = useReducedMotion();
   const [sessionReveal, setSessionReveal] = useState({ sessionId, isSwitch: false });
@@ -108,6 +111,9 @@ export function ChatWindowMessages({
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
+    isLoadingError,
+    isFetching,
+    refetch,
   } = useInfiniteQuery(chatMessagesPageOptions(sessionId ?? ""));
   const messagePagesSource = useMemo<ChatAnnotationPagesSource>(
     () => ({
@@ -227,6 +233,8 @@ export function ChatWindowMessages({
           scrollHandleRef={scrollHandleRef}
           showMinimap={showMinimap}
         />
+      ) : sessionId && isLoadingError ? (
+        <LoadError title={t(($) => $.conversation_load_failed)} onRetry={refetch} isRetrying={isFetching} />
       ) : children}
     </motion.div>
   );

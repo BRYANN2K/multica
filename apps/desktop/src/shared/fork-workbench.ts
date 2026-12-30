@@ -4,6 +4,10 @@
 // - Browser tabs and the agent browser bridge
 // - Terminals (local, Kubernetes, SSH, custom) and the agent terminal bridge
 
+import type { ReadBranches } from "@multica/core/projects/branches";
+import type { OpenPullFiles } from "@multica/core/projects/open-pulls";
+import type { PromisesApi } from "@multica/core/projects/promises";
+import type { TrainApi } from "@multica/core/projects/train";
 import type { ForkRunsApi } from "./fork-runs";
 import type { ForkSettingsApi } from "./fork-settings";
 import type { ForkTicketsApi } from "./fork-tickets";
@@ -21,12 +25,17 @@ export const FORK_WORKBENCH_FILE_DIFF = "fork-workbench:file-diff";
 export const FORK_WORKBENCH_STATUS = "fork-workbench:status";
 export const FORK_WORKBENCH_GREP = "fork-workbench:grep";
 export const FORK_WORKBENCH_PULLS = "fork-workbench:pulls";
+export const FORK_WORKBENCH_BRANCHES = "fork-workbench:branches";
+export const FORK_WORKBENCH_OPEN_PULLS = "fork-workbench:open-pulls";
 export const FORK_WORKBENCH_ISSUE_WORK = "fork-workbench:issue-work";
+export const FORK_WORKBENCH_DISK = "fork-workbench:disk";
 export const FORK_WORKBENCH_LOCAL_SERVERS = "fork-workbench:local-servers";
 
 export const FORK_BROWSER_REGISTER_TAB = "fork-browser:register-tab";
 export const FORK_BROWSER_UNREGISTER_TAB = "fork-browser:unregister-tab";
 export const FORK_BROWSER_SYNC_ANNOTATIONS = "fork-browser:sync-annotations";
+export const FORK_BROWSER_READ_ANNOTATIONS = "fork-browser:read-annotations";
+export const FORK_BROWSER_KEY_EVENT = "fork-browser:key";
 export const FORK_BROWSER_OPEN_TAB_EVENT = "fork-browser:open-tab";
 export const FORK_BROWSER_CLOSE_TAB_EVENT = "fork-browser:close-tab";
 export const FORK_BROWSER_GET_LOGS = "fork-browser:get-logs";
@@ -237,6 +246,9 @@ export interface ForkLocalServer {
   source: "sandbox" | "process";
 }
 
+/** What a key means to the browser, whether the page or the app has the keyboard. */
+export type ForkBrowserKey = "address" | "find" | "reload" | "reload-fresh";
+
 export interface ForkBrowserTabAnnotation {
   id: string;
   note: string;
@@ -349,6 +361,8 @@ export interface ForkTerminalData {
 export interface ForkTerminalState {
   /** Name of the program in front, e.g. `zsh` or `vim`. */
   program: string;
+  /** A command is running, not just the shell waiting for one. */
+  busy: boolean;
   driver: ForkDriver | null;
 }
 
@@ -431,12 +445,21 @@ export interface ForkWorkbenchApi {
 
   /** `repo` is `owner/name`. */
   readPulls: (repo: string, pulls: ForkPullRequest[]) => Promise<ForkPullsResult>;
+  /** The files of open pull requests, without the generated ones. Those not on this Mac are left out. */
+  readOpenPulls: (repo: string, numbers: number[]) => Promise<OpenPullFiles[]>;
+  /** The branches a release goes through, and what each waits for. */
+  readBranches: ReadBranches;
   /** What agents did for an issue in their own checkouts. */
   readIssueWork: (identifier: string) => Promise<ForkIssueWork[]>;
 
+  /** This computer's name, and the free space in percent where it keeps the agents' checkouts. */
+  readDisk: () => Promise<{ name: string; freePercent: number | null }>;
   listLocalServers: () => Promise<ForkLocalServer[]>;
   registerBrowserTab: (payload: ForkBrowserRegistration) => Promise<{ ok: boolean }>;
   unregisterBrowserTab: (tabId: string) => Promise<{ ok: boolean }>;
+  /** Notes kept for this tab, from before it was closed or the app quit. */
+  readBrowserAnnotations: (tabId: string) => Promise<ForkBrowserTabAnnotation[]>;
+  onBrowserKey: (callback: (payload: { key: ForkBrowserKey }) => void) => Unsubscribe;
   syncBrowserAnnotations: (
     tabId: string,
     annotations: ForkBrowserTabAnnotation[],
@@ -454,6 +477,8 @@ export interface ForkWorkbenchApi {
 
   tickets: ForkTicketsApi;
   runs: ForkRunsApi;
+  train: TrainApi;
+  promises: PromisesApi;
   settings: ForkSettingsApi;
 
   listTerminalTargets: () => Promise<ForkTerminalTarget[]>;

@@ -1,0 +1,302 @@
+# What this fork changes
+
+A fork of [multica-ai/multica](https://github.com/multica-ai/multica). Most of its work lives in files of its own
+(`apps/desktop/src/*/fork`, and every file the original does not have). This page names the
+files it **shares** with the original, because those are the ones a merge can break.
+
+- After a merge, go through the features below in the packaged app.
+- When a change touches one more shared file, add it here with its feature.
+- `node scripts/fork-status.mjs` counts the commits behind and the files that would conflict, and names the shared
+  files missing from this page. It changes nothing.
+
+## Merging the original
+
+1. `git fetch upstream`, then `node scripts/fork-status.mjs`.
+2. Merge `upstream/main` on a branch of its own. Never rebase: the fork is published.
+3. Take `pnpm-lock.yaml` from the original, then install with the version in `packageManager`.
+4. Give the migrations of `run_file_changes` the next free numbers (`node scripts/check-migration-numbers.mjs --base upstream/main`).
+   They can run twice without effect.
+5. In French, an issue of Multica is a "tâche". The locale tests refuse the word "ticket".
+
+## Features
+
+| Id | Feature | Why it touches shared files |
+| --- | --- | --- |
+| `diffs-pr` | Pull request diffs on an issue | The files of a linked pull request are read from GitHub by the server and shown beside the issue. |
+| `annotate` | Notes on a page | Elements of a page open in the built-in browser are annotated and handed to an agent. |
+| `calls` | Skill and MCP calls | A call names its skill or its server, keeps its raw name in the tooltip, and never shows hidden details. |
+| `gc` | Checkouts of squash merges | The daemon reclaims the checkout of a branch merged as one commit. |
+| `envs` | Environment links for agents | A declared environment answers with a link an agent can open. |
+| `history` | Workflow history of an issue | The steps an issue went through, who held it and for how long. |
+| `runfiles` | Files changed by a run | The daemon records what a run changed; the server keeps it; the transcript shows it and takes notes on lines. |
+| `builds` | Builds of the fork | Its own server image and Mac app. |
+| `workbench` | Workbench of the desktop app | Browser, files, diffs and terminals beside the work, for the member and for agents. |
+| `stalled` | No step stalls silently | A workflow step whose run ended without moving the issue gets one follow-up, then tells a member. |
+| `external` | Issues of Linear, GitHub and Jira | Linked to a task, opened as a page, and turned into tasks. |
+| `fallback` | Backup models | A run moves to the next model of the agent when one cannot finish it. |
+| `chat` | Chat page | One block per bot, a quiet reading column, the effort slider, cards read as conversations, previews in tabs. |
+| `plan` | Plan and Results pages | The Plan takes the place of the Inbox, whose notifications keep a page; the results are counted on the tasks. |
+| `train` | Merge train | Approved pull requests merged in order from the Plan. `.multica/train.toml` of a repository says where to, and which files keep both sides. |
+| `phone` | For you, on a phone | On a narrow screen the Plan is a list of decisions: answer, approve a spec, send back, choose the next train. |
+| `promises` | Kept promises | Held criteria of done tasks, in one document per project. Their commands run again after each merge, in a folder macOS closes on the rest. |
+| `reading` | Which pull request first | In "For you", the ones that change the same files are put in order, and each says why. |
+| `release` | Where the code is | One line for each branch a release goes through: its last arrival, what it waits for, and a card to promote it. Read only. |
+| `decisions` | Decisions in the Plan | An open card with the label of the setting asks for a choice, says what it frees, and closes once answered. |
+| `returns` | Rules drawn from returns | The results list what was refused and why. The third return with one cause proposes one line for a skill, which a person accepts, edits, refuses or takes out. |
+| `guide` | Review guide | A review opens on what moved, what changes for the user, what the agent chose alone, and the files in the order to read them. |
+| `tabs` | Tabs of a project | Open tabs belong to the project on screen. |
+| `ux` | Reading and errors | Headers and composers stay in view, page keys work without a click, a failed load is said, one word for one thing. |
+
+## Shared files
+
+| File | Features |
+| --- | --- |
+| `README.ja.md` | history |
+| `README.md` | history |
+| `README.pt-BR.md` | history |
+| `README.zh.md` | history |
+| `apps/desktop/.gitignore` | workbench |
+| `apps/desktop/electron.vite.config.ts` | annotate, workbench |
+| `apps/desktop/eslint.config.mjs` | workbench |
+| `apps/desktop/package.json` | annotate, workbench |
+| `apps/desktop/scripts/dev.mjs` | workbench |
+| `apps/desktop/scripts/package-cli.test.mjs` | workbench |
+| `apps/desktop/scripts/package.mjs` | workbench |
+| `apps/desktop/src/main/main-app.ts` | annotate, runfiles, workbench, external, chat |
+| `apps/desktop/src/main/renderer-web-preferences.ts` | annotate |
+| `apps/desktop/src/main/window-foreground.test.ts` | workbench |
+| `apps/desktop/src/main/window-foreground.ts` | workbench |
+| `apps/desktop/src/preload/index.d.ts` | annotate, runfiles, workbench |
+| `apps/desktop/src/preload/index.ts` | annotate, runfiles, workbench |
+| `apps/desktop/src/renderer/src/App.tsx` | tabs |
+| `apps/desktop/src/renderer/src/components/desktop-layout-v1.test.tsx` | diffs-pr, workbench, plan |
+| `apps/desktop/src/renderer/src/components/desktop-layout.search-workspace.test.tsx` | diffs-pr, workbench, plan |
+| `apps/desktop/src/renderer/src/components/desktop-layout.test.tsx` | diffs-pr, workbench, plan |
+| `apps/desktop/src/renderer/src/components/desktop-layout.tsx` | diffs-pr, workbench, plan |
+| `apps/desktop/src/renderer/src/components/desktop-layout.workspace-gate.test.tsx` | diffs-pr, workbench, plan |
+| `apps/desktop/src/renderer/src/components/tab-bar.test.tsx` | tabs, ux |
+| `apps/desktop/src/renderer/src/components/tab-bar.tsx` | workbench, tabs, ux |
+| `apps/desktop/src/renderer/src/components/workspace-route-layout.test.tsx` | annotate, runfiles |
+| `apps/desktop/src/renderer/src/main.tsx` | workbench, external |
+| `apps/desktop/src/renderer/src/pages/issue-detail-page.test.tsx` | ux |
+| `apps/desktop/src/renderer/src/pages/issue-detail-page.tsx` | annotate, ux |
+| `apps/desktop/src/renderer/src/platform/issue-view-tabs.tsx` | tabs |
+| `apps/desktop/src/renderer/src/platform/navigation.test.tsx` | tabs |
+| `apps/desktop/src/renderer/src/platform/navigation.tsx` | tabs |
+| `apps/desktop/src/renderer/src/routes.tsx` | diffs-pr, annotate, workbench, external, chat, plan |
+| `apps/desktop/src/renderer/src/stores/issue-tabs.ts` | tabs |
+| `apps/desktop/src/renderer/src/stores/tab-store.test.ts` | ux |
+| `apps/desktop/src/renderer/src/stores/tab-store.ts` | annotate, tabs, ux |
+| `apps/desktop/tsconfig.node.json` | annotate |
+| `apps/desktop/tsconfig.web.json` | annotate |
+| `apps/desktop/vitest.config.ts` | annotate |
+| `apps/docs/content/docs/*` | diffs-pr, annotate, envs, history, runfiles |
+| `apps/mobile/components/inbox/detail-label.tsx` | stalled |
+| `apps/mobile/locales/*/*.json` | stalled |
+| `apps/web/app/[workspaceSlug]/(dashboard)/inbox/page.tsx` | plan |
+| `packages/core/agents/index.ts` | fallback |
+| `packages/core/api/client.test.ts` | diffs-pr, runfiles |
+| `packages/core/api/client.ts` | diffs-pr, annotate, runfiles, external |
+| `packages/core/api/schemas.ts` | diffs-pr |
+| `packages/core/chat/index.ts` | chat |
+| `packages/core/diagnostics/diagnostic-context.test.ts` | external |
+| `packages/core/drafts/reply-annotation.test.ts` | runfiles |
+| `packages/core/drafts/reply-annotation.ts` | runfiles |
+| `packages/core/github/queries.ts` | diffs-pr |
+| `packages/core/inbox/filters.ts` | stalled |
+| `packages/core/issues/stores/comment-draft-store.ts` | runfiles |
+| `packages/core/package.json` | runfiles, external, chat, plan, tabs |
+| `packages/core/paths/paths.ts` | external, chat |
+| `packages/core/paths/route-icons.ts` | annotate, workbench, external, plan |
+| `packages/core/paths/spaces.test.ts` | annotate |
+| `packages/core/paths/tab-presentation.test.ts` | workbench, plan |
+| `packages/core/paths/tab-presentation.ts` | diffs-pr, workbench, external, chat, plan |
+| `packages/core/paths/tab-subject.test.ts` | chat, plan |
+| `packages/core/paths/tab-subject.ts` | diffs-pr, workbench, external, chat, plan |
+| `packages/core/realtime/use-realtime-sync-task-messages.test.tsx` | runfiles |
+| `packages/core/realtime/use-realtime-sync.ts` | runfiles |
+| `packages/core/types/github.ts` | diffs-pr |
+| `packages/core/types/inbox.ts` | stalled |
+| `packages/core/types/index.ts` | diffs-pr |
+| `packages/ui/components/common/reaction-bar.tsx` | ux |
+| `packages/ui/icons/drawings/drawings.mjs` | runfiles, workbench, external |
+| `packages/ui/icons/glyphs.ts` | runfiles, workbench, external |
+| `packages/ui/icons/index.ts` | runfiles |
+| `packages/views/agents/components/agent-advanced-settings.test.tsx` | fallback |
+| `packages/views/agents/components/agent-advanced-settings.tsx` | fallback |
+| `packages/views/agents/components/inspector/model-picker.tsx` | fallback |
+| `packages/views/agents/components/inspector/thinking-prop-row.tsx` | chat |
+| `packages/views/agents/components/tabs/activity-tab.tsx` | runfiles |
+| `packages/views/agents/components/tabs/runtime-config-tab.tsx` | fallback |
+| `packages/views/autopilots/components/autopilot-detail-page.test.tsx` | ux |
+| `packages/views/autopilots/components/autopilot-detail-page.tsx` | ux |
+| `packages/views/chat/chat-page.test.tsx` | chat |
+| `packages/views/chat/chat-page.tsx` | chat |
+| `packages/views/chat/components/chat-automation-button.test.tsx` | chat |
+| `packages/views/chat/components/chat-automation-button.tsx` | chat |
+| `packages/views/chat/components/chat-column.ts` | chat |
+| `packages/views/chat/components/chat-conversation-body.test.tsx` | ux |
+| `packages/views/chat/components/chat-conversation-body.tsx` | chat, ux |
+| `packages/views/chat/components/chat-input-upload-unmount.test.tsx` | chat |
+| `packages/views/chat/components/chat-input.tsx` | chat |
+| `packages/views/chat/components/chat-message-list.test.tsx` | calls |
+| `packages/views/chat/components/chat-message-list.tsx` | chat, ux |
+| `packages/views/chat/components/chat-session-header.tsx` | chat |
+| `packages/views/chat/components/chat-thinking-stream.test.tsx` | calls |
+| `packages/views/chat/components/chat-thinking-stream.tsx` | calls, chat |
+| `packages/views/chat/components/chat-thread-list.tsx` | chat |
+| `packages/views/chat/components/chat-turn-minimap.tsx` | ux |
+| `packages/views/chat/components/chat-wakeups.test.tsx` | chat |
+| `packages/views/chat/components/chat-wakeups.tsx` | chat |
+| `packages/views/chat/components/chat-window-messages.tsx` | ux |
+| `packages/views/chat/components/use-chat-controller.test.tsx` | chat |
+| `packages/views/chat/components/use-chat-controller.ts` | chat |
+| `packages/views/chat/components/use-chat-conversation.ts` | ux |
+| `packages/views/chat/lib/thinking-steps.test.ts` | calls |
+| `packages/views/chat/lib/thinking-steps.ts` | calls |
+| `packages/views/common/task-transcript/agent-transcript-dialog.test.tsx` | calls, runfiles |
+| `packages/views/common/task-transcript/agent-transcript-dialog.tsx` | calls, runfiles |
+| `packages/views/common/task-transcript/build-steps.test.ts` | calls |
+| `packages/views/common/task-transcript/build-steps.ts` | calls |
+| `packages/views/common/task-transcript/build-timeline.test.ts` | calls |
+| `packages/views/common/task-transcript/build-timeline.ts` | calls |
+| `packages/views/common/task-transcript/run-outcome.test.ts` | runfiles |
+| `packages/views/common/task-transcript/run-outcome.ts` | runfiles |
+| `packages/views/common/task-transcript/tool-details-hidden.tsx` | calls |
+| `packages/views/docs/components/doc-history-page.test.tsx` | ux |
+| `packages/views/docs/components/doc-history-page.tsx` | ux |
+| `packages/views/docs/components/doc-not-found.test.tsx` | ux |
+| `packages/views/docs/components/doc-page.tsx` | ux |
+| `packages/views/editor/attachment.tsx` | chat |
+| `packages/views/editor/content-editor.tsx` | chat |
+| `packages/views/editor/dynamic-block.tsx` | chat |
+| `packages/views/editor/extensions/file-upload.ts` | chat |
+| `packages/views/editor/extensions/index.ts` | chat |
+| `packages/views/editor/html-block-preview.tsx` | chat |
+| `packages/views/editor/index.ts` | workbench |
+| `packages/views/editor/styles/shell.css` | chat |
+| `packages/views/editor/utils/html-block-document.test.ts` | chat |
+| `packages/views/editor/utils/html-block-document.ts` | chat |
+| `packages/views/extensions/index.ts` | workbench, external |
+| `packages/views/i18n/resources-types.ts` | workbench, plan |
+| `packages/views/inbox/components/inbox-detail-label.tsx` | stalled |
+| `packages/views/inbox/components/inbox-page-query.test.tsx` | plan |
+| `packages/views/inbox/components/inbox-page.test.tsx` | plan |
+| `packages/views/inbox/components/inbox-page.tsx` | annotate, plan |
+| `packages/views/inbox/components/inbox-view.ts` | plan |
+| `packages/views/inbox/components/v1-inbox-sections.ts` | stalled |
+| `packages/views/issues/actions/issue-actions-dropdown.tsx` | annotate |
+| `packages/views/issues/actions/issue-actions-menu-items.tsx` | annotate |
+| `packages/views/issues/components/annotation-composer.tsx` | runfiles |
+| `packages/views/issues/components/board-column.tsx` | ux |
+| `packages/views/issues/components/board-view-project-grouping.test.tsx` | ux |
+| `packages/views/issues/components/board-view.tsx` | ux |
+| `packages/views/issues/components/comment-composers.test.tsx` | annotate, runfiles |
+| `packages/views/issues/components/comment-input.tsx` | annotate, runfiles |
+| `packages/views/issues/components/composer-focus.ts` | runfiles |
+| `packages/views/issues/components/index.ts` | external |
+| `packages/views/issues/components/inline-comment-run.test.tsx` | calls |
+| `packages/views/issues/components/inline-comment-run.tsx` | calls |
+| `packages/views/issues/components/issue-detail-route.tsx` | annotate |
+| `packages/views/issues/components/issue-detail.subscriptions.test.tsx` | runfiles |
+| `packages/views/issues/components/issue-detail.test.tsx` | history |
+| `packages/views/issues/components/issue-detail.tsx` | annotate, history, external, ux |
+| `packages/views/issues/components/issue-environments-section.test.tsx` | workbench |
+| `packages/views/issues/components/issue-environments-section.tsx` | workbench |
+| `packages/views/issues/components/pull-request-list.test.tsx` | diffs-pr, workbench, external |
+| `packages/views/issues/components/pull-request-list.tsx` | diffs-pr, ux |
+| `packages/views/issues/components/pull-requests-section.tsx` | diffs-pr |
+| `packages/views/issues/components/reply-annotations.tsx` | runfiles |
+| `packages/views/issues/components/reply-input.tsx` | runfiles |
+| `packages/views/issues/components/task-run-labels.test.ts` | runfiles |
+| `packages/views/issues/components/task-run-labels.ts` | runfiles |
+| `packages/views/issues/components/thread-minimap.test.tsx` | runfiles |
+| `packages/views/issues/components/thread-minimap.tsx` | runfiles |
+| `packages/views/layout/breadcrumb-header.tsx` | chat, ux |
+| `packages/views/layout/global-actions.test.tsx` | tabs |
+| `packages/views/layout/global-actions.tsx` | tabs |
+| `packages/views/layout/global-shortcuts.tsx` | tabs, ux |
+| `packages/views/layout/index.ts` | annotate |
+| `packages/views/layout/panels/inbox-section.test.tsx` | plan |
+| `packages/views/layout/route-icon-components.tsx` | annotate, workbench, external, plan |
+| `packages/views/layout/tab-presentation.test.tsx` | plan, ux |
+| `packages/views/layout/tab-presentation.tsx` | diffs-pr, workbench, ux |
+| `packages/views/layout/v1-settings-sidebar.tsx` | ux |
+| `packages/views/layout/v1-sidebar.test.tsx` | plan |
+| `packages/views/layout/v1-sidebar.tsx` | external, plan, tabs |
+| `packages/views/locales/*/*.json` | diffs-pr, annotate, calls, history, runfiles, stalled, fallback, chat, plan, tabs, ux |
+| `packages/views/locales/en.ts` | workbench, plan |
+| `packages/views/locales/es.ts` | workbench, plan |
+| `packages/views/locales/fr.ts` | workbench, plan |
+| `packages/views/locales/ja.ts` | workbench, plan |
+| `packages/views/locales/ko.ts` | workbench, plan |
+| `packages/views/locales/pt-BR.ts` | workbench, plan |
+| `packages/views/locales/ru.ts` | workbench, plan |
+| `packages/views/locales/zh-Hans.ts` | workbench, plan |
+| `packages/views/locales/zh-Hant.ts` | workbench, plan |
+| `packages/views/modals/keyboard-shortcuts.test.tsx` | ux |
+| `packages/views/modals/keyboard-shortcuts.tsx` | ux |
+| `packages/views/navigation/types.ts` | tabs |
+| `packages/views/package.json` | runfiles, workbench, external, chat, plan |
+| `packages/views/platform/index.ts` | diffs-pr, annotate, runfiles, workbench, external |
+| `packages/views/projects/components/index.ts` | tabs |
+| `packages/views/projects/components/project-detail.test.tsx` | ux |
+| `packages/views/projects/components/project-detail.tsx` | ux |
+| `packages/views/projects/components/project-workbench.tsx` | plan |
+| `packages/views/projects/components/workbench-storage.ts` | plan |
+| `packages/views/runtimes/components/runtime-machines.ts` | fallback |
+| `packages/views/search/commands/global-commands.tsx` | tabs |
+| `packages/views/search/footer.tsx` | ux |
+| `packages/views/search/root-view.tsx` | external |
+| `packages/views/search/use-root-model.ts` | external |
+| `packages/views/settings/components/appearance-tab.test.tsx` | runfiles |
+| `packages/views/settings/components/appearance-tab.tsx` | runfiles |
+| `packages/views/settings/components/keyboard-shortcuts-tab.test.tsx` | plan |
+| `packages/views/settings/components/settings-page.test.tsx` | workbench, external |
+| `packages/views/settings/components/settings-page.tsx` | workbench, external |
+| `packages/views/settings/components/use-settings-search-index.ts` | workbench, external |
+| `packages/views/settings/components/use-settings-tabs.ts` | workbench, external |
+| `packages/views/settings/index.ts` | workbench, external |
+| `pnpm-lock.yaml` | annotate, runfiles, workbench |
+| `server/cmd/migrate/main.go` | runfiles |
+| `server/cmd/multica/cmd_environment.go` | envs |
+| `server/cmd/server/private_project_routes_test.go` | runfiles |
+| `server/cmd/server/router.go` | diffs-pr, runfiles |
+| `server/internal/daemon/client.go` | runfiles, fallback |
+| `server/internal/daemon/client_test.go` | fallback |
+| `server/internal/daemon/daemon.go` | runfiles, fallback |
+| `server/internal/daemon/execenv/execenv.go` | fallback |
+| `server/internal/daemon/execenv/runtime_config_kind_test.go` | envs |
+| `server/internal/daemon/execenv/runtime_config_sections.go` | envs |
+| `server/internal/daemon/gc.go` | gc, runfiles |
+| `server/internal/daemon/gc_git_state.go` | gc |
+| `server/internal/daemon/gc_policy_test.go` | gc |
+| `server/internal/daemon/health.go` | runfiles |
+| `server/internal/daemon/prompt.go` | fallback |
+| `server/internal/daemon/rate_limits.go` | fallback |
+| `server/internal/daemon/rate_limits_test.go` | fallback |
+| `server/internal/daemon/types.go` | fallback |
+| `server/internal/daemon/wakeup.go` | runfiles |
+| `server/internal/daemonws/hub.go` | runfiles |
+| `server/internal/daemonws/notifier.go` | runfiles |
+| `server/internal/handler/daemon.go` | stalled |
+| `server/internal/handler/github.go` | diffs-pr |
+| `server/internal/handler/github_test.go` | diffs-pr |
+| `server/internal/handler/handler.go` | runfiles |
+| `server/internal/handler/task_transcript_purge.go` | runfiles |
+| `server/internal/handler/workspace_delete_manifest_test.go` | runfiles |
+| `server/internal/inbox/registry.go` | stalled |
+| `server/internal/inbox/snooze.go` | stalled |
+| `server/internal/issueworkflow/statusmap.go` | stalled |
+| `server/internal/service/builtin_skills/multica-platform/references/environments.md` | envs |
+| `server/internal/service/issue_wakeup.go` | stalled |
+| `server/pkg/agent/task_env_file.go` | fallback |
+| `server/pkg/db/generated/models.go` | runfiles |
+| `server/pkg/db/generated/wakeup.sql.go` | stalled |
+| `server/pkg/db/generated/workspace_delete.sql.go` | runfiles |
+| `server/pkg/db/queries/wakeup.sql` | stalled |
+| `server/pkg/db/queries/workspace_delete.sql` | runfiles |
+| `server/pkg/protocol/events.go` | runfiles |
+| `server/pkg/protocol/messages.go` | runfiles, fallback |
+| `server/pkg/taskfailure/classify.go` | fallback |
+| `server/pkg/taskfailure/content_filter_test.go` | fallback |

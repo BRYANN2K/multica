@@ -16,6 +16,7 @@ import { Button } from "@multica/ui/components/ui/button";
 import { Input } from "@multica/ui/components/ui/input";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { ActorAvatar } from "@multica/views/common/actor-avatar";
+import { useT } from "@multica/views/i18n";
 import type { ForkDriver } from "@shared/fork-workbench";
 import { Picker } from "./picker";
 import { useWorkbenchStore } from "./workbench-store";
@@ -31,16 +32,17 @@ export function useAgents(): Agent[] {
 }
 
 export function AgentPicker({ agents, onPick }: { agents: Agent[]; onPick: (agentId: string) => void }) {
+  const { t } = useT("workbench");
   return (
     <Picker
-      label="Hand to an agent"
+      label={t(($) => $.agent.hand_to)}
       align="end"
       trigger={
-        <IconButton size="icon-xs" label="Hand to an agent">
+        <IconButton size="icon-xs" label={t(($) => $.agent.hand_to)}>
           <Bot />
         </IconButton>
       }
-      placeholder="Let an agent drive"
+      placeholder={t(($) => $.agent.hand_placeholder)}
       groups={[{ items: agents.map(({ id, name, description }) => ({ value: id, label: name, detail: description })) }]}
       onPick={onPick}
     />
@@ -48,14 +50,15 @@ export function AgentPicker({ agents, onPick }: { agents: Agent[]; onPick: (agen
 }
 
 export function DriverControls({ driver, onHold }: { driver: ForkDriver | null; onHold: (held: boolean) => void }) {
+  const { t } = useT("workbench");
   if (!driver) return null;
   return (
     <div className="flex shrink-0 items-center gap-2" role="status">
       <span className="text-caption text-muted-foreground">
-        {driver.held ? `You have control, ${driver.name} is waiting` : `${driver.name} is driving`}
+        {driver.held ? t(($) => $.agent.waiting, { agent: driver.name }) : t(($) => $.agent.driving, { agent: driver.name })}
       </span>
       <Button size="xs" variant="outline" onClick={() => onHold(!driver.held)}>
-        {driver.held ? "Hand back" : "Take over"}
+        {driver.held ? t(($) => $.agent.hand_back) : t(($) => $.agent.take_over)}
       </Button>
     </div>
   );
@@ -73,10 +76,12 @@ export function HandOver({
   onStarted: (chat: AgentConversation) => void;
   onClose: () => void;
 }) {
+  const { t } = useT("workbench");
   const wsId = useWorkspaceId();
   const projectId = useWorkbenchStore((state) => state.context?.projectId ?? null);
   const lastIssueId = useWorkbenchStore((state) => state.lastIssueId);
   const { data: issue } = useQuery({ ...issueDetailOptions(wsId, lastIssueId ?? ""), enabled: Boolean(lastIssueId) });
+  const testing = t(($) => $.agent.test, { issue: issue?.identifier ?? "" });
   const createSession = useCreateChatSession();
   const [task, setTask] = useState("");
   const [starting, setStarting] = useState(false);
@@ -99,7 +104,7 @@ export function HandOver({
       onClose();
     } catch (error) {
       setStarting(false);
-      toast.error(`${agent.name} did not start`, { description: error instanceof Error ? error.message : undefined });
+      toast.error(t(($) => $.agent.did_not_start, { agent: agent.name }), { description: error instanceof Error ? error.message : undefined });
     }
   };
 
@@ -118,19 +123,19 @@ export function HandOver({
         onKeyDown={(event) => {
           if (event.key === "Escape" && !isImeComposing(event)) onClose();
         }}
-        aria-label={`What should ${agent.name} do here?`}
-        placeholder={`What should ${agent.name} do here?`}
+        aria-label={t(($) => $.agent.what, { agent: agent.name })}
+        placeholder={t(($) => $.agent.what, { agent: agent.name })}
         className="h-7 min-w-0 flex-1 text-label md:text-label"
       />
       {issue && !task ? (
-        <Button type="button" size="sm" variant="ghost" onClick={() => setTask(`Test ${issue.identifier}: ${issue.title}`)}>
-          Test {issue.identifier}
+        <Button type="button" size="sm" variant="ghost" onClick={() => setTask(`${testing}: ${issue.title}`)}>
+          {testing}
         </Button>
       ) : null}
       <Button type="submit" size="sm" disabled={!task.trim() || starting}>
-        {starting ? "Starting" : `Let ${agent.name} drive`}
+        {starting ? t(($) => $.agent.starting) : t(($) => $.agent.let, { agent: agent.name })}
       </Button>
-      <IconButton size="icon-xs" label="Not now" onClick={onClose}>
+      <IconButton size="icon-xs" label={t(($) => $.agent.not_now)} onClick={onClose}>
         <X />
       </IconButton>
     </form>

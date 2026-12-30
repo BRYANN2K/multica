@@ -15,6 +15,8 @@ import enSearch from "./en/search.json";
 import enInbox from "./en/inbox.json";
 import enWorkspace from "./en/workspace.json";
 import enProjects from "./en/projects.json";
+import enPlan from "./en/plan.json";
+import enWorkbench from "./en/workbench.json";
 import enAutopilots from "./en/autopilots.json";
 import enSkills from "./en/skills.json";
 import enChat from "./en/chat.json";
@@ -43,6 +45,8 @@ const resources: LocaleResources = {
   inbox: enInbox,
   workspace: enWorkspace,
   projects: enProjects,
+  plan: enPlan,
+  workbench: enWorkbench,
   autopilots: enAutopilots,
   skills: enSkills,
   chat: enChat,

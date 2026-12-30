@@ -3,6 +3,7 @@ import { Copy, Trash2 } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { copyText } from "@multica/ui/lib/clipboard";
+import { useT } from "@multica/views/i18n";
 import type { ForkBrowserTabAnnotation } from "@shared/fork-workbench";
 import { SendToIssue } from "../shared/send-to-issue";
 import { useSource } from "../shared/use-source";
@@ -20,14 +21,14 @@ export function BrowserNotes({
   onClear: () => void;
   onClose: () => void;
 }) {
+  const { t } = useT("workbench");
   const { source } = useSource();
   const markdown = () => annotationsToMarkdown(annotations);
   return (
-    <SidePane title="Notes on the page" onClose={onClose}>
+    <SidePane title={t(($) => $.browser.notes)} onClose={onClose}>
       {annotations.length === 0 ? (
         <p className="p-3 text-label text-muted-foreground">
-          Press Annotate, click something on the page and say what should change. Agents read these notes with
-          multica-browser.
+          {t(($) => $.browser.notes_how)}
         </p>
       ) : (
         <>
@@ -36,7 +37,7 @@ export function BrowserNotes({
               <li key={item.id} className="group/note border-b p-3">
                 <div className="flex items-start gap-2">
                   <p className="min-w-0 flex-1 text-label whitespace-pre-wrap">{item.note}</p>
-                  <IconButton size="icon-xs" label="Delete note" onClick={() => onRemove(item.id)}>
+                  <IconButton size="icon-xs" label={t(($) => $.notes.delete)} onClick={() => onRemove(item.id)}>
                     <Trash2 />
                   </IconButton>
                 </div>
@@ -61,16 +62,16 @@ export function BrowserNotes({
                 size="xs"
                 onClick={() =>
                   void copyText(markdown()).then((ok) =>
-                    ok ? toast.success("Notes copied as Markdown") : toast.error("Copy failed"),
+                    ok ? toast.success(t(($) => $.common.markdown_copied)) : toast.error(t(($) => $.common.copy_failed)),
                   )
                 }
               >
                 <Copy />
-                Copy as Markdown
+                {t(($) => $.common.copy_markdown)}
               </Button>
               <Button variant="ghost" size="xs" onClick={onClear}>
                 <Trash2 />
-                Delete all
+                {t(($) => $.common.delete_all)}
               </Button>
             </div>
           </div>

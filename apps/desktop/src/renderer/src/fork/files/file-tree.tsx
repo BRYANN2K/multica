@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, Folder, FolderOpen } from "@multica/ui/icons";
 import { fileIcon } from "@multica/views/editor";
 import { cn } from "@multica/ui/lib/utils";
+import { useT } from "@multica/views/i18n";
 import type { ForkChangeStatus, ForkStatusMap } from "@shared/fork-workbench";
 import { ChangeMark } from "../shared/change-mark";
 import { openFile } from "../shared/open-tab";
@@ -74,6 +75,7 @@ export function FileRow({
 }
 
 export function Directory({ path, depth, ...tree }: TreeProps & { path: string; depth: number }) {
+  const { t } = useT("workbench");
   const { root, gitRef, status, active } = tree;
   const { data, error } = useQuery(directoryOptions(root, path, gitRef));
   const open = useFilesStore(openDirsOf(root));
@@ -84,9 +86,9 @@ export function Directory({ path, depth, ...tree }: TreeProps & { path: string; 
       {text}
     </p>
   );
-  if (error) return note("This folder could not be read.");
+  if (error) return note(t(($) => $.files.folder_error));
   if (!data) return null;
-  if (data.length === 0) return note("Empty");
+  if (data.length === 0) return note(t(($) => $.files.empty_folder));
 
   const changed = Object.keys(status);
   return data.map((entry) => {
@@ -120,7 +122,7 @@ export function Directory({ path, depth, ...tree }: TreeProps & { path: string; 
           <Icon className="size-3.5 shrink-0 text-muted-foreground" />
           <span className="min-w-0 flex-1 truncate">{entry.name}</span>
           {touched ? (
-            <span title="Contains changes" aria-label="Contains changes" className="size-1.5 rounded-full bg-warning" />
+            <span title={t(($) => $.files.has_changes)} aria-label={t(($) => $.files.has_changes)} className="size-1.5 rounded-full bg-warning" />
           ) : null}
         </button>
         {isOpen ? <Directory {...tree} path={entry.relativePath} depth={depth + 1} /> : null}

@@ -12,7 +12,7 @@ import { ChevronDown, ExternalLink, GitBranch, GitMerge, History, SquarePen, Tri
 import { Button } from "@multica/ui/components/ui/button";
 import { Spinner } from "@multica/ui/components/ui/spinner";
 import { cn } from "@multica/ui/lib/utils";
-import { useTimeAgo } from "@multica/views/i18n";
+import { useTimeAgo, useT } from "@multica/views/i18n";
 import { AppLink } from "@multica/views/navigation";
 import { FORK_WORKTREE_HEAD, type ForkChangedFile, type ForkReviewScope } from "@shared/fork-workbench";
 import { pullReview, readCode, useIssuePulls, type IssuePull } from "../shared/issue-pulls";
@@ -22,15 +22,17 @@ import { changesOptions, forkKeys, issueWorkOptions, refsOptions } from "../shar
 import { AskAgent } from "./ask-agent";
 import { ChangesView, type FilePart } from "./changes-view";
 import { pendingWork, type PendingWork } from "./issue-code";
+import { HeldCount, ReviewGuide, useGuide } from "./guide";
 import { NotesPopover } from "./notes-popover";
 import { countRead, isRead, notesToMarkdown } from "./review-model";
 import { notesOf, useReviewStore, viewedAtOf, viewedOf } from "./review-store";
 
 const short = (sha: string) => sha.slice(0, 8);
+const NO_FILES: ForkChangedFile[] = [];
 const size = (file: ForkChangedFile) => file.additions + file.deletions;
-const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 export function IssueReviewPage() {
+  const { t } = useT("workbench");
   const { issueId = "" } = useParams();
   const wsId = useWorkspaceId();
   const { data: issue, error, refetch } = useQuery(issueDetailOptions(wsId, issueId));
@@ -38,10 +40,10 @@ export function IssueReviewPage() {
     return (
       <Message
         icon={GitBranch}
-        title="This issue could not be read"
+        title={t(($) => $.review.issue_error)}
         action={
           <Button variant="outline" size="xs" onClick={() => void refetch()}>
-            Try again
+            {t(($) => $.common.try_again)}
           </Button>
         }
       >
@@ -59,11 +61,12 @@ const Loading = () => (
 );
 
 function IssueReview({ issue }: { issue: Issue }) {
+  const { t } = useT("workbench");
   const [params, setParams] = useSearchParams();
   const { pulls, loading, fetching, error } = useIssuePulls(issue.id);
   const { data: work, isPending: workPending } = useQuery(issueWorkOptions(issue.identifier));
   const viewed = useReviewStore((state) => state.viewed);
-  const pending = pendingWork(work ?? [], pulls);
+  const pending = pendingWork(t, work ?? [], pulls);
 
   const read = (pull: IssuePull) => countRead(readCode(pull)?.files ?? [], viewed[pullReview(pull.key)] ?? {});
   const total = (pull: IssuePull) => readCode(pull)?.files.length ?? 0;
@@ -99,7 +102,7 @@ function IssueReview({ issue }: { issue: Issue }) {
     />
   );
   const aside = (
-    <nav aria-label="Pull requests" className="shrink-0 border-b p-1.5">
+    <nav aria-label={t(($) => $.review.pulls)} className="shrink-0 border-b p-1.5">
       {openPulls.map(row)}
       {pending.map((item) => (
         <WorkRow
@@ -110,7 +113,7 @@ function IssueReview({ issue }: { issue: Issue }) {
         />
       ))}
       {openPulls.length + pending.length === 0 ? (
-        <p className="px-2 py-1 text-caption text-muted-foreground">Nothing left to merge.</p>
+        <p className="px-2 py-1 text-caption text-muted-foreground">{t(($) => $.review.nothing_to_merge)}</p>
       ) : null}
     </nav>
   );
@@ -140,13 +143,14 @@ function IssueReview({ issue }: { issue: Issue }) {
   }
   if (loading || workPending) return <Loading />;
   return (
-    <Message icon={GitBranch} title={error ? "The pull requests could not be read" : "No code for this issue yet"}>
-      {error ?? "Its pull requests, and what agents change for it on this Mac, will show here."}
+    <Message icon={GitBranch} title={error ? t(($) => $.review.pulls_error) : t(($) => $.review.no_code)}>
+      {error ?? t(($) => $.review.no_code_hint)}
     </Message>
   );
 }
 
 function Header({ issue, left }: { issue: Issue; left: number }) {
+  const { t } = useT("workbench");
   const paths = useWorkspacePaths();
   return (
     <>
@@ -159,7 +163,7 @@ function Header({ issue, left }: { issue: Issue; left: number }) {
         <span className="truncate text-muted-foreground">{issue.title}</span>
       </AppLink>
       <span className="shrink-0 text-caption text-muted-foreground tabular-nums">
-        {left > 0 ? `${plural(left, "file")} left to read` : null}
+        {left > 0 ? t(($) => $.review.left, { count: left }) : null}
       </span>
     </>
   );
@@ -219,13 +223,14 @@ function WorkRow({ item, active, onClick }: { item: PendingWork; active: boolean
 }
 
 function DonePulls({ open: forced, count, children }: { open: boolean; count: number; children: ReactNode }) {
+  const { t } = useT("workbench");
   const [opened, setOpened] = useState(false);
   const open = opened || forced;
   return (
     <div className="max-h-1/2 shrink-0 overflow-y-auto border-t p-1.5">
       <button type="button" aria-expanded={open} onClick={() => setOpened(!open)} className={cn(ROW, "text-muted-foreground")}>
         <GitMerge className="size-3.5 shrink-0 text-pr-merged dark:text-pr-merged-dark" />
-        Merged or closed
+        {t(($) => $.review.done)}
         <span className="ml-auto text-micro tabular-nums">{count}</span>
         <ChevronDown className={cn("size-3 shrink-0", !open && "-rotate-90")} />
       </button>
@@ -250,6 +255,7 @@ function PullReview({
   aside,
   asideEnd,
 }: Frame & { pull: IssuePull; file: string | null; fetching: boolean }) {
+  const { t } = useT("workbench");
   const client = useQueryClient();
   const review = pullReview(pull.key);
   const code = readCode(pull);
@@ -257,9 +263,11 @@ function PullReview({
   const viewed = useReviewStore(viewedOf(review));
   const viewedAt = useReviewStore(viewedAtOf(review));
   const ignoreWhitespace = useReviewStore((state) => state.ignoreWhitespace);
-  const { clearNotes, requestJump } = useReviewStore.getState();
-  const files = code?.files ?? [];
+  const { clearNotes, requestJump, set } = useReviewStore.getState();
+  const files = code?.files ?? NO_FILES;
   const { number, title, html_url: url } = pull.pr;
+  const guide = useGuide(issue, `${pull.pr.repo_owner}/${pull.pr.repo_name}`, number, files, viewed);
+  const order = useMemo(() => guide.lines.map(({ file: { path } }) => path), [guide.lines]);
 
   useEffect(() => {
     if (file) requestJump(review, file);
@@ -274,12 +282,16 @@ function PullReview({
   const unread = files.length - read;
   const conflicts = code?.conflicts ?? [];
   const link = `[#${number}](${url})`;
-  const readAt = code ? ` The code I read is \`${short(code.headSha)}\`.` : "";
+  const target = { number, branch: code?.baseBranch ?? "" };
   const mergeRequest = code
-    ? conflicts.length > 0
-      ? `Fix the conflict in ${conflicts.map((path) => `\`${path}\``).join(", ")}, then merge #${number} into ${code.baseBranch}.${readAt}`
-      : `Merge #${number} into ${code.baseBranch}.${readAt}`
+    ? [
+        conflicts.length > 0
+          ? t(($) => $.review.merge_conflict_text, { ...target, files: conflicts.map((path) => `\`${path}\``).join(", ") })
+          : t(($) => $.review.merge_text, target),
+        t(($) => $.review.read_at_text, { sha: short(code.headSha) }),
+      ].join(" ")
     : "";
+  const reviewTitle = t(($) => $.review.title_of, { what: `${link} ${title}` });
 
   return (
     <ChangesView
@@ -302,49 +314,69 @@ function PullReview({
           variant={since ? "brandSubtle" : "outline"}
           aria-pressed={since !== null}
           disabled={!since && (read === 0 || unread === 0)}
-          title="Only files you have not read, or that changed since you did"
+          title={t(($) => $.review.since_hint)}
           onClick={() => setSince(since ? null : new Set(files.filter((item) => !isRead(item, viewed)).map(({ path }) => path)))}
         >
           <History />
-          Since my last read
+          {t(($) => $.review.since)}
         </Button>
       )}
       aside={aside}
       asideEnd={asideEnd}
-      intro={() => <PullIntro pull={pull} />}
+      order={order}
+      intro={(reveal) => (
+        <>
+          <PullIntro pull={pull} />
+          {code ? (
+            <ReviewGuide
+              issue={issue}
+              guide={guide}
+              onFile={reveal}
+              onReadInOrder={() => {
+                set({ fileList: "flat" });
+                const next = guide.lines.find((line) => !line.read);
+                if (next) requestJump(review, next.file.path);
+              }}
+            />
+          ) : null}
+        </>
+      )}
       empty={
         since ? (
-          <Message title="You have read everything" action={<ShowAll onClick={() => setSince(null)} />}>
-            {`Nothing changed in #${number} since.`}
+          <Message title={t(($) => $.review.all_read)} action={<ShowAll onClick={() => setSince(null)} />}>
+            {t(($) => $.review.unchanged_since, { number })}
           </Message>
         ) : (
-          <Message icon={GitBranch} title="Nothing changed here" />
+          <Message icon={GitBranch} title={t(($) => $.review.nothing_changed)} />
         )
       }
       footer={(reveal) => (
         <Footer>
           <NotesPopover
             root={review}
-            title={`Review of ${link} ${title}`}
+            title={reviewTitle}
             worktreeTask={undefined}
             onJump={(note) => reveal(note.path)}
             sendable={false}
           />
-          <span className="text-caption text-muted-foreground tabular-nums">on #{number}</span>
-          <span className="ml-auto flex shrink-0 gap-2">
+          <span className="text-caption text-muted-foreground tabular-nums">{t(($) => $.review.on_pull, { number })}</span>
+          <span className="ml-auto text-caption text-muted-foreground tabular-nums">
+            <HeldCount criteria={guide.criteria} />
+          </span>
+          <span className="flex shrink-0 gap-2">
             {pull.open && code ? (
               <AskAgent
                 issue={issue}
                 kind="merge"
-                label={(agent) => (agent ? `Ask ${agent} to merge #${number}` : `Ask to merge #${number}`)}
+                label={(agent) => (agent ? t(($) => $.review.ask_merge_of, { agent, number }) : t(($) => $.review.ask_merge, { number }))}
                 suggestion={mergeRequest}
-                placeholder={`Merge #${number}`}
+                placeholder={t(($) => $.review.merge_placeholder, { number })}
                 content={() => `[${pull.key}](${url})`}
                 hint={
                   notes.length > 0
-                    ? `${plural(notes.length, "note")} not sent yet.`
+                    ? t(($) => $.review.notes_unsent, { count: notes.length })
                     : unread > 0
-                      ? `${plural(unread, "file")} not read yet.`
+                      ? t(($) => $.review.files_unread, { count: unread })
                       : undefined
                 }
               />
@@ -354,9 +386,9 @@ function PullReview({
                 issue={issue}
                 kind="notes"
                 primary
-                label={(agent) => (agent ? `Send back to ${agent}` : "Send back")}
-                placeholder="Anything to add to your notes?"
-                content={() => notesToMarkdown(notes, `Review of ${link} ${title}`)}
+                label={(agent) => (agent ? t(($) => $.review.send_back_to, { agent }) : t(($) => $.review.send_back))}
+                placeholder={t(($) => $.review.add_to_notes)}
+                content={() => notesToMarkdown(notes, reviewTitle, t)}
                 onSent={() => clearNotes(review)}
               />
             ) : null}
@@ -367,11 +399,14 @@ function PullReview({
   );
 }
 
-const ShowAll = ({ onClick }: { onClick: () => void }) => (
-  <Button variant="outline" size="xs" onClick={onClick}>
-    Show every file
-  </Button>
-);
+function ShowAll({ onClick }: { onClick: () => void }) {
+  const { t } = useT("workbench");
+  return (
+    <Button variant="outline" size="xs" onClick={onClick}>
+      {t(($) => $.review.show_all)}
+    </Button>
+  );
+}
 
 const Footer = ({ children }: { children: ReactNode }) => (
   <footer className="flex min-h-11 shrink-0 items-center gap-3 border-t px-3 py-1.5">{children}</footer>
@@ -388,6 +423,7 @@ function useNewParts(
   viewedAt: Record<string, string>,
   ignoreWhitespace: boolean,
 ): ReadonlyMap<string, FilePart> {
+  const { t } = useT("workbench");
   const code = readCode(pull);
   const head = code?.headSha ?? "";
   const files = new Map((code?.files ?? []).map((file) => [file.path, file]));
@@ -415,7 +451,7 @@ function useNewParts(
             ends: { baseSha: base, headSha: head },
             // Ticking it means the whole file was read, not this part of it.
             file: { ...moved, signature: whole.signature },
-            label: `since ${short(base)}`,
+            label: t(($) => $.review.since_commit, { sha: short(base) }),
           },
         ],
       ];
@@ -424,6 +460,7 @@ function useNewParts(
 }
 
 function PullIntro({ pull }: { pull: IssuePull }) {
+  const { t } = useT("workbench");
   const timeAgo = useTimeAgo();
   const { pr, offline } = pull;
   const code = readCode(pull);
@@ -433,38 +470,36 @@ function PullIntro({ pull }: { pull: IssuePull }) {
       <h1 className="text-title-sm font-medium">{pr.title}</h1>
       <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground">
         <span className="tabular-nums">#{pr.number}</span>
-        <span className="capitalize">{pr.state}</span>
+        <span>{t(($) => $.review.state[pr.state])}</span>
         {code ? (
-          <span>
-            into <span className="font-mono text-micro">{code.baseBranch}</span> at{" "}
-            <span className="font-mono text-micro">{short(code.headSha)}</span>
-          </span>
+          <span>{t(($) => $.review.into, { branch: code.baseBranch, sha: short(code.headSha) })}</span>
         ) : null}
-        <span>{`updated ${timeAgo(pr.pr_updated_at)}`}</span>
+        <span>{t(($) => $.review.updated, { when: timeAgo(pr.pr_updated_at) })}</span>
         <a
           href={pr.html_url}
           target="_blank"
           rel="noreferrer noopener"
           className="inline-flex items-center gap-1 rounded-sm hover:text-foreground hover:underline"
         >
-          Open on GitHub
+          {t(($) => $.review.on_github)}
           <ExternalLink className="size-3" />
         </a>
       </p>
       {conflicts.length > 0 ? (
         <p className="mt-2 flex items-start gap-1.5 text-caption text-warning">
           <TriangleAlert className="mt-0.5 size-3 shrink-0" />
-          <span className="min-w-0 break-words">{`Cannot be merged as it is: ${conflicts.join(", ")}`}</span>
+          <span className="min-w-0 break-words">{t(($) => $.review.conflicts, { files: conflicts.join(", ") })}</span>
         </p>
       ) : null}
       {offline ? (
-        <p className="mt-2 text-caption text-warning">GitHub could not be reached. This may not be the latest code.</p>
+        <p className="mt-2 text-caption text-warning">{t(($) => $.review.offline)}</p>
       ) : null}
     </div>
   );
 }
 
 function WorkReview({ issue, item, header, aside, asideEnd }: Frame & { item: PendingWork }) {
+  const { t } = useT("workbench");
   const client = useQueryClient();
   const { root, branch } = item;
   const review = branch ? `${root}:${branch}` : root;
@@ -484,7 +519,7 @@ function WorkReview({ issue, item, header, aside, asideEnd }: Frame & { item: Pe
     [branch, base, refs?.currentBranch],
   );
   const changes = useQuery(changesOptions(root, scope, ignoreWhitespace));
-  const title = `Review of ${branch ?? "work in progress"}`;
+  const title = t(($) => $.review.title_of, { what: branch ?? t(($) => $.review.wip) });
 
   return (
     <ChangesView
@@ -501,13 +536,15 @@ function WorkReview({ issue, item, header, aside, asideEnd }: Frame & { item: Pe
       asideEnd={asideEnd}
       intro={() => (
         <div className="border-b px-4 py-3">
-          <h1 className="text-title-sm font-medium">{branch ?? "Work in progress"}</h1>
+          <h1 className="text-title-sm font-medium">{branch ?? t(($) => $.review.wip)}</h1>
           <p className="mt-1 text-caption text-muted-foreground">
-            {branch ? `Compared with ${base ?? "its base"}. No pull request of this issue has it.` : "Being written now, not committed."}
+            {branch
+              ? t(($) => $.review.compared_with, { base: base ?? t(($) => $.review.its_base) })
+              : t(($) => $.review.not_committed)}
           </p>
         </div>
       )}
-      empty={<Message icon={GitBranch} title="Nothing changed here" />}
+      empty={<Message icon={GitBranch} title={t(($) => $.review.nothing_changed)} />}
       footer={(reveal) => (
         <Footer>
           <NotesPopover
@@ -523,9 +560,9 @@ function WorkReview({ issue, item, header, aside, asideEnd }: Frame & { item: Pe
                 issue={issue}
                 kind="notes"
                 primary
-                label={(agent) => (agent ? `Send back to ${agent}` : "Send back")}
-                placeholder="Anything to add to your notes?"
-                content={() => notesToMarkdown(notes, title)}
+                label={(agent) => (agent ? t(($) => $.review.send_back_to, { agent }) : t(($) => $.review.send_back))}
+                placeholder={t(($) => $.review.add_to_notes)}
+                content={() => notesToMarkdown(notes, title, t)}
                 onSent={() => clearNotes(review)}
               />
             </span>

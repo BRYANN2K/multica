@@ -5,6 +5,7 @@ import { registerEE } from "@multica/ee";
 import App from "./App";
 import { AppCrashBoundary } from "./components/app-crash-boundary";
 import { registerWorkbenchSettings } from "./fork/settings/register";
+import { registerTracker } from "./fork/tracker/register";
 import { launchWorkspaceSlug } from "./platform/workspace-windows";
 import { trackIssueTabs } from "./stores/issue-tabs";
 import { useTabStore } from "./stores/tab-store";
@@ -57,6 +58,7 @@ if (import.meta.env.DEV) installUserTimingCap();
 
 registerEE();
 registerWorkbenchSettings();
+registerTracker();
 trackIssueTabs();
 
 // Another workspace window can change the device-wide navigation preferences.

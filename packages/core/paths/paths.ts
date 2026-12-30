@@ -95,12 +95,19 @@ function workspaceScoped(slug: string) {
     memberDetail: (id: string) => `${ws}/members/${encode(id)}`,
     squads: () => `${ws}/squads`,
     squadDetail: (id: string) => `${ws}/squads/${encode(id)}`,
+    /** A page only the host has. */
+    host: (path: string) => `${ws}/${path}`,
     inbox: () => `${ws}/inbox`,
     chat: () => `${ws}/chat`,
     chatWithAgent: (agentId: string) =>
       `${ws}/chat?agent=${encode(agentId)}`,
     chatSession: (sessionId: string) =>
       `${ws}/chat?session=${encode(sessionId)}`,
+    /** The run an agent has on an issue, read as a conversation on the Chat page. */
+    chatRun: (issueId: string, agentId: string) =>
+      `${ws}/chat?run=${encode(issueId)}&by=${encode(agentId)}`,
+    chatPreview: (sessionId: string, messageId: string, key: string, title?: string) =>
+      `${ws}/chat-preview/${encode(sessionId)}/${encode(messageId)}/${encode(key)}${title ? `?name=${encode(title)}` : ""}`,
     myIssues: () => `${ws}/my-issues`,
     myAgents: () => `${ws}/my-issues?scope=${MY_AGENTS_SCOPE}`,
     views: () => `${ws}/views`,

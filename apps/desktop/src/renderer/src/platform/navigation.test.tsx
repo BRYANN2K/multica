@@ -249,6 +249,32 @@ describe("push", () => {
   });
 });
 
+describe("opening a project", () => {
+  const strip = () => useTabStore.getState().byWorkspace.acme!;
+
+  it("puts its tabs on screen, and resumes where they were left", () => {
+    const adapter = renderProvider();
+    act(() => adapter().push("/acme/projects/p1"));
+    expect(adapter().openProjectId).toBe("p1");
+    act(() => adapter().push("/acme/issues/ACM-1"));
+    act(() => adapter().push("/acme/projects/p2"));
+    act(() => adapter().push("/acme/projects/p1"));
+    expect(getActiveTab(useTabStore.getState())!.url).toBe("/acme/issues/ACM-1");
+
+    act(() => adapter().push("/acme/projects/p1"));
+    expect(strip().tabs.map((tab) => tab.url)).toEqual(["/acme/projects/p1"]);
+  });
+
+  it("leaves the strip alone for a page of another project opened behind", () => {
+    const adapter = renderProvider();
+    act(() => adapter().openInNewTab!("/acme/projects/p1"));
+    expect(adapter().openProjectId).toBeNull();
+    act(() => routeContentLinkPath("/acme/projects/p1?tab=files"));
+    expect(adapter().openProjectId).toBe("p1");
+    expect(getActiveTab(useTabStore.getState())!.url).toBe("/acme/projects/p1?tab=files");
+  });
+});
+
 describe("push with pinned active tab", () => {
   function pinActive() {
     const store = useTabStore.getState();

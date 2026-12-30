@@ -4,6 +4,7 @@
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@multica/ui/lib/utils";
+import { useT } from "@multica/views/i18n";
 import type { ForkBrowserPointer, ForkBrowserSize, ForkDriver } from "@shared/fork-workbench";
 
 const MARGIN = 16;
@@ -25,6 +26,7 @@ export function PageStage({
   pointer: ForkBrowserPointer | null;
   children: ReactNode;
 }) {
+  const { t } = useT("workbench");
   const stage = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState({ width: 0, height: 0 });
   useLayoutEffect(() => {
@@ -54,7 +56,7 @@ export function PageStage({
       </div>
       {size && scale < 1 ? (
         <span className="absolute right-2 bottom-2 rounded-md bg-surface-raised px-2 py-1 text-caption text-muted-foreground tabular-nums shadow-surface">
-          {size[0]} × {size[1]} at {Math.round(scale * 100)}%
+          {t(($) => $.browser.scaled, { size: `${size[0]} × ${size[1]}`, percent: Math.round(scale * 100) })}
         </span>
       ) : null}
     </div>
@@ -63,10 +65,11 @@ export function PageStage({
 
 /** Shows the agent's hand, and keeps the person's from getting in its way. */
 function AgentAtWork({ name, pointer, scale }: { name: string; pointer: ForkBrowserPointer | null; scale: number }) {
+  const { t } = useT("workbench");
   return (
     <div
       className="absolute inset-0 cursor-not-allowed ring-2 ring-brand ring-inset"
-      title={`${name} is using this page. Take over to use it yourself.`}
+      title={t(($) => $.browser.in_use, { agent: name })}
     >
       {pointer ? (
         <div

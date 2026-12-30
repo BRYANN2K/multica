@@ -277,9 +277,9 @@ describe("useTabPresentation — live from cache", () => {
 
   it("uses the container label when nothing is selected, persisted title or not", () => {
     // The fallback is for a PENDING identity only. An Inbox tab with no
-    // selection is fully resolved — it really is just "Inbox", and a stale
+    // selection is fully resolved — it really is just "Plan", and a stale
     // persisted title must not override it.
-    expect(presentationOf("/acme/inbox", "MUL-9: Crash").title).toBe("Inbox");
+    expect(presentationOf("/acme/inbox", "MUL-9: Crash").title).toBe("Plan");
   });
 
   it("archived inbox: selected non-issue resolves against the archived list", () => {
@@ -544,4 +544,12 @@ describe("useTabPresentation — restored issue tabs", () => {
     await waitFor(() => expect(result.current.title).toBe("MUL-7: Changed while offline"));
     expect(result.current.visual).toMatchObject({ status: "done", category: "done" });
   });
+});
+
+it("names an issue tab by its address until the issue can be read", () => {
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={makeClient()}>{children}</QueryClientProvider>
+  );
+  const { result } = renderHook(() => useTabPresentation("/acme/issues/MUL-404", ""), { wrapper });
+  expect(result.current).toMatchObject({ title: "MUL-404", titleResolved: false });
 });

@@ -53,6 +53,7 @@ export type TabLabelKey =
   | "machine"
   | "runtime"
   | "attachment"
+  | "preview"
   | "create_issue"
   | "create_agent"
   | "my_agents"
@@ -65,7 +66,10 @@ export type TabTitleSpec =
   /** A page name — localize via `layout.nav.<navKey>`. */
   | { kind: "nav"; navKey: NavLabelKey }
   /** A type label (loading / flow / unknown) — localize via `layout.tab.<tabKey>`. */
-  | { kind: "tab"; tabKey: TabLabelKey };
+  | { kind: "tab"; tabKey: TabLabelKey }
+  /** A workbench tab: localize via `workbench.tab.<word>`, after the agent that drives it. */
+  | { kind: "workbench"; word: "browser" | "files" | "file" | "diffs" | "review" | "terminal" | "tracker" | "results"; agent?: string }
+  | { kind: "workbench"; word: "review_of"; issue: string };
 
 export interface TabPresentation {
   visual: TabVisual;
@@ -233,7 +237,7 @@ export function resolveTabPresentation(
       const sel = subject.selectedKey ? data.inboxSelection : undefined;
       let title: TabTitleSpec;
       if (!sel) {
-        title = { kind: "nav", navKey: "inbox" };
+        title = { kind: "nav", navKey: subject.view === "plan" ? "plan" : "inbox" };
       } else if (sel.kind === "issue") {
         title = { kind: "text", text: `${sel.identifier}: ${sel.title}` };
       } else {
@@ -260,46 +264,65 @@ export function resolveTabPresentation(
         visual: { kind: "icon", icon: "Bot" },
         title: { kind: "tab", tabKey: "create_agent" },
       };
+    case "chatPreview":
+      return {
+        visual: { kind: "icon", icon: "FileCode" },
+        title: subject.title ? { kind: "text", text: subject.title } : { kind: "tab", tabKey: "preview" },
+      };
     case "forkBrowser": {
-      let label = "Browser";
+      let host = "";
       if (subject.url) {
         try {
-          label = new URL(subject.url).host || label;
+          host = new URL(subject.url).host;
         } catch {
-          // keep default
+          // Named like an empty tab.
         }
       }
       return {
         visual: { kind: "icon", icon: "Globe" },
-        title: { kind: "text", text: subject.agent ? `${subject.agent} · ${label}` : label },
+        title: host
+          ? { kind: "text", text: subject.agent ? `${subject.agent} · ${host}` : host }
+          : { kind: "workbench", word: "browser", agent: subject.agent ?? undefined },
       };
     }
     case "forkFiles":
       return {
         visual: { kind: "icon", icon: "FileCode" },
-        title: { kind: "text", text: "Files" },
+        title: { kind: "workbench", word: "files" },
       };
     case "forkFile": {
-      const base = subject.path ? subject.path.split("/").pop() || subject.path : "File";
+      const base = subject.path ? subject.path.split("/").pop() || subject.path : "";
       return {
         visual: { kind: "icon", icon: iconForAttachment(base) },
-        title: { kind: "text", text: base },
+        title: base ? { kind: "text", text: base } : { kind: "workbench", word: "file" },
       };
     }
     case "forkDiffs":
       return {
         visual: { kind: "icon", icon: "GitBranch" },
-        title: { kind: "text", text: "Diffs" },
+        title: { kind: "workbench", word: "diffs" },
+      };
+    case "forkTracker":
+      return {
+        visual: { kind: "icon", icon: "CircleDot" },
+        title: { kind: "workbench", word: "tracker" },
+      };
+    case "forkResults":
+      return {
+        visual: { kind: "icon", icon: "Gauge" },
+        title: { kind: "workbench", word: "results" },
       };
     case "forkReview":
       return {
         visual: { kind: "icon", icon: "GitBranch" },
-        title: { kind: "text", text: data.issue ? `Review ${data.issue.identifier}` : "Review" },
+        title: data.issue
+          ? { kind: "workbench", word: "review_of", issue: data.issue.identifier }
+          : { kind: "workbench", word: "review" },
       };
     case "forkTerminal":
       return {
         visual: { kind: "icon", icon: "Terminal" },
-        title: { kind: "text", text: subject.title || "Terminal" },
+        title: subject.title ? { kind: "text", text: subject.title } : { kind: "workbench", word: "terminal" },
       };
     case "unknown":
       return {

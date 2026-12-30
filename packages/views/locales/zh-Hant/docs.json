@@ -1,5 +1,6 @@
 {
   "untitled": "未命名",
+  "load_failed": "無法載入此文件",
   "version_number": "v{{number}}",
   "kb": "知識庫",
   "actions": {
@@ -84,6 +85,8 @@
   },
   "history": {
     "title": "歷史",
+    "load_failed": "無法載入歷史記錄",
+    "version_load_failed": "無法載入此版本",
     "current": "目前",
     "restore": "還原此版本",
     "loading": "載入中...",

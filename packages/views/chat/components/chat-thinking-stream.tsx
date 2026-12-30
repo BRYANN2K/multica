@@ -7,6 +7,7 @@ import {
   FileCode,
   FileSearch,
   Globe,
+  TriangleAlert,
 } from "@multica/ui/icons";
 import {
   Collapsible,
@@ -22,6 +23,7 @@ import { TruncatedTooltip } from "@multica/ui/components/common/truncated-toolti
 import { cn } from "@multica/ui/lib/utils";
 import { useReducedMotion } from "@multica/core/appearance";
 import type { AgentAvailability } from "@multica/core/agents";
+import { isHeldRun } from "@multica/core/run-verification";
 import type { Attachment, ChatPendingTask, TaskMessagePayload } from "@multica/core/types";
 import type { TimelineItem } from "../../common/task-transcript/build-timeline";
 import type { TraceCallStep } from "../../common/task-transcript/build-steps";
@@ -52,11 +54,13 @@ import {
   useResolveChatStage,
   type TaskStatusPillStageOverrides,
 } from "./chat-stage";
+import { useChatLook } from "./chat-look";
 import { getSavedWorkLogOpen, saveWorkLogOpen } from "./chat-view-memory";
 import { useT } from "../../i18n";
 import { ToolCallIcon } from "../../common/task-transcript/tool-call-icon";
 import { toolCallBadge } from "../../common/task-transcript/tool-call-semantics";
 import { useToolCallLabels } from "../../common/task-transcript/use-tool-call-labels";
+import { HeldRunVerifyButton, useHeldRun } from "../../run-verification/held-run";
 import "./chat-thinking-stream.css";
 
 /** Twinkle order of the 3x3 pixel matrix — diagonal wave. */
@@ -65,6 +69,9 @@ const PIXEL_DELAYS = [0, 120, 240, 120, 240, 360, 240, 360, 480] as const;
 /** Keep live growth calm without trapping a nested scrollbar. */
 const LIVE_VISIBLE_TAIL_STEPS = 6;
 const MAX_CHIP_STAGGER = 6;
+
+/** On the Chat page: one muted line over a hairline as wide as the column. */
+const PAGE_HEAD = "mb-2 flex w-full min-w-0 items-center gap-1 border-b pb-2 text-left text-body text-muted-foreground";
 
 export interface ChatThinkingStreamProps {
   /** Session identifier for remembering user-toggled folds across switches. */
@@ -102,6 +109,18 @@ export interface ChatThinkingStreamProps {
   interrupted?: boolean;
 }
 
+/** The header of a turn that starts only after two-step verification. */
+function HeldRunHeader({ pendingTask, reduceMotion }: { pendingTask: ChatPendingTask; reduceMotion: boolean }) {
+  const held = useHeldRun(pendingTask);
+  return (
+    <div className="inline-flex min-h-7 max-w-full items-center gap-2 text-left">
+      <PixelMark mode="static" reduceMotion={reduceMotion} />
+      <span className="min-w-0 truncate font-medium text-muted-foreground">{held?.label}</span>
+      {held?.mine && pendingTask.task_id ? <HeldRunVerifyButton taskId={pendingTask.task_id} /> : null}
+    </div>
+  );
+}
+
 /**
  * Clean Thinking Stream (Option A):
  * - Single unified card-less header across pre-stream (`queued`, `starting_up`,
@@ -134,6 +153,7 @@ export function ChatThinkingStream({
   const { t: tAgents } = useT("agents");
   const toolCallLabels = useToolCallLabels();
   const reduceMotion = useReducedMotion();
+  const isPage = useChatLook() === "page";
   const resolveStage = useResolveChatStage();
 
   const stepLabels = useMemo<ThinkingStepLabels>(
@@ -319,7 +339,26 @@ export function ChatThinkingStream({
       : "live"
     : "settled";
 
-  const headerInner = (
+  // On the page the steps below say what is being done, so the line above them
+  // only counts. A stage that waits for something still says what.
+  const liveLabel =
+    isPage && hasSteps && !stage.static
+      ? t(($) => $.message_list.thinking.working_for, { elapsed: formatElapsedSecs(liveElapsedSecs) })
+      : null;
+
+  const headerInner = isPage ? (
+    <>
+      <span className="min-w-0 truncate tabular-nums">
+        {isActivePhase ? (liveLabel ?? `${stage.label} ${formatElapsedSecs(liveElapsedSecs)}`) : settledHeaderLabel}
+      </span>
+      {hasSteps && (
+        <ChevronDown
+          aria-hidden="true"
+          className={cn("size-3.5 shrink-0 transition-[rotate] duration-150 ease-ui-out motion-reduce:transition-none", !open && "-rotate-90")}
+        />
+      )}
+    </>
+  ) : (
     <>
       <PixelMark mode={markMode} reduceMotion={reduceMotion} />
       <span className="inline-flex min-w-0 items-baseline gap-2 whitespace-nowrap font-medium">
@@ -372,9 +411,13 @@ export function ChatThinkingStream({
         role="status"
         aria-live="polite"
       >
-        <div className="inline-flex h-7 max-w-full items-center gap-2 rounded-md pr-2 text-left">
-          {headerInner}
-        </div>
+        {pendingTask && isHeldRun(pendingTask) ? (
+          <HeldRunHeader pendingTask={pendingTask} reduceMotion={reduceMotion} />
+        ) : (
+          <div className={isPage ? PAGE_HEAD : "inline-flex h-7 max-w-full items-center gap-2 rounded-md pr-2 text-left"}>
+            {headerInner}
+          </div>
+        )}
       </div>
     );
   }
@@ -395,7 +438,12 @@ export function ChatThinkingStream({
                 ? `${stage.label}, ${stepCountLabel}`
                 : `${settledHeaderLabel}, ${stepCountLabel}`
             }
-            className="group/think-head inline-flex h-7 max-w-full cursor-pointer items-center gap-2 rounded-md pr-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+            className={cn(
+              "cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid",
+              isPage
+                ? cn(PAGE_HEAD, "transition-colors hover:text-foreground")
+                : "group/think-head inline-flex h-7 max-w-full items-center gap-2 rounded-md pr-2 text-left",
+            )}
           >
             {headerInner}
           </CollapsibleTrigger>
@@ -405,7 +453,7 @@ export function ChatThinkingStream({
           <ol
             data-slot="thinking-steps"
             aria-live={isActivePhase ? "polite" : undefined}
-            className="m-0 list-none pt-1"
+            className={cn("m-0 list-none", isPage ? "pt-3" : "pt-1")}
           >
             {hiddenEarlierCount > 0 && (
               <li className="chat-think__item">
@@ -654,17 +702,21 @@ function ThinkingStepRow({
     );
   }
 
-  if (entry.kind === "narration") {
+  if (entry.kind === "narration" || entry.kind === "notice") {
     return (
       <li
         className={cn(
           "chat-think__item",
           isLiveArrival && "chat-think__item--live",
         )}
-        data-kind="narration"
+        data-kind={entry.kind}
       >
         <span className="grid h-5 w-4 place-items-center" aria-hidden="true">
-          <span className="chat-think__dot" />
+          {entry.kind === "notice" ? (
+            <TriangleAlert className="size-3.5 text-warning" />
+          ) : (
+            <span className="chat-think__dot" />
+          )}
         </span>
         <div className="min-w-0 text-caption text-muted-foreground">
           <IssuePeekAnchorScope scope={`step:${entry.seq}`}>

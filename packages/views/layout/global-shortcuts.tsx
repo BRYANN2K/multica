@@ -29,11 +29,13 @@ import { useV1LayoutOverride } from "@multica/core/navigation";
 import { useCurrentWorkspace, useWorkspacePaths } from "@multica/core/paths";
 import { useIsGuest } from "@multica/core/permissions";
 import { isImeComposing } from "@multica/core/utils";
+import { useDropComposerFocusOnNavigation } from "../chat/components/use-chat-input-focus";
 import { canUseFloatingChatSurface } from "../chat/floating-chat-visibility";
 import { ShortcutKeycaps } from "../common/shortcut-keycaps";
 import { handleWorkspaceUndoKeyDown } from "../common/workspace-undo";
 import { useAppShell } from "./app-shell-context";
 import { openCreateIssueForPath } from "./global-actions";
+import { usePageScrollKeys } from "./page-scroll-keys";
 import { useT } from "../i18n";
 import { useNavigation } from "../navigation";
 
@@ -100,6 +102,7 @@ export const SHORTCUT_SEQUENCE_TIMEOUT_MS = 1500;
 
 /** Executes configurable product-level shortcuts inside the dashboard shell. */
 export function GlobalShortcuts() {
+  usePageScrollKeys();
   const { toggleSidebar } = useSidebar();
   const shell = useAppShell();
   const toggleNav = shell?.toggleNav ?? toggleSidebar;
@@ -119,6 +122,10 @@ export function GlobalShortcuts() {
   // active sequence (`useWorkspacePaths()` returns a fresh object each render).
   const depsRef = useRef({ guest, navigation, tSettings, toggleNav, v1Enabled, workspaceId, workspacePaths });
   depsRef.current = { guest, navigation, tSettings, toggleNav, v1Enabled, workspaceId, workspacePaths };
+
+  // Here because every dashboard shell mounts this once, classic or 1.0, so
+  // it sees every navigation.
+  useDropComposerFocusOnNavigation();
 
   // Subscribe so changing a binding in Settings refreshes any rendered HUD.
   useShortcutStore((state) => state.overrides);
@@ -211,7 +218,7 @@ export function GlobalShortcuts() {
       }
       if (actionId === "createIssue") {
         if (useModalStore.getState().modal) return;
-        openCreateIssueForPath(nav.pathname);
+        openCreateIssueForPath(nav.pathname, nav.openProjectId);
         return;
       }
       if (actionId === "showShortcuts") {

@@ -19,6 +19,8 @@ import { pageForSegment, type WorkspacePageKey } from "./route-icons";
 export type TabActorType = "agent" | "member" | "squad";
 
 const INBOX_VIEWS = ["inbox", "waiting", "snoozed", "archived"] as const;
+/** Without a list or a notification, the entry opens the plan. */
+type InboxTabView = (typeof INBOX_VIEWS)[number] | "plan";
 
 export type TabSubject =
   /** A collection or tool page with no specific resource. */
@@ -50,16 +52,20 @@ export type TabSubject =
    * `view` the `?view=` tab: the live Inbox, Waiting, Snoozed, or Archived
    * (each its own list/cache).
    */
-  | { kind: "inbox"; selectedKey: string | null; view: (typeof INBOX_VIEWS)[number] }
+  | { kind: "inbox"; selectedKey: string | null; view: InboxTabView }
   /** The Chat container; `sessionId` is the `?session=` selection or null. */
   | { kind: "chat"; sessionId: string | null }
   /** A creation flow that has not produced a resource yet. */
   | { kind: "flow"; flow: "create-agent" | "create-issue" }
   /** Fork-only Orca-style Workbench tabs (Desktop). */
   | { kind: "forkBrowser"; id: string; url: string | null; agent: string | null }
+  /** One preview of a chat message, on its own. `title` is the `?name=` hint. */
+  | { kind: "chatPreview"; sessionId: string; messageId: string; key: string; title: string | null }
   | { kind: "forkFiles" }
   | { kind: "forkFile"; path: string | null }
   | { kind: "forkDiffs" }
+  | { kind: "forkTracker" }
+  | { kind: "forkResults" }
   /** The code of one issue, pull request by pull request. */
   | { kind: "forkReview"; id: string }
   | { kind: "forkTerminal"; id: string; title: string | null }
@@ -124,7 +130,7 @@ export function parseTabSubject(url: string): TabSubject {
       return {
         kind: "inbox",
         selectedKey: query.get("issue") || null,
-        view: INBOX_VIEWS.find((view) => view === query.get("view")) ?? "inbox",
+        view: INBOX_VIEWS.find((view) => view === query.get("view")) ?? (query.get("issue") ? "inbox" : "plan"),
       };
     case "chat":
       return { kind: "chat", sessionId: query.get("session") || null };
@@ -151,6 +157,10 @@ export function parseTabSubject(url: string): TabSubject {
       return id
         ? { kind: "attachment", id, filename: query.get("name") || null }
         : { kind: "unknown" };
+    case "chat-preview":
+      return id && segments[3] && segments[4]
+        ? { kind: "chatPreview", sessionId: id, messageId: segments[3], key: segments[4], title: query.get("name") || null }
+        : { kind: "unknown" };
     case "browser":
       return { kind: "forkBrowser", id: id || "default", url: query.get("url") || null, agent: query.get("agent") || null };
     case "files":
@@ -159,6 +169,10 @@ export function parseTabSubject(url: string): TabSubject {
       return { kind: "forkFile", path: query.get("path") || null };
     case "diffs":
       return { kind: "forkDiffs" };
+    case "tracker":
+      return { kind: "forkTracker" };
+    case "results":
+      return { kind: "forkResults" };
     case "review":
       return id ? { kind: "forkReview", id } : { kind: "unknown" };
     case "terminal":
@@ -212,6 +226,8 @@ export function tabSubjectKey(subject: TabSubject): string {
       return `chat:${subject.sessionId ?? ""}`;
     case "flow":
       return `flow:${subject.flow}`;
+    case "chatPreview":
+      return `chat-preview:${subject.messageId}:${subject.key}`;
     case "forkBrowser":
       return `fork-browser:${subject.id}`;
     case "forkFiles":
@@ -220,6 +236,10 @@ export function tabSubjectKey(subject: TabSubject): string {
       return `fork-file:${subject.path ?? ""}`;
     case "forkDiffs":
       return "fork-diffs";
+    case "forkTracker":
+      return "fork-tracker";
+    case "forkResults":
+      return "fork-results";
     case "forkReview":
       return `fork-review:${subject.id}`;
     case "forkTerminal":

@@ -103,7 +103,7 @@
       "local_directory_missing": "這個專案關聯的本地資料夾在執行 AI 代理的那臺機器上已不存在，任務沒有啟動。恢復這個資料夾後再試；如果要換一個資料夾，需要在那臺機器的桌面端開啟專案，在「資源」中移除舊資料夾，再透過「新增 → 本地資料夾...」重新關聯，瀏覽器裡無法選擇資料夾。",
       "provider_network": "與模型服務的連線中斷，回覆沒能完成。檢查網路後重試。",
       "provider_content_filter": "模型服務的內容過濾攔截了這次執行。同樣的請求重試大概率還會被攔，換個說法，或檢查服務商的內容過濾設定。",
-      "provider_auth_or_access": "服務商拒絕了該 AI 代理的憑證或存取權限。請檢查 API Key 或帳號狀態——可能已過期或權限已失效。",
+      "provider_auth_or_access": "服務商拒絕了該 AI 代理的憑證或存取權限。請檢查 API Key 或帳號登入狀態，確認有權存取所要求的資源後再試。",
       "provider_quota_limit": "AI 代理的模型帳號額度已用盡。充值或更換帳號後再試。",
       "provider_capacity_or_rate_limit": "模型服務繁忙或觸發了限流。稍後再試。",
       "context_overflow": "此對話長度已超出模型上限。請開啟新對話以繼續。",
@@ -146,6 +146,7 @@
     "collapse_message": "收合",
     "thinking": {
       "worked_for": "已工作 {{elapsed}}",
+      "working_for": "已工作 {{elapsed}}",
       "finished_thinking": "思考完成",
       "sources_more": "+{{count}} 更多",
       "earlier_steps_other": "展開較早的 {{count}} 步",
@@ -355,6 +356,9 @@
     "failed_reason": "回覆失敗 · {{reason}}"
   },
   "header": {
+    "main_chat": "主對話",
+    "main_menu_hint": "點擊查看選項",
+    "cards_other": "此對話的 {{count}} 張卡片",
     "agent_settings": "AI 代理設定",
     "rename": "重新命名會話",
     "delete": "刪除會話",
@@ -421,7 +425,8 @@
       "generic": "喚醒回報"
     },
     "queue_label": "喚醒：{{title}}",
-    "queue_fallback": "喚醒"
+    "queue_fallback": "喚醒",
+    "count": "{{ready}}/{{total}}"
   },
   "quote": {
     "reply": "引用回覆",
@@ -436,5 +441,83 @@
     "empty_turn": "訊息",
     "jump_top": "回到頂部",
     "jump_bottom": "跳至底部"
-  }
+  },
+  "model_menu": {
+    "label": "模型與推理強度",
+    "note": "將套用於 {{name}} 之後的所有執行，包括聊天和卡片。",
+    "effort": "推理強度",
+    "effort_default": "CLI 設定",
+    "empty": "沒有符合的模型",
+    "search": "搜尋模型",
+    "effort_start": "更快",
+    "effort_end": "更深入",
+    "effort_clear": "使用 CLI 設定"
+  },
+  "bots": {
+    "search": "搜尋",
+    "clear_search": "清除搜尋",
+    "working_other": "正在處理 {{count}} 張卡片",
+    "waiting_other": "{{count}} 張卡片等待處理",
+    "failed": "上次執行失敗",
+    "failed_card": "{{card}}：執行失敗",
+    "idle": "閒置",
+    "idle_threads_other": "閒置 · {{count}} 個對話",
+    "cards_waiting_other": "{{count}} 張卡片受阻",
+    "card_running": "執行中",
+    "card_queued": "排隊中",
+    "more_threads_other": "還有 {{count}} 個",
+    "unread_other": "{{count}} 則未讀訊息",
+    "fold": "收合 {{bot}}",
+    "unfold": "展開 {{bot}}",
+    "new_thread": "與 {{bot}} 開始新對話",
+    "set_main": "設為主對話",
+    "unset_main": "改為一般對話",
+    "others": "其他對話",
+    "no_match": "沒有符合項目",
+    "cards_error": "無法載入卡片。",
+    "retry": "重試"
+  },
+  "run": {
+    "seconds": "{{n}} 秒",
+    "minutes": "{{n}} 分鐘",
+    "hours": "{{h}} 小時 {{m}} 分",
+    "waiting_for": "已等待 {{time}}",
+    "working_for": "已工作 {{time}}",
+    "thinking_for": "已思考 {{time}}",
+    "starting": "正在啟動",
+    "completed": "已完成",
+    "failed": "失敗",
+    "stopped": "已停止",
+    "total": "共 {{total}}",
+    "total_waited": "共 {{total}}，其中等待 {{waited}}",
+    "open_card": "開啟 {{card}}",
+    "older": "更早，{{from}} 至 {{to}}",
+    "waited": "等待了 {{time}}",
+    "open_picture": "開啟 {{name}}",
+    "more_pictures": "再顯示 {{n}} 張圖片",
+    "details": "詳細資訊",
+    "write": "傳訊息給 {{bot}}，不會中斷執行",
+    "write_after": "{{bot}} 在這次執行中無法讀取訊息，會在執行結束後讀取",
+    "write_new": "傳訊息給 {{bot}} 以開始新的執行",
+    "after_run": "將在這次執行後讀取",
+    "newer": "有較新的執行已開始。",
+    "open_newer": "開啟",
+    "none": "這張卡片還沒有執行",
+    "load_failed": "無法載入這次執行。",
+    "stop_failed": "無法停止這次執行。",
+    "messages_other": "{{count}} 則訊息",
+    "steps_other": "{{count}} 步",
+    "files_other": "{{count}} 個檔案",
+    "settings": {
+      "title": "對話中的執行",
+      "description": "如何以對話形式顯示機器人在卡片上的執行。",
+      "open_messages": "保持展開的訊息數",
+      "open_messages_hint": "機器人最近的訊息。更早的訊息會摺疊成一行。",
+      "wait_seconds": "停頓多久算等待",
+      "wait_seconds_hint": "指令中 sleep 的秒數。更短的停頓算作工作。",
+      "wait_commands": "只用於等待的指令",
+      "wait_commands_hint": "依序填寫每個指令的單字。多個指令以逗號分隔。"
+    }
+  },
+  "conversation_load_failed": "無法載入對話"
 }

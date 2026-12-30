@@ -32,7 +32,7 @@
     "current_project": "Projet actuel",
     "current_agent": "Agent actuel",
     "current_autopilot": "Automatisation actuelle",
-    "inbox": "Boîte de réception",
+    "inbox": "Notifications",
     "current_chat": "Discussion actuelle"
   },
   "commands": {
@@ -59,7 +59,7 @@
     "run_quick_action": "Lancer une action rapide...",
     "quick_actions_available_one": "{{count}} disponible",
     "quick_actions_available_other": "{{count}} disponibles",
-    "add_label": "Ajouter un libellé...",
+    "add_label": "Ajouter une étiquette...",
     "set_due_date": "Définir l'échéance...",
     "move_to_project": "Déplacer vers un projet...",
     "set_parent": "Définir la tâche parente...",
@@ -95,7 +95,7 @@
   "inbox": {
     "archive": "Archiver",
     "mark_unread": "Marquer comme non lu",
-    "mark_all_read": "Tout marquer comme lu dans la boîte de réception",
+    "mark_all_read": "Marquer toutes les notifications comme lues",
     "archive_all_read": "Archiver tous les éléments lus",
     "mark_done_archive": "Marquer comme terminé et archiver"
   },
@@ -109,7 +109,7 @@
     "status": "Statut",
     "priority": "Priorité",
     "assignee": "Responsable",
-    "labels": "Libellés",
+    "labels": "Étiquettes",
     "due_date": "Échéance",
     "project": "Projet",
     "parent": "Tâche parente",
@@ -131,8 +131,8 @@
     "run_cancelled": "Exécution annulée",
     "subscribed": "Abonné",
     "unsubscribed": "Désabonné",
-    "label_added": "Libellé {{name}} ajouté",
-    "label_removed": "Libellé {{name}} retiré",
+    "label_added": "Étiquette {{name}} ajoutée",
+    "label_removed": "Étiquette {{name}} retirée",
     "update_failed": "Échec de la mise à jour",
     "assigned": "{{identifier}} assignée à {{name}}"
   },
@@ -144,7 +144,7 @@
   },
   "empty": {
     "no_results": "Aucun résultat.",
-    "no_labels": "Aucun libellé",
+    "no_labels": "Aucune étiquette",
     "type_to_find_issue": "Tapez pour trouver une tâche",
     "type_to_find_people": "Tapez pour trouver des membres et des agents"
   },

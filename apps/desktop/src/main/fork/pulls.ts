@@ -23,7 +23,7 @@ const lines = (out: string) => out.split("\n").filter(Boolean);
 const roots = new Map<string, string>();
 
 /** Multica's own cache when there is one: it can be updated without touching a checkout. */
-async function repositoryOf(repo: string): Promise<string> {
+export async function repositoryOf(repo: string): Promise<string> {
   const known = roots.get(repo);
   if (known && (await access(known).then(() => true, () => false))) return known;
   const key = repoKey(`https://github.com/${repo}`);
@@ -36,7 +36,7 @@ async function repositoryOf(repo: string): Promise<string> {
 const updates = new Map<string, Promise<string | null>>();
 
 /** Ask GitHub for the latest commits. One at a time per repository. */
-function update(root: string, pulls: ForkPullRequest[]): Promise<string | null> {
+export function update(root: string, pulls: ForkPullRequest[]): Promise<string | null> {
   const running = updates.get(root);
   const next = (running ?? Promise.resolve(null)).then(async () => {
     const missing = await Promise.all(

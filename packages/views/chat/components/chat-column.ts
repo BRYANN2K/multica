@@ -1,5 +1,3 @@
-import { READING_COLUMN } from "../../layout/reading-column";
-
 /**
  * Conversation-column geometry — ONE definition shared by every layer of the
  * chat body (message rows, status banners, composer) so their left and right
@@ -30,5 +28,9 @@ import { READING_COLUMN } from "../../layout/reading-column";
 export const CHAT_GUTTER =
   "px-5 @2xl:px-[var(--reading-gutter-compact,2rem)] @4xl:px-[var(--reading-gutter-desktop,3rem)]";
 
-/** The reading column: centered, capped, full-width below the cap. */
-export const CHAT_COLUMN = READING_COLUMN;
+/**
+ * The reading column: centered, capped, full-width below the cap. The cap is
+ * READING_COLUMN's, unless the surface sets its own (see CHAT_PAGE_COLUMN).
+ */
+export const CHAT_COLUMN =
+  "mx-auto w-full max-w-[var(--chat-column-max,var(--content-max-width,clamp(56rem,70cqi,70rem)))]";

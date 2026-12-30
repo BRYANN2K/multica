@@ -5,4 +5,5 @@ export { BrowserHost } from "./browser/browser-host";
 export { FilesPanel } from "./files/files-panel";
 export { IssueCodeHost } from "./review/issue-code";
 export { WorkbenchControls } from "./workbench-controls";
+export { PlanBridge } from "./plan-bridge";
 export { WorkbenchSync } from "./workbench-sync";

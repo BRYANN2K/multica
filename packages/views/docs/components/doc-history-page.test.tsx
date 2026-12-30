@@ -143,3 +143,17 @@ it("labels document-level discussion edits without a trailing empty quote and ke
   const quotedLink = await screen.findByRole("link", { name: "From comment: ship on Friday" });
   expect(quotedLink.getAttribute("href")).toBe("/ws/docs/doc-1?thread=thread-quoted");
 });
+
+it("says the history could not be read, and offers to try again", async () => {
+  apiMock.listDocVersions.mockRejectedValueOnce(new Error("offline"));
+  render(
+    <QueryClientProvider client={qc}>
+      <I18nProvider locale="en" resources={{ en: { docs: enDocs } }}>
+        <DocHistoryPage docId="doc-1" />
+      </I18nProvider>
+    </QueryClientProvider>,
+  );
+  const alert = await screen.findByText(enDocs.history.load_failed);
+  fireEvent.click(alert.closest("[role=alert]")!.querySelector("button")!);
+  expect(await screen.findByRole("button", { name: /v1/ })).toBeTruthy();
+});

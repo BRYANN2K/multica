@@ -103,7 +103,7 @@
       "local_directory_missing": "このプロジェクトに関連付けたローカルフォルダが、エージェントを実行しているマシン上にもう存在しないため、実行は開始されませんでした。フォルダを元に戻してから、もう一度お試しください。別のフォルダを使う場合は、そのマシンのデスクトップアプリでプロジェクトを開き、「リソース」で古いフォルダを削除してから「追加 → ローカルフォルダ...」で関連付け直してください。ブラウザではフォルダを選択できません。",
       "provider_network": "モデルサービスとの接続が切断され、返信を完了できませんでした。ネットワークを確認してから再度お試しください。",
       "provider_content_filter": "モデルサービスのコンテンツフィルターがこの実行をブロックしました。同じリクエストは再びブロックされる可能性が高いため、表現を変えるか、プロバイダー側のコンテンツフィルター設定を確認してください。",
-      "provider_auth_or_access": "プロバイダーがこのエージェントの認証情報またはアクセスを拒否しました。API キーやアカウントの有効期限・権限を確認してください。",
+      "provider_auth_or_access": "プロバイダーがこのエージェントの認証情報またはアクセスを拒否しました。API キーまたはアカウントのログイン状態と、対象のリソースへのアクセス権限を確認してから再試行してください。",
       "provider_quota_limit": "エージェントのモデルアカウントの残高が不足しています。チャージするかアカウントを切り替えてからお試しください。",
       "provider_capacity_or_rate_limit": "モデルサービスが混雑しているか、レート制限がかかっています。しばらくしてからお試しください。",
       "context_overflow": "このチャットはモデルのコンテキスト上限を超えました。新しいチャットを開始して続けてください。",
@@ -146,6 +146,7 @@
     "collapse_message": "折りたたむ",
     "thinking": {
       "worked_for": "{{elapsed}} 処理しました",
+      "working_for": "{{elapsed}} 作業中",
       "finished_thinking": "思考完了",
       "sources_more": "+{{count}} 件",
       "earlier_steps_other": "前の {{count}} ステップを表示",
@@ -355,6 +356,9 @@
     "failed_reason": "返信失敗 · {{reason}}"
   },
   "header": {
+    "main_chat": "メインチャット",
+    "main_menu_hint": "クリックでオプションを表示",
+    "cards_other": "このチャットのカード {{count}} 件",
     "agent_settings": "エージェント設定",
     "rename": "名前を変更",
     "delete": "チャットを削除",
@@ -421,7 +425,8 @@
       "generic": "報告に戻りました"
     },
     "queue_label": "ウェイクアップ：{{title}}",
-    "queue_fallback": "ウェイクアップ"
+    "queue_fallback": "ウェイクアップ",
+    "count": "{{ready}}/{{total}}"
   },
   "quote": {
     "reply": "引用返信",
@@ -436,5 +441,83 @@
     "empty_turn": "メッセージ",
     "jump_top": "先頭へ",
     "jump_bottom": "末尾へ"
-  }
+  },
+  "model_menu": {
+    "label": "モデルと思考量",
+    "note": "{{name}} の今後のすべての実行（チャットとカード）に適用されます。",
+    "effort": "思考量",
+    "effort_default": "CLI の設定",
+    "empty": "一致するモデルがありません",
+    "search": "モデルを検索",
+    "effort_start": "速い",
+    "effort_end": "深い",
+    "effort_clear": "CLI の設定に戻す"
+  },
+  "bots": {
+    "search": "検索",
+    "clear_search": "検索をクリア",
+    "working_other": "{{count}} 件のカードを作業中",
+    "waiting_other": "{{count}} 件のカードで待機中",
+    "failed": "前回の実行に失敗",
+    "failed_card": "{{card}}: 失敗",
+    "idle": "待機中",
+    "idle_threads_other": "待機中 · スレッド {{count}} 件",
+    "cards_waiting_other": "保留中のカード {{count}} 件",
+    "card_running": "実行中",
+    "card_queued": "キュー内",
+    "more_threads_other": "他 {{count}} 件",
+    "unread_other": "未読メッセージ {{count}} 件",
+    "fold": "{{bot}} を折りたたむ",
+    "unfold": "{{bot}} を展開",
+    "new_thread": "{{bot}} と新しいスレッド",
+    "set_main": "メインチャットにする",
+    "unset_main": "通常のスレッドにする",
+    "others": "その他のチャット",
+    "no_match": "該当なし",
+    "cards_error": "カードを読み込めませんでした。",
+    "retry": "再試行"
+  },
+  "run": {
+    "seconds": "{{n}} 秒",
+    "minutes": "{{n}} 分",
+    "hours": "{{h}} 時間 {{m}} 分",
+    "waiting_for": "{{time}}待機中",
+    "working_for": "{{time}}作業中",
+    "thinking_for": "{{time}}思考中",
+    "starting": "開始中",
+    "completed": "完了",
+    "failed": "失敗",
+    "stopped": "停止済み",
+    "total": "合計 {{total}}",
+    "total_waited": "合計 {{total}}、うち待機 {{waited}}",
+    "open_card": "{{card}} を開く",
+    "older": "以前（{{from}}〜{{to}}）",
+    "waited": "{{time}}待機",
+    "open_picture": "{{name}} を開く",
+    "more_pictures": "画像をさらに {{n}} 枚表示",
+    "details": "詳細",
+    "write": "実行を止めずに {{bot}} へ書く",
+    "write_after": "{{bot}} はこの実行中は読めません。メッセージは終了後に読まれます",
+    "write_new": "{{bot}} へ書いて新しい実行を開始",
+    "after_run": "この実行の後に読まれます",
+    "newer": "新しい実行が始まりました。",
+    "open_newer": "開く",
+    "none": "このカードにはまだ実行がありません",
+    "load_failed": "実行を読み込めませんでした。",
+    "stop_failed": "実行を停止できませんでした。",
+    "messages_other": "メッセージ {{count}} 件",
+    "steps_other": "{{count}} ステップ",
+    "files_other": "{{count}} ファイル",
+    "settings": {
+      "title": "チャットでの実行",
+      "description": "カードでのボットの実行を会話として表示する方法。",
+      "open_messages": "開いたままのメッセージ数",
+      "open_messages_hint": "ボットの最新メッセージです。古いものは 1 行に折りたたまれます。",
+      "wait_seconds": "待機とみなす停止時間",
+      "wait_seconds_hint": "コマンド内の sleep の秒数です。短い停止は作業とみなします。",
+      "wait_commands": "待つだけのコマンド",
+      "wait_commands_hint": "各コマンドの単語を順番どおりに入力します。複数の場合はカンマで区切ります。"
+    }
+  },
+  "conversation_load_failed": "チャットを読み込めませんでした"
 }

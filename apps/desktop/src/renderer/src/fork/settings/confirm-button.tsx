@@ -11,6 +11,8 @@ import {
   AlertDialogTitle,
 } from "@multica/ui/components/ui/alert-dialog";
 import { Button } from "@multica/ui/components/ui/button";
+import { explain } from "../shared/known-errors";
+import { useT } from "@multica/views/i18n";
 
 /** A button for what cannot be undone: it asks first, and says when it failed. */
 export function ConfirmButton({
@@ -29,6 +31,7 @@ export function ConfirmButton({
   disabled?: boolean;
   onConfirm: () => Promise<unknown>;
 }) {
+  const { t } = useT("workbench");
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const confirm = async () => {
@@ -37,7 +40,7 @@ export function ConfirmButton({
       await onConfirm();
       setOpen(false);
     } catch (error) {
-      toast.error("That did not work", { description: error instanceof Error ? error.message : undefined });
+      toast.error(t(($) => $.common.did_not_work), { description: error instanceof Error ? explain(t, error) : undefined });
     } finally {
       setBusy(false);
     }
@@ -54,7 +57,7 @@ export function ConfirmButton({
             <AlertDialogDescription>{description}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={busy}>{t(($) => $.common.cancel)}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               disabled={busy}

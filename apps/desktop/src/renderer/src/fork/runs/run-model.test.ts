@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { ForkRun } from "@shared/fork-runs";
 import type { IssuePull } from "../shared/issue-pulls";
-import { isPassing, passingLabel, plainTitle, pullsToRun } from "./run-model";
+import { isPassing, plainTitle, pullsToRun } from "./run-model";
 
 const pull = (number: number, state: string, author = "Ada", merged_at: string | null = null) =>
   ({
@@ -36,7 +36,6 @@ it("folds servers nobody declared, unless they stay", () => {
   expect(isPassing({ ...env, started_at: "2026-01-01T11:00:00Z" }, now)).toBe(false);
   expect(isPassing({ ...env, started_at: "2026-01-01T09:00:00Z", ended_at: "2026-01-01T11:00:00Z" }, now)).toBe(true);
   expect(isPassing({ ...env, source: "config" }, now)).toBe(false);
-  expect([passingLabel(1), passingLabel(4)]).toEqual(["1 test server hidden", "4 test servers hidden"]);
 });
 
 it("says what a pull request does, without its prefix", () => {

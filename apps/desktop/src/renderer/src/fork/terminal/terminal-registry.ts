@@ -6,7 +6,7 @@ import type { FitAddon, SearchAddon, Terminal } from "ghostty-web";
 import type { ForkTerminalData, ForkTerminalState } from "@shared/fork-workbench";
 import { useTabStore } from "@/stores/tab-store";
 import type { AgentConversation } from "../shared/agent-control";
-import { followLink, reachableIds } from "../shared/open-tab";
+import { followLink, reachableTabs } from "../shared/open-tab";
 import { useForkSettings } from "../shared/settings-store";
 import type { TerminalEngine } from "./terminal-engine";
 
@@ -56,6 +56,7 @@ export class LiveTerminal {
       exitCode: null,
       error: "",
       program: "",
+      busy: false,
       driver: null,
       chat: null,
     };
@@ -118,11 +119,11 @@ export class LiveTerminal {
   }
 
   exited(exitCode: number): void {
-    this.update({ phase: "exited", exitCode, program: "", driver: null });
+    this.update({ phase: "exited", exitCode, program: "", busy: false, driver: null });
   }
 
-  changed({ program, driver }: ForkTerminalState): void {
-    this.update({ program, driver });
+  changed({ program, busy, driver }: ForkTerminalState): void {
+    this.update({ program, busy, driver });
   }
 
   hold(held: boolean): void {
@@ -162,7 +163,7 @@ export class LiveTerminal {
 
   async stop(): Promise<void> {
     await api().killTerminal(this.id);
-    this.update({ phase: "exited", exitCode: null, program: "", driver: null });
+    this.update({ phase: "exited", exitCode: null, program: "", busy: false, driver: null });
   }
 
   dispose(): void {
@@ -189,6 +190,7 @@ export class LiveTerminal {
       label: this.request.label || snapshot.targetLabel,
       cwd: snapshot.cwd,
       program: snapshot.program,
+      busy: snapshot.busy,
       driver: snapshot.driver,
     });
   }
@@ -205,7 +207,7 @@ export class LiveTerminal {
       rows: this.term.rows,
     });
     this.catchUp(0);
-    if (!result.ok) return this.update({ phase: "failed", error: result.error ?? "The terminal did not start" });
+    if (!result.ok) return this.update({ phase: "failed", error: result.error ?? "" });
     // It can already be over, e.g. a host that refuses the connection.
     const phase = this.status.phase === "exited" ? "exited" : "running";
     this.update({ phase, label: this.request.label || result.targetLabel || this.status.label, cwd: result.cwd ?? "" });
@@ -225,17 +227,55 @@ export class LiveTerminal {
 }
 
 const live = new Map<string, LiveTerminal>();
-let known = new Set<string>();
+/** Terminals a tab leads to, with the address of that tab. */
+let known = new Map<string, string>();
 let started = false;
 
+/** A command whose tab was closed, before it is stopped. */
+export interface LeftTerminal {
+  id: string;
+  program: string;
+  /** Address of the tab that showed it. */
+  url: string;
+  seconds: number;
+}
+
+const leaving = new Map<string, ReturnType<typeof setTimeout>>();
+let farewell: { left: (terminal: LeftTerminal) => void; settled: (id: string) => void } | null = null;
+
+/** Hear about commands that outlive their tab, and when that is over. */
+export function onTerminalLeft(listener: NonNullable<typeof farewell>): () => void {
+  farewell = listener;
+  return () => {
+    if (farewell === listener) farewell = null;
+  };
+}
+
+function settle(id: string): void {
+  clearTimeout(leaving.get(id));
+  if (leaving.delete(id)) farewell?.settled(id);
+}
+
+function end(id: string): void {
+  settle(id);
+  void api().killTerminal(id);
+  live.get(id)?.dispose();
+  live.delete(id);
+}
+
+/** Its tab is gone. A running command gets a delay, so that closing can be undone. */
+function leave(id: string, url: string): void {
+  const status = live.get(id)?.getStatus();
+  const seconds = useForkSettings.getState().terminalGraceSeconds;
+  if (!status?.busy || !seconds) return end(id);
+  leaving.set(id, setTimeout(end, seconds * 1000, id));
+  farewell?.left({ id, program: status.program, url, seconds });
+}
+
 function closeUnreachable(): void {
-  const reachable = reachableIds("terminal");
-  for (const id of known) {
-    if (reachable.has(id)) continue;
-    void api().killTerminal(id);
-    live.get(id)?.dispose();
-    live.delete(id);
-  }
+  const reachable = reachableTabs("terminal");
+  for (const id of leaving.keys()) if (reachable.has(id)) settle(id);
+  for (const [id, url] of known) if (!reachable.has(id)) leave(id, url);
   known = reachable;
 }
 
@@ -249,7 +289,9 @@ export function startTerminals(): void {
   useForkSettings.subscribe(({ terminalFontSize }, before) => {
     if (terminalFontSize !== before.terminalFontSize) for (const terminal of live.values()) terminal.applyFontSize();
   });
-  known = reachableIds("terminal");
+  known = reachableTabs("terminal");
+  // A reload forgets the delays, and with them who has to stop what.
+  window.addEventListener("pagehide", () => [...leaving.keys()].forEach(end));
   useTabStore.subscribe((state, previous) => {
     if (state.byWorkspace !== previous.byWorkspace) closeUnreachable();
   });

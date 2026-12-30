@@ -29,9 +29,12 @@ import { setupVoiceInput } from "./voice";
 import { configurePreviewGuest, setupPreview } from "./preview-capture";
 import { setupForkWorkbench } from "./fork-workbench";
 import { attachForkBrowserGuest, setupForkBrowserBridge } from "./fork-browser-bridge";
+import { forwardReload, listenInPage } from "./fork/page-shortcuts";
 import { followPageLinks, openAppLink, setupForkLinks } from "./fork-links";
 import { setupForkTickets } from "./fork-tickets";
 import { setupForkRuns } from "./fork-runs";
+import { setupForkPromises } from "./fork-promises";
+import { setupForkTrain } from "./fork-train";
 import { setupForkSettings } from "./fork-settings";
 import { setupForkTerminalBridge } from "./fork-terminal-bridge";
 import { configureLinuxFileDialogs } from "./linux-file-dialog";
@@ -40,6 +43,7 @@ import { installContextMenu } from "./context-menu";
 import { devToolbarPreferencesPath, installDevToolbarToggle } from "./dev-toolbar-toggle";
 import { handleAppShortcut } from "./keyboard-shortcuts";
 import { installNavigationGestures } from "./navigation-gestures";
+import { installPreviewFrameGuard } from "./fork/preview-frame-guard";
 import { installNavigationGuard } from "./navigation-guard";
 import { installWindowForegroundEvents, showWhenReady, windowForeground } from "./window-foreground";
 import {
@@ -478,13 +482,14 @@ function handleDeepLink(url: string): void {
       return;
     }
 
-    // multica://open/{issue,chat,project,doc}?url=…
+    // multica://open/{issue,chat,project,doc,settings}?url=…
     if (
       parsed.hostname === "open" &&
       (parsed.pathname === "/issue" ||
         parsed.pathname === "/chat" ||
         parsed.pathname === "/project" ||
-        parsed.pathname === "/doc")
+        parsed.pathname === "/doc" ||
+        parsed.pathname === "/settings")
     ) {
       // Keep the source instance in the payload. The authenticated renderer
       // validates it against runtime config before opening a workspace tab.
@@ -526,6 +531,7 @@ function loadRenderer(window: BrowserWindow): void {
   // this one site covers both — see navigation-guard.ts for what is and is not
   // in scope (it is origin hardening; in-app routing never reaches it).
   installNavigationGuard(window, rendererURL);
+  installPreviewFrameGuard(window);
 
   if (is.dev && process.env["ELECTRON_RENDERER_URL"]) {
     void window.loadURL(process.env["ELECTRON_RENDERER_URL"]);
@@ -552,8 +558,9 @@ function installLocaleRefresh(window: BrowserWindow): void {
   });
 }
 
-function installWindowShortcutHandler(window: BrowserWindow): void {
-  window.webContents.on("before-input-event", (event, input) => {
+/** Returns the handler, for the web pages the window shows. */
+function installWindowShortcutHandler(window: BrowserWindow): (event: Electron.Event, input: Electron.Input) => void {
+  const onInput = (event: Electron.Event, input: Electron.Input): void => {
     const result = handleAppShortcut(input, window.webContents);
     if (result === "new-tab") {
       event.preventDefault();
@@ -598,7 +605,12 @@ function installWindowShortcutHandler(window: BrowserWindow): void {
     } else if (result) {
       event.preventDefault();
     }
+  };
+  window.webContents.on("before-input-event", (event, input) => {
+    onInput(event, input);
+    forwardReload(window, input);
   });
+  return onInput;
 }
 
 /**
@@ -710,14 +722,15 @@ function createMainWindow(saved: WindowState = {}): BrowserWindow {
   window.webContents.on("will-attach-webview", (event, webPreferences, params) => {
     configurePreviewGuest(event, webPreferences, params);
   });
+  // Calling preventDefault in the shared shortcut handler prevents both the
+  // renderer keydown and the application-menu accelerator from double-firing.
+  const onShortcut = installWindowShortcutHandler(window);
+
   window.webContents.on("did-attach-webview", (_event, guest) => {
     followPageLinks(guest);
     attachForkBrowserGuest(guest);
+    listenInPage(window, guest, onShortcut);
   });
-
-  // Calling preventDefault in the shared shortcut handler prevents both the
-  // renderer keydown and the application-menu accelerator from double-firing.
-  installWindowShortcutHandler(window);
 
   // Dev-mode renderer diagnostics. When the renderer crashes hard enough
   // that DevTools can't be opened (white screen with no clickable surface),
@@ -857,11 +870,12 @@ function createEntityWindow(context: EntityWindowContext): void {
   window.webContents.on("will-attach-webview", (event, webPreferences, params) => {
     configurePreviewGuest(event, webPreferences, params);
   });
+  const onShortcut = installWindowShortcutHandler(window);
   window.webContents.on("did-attach-webview", (_event, guest) => {
     followPageLinks(guest);
     attachForkBrowserGuest(guest);
+    listenInPage(window, guest, onShortcut);
   });
-  installWindowShortcutHandler(window);
 
   const initialRouteContext = sanitizeRendererRouteContext({
     surface: "tab",
@@ -1542,10 +1556,9 @@ function startPrimaryInstance(): void {
         // Fall back to the tray's latest known active count.
       }
       if (activeCount > 0) {
-        const { response } = await dialog.showMessageBox(
-          stopDaemonConfirmationOptions(getEffectiveLocale(), activeCount),
-        );
-        if (response !== 1) return;
+        const options = stopDaemonConfirmationOptions(getEffectiveLocale(), activeCount);
+        const { response } = await dialog.showMessageBox(options);
+        if (response === options.cancelId) return;
       }
       void daemonController.stop();
     };
@@ -1595,6 +1608,8 @@ function startPrimaryInstance(): void {
     setupForkLinks(() => mainWindows.mostRecent());
     setupForkTickets();
     setupForkRuns(() => BrowserWindow.getAllWindows());
+    setupForkTrain(() => BrowserWindow.getAllWindows());
+    setupForkPromises(() => BrowserWindow.getAllWindows());
     setupForkTerminalBridge(() => mainWindows.mostRecent());
 
     // Registered after the updater and daemon gates, so a quit they hold

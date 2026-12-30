@@ -148,10 +148,10 @@ func (s *TaskService) enqueueStepFollowUp(ctx context.Context, issue db.Issue) e
 		if err != nil {
 			return fmt.Errorf("load squad: %w", err)
 		}
-		_, err = s.EnqueueTaskForSquadLeaderWithHandoff(ctx, issue, squad.LeaderID, squad.ID, note, pgtype.UUID{})
+		_, err = s.EnqueueTaskForSquadLeaderWithHandoff(ctx, issue, squad.LeaderID, squad.ID, note, RunActor{})
 		return err
 	}
-	_, err := s.EnqueueTaskForIssueWithHandoff(ctx, issue, note, pgtype.UUID{})
+	_, err := s.EnqueueTaskForIssueWithHandoff(ctx, issue, note, RunActor{})
 	return err
 }
 

@@ -189,7 +189,8 @@ describe("ChatAutomationButton", () => {
 describe("V1ChatFollowupStrip", () => {
   it("cancels from the strip with the same Undo", async () => {
     mount(<V1ChatFollowupStrip sessionId="session" wakeups={[reminder]} />);
-    fireEvent.click(screen.getByRole("button", { name: /Cancel/ }));
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(reminder.title) }));
+    fireEvent.click(await screen.findByRole("button", { name: /Cancel/ }));
     expect(await screen.findByText("Follow-up cancelled")).toBeVisible();
     expect(api.cancelChatWakeup).toHaveBeenCalledWith("session", "w-1");
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));

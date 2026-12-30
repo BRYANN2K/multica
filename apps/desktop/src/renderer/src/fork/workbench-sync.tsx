@@ -9,6 +9,7 @@ import { issueDetailOptions } from "@multica/core/issues/queries";
 import { splitTabUrl, useActiveTabUrl } from "@/stores/tab-store";
 import { useAgentTabs } from "./shared/agent-tabs";
 import { useWorkbenchStore } from "./shared/workbench-store";
+import { useFarewells } from "./terminal/farewells";
 import { startTerminals } from "./terminal/terminal-registry";
 
 /** The project or issue a tab address names. */
@@ -34,6 +35,7 @@ export function WorkbenchSync() {
 
   useAgentTabs();
   useEffect(startTerminals, []);
+  useFarewells();
 
   const { data: issue } = useQuery({
     ...issueDetailOptions(wsId, subject.issueId ?? ""),

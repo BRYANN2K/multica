@@ -598,10 +598,11 @@ describe("SettingsPage host pages", () => {
     Content: () => <div>{`${label} content`}</div>,
   });
 
-  beforeEach(() =>
-    registerHostSettings([page("tickets", "Tickets", "connections"), page("terminals", "Terminals", "device")]),
-  );
-  afterEach(() => registerHostSettings([]));
+  const pages = [page("tickets", "Tickets", "connections"), page("terminals", "Terminals", "device")];
+  const none: typeof pages = [];
+
+  beforeEach(() => registerHostSettings(() => pages));
+  afterEach(() => registerHostSettings(() => none));
 
   it("lists them with the integrations and with this device, and opens one", () => {
     navigationState.search = "tab=tickets";
@@ -745,13 +746,13 @@ describe("SettingsPage search for platform-specific preferences", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("leaves it out where the Notification API is missing", () => {
+  it("offers browser setup guidance even when the Notification API is missing", () => {
     vi.stubGlobal("Notification", undefined);
     renderWithI18n(<SettingsPage />);
     search("browser");
     expect(
       screen.queryByRole("option", { name: /Browser notifications/ }),
-    ).not.toBeInTheDocument();
+    ).toBeInTheDocument();
   });
 
   it("keeps the other notification results on desktop", () => {

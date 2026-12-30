@@ -82,6 +82,8 @@ vi.mock("@/stores/tab-store", async (importOriginal) => {
   return { useTabStore, useActiveGroup, isIssueDraftPath };
 });
 
+vi.mock("./project-tabs", () => ({ ProjectTabsSwitcher: () => null, MoveTabMenu: () => null }));
+
 vi.mock("@multica/views/navigation", () => ({
   useNavigation: () => ({ getShareableUrl: (path: string) => `https://app.example${path}` }),
 }));
@@ -295,16 +297,16 @@ describe("TabBar hover action buttons", () => {
       "delay-75",
       "group-hover:delay-0",
       "group-active:delay-0",
-      "group-hover:pr-7",
-      "group-active:pr-7",
+      "group-hover:pr-8",
+      "group-active:pr-8",
       "motion-reduce:transition-none",
     );
     expect(inactiveTab.querySelector("[data-tab-title-slot]")).toHaveClass(
       "delay-75",
       "group-hover:delay-0",
       "group-active:delay-0",
-      "group-hover:pr-7",
-      "group-active:pr-7",
+      "group-hover:pr-8",
+      "group-active:pr-8",
       "motion-reduce:transition-none",
     );
 
@@ -324,7 +326,7 @@ describe("TabBar hover action buttons", () => {
     unmount();
 
     // Sole unpinned tab -> adding a second tab mounts Close and remounts both
-    // the title slot and action cluster together so pr-7/opacity stay in sync
+    // the title slot and action cluster together so pr-8/opacity stay in sync
     // whether the tab is still hovered or mid-hover-out toward the New Tab button.
     state.byWorkspace.acme.tabs = [
       { id: "tSolo", url: "/acme/issues", title: "Solo Tab", pinned: false },
@@ -344,7 +346,7 @@ describe("TabBar hover action buttons", () => {
     const soloTabAfter = solo.getByLabelText("Solo Tab");
     const soloSlotAfter = soloTabAfter.querySelector("[data-tab-title-slot]");
     const soloActionsAfter = soloTabAfter.querySelector("[data-tab-actions]");
-    expect(soloSlotAfter).toHaveClass("group-hover:pr-7", "group-active:pr-7");
+    expect(soloSlotAfter).toHaveClass("group-hover:pr-8", "group-active:pr-8");
     expect(soloSlotAfter).not.toBe(soloSlotBefore);
     expect(soloActionsAfter).not.toBe(soloActionsBefore);
   });

@@ -129,7 +129,7 @@ Object.assign(DRAWINGS, {
   XCircle: `${ring}<path d="m14.75 9.25-5.5 5.5M9.25 9.25l5.5 5.5"/>`,
   Info: `${ring}<path d="M12 11v5.25"/>${dot(12, 7.9)}`,
   CircleHelp: `${ring}<path d="M9.6 9.6a2.45 2.45 0 1 1 3.42 2.25c-.6.27-1.02.85-1.02 1.5v.4"/>${dot(12, 16.75)}`,
-  CircleDot: `${ring}${dot(12, 12, 2.25)}`,
+  CircleDot: `${ring}<circle class="k" fill="currentColor" stroke="none" cx="12" cy="12" r="2.25"/>`,
   CircleDashed: `<circle cx="12" cy="12" r="9.25" stroke-dasharray="2.4 4.865"/>`,
   CircleSlash: `${ring}<path d="m9 15 6-6"/>`,
   CircleEqual: `${ring}<path d="M8.5 10h7M8.5 14h7"/>`,
@@ -386,7 +386,7 @@ Object.assign(DRAWINGS, {
   Rocket: `<path class="b" d="M8.75 18 6 15.25C8.75 8.5 13.75 3.75 21 3c-.75 7.25-5.5 12.25-12.25 15Z"/><circle class="k" cx="14.75" cy="9.25" r="2"/>
     <path d="M6.75 13H3l3.25-4.75h4.25M11 17.25V21l4.75-3.25v-4.25"/>`,
   Milestone: `<path class="b" d="${shape([[3.25, 6, 2], [16.5, 6, 2], [20.75, 9.5, 1.5], [16.5, 13, 2], [3.25, 13, 2]])}"/><path d="M12 2.75V6M12 13v8.25"/>`,
-  Gauge: `<path d="M4.25 18.5a9.25 9.25 0 1 1 15.5 0"/><path d="m12 14 3.75-3.75"/>`,
+  Gauge: `<path class="b" d="M4.25 18.5a9.25 9.25 0 1 1 15.5 0Z"/><path class="k" d="m12 14 3.75-3.75"/>`,
   Bug: `<path class="b" d="${rect(6.5, 7.5, 11, 13.5, 5.5)}"/><path d="M8.75 7.5a3.25 3.25 0 0 1 6.5 0M6.5 12H3.5M20.5 12h-3M6.5 17H3.5M20.5 17h-3"/>`,
   Box: `<path class="b" d="${box}"/><path class="k" d="M3.75 7.5 12 12l8.25-4.5M12 12v9.25"/>`,
   Package: `<path class="b" d="${box}"/><path class="k" d="M3.75 7.5 12 12l8.25-4.5M12 12v9.25M7.75 5.1l8.5 4.75"/>`,

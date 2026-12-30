@@ -165,6 +165,17 @@
     "no_matching_language": "一致する言語がありません",
     "live_preview": "プレビュー"
   },
+  "html_block": {
+    "open_in_tab": "タブで開く",
+    "image_too_large": "{{limit}} MB を超える画像",
+    "image_over_count": "このページの画像は {{limit}} 件を超えています",
+    "image_page_full": "このページの画像の合計が {{limit}} MB を超えています",
+    "image_unavailable": "この画像を読み込めませんでした",
+    "image_blocked": "このメッセージに添付された画像のみ表示されます",
+    "gone_title": "このプレビューはチャットにありません",
+    "load_error": "チャットを読み込めませんでした",
+    "back_to_chat": "チャットへ移動"
+  },
   "dynamic_block": {
     "preview": "プレビュー",
     "source": "ソース",
@@ -193,6 +204,14 @@
     "interrupted": "アップロードが中断されました—ファイルは保存されていません。もう一度添付してください。",
     "remove": "削除",
     "failed_label": "{{filename}} をアップロードできませんでした"
+  },
+  "attachment_row": {
+    "label": "添付ファイル",
+    "image_mark": "画像 #{{number}}",
+    "open": "{{name}} を表示",
+    "remove": "{{name}} を削除",
+    "retry": "{{name}} を再アップロード",
+    "failed_hold": "アップロードできなかったファイルがあります。再試行するか削除してから送信してください。"
   },
   "title_editor": {
     "title_aria_label": "タイトル"

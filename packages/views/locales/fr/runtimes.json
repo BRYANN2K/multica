@@ -151,6 +151,20 @@
       "toast_failed": "Échec du renommage de la machine"
     }
   },
+  "run_verification": {
+    "title": "Validation en deux étapes",
+    "require": "Valider avant le début des exécutions",
+    "scope": "Chacun valide pour ses propres exécutions, dans tous les espaces de travail de cette machine. Un autre utilisateur système, un autre compte Multica ou un MULTICA_DAEMON_ID personnalisé sur cet ordinateur compte comme une autre machine, non protégée.",
+    "window": "Redemander après",
+    "custom": "Personnalisé...",
+    "custom_label": "Minutes ({{min}}-{{max}})",
+    "required": "Requise avant le début des exécutions",
+    "verified_until": "Votre validation est valable jusqu'à {{time}}.",
+    "end_now": "Terminer maintenant",
+    "save_failed": "Impossible d'enregistrer la validation en deux étapes",
+    "end_failed": "Impossible de mettre fin à votre validation",
+    "agent_note": "Sur cette machine, les exécutions démarrent après la validation en deux étapes."
+  },
   "health": {
     "online": {
       "label": "En ligne",
@@ -219,7 +233,7 @@
     "visibility_toast_failed": "Échec de la mise à jour de la visibilité",
     "visibility_revoke_dialog": {
       "title": "Restreindre l’accès à cet environnement ?",
-      "description": "Restreindre l’accès à « {{name}} » détachera {{count}} agents concernés, annulera {{taskCount}} exécutions actives et suspendra leurs autopilotes actifs. Les agents et exécutions qui conservent l’accès ne sont pas affectés.",
+      "description": "Restreindre l’accès à « {{name}} » détachera {{count}} agents concernés, annulera {{taskCount}} exécutions actives et suspendra leurs automatisations actives. Les agents et exécutions qui conservent l’accès ne sont pas affectés.",
       "warning": "L'accès est révoqué immédiatement sur le serveur. Les daemons connectés s'arrêtent lors de leur vérification habituelle des annulations. Une machine hors ligne ne recevra la demande d'arrêt qu'à sa reconnexion ; son processus local peut continuer entre-temps.",
       "plan_changed": "Le plan d'accès a changé pendant que cette boîte de dialogue était ouverte. Vérifiez-le et confirmez à nouveau.",
       "checkbox": "Je comprends que les agents des autres membres listés seront dissociés, leurs exécutions actives annulées et leurs automatisations actives mises en pause.",
@@ -585,11 +599,11 @@
     "run_timeout": "Délai d'exécution (minutes)",
     "run_timeout_hint": "Une exécution encore en cours après ce délai est annulée et marquée en échec.",
     "data_disclosure_title": "Ce que Multica envoie à Qoder",
-    "data_disclosure": "Le titre et la description du ticket, les commentaires pertinents, le contexte du projet et les instructions de l'agent. Les jetons GitHub servent uniquement à monter le dépôt pendant une exécution.",
+    "data_disclosure": "Le titre et la description de la tâche, les commentaires pertinents, le contexte du projet et les instructions de l'agent. Les jetons GitHub servent uniquement à monter le dépôt pendant une exécution.",
     "usage": "{{active}} sur {{limit}} en cours · {{queued}} en attente",
     "open_settings": "Ouvrir les paramètres",
     "default_repository": "Dépôt par défaut",
-    "default_repository_hint": "Monté quand le projet du ticket n'a pas de dépôt. La connexion doit avoir un jeton GitHub pour ce dépôt.",
+    "default_repository_hint": "Monté quand le projet de la tâche n'a pas de dépôt. La connexion doit avoir un jeton GitHub pour ce dépôt.",
     "default_branch": "Branche",
     "default_branch_placeholder": "Branche par défaut",
     "create_agent": "Créer un agent avec",

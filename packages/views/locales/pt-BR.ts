@@ -15,6 +15,8 @@ import ptBRSearch from "./pt-BR/search.json";
 import ptBRInbox from "./pt-BR/inbox.json";
 import ptBRWorkspace from "./pt-BR/workspace.json";
 import ptBRProjects from "./pt-BR/projects.json";
+import ptBRPlan from "./pt-BR/plan.json";
+import ptBRWorkbench from "./pt-BR/workbench.json";
 import ptBRAutopilots from "./pt-BR/autopilots.json";
 import ptBRSkills from "./pt-BR/skills.json";
 import ptBRChat from "./pt-BR/chat.json";
@@ -43,6 +45,8 @@ const resources: LocaleResources = {
   inbox: ptBRInbox,
   workspace: ptBRWorkspace,
   projects: ptBRProjects,
+  plan: ptBRPlan,
+  workbench: ptBRWorkbench,
   autopilots: ptBRAutopilots,
   skills: ptBRSkills,
   chat: ptBRChat,

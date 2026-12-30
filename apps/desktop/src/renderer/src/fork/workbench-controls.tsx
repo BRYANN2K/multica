@@ -1,9 +1,10 @@
 // The workbench's buttons at the end of the tab bar.
 
 import type { CSSProperties } from "react";
-import { GitBranch, Globe, PanelRight } from "@multica/ui/icons";
+import { Folder, GitBranch, Globe } from "@multica/ui/icons";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { cn } from "@multica/ui/lib/utils";
+import { useT } from "@multica/views/i18n";
 import { useTabStore } from "@/stores/tab-store";
 import { openBrowser, openDiffs } from "./shared/open-tab";
 import { useWorkbenchStore } from "./shared/workbench-store";
@@ -12,6 +13,7 @@ import { TerminalMenu } from "./terminal/terminal-menu";
 const BUTTON = "size-7 text-faint-foreground";
 
 export function WorkbenchControls() {
+  const { t } = useT("workbench");
   const slug = useTabStore((state) => state.activeWorkspaceSlug);
   const panelOpen = useWorkbenchStore((state) => state.panelOpen);
   const togglePanel = useWorkbenchStore((state) => state.togglePanel);
@@ -23,20 +25,20 @@ export function WorkbenchControls() {
       style={{ WebkitAppRegion: "no-drag" } as CSSProperties}
     >
       <TerminalMenu />
-      <IconButton label="Browser" tooltipSide="bottom" className={BUTTON} onClick={() => openBrowser()}>
+      <IconButton label={t(($) => $.tab.browser)} tooltipSide="bottom" className={BUTTON} onClick={() => openBrowser()}>
         <Globe className="size-3.5" />
       </IconButton>
-      <IconButton label="Diffs" tooltipSide="bottom" className={BUTTON} onClick={openDiffs}>
+      <IconButton label={t(($) => $.tab.diffs)} tooltipSide="bottom" className={BUTTON} onClick={openDiffs}>
         <GitBranch className="size-3.5" />
       </IconButton>
       <IconButton
-        label={panelOpen ? "Hide files" : "Show files"}
+        label={panelOpen ? t(($) => $.files.hide) : t(($) => $.files.show)}
         tooltipSide="bottom"
         aria-pressed={panelOpen}
         className={cn(BUTTON, panelOpen && "bg-muted text-foreground")}
         onClick={togglePanel}
       >
-        <PanelRight className="size-3.5" />
+        <Folder className="size-3.5" />
       </IconButton>
     </div>
   );

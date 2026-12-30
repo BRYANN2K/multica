@@ -1,28 +1,25 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatBytes } from "@multica/views/common/format-bytes";
-import { useTimeAgo } from "@multica/views/i18n";
+import { useTimeAgo, useT } from "@multica/views/i18n";
 import { SettingsCard, SettingsRow, SettingsSection, SettingsTab } from "@multica/views/settings";
 import { RUN_IDLE_MINUTES } from "@shared/fork-settings";
+import { useDelayName } from "../shared/delay-name";
 import { ConfirmButton } from "./confirm-button";
 import { ChoiceRow, SwitchRow } from "./rows";
 
 const KEPT_KEY = ["fork", "runs-kept"] as const;
 
-function idleLabel(minutes: number): string {
-  if (minutes === 0) return "Never";
-  if (minutes < 60) return `After ${minutes} minutes`;
-  return minutes === 60 ? "After 1 hour" : `After ${minutes / 60} hours`;
-}
-
 export default function RunningAppsPage() {
   const qc = useQueryClient();
+  const { t } = useT("workbench");
+  const delayName = useDelayName();
   const timeAgo = useTimeAgo();
   const api = window.desktopAPI.forkWorkbench.runs;
   const { data: kept } = useQuery({ queryKey: KEPT_KEY, queryFn: () => api.kept(), staleTime: 0 });
   return (
     <SettingsTab
-      title="Running apps"
-      description="Run, on an issue, starts the app of a pull request with its own ports and data."
+      title={t(($) => $.settings.apps)}
+      description={t(($) => $.settings.apps_hint)}
       scope="device"
     >
       <SettingsSection>
@@ -30,27 +27,30 @@ export default function RunningAppsPage() {
           <SwitchRow
             setting="openRuns"
             anchor="open-ready"
-            label="Open an app when it is ready"
-            description="If you are still on the issue."
+            label={t(($) => $.settings.open_ready)}
+            description={t(($) => $.settings.open_ready_hint)}
           />
           <ChoiceRow
             setting="runIdleMinutes"
             anchor="idle"
-            label="Stop an app nobody looks at"
-            description="Counted from the moment no tab shows it. Closing Multica stops them all."
-            options={RUN_IDLE_MINUTES.map((value) => ({ value, label: idleLabel(value) }))}
+            label={t(($) => $.settings.idle)}
+            description={t(($) => $.settings.idle_hint)}
+            options={RUN_IDLE_MINUTES.map((value) => ({
+              value,
+              label: value ? t(($) => $.settings.after, { delay: delayName(value * 60) }) : t(($) => $.settings.never),
+            }))}
           />
           <SwitchRow
             setting="hideTestServers"
             anchor="test-servers"
-            label="Hide test servers"
-            description="Servers agents start for a moment fold under one line in Environments."
+            label={t(($) => $.settings.test_servers)}
+            description={t(($) => $.settings.test_servers_hint)}
           />
         </SettingsCard>
       </SettingsSection>
       <SettingsSection
-        title="Kept on this Mac"
-        description="Code and data stay for the next Run. They are deleted after a week without one."
+        title={t(($) => $.settings.kept)}
+        description={t(($) => $.settings.kept_hint)}
         anchor="kept"
       >
         <SettingsCard>
@@ -59,13 +59,20 @@ export default function RunningAppsPage() {
               <SettingsRow
                 key={run.name}
                 label={run.label}
-                description={`${formatBytes(run.bytes)}, ${run.inUse ? "running" : timeAgo(new Date(run.usedAt).toISOString())}`}
+                description={
+                  run.inUse
+                    ? t(($) => $.settings.kept_running, { size: formatBytes(run.bytes) })
+                    : t(($) => $.settings.kept_used, {
+                        size: formatBytes(run.bytes),
+                        when: timeAgo(new Date(run.usedAt).toISOString()),
+                      })
+                }
               >
                 <ConfirmButton
-                  label="Delete"
-                  name={`Delete ${run.label}`}
-                  title={`Delete ${run.label}?`}
-                  description="Its code and the data you made in it are deleted. Run starts it again from nothing."
+                  label={t(($) => $.common.delete)}
+                  name={t(($) => $.common.delete_name, { name: run.label })}
+                  title={t(($) => $.common.delete_ask, { name: run.label })}
+                  description={t(($) => $.settings.kept_delete_hint)}
                   disabled={run.inUse}
                   onConfirm={async () => {
                     await api.remove(run.name);
@@ -75,7 +82,7 @@ export default function RunningAppsPage() {
               </SettingsRow>
             ))
           ) : (
-            <p className="px-4 py-3 text-label text-muted-foreground">{kept ? "Nothing yet." : "Counting"}</p>
+            <p className="px-4 py-3 text-label text-muted-foreground">{kept ? t(($) => $.common.nothing_yet) : t(($) => $.settings.counting)}</p>
           )}
         </SettingsCard>
       </SettingsSection>

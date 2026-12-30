@@ -51,7 +51,7 @@ import { useAppShell, useListColumnCollapsed } from "../../layout/app-shell-cont
 import { ListColumn } from "../../layout/list-column";
 import { WorkspaceAvatar } from "../../workspace/workspace-avatar";
 import { useT } from "../../i18n";
-import { getHostSettings, getSecretScanningExtension } from "../../extensions";
+import { getSecretScanningExtension, useHostSettings, type HostSettingsPage } from "../../extensions";
 
 export interface ExtraSettingsTab {
   value: string;
@@ -80,6 +80,7 @@ const EMPTY_EXTRA_DEVICE_TABS: ExtraSettingsTab[] = [];
 function renderTabContent(
   tabValue: string,
   extraDeviceTabs: readonly ExtraSettingsTab[],
+  hostPages: readonly HostSettingsPage[],
 ): React.ReactNode {
   switch (tabValue) {
     case "profile":
@@ -121,7 +122,7 @@ function renderTabContent(
       if (secretScanning && tabValue === secretScanning.value) {
         return <secretScanning.Content />;
       }
-      const hostPage = getHostSettings().find((page) => page.value === tabValue);
+      const hostPage = hostPages.find((page) => page.value === tabValue);
       if (hostPage) return <hostPage.Content />;
       return extraDeviceTabs.find((tab) => tab.value === tabValue)?.content ?? null;
     }
@@ -132,6 +133,7 @@ export function SettingsPage({
   extraDeviceTabs = EMPTY_EXTRA_DEVICE_TABS,
 }: SettingsPageProps = {}) {
   const { t } = useT("settings");
+  const hostPages = useHostSettings();
   const workspace = useCurrentWorkspace();
   const {
     role,
@@ -571,7 +573,7 @@ export function SettingsPage({
                   />
                 </SettingsTab>
               ) : roleLoading && active.scopeKey === "workspace" ? null : (
-                renderTabContent(active.value, extraDeviceTabs)
+                renderTabContent(active.value, extraDeviceTabs, hostPages)
               )}
             </div>
           </div>
