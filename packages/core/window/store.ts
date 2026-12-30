@@ -12,8 +12,11 @@ export type WindowMode = (typeof WINDOW_MODES)[number];
 export const WINDOW_GROUNDS = ["night", "desktop", "plain"] as const;
 export type WindowGround = (typeof WINDOW_GROUNDS)[number];
 
+/** A ground the glass shows something of. */
+export type GlassGround = Exclude<WindowGround, "plain">;
+
 /** How much of the ground shows through the frame, in percent. */
-export const WINDOW_GLASS = { min: 10, max: 70, step: 2, usual: 34 } as const;
+export const WINDOW_GLASS = { min: 10, max: 70, step: 2 } as const;
 
 interface WindowState {
   /** The full-window layout. Off, the former shell comes back as it was. */
@@ -21,8 +24,9 @@ interface WindowState {
   setEnabled: (enabled: boolean) => void;
   ground: WindowGround;
   setGround: (ground: WindowGround) => void;
-  glass: number;
-  setGlass: (glass: number) => void;
+  /** Each ground keeps its own amount: a desktop needs more than the night. */
+  glass: Record<GlassGround, number>;
+  setGlass: (ground: GlassGround, glass: number) => void;
   panelOpen: boolean;
   setPanelOpen: (open: boolean) => void;
   panelWidth: number;
@@ -34,10 +38,10 @@ export const useWindowStore = create<WindowState>()(
     (set) => ({
       enabled: true,
       setEnabled: (enabled) => set({ enabled }),
-      ground: "night",
+      ground: "desktop",
       setGround: (ground) => set({ ground }),
-      glass: WINDOW_GLASS.usual,
-      setGlass: (glass) => set({ glass }),
+      glass: { night: 34, desktop: 60 },
+      setGlass: (ground, glass) => set((state) => ({ glass: { ...state.glass, [ground]: glass } })),
       panelOpen: true,
       setPanelOpen: (panelOpen) => set({ panelOpen }),
       panelWidth: 384,

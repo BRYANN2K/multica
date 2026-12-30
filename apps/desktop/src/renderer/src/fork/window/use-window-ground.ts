@@ -18,11 +18,12 @@ const listen = (onChange: () => void) => {
 
 export function useWindowGround(framed: boolean) {
   const wanted = useWindowStore((s) => s.ground);
-  const glass = useWindowStore((s) => s.glass);
   const contrast = useAppearanceStore((s) => s.highContrast);
   const reduced = useSyncExternalStore(listen, () => query()?.matches ?? false);
   const plain = !framed || contrast || reduced || wanted === "plain";
   const ground = plain ? null : wanted === "desktop" && getShortcutPlatform() !== "macos" ? "night" : wanted;
+
+  const glass = useWindowStore((s) => (ground ? s.glass[ground] : 0));
 
   useLayoutEffect(() => {
     if (!ground) return;

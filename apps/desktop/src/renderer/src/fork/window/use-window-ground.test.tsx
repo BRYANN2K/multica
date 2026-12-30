@@ -19,15 +19,15 @@ beforeEach(() => {
   glass.mockClear();
   Object.assign(window, { desktopAPI: { setWindowGlass: glass } });
   useAppearanceStore.setState({ highContrast: false });
-  useWindowStore.setState({ ground: "night", glass: 34 });
+  useWindowStore.setState({ ground: "night", glass: { night: 34, desktop: 60 } });
 });
 
 it("paints the night with the chosen amount, and leaves nothing behind", () => {
   const hook = renderHook(() => useWindowGround(true));
   expect(root.getAttribute("data-window-ground")).toBe("night");
   expect(root.style.getPropertyValue("--window-glass")).toBe("0.34");
-  act(() => useWindowStore.setState({ glass: 60 }));
-  expect(root.style.getPropertyValue("--window-glass")).toBe("0.6");
+  act(() => useWindowStore.getState().setGlass("night", 50));
+  expect(root.style.getPropertyValue("--window-glass")).toBe("0.5");
   hook.unmount();
   expect(root.hasAttribute("data-window-ground")).toBe(false);
   expect(root.style.getPropertyValue("--window-glass")).toBe("");
@@ -38,6 +38,7 @@ it("asks for the system's glass only while the desktop is shown", () => {
   useWindowStore.setState({ ground: "desktop" });
   renderHook(() => useWindowGround(true));
   expect(glass).toHaveBeenLastCalledWith(true);
+  expect(root.style.getPropertyValue("--window-glass")).toBe("0.6");
   act(() => useWindowStore.setState({ ground: "plain" }));
   expect(glass).toHaveBeenLastCalledWith(false);
   expect(root.hasAttribute("data-window-ground")).toBe(false);
