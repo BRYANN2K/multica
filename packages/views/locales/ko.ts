@@ -19,6 +19,9 @@ import koPlan from "./ko/plan.json";
 import koWorkbench from "./ko/workbench.json";
 import koWindow from "./ko/window.json";
 import koPanel from "./ko/panel.json";
+import koFirst from "./ko/first.json";
+import koModel from "./ko/model.json";
+import koSoul from "./ko/soul.json";
 import koTasks from "./ko/tasks.json";
 import koPilot from "./ko/pilot.json";
 import koAutopilots from "./ko/autopilots.json";
@@ -53,6 +56,9 @@ const resources: LocaleResources = {
   workbench: koWorkbench,
   window: koWindow,
   panel: koPanel,
+  first: koFirst,
+  model: koModel,
+  soul: koSoul,
   tasks: koTasks,
   pilot: koPilot,
   autopilots: koAutopilots,

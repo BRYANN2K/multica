@@ -19,6 +19,9 @@ import ptBRPlan from "./pt-BR/plan.json";
 import ptBRWorkbench from "./pt-BR/workbench.json";
 import ptBRWindow from "./pt-BR/window.json";
 import ptBRPanel from "./pt-BR/panel.json";
+import ptBRFirst from "./pt-BR/first.json";
+import ptBRModel from "./pt-BR/model.json";
+import ptBRSoul from "./pt-BR/soul.json";
 import ptBRTasks from "./pt-BR/tasks.json";
 import ptBRPilot from "./pt-BR/pilot.json";
 import ptBRAutopilots from "./pt-BR/autopilots.json";
@@ -53,6 +56,9 @@ const resources: LocaleResources = {
   workbench: ptBRWorkbench,
   window: ptBRWindow,
   panel: ptBRPanel,
+  first: ptBRFirst,
+  model: ptBRModel,
+  soul: ptBRSoul,
   tasks: ptBRTasks,
   pilot: ptBRPilot,
   autopilots: ptBRAutopilots,

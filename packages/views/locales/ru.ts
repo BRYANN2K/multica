@@ -19,6 +19,9 @@ import ruPlan from "./ru/plan.json";
 import ruWorkbench from "./ru/workbench.json";
 import ruWindow from "./ru/window.json";
 import ruPanel from "./ru/panel.json";
+import ruFirst from "./ru/first.json";
+import ruModel from "./ru/model.json";
+import ruSoul from "./ru/soul.json";
 import ruTasks from "./ru/tasks.json";
 import ruPilot from "./ru/pilot.json";
 import ruAutopilots from "./ru/autopilots.json";
@@ -53,6 +56,9 @@ const resources: LocaleResources = {
   workbench: ruWorkbench,
   window: ruWindow,
   panel: ruPanel,
+  first: ruFirst,
+  model: ruModel,
+  soul: ruSoul,
   tasks: ruTasks,
   pilot: ruPilot,
   autopilots: ruAutopilots,

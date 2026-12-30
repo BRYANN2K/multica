@@ -19,6 +19,9 @@ import frPlan from "./fr/plan.json";
 import frWorkbench from "./fr/workbench.json";
 import frWindow from "./fr/window.json";
 import frPanel from "./fr/panel.json";
+import frFirst from "./fr/first.json";
+import frModel from "./fr/model.json";
+import frSoul from "./fr/soul.json";
 import frTasks from "./fr/tasks.json";
 import frPilot from "./fr/pilot.json";
 import frAutopilots from "./fr/autopilots.json";
@@ -53,6 +56,9 @@ const resources: LocaleResources = {
   workbench: frWorkbench,
   window: frWindow,
   panel: frPanel,
+  first: frFirst,
+  model: frModel,
+  soul: frSoul,
   tasks: frTasks,
   pilot: frPilot,
   autopilots: frAutopilots,
