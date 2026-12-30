@@ -23,6 +23,8 @@ type RateLimitSnapshot struct {
 	Credits *RateLimitCredits `json:"credits,omitempty"`
 	// ObservedAt is when the backend last merged an update into the snapshot.
 	ObservedAt time.Time `json:"observed_at"`
+	// Unavailable says why there are no windows (RateLimits* reasons).
+	Unavailable string `json:"unavailable,omitempty"`
 }
 
 // RateLimitWindow is one limit window, such as the 5-hour session or the
@@ -309,6 +311,13 @@ type codexRateLimitSnapshot struct {
 		Balance    *string `json:"balance"`
 	} `json:"credits"`
 	PlanType *string `json:"planType"`
+	// IndividualLimit is a spend cap on the signed-in seat. The protocol does
+	// not say its period.
+	IndividualLimit *struct {
+		Limit            string `json:"limit"`
+		RemainingPercent int64  `json:"remainingPercent"`
+		ResetsAt         int64  `json:"resetsAt"`
+	} `json:"individualLimit"`
 }
 
 type codexRateLimitWindow struct {
@@ -387,6 +396,14 @@ func parseCodexRateLimitsUpdated(params map[string]any) (rateLimitUpdate, bool) 
 		u.windows = append(u.windows, w)
 	}
 	if w, ok := codexRateLimitWindowFrom(snap.Secondary, RateLimitWindowWeekly); ok {
+		u.windows = append(u.windows, w)
+	}
+	if limit := snap.IndividualLimit; limit != nil && limit.Limit != "unlimited" {
+		reset := time.Unix(limit.ResetsAt, 0).UTC()
+		w := RateLimitWindow{Kind: RateLimitWindowOther, UsedPercent: clampPercent(float64(100 - limit.RemainingPercent))}
+		if limit.ResetsAt > 0 {
+			w.ResetsAt = &reset
+		}
 		u.windows = append(u.windows, w)
 	}
 	return u, u.planType != "" || u.credits != nil || len(u.windows) > 0

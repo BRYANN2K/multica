@@ -685,6 +685,12 @@
     "title": "한도",
     "caption": "실행 중 및 주기적 확인 시 CLI에서 수집",
     "updated": "{{ago}} 업데이트",
+    "unknown_title": "할당량을 알 수 없음",
+    "unknown_reason": {
+      "signed_out": "CLI가 로그아웃된 상태입니다. 할당량을 보려면 이 컴퓨터에서 로그인하세요.",
+      "api_key": "CLI가 API 키로 실행 중이며 요금제 할당량이 없습니다.",
+      "not_exposed": "이 CLI는 할당량을 읽는 방법을 제공하지 않습니다."
+    },
     "empty_title": "아직 한도 데이터가 없습니다",
     "empty_hint": "이 런타임이 요금제 한도를 보고하면 자동으로 표시됩니다. API 키 계정에는 요금제 한도가 없습니다.",
     "window_session": "세션",

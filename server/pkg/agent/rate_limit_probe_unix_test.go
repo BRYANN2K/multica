@@ -165,8 +165,11 @@ case "$name" in
         *'"initialize"'*)
           printf '{"jsonrpc":"2.0","id":1,"result":{}}\n'
           ;;
+        *'"account/read"'*)
+          printf '{"jsonrpc":"2.0","id":2,"result":{"account":{"type":"chatgpt"},"requiresOpenaiAuth":true}}\n'
+          ;;
         *'"account/rateLimits/read"'*)
-          printf '{"jsonrpc":"2.0","id":2,"result":{"rateLimits":{"planType":"pro","primary":{"usedPercent":25,"windowDurationMins":300}}}}\n'
+          printf '{"jsonrpc":"2.0","id":3,"result":{"rateLimits":{"planType":"pro","primary":{"usedPercent":25,"windowDurationMins":300}}}}\n'
           exit 0
           ;;
       esac

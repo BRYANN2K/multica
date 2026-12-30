@@ -1244,12 +1244,16 @@ export interface RuntimeRateLimitWindow {
   status: RuntimeRateLimitStatus;
 }
 
+export type RuntimeRateLimitUnavailable = "signed_out" | "api_key" | "not_exposed";
+
 export interface RuntimeRateLimits {
   plan_type: string;
   status: RuntimeRateLimitStatus;
   windows: RuntimeRateLimitWindow[];
   credits?: { has_credits: boolean; unlimited: boolean; balance: string };
   observed_at: string;
+  /** Why the CLI gave no quota. Absent when it did, or the reason is unknown. */
+  unavailable?: RuntimeRateLimitUnavailable;
 }
 
 export interface RuntimeRateLimitsResponse {

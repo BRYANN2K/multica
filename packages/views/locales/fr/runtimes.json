@@ -702,6 +702,12 @@
     "title": "Limites",
     "caption": "Collecté depuis la CLI lors des exécutions et vérifications périodiques",
     "updated": "Mis à jour {{ago}}",
+    "unknown_title": "Quota inconnu",
+    "unknown_reason": {
+      "signed_out": "La CLI n’est pas connectée. Connectez-vous sur cet ordinateur pour voir son quota.",
+      "api_key": "La CLI utilise une clé d’API, qui n’a pas de quota d’abonnement.",
+      "not_exposed": "Cette CLI ne permet pas de lire son quota."
+    },
     "empty_title": "Aucune donnée de limite pour l'instant",
     "empty_hint": "Enregistré automatiquement dès que cet environnement remonte ses limites. Les comptes par clé API n’ont pas de limite de forfait.",
     "window_session": "Session",

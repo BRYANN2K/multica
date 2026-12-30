@@ -9458,7 +9458,11 @@ func resolveTaskModelSelection(
 	loadCatalog := func() (agent.Catalog, error) {
 		if !read {
 			read = true
-			catalog, catalogErr = listModels(ctx, provider, runtimeCmd)
+			if known, ok := agent.LaunchModelCatalog(provider, runtimeCmd, sel.Model); ok {
+				catalog = known
+			} else {
+				catalog, catalogErr = listModels(ctx, provider, runtimeCmd)
+			}
 		}
 		return catalog, catalogErr
 	}

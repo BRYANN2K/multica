@@ -328,11 +328,16 @@ function RateLimitBody({ rateLimits }: { rateLimits: RuntimeRateLimits | null })
   const showCredits = hasActiveRateLimitCredits(credits);
 
   if (!rateLimits || (views.length === 0 && !showCredits)) {
+    const reason = rateLimits?.unavailable;
     return (
       <ObjectSectionEmpty
         icon={Gauge}
-        title={text.t(($) => $.rate_limits.empty_title)}
-        description={text.t(($) => $.rate_limits.empty_hint)}
+        title={text.t(($) => (reason ? $.rate_limits.unknown_title : $.rate_limits.empty_title))}
+        description={
+          reason
+            ? text.t(($) => $.rate_limits.unknown_reason[reason])
+            : text.t(($) => $.rate_limits.empty_hint)
+        }
       />
     );
   }
@@ -397,6 +402,15 @@ export function RateLimitCell({
   const rateLimits = !enabled ? null : hasPrefetched ? prefetched : (data?.rate_limits ?? null);
   const views = useWindowViews(rateLimits, now);
   const cellSummary = summarizeRateLimitViews(views);
+  const reason = enabled ? rateLimits?.unavailable : undefined;
+  if (reason) {
+    return (
+      <Tooltip>
+        <TooltipTrigger render={<span><CollectionEmptyValue /></span>} />
+        <TooltipContent>{text.t(($) => $.rate_limits.unknown_reason[reason])}</TooltipContent>
+      </Tooltip>
+    );
+  }
   if (!enabled || !cellSummary) return <CollectionEmptyValue />;
 
   const { tightest } = cellSummary;

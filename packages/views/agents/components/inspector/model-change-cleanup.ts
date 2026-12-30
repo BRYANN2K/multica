@@ -63,6 +63,15 @@ export function buildModelChangeUpdate(input: {
   ) {
     return update;
   }
+  // The API refuses a level without a model for these providers (the daemon's
+  // ThinkingLevelRejectedWithoutModel), so clearing the model clears it too.
+  if (
+    !input.model &&
+    input.thinkingLevel &&
+    (input.provider === "antigravity" || input.provider === "omp")
+  ) {
+    update.thinking_level = "";
+  }
   if (input.catalog === null || !input.model) return update;
 
   const entry = findModelCapabilityEntry(

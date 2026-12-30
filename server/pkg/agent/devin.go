@@ -308,6 +308,10 @@ func (b *devinBackend) Execute(ctx context.Context, prompt string, opts ExecOpti
 			resCh <- Result{Status: finalStatus, Error: finalError, SessionID: sessionID, ResumeRejected: resumeRejected, DurationMs: time.Since(startTime).Milliseconds()}
 			return
 		}
+		// After the model, which resets it. A switch leaves sessionResult
+		// describing the previous model's levels.
+		applyACPEffortOption(runCtx, c.request, "devin", b.cfg.Logger, sessionID, sessionResult, opts.ThinkingLevel,
+			effectiveModel == devinSessionModel(sessionResult).CurrentValue)
 		b.cfg.Logger.Info("devin session created", "session_id", sessionID)
 		// Pin only after model setup succeeds, so a never-prompted session
 		// cannot leave a dead resume pointer behind on the task row.
@@ -440,14 +444,21 @@ func selectDevinAuthMethod(methods []string, haveWindsurfKey bool) string {
 	return ""
 }
 
+// A cold `devin acp` has taken more than 15s to answer session/new (about 1s
+// once warm); this stays inside the server's 60s model-list budget.
+const devinDiscoveryTimeout = 30 * time.Second
+
 func discoverDevinModels(ctx context.Context, runtimeCmd Command) ([]Model, error) {
 	models, err := discoverACPModels(ctx, runtimeCmd, acpDiscoveryProvider{
 		defaultBin:   "devin",
 		clientName:   "multica-model-discovery",
 		tmpdirPrefix: "multica-devin-discovery-",
-		timeout:      15 * time.Second,
+		timeout:      devinDiscoveryTimeout,
 		strictErrors: true,
 		parseModels:  parseDevinSessionModels,
+		// Only the session's model: nothing lists the others' levels, and
+		// switching through a few hundred of them takes minutes.
+		annotate: annotateACPThinkingForSessionModel,
 		selectAuthMethod: func(initResult json.RawMessage, childEnv []string) (string, error) {
 			return selectDevinAuthMethod(extractACPAuthMethods(initResult), envHasNonEmpty(childEnv, "WINDSURF_API_KEY")), nil
 		},

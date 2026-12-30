@@ -964,6 +964,10 @@ func (b *antigravityBackend) Execute(ctx context.Context, prompt string, opts Ex
 			return nil, err
 		}
 	}
+	if opts.ThinkingLevel != "" {
+		// agy rejects a `<base>-<level>` id together with a different --effort.
+		opts.Model = antigravityBaseModel(opts.Model, lastDiscoveredModels(discoveryCacheKey("antigravity", agyCmd)))
+	}
 
 	mcpRun, err := b.prepareAntigravityMcp(opts)
 	if err != nil {
@@ -1842,6 +1846,13 @@ func buildAntigravityArgs(logPath string, timeout time.Duration, opts ExecOption
 	if opts.Model != "" {
 		args = append(args, "--model", opts.Model)
 	}
+	blocked := antigravityBlockedArgs
+	if opts.ThinkingLevel != "" {
+		args = append(args, "--effort", opts.ThinkingLevel)
+		// A custom --effort stays usable while no Thinking level is set.
+		blocked = maps.Clone(antigravityBlockedArgs)
+		blocked["--effort"] = blockedWithValue
+	}
 	// agy's --print-timeout has NO "disabled" value and DEFAULTS TO 5m when the
 	// flag is omitted, so "no cap" cannot be expressed by dropping it — that
 	// silently guillotines every turn at 5 minutes, killing any run whose build
@@ -1861,10 +1872,10 @@ func buildAntigravityArgs(logPath string, timeout time.Duration, opts ExecOption
 		// agy loads .agents/mcp_config.json from every --add-dir directory.
 		args = append(args, "--add-dir", opts.antigravityMcpDir)
 	}
-	args = append(args, filterCustomArgs(opts.ExtraArgs, antigravityBlockedArgs, logger)...)
-	customBlocked := antigravityBlockedArgs
+	args = append(args, filterCustomArgs(opts.ExtraArgs, blocked, logger)...)
+	customBlocked := blocked
 	if allowSettings {
-		customBlocked = maps.Clone(antigravityBlockedArgs)
+		customBlocked = maps.Clone(blocked)
 		delete(customBlocked, "--settings")
 	}
 	args = append(args, filterCustomArgs(opts.CustomArgs, customBlocked, logger)...)
@@ -1910,6 +1921,13 @@ func antigravityModelError(model string, available []Model) error {
 	for _, m := range available {
 		if m.ID == model {
 			return nil
+		}
+		if m.Thinking != nil {
+			for _, lvl := range m.Thinking.SupportedLevels {
+				if m.ID+"-"+lvl.Value == model {
+					return nil
+				}
+			}
 		}
 		ids = append(ids, m.ID)
 	}

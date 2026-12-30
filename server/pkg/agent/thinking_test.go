@@ -315,18 +315,18 @@ func TestParseCodexModelCatalog(t *testing.T) {
 	if len(got) != 6 {
 		t.Fatalf("expected six visible models, got %+v", got)
 	}
-	if got[0].ID != "gpt-5.6-sol" || got[0].Label != "GPT-5.6 Sol" || !got[0].Default {
+	if got[0].ID != "gpt-5.6-sol" || got[0].Label != "GPT-5.6-Sol" || !got[0].Default {
 		t.Errorf("unexpected first model: %+v", got[0])
 	}
 	for _, want := range []struct {
 		id    string
 		label string
 	}{
-		{"gpt-5.6-sol", "GPT-5.6 Sol"},
-		{"gpt-5.6-terra", "GPT-5.6 Terra"},
-		{"gpt-5.6-luna", "GPT-5.6 Luna"},
-		{"gpt-6-astra", "GPT-6 Astra"},
-		{"gpt-6.1-sol", "GPT-6.1 Sol"},
+		{"gpt-5.6-sol", "GPT-5.6-Sol"},
+		{"gpt-5.6-terra", "GPT-5.6-Terra"},
+		{"gpt-5.6-luna", "GPT-5.6-Luna"},
+		{"gpt-6-astra", "GPT-6-Astra"},
+		{"gpt-6.1-sol", "GPT-6.1-Sol"},
 	} {
 		var found *Model
 		for i := range got {
@@ -357,40 +357,6 @@ func TestParseCodexModelCatalog(t *testing.T) {
 	}
 	if got[5].Thinking == nil || got[5].Thinking.DefaultLevel != "low" || !hasThinkingLevel(got[5].Thinking, "ultra") || len(got[5].ServiceTiers) != 1 || got[5].ServiceTiers[0].ID != "priority" {
 		t.Errorf("GPT-6.1 Sol must preserve runtime capabilities: %+v", got[5])
-	}
-}
-
-// Codex reports the GPT-6 family as "GPT-6-Sol" and so on (codex-cli 0.155.1
-// `debug models`). The picker shows each one the way the static catalog
-// spells it, so a model reads the same whether discovery succeeded or not.
-func TestNormalizeCodexModelLabelMatchesStaticGPT6Family(t *testing.T) {
-	t.Parallel()
-	static := map[string]string{}
-	for _, m := range codexStaticModels() {
-		static[m.ID] = m.Label
-		if m.ID == "gpt-6.1-sol" || m.ID == "gpt-6.1-terra" {
-			if m.Thinking == nil || m.Thinking.DefaultLevel != "low" || len(m.Thinking.SupportedLevels) != 6 || !hasThinkingLevel(m.Thinking, "max") || !hasThinkingLevel(m.Thinking, "ultra") {
-				t.Errorf("%s fallback must match the observed live efforts: %+v", m.ID, m.Thinking)
-			}
-			if m.Default || len(m.ServiceTiers) != 0 {
-				t.Errorf("new fallback must not change the default or guess service tiers: %+v", m)
-			}
-		}
-	}
-	for id, reported := range map[string]string{
-		"gpt-6-astra":   "GPT-6-Astra",
-		"gpt-6.1-sol":   "GPT-6.1-Sol",
-		"gpt-6.1-terra": "GPT-6.1 Terra",
-		"gpt-6-sol":     "GPT-6-Sol",
-		"gpt-6-luna":    "GPT-6-Luna",
-	} {
-		if static[id] == "" {
-			t.Errorf("%s missing from the static Codex catalog", id)
-			continue
-		}
-		if got := normalizeCodexModelLabel(id, reported); got != static[id] {
-			t.Errorf("normalizeCodexModelLabel(%q, %q) = %q, want %q", id, reported, got, static[id])
-		}
 	}
 }
 
@@ -463,51 +429,24 @@ exit 1
 		}
 	})
 
-	t.Run("old version uses static fallback", func(t *testing.T) {
-		dir := t.TempDir()
-		fake := filepath.Join(dir, "codex")
-		script := "#!/bin/sh\n" +
-			"if [ \"$1\" = \"--version\" ]; then echo 'codex-cli 0.121.0'; exit 0; fi\n" +
-			"exit 99\n"
-		writeTestExecutable(t, fake, []byte(script))
+	// No list beats one written by hand: with no source the picker is manual.
+	for name, script := range map[string]string{
+		"old version without any source": "if [ \"$1\" = \"--version\" ]; then echo 'codex-cli 0.121.0'; exit 0; fi\nexit 99\n",
+		"every discovery call fails":     "if [ \"$1\" = \"--version\" ]; then echo 'codex-cli 0.144.1'; exit 0; fi\nexit 1\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			fake := filepath.Join(t.TempDir(), "codex")
+			writeTestExecutable(t, fake, []byte("#!/bin/sh\n"+script))
 
-		catalog, err := ListModels(context.Background(), "codex", Command{Path: fake})
-		if err != nil {
-			t.Fatalf("ListModels: %v", err)
-		}
-		if len(catalog.Models) == 0 || catalog.Models[0].ID != "gpt-6-astra" {
-			t.Fatalf("expected static fallback, got %+v", catalog.Models)
-		}
-		if !catalog.Fallback {
-			t.Fatal("static catalog for an old Codex must be non-authoritative")
-		}
-		if catalog.Models[0].SupportsExplicitStandardServiceTier {
-			t.Fatalf("old Codex must not advertise explicit-standard support: %+v", catalog.Models[0])
-		}
-	})
-
-	t.Run("debug command failure uses static fallback", func(t *testing.T) {
-		dir := t.TempDir()
-		fake := filepath.Join(dir, "codex")
-		script := "#!/bin/sh\n" +
-			"if [ \"$1\" = \"--version\" ]; then echo 'codex-cli 0.144.1'; exit 0; fi\n" +
-			"exit 1\n"
-		writeTestExecutable(t, fake, []byte(script))
-
-		catalog, err := ListModels(context.Background(), "codex", Command{Path: fake})
-		if err != nil {
-			t.Fatalf("ListModels: %v", err)
-		}
-		if len(catalog.Models) == 0 || catalog.Models[0].ID != "gpt-6-astra" || catalog.Models[0].Thinking == nil {
-			t.Fatalf("expected model + thinking fallback, got %+v", catalog.Models)
-		}
-		if !catalog.Fallback {
-			t.Fatal("static catalog after both discovery attempts fail must be non-authoritative")
-		}
-		if !catalog.Models[0].SupportsExplicitStandardServiceTier {
-			t.Fatalf("supported Codex version must retain explicit-standard capability through catalog fallback: %+v", catalog.Models[0])
-		}
-	})
+			catalog, err := ListModels(context.Background(), "codex", Command{Path: fake})
+			if err != nil {
+				t.Fatalf("ListModels: %v", err)
+			}
+			if len(catalog.Models) != 0 || !catalog.Fallback {
+				t.Fatalf("catalog = %+v, want empty and unverified", catalog)
+			}
+		})
+	}
 }
 
 // A fallback catalog is a picker affordance, not an answer: whatever the static
@@ -775,6 +714,16 @@ func TestIsKnownThinkingValue(t *testing.T) {
 		{"grok", "future-level", true}, // exact support is checked against the daemon catalog
 		{"grok", ".hidden", false},
 		{"grok", "bad value", false},
+		{"antigravity", "", true},
+		{"antigravity", "none", true},
+		{"antigravity", "low", true},
+		{"antigravity", "medium", true},
+		{"antigravity", "high", true},
+		{"antigravity", "xhigh", true},
+		{"antigravity", "max", true},
+		{"antigravity", "future-level", true}, // exact support is checked against the daemon catalog
+		{"antigravity", ".hidden", false},
+		{"antigravity", "bad value", false},
 	}
 	for _, tc := range tests {
 		if got := IsKnownThinkingValue(tc.provider, tc.value); got != tc.want {
@@ -795,6 +744,7 @@ func TestThinkingControlSupported(t *testing.T) {
 	}{
 		{"claude", true},
 		{"codebuddy", true},
+		{"antigravity", true},
 		{"grok", true},
 		{"codex", true},    // dynamic catalog, validated per model by the daemon
 		{"dsh", true},      // dynamic catalog from the installed DSH profile
@@ -822,7 +772,7 @@ func TestThinkingControlSupported(t *testing.T) {
 // reject a level while claiming the runtime supports one, or vice versa.
 func TestThinkingControlSupportedMatchesTokenGate(t *testing.T) {
 	t.Parallel()
-	providers := []string{"claude", "codebuddy", "grok", "codex", "opencode", "pi", "omp", "hermes", "kimi", "kiro", "cursor"}
+	providers := []string{"claude", "codebuddy", "antigravity", "grok", "codex", "opencode", "pi", "omp", "hermes", "kimi", "kiro", "cursor"}
 	// "medium" is in every fixed enum and is a well-formed dynamic token, so a
 	// provider with any reasoning control accepts it.
 	for _, provider := range providers {
@@ -1613,5 +1563,110 @@ func TestCodexCLIThinkingLevelsByVersion(t *testing.T) {
 		if got := codexCLIThinkingLevels(tc.version); !reflect.DeepEqual(got, tc.want) {
 			t.Errorf("codexCLIThinkingLevels(%q) = %v, want %v", tc.version, got, tc.want)
 		}
+	}
+}
+
+func TestCheckThinkingLevelWith_Antigravity(t *testing.T) {
+	t.Parallel()
+
+	catalog := Catalog{
+		CLIThinkingLevels: []string{"none", "low", "medium", "high", "xhigh", "max"},
+		Models: []Model{
+			{
+				ID:       "gemini-4-neon",
+				Label:    "Gemini 4 Neon",
+				Provider: "antigravity",
+				Thinking: &ModelThinking{
+					SupportedLevels: []ThinkingLevel{
+						{Value: "low", Label: "Low"},
+						{Value: "medium", Label: "Medium"},
+						{Value: "high", Label: "High"},
+						{Value: "xhigh", Label: "Extra high"},
+					},
+				},
+			},
+			{
+				ID:       "gemini-3.1-pro",
+				Label:    "Gemini 3.1 Pro",
+				Provider: "antigravity",
+				Thinking: &ModelThinking{
+					SupportedLevels: []ThinkingLevel{
+						{Value: "low", Label: "Low"},
+						{Value: "high", Label: "High"},
+					},
+				},
+			},
+			{
+				ID:       "claude-opus-4-6-thinking",
+				Label:    "Claude Opus 4.6 (Thinking)",
+				Provider: "antigravity",
+			},
+		},
+	}
+	load := func() (Catalog, error) { return catalog, nil }
+
+	cases := []struct {
+		name      string
+		model     string
+		level     string
+		wantValid bool
+	}{
+		{"base model valid xhigh", "gemini-4-neon", "xhigh", true},
+		{"base model unsupported max", "gemini-4-neon", "max", false},
+		{"pro model valid low", "gemini-3.1-pro", "low", true},
+		{"pro model unsupported medium", "gemini-3.1-pro", "medium", false},
+		{"legacy effort-suffixed model valid override", "gemini-4-neon-high", "xhigh", true},
+		{"legacy effort-suffixed model unsupported level", "gemini-3.1-pro-high", "xhigh", false},
+		{"invalid effort-suffixed model rejected fail-closed", "gemini-3.1-pro-xhigh", "low", false},
+		{"non-effort model rejected", "claude-opus-4-6-thinking", "high", false},
+		{"empty model rejected fail-closed", "", "high", false},
+		{"empty level always valid", "", "", true},
+	}
+	for _, tc := range cases {
+		check, err := CheckThinkingLevelWith(load, "antigravity", tc.model, tc.level)
+		if err != nil {
+			t.Errorf("%s: unexpected error: %v", tc.name, err)
+			continue
+		}
+		if check.Valid != tc.wantValid {
+			t.Errorf("%s: Valid = %v (reason=%q), want %v", tc.name, check.Valid, check.Reason, tc.wantValid)
+		}
+	}
+
+	// Legacy ungrouped catalog prefers exact model ID match over suffix stripping.
+	ungroupedLoad := func() (Catalog, error) {
+		return Catalog{
+			CLIThinkingLevels: []string{"low", "high"},
+			Models: []Model{
+				{
+					ID:       "gemini-3.1-pro-high",
+					Label:    "Gemini 3.1 Pro (High)",
+					Provider: "antigravity",
+					Thinking: &ModelThinking{SupportedLevels: []ThinkingLevel{{Value: "high", Label: "High"}}},
+				},
+				{
+					ID:       "gemini-3.1-pro-low",
+					Label:    "Gemini 3.1 Pro (Low)",
+					Provider: "antigravity",
+				},
+			},
+		}, nil
+	}
+	if check, err := CheckThinkingLevelWith(ungroupedLoad, "antigravity", "gemini-3.1-pro-low", "high"); err != nil || check.Valid {
+		t.Errorf("ungrouped catalog matched wrong sibling for gemini-3.1-pro-low: got (%+v, %v), want invalid", check, err)
+	}
+
+	// Legacy CLI predating --effort rejects any non-empty level.
+	legacyLoad := func() (Catalog, error) {
+		return Catalog{
+			CLIThinkingLevels: []string{},
+			Models: []Model{
+				{ID: "gemini-4-neon-high", Label: "Gemini 4 Neon (High)", Provider: "antigravity"},
+			},
+		}, nil
+	}
+	check, err := CheckThinkingLevelWith(legacyLoad, "antigravity", "gemini-4-neon-high", "high")
+	if err != nil || check.Valid {
+		t.Errorf("legacy CLI without --effort: got (%+v, %v), want invalid", check, err)
 	}
 }

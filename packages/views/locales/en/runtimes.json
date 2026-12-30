@@ -702,6 +702,12 @@
     "title": "Limits",
     "caption": "Collected from the CLI on runs and periodic checks",
     "updated": "Updated {{ago}}",
+    "unknown_title": "Quota unknown",
+    "unknown_reason": {
+      "signed_out": "The CLI is signed out. Sign in on this computer to see its quota.",
+      "api_key": "The CLI runs on an API key, which has no plan quota.",
+      "not_exposed": "This CLI offers no way to read its quota."
+    },
     "empty_title": "No limit data yet",
     "empty_hint": "Recorded automatically when this runtime reports plan limits. API-key accounts have no plan limits.",
     "window_session": "Session",

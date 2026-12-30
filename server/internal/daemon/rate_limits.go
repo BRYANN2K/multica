@@ -281,7 +281,7 @@ func (d *Daemon) probeRateLimitsRound(ctx context.Context, state *rateLimitProbe
 			d.logger.Debug("rate limit probe failed", "provider", target.provider, "error", err)
 			continue
 		}
-		if snap == nil || (len(snap.Windows) == 0 && snap.Credits == nil) {
+		if snap == nil || (len(snap.Windows) == 0 && snap.Credits == nil && snap.Unavailable == "") {
 			continue
 		}
 		if target.builtin {

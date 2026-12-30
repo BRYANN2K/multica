@@ -702,6 +702,12 @@
     "title": "Limites",
     "caption": "Coletado pela CLI durante execuções e verificações periódicas",
     "updated": "Atualizado {{ago}}",
+    "unknown_title": "Cota desconhecida",
+    "unknown_reason": {
+      "signed_out": "A CLI está desconectada. Entre neste computador para ver a cota.",
+      "api_key": "A CLI usa uma chave de API, que não tem cota de plano.",
+      "not_exposed": "Esta CLI não oferece uma forma de consultar a cota."
+    },
     "empty_title": "Nenhum dado de limite ainda",
     "empty_hint": "Registrado automaticamente quando este ambiente informa limites do plano. Contas com chave de API não têm limites de plano.",
     "window_session": "Sessão",

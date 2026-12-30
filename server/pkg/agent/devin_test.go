@@ -217,3 +217,59 @@ func TestSelectDevinAuthMethod(t *testing.T) {
 		}
 	}
 }
+
+// The session/new shape follows devin 3000.18.13: `thought_level` describes the
+// session's current model.
+const fakeDevinEffortACP = `#!/bin/sh
+dir=$(dirname "$0")
+model='{"id":"model","category":"model","currentValue":"alpha","options":[{"value":"alpha","name":"Alpha"},{"value":"beta","name":"Beta"}]}'
+level() { echo '{"id":"thought_level","category":"thought_level","currentValue":"'"$1"'","options":[{"value":"low","name":"Low"},{"value":"max","name":"Max"}]}'; }
+while IFS= read -r line; do
+  printf '%s\n' "$line" >> "$dir/requests"
+  id=$(printf '%s' "$line" | sed -n 's/.*"id":\([0-9]*\).*/\1/p')
+  result='{}'
+  case "$line" in
+  *'"method":"session/new"'*) result='{"sessionId":"s","configOptions":['"$model,$(level max)"']}' ;;
+  *'"method":"session/set_config_option"'*) result='{"configOptions":['"$model,$(level low)"']}' ;;
+  *'"method":"session/prompt"'*) result='{"stopReason":"end_turn"}' ;;
+  esac
+  printf '{"jsonrpc":"2.0","id":%s,"result":%s}\n' "$id" "$result"
+done
+`
+
+func TestDevinEffortForTheSessionModel(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "devin")
+	writeTestExecutable(t, path, []byte(fakeDevinEffortACP))
+
+	models, err := discoverDevinModels(t.Context(), NewCommand(path, nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := thinkingValues(models[0].Thinking); strings.Join(got, ",") != "low,max" || models[0].Thinking.DefaultLevel != "max" {
+		t.Errorf("alpha thinking = %+v", models[0].Thinking)
+	}
+	if models[1].Thinking != nil {
+		t.Errorf("beta thinking = %+v, want unknown", models[1].Thinking)
+	}
+
+	backend, err := New("devin", Config{ExecutablePath: path, Logger: slog.Default()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	session, err := backend.Execute(t.Context(), "hi", ExecOptions{ThinkingLevel: "low", Timeout: 20 * time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range session.Messages {
+	}
+	<-session.Result
+	raw, err := os.ReadFile(filepath.Join(filepath.Dir(path), "requests"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	log := string(raw)
+	set, prompt := strings.Index(log, `"configId":"thought_level"`), strings.Index(log, `"method":"session/prompt"`)
+	if set < 0 || prompt < set || !strings.Contains(log, `"value":"low"`) {
+		t.Errorf("the level must be set before the prompt:\n%s", log)
+	}
+}
