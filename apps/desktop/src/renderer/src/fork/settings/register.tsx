@@ -3,7 +3,7 @@
 // search and the command menu all find them.
 
 import { lazy, Suspense, useMemo, type ComponentType } from "react";
-import { AppWindow, Globe, ListChecks, ListTree, MessagesSquare, SquareTerminal } from "@multica/ui/icons";
+import { AppWindow, GitPullRequest, Globe, ListChecks, ListTree, MessagesSquare, SquareTerminal } from "@multica/ui/icons";
 import { registerHostSettings, type HostSettingsPage } from "@multica/views/extensions";
 import { useT } from "@multica/views/i18n";
 import { followForkSettings } from "../shared/settings-store";
@@ -23,6 +23,7 @@ function page(load: () => Promise<{ default: ComponentType }>): ComponentType {
 const TicketsPage = page(() => import("./tickets-page"));
 const PlanPage = page(() => import("@multica/views/projects/plan").then((m) => ({ default: m.PlanSettingsPage })));
 const RunsPage = page(() => import("@multica/views/chat/run").then((m) => ({ default: m.RunSettingsPage })));
+const PullsPage = page(() => import("@multica/views/chat/discussion").then((m) => ({ default: m.DiscussionSettingsPage })));
 const BrowserPage = page(() => import("./browser-page"));
 const TerminalsPage = page(() => import("./terminals-page"));
 const RunningAppsPage = page(() => import("./running-apps-page"));
@@ -82,6 +83,24 @@ function useWorkbenchPages(): readonly HostSettingsPage[] {
           { anchor: "wait-commands", title: tc(($) => $.run.settings.wait_commands), keywords: ["GitHub Actions", "CI"] },
         ],
         Content: RunsPage,
+      },
+      {
+        value: "chat-pulls",
+        label: tc(($) => $.pull.settings.title),
+        icon: GitPullRequest,
+        group: "device",
+        description: tc(($) => $.pull.settings.description),
+        keywords: ["pull request", "PR", "CI", "GitHub"],
+        rows: [
+          { anchor: "hold-to-merge", title: tc(($) => $.pull.settings.hold) },
+          { anchor: "log-lines", title: tc(($) => $.pull.settings.log_lines) },
+          { anchor: "watch-on_open", title: tc(($) => $.pull.settings.on_open) },
+          { anchor: "watch-rerun", title: tc(($) => $.pull.settings.rerun) },
+          { anchor: "watch-repair", title: tc(($) => $.pull.settings.repair) },
+          { anchor: "watch-days", title: tc(($) => $.pull.settings.days) },
+          { anchor: "watch-max_turns", title: tc(($) => $.pull.settings.max_turns) },
+        ],
+        Content: PullsPage,
       },
       {
         value: "browser",

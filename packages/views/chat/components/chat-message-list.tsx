@@ -113,6 +113,7 @@ import {
   useWakeupsBySourceTask,
   wakeupReportState,
 } from "./chat-wakeups";
+import { MessagePulls } from "./discussion/discussion-pulls";
 import { ChatThinkingStream } from "./chat-thinking-stream";
 import { ChatQuoteContext, QuotedMessageLine, QuoteReplyButton } from "./chat-quote";
 import { BranchButton } from "./chat-branch";
@@ -1633,6 +1634,7 @@ function AssistantMessage({
             attachments={message.attachments}
             content={settledContent ?? message.content}
           />
+          <MessagePulls messageId={message.id} />
           {createdWakeups && (
             <ChatWakeupCards
               wakeups={createdWakeups}

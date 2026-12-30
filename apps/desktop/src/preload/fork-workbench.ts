@@ -3,6 +3,7 @@ import * as runs from "../shared/fork-runs";
 import * as settings from "../shared/fork-settings";
 import * as tickets from "../shared/fork-tickets";
 import * as promises from "../shared/fork-promises";
+import * as pullChecks from "../shared/fork-pull-checks";
 import * as train from "../shared/fork-train";
 import * as ipc from "../shared/fork-workbench";
 
@@ -96,6 +97,11 @@ export const forkWorkbenchApi: ipc.ForkWorkbenchApi = {
     kept: () => ipcRenderer.invoke(runs.FORK_RUN_KEPT),
     remove: (name) => ipcRenderer.invoke(runs.FORK_RUN_REMOVE, name),
     onChange: listen(runs.FORK_RUNS_EVENT),
+  },
+
+  pullChecks: {
+    failed: (repo, sha, lines) => ipcRenderer.invoke(pullChecks.FORK_PULL_CHECKS_FAILED, repo, sha, lines),
+    rerun: (repo, sha) => ipcRenderer.invoke(pullChecks.FORK_PULL_CHECKS_RERUN, repo, sha),
   },
 
   train: {

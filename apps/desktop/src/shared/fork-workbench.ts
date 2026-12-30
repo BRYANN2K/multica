@@ -8,6 +8,7 @@ import type { ReadBranches } from "@multica/core/projects/branches";
 import type { OpenPullFiles } from "@multica/core/projects/open-pulls";
 import type { PromisesApi } from "@multica/core/projects/promises";
 import type { TrainApi } from "@multica/core/projects/train";
+import type { ForkPullChecksApi } from "./fork-pull-checks";
 import type { ForkRunsApi } from "./fork-runs";
 import type { ForkSettingsApi } from "./fork-settings";
 import type { ForkTicketsApi } from "./fork-tickets";
@@ -477,6 +478,7 @@ export interface ForkWorkbenchApi {
 
   tickets: ForkTicketsApi;
   runs: ForkRunsApi;
+  pullChecks: ForkPullChecksApi;
   train: TrainApi;
   promises: PromisesApi;
   settings: ForkSettingsApi;

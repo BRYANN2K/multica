@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { normalizeIssueStatusCategory } from "../issues/config/status";
+import type { ChatPullRequest } from "../chat/pull-requests";
 import type {
   BatchAgentEnvResult,
   BatchAgentEnvStatus,
@@ -3223,7 +3224,7 @@ export const EMPTY_CHAT_PENDING_TASK: ChatPendingTask = {};
 
 // A malformed wakeup row is dropped rather than failing the list: the strip
 // and panel are status surfaces next to the conversation, not its content.
-const ChatWakeupSchema: z.ZodType<ChatWakeup> = z.object({
+export const ChatWakeupSchema: z.ZodType<ChatWakeup> = z.object({
   id: z.string().min(1),
   chat_session_id: z.string().min(1),
   chat_session_title: z.string().optional().catch(undefined),
@@ -3275,6 +3276,22 @@ export const ChatWakeupListSchema = z.array(z.unknown()).transform((rows) =>
   rows.flatMap((row) => {
     const parsed = ChatWakeupSchema.safeParse(row);
     return parsed.success ? [parsed.data] : [];
+  }),
+);
+const ChatPullRequestSchema = z.object({
+  repo_owner: z.string().min(1),
+  repo_name: z.string().min(1),
+  number: z.number(),
+  opened: z.boolean().default(false),
+  head_sha: z.string().default(""),
+  // One that cannot be read shows as not read yet, not as an error.
+  pull_request: GitHubPullRequestSchema.nullable().catch(null),
+}).loose();
+
+export const ChatPullRequestListSchema = z.array(z.unknown()).transform((rows) =>
+  rows.flatMap((row) => {
+    const parsed = ChatPullRequestSchema.safeParse(row);
+    return parsed.success ? [parsed.data as unknown as ChatPullRequest] : [];
   }),
 );
 export const EMPTY_CHAT_WAKEUP_LIST: ChatWakeup[] = [];

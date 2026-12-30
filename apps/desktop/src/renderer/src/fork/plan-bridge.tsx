@@ -5,6 +5,7 @@ import { useMemo, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { PlanHostProvider, PlanWatcher, type PlanHost } from "@multica/views/projects/plan";
 import { PromiseKeeper } from "@multica/views/projects/promises";
+import { PullBridge } from "./pull-bridge";
 import { RunBridge } from "./run-bridge";
 import { openReview } from "./shared/open-tab";
 import { forkKeys } from "./shared/queries";
@@ -38,7 +39,9 @@ export function PlanBridge({ children }: { children: ReactNode }) {
     <PlanHostProvider value={host}>
       <PlanWatcher />
       <PromiseKeeper />
-      <RunBridge>{children}</RunBridge>
+      <RunBridge>
+        <PullBridge>{children}</PullBridge>
+      </RunBridge>
     </PlanHostProvider>
   );
 }

@@ -49,6 +49,7 @@ import type {
 } from "../types/doc";
 import { z, type ZodType } from "zod";
 import { AgentRuntimeSchema, EMPTY_RUNTIME } from "../runtimes/schema";
+import type { ChatPullRequest, ChatPullRequestWatchInput, PullRequestRef } from "../chat/pull-requests";
 import type { IssueWakeup, IssueWakeupInput, IssueWakeupSummaryRow, IssueWaitingSummaryRow, PausedWakeup, SystemWakeup, SystemWakeupInput, WakeupRun, WorkspaceSystemWakeup } from "../types/issue-wakeup";
 import type { WorkspaceWakeupPage, WorkspaceWakeupFilters } from "../types/issue-wakeup";
 import { WorkspaceWakeupPageSchema, IssueWakeupSchema, IssueWakeupSummaryRowSchema, IssueWaitingSummaryRowSchema, PausedWakeupSchema, SystemWakeupSchema, WakeupRunSchema, WorkspaceSystemWakeupSchema } from "./schemas";
@@ -397,7 +398,9 @@ import {
   AttachmentResponseSchema,
   CancelTaskResponseSchema,
   ChatDraftRestoresResponseSchema,
+  ChatPullRequestListSchema,
   ChatWakeupListSchema,
+  ChatWakeupSchema,
   ChatMessageListSchema,
   ChatMessagesPageSchema,
   ChatPendingTaskSchema,
@@ -5960,6 +5963,33 @@ export class ApiClient {
     }
     return parseWithFallback(raw, ChatWakeupListSchema, EMPTY_CHAT_WAKEUP_LIST, {
       endpoint: "GET /api/chat/sessions/{id}/wakeups",
+    });
+  }
+
+  /** Names the pull requests of a chat and reads all it knows. A 404 means an older backend. */
+  async listChatPullRequests(sessionId: string, refs: readonly PullRequestRef[]): Promise<ChatPullRequest[]> {
+    let raw: unknown;
+    try {
+      raw = await this.fetch<unknown>(`/api/chat/sessions/${sessionId}/pull-requests`, {
+        method: "POST",
+        body: JSON.stringify({ refs }),
+      });
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) return [];
+      throw err;
+    }
+    return parseWithFallback<ChatPullRequest[]>(raw, ChatPullRequestListSchema, [], {
+      endpoint: "POST /api/chat/sessions/{id}/pull-requests",
+    });
+  }
+
+  async watchChatPullRequest(sessionId: string, input: ChatPullRequestWatchInput): Promise<ChatWakeup | null> {
+    const raw = await this.fetch<unknown>(`/api/chat/sessions/${sessionId}/pull-requests/watch`, {
+      method: "PUT",
+      body: JSON.stringify(input),
+    });
+    return parseWithFallback<ChatWakeup | null>(raw, ChatWakeupSchema, null, {
+      endpoint: "PUT /api/chat/sessions/{id}/pull-requests/watch",
     });
   }
 
