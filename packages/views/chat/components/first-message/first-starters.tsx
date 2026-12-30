@@ -1,10 +1,91 @@
 "use client";
 
+import { useLayoutEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { selectConversationStarters } from "@multica/core/agents";
-import type { Agent } from "@multica/core/types";
+import { chatSessionsOptions } from "@multica/core/chat/queries";
+import { useWorkspaceId } from "@multica/core/hooks";
+import { useWorkspacePaths } from "@multica/core/paths";
+import { forYou } from "@multica/core/projects/plan";
+import type { Agent, ChatSession } from "@multica/core/types";
 import { cn } from "@multica/ui/lib/utils";
 import { useT } from "../../../i18n";
+import { useNavigation } from "../../../navigation";
+import { usePlan } from "../../../projects/components/plan/use-plan";
+import { useWindowHost, type WindowHost } from "../../../window/window-host";
 import { useFallbackConversationStarters } from "../conversation-starter-list";
+
+const CHIP =
+  "h-8 max-w-full truncate rounded-lg border border-border bg-surface px-3 py-1 text-label text-foreground outline-none transition-colors duration-150 hover:border-foreground/25 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid motion-reduce:transition-none";
+/** The row under the box holds this many lines at most. */
+const LINES = 2;
+
+const talkedAt = (session: ChatSession) => session.last_message?.created_at ?? session.updated_at;
+
+/**
+ * What the window knows before any word: what waits, and the last discussion.
+ * `still` while they fade, so the discussion being made does not rename them.
+ */
+function WindowChips({ host, still }: { host: WindowHost; still: boolean }) {
+  const { t } = useT("first");
+  const wsId = useWorkspaceId();
+  const paths = useWorkspacePaths();
+  const { push } = useNavigation();
+  const plan = usePlan(wsId);
+  const { data: sessions } = useQuery(chatSessionsOptions(wsId));
+  const last = sessions
+    ?.filter((session) => session.status !== "archived" && session.title && session.last_message)
+    .sort((a, b) => talkedAt(b).localeCompare(talkedAt(a)))[0];
+  // The same count as the decisions of Pilot.
+  const live = { decisions: plan.loading ? 0 : forYou(plan.cards).length, id: last?.id, title: last?.title };
+  const [kept, setKept] = useState(live);
+  if (!still && (kept.decisions !== live.decisions || kept.id !== live.id || kept.title !== live.title)) setKept(live);
+  const { decisions, id, title } = still ? kept : live;
+
+  return (
+    <>
+      {decisions > 0 && (
+        <button type="button" data-first-veil onClick={() => push(paths.inbox())} className={CHIP}>
+          <span aria-hidden className="mr-2 inline-block size-1.5 rounded-full bg-warning align-middle" />
+          {t(($) => $.decisions, { count: decisions })}
+        </button>
+      )}
+      {id && (
+        <button type="button" data-first-veil onClick={() => host.open({ kind: "chat", id })} className={cn(CHIP, "max-w-80")}>
+          {t(($) => $.resume, { title })}
+        </button>
+      )}
+    </>
+  );
+}
+
+/** Takes out the starters that would start a line past the last one. */
+function useLineLimit(enabled: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const row = ref.current;
+    if (!row || !enabled) return;
+    const fit = () => {
+      const chips = Array.from(row.children) as HTMLElement[];
+      for (const chip of chips) chip.hidden = false;
+      const tops = new Set<number>();
+      const over = chips.filter((chip) => tops.add(chip.offsetTop).size > LINES);
+      for (const chip of over) if (chip.hasAttribute("data-starter")) chip.hidden = true;
+    };
+    fit();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(fit);
+    observer.observe(row);
+    // The chips of the window come and go on their own.
+    const changes = typeof MutationObserver === "undefined" ? null : new MutationObserver(fit);
+    changes?.observe(row, { childList: true, characterData: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      changes?.disconnect();
+    };
+  }, [enabled]);
+  return ref;
+}
 
 /** The agent's starters, under the message box. */
 export function FirstStarters({
@@ -24,12 +105,15 @@ export function FirstStarters({
   leavingTop: number | null;
 }) {
   const { t } = useT("chat");
+  const host = useWindowHost();
   const fallback = useFallbackConversationStarters();
   const { starters } = selectConversationStarters(agent.conversation_starters, fallback);
   const leaving = leavingTop !== null;
+  const row = useLineLimit(host !== null);
 
   return (
     <div
+      ref={row}
       data-first-overlay="below"
       role="group"
       aria-label={t(($) => $.conversation_starters.aria_label)}
@@ -41,14 +125,9 @@ export function FirstStarters({
         (leaving || hidden || docked) && "opacity-0",
       )}
     >
+      {host && <WindowChips host={host} still={leaving} />}
       {starters.map((starter, index) => (
-        <button
-          key={index}
-          type="button"
-          data-first-veil
-          onClick={() => onPick(starter.prompt)}
-          className="h-8 max-w-full truncate rounded-lg border border-border bg-surface px-3 py-1 text-label text-foreground outline-none transition-colors duration-150 hover:border-foreground/25 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid motion-reduce:transition-none"
-        >
+        <button key={index} type="button" data-first-veil data-starter onClick={() => onPick(starter.prompt)} className={CHIP}>
           {starter.label}
         </button>
       ))}

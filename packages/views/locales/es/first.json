@@ -14,5 +14,8 @@
   "scene_setting_hint": "Dibuja un lugar detrás de un chat vacío. Desactivado, la misma pantalla queda sobre un fondo liso.",
   "souls_setting": "Luces de los agentes en los chats",
   "souls_setting_hint": "Muestra cada agente como una luz creada a partir de su nombre. Desactivado, vuelven sus imágenes.",
-  "placeholder": "Una idea, una tarea, una pregunta"
+  "placeholder": "Una idea, una tarea, una pregunta",
+  "decisions_one": "{{count}} decisión te espera",
+  "decisions_other": "{{count}} decisiones te esperan",
+  "resume": "Retomar: {{title}}"
 }
