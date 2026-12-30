@@ -5680,6 +5680,17 @@ export class ApiClient {
     });
   }
 
+  /** Opens a chat that continues from an answer of this one. */
+  async branchChatSession(
+    sessionId: string,
+    data: { message_id: string; title?: string },
+  ): Promise<ChatSession> {
+    return this.fetch(`/api/chat/sessions/${sessionId}/branch`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
   async deleteChatSession(id: string): Promise<void> {
     await this.fetch(`/api/chat/sessions/${id}`, { method: "DELETE" });
   }

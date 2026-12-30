@@ -82,6 +82,7 @@ func perTurnContextBlocks(task Task, opts promptOpts) string {
 	if task.PriorSessionResumeUnavailable {
 		b.WriteString(sessionContinuityNoticeFor(task))
 	}
+	b.WriteString(forkedChatNotice(task))
 	resuming := task.PriorSessionID != ""
 	var prior *sessionContextSnapshot
 	if resuming && !task.PriorSessionResumeUnavailable && opts.priorContext != nil {

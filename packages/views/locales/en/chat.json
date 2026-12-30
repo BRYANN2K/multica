@@ -444,6 +444,15 @@
     "unavailable": "Original message unavailable",
     "send_failed_toast": "The message you're replying to is no longer available. Remove the quote to send."
   },
+  "branch": {
+    "action": "Continue from here in a new chat",
+    "title": "{{title}} (continued)",
+    "failed": "Couldn't open the new chat. This one hasn't changed.",
+    "origin": "Continues from this answer",
+    "open_origin": "Open the original",
+    "files_note": "Only the conversation continues: the files are not taken back to that moment.",
+    "unavailable": "The original chat was deleted."
+  },
   "minimap": {
     "aria_label": "Conversation outline",
     "heading": "Conversation · {{count}} turns",

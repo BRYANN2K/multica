@@ -52,6 +52,7 @@ type persistedTerminalTaskReport struct {
 	BranchName            string    `json:"branch_name,omitempty"`
 	ErrorMessage          string    `json:"error,omitempty"`
 	SessionID             string    `json:"session_id,omitempty"`
+	TurnPoint             string    `json:"turn_point,omitempty"`
 	WorkDir               string    `json:"work_dir,omitempty"`
 	DurableWorkDir        string    `json:"durable_work_dir,omitempty"`
 	FailureReason         string    `json:"failure_reason,omitempty"`
@@ -142,6 +143,7 @@ func persistedTerminalReport(report terminalTaskReport, createdAt time.Time) (pe
 		BranchName:            report.branchName,
 		ErrorMessage:          report.errorMessage,
 		SessionID:             report.sessionID,
+		TurnPoint:             report.turnPoint,
 		WorkDir:               report.workDir,
 		DurableWorkDir:        report.durableWorkDir,
 		FailureReason:         report.failureReason,
@@ -175,6 +177,7 @@ func (record persistedTerminalTaskReport) terminalReport() (terminalTaskReport, 
 		branchName:            record.BranchName,
 		errorMessage:          record.ErrorMessage,
 		sessionID:             record.SessionID,
+		turnPoint:             record.TurnPoint,
 		workDir:               record.WorkDir,
 		durableWorkDir:        record.DurableWorkDir,
 		failureReason:         record.FailureReason,

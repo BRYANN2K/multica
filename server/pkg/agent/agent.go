@@ -88,6 +88,10 @@ type ExecOptions struct {
 	// HandshakeTimeout; when both are zero Codex uses separate built-in defaults.
 	ThreadHandshakeTimeout time.Duration
 	ResumeSessionID        string // if non-empty, resume a previous agent session
+	// ResumeForkAt is the Result.TurnPoint of a turn of ResumeSessionID. When
+	// set, the run continues from that turn in a new session and the resumed
+	// one stays as it is. Only providers of CanForkSession read it.
+	ResumeForkAt string
 	// ConversationKey is the same for every run that may resume one
 	// conversation, including its first, and different for any other
 	// conversation, agent or daemon profile. Empty when nothing will resume the
@@ -420,7 +424,9 @@ type Result struct {
 	Error      string // error message if failed
 	DurationMs int64
 	SessionID  string
-	Usage      map[string]TokenUsage // keyed by model name
+	// TurnPoint names this turn inside SessionID, for a later ResumeForkAt.
+	TurnPoint string
+	Usage     map[string]TokenUsage // keyed by model name
 	// NoToolCallsStarted is set only for a failed prompt whose complete native
 	// turn history was observed without a tool call. Missing evidence is false.
 	NoToolCallsStarted bool

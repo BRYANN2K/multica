@@ -1351,7 +1351,7 @@ func (b *codexBackend) executeOnce(ctx context.Context, prompt string, opts Exec
 	var fingerprint string
 	if pooled {
 		fingerprint = b.warmFingerprint(execPath, runtimeCmd, codexArgs, opts)
-		proc = b.acquireWarmProcess(opts.ResumeSessionID, fingerprint)
+		proc = b.acquireWarmProcess(opts.warmSessionID(), fingerprint)
 	}
 	warmHit := proc != nil
 	var mcpBinding *SessionMCPBinding
@@ -2175,6 +2175,7 @@ func (b *codexBackend) executeOnce(ctx context.Context, prompt string, opts Exec
 			Output:                       finalOutput,
 			Error:                        finalError,
 			SessionID:                    threadID,
+			TurnPoint:                    c.usageTurnID(),
 			DurationMs:                   duration.Milliseconds(),
 			Usage:                        usageMap,
 			QuotaRefusedModel:            quotaRefusedModel,
@@ -2304,7 +2305,7 @@ func (c *codexClient) startOrResumeThread(ctx context.Context, opts ExecOptions,
 		// resume must honour the live config, not the stored one.
 		applyCodexReasoningEffort(resumeParams, opts.ThinkingLevel)
 		applyCodexServiceTier(resumeParams, opts.ServiceTier)
-		c.threadSetupMethod = "thread/resume"
+		c.threadSetupMethod = codexResumeMethod(resumeParams, opts)
 		c.threadSetupStarted = time.Now()
 		logger.Info("codex lifecycle",
 			"phase", "thread_resume_sent",
@@ -2315,7 +2316,7 @@ func (c *codexClient) startOrResumeThread(ctx context.Context, opts ExecOptions,
 			"active_launches", c.activeLaunches,
 			"method", c.threadSetupMethod,
 		)
-		resumeResult, err := c.request(ctx, "thread/resume", resumeParams)
+		resumeResult, err := c.request(ctx, c.threadSetupMethod, resumeParams)
 		if err == nil {
 			if threadID := extractThreadID(resumeResult); threadID != "" {
 				logger.Info("codex lifecycle",
@@ -2331,13 +2332,13 @@ func (c *codexClient) startOrResumeThread(ctx context.Context, opts ExecOptions,
 				)
 				return threadID, true, nil
 			}
-			logger.Warn("codex thread/resume returned no thread ID; falling back to thread/start", "prior_thread_id", priorThreadID)
+			logger.Warn("codex "+c.threadSetupMethod+" returned no thread ID; falling back to thread/start", "prior_thread_id", priorThreadID)
 		} else {
 			if isCodexTransportError(err) {
-				logger.Warn("codex thread/resume failed due to transport error; not falling back to thread/start", "prior_thread_id", priorThreadID, "error", err)
-				return "", false, fmt.Errorf("codex thread/resume failed: %w", err)
+				logger.Warn("codex "+c.threadSetupMethod+" failed due to transport error; not falling back to thread/start", "prior_thread_id", priorThreadID, "error", err)
+				return "", false, fmt.Errorf("codex %s failed: %w", c.threadSetupMethod, err)
 			}
-			logger.Warn("codex thread/resume failed; falling back to thread/start", "prior_thread_id", priorThreadID, "error", err)
+			logger.Warn("codex "+c.threadSetupMethod+" failed; falling back to thread/start", "prior_thread_id", priorThreadID, "error", err)
 		}
 	}
 

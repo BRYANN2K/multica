@@ -435,6 +435,15 @@
     "unavailable": "原消息已不可用",
     "send_failed_toast": "你引用的消息已不可用，移除引用后即可发送。"
   },
+  "branch": {
+    "action": "从这里在新对话中继续",
+    "title": "{{title}}（续）",
+    "failed": "无法打开新对话。当前对话没有变化。",
+    "origin": "从这条回答继续",
+    "open_origin": "打开原对话",
+    "files_note": "只有对话会继续，文件不会回到那个时刻。",
+    "unavailable": "原对话已删除。"
+  },
   "minimap": {
     "aria_label": "对话大纲",
     "heading": "对话大纲 · {{count}} 轮",

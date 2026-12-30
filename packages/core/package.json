@@ -105,6 +105,7 @@
     "./chat/queries": "./chat/queries.ts",
     "./chat/run-view-store": "./chat/run-view-store.ts",
     "./chat/mutations": "./chat/mutations.ts",
+    "./chat/branch": "./chat/branch.ts",
     "./chat/pending": "./chat/pending.ts",
     "./chat/session-list": "./chat/session-list.ts",
     "./chat/message-cache": "./chat/message-cache.ts",

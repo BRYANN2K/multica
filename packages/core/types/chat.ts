@@ -93,6 +93,15 @@ export interface ChatChannelSource {
   route_revision: number;
 }
 
+export interface ChatBranchSource {
+  chat_session_id: string;
+  message_id: string;
+  title: string;
+  preview: string;
+  /** The other chat was deleted since. */
+  unavailable?: boolean;
+}
+
 export interface ChatSession {
   id: string;
   workspace_id: string;
@@ -121,6 +130,8 @@ export interface ChatSession {
   channel_source?: ChatChannelSource;
   /** Absent for first-party Chats. */
   is_current_channel_route?: boolean;
+  /** Present for a chat that continues from an answer of another one. */
+  branched_from?: ChatBranchSource;
   created_at: string;
   updated_at: string;
 }
@@ -209,6 +220,8 @@ export interface ChatMessage {
   quick_actions?: ChatQuickAction[];
   /** Set on a wakeup turn's input (message_kind "wakeup"). */
   wakeup_id?: string | null;
+  /** A new chat can continue from this answer. */
+  can_branch?: boolean;
 }
 
 export interface ChatMessagesCursor {

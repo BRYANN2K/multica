@@ -46,6 +46,7 @@ import { useChatOpenReveal } from "./use-chat-open-reveal";
 import { ChatConversationBody } from "./chat-conversation-body";
 import { ChatWakeupStrip } from "./chat-wakeups";
 import { EmptyState } from "./chat-empty-state";
+import { BranchEmptyState, BranchOrigin } from "./chat-branch";
 import { SessionRenameInput } from "./session-rename-input";
 import { SessionHistoryList } from "./session-history-list";
 import { chatActivity } from "./chat-bar-sessions";
@@ -370,12 +371,17 @@ export function ChatWindow() {
         onComposerDraftLoaded={composerFocus.onDraftLoaded}
         inputHidden={!isOpen}
         emptyState={
-          <EmptyState
-            agent={activeAgent}
-            hasSessions={c.sessions.length > 0}
-            onPickPrompt={c.sendConversationStarter}
-          />
+          currentSession?.branched_from ? (
+            <BranchEmptyState session={currentSession} />
+          ) : (
+            <EmptyState
+              agent={activeAgent}
+              hasSessions={c.sessions.length > 0}
+              onPickPrompt={c.sendConversationStarter}
+            />
+          )
         }
+        listHeader={currentSession?.branched_from && <BranchOrigin session={currentSession} />}
         hideActiveWakeupCards
         beforeQueueSlot={
           <CollapsibleSlot slotKey="chat-wakeup-slot" visible={hasActiveWakeup}>

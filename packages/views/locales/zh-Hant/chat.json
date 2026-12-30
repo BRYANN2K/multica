@@ -435,6 +435,15 @@
     "unavailable": "原訊息已無法使用",
     "send_failed_toast": "你引用的訊息已無法使用，移除引用後即可傳送。"
   },
+  "branch": {
+    "action": "從這裡在新對話中繼續",
+    "title": "{{title}}（續）",
+    "failed": "無法開啟新對話。目前的對話沒有變更。",
+    "origin": "從這則回答繼續",
+    "open_origin": "開啟原對話",
+    "files_note": "只有對話會繼續，檔案不會回到那個時刻。",
+    "unavailable": "原對話已刪除。"
+  },
   "minimap": {
     "aria_label": "對話大綱",
     "heading": "對話大綱 · {{count}} 輪",

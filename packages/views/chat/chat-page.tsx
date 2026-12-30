@@ -32,6 +32,7 @@ import { mainChatOf } from "./components/bot-list/bot-list-model";
 import { CHAT_PAGE_COLUMN, ChatLookContext } from "./components/chat-look";
 import { ChatSessionHeader } from "./components/chat-session-header";
 import { EmptyState } from "./components/chat-empty-state";
+import { BranchEmptyState, BranchOrigin } from "./components/chat-branch";
 import { NewChatButton } from "./components/new-chat-button";
 import { useChatController } from "./components/use-chat-controller";
 import { useChatContextItems } from "./components/use-chat-context-items";
@@ -520,13 +521,18 @@ export function ChatPage() {
             key={c.activeSessionId ?? "new"}
             className={cn("flex min-h-0 flex-1 flex-col overflow-hidden", emptyEnterClass)}
           >
-            <EmptyState
-              agent={c.activeAgent}
-              hasSessions={c.sessions.length > 0}
-              onPickPrompt={c.sendConversationStarter}
-            />
+            {c.currentSession?.branched_from ? (
+              <BranchEmptyState session={c.currentSession} />
+            ) : (
+              <EmptyState
+                agent={c.activeAgent}
+                hasSessions={c.sessions.length > 0}
+                onPickPrompt={c.sendConversationStarter}
+              />
+            )}
           </div>
         }
+        listHeader={c.currentSession?.branched_from && <BranchOrigin session={c.currentSession} />}
         hideActiveWakeupCards
         beforeQueueSlot={
           <CollapsibleSlot slotKey="chat-wakeup-slot" visible={hasActiveWakeup}>

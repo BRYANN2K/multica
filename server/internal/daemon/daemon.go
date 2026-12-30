@@ -318,6 +318,7 @@ type terminalTaskReport struct {
 	branchName     string
 	errorMessage   string
 	sessionID      string
+	turnPoint      string
 	workDir        string
 	durableWorkDir string
 	failureReason  string
@@ -7674,6 +7675,7 @@ func (d *Daemon) reportTaskResult(ctx context.Context, taskID string, result Tas
 			output:                result.Comment,
 			branchName:            result.BranchName,
 			sessionID:             result.SessionID,
+			turnPoint:             result.TurnPoint,
 			workDir:               result.WorkDir,
 			durableWorkDir:        result.DurableWorkDir,
 			sessionRolloutMissing: result.SessionRolloutMissing,
@@ -7823,7 +7825,7 @@ func (d *Daemon) sendTerminalTaskReport(ctx context.Context, report terminalTask
 	}
 	switch report.kind {
 	case terminalTaskReportComplete:
-		return d.client.completeTaskWithRetrySchedule(ctx, report.taskID, report.output, report.branchName, report.sessionID, report.workDir, report.sessionRolloutMissing, report.retiredSessionID, report.durableWorkDir, schedule)
+		return d.client.completeTaskWithRetrySchedule(ctx, report.taskID, report.output, report.branchName, report.sessionID, report.workDir, report.sessionRolloutMissing, report.retiredSessionID, report.durableWorkDir, report.turnPoint, schedule)
 	case terminalTaskReportFail:
 		return d.client.failTaskWithRetrySchedule(ctx, report, schedule)
 	default:
@@ -8116,6 +8118,12 @@ func migrateWorktreeTranscript(store cwdTranscriptStore, env *execenv.Environmen
 	if env == nil || env.LocalWorktree == nil || !env.LocalWorktree.Continued {
 		return false
 	}
+	return carryTranscript(store, sessionID, envWorkDir, priorWorkDir, taskLog)
+}
+
+// carryTranscript copies a session's transcript to where the CLI looks for it
+// when it runs in envWorkDir. The caller has checked that it may continue it.
+func carryTranscript(store cwdTranscriptStore, sessionID, envWorkDir, priorWorkDir string, taskLog *slog.Logger) bool {
 	// The same directory needs no migration; the gate's strict rule resumes it.
 	if sessionID == "" || priorWorkDir == "" || envWorkDir == "" || sameExistingDir(priorWorkDir, envWorkDir) {
 		return false
@@ -8162,7 +8170,7 @@ func migrateWorktreeTranscript(store cwdTranscriptStore, env *execenv.Environmen
 		taskLog.Debug(store.provider+": cannot write migrated transcript", "path", dst, "error", err)
 		return false
 	}
-	taskLog.Info(store.provider+": migrated prior session transcript into the continued worktree cwd",
+	taskLog.Info(store.provider+": carried the prior session transcript into this run's cwd",
 		"session_id", sessionID,
 		"prior_workdir", priorWorkDir,
 		"workdir", envWorkDir,
@@ -10816,6 +10824,9 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 	if store, ok := worktreeTranscriptStore(provider, !usesCustomProfileCommand, sanitizeAgentEnv(agentEnvOverrides), agentCustomArgs); ok {
 		transcriptMigrated = migrateWorktreeTranscript(store, env, task.PriorSessionID, env.WorkDir, task.PriorWorkDir, taskLog)
 	}
+	if carryForkedSession(task, provider, d.cfg.Profile, taskCtx, env.WorkDir, sanitizeAgentEnv(agentEnvOverrides), agentCustomArgs, taskLog) {
+		transcriptMigrated = true
+	}
 	piResumeRelocation := piWorktreeResumeEligible(provider, !usesCustomProfileCommand, env, task.PriorSessionID, taskCtx)
 	resumeReachable := gateResumeToReachableSession(
 		&task, &taskCtx, provider, env.WorkDir,
@@ -11162,7 +11173,8 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 		promptOptions = append(promptOptions, WithGitHubCLIAuthMode(gitHubCLIAuthMode))
 	}
 	curContextSnap := buildSessionContextSnapshot(task, gitHubCLIAuthMode)
-	if task.PriorSessionID != "" && !task.PriorSessionResumeUnavailable {
+	// What the forked session was told after the fork point is not in this one.
+	if task.PriorSessionID != "" && !task.PriorSessionResumeUnavailable && forkPoint(task) == "" {
 		if prevSnap, ok := d.contextLedger().Get(provider, task.PriorSessionID); ok {
 			promptOptions = append(promptOptions, WithPriorContextSnapshot(&prevSnap))
 		}
@@ -11410,6 +11422,7 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 		TurnInterruptTimeout:       d.cfg.CodexTurnInterruptTimeout,
 		ThreadHandshakeTimeout:     d.cfg.CodexThreadHandshakeTimeout,
 		ResumeSessionID:            task.PriorSessionID,
+		ResumeForkAt:               forkPoint(task),
 		ConversationKey:            execenv.ConversationKey(d.cfg.Profile, taskCtx),
 		RelocatePiSessionCwd:       piResumeRelocation,
 		// Post-gate intent: PriorSessionID here already reflects the pre-flight
@@ -11713,6 +11726,7 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 			taskWarmPool.Evict(provider, task.PriorSessionID)
 		}
 		execOpts.ResumeSessionID = ""
+		execOpts.ResumeForkAt = ""
 		task.PriorSessionID = ""
 		task.PriorSessionResumeUnavailable = true
 		execOpts.ResumeContinuityNotice = ""
@@ -11896,6 +11910,7 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 				Status:    "completed",
 				Comment:   "",
 				SessionID: result.SessionID,
+				TurnPoint: result.TurnPoint,
 				WorkDir:   env.WorkDir,
 				EnvRoot:   env.RootDir,
 				Usage:     usageEntries,
@@ -11926,6 +11941,7 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 			Status:    "completed",
 			Comment:   result.Output,
 			SessionID: result.SessionID,
+			TurnPoint: result.TurnPoint,
 			WorkDir:   env.WorkDir,
 			EnvRoot:   env.RootDir,
 			Usage:     usageEntries,
