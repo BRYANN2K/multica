@@ -146,16 +146,15 @@ export function useFirstLayer({
     above,
     below,
     send,
-    /** The composer is another part's: it takes the props it knows. */
     composerProps: {
       placeholderOverride: phase === "first" ? t(($) => $.placeholder) : undefined,
       onModelPanelOpenChange: setPanelOpen,
-    } as { placeholderOverride?: string; onModelPanelOpenChange?: (open: boolean) => void },
+    },
     className:
       phase === "off"
         ? undefined
-        : phase === "first" && scene
-          ? "isolate [&_[data-slot=chat-input-surface]]:bg-surface/85 [&_[data-slot=chat-input-surface]]:backdrop-blur-xl"
+        : phase !== "landing" && scene
+          ? "first-place isolate"
           : "isolate",
     messagesClassName: MESSAGES[phase],
   };

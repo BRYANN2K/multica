@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useChatStore } from "@multica/core/chat";
 import type { Agent } from "@multica/core/types";
 import { cn } from "@multica/ui/lib/utils";
@@ -53,6 +53,23 @@ function useSpots(stageRef: RefObject<HTMLDivElement | null>, follow: boolean): 
   return spots;
 }
 
+/**
+ * The chat's header comes in while the message leaves and pushes the stage
+ * down: the place stays where it was, over the header, until it is crossed.
+ */
+function useStandstill(stageRef: RefObject<HTMLDivElement | null>, moving: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  const top = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const now = stage.getBoundingClientRect().top;
+    if (!moving) top.current = now;
+    else if (ref.current && top.current !== null) ref.current.style.top = `${Math.min(0, top.current - now)}px`;
+  });
+  return ref;
+}
+
 /** One more for each key typed in the message box. */
 function useKeyBeat(stageRef: RefObject<HTMLDivElement | null>): number {
   const [beat, setBeat] = useState(0);
@@ -94,9 +111,11 @@ export function FirstBackdrop({
   );
   const spots = useSpots(stageRef, phase === "first");
   const beat = useKeyBeat(stageRef);
+  const place = useStandstill(stageRef, phase !== "first");
 
   return (
     <div
+      ref={place}
       data-first-overlay="scene"
       className={cn(
         "pointer-events-none absolute inset-0 -z-10 overflow-hidden transition-opacity duration-260 motion-reduce:transition-none",

@@ -24,6 +24,9 @@ export type FirstPhase = "off" | "first" | "leaving" | "landing";
 export const LEAVING_LIMIT_MS = 1300;
 export const LANDING_MS = UI_MOTION_DURATION.narrative * 1000;
 
+/** The box goes down with the camera; called back, it returns at once. */
+const GLIDE_MS = 560;
+
 /** Where things stood on the first screen, so the leaving one fades in place. */
 export interface FirstSpots {
   heroHeight: number;
@@ -112,7 +115,7 @@ export function useFirstScreen({
       if (from === undefined || Math.abs(from - top) < 1) continue;
       (element as HTMLElement).animate?.(
         [{ transform: `translateY(${from - top}px)` }, { transform: "none" }],
-        { duration: UI_MOTION_DURATION.narrative * 1000, easing: UI_EASE_OUT_CSS },
+        { duration: atBottom ? GLIDE_MS : LANDING_MS, easing: UI_EASE_OUT_CSS },
       );
     }
   }, [atBottom, stageRef]);

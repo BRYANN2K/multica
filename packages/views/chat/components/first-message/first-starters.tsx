@@ -42,8 +42,9 @@ export function FirstStarters({
         <button
           key={index}
           type="button"
+          data-first-veil
           onClick={() => onPick(starter.prompt)}
-          className="h-8 max-w-full truncate rounded-lg border border-border bg-surface/80 px-3 py-1 text-label text-foreground outline-none backdrop-blur-md transition-colors duration-150 hover:border-foreground/25 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid motion-reduce:transition-none"
+          className="h-8 max-w-full truncate rounded-lg border border-border bg-surface px-3 py-1 text-label text-foreground outline-none transition-colors duration-150 hover:border-foreground/25 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid motion-reduce:transition-none"
         >
           {starter.label}
         </button>

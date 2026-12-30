@@ -126,7 +126,8 @@ export function AgentBand({
           aria-controls={listId}
           aria-activedescendant={activeId ?? undefined}
           placeholder={t(($) => $.search, { total: agents.length })}
-          className="w-64 max-w-full rounded-lg border border-border bg-surface/80 px-3 py-1 text-label text-foreground outline-none placeholder:text-muted-foreground focus:border-foreground/25 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid"
+          data-first-veil
+          className="w-64 max-w-full rounded-lg border border-border bg-surface px-3 py-1 text-label text-foreground outline-none placeholder:text-muted-foreground focus:border-foreground/25 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid"
         />
       )}
       <div
