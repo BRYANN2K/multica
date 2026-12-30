@@ -12,10 +12,7 @@
     "label": "Liste latérale",
     "show": "Afficher la liste latérale",
     "hide": "Masquer la liste latérale",
-    "places": "Destinations",
-    "notifications": "Notifications",
-    "notifications_unread_one": "Notifications, {{count}} non lue",
-    "notifications_unread_other": "Notifications, {{count}} non lues"
+    "places": "Destinations"
   },
   "panel": {
     "label": "Panneau de droite",

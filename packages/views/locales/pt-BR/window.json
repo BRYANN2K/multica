@@ -12,10 +12,7 @@
     "label": "Lista lateral",
     "show": "Mostrar a lista lateral",
     "hide": "Ocultar a lista lateral",
-    "places": "Destinos",
-    "notifications": "Notificações",
-    "notifications_unread_one": "Notificações, {{count}} não lida",
-    "notifications_unread_other": "Notificações, {{count}} não lidas"
+    "places": "Destinos"
   },
   "panel": {
     "label": "Painel direito",

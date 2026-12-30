@@ -12,9 +12,7 @@
     "label": "側邊清單",
     "show": "顯示側邊清單",
     "hide": "隱藏側邊清單",
-    "places": "導覽位置",
-    "notifications": "通知",
-    "notifications_unread_other": "通知，{{count}} 則未讀"
+    "places": "導覽位置"
   },
   "panel": {
     "label": "右側面板",

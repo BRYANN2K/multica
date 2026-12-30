@@ -12,9 +12,7 @@
     "label": "サイドリスト",
     "show": "サイドリストを表示",
     "hide": "サイドリストを隠す",
-    "places": "移動先",
-    "notifications": "通知",
-    "notifications_unread_other": "通知、未読 {{count}} 件"
+    "places": "移動先"
   },
   "panel": {
     "label": "右パネル",

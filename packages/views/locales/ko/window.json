@@ -12,9 +12,7 @@
     "label": "사이드 목록",
     "show": "사이드 목록 표시",
     "hide": "사이드 목록 숨기기",
-    "places": "바로 가기",
-    "notifications": "알림",
-    "notifications_unread_other": "알림, 읽지 않음 {{count}}개"
+    "places": "바로 가기"
   },
   "panel": {
     "label": "오른쪽 패널",

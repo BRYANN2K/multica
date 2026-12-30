@@ -5,12 +5,10 @@ import { useInboxUnreadCount } from "@multica/core/inbox/queries";
 import { useWorkspacePaths } from "@multica/core/paths";
 import { TooltipHint } from "@multica/ui/components/common/tooltip-hint";
 import { BarChart3, Bell, Blocks, Monitor, Settings, Users, type IconComponent } from "@multica/ui/icons";
-import { TrialStatus } from "../billing/trial-status";
 import { useT } from "../i18n";
 import { inboxTabHref } from "../inbox/components/inbox-view";
 import { AccountMenu } from "../layout/account-menu";
 import { useOwnOfflineRunsAlert } from "../layout/panels/team-status";
-import { RealtimeConnectionStatus } from "../layout/realtime-status";
 import { AppLink, useNavigation } from "../navigation";
 import { RuntimeQuotaStatus } from "../runtimes/components/runtime-quota-popover";
 import { SideMoreMenu } from "./side-more-menu";
@@ -40,7 +38,7 @@ function Entry({
 }
 
 /** The person, then the pages about the workspace itself. */
-export function SideFooter({ wsId, guest, slot }: { wsId: string; guest: boolean; slot?: ReactNode }) {
+export function SideFooter({ wsId, guest }: { wsId: string; guest: boolean }) {
   const { t } = useT("pilot");
   const { t: tLayout } = useT("layout");
   const paths = useWorkspacePaths();
@@ -53,11 +51,6 @@ export function SideFooter({ wsId, guest, slot }: { wsId: string; guest: boolean
 
   return (
     <div className="shrink-0 pt-2">
-      <div className="flex flex-col gap-1 pb-1 empty:hidden">
-        <RealtimeConnectionStatus />
-        {!guest && <TrialStatus wsId={wsId} />}
-        {slot}
-      </div>
       <div className="flex items-center gap-1 border-t border-border py-1">
         <AccountMenu variant="dock" />
         <div className="ml-auto flex items-center">

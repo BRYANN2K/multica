@@ -12,10 +12,7 @@
     "label": "Side list",
     "show": "Show the side list",
     "hide": "Hide the side list",
-    "places": "Places",
-    "notifications": "Notifications",
-    "notifications_unread_one": "Notifications, {{count}} unread",
-    "notifications_unread_other": "Notifications, {{count}} unread"
+    "places": "Places"
   },
   "panel": {
     "label": "Right panel",

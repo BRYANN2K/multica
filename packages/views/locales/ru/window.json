@@ -12,12 +12,7 @@
     "label": "Боковой список",
     "show": "Показать боковой список",
     "hide": "Скрыть боковой список",
-    "places": "Разделы",
-    "notifications": "Уведомления",
-    "notifications_unread_one": "Уведомления, {{count}} непрочитанное",
-    "notifications_unread_few": "Уведомления, {{count}} непрочитанных",
-    "notifications_unread_many": "Уведомления, {{count}} непрочитанных",
-    "notifications_unread_other": "Уведомления, {{count}} непрочитанных"
+    "places": "Разделы"
   },
   "panel": {
     "label": "Правая панель",

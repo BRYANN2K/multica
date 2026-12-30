@@ -1,5 +1,4 @@
 import type { PanelBlock, PanelBlockSize, PanelPlace, PanelView } from "@multica/core/panel";
-import type { Agent, ChatSession, Issue, Project } from "@multica/core/types";
 import type { BlockType } from "./block-types";
 import { DEFAULT_BLOCKS } from "./view-defaults";
 
@@ -153,33 +152,4 @@ export function newsOf(view: PanelView, seen: number | undefined): string | null
 /** The view that answers a request: one an agent made or changed since. */
 export function answerTo(views: readonly PanelView[], before: Readonly<Record<string, number>>): PanelView | null {
   return views.filter((view) => view.changed_by_type === "agent" && view.revision > (before[view.id] ?? 0)).sort(newestFirst)[0] ?? null;
-}
-
-/**
- * The main agent: the lead agent of the place's project, else the agent of the
- * place, the quick chat one, the latest talked to.
- */
-export function pickMainAgent(
-  place: PanelPlace,
-  known: {
-    agents?: readonly Agent[];
-    sessions?: readonly ChatSession[];
-    projects?: readonly Project[];
-    issue?: Issue;
-    chosen: string | null;
-  },
-): Agent | null {
-  const { agents, sessions = [], projects, issue, chosen } = known;
-  const byId = (id: string | null | undefined) => agents?.find((agent) => agent.id === id && !agent.archived_at);
-  const chat = place.kind === "chat" ? sessions.find((session) => session.id === place.id) : undefined;
-  const projectId = place.projectId ?? issue?.project_id ?? chat?.project_id;
-  const latest = [...sessions].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
-  return (
-    byId(projects?.find((project) => project.id === projectId)?.lead_agent_id) ??
-    byId(issue?.assignee_type === "agent" ? issue.assignee_id : null) ??
-    byId(chat?.agent_id) ??
-    byId(chosen) ??
-    latest.map((session) => byId(session.agent_id)).find(Boolean) ??
-    null
-  );
 }

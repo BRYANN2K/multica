@@ -4,7 +4,7 @@ import type { PanelPlace, PanelView } from "@multica/core/panel";
 import { tasksNamed } from "./blocks/tasks";
 import { timeByStep } from "./blocks/time";
 import { linkedIssues } from "./blocks/linked";
-import { addBlock, answerTo, blocksOf, freeTitle, moveBlock, newsOf, panelTabs, parseRecipe, pickMainAgent, recipeOf, selectedTab, togglePin } from "./view-model";
+import { addBlock, answerTo, blocksOf, freeTitle, moveBlock, newsOf, panelTabs, parseRecipe, recipeOf, selectedTab, togglePin } from "./view-model";
 import { DEFAULT_BLOCKS } from "./view-defaults";
 
 const view = (patch: Partial<PanelView>): PanelView => ({
@@ -126,24 +126,6 @@ describe("block data", () => {
     const b = "22222222-2222-2222-2222-222222222222";
     const say = (id: string) => ({ content: `[X](mention://issue/${id})` });
     expect(tasksNamed([say(a), say(b), say(a)])).toEqual([a, b]);
-  });
-});
-
-describe("the main agent", () => {
-  const agents = ["lead", "assigned", "quick", "latest"].map((id) => ({ id, archived_at: null }) as never);
-  const projects = [{ id: "p1", lead_agent_id: "lead" } as never];
-  const sessions = [{ id: "s1", agent_id: "latest", project_id: "p1", updated_at: "2026-01-02" } as never];
-  const issue = { project_id: "p1", assignee_type: "agent", assignee_id: "assigned" } as never;
-  const onIssue: PanelPlace = { kind: "issue", id: "i1", projectId: null };
-  const elsewhere: PanelPlace = { kind: "overview", id: null, projectId: null };
-
-  it("is the lead of the place's project, then the agent of the place, the quick chat one, the latest", () => {
-    const known = { agents, projects, sessions, issue, chosen: "quick" };
-    expect(pickMainAgent(onIssue, known)?.id).toBe("lead");
-    expect(pickMainAgent({ kind: "chat", id: "s1", projectId: null }, { ...known, issue: undefined })?.id).toBe("lead");
-    expect(pickMainAgent(onIssue, { ...known, projects: [] })?.id).toBe("assigned");
-    expect(pickMainAgent(elsewhere, { ...known, issue: undefined })?.id).toBe("quick");
-    expect(pickMainAgent(elsewhere, { ...known, issue: undefined, chosen: null })?.id).toBe("latest");
   });
 });
 
