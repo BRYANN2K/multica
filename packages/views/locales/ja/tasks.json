@@ -1,3 +1,63 @@
 {
-  "title": "タスク"
+  "title": "タスク",
+  "board": {
+    "steps_label": "ワークフローのステップ",
+    "step": {
+      "agent": "{{step}}：エージェントが作業中",
+      "you": "{{step}}：あなたの対応待ち",
+      "idle": "{{step}}：進行中の作業なし",
+      "empty": "{{step}}：空"
+    },
+    "returns_to": "{{step}} に差し戻し可能",
+    "unfold": "{{step}} を展開",
+    "criteria": "基準 {{total}} 件中 {{held}} 件を達成",
+    "question": "質問への回答を待っています",
+    "running_since": "実行時間 {{time}}",
+    "waiting_since": "待機時間 {{time}}",
+    "less_than_minute": "<1分",
+    "checks_ok": "成功",
+    "checks_running": "実行中",
+    "hold_merge": "長押しでマージ",
+    "merge_started": "#{{number}} のマージを開始しました",
+    "merge_failed": "マージを開始できませんでした",
+    "choose": "選ぶ",
+    "review": "レビュー",
+    "read": "読む",
+    "open": "開く",
+    "merge": "マージ",
+    "merges_into": "{{checks}} の後に {{target}} へマージ",
+    "checks_failed_other": "{{count}} 件失敗"
+  },
+  "header": {
+    "recent_projects": "最近のプロジェクト",
+    "waiting_other": "{{count}} 件があなた待ち",
+    "steps_other": "{{count}} ステップ"
+  },
+  "create": {
+    "placeholder": "タスクを説明すると {{agent}} が対応します",
+    "placeholder_none": "タスクを説明",
+    "full_form": "詳細フォームを開く",
+    "send": "タスクを作成",
+    "sent": "{{agent}} が対応します",
+    "failed": "タスクを作成できませんでした"
+  },
+  "task": {
+    "tabs_label": "タスクのセクション",
+    "tab": {
+      "criteria": "基準",
+      "activity": "やり取り",
+      "request": "依頼内容",
+      "runs": "実行"
+    },
+    "unread": "新着メッセージ",
+    "never_there": "このステップを通った記録はありません",
+    "move_here": "タスクをここに移動",
+    "now": "いま",
+    "talk": "話しかける",
+    "queued": "開始待ち",
+    "back": "戻る",
+    "write_to": "このタスクについて {{agent}} に書く",
+    "no_criteria": "このタスクにはまだ基準がありません",
+    "sent_back_other": "{{count}} 回差し戻し"
+  }
 }

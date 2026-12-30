@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, memo } from "react";
+import { cn } from "@multica/ui/lib/utils";
 import { AppLink } from "../../navigation";
 import { useSortable, defaultAnimateLayoutChanges } from "@dnd-kit/sortable";
 import type { AnimateLayoutChanges } from "@dnd-kit/sortable";
@@ -29,6 +30,8 @@ import { propertyIdFromViewKey } from "@multica/core/issues/stores/view-store";
 import { ProgressRing } from "./progress-ring";
 import type { ChildProgress } from "./list-row";
 import { IssueActionsContextMenu } from "../actions";
+import { useWindowBoard } from "./window/board-context";
+import { WindowCardAction, WindowCardChecks, WindowCardClock, WindowCardFacts, windowCardClass } from "./window/card";
 import { runConfirmIntent } from "../actions/run-confirm-gate";
 import { LabelChip } from "../../labels/label-chip";
 import { IssueAgentActivityIndicator } from "./issue-agent-activity-indicator";
@@ -91,6 +94,7 @@ export const BoardCardContent = memo(function BoardCardContent({
 
   const surfaceActions = useIssueSurfaceActionsOptional();
   const { entryOf } = useIssueStatuses(cardWsId);
+  const windowBoard = useWindowBoard();
   const openModal = useModalStore((s) => s.open);
   // Card pickers are single-issue writes like the right-click menu on this same
   // card, so handing the issue to an agent confirms first (MUL-6463).
@@ -220,7 +224,7 @@ export const BoardCardContent = memo(function BoardCardContent({
       data-status={issue.status}
       data-priority={issue.priority}
       data-assignee-type={issue.assignee_type ?? "none"}
-      className="rounded-board-card border-[0.5px] border-board-card-border bg-board-card py-[var(--board-card-padding-y,var(--space-sm,0.75rem))] px-[var(--board-card-padding-x,var(--space-sm,0.75rem))] shadow-board-card transition-colors group-hover/card:border-foreground/15 group-hover/card:bg-board-card-hover group-data-[popup-open]/card:border-foreground/15 group-data-[popup-open]/card:bg-board-card-hover group-data-[peeked]/card:ring-2 group-data-[peeked]/card:ring-brand/50 group-data-[cursor]/card:border-foreground/15 group-data-[cursor]/card:bg-board-card-hover group-data-[cursor]/card:ring-1 group-data-[cursor]/card:ring-ring/60">
+      className={cn("rounded-board-card border-[0.5px] border-board-card-border bg-board-card py-[var(--board-card-padding-y,var(--space-sm,0.75rem))] px-[var(--board-card-padding-x,var(--space-sm,0.75rem))] shadow-board-card transition-colors group-hover/card:border-foreground/15 group-hover/card:bg-board-card-hover group-data-[popup-open]/card:border-foreground/15 group-data-[popup-open]/card:bg-board-card-hover group-data-[peeked]/card:ring-2 group-data-[peeked]/card:ring-brand/50 group-data-[cursor]/card:border-foreground/15 group-data-[cursor]/card:bg-board-card-hover group-data-[cursor]/card:ring-1 group-data-[cursor]/card:ring-ring/60", windowBoard && windowCardClass(windowBoard.cardById.get(issue.id)))}>
       {/* Row 1: priority + identifier (left), agent activity + assignee (right) */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
@@ -232,7 +236,7 @@ export const BoardCardContent = memo(function BoardCardContent({
         </div>
         <div className="flex shrink-0 items-center gap-2 empty:hidden">
           {!showMetaRow && progress}
-          <IssueAgentActivityIndicator className="relative z-10" issueId={issue.id} />
+          {windowBoard ? <WindowCardClock issue={issue} /> : <IssueAgentActivityIndicator className="relative z-10" issueId={issue.id} />}
         </div>
       </div>
 
@@ -240,6 +244,8 @@ export const BoardCardContent = memo(function BoardCardContent({
       <p className="mt-1 text-body font-medium leading-snug cjk:leading-normal line-clamp-2">
         {issue.title}
       </p>
+
+      {windowBoard && <WindowCardFacts issue={issue} />}
 
       {showDescription && (() => {
         const preview = descriptionPreview(issue.description!);
@@ -275,6 +281,7 @@ export const BoardCardContent = memo(function BoardCardContent({
           {showPullRequests && (
             <IssuePullRequestChips pullRequests={pullRequests} max={2} className="relative z-10" />
           )}
+          {showPullRequests && windowBoard && <WindowCardChecks issueId={issue.id} />}
           {cardCustomProperties.map((property) => (
             <span
               key={property.id}
@@ -363,6 +370,7 @@ export const BoardCardContent = memo(function BoardCardContent({
           )}
         </div>
       )}
+      {windowBoard && <WindowCardAction issue={issue} />}
     </div>
   );
 });

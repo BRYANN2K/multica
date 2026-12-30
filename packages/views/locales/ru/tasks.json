@@ -1,3 +1,75 @@
 {
-  "title": "Задачи"
+  "title": "Задачи",
+  "board": {
+    "steps_label": "Этапы процесса",
+    "step": {
+      "agent": "{{step}}: работает агент",
+      "you": "{{step}}: ждёт вас",
+      "idle": "{{step}}: ничего не выполняется",
+      "empty": "{{step}}: пусто"
+    },
+    "returns_to": "Может вернуть на этап «{{step}}»",
+    "unfold": "Развернуть «{{step}}»",
+    "criteria": "Выполнено критериев: {{held}} из {{total}}",
+    "question": "Вас ждёт вопрос",
+    "running_since": "Выполняется {{time}}",
+    "waiting_since": "Ожидает {{time}}",
+    "less_than_minute": "<1 мин",
+    "checks_ok": "пройдены",
+    "checks_running": "выполняются",
+    "hold_merge": "Удерживайте для слияния",
+    "merge_started": "Слияние #{{number}} запущено",
+    "merge_failed": "Слияние не запустилось",
+    "choose": "Выбрать",
+    "review": "Проверить",
+    "read": "Прочитать",
+    "open": "Открыть",
+    "merge": "Объединить",
+    "merges_into": "Слияние в {{target}} после {{checks}}",
+    "checks_failed_one": "{{count}} с ошибкой",
+    "checks_failed_few": "{{count}} с ошибками",
+    "checks_failed_many": "{{count}} с ошибками",
+    "checks_failed_other": "{{count}} с ошибкой"
+  },
+  "header": {
+    "recent_projects": "Недавние проекты",
+    "waiting_one": "{{count}} ждёт вас",
+    "waiting_few": "{{count}} ждут вас",
+    "waiting_many": "{{count}} ждут вас",
+    "waiting_other": "{{count}} ждут вас",
+    "steps_one": "{{count}} этап",
+    "steps_few": "{{count}} этапа",
+    "steps_many": "{{count}} этапов",
+    "steps_other": "{{count}} этапа"
+  },
+  "create": {
+    "placeholder": "Опишите задачу, {{agent}} займётся ею",
+    "placeholder_none": "Опишите задачу",
+    "full_form": "Открыть полную форму",
+    "send": "Создать задачу",
+    "sent": "{{agent}} взялся за задачу",
+    "failed": "Не удалось создать задачу"
+  },
+  "task": {
+    "tabs_label": "Разделы задачи",
+    "tab": {
+      "criteria": "Критерии",
+      "activity": "Обсуждение",
+      "request": "Запрос",
+      "runs": "Запуски"
+    },
+    "unread": "Новые сообщения",
+    "never_there": "Прохождение этого этапа не записано",
+    "move_here": "Переместить задачу сюда",
+    "now": "Сейчас",
+    "talk": "Написать",
+    "queued": "Ждёт запуска",
+    "back": "Назад",
+    "write_to": "Напишите {{agent}} об этой задаче",
+    "no_criteria": "В этой задаче пока нет критериев",
+    "sent_back_one": "возвращена {{count}} раз",
+    "sent_back_few": "возвращена {{count}} раза",
+    "sent_back_many": "возвращена {{count}} раз",
+    "sent_back_other": "возвращена {{count}} раза"
+  }
 }

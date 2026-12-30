@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Issue } from "@multica/core/types";
 import { I18nProvider } from "@multica/core/i18n/react";
+import { useWindowStore } from "@multica/core/window";
 import enCommon from "../../locales/en/common.json";
 import enIssues from "../../locales/en/issues.json";
 
@@ -666,6 +667,9 @@ function renderWithQuery(ui: React.ReactElement) {
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
+
+// These suites describe the surface without the full-window layout.
+beforeEach(() => useWindowStore.setState({ enabled: false }));
 
 describe("IssuesPage (shared)", () => {
   beforeEach(() => {

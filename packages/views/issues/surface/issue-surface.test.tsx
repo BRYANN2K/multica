@@ -31,6 +31,7 @@ import { createIssueStatusListStore } from "@multica/core/issue-statuses";
 import { baselineFromQuery } from "@multica/core/issue-views/baseline";
 import { useActiveIssueViewStore } from "@multica/core/issue-views/active-view-store";
 import { setCurrentWorkspace } from "@multica/core/platform";
+import { useWindowStore } from "@multica/core/window";
 import { memberListOptions } from "@multica/core/workspace/queries";
 import { statusTableMethodsFromLegacy } from "./status-table-test-api";
 
@@ -156,6 +157,9 @@ function projectSurface(projectId: string) {
     />
   );
 }
+
+// These suites describe the surface without the full-window layout.
+beforeEach(() => useWindowStore.setState({ enabled: false }));
 
 describe("IssueSurface — scope switch loading semantics", () => {
   let qc: QueryClient;

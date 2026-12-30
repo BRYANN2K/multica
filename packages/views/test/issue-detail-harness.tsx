@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useRef, useState, useImperativeHandle } from "re
 import { beforeEach, vi, type Mock } from "vitest";
 import { render, type RenderResult } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useWindowStore } from "@multica/core/window";
 import type { Issue, IssueStatusEntry, TimelineEntry } from "@multica/core/types";
 import { useResolvedExpandStore } from "@multica/core/issues/stores/resolved-expand-store";
 import { useHandoffExpandStore } from "@multica/core/issues/stores/handoff-expand-store";
@@ -918,6 +919,8 @@ export { mockViewport, mockSidebarPanel, mockLocalDirectoryHint, contentEditorMo
 
 export function resetIssueDetailTestState(): void {
   vi.clearAllMocks();
+  // These suites describe the page without the full-window layout.
+  useWindowStore.setState({ enabled: false });
   contentEditorMounts.count = 0;
   readonlyContentRenders.length = 0;
   descriptionSelectionAction.current = undefined;

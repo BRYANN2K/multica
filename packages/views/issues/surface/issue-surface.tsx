@@ -62,6 +62,8 @@ import { IssueCursorProvider } from "./issue-cursor";
 import { IssueSurfaceSelectionProvider } from "./selection-context";
 import { ColumnStatusesProvider } from "./column-statuses-context";
 import type { IssueCreateDefaults, IssueSurfaceProps } from "./types";
+import { WindowBoardProvider } from "../components/window/board-context";
+import { WindowQuickCreate } from "../components/window/quick-create-bar";
 import {
   useIssueSurfaceController,
   type FilterDependencyKind,
@@ -216,6 +218,7 @@ export function IssueSurface({
             workspace layout does not remount on workspace switch and two
             workspaces share the same scope key (e.g. "workspace:all"). Keyed
             by data identity, not surfaceKey (view-preference identity). */}
+        <WindowBoardProvider>
         <IssueSurfaceContent
           key={contentKey}
           scope={effectiveScope}
@@ -234,6 +237,7 @@ export function IssueSurface({
           externalPeekHost={externalPeekHost}
           onPeekOpen={onPeekOpen}
         />
+        </WindowBoardProvider>
       </ViewBaselineProvider>
     </ViewStoreProvider>
   );
@@ -489,6 +493,7 @@ function IssueSurfaceContent({
             loading and empty states too, so a view switch that briefly shows
             a skeleton keeps the peek open. */}
         {externalPeekHost ? surfaceBody : <IssuePeekHost onPeekOpen={onPeekOpen}>{surfaceBody}</IssuePeekHost>}
+        {canCreate && <WindowQuickCreate projectId={controller.projectId} />}
         {shouldShowBatchToolbar && (
           <BatchActionToolbar
             compact={compact}

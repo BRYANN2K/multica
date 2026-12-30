@@ -1,3 +1,67 @@
 {
-  "title": "Tarefas"
+  "title": "Tarefas",
+  "board": {
+    "steps_label": "Etapas do fluxo",
+    "step": {
+      "agent": "{{step}}: um agente está trabalhando",
+      "you": "{{step}}: esperando você",
+      "idle": "{{step}}: nada em andamento",
+      "empty": "{{step}}: vazio"
+    },
+    "returns_to": "Pode devolver para {{step}}",
+    "unfold": "Expandir {{step}}",
+    "criteria": "{{held}} de {{total}} critérios atendidos",
+    "question": "Há uma pergunta esperando você",
+    "running_since": "Em execução há {{time}}",
+    "waiting_since": "Aguardando há {{time}}",
+    "less_than_minute": "<1min",
+    "checks_ok": "aprovadas",
+    "checks_running": "em execução",
+    "hold_merge": "Segure para mesclar",
+    "merge_started": "Mesclagem de #{{number}} iniciada",
+    "merge_failed": "A mesclagem não começou",
+    "choose": "Escolher",
+    "review": "Revisar",
+    "read": "Ler",
+    "open": "Abrir",
+    "merge": "Mesclar",
+    "merges_into": "Vai para {{target}}, depois de {{checks}}",
+    "checks_failed_one": "{{count}} com falha",
+    "checks_failed_other": "{{count}} com falha"
+  },
+  "header": {
+    "recent_projects": "Projetos recentes",
+    "waiting_one": "{{count}} espera você",
+    "waiting_other": "{{count}} esperam você",
+    "steps_one": "{{count}} etapa",
+    "steps_other": "{{count}} etapas"
+  },
+  "create": {
+    "placeholder": "Descreva uma tarefa, {{agent}} cuida dela",
+    "placeholder_none": "Descreva uma tarefa",
+    "full_form": "Abrir o formulário completo",
+    "send": "Criar a tarefa",
+    "sent": "{{agent}} está cuidando disso",
+    "failed": "Não foi possível criar a tarefa"
+  },
+  "task": {
+    "tabs_label": "Seções da tarefa",
+    "tab": {
+      "criteria": "Critérios",
+      "activity": "Conversas",
+      "request": "Pedido",
+      "runs": "Execuções"
+    },
+    "unread": "Novas mensagens",
+    "never_there": "Nenhuma passagem registrada aqui",
+    "move_here": "Mover a tarefa para cá",
+    "now": "Agora",
+    "talk": "Falar",
+    "queued": "Aguardando início",
+    "back": "Voltar",
+    "write_to": "Escreva para {{agent}} sobre esta tarefa",
+    "no_criteria": "Esta tarefa ainda não tem critérios",
+    "sent_back_one": "devolvida {{count}} vez",
+    "sent_back_other": "devolvida {{count}} vezes"
+  }
 }

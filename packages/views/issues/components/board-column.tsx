@@ -38,6 +38,8 @@ import { DeferredPopup } from "../../common/deferred-popup";
 import { DeferredTooltip } from "../../common/deferred-tooltip";
 import { VirtuosoSeed } from "../../common/virtuoso-seed";
 import { useBoardWorkflow } from "./board-workflow-context";
+import { useWindowBoard } from "./window/board-context";
+import { WindowStepHandler } from "./window/window-columns";
 import { ColumnHandoff } from "../../workflows/column-handoff";
 import type { IssueCreateDefaults } from "../surface/types";
 import { paletteColor, useReducedMotion } from "@multica/core/appearance";
@@ -152,6 +154,7 @@ export const BoardColumn = memo(function BoardColumn({
   const { t } = useT("issues");
   const { t: tCommon } = useT("common");
   const reduceMotion = useReducedMotion();
+  const windowed = !!useWindowBoard();
 
   // Resolve IDs to Issue objects, preserving parent-provided order
   const resolvedIssues = useMemo(
@@ -218,7 +221,7 @@ export const BoardColumn = memo(function BoardColumn({
     <div
       data-mc="board-column"
       style={{ width: BOARD_COL_WIDTH }}
-      className={`group/column relative flex shrink-0 flex-col rounded-board-column bg-board-column p-2 transition-shadow duration-150 motion-reduce:transition-none ${
+      className={`group/column relative flex shrink-0 flex-col rounded-board-column ${windowed ? "p-1" : "bg-board-column p-2"} transition-shadow duration-150 motion-reduce:transition-none ${
         hint ? "ring-2 ring-brand/30" : ""
       }`}
     >
@@ -402,7 +405,7 @@ export const BoardColumn = memo(function BoardColumn({
           // (MUL-4741): the group id is the stable memento key, so every
           // column's offset survives tab switches/reloads independently.
           data-tab-scroll-root={scrollMementoKey}
-          className={`absolute inset-0 overflow-y-auto rounded-lg p-1 transition-colors ${
+          className={`absolute inset-0 overflow-y-auto rounded-lg p-1 transition-colors ${windowed ? "pb-6" : ""} ${
             isOver && sortLabel
               ? "ring-2 ring-brand/25 bg-accent/15"
               : isOver
@@ -481,6 +484,10 @@ export const BoardColumn = memo(function BoardColumn({
             </>
           )}
         </div>
+        {/* Cards run out under this, not against the edge of the bar below. */}
+        {windowed && (
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-6 bg-linear-to-t from-background to-transparent" />
+        )}
       </div>
     </div>
   );
@@ -489,7 +496,8 @@ export const BoardColumn = memo(function BoardColumn({
 /** On a project board, the column's handoff for that project. (MUL-7420) */
 function WorkflowStepHandlerBadge({ status }: { status: string }) {
   const { scopeWorkflow, scopeProject } = useBoardWorkflow();
-  if (!scopeWorkflow || !scopeProject) return null;
+  const windowed = !!useWindowBoard();
+  if (!scopeWorkflow || !scopeProject) return windowed ? <WindowStepHandler status={status} /> : null;
   return <ColumnHandoff status={status} workflow={scopeWorkflow} project={scopeProject} />;
 }
 
