@@ -38,7 +38,8 @@
     "./styles/base.css": "./styles/base.css",
     "./styles/bot-ring.css": "./styles/bot-ring.css",
     "./styles/window-glass.css": "./styles/window-glass.css",
-    "./styles/construct.css": "./styles/construct.css"
+    "./styles/construct.css": "./styles/construct.css",
+    "./styles/scene.css": "./styles/scene.css"
   },
   "dependencies": {
     "@base-ui/react": "catalog:",

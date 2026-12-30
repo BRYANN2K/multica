@@ -8,6 +8,7 @@
 @import "@multica/ui/styles/bot-ring.css";
 @import "@multica/ui/styles/window-glass.css";
 @import "@multica/ui/styles/construct.css";
+@import "@multica/ui/styles/scene.css";
 
 @custom-variant dark (&:is(.dark *));
 
