@@ -51,11 +51,15 @@ files it **shares** with the original, because those are the ones a merge can br
 | `enter` | Enter sends in the chat | The chat has its own send key, Enter unless changed in the settings. Every other field keeps Send. |
 | `look` | Calm look | Depth, softer greys and page titles that stand out, as an option of the Default theme. A ring around the picture of an agent says its state. |
 | `ux` | Reading and errors | Headers and composers stay in view, page keys work without a click, a failed load is said, one word for one thing. |
+| `window` | Full window | The frame, the side list, the Pilot page, the board and the task page as one window, with the night, the desktop or nothing behind it. One setting goes back to the classic layout. |
+| `panel` | Right panel views | A person, or the agent working for them, keeps views beside the work. They are stored per person, can be undone, and are written with `multica panel`. |
+| `choices` | Choices as buttons | A question with choices ends with a `choices` block; the server keeps them as the quick actions of the answer. |
 
 ## Shared files
 
 | File | Features |
 | --- | --- |
+| `` | window |
 | `README.ja.md` | history |
 | `README.md` | history |
 | `README.pt-BR.md` | history |
@@ -67,22 +71,22 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/desktop/scripts/dev.mjs` | workbench |
 | `apps/desktop/scripts/package-cli.test.mjs` | workbench |
 | `apps/desktop/scripts/package.mjs` | workbench |
-| `apps/desktop/src/main/main-app.ts` | annotate, runfiles, workbench, external, chat, pulls |
+| `apps/desktop/src/main/main-app.ts` | annotate, runfiles, workbench, external, chat, pulls, window |
 | `apps/desktop/src/main/renderer-web-preferences.ts` | annotate |
 | `apps/desktop/src/main/window-foreground.test.ts` | workbench |
 | `apps/desktop/src/main/window-foreground.ts` | workbench |
-| `apps/desktop/src/preload/index.d.ts` | annotate, runfiles, workbench |
-| `apps/desktop/src/preload/index.ts` | annotate, runfiles, workbench |
+| `apps/desktop/src/preload/index.d.ts` | annotate, runfiles, workbench, window |
+| `apps/desktop/src/preload/index.ts` | annotate, runfiles, workbench, window |
 | `apps/desktop/src/renderer/src/App.tsx` | tabs |
-| `apps/desktop/src/renderer/src/components/desktop-layout-v1.test.tsx` | diffs-pr, workbench, plan |
+| `apps/desktop/src/renderer/src/components/desktop-layout-v1.test.tsx` | diffs-pr, workbench, plan, window |
 | `apps/desktop/src/renderer/src/components/desktop-layout.search-workspace.test.tsx` | diffs-pr, workbench, plan |
 | `apps/desktop/src/renderer/src/components/desktop-layout.test.tsx` | diffs-pr, workbench, plan |
-| `apps/desktop/src/renderer/src/components/desktop-layout.tsx` | diffs-pr, workbench, plan |
+| `apps/desktop/src/renderer/src/components/desktop-layout.tsx` | diffs-pr, workbench, plan, window |
 | `apps/desktop/src/renderer/src/components/desktop-layout.workspace-gate.test.tsx` | diffs-pr, workbench, plan |
 | `apps/desktop/src/renderer/src/components/tab-bar.test.tsx` | tabs, ux |
-| `apps/desktop/src/renderer/src/components/tab-bar.tsx` | workbench, tabs, ux |
+| `apps/desktop/src/renderer/src/components/tab-bar.tsx` | workbench, tabs, ux, window |
 | `apps/desktop/src/renderer/src/components/workspace-route-layout.test.tsx` | annotate, runfiles |
-| `apps/desktop/src/renderer/src/globals.css` | look, model |
+| `apps/desktop/src/renderer/src/globals.css` | look, model, window |
 | `apps/desktop/src/renderer/src/main.tsx` | workbench, external |
 | `apps/desktop/src/renderer/src/pages/issue-detail-page.test.tsx` | ux |
 | `apps/desktop/src/renderer/src/pages/issue-detail-page.tsx` | annotate, ux |
@@ -103,7 +107,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/web/app/globals.css` | look, model |
 | `packages/core/agents/index.ts` | fallback |
 | `packages/core/api/client.test.ts` | diffs-pr, runfiles |
-| `packages/core/api/client.ts` | diffs-pr, annotate, runfiles, external, branch, pulls |
+| `packages/core/api/client.ts` | diffs-pr, annotate, runfiles, external, branch, pulls, window |
 | `packages/core/api/schemas.ts` | diffs-pr, branch, pulls |
 | `packages/core/appearance/built-in-themes.ts` | look |
 | `packages/core/appearance/index.test.ts` | look |
@@ -116,7 +120,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/github/queries.ts` | diffs-pr |
 | `packages/core/inbox/filters.ts` | stalled |
 | `packages/core/issues/stores/comment-draft-store.ts` | runfiles |
-| `packages/core/package.json` | runfiles, external, chat, plan, tabs, branch, pulls |
+| `packages/core/package.json` | runfiles, external, chat, plan, tabs, branch, pulls, window |
 | `packages/core/paths/paths.ts` | external, chat |
 | `packages/core/paths/route-icons.ts` | annotate, workbench, external, plan |
 | `packages/core/paths/spaces.test.ts` | annotate |
@@ -125,12 +129,13 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/paths/tab-subject.test.ts` | chat, plan |
 | `packages/core/paths/tab-subject.ts` | diffs-pr, workbench, external, chat, plan |
 | `packages/core/realtime/use-realtime-sync-task-messages.test.tsx` | runfiles |
-| `packages/core/realtime/use-realtime-sync.ts` | runfiles, pulls |
+| `packages/core/realtime/use-realtime-sync.ts` | runfiles, pulls, window |
 | `packages/core/shortcuts/definitions.ts` | enter |
 | `packages/core/shortcuts/index.ts` | enter |
 | `packages/core/shortcuts/store.test.ts` | enter |
 | `packages/core/shortcuts/store.ts` | enter |
 | `packages/core/types/chat.ts` | branch |
+| `packages/core/types/events.ts` | window |
 | `packages/core/types/github.ts` | diffs-pr |
 | `packages/core/types/inbox.ts` | stalled |
 | `packages/core/types/index.ts` | diffs-pr, branch |
@@ -140,7 +145,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/ui/icons/drawings/drawings.mjs` | runfiles, workbench, external |
 | `packages/ui/icons/glyphs.ts` | runfiles, workbench, external |
 | `packages/ui/icons/index.ts` | runfiles |
-| `packages/ui/package.json` | look, model |
+| `packages/ui/package.json` | look, model, window |
 | `packages/views/agents/components/agent-advanced-settings.test.tsx` | fallback |
 | `packages/views/agents/components/agent-advanced-settings.tsx` | fallback |
 | `packages/views/agents/components/inspector/model-picker.tsx` | fallback |
@@ -202,21 +207,23 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/editor/utils/html-block-document.test.ts` | chat |
 | `packages/views/editor/utils/html-block-document.ts` | chat |
 | `packages/views/extensions/index.ts` | workbench, external |
-| `packages/views/i18n/resources-types.ts` | workbench, plan |
+| `packages/views/i18n/resources-types.ts` | workbench, plan, window |
 | `packages/views/inbox/components/inbox-detail-label.tsx` | stalled |
 | `packages/views/inbox/components/inbox-page-query.test.tsx` | plan |
 | `packages/views/inbox/components/inbox-page.test.tsx` | plan |
 | `packages/views/inbox/components/inbox-page.tsx` | annotate, plan |
 | `packages/views/inbox/components/inbox-view.ts` | plan |
 | `packages/views/inbox/components/v1-inbox-sections.ts` | stalled |
+| `packages/views/issue-views/view-header.tsx` | window |
 | `packages/views/issues/actions/issue-actions-dropdown.tsx` | annotate |
 | `packages/views/issues/actions/issue-actions-menu-items.tsx` | annotate |
 | `packages/views/issues/components/annotation-composer.tsx` | runfiles |
-| `packages/views/issues/components/board-column.tsx` | ux |
+| `packages/views/issues/components/board-card.tsx` | window |
+| `packages/views/issues/components/board-column.tsx` | ux, window |
 | `packages/views/issues/components/board-view-project-grouping.test.tsx` | ux |
-| `packages/views/issues/components/board-view.tsx` | ux |
+| `packages/views/issues/components/board-view.tsx` | ux, window |
 | `packages/views/issues/components/comment-composers.test.tsx` | annotate, runfiles |
-| `packages/views/issues/components/comment-input.tsx` | annotate, runfiles |
+| `packages/views/issues/components/comment-input.tsx` | annotate, runfiles, window |
 | `packages/views/issues/components/composer-focus.ts` | runfiles |
 | `packages/views/issues/components/index.ts` | external |
 | `packages/views/issues/components/inline-comment-run.test.tsx` | calls |
@@ -224,9 +231,10 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/issues/components/issue-detail-route.tsx` | annotate |
 | `packages/views/issues/components/issue-detail.subscriptions.test.tsx` | runfiles |
 | `packages/views/issues/components/issue-detail.test.tsx` | history |
-| `packages/views/issues/components/issue-detail.tsx` | annotate, history, external, ux |
+| `packages/views/issues/components/issue-detail.tsx` | annotate, history, external, ux, window |
 | `packages/views/issues/components/issue-environments-section.test.tsx` | workbench |
 | `packages/views/issues/components/issue-environments-section.tsx` | workbench |
+| `packages/views/issues/components/issues-page.test.tsx` | window |
 | `packages/views/issues/components/pull-request-list.test.tsx` | diffs-pr, workbench, external |
 | `packages/views/issues/components/pull-request-list.tsx` | diffs-pr, ux |
 | `packages/views/issues/components/pull-requests-section.tsx` | diffs-pr |
@@ -236,54 +244,62 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/issues/components/task-run-labels.ts` | runfiles |
 | `packages/views/issues/components/thread-minimap.test.tsx` | runfiles |
 | `packages/views/issues/components/thread-minimap.tsx` | runfiles |
+| `packages/views/issues/hooks/use-in-page-find.ts` | window |
+| `packages/views/issues/surface/issue-surface.test.tsx` | window |
+| `packages/views/issues/surface/issue-surface.tsx` | window |
+| `packages/views/issues/utils/scroll-to-timeline-comment.ts` | window |
 | `packages/views/layout/breadcrumb-header.tsx` | chat, ux |
 | `packages/views/layout/global-actions.test.tsx` | tabs |
 | `packages/views/layout/global-actions.tsx` | tabs |
 | `packages/views/layout/global-shortcuts.tsx` | tabs, ux |
-| `packages/views/layout/index.ts` | annotate |
+| `packages/views/layout/index.ts` | annotate, window |
 | `packages/views/layout/panels/inbox-section.test.tsx` | plan |
+| `packages/views/layout/rail-workspaces.tsx` | window |
 | `packages/views/layout/route-icon-components.tsx` | annotate, workbench, external, plan |
+| `packages/views/layout/sidebar-project-menu.tsx` | window |
 | `packages/views/layout/tab-presentation.test.tsx` | plan, ux |
 | `packages/views/layout/tab-presentation.tsx` | diffs-pr, workbench, ux |
 | `packages/views/layout/v1-settings-sidebar.tsx` | ux |
 | `packages/views/layout/v1-sidebar.test.tsx` | plan |
-| `packages/views/layout/v1-sidebar.tsx` | external, plan, tabs |
+| `packages/views/layout/v1-sidebar.tsx` | external, plan, tabs, window |
 | `packages/views/locales/*/*.json` | diffs-pr, annotate, calls, history, runfiles, stalled, fallback, chat, plan, tabs, ux |
-| `packages/views/locales/en.ts` | workbench, plan |
+| `packages/views/locales/en.ts` | workbench, plan, window |
 | `packages/views/locales/en/settings.json` | enter |
-| `packages/views/locales/es.ts` | workbench, plan |
+| `packages/views/locales/es.ts` | workbench, plan, window |
 | `packages/views/locales/es/settings.json` | enter |
-| `packages/views/locales/fr.ts` | workbench, plan |
+| `packages/views/locales/fr.ts` | workbench, plan, window |
 | `packages/views/locales/fr/settings.json` | enter |
-| `packages/views/locales/ja.ts` | workbench, plan |
+| `packages/views/locales/ja.ts` | workbench, plan, window |
 | `packages/views/locales/ja/settings.json` | enter |
-| `packages/views/locales/ko.ts` | workbench, plan |
+| `packages/views/locales/ko.ts` | workbench, plan, window |
 | `packages/views/locales/ko/settings.json` | enter |
-| `packages/views/locales/pt-BR.ts` | workbench, plan |
+| `packages/views/locales/pt-BR.ts` | workbench, plan, window |
 | `packages/views/locales/pt-BR/settings.json` | enter |
-| `packages/views/locales/ru.ts` | workbench, plan |
+| `packages/views/locales/ru.ts` | workbench, plan, window |
 | `packages/views/locales/ru/settings.json` | enter |
-| `packages/views/locales/zh-Hans.ts` | workbench, plan |
+| `packages/views/locales/zh-Hans.ts` | workbench, plan, window |
 | `packages/views/locales/zh-Hans/settings.json` | enter |
-| `packages/views/locales/zh-Hant.ts` | workbench, plan |
+| `packages/views/locales/zh-Hant.ts` | workbench, plan, window |
 | `packages/views/locales/zh-Hant/settings.json` | enter |
 | `packages/views/modals/keyboard-shortcuts.test.tsx` | ux |
 | `packages/views/modals/keyboard-shortcuts.tsx` | ux, enter |
 | `packages/views/navigation/types.ts` | tabs |
-| `packages/views/package.json` | runfiles, workbench, external, chat, plan, pulls |
+| `packages/views/package.json` | runfiles, workbench, external, chat, plan, pulls, window |
 | `packages/views/platform/index.ts` | diffs-pr, annotate, runfiles, workbench, external |
 | `packages/views/projects/components/index.ts` | tabs |
 | `packages/views/projects/components/project-detail.test.tsx` | ux |
 | `packages/views/projects/components/project-detail.tsx` | ux |
-| `packages/views/projects/components/project-workbench.tsx` | plan |
+| `packages/views/projects/components/project-workbench-peek-anchor.test.tsx` | window |
+| `packages/views/projects/components/project-workbench.tsx` | plan, window |
 | `packages/views/projects/components/workbench-storage.ts` | plan |
 | `packages/views/runtimes/components/runtime-machines.ts` | fallback |
+| `packages/views/runtimes/index.ts` | window |
 | `packages/views/search/commands/global-commands.tsx` | tabs |
 | `packages/views/search/footer.tsx` | ux |
 | `packages/views/search/root-view.tsx` | external |
 | `packages/views/search/use-root-model.ts` | external |
 | `packages/views/settings/components/appearance-tab.test.tsx` | runfiles, look |
-| `packages/views/settings/components/appearance-tab.tsx` | runfiles |
+| `packages/views/settings/components/appearance-tab.tsx` | runfiles, window |
 | `packages/views/settings/components/keyboard-shortcuts-tab.test.tsx` | plan |
 | `packages/views/settings/components/keyboard-shortcuts-tab.tsx` | enter |
 | `packages/views/settings/components/settings-page.test.tsx` | workbench, external |
@@ -291,17 +307,21 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/settings/components/use-settings-search-index.ts` | workbench, external |
 | `packages/views/settings/components/use-settings-tabs.ts` | workbench, external |
 | `packages/views/settings/index.ts` | workbench, external |
+| `packages/views/test/issue-detail-harness.tsx` | window |
 | `pnpm-lock.yaml` | annotate, runfiles, workbench |
-| `server/cmd/migrate/main.go` | runfiles |
+| `server/cmd/migrate/main.go` | runfiles, panel |
 | `server/cmd/multica/cmd_environment.go` | envs |
-| `server/cmd/server/private_project_routes_test.go` | runfiles |
-| `server/cmd/server/router.go` | diffs-pr, runfiles, branch |
+| `server/cmd/multica/main.go` | panel |
+| `server/cmd/server/listeners.go` | panel |
+| `server/cmd/server/listeners_scope_test.go` | panel |
+| `server/cmd/server/private_project_routes_test.go` | runfiles, panel |
+| `server/cmd/server/router.go` | diffs-pr, runfiles, branch, panel |
 | `server/internal/daemon/client.go` | runfiles, fallback, branch |
 | `server/internal/daemon/client_test.go` | fallback |
 | `server/internal/daemon/daemon.go` | runfiles, fallback, branch |
 | `server/internal/daemon/execenv/execenv.go` | fallback |
 | `server/internal/daemon/execenv/runtime_config_kind_test.go` | envs |
-| `server/internal/daemon/execenv/runtime_config_sections.go` | envs |
+| `server/internal/daemon/execenv/runtime_config_sections.go` | envs, panel, choices |
 | `server/internal/daemon/gc.go` | gc, runfiles |
 | `server/internal/daemon/gc_git_state.go` | gc |
 | `server/internal/daemon/gc_policy_test.go` | gc |
@@ -321,27 +341,33 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/handler/github_test.go` | diffs-pr |
 | `server/internal/handler/handler.go` | runfiles |
 | `server/internal/handler/task_transcript_purge.go` | runfiles |
-| `server/internal/handler/workspace_delete_manifest_test.go` | runfiles, branch |
+| `server/internal/handler/workspace_delete_manifest_test.go` | runfiles, branch, panel |
+| `server/internal/handler/workspace_revoke.go` | panel |
 | `server/internal/inbox/registry.go` | stalled |
 | `server/internal/inbox/snooze.go` | stalled |
 | `server/internal/issueworkflow/statusmap.go` | stalled |
+| `server/internal/middleware/guest.go` | panel |
 | `server/internal/service/builtin_skills/multica-platform/references/environments.md` | envs |
+| `server/internal/service/chat_quick_actions.go` | choices |
 | `server/internal/service/chat_session_delete.go` | branch |
 | `server/internal/service/issue_wakeup.go` | stalled |
 | `server/internal/service/runtime_teardown.go` | branch |
+| `server/internal/service/task.go` | choices |
 | `server/pkg/agent/agent.go` | branch |
 | `server/pkg/agent/claude.go` | branch |
 | `server/pkg/agent/claude_process.go` | branch |
 | `server/pkg/agent/codex.go` | branch |
 | `server/pkg/agent/task_env_file.go` | fallback |
-| `server/pkg/db/generated/models.go` | runfiles, branch |
+| `server/pkg/db/generated/models.go` | runfiles, branch, panel |
+| `server/pkg/db/generated/storage_cleanup.sql.go` | panel |
 | `server/pkg/db/generated/wakeup.sql.go` | stalled |
-| `server/pkg/db/generated/workspace.sql.go` | branch |
-| `server/pkg/db/generated/workspace_delete.sql.go` | runfiles, branch |
+| `server/pkg/db/generated/workspace.sql.go` | branch, panel |
+| `server/pkg/db/generated/workspace_delete.sql.go` | runfiles, branch, panel |
+| `server/pkg/db/queries/storage_cleanup.sql` | panel |
 | `server/pkg/db/queries/wakeup.sql` | stalled |
-| `server/pkg/db/queries/workspace.sql` | branch |
-| `server/pkg/db/queries/workspace_delete.sql` | runfiles, branch |
-| `server/pkg/protocol/events.go` | runfiles |
-| `server/pkg/protocol/messages.go` | runfiles, fallback |
+| `server/pkg/db/queries/workspace.sql` | branch, panel |
+| `server/pkg/db/queries/workspace_delete.sql` | runfiles, branch, panel |
+| `server/pkg/protocol/events.go` | runfiles, panel |
+| `server/pkg/protocol/messages.go` | runfiles, fallback, choices |
 | `server/pkg/taskfailure/classify.go` | fallback |
 | `server/pkg/taskfailure/content_filter_test.go` | fallback |
