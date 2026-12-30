@@ -114,6 +114,7 @@ vi.mock("@multica/core/appearance", async (importOriginal) => ({
 vi.mock("@multica/ui/hooks/use-mobile", () => ({
   useIsMobile: () => false,
   useIsCompact: () => false,
+  useIsTouchWeb: () => false,
 }));
 vi.mock("./chat-virtual-list", () => ({
   ChatVirtualList: ({
