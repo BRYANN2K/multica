@@ -35,7 +35,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `external` | Issues of Linear, GitHub and Jira | Linked to a task, opened as a page, and turned into tasks. |
 | `fallback` | Backup models | A run moves to the next model of the agent when one cannot finish it. |
 | `chat` | Chat page | One block per bot, a quiet reading column, the effort slider, cards read as conversations, previews in tabs. |
-| `first` | First message of a chat | An empty chat opens on a place drawn in points, with the light of the agent it is for: its shape comes from the letters of the name, its size and color from the effort (`views/chat/components/first-message`, `views/common/soul-orb.tsx`). The place and the lights are two settings. |
+| `first` | First message of a chat | An empty chat opens on a place drawn in points, with the light of the agent it is for: its shape comes from the letters of the name, its size and color from the effort (`views/chat/components/first-message`, `views/common/soul-orb.tsx`). In a discussion the same light shows what the agent is doing (`views/chat/components/soul`). The place and the lights are two settings. |
 | `pulls` | Pull requests in a chat | One named in an answer gets a live card; the agent can watch it, run a red check again, and merge the commit a person approved. |
 | `model` | Model and effort | The model as a body of light, its effort as a plane dragged through it. In a chat, the providers, their models and the effort unfold inside the message box. |
 | `plan` | Plan and Results pages | The Plan takes the place of the Inbox, whose notifications keep a page; the results are counted on the tasks. |
@@ -180,10 +180,10 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/chat/components/chat-input.test.tsx` | enter |
 | `packages/views/chat/components/chat-input.tsx` | chat, enter, first, model |
 | `packages/views/chat/components/chat-message-list.test.tsx` | calls, chat |
-| `packages/views/chat/components/chat-message-list.tsx` | chat, ux, branch, pulls |
+| `packages/views/chat/components/chat-message-list.tsx` | chat, ux, branch, pulls, first |
 | `packages/views/chat/components/chat-session-header.tsx` | chat |
 | `packages/views/chat/components/chat-thinking-stream.test.tsx` | calls |
-| `packages/views/chat/components/chat-thinking-stream.tsx` | calls, chat |
+| `packages/views/chat/components/chat-thinking-stream.tsx` | calls, chat, first |
 | `packages/views/chat/components/chat-thread-list.tsx` | chat |
 | `packages/views/chat/components/chat-turn-minimap.tsx` | ux |
 | `packages/views/chat/components/chat-virtual-list.tsx` | chat |
