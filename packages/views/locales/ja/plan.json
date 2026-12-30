@@ -49,7 +49,10 @@
     "approve_ready": "{{agent}} が承認を待っています。",
     "approve_held": "{{cards}} の後に始まります。承認は今すぐできます。",
     "unblock_hint": "{{time}} から、あなたの対応待ちで停止中です。",
-    "work_hint": "あなたに割り当て済み。{{time}} から変化はありません。"
+    "work_hint": "あなたに割り当て済み。{{time}} から変化はありません。",
+    "read_first_other": "{{pulls}} と {{count}} 個のファイルが共通なので、これを先に読んでください。",
+    "read_after_other": "{{pulls}} と {{count}} 個のファイルが共通です。その後に読んでください。",
+    "read_built": "{{pulls}} の上に作られています。その後に読んでください。"
   },
   "approve": {
     "title": "この仕様を承認しますか？",
@@ -156,8 +159,8 @@
     "decision_label_hint": "このラベルの付いた未完了タスクは決定を求めます。選択肢は見出しの下のリストから読みます。",
     "release_branches": "リリースのブランチ",
     "release_branches_hint": "順番にカンマ区切りで。リポジトリに二つ以上あると表示します。",
-    "branch_minutes": "ブランチの確認間隔",
-    "branch_minutes_hint": "分。プラン表示中のみ。"
+    "branch_minutes": "コードの確認間隔",
+    "branch_minutes_hint": "ブランチと、読む PR のファイル。分。プラン表示中のみ。"
   },
   "score": {
     "title": "成果",

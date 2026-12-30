@@ -58,7 +58,12 @@
     "approve_ready": "{{agent}} espera tu visto bueno.",
     "approve_held": "Empieza después de {{cards}}. Puedes aprobarla ya.",
     "unblock_hint": "Detenida hasta que actúes, desde {{time}}.",
-    "work_hint": "Asignada a ti, sin cambios desde {{time}}."
+    "work_hint": "Asignada a ti, sin cambios desde {{time}}.",
+    "read_first_one": "Comparte {{count}} archivo con {{pulls}}: lea esta primero.",
+    "read_first_other": "Comparte {{count}} archivos con {{pulls}}: lea esta primero.",
+    "read_after_one": "Comparte {{count}} archivo con {{pulls}}: léala después.",
+    "read_after_other": "Comparte {{count}} archivos con {{pulls}}: léala después.",
+    "read_built": "Basada en {{pulls}}: léala después."
   },
   "approve": {
     "title": "¿Aprobar esta especificación?",
@@ -167,8 +172,8 @@
     "decision_label_hint": "Una tarea abierta con esta etiqueta le pide una decisión. La lista bajo el título de las opciones las da.",
     "release_branches": "Ramas de una publicación",
     "release_branches_hint": "En orden, separadas por comas. El plan las muestra cuando un repositorio tiene al menos dos.",
-    "branch_minutes": "Revisar las ramas",
-    "branch_minutes_hint": "Minutos, mientras el plan está en pantalla."
+    "branch_minutes": "Revisar el código",
+    "branch_minutes_hint": "Las ramas y los archivos de las PR por leer. Minutos, mientras el plan está en pantalla."
   },
   "score": {
     "title": "Resultados",

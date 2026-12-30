@@ -58,7 +58,12 @@
     "approve_ready": "{{agent}} waits for your yes.",
     "approve_held": "It starts after {{cards}}. You can approve it now.",
     "unblock_hint": "Stopped until you act, since {{time}}.",
-    "work_hint": "Assigned to you, no change since {{time}}."
+    "work_hint": "Assigned to you, no change since {{time}}.",
+    "read_first_one": "Shares {{count}} file with {{pulls}}, so read this one first.",
+    "read_first_other": "Shares {{count}} files with {{pulls}}, so read this one first.",
+    "read_after_one": "Shares {{count}} file with {{pulls}}: read it after.",
+    "read_after_other": "Shares {{count}} files with {{pulls}}: read it after.",
+    "read_built": "Built on {{pulls}}: read it after."
   },
   "approve": {
     "title": "Approve this spec?",
@@ -167,8 +172,8 @@
     "decision_label_hint": "An open task with this label asks you for a decision. The list under the title of the choices gives them.",
     "release_branches": "Branches of a release",
     "release_branches_hint": "In order, separated by commas. The plan shows them where a repository has at least two.",
-    "branch_minutes": "Look at the branches",
-    "branch_minutes_hint": "Minutes, while the plan is on screen."
+    "branch_minutes": "Look at the code",
+    "branch_minutes_hint": "The branches, and the files of the pull requests to read. Minutes, while the plan is on screen."
   },
   "score": {
     "title": "Results",

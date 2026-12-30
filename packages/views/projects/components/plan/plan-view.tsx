@@ -115,6 +115,8 @@ function PlanBody({ plan, cards, projectId }: { plan: Plan; cards: readonly Plan
   const projectTitleOf = (issue: Issue) => (issue.project_id ? projectById.get(issue.project_id)?.title : undefined);
 
   const groups = useMemo(() => byProject(cards), [cards]);
+  // Kept while nothing changes, since the order of the pull requests is worked out from it.
+  const waiting = useMemo(() => forYou(cards), [cards]);
   const logProjects = useMemo(
     () =>
       (projectId ? [projectId] : groups.map((g) => g.projectId).filter((id) => id !== null)).map((id) => ({
@@ -137,7 +139,7 @@ function PlanBody({ plan, cards, projectId }: { plan: Plan; cards: readonly Plan
       </div>
       <MachineLines plan={plan} />
       <NobodyGroup cards={cards.filter((c) => c.group === "nobody")} plan={plan} projectTitleOf={projectTitleOf} />
-      <ForYou cards={forYou(cards)} plan={plan} projectTitleOf={projectTitleOf} />
+      <ForYou cards={waiting} plan={plan} projectTitleOf={projectTitleOf} />
       {/* One column until there is room for the log beside the plan. */}
       <div className="grid items-start gap-4 @min-[860px]/plan:grid-cols-[minmax(0,1fr)_16rem]">
         <div className="space-y-4 @min-[860px]/plan:only:col-span-2">

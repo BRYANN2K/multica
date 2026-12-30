@@ -141,6 +141,7 @@
     "./projects/access": "./projects/access.ts",
     "./projects/plan": "./projects/plan.ts",
     "./projects/open-pulls": "./projects/open-pulls.ts",
+    "./projects/reading-order": "./projects/reading-order.ts",
     "./projects/plan-store": "./projects/plan-store.ts",
     "./projects/retry": "./projects/retry.ts",
     "./projects/promises": "./projects/promises.ts",

@@ -2,6 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 import type { ReadBranches } from "@multica/core/projects/branches";
+import type { OpenPullFiles } from "@multica/core/projects/open-pulls";
 import type { PromisesApi } from "@multica/core/projects/promises";
 import type { TrainApi } from "@multica/core/projects/train";
 
@@ -19,6 +20,8 @@ export interface PlanHost {
   disks?: readonly PlanDisk[];
   /** Where the code of a repository is, branch by branch. */
   readBranches?: ReadBranches;
+  /** The files of open pull requests of a repository. Those it cannot read are left out. */
+  readOpenPulls?: (repo: string, numbers: number[]) => Promise<OpenPullFiles[]>;
   /** Merges several approved pull requests in order. */
   train?: TrainApi;
   /** Tries the commands of the promises, and knows where they were merged. */

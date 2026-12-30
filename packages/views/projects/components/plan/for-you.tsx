@@ -9,6 +9,7 @@ import { readCriteria } from "@multica/core/issues/criteria";
 import { issueTimelineOptions } from "@multica/core/issues/queries";
 import { openBlockers } from "@multica/core/projects/owner";
 import { specAgent, withoutStart, type PlanCard } from "@multica/core/projects/plan";
+import type { ReadingNote } from "@multica/core/projects/reading-order";
 import { usePlanStore } from "@multica/core/projects/plan-store";
 import type { Issue } from "@multica/core/types";
 import { useT } from "../../../i18n";
@@ -23,10 +24,12 @@ import { usePlanHost } from "./plan-host";
 import { useAgentName, useClock, useListText } from "./plan-text";
 import { useFirstRows } from "./show-more";
 import type { Plan } from "./use-plan";
+import { useReadingOrder } from "./use-reading-order";
 
 export function ForYou({ cards, plan, projectTitleOf }: { cards: readonly PlanCard[]; plan: Plan; projectTitleOf: (issue: Issue) => string | undefined }) {
   const { t } = useT("plan");
-  const { shown, button } = useFirstRows(cards);
+  const { items, notes } = useReadingOrder(cards, plan);
+  const { shown, button } = useFirstRows(items);
   if (cards.length === 0) {
     return (
       <p data-testid="plan-nothing" className="rounded-lg border bg-card px-4 py-3 text-body text-muted-foreground">
@@ -42,7 +45,7 @@ export function ForYou({ cards, plan, projectTitleOf }: { cards: readonly PlanCa
       </h2>
       <ul className="divide-y">
         {shown.map((card, i) => (
-          <AskRow key={card.issue.id} card={card} plan={plan} first={i === 0} title={withoutStart(card.issue.title, projectTitleOf(card.issue))} />
+          <AskRow key={card.issue.id} card={card} plan={plan} first={i === 0} note={notes.get(card)} title={withoutStart(card.issue.title, projectTitleOf(card.issue))} />
         ))}
       </ul>
       {button}
@@ -54,6 +57,8 @@ interface AskRowProps {
   card: PlanCard;
   plan: Plan;
   first: boolean;
+  /** Why a pull request is read before or after another one. */
+  note?: ReadingNote;
   title: string;
 }
 
@@ -185,7 +190,7 @@ function DecideRow({ card, plan, first, title }: AskRowProps) {
   );
 }
 
-function ReviewRow({ card, plan, first, title }: AskRowProps) {
+function ReviewRow({ card, plan, first, note, title }: AskRowProps) {
   const { t } = useT("plan");
   const host = usePlanHost();
   const openCard = useOpenCard();
@@ -237,7 +242,19 @@ function ReviewRow({ card, plan, first, title }: AskRowProps) {
             </span>
           ))
         : t(($) => (pull ? $.you.no_check : $.you.no_pull))}
+      {note && <ReadingReason note={note} />}
     </Row>
+  );
+}
+
+function ReadingReason({ note }: { note: ReadingNote }) {
+  const { t } = useT("plan");
+  const list = useListText();
+  const pulls = list(note.numbers.map((number) => `#${number}`));
+  return (
+    <span data-testid="reading-reason" className="block text-foreground">
+      {note.kind === "built" ? t(($) => $.you.read_built, { pulls }) : t(($) => $.you[note.kind === "first" ? "read_first" : "read_after"], { count: note.files, pulls })}
+    </span>
   );
 }
 

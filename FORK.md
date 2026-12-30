@@ -39,6 +39,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `train` | Merge train | Approved pull requests merged in order from the Plan. `.multica/train.toml` of a repository says where to, and which files keep both sides. |
 | `phone` | For you, on a phone | On a narrow screen the Plan is a list of decisions: answer, approve a spec, send back, choose the next train. |
 | `promises` | Kept promises | Held criteria of done tasks, in one document per project. Their commands run again after each merge, in a folder macOS closes on the rest. |
+| `reading` | Which pull request first | In "For you", the ones that change the same files are put in order, and each says why. |
 | `release` | Where the code is | One line for each branch a release goes through: its last arrival, what it waits for, and a card to promote it. Read only. |
 | `decisions` | Decisions in the Plan | An open card with the label of the setting asks for a choice, says what it frees, and closes once answered. |
 | `returns` | Rules drawn from returns | The results list what was refused and why. The third return with one cause proposes one line for a skill, which a person accepts, edits, refuses or takes out. |

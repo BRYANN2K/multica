@@ -49,7 +49,10 @@
     "approve_ready": "{{agent}}이(가) 승인을 기다립니다.",
     "approve_held": "{{cards}} 다음에 시작됩니다. 지금 승인할 수 있습니다.",
     "unblock_hint": "{{time}}부터 내 조치를 기다리며 멈춰 있습니다.",
-    "work_hint": "나에게 배정됨. {{time}}부터 변화가 없습니다."
+    "work_hint": "나에게 배정됨. {{time}}부터 변화가 없습니다.",
+    "read_first_other": "{{pulls}}와 파일 {{count}}개를 공유하므로 이것을 먼저 읽으세요.",
+    "read_after_other": "{{pulls}}와 파일 {{count}}개를 공유합니다. 그다음에 읽으세요.",
+    "read_built": "{{pulls}} 위에 만들어졌습니다. 그다음에 읽으세요."
   },
   "approve": {
     "title": "이 스펙을 승인할까요?",
@@ -156,8 +159,8 @@
     "decision_label_hint": "이 라벨이 붙은 열린 작업은 결정을 요청합니다. 선택지는 제목 아래 목록에서 읽습니다.",
     "release_branches": "릴리스 브랜치",
     "release_branches_hint": "순서대로 쉼표로 구분합니다. 저장소에 둘 이상 있으면 계획에 표시합니다.",
-    "branch_minutes": "브랜치 확인 간격",
-    "branch_minutes_hint": "분. 계획이 화면에 있는 동안만."
+    "branch_minutes": "코드 확인 간격",
+    "branch_minutes_hint": "브랜치와 읽을 PR의 파일. 분. 계획이 화면에 있는 동안만."
   },
   "score": {
     "title": "결과",

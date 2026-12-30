@@ -49,7 +49,10 @@
     "approve_ready": "{{agent}} 在等你同意。",
     "approve_held": "將在 {{cards}} 之後開始。你現在就可以核准。",
     "unblock_hint": "自 {{time}} 起停止，等你處理。",
-    "work_hint": "已指派給你，自 {{time}} 起沒有變化。"
+    "work_hint": "已指派給你，自 {{time}} 起沒有變化。",
+    "read_first_other": "與 {{pulls}} 共有 {{count}} 個檔案，請先讀這個。",
+    "read_after_other": "與 {{pulls}} 共有 {{count}} 個檔案，請在其後閱讀。",
+    "read_built": "以 {{pulls}} 為基礎，請在其後閱讀。"
   },
   "approve": {
     "title": "核准此規格？",
@@ -156,8 +159,8 @@
     "decision_label_hint": "帶有此標籤的未完成任務需要你來決定。選項取自其標題下的列表。",
     "release_branches": "發布經過的分支",
     "release_branches_hint": "依順序用逗號分隔。儲存庫中至少有兩個時，計畫會顯示它們。",
-    "branch_minutes": "查看分支的間隔",
-    "branch_minutes_hint": "分鐘，僅在計畫顯示時。"
+    "branch_minutes": "查看程式碼的間隔",
+    "branch_minutes_hint": "分支，以及待讀 PR 的檔案。分鐘，僅在計畫顯示時。"
   },
   "score": {
     "title": "成果",

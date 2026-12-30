@@ -27,6 +27,7 @@ export function PlanBridge({ children }: { children: ReactNode }) {
     () => ({
       openReview: (issueId) => openReview(issueId),
       readBranches: window.desktopAPI.forkWorkbench.readBranches,
+      readOpenPulls: window.desktopAPI.forkWorkbench.readOpenPulls,
       train: window.desktopAPI.forkWorkbench.train,
       promises: window.desktopAPI.forkWorkbench.promises,
       disks: disk && disk.freePercent !== null ? [{ ...disk, freePercent: disk.freePercent }] : [],

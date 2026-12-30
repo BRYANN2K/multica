@@ -49,7 +49,10 @@
     "approve_ready": "{{agent}} 在等你同意。",
     "approve_held": "将在 {{cards}} 之后开始。你现在就可以批准。",
     "unblock_hint": "自 {{time}} 起停止，等你处理。",
-    "work_hint": "已分配给你，自 {{time}} 起没有变化。"
+    "work_hint": "已分配给你，自 {{time}} 起没有变化。",
+    "read_first_other": "与 {{pulls}} 共有 {{count}} 个文件，请先读这个。",
+    "read_after_other": "与 {{pulls}} 共有 {{count}} 个文件，请在其后阅读。",
+    "read_built": "基于 {{pulls}}，请在其后阅读。"
   },
   "approve": {
     "title": "批准此规格？",
@@ -156,8 +159,8 @@
     "decision_label_hint": "带有此标签的未完成任务需要你来决定。选项取自其标题下的列表。",
     "release_branches": "发布经过的分支",
     "release_branches_hint": "按顺序用逗号分隔。仓库中至少有两个时，计划会显示它们。",
-    "branch_minutes": "查看分支的间隔",
-    "branch_minutes_hint": "分钟，仅在计划显示时。"
+    "branch_minutes": "查看代码的间隔",
+    "branch_minutes_hint": "分支，以及待读 PR 的文件。分钟，仅在计划显示时。"
   },
   "score": {
     "title": "成果",

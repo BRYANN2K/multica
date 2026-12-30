@@ -58,7 +58,12 @@
     "approve_ready": "{{agent}} attend votre accord.",
     "approve_held": "Elle démarre après {{cards}}. Vous pouvez déjà la valider.",
     "unblock_hint": "À l’arrêt depuis {{time}}, jusqu’à votre action.",
-    "work_hint": "Assignée à vous, rien de neuf depuis {{time}}."
+    "work_hint": "Assignée à vous, rien de neuf depuis {{time}}.",
+    "read_first_one": "Partage {{count}} fichier avec {{pulls}} : lisez celle-ci d’abord.",
+    "read_first_other": "Partage {{count}} fichiers avec {{pulls}} : lisez celle-ci d’abord.",
+    "read_after_one": "Partage {{count}} fichier avec {{pulls}} : à lire après.",
+    "read_after_other": "Partage {{count}} fichiers avec {{pulls}} : à lire après.",
+    "read_built": "Bâtie sur {{pulls}} : à lire après."
   },
   "approve": {
     "title": "Valider cette spec ?",
@@ -167,8 +172,8 @@
     "decision_label_hint": "Une tâche ouverte qui la porte vous demande une décision. La liste sous le titre des choix les donne.",
     "release_branches": "Branches d’une mise en ligne",
     "release_branches_hint": "Dans l’ordre, séparées par des virgules. Le plan les montre quand un dépôt en a au moins deux.",
-    "branch_minutes": "Relire les branches",
-    "branch_minutes_hint": "Minutes, tant que le plan est à l’écran."
+    "branch_minutes": "Relire le code",
+    "branch_minutes_hint": "Les branches, et les fichiers des PR à lire. En minutes, tant que le plan est à l’écran."
   },
   "score": {
     "title": "Résultats",
