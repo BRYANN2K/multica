@@ -32,9 +32,9 @@ export interface WindowHost {
 
 const Context = createContext<WindowHost | null>(null);
 
-export function WindowHostProvider({ host, children }: { host: WindowHost; children: ReactNode }) {
+export function WindowHostProvider({ host, children }: { host: WindowHost | null; children: ReactNode }) {
   return <Context.Provider value={host}>{children}</Context.Provider>;
 }
 
-/** Null outside the desktop window: hide what needs it. */
+/** Null outside the full window: hide what needs it. */
 export const useWindowHost = (): WindowHost | null => useContext(Context);

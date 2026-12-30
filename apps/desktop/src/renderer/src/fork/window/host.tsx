@@ -115,7 +115,6 @@ function useHost(): WindowHost {
 export function FrameHost({ children }: { children: ReactNode }) {
   const framed = useFramed();
   const host = useHost();
-  // The contract has no "none": `useWindowHost` already reads null as absent,
-  // and the tree stays the same so that switching the layout remounts nothing.
-  return <WindowHostProvider host={framed ? host : (null as unknown as WindowHost)}>{children}</WindowHostProvider>;
+  // One tree in both layouts, so that switching remounts nothing.
+  return <WindowHostProvider host={framed ? host : null}>{children}</WindowHostProvider>;
 }

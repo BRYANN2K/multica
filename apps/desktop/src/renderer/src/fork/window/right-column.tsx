@@ -7,11 +7,12 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { useSidebar } from "@multica/ui/components/ui/sidebar";
 import { isEditableShortcutTarget, shortcutMatchesEvent, useShortcut } from "@multica/core/shortcuts";
 import { useT } from "@multica/views/i18n";
-import { useWindowHost } from "@multica/views/window";
-import { RightPanel } from "@multica/views/panel";
+import { useWindowHost, type WindowHost } from "@multica/views/window";
+import { PanelTicketsProvider, RightPanel } from "@multica/views/panel";
 import { useActiveTabUrl } from "@/stores/tab-store";
 import { useWorkbenchStore } from "../shared/workbench-store";
 import { ResizeHandle } from "../shared/resize-handle";
+import { useIssueTickets } from "../tickets/use-issue-tickets";
 import { toggleRightPanel, useBesideTab } from "./frame";
 import { useFrameStore } from "./store";
 
@@ -34,6 +35,14 @@ function useRightPanelShortcut(compact: boolean) {
     window.addEventListener("keydown", listener);
     return () => window.removeEventListener("keydown", listener);
   }, [shortcut, compact]);
+}
+
+function Panel({ host }: { host: WindowHost }) {
+  return (
+    <PanelTicketsProvider value={useIssueTickets}>
+      <RightPanel place={host.place} />
+    </PanelTicketsProvider>
+  );
 }
 
 export function RightColumn() {
@@ -61,7 +70,7 @@ export function RightColumn() {
             <SheetTitle>{t(($) => $.panel.label)}</SheetTitle>
             <SheetDescription>{t(($) => $.panel.description)}</SheetDescription>
           </SheetHeader>
-          <RightPanel place={host.place} />
+          <Panel host={host} />
         </SheetContent>
       </Sheet>
     );
@@ -84,7 +93,7 @@ export function RightColumn() {
         onResize={setWidth}
       />
       <div className={card}>
-        <RightPanel place={host.place} />
+        <Panel host={host} />
       </div>
     </aside>
   );
