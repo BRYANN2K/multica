@@ -1,0 +1,120 @@
+/* ── The full window as glass ───────────────────────────────────────────────
+ * <html data-window-ground="night|desktop"> says what lies behind the window:
+ * a night painted here, or the desktop itself through the system's material
+ * (apps/desktop fork/window/use-window-ground.ts sets both). --window-glass is
+ * the share of it the frame lets through, from the settings.
+ *
+ * Only the frame and the panes are glass. The colour tokens stay opaque inside
+ * a pane, so what hides something (a sticky header, a cover, a cutout ring)
+ * still hides it; plain fills inside a pane go clear, or they would double it.
+ * A theme with its own backdrop keeps it: nothing here applies then. */
+
+:root[data-window-ground]:not([data-backdrop]) {
+    /* How much each layer keeps when the frame lets everything through. */
+    --glass-frame-share: 1;
+    --glass-page-share: 0.88;
+    --glass-card-share: 1.59;
+    --glass-frame-alpha: calc(100% * (1 - var(--window-glass) * var(--glass-frame-share)));
+    --glass-page-alpha: calc(100% * (1 - var(--window-glass) * var(--glass-page-share)));
+    --glass-card-alpha: max(18%, calc(100% * (1 - var(--window-glass) * var(--glass-card-share))));
+
+    --glass-frame-solid: var(--app-shell);
+    --glass-page-solid: var(--page-canvas);
+    --glass-card-solid: var(--surface);
+    --glass-lift: oklch(1 0 0);
+
+    --glass-frame: color-mix(in oklab, var(--glass-frame-solid) var(--glass-frame-alpha), transparent);
+    --glass-page: color-mix(in oklab, var(--glass-page-solid) var(--glass-page-alpha), transparent);
+    --glass-card: color-mix(in oklab, var(--glass-card-solid) var(--glass-card-alpha), transparent);
+    --glass-hover: color-mix(in oklab, var(--glass-lift) 6%, transparent);
+    --glass-selected: color-mix(in oklab, var(--glass-lift) 9%, transparent);
+}
+
+/* The default theme takes the colour of the night. An installed theme keeps
+   its own greys. */
+:root[data-window-ground]:not([data-backdrop], [data-theme]).dark {
+    --glass-frame-solid: oklch(0.17 0.016 265);
+    --glass-page-solid: oklch(0.135 0.011 265);
+    --glass-card-solid: oklch(0.27 0.014 265);
+}
+
+:root[data-window-ground]:not([data-backdrop], [data-theme]):not(.dark) {
+    --glass-frame-solid: oklch(0.96 0.006 265);
+    --glass-page-solid: oklch(1 0 0);
+    --glass-card-solid: oklch(1 0 0);
+}
+
+:root[data-window-ground]:not([data-backdrop], .dark) {
+    --glass-frame-share: 0.76;
+    --glass-page-share: 0.76;
+    --glass-card-share: 0.82;
+    --glass-lift: oklch(0.2 0.02 265);
+}
+
+/* ── What lies behind ── */
+
+:root[data-window-ground]:not([data-backdrop]),
+:root[data-window-ground]:not([data-backdrop]) body {
+    background-color: transparent;
+}
+
+:root[data-window-ground="night"]:not([data-backdrop])::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    filter: saturate(1.35);
+    background:
+        radial-gradient(60% 55% at 12% 88%, #b9cbef 0, transparent 70%),
+        radial-gradient(45% 50% at 80% 6%, #9db9f2 0, transparent 70%),
+        radial-gradient(38% 42% at 62% 96%, #efd2d4 0, transparent 72%),
+        linear-gradient(160deg, #dfe8fa, #c9d6f1);
+}
+
+:root[data-window-ground="night"].dark:not([data-backdrop])::before {
+    background:
+        radial-gradient(60% 55% at 12% 88%, #5b6f9c 0, transparent 70%),
+        radial-gradient(45% 50% at 80% 6%, #2c4fb0 0, transparent 70%),
+        radial-gradient(38% 42% at 62% 96%, #8d6f86 0, transparent 72%),
+        radial-gradient(30% 40% at 4% 20%, #7fa0cf 0, transparent 70%),
+        linear-gradient(160deg, #141c34, #0c1122 55%, #1c2340);
+}
+
+/* ── The frame and its panes ── */
+
+:root[data-window-ground]:not([data-backdrop]) [data-slot="sidebar-wrapper"] {
+    --surface-hover: var(--glass-hover);
+    --surface-selected: var(--glass-selected);
+    --accent: var(--glass-hover);
+    --muted: var(--glass-hover);
+    --app-shell: var(--glass-frame-solid);
+    --page-canvas: var(--glass-page-solid);
+    --background: var(--glass-page-solid);
+    background-color: var(--glass-frame);
+}
+
+:root[data-window-ground]:not([data-backdrop]) :is([data-mc="page"], [data-window-pane]) {
+    --surface: var(--glass-card);
+    --card: var(--glass-card);
+    background-color: var(--glass-page);
+}
+
+@layer utilities {
+    :where(:root[data-window-ground]:not([data-backdrop]) :is([data-mc="page"], [data-window-pane]))
+        :is(.bg-page-canvas, .bg-background):where(:not(.sticky, .absolute, .fixed)) {
+        background-color: transparent;
+    }
+
+    /* A card that covers something: another card, a list under it. */
+    :where(:root[data-window-ground]:not([data-backdrop]) :is([data-mc="page"], [data-window-pane]))
+        :is(.bg-card, .bg-surface):is(.sticky, .absolute, .fixed, [data-glass-cover]) {
+        background-color: var(--glass-card-solid);
+    }
+
+    /* The chosen side of a switch stands out by light, not by a hole. */
+    :where(:root[data-window-ground].dark:not([data-backdrop]) [data-slot="sidebar-wrapper"])
+        .bg-background.shadow-surface.absolute {
+        background-color: color-mix(in oklab, var(--glass-lift) 12%, transparent);
+    }
+}

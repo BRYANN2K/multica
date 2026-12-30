@@ -51,5 +51,13 @@
   "setting": {
     "title": "전체 창",
     "description": "네 가지 작업 모드가 있는 상단 바, 탭, 사이드 목록, 오른쪽 패널, 상태 표시줄을 보여 줍니다."
+  },
+  "ground": {
+    "title": "창 뒤 배경",
+    "description": "창의 유리 너머로 보이는 것입니다.",
+    "night": "밤",
+    "desktop": "데스크톱",
+    "plain": "단색",
+    "transparency": "투명도"
   }
 }

@@ -92,7 +92,7 @@ export function RightColumn() {
         initial={PANEL_WIDTH}
         onResize={setWidth}
       />
-      <div className={card}>
+      <div data-window-pane className={card}>
         <Panel host={host} />
       </div>
     </aside>

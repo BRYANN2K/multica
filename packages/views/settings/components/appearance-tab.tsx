@@ -97,6 +97,7 @@ import { openExternal } from "../../platform/open-external";
 import { themeFolderAPI } from "../../platform/theme-folder";
 import { useThemeInstallDialog } from "../../common/theme-install-dialog";
 import { FullWindowRow } from "./full-window-row";
+import { WindowGroundRow } from "./window-ground-row";
 import { ThemesButton, useStoreThemeInstall } from "./themes-dialog";
 import { ThemeSwatch, useAppliedMode, useColorThemes, useThemeLabel, type PreviewMode } from "./theme-swatch";
 import {
@@ -1372,6 +1373,7 @@ function LayoutSection() {
           />
         </SettingsRow>
         <FullWindowRow />
+        <WindowGroundRow />
       </SettingsCard>
     </SettingsSection>
   );

@@ -96,6 +96,7 @@ import {
   StatusLine,
   useBesideTab,
   useSideList,
+  useWindowGround,
 } from "@/fork/window";
 
 const TOP_BAR_HEIGHT_CLASS = "h-10";
@@ -682,6 +683,7 @@ export function DesktopShell() {
   // In the full window the sidebar's state is the side list's, so the
   // shortcut, the menu command and the narrow sheet keep working.
   const [sideOpen, setSideOpen] = useSideList();
+  useWindowGround(framed);
   const split = useBesideTab() !== null && framed;
   const renderedPathname = useRenderedRouteStore((s) => s.pathname);
   const hasWindowOverlay = useWindowOverlayStore((s) => s.overlay !== null);

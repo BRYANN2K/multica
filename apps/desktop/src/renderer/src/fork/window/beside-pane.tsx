@@ -32,6 +32,7 @@ export function BesidePane() {
       <aside
         data-slot="window-beside"
         data-beside-pane
+        data-window-pane
         aria-label={t(($) => $.beside.label)}
         className="relative flex min-h-0 shrink-0 flex-col rounded-page border border-page-border bg-page-canvas duration-200 ease-ui-out motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-8"
         style={{ width: besideWidthCss(width) }}

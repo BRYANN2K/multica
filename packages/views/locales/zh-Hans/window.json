@@ -51,5 +51,13 @@
   "setting": {
     "title": "全窗口布局",
     "description": "显示带四种工作模式的顶部栏、标签页、侧边列表、右侧面板和状态栏。"
+  },
+  "ground": {
+    "title": "窗口背后",
+    "description": "透过窗口玻璃看到的内容。",
+    "night": "夜色",
+    "desktop": "桌面",
+    "plain": "纯色",
+    "transparency": "透明度"
   }
 }

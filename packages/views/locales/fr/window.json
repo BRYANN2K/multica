@@ -58,5 +58,13 @@
   "setting": {
     "title": "Pleine fenêtre",
     "description": "Une barre du haut avec quatre modes de travail, des onglets, une liste latérale, un panneau à droite et une ligne d'état."
+  },
+  "ground": {
+    "title": "Derrière la fenêtre",
+    "description": "Ce qui se voit à travers le verre de la fenêtre.",
+    "night": "Nuit",
+    "desktop": "Bureau",
+    "plain": "Uni",
+    "transparency": "Transparence"
   }
 }

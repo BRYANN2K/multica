@@ -58,5 +58,13 @@
   "setting": {
     "title": "Ventana completa",
     "description": "Una barra superior con cuatro modos de trabajo, pestañas, una lista lateral, un panel derecho y una línea de estado."
+  },
+  "ground": {
+    "title": "Detrás de la ventana",
+    "description": "Lo que se ve a través del cristal de la ventana.",
+    "night": "Noche",
+    "desktop": "Escritorio",
+    "plain": "Liso",
+    "transparency": "Transparencia"
   }
 }

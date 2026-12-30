@@ -143,6 +143,8 @@ interface DesktopAPI {
   onFullScreenChanged?: (callback: (fullScreen: boolean) => void) => () => void;
   /** Sync the active theme mode ("light" | "dark" | "system") to main. */
   setThemeMode?: (mode: ThemeMode) => void;
+  /** Show the desktop through this window (macOS). */
+  setWindowGlass?: (on: boolean) => void;
   /** Update the OS dock / taskbar unread badge. Pass 0 to clear. */
   setUnreadBadge: (count: number) => void;
   /** Listen for inbox/chat navigation from notification clicks. Returns an unsubscribe function. */

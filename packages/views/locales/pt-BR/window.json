@@ -58,5 +58,13 @@
   "setting": {
     "title": "Janela completa",
     "description": "Uma barra superior com quatro modos de trabalho, abas, uma lista lateral, um painel direito e uma linha de status."
+  },
+  "ground": {
+    "title": "Atrás da janela",
+    "description": "O que aparece através do vidro da janela.",
+    "night": "Noite",
+    "desktop": "Área de trabalho",
+    "plain": "Liso",
+    "transparency": "Transparência"
   }
 }

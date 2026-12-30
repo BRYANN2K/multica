@@ -58,5 +58,13 @@
   "setting": {
     "title": "Full window",
     "description": "A top bar with four work modes, tabs, a side list, a right panel and a status line."
+  },
+  "ground": {
+    "title": "Behind the window",
+    "description": "What shows through the glass of the window.",
+    "night": "Night",
+    "desktop": "Desktop",
+    "plain": "Plain",
+    "transparency": "Transparency"
   }
 }

@@ -200,6 +200,7 @@ vi.mock("@/fork/window", () => ({
   StatusLine: () => <div data-testid="frame-status" />,
   useBesideTab: () => null,
   useSideList: () => [true, () => {}],
+  useWindowGround: () => {},
 }));
 vi.mock("./window-overlay", () => ({ WindowOverlay: () => null }));
 vi.mock("./daemon-panel", () => ({ DaemonPanel: () => null }));

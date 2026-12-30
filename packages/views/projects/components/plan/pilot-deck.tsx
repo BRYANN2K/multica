@@ -218,7 +218,7 @@ function Frame({
 }) {
   const openCard = useOpenCard();
   return (
-    <article data-pilot-ask={card.ask} className="flex flex-col gap-3 rounded-xl bg-card p-4 shadow-surface ring-1 ring-border">
+    <article data-glass-cover data-pilot-ask={card.ask} className="flex flex-col gap-3 rounded-xl bg-card p-4 shadow-surface ring-1 ring-border">
       <header className="flex items-start gap-3">
         <span
           aria-hidden
