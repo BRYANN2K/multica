@@ -208,6 +208,9 @@ cleared_chat_submission_receipts AS (
 cleared_comment_idempotency_receipts AS (
     DELETE FROM comment_idempotency_receipt WHERE comment_idempotency_receipt.workspace_id = $1
 ),
+cleared_chat_pull_requests AS (
+    DELETE FROM chat_pull_request WHERE chat_pull_request.workspace_id = $1
+),
 cleared_chat_branches AS (
     DELETE FROM chat_branch WHERE chat_branch.workspace_id = $1
 ),

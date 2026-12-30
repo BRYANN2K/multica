@@ -58,7 +58,8 @@ func newChatWakeupCommand() *cobra.Command {
 		f.String("status", "", "With --until-issue / --until-issues: one exact status key instead of --state")
 		f.String("until-children-done", "", "Condition: every sub-issue of ISSUE is closed (or those up to --stage)")
 		f.Int32("stage", 0, "With --until-children-done: this stage and earlier ones")
-		f.String("until-pr", "", "Condition: owner/repo#N[:merged|closed|checks] (GitHub; default merged)")
+		f.String("until-pr", "", "Condition: owner/repo#N[:merged|closed|checks|watch] (GitHub; default merged). watch follows the pull request until it is merged or closed, and wakes you only when its checks fail, a conflict appears or everything is green")
+		f.Bool("repair", false, "With --until-pr ...:watch: push a fix when the checks fail or a conflict appears. Only when the user asked for it")
 		f.String("until-run", "", "Condition: run TASK_ID completes, fails or is cancelled")
 		f.String("until-reply", "", "Condition: a member comments on issue ISSUE")
 		f.String("from", "", "With --until-reply: only this member (user id)")
@@ -308,7 +309,15 @@ func chatWakeupConditionFromFlags(ctx context.Context, cmd *cobra.Command, clien
 		if err != nil {
 			return nil, err
 		}
+		if repair, _ := cmd.Flags().GetBool("repair"); repair {
+			if c["event"] != "watch" {
+				return nil, fmt.Errorf("--repair requires --until-pr owner/repo#N:watch")
+			}
+			c["watch"] = map[string]any{"repair": true}
+		}
 		conditions = append(conditions, c)
+	} else if repair, _ := cmd.Flags().GetBool("repair"); repair {
+		return nil, fmt.Errorf("--repair requires --until-pr owner/repo#N:watch")
 	}
 	if v, _ := cmd.Flags().GetString("until-run"); v != "" {
 		conditions = append(conditions, map[string]any{"type": "run", "task_id": v})
@@ -337,18 +346,18 @@ func chatWakeupConditionFromFlags(ctx context.Context, cmd *cobra.Command, clien
 	}
 }
 
-// parseChatWakeupPR reads owner/repo#N[:merged|closed|checks].
+// parseChatWakeupPR reads owner/repo#N[:merged|closed|checks|watch].
 func parseChatWakeupPR(v string) (map[string]any, error) {
 	ref, event, _ := strings.Cut(v, ":")
 	repo, num, ok := strings.Cut(ref, "#")
 	n, err := strconv.Atoi(num)
 	if !ok || err != nil || n <= 0 || strings.Count(repo, "/") != 1 {
-		return nil, fmt.Errorf("--until-pr takes owner/repo#N[:merged|closed|checks]")
+		return nil, fmt.Errorf("--until-pr takes owner/repo#N[:merged|closed|checks|watch]")
 	}
-	events := map[string]string{"": "merged", "merged": "merged", "closed": "closed", "checks": "checks_finished"}
+	events := map[string]string{"": "merged", "merged": "merged", "closed": "closed", "checks": "checks_finished", "watch": "watch"}
 	e, ok := events[event]
 	if !ok {
-		return nil, fmt.Errorf("--until-pr event must be merged, closed or checks")
+		return nil, fmt.Errorf("--until-pr event must be merged, closed, checks or watch")
 	}
 	return map[string]any{"type": "pull_request", "repo": repo, "number": n, "event": e}, nil
 }

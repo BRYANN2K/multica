@@ -433,17 +433,47 @@ LIMIT 1;
 -- around so persistently failing PRs yield to the rest of the queue.
 -- idx_github_pull_request_local_open_workspace (migration 962) serves the PR
 -- filter; its predicate must stay identical to the one here (MUL-11712).
+-- A pull request the owner's chats talk about counts too, with no issue, and
+-- before it is mirrored. "live" marks the ones whose state is about to change:
+-- their checks run, or an agent keeps watch.
 WITH owned AS (
-    SELECT DISTINCT pr.id, pr.repo_owner, pr.repo_name, pr.pr_number, pr.head_sha
+    SELECT pr.repo_owner, pr.repo_name, pr.pr_number, pr.head_sha,
+           COALESCE(pr.checks_rollup_state, '') IN ('PENDING', 'EXPECTED') AS live
     FROM github_pull_request pr
     JOIN issue_pull_request ipr ON ipr.pull_request_id = pr.id
     WHERE pr.workspace_id = sqlc.arg('workspace_id')
       AND pr.installation_id = 0
       AND pr.state IN ('open', 'draft')
       AND ipr.linked_by_id = sqlc.arg('owner_id')
+    UNION ALL
+    SELECT COALESCE(pr.repo_owner, c.repo_owner), COALESCE(pr.repo_name, c.repo_name), c.pr_number, COALESCE(pr.head_sha, ''),
+           pr.id IS NULL OR w.watched OR COALESCE(pr.checks_rollup_state, '') IN ('PENDING', 'EXPECTED')
+    FROM chat_pull_request c
+    JOIN chat_session s ON s.id = c.chat_session_id AND s.creator_id = sqlc.arg('owner_id') AND s.status = 'active'
+    LEFT JOIN github_pull_request pr ON pr.workspace_id = c.workspace_id
+        AND lower(pr.repo_owner) = c.repo_owner AND lower(pr.repo_name) = c.repo_name AND pr.pr_number = c.pr_number
+    CROSS JOIN LATERAL (
+        SELECT EXISTS (
+            SELECT 1 FROM chat_wakeup cw
+            WHERE cw.chat_session_id = c.chat_session_id AND cw.status = 'active'
+              AND cw.condition->>'type' = 'pull_request'
+              AND lower(cw.condition->>'repo') = c.repo_owner || '/' || c.repo_name
+              AND (cw.condition->>'number')::int = c.pr_number
+        ) AS watched
+    ) w
+    WHERE c.workspace_id = sqlc.arg('workspace_id')
+      AND CASE WHEN pr.id IS NULL THEN c.seen_at > now() - interval '1 hour'
+               ELSE pr.installation_id = 0 AND pr.state IN ('open', 'draft')
+                    AND (w.watched OR c.seen_at > now() - interval '14 days') END
+),
+wanted AS (
+    SELECT repo_owner, repo_name, pr_number, MAX(head_sha)::text AS head_sha, bool_or(live)::boolean AS live
+    FROM owned
+    GROUP BY repo_owner, repo_name, pr_number
 )
-SELECT id, repo_owner, repo_name, pr_number, head_sha
-FROM owned
+SELECT repo_owner, repo_name, pr_number, head_sha, live
+FROM wanted
+WHERE live OR NOT sqlc.arg('live_only')::boolean
 ORDER BY (
     ROW(repo_owner, repo_name, pr_number) >
     ROW(
@@ -459,7 +489,13 @@ LIMIT sqlc.arg('max_rows');
 -- Everyone whose daemons ListLocalSyncedOpenGitHubPRsForOwner lists this PR for
 -- while it is an open local PR.
 SELECT DISTINCT linked_by_id::uuid AS linker_id FROM issue_pull_request
-WHERE pull_request_id = $1 AND linked_by_id IS NOT NULL;
+WHERE pull_request_id = $1 AND linked_by_id IS NOT NULL
+UNION
+SELECT s.creator_id FROM github_pull_request pr
+JOIN chat_pull_request c ON c.workspace_id = pr.workspace_id
+    AND c.repo_owner = lower(pr.repo_owner) AND c.repo_name = lower(pr.repo_name) AND c.pr_number = pr.pr_number
+JOIN chat_session s ON s.id = c.chat_session_id AND s.status = 'active'
+WHERE pr.id = $1;
 
 -- name: WorkspaceHasLocalGitHubPRSyncSource :one
 -- Reports whether a workspace without a GitHub App or VCS integration has an

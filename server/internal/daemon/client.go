@@ -1688,6 +1688,8 @@ type SyncGitHubPRItem struct {
 	MergeStateStatus  string                 `json:"merge_state_status,omitempty"`
 	ChecksRollupState string                 `json:"checks_rollup_state,omitempty"`
 	CheckRuns         []SyncGitHubPRCheckRun `json:"check_runs,omitempty"`
+	// Opened is set by the `gh` shim after `gh pr create`.
+	Opened bool `json:"opened,omitempty"`
 }
 
 // LocalGitHubPRItem mirrors GET /api/daemon/workspaces/{workspaceId}/github/local-prs.
@@ -1696,9 +1698,10 @@ type LocalGitHubPRItem struct {
 	RepoName  string `json:"repo_name"`
 	Number    int32  `json:"number"`
 	HeadSHA   string `json:"head_sha,omitempty"`
+	Live      bool   `json:"live,omitempty"`
 }
 
-func (c *Client) ListDaemonLocalGitHubPRs(ctx context.Context, workspaceID, afterOwner, afterRepo string, afterNumber int32, limit int) ([]LocalGitHubPRItem, error) {
+func (c *Client) ListDaemonLocalGitHubPRs(ctx context.Context, workspaceID, afterOwner, afterRepo string, afterNumber int32, limit int, liveOnly bool) ([]LocalGitHubPRItem, error) {
 	var resp struct {
 		PullRequests []LocalGitHubPRItem `json:"pull_requests"`
 	}
@@ -1715,6 +1718,9 @@ func (c *Client) ListDaemonLocalGitHubPRs(ctx context.Context, workspaceID, afte
 	if limit > 0 {
 		q.Set("limit", strconv.Itoa(limit))
 	}
+	if liveOnly {
+		q.Set("live", "1")
+	}
 	path := fmt.Sprintf("/api/daemon/workspaces/%s/github/local-prs", workspaceID)
 	if encoded := q.Encode(); encoded != "" {
 		path += "?" + encoded
@@ -1730,11 +1736,16 @@ func (c *Client) ListDaemonLocalGitHubPRs(ctx context.Context, workspaceID, afte
 	return resp.PullRequests, nil
 }
 
-func (c *Client) SyncDaemonGitHubPRs(ctx context.Context, workspaceID string, items []SyncGitHubPRItem) error {
+// SyncDaemonGitHubPRs pushes what `gh` read. taskID names the run whose own
+// command touched the pull requests; it is empty for a poll.
+func (c *Client) SyncDaemonGitHubPRs(ctx context.Context, workspaceID, taskID string, items []SyncGitHubPRItem) error {
 	if len(items) == 0 {
 		return nil
 	}
 	body := map[string]any{"pull_requests": items}
+	if taskID != "" {
+		body["task_id"] = taskID
+	}
 	err := c.postJSON(ctx, fmt.Sprintf("/api/daemon/workspaces/%s/github/sync-prs", workspaceID), body, nil)
 	if err != nil {
 		var reqErr *requestError

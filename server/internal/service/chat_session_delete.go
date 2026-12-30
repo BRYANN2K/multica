@@ -166,6 +166,9 @@ func deleteChatSession(ctx context.Context, qtx *db.Queries, session db.ChatSess
 	if err := qtx.DeleteChatSessionAgentStatesBySession(ctx, session.ID); err != nil {
 		return out, ChatDeleteStepError{"failed to delete chat session agent states", err}
 	}
+	if err := qtx.DeleteChatPullRequests(ctx, session.ID); err != nil {
+		return out, ChatDeleteStepError{"failed to delete chat pull requests", err}
+	}
 	if err := qtx.DeleteChatBranch(ctx, session.ID); err != nil {
 		return out, ChatDeleteStepError{"failed to delete chat branch", err}
 	}

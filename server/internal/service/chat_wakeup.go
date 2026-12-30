@@ -320,6 +320,9 @@ func (s *ChatWakeupService) Create(ctx context.Context, task db.AgentTaskQueue, 
 				return err
 			}
 			plan.condition = normalized
+			if err := nameWatchedPullRequest(ctx, qtx, session, normalized); err != nil {
+				return err
+			}
 		}
 		created, err = qtx.CreateChatWakeup(ctx, db.CreateChatWakeupParams{
 			ID:              dbid.NewV7(),
@@ -354,6 +357,9 @@ func (s *ChatWakeupService) Create(ctx context.Context, task db.AgentTaskQueue, 
 // baseline records a checks condition's current result, so the wakeup fires on
 // the next finished run instead of the one the agent is about to replace.
 func (s *ChatWakeupService) baseline(ctx context.Context, tx pgx.Tx, qtx *db.Queries, w db.ChatWakeup) (db.ChatWakeup, error) {
+	if pullRequestWatch(w) != nil {
+		return s.baselineWatch(ctx, qtx, w)
+	}
 	if w.Kind != "condition" || !chatConditionFiresOnChange(w.Condition) {
 		return w, nil
 	}
@@ -697,6 +703,9 @@ func (s *ChatWakeupService) CheckIn(ctx context.Context, task db.AgentTaskQueue,
 	if err != nil {
 		return db.ChatWakeup{}, err
 	}
+	if pullRequestWatch(w) != nil {
+		return s.checkInWatch(ctx, task, w, note)
+	}
 	if w.Kind != "check" {
 		return db.ChatWakeup{}, chatWakeupInputError("only a check (--every) can check in; reply to the user instead")
 	}
@@ -772,6 +781,9 @@ type chatWakeupDecision struct {
 	snapshot db.ChatWakeup
 	// retry re-runs an ended wakeup's failed turn at the person's request.
 	retry bool
+	// watch is what a pull request watch remembers after this turn. It goes on
+	// unless the pull request is over.
+	watch *chatWatchMemory
 }
 
 // Why a wakeup ended without a turn, shown to the person.
@@ -820,6 +832,11 @@ func (s *ChatWakeupService) process(ctx context.Context, id pgtype.UUID) (pgtype
 	}
 	if errors.Is(err, errChatSessionGone) {
 		return locked.UpdatedAt, s.Tasks.Queries.DeleteChatWakeup(ctx, locked.ID)
+	}
+	var over errChatWatchOver
+	if errors.As(err, &over) {
+		_, endErr := s.end(ctx, locked.ChatSessionID, locked.ID, over.status, over.reason)
+		return locked.UpdatedAt, endErr
 	}
 	if err != nil || decision == nil {
 		return locked.UpdatedAt, err
@@ -881,7 +898,8 @@ func (s *ChatWakeupService) decide(ctx context.Context, tx pgx.Tx, qtx *db.Queri
 	if w.Kind == "at" {
 		return &chatWakeupDecision{reason: ChatWakeupReasonTime, snapshot: w}, nil
 	}
-	if w.Kind == "check" && w.LastTaskID.Valid {
+	watch := pullRequestWatch(w)
+	if (w.Kind == "check" || watch != nil) && w.LastTaskID.Valid {
 		status, err := qtx.GetChatWakeupTaskStatus(ctx, db.GetChatWakeupTaskStatusParams{ChatSessionID: w.ChatSessionID, TaskID: w.LastTaskID})
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return nil, err
@@ -892,6 +910,9 @@ func (s *ChatWakeupService) decide(ctx context.Context, tx pgx.Tx, qtx *db.Queri
 				ID: w.ID, ConditionState: w.ConditionState, NextEvalAt: pgtype.Timestamptz{Time: now.Add(chatWakeupBusyRetry), Valid: true}, LastError: w.LastError,
 			})
 		}
+	}
+	if watch != nil {
+		return s.decideWatch(ctx, qtx, w, watch, now)
 	}
 	if !now.Before(w.ExpiresAt.Time) {
 		return &chatWakeupDecision{reason: ChatWakeupReasonExpired, snapshot: w}, nil
@@ -1450,12 +1471,19 @@ func (s *ChatWakeupService) fire(ctx context.Context, d chatWakeupDecision) (db.
 				next = current.ExpiresAt.Time
 			}
 		default:
+			if d.watch != nil && !d.watch.over() {
+				next = next.Add(chatWakeupPollInterval)
+				break
+			}
 			endStatus, endReason = "fired", d.reason
 		}
 		fired, err = qtx.RecordChatWakeupFire(ctx, db.RecordChatWakeupFireParams{
 			ID: current.ID, TaskID: task.ID, EndStatus: endStatus, EndReason: endReason,
 			NextEvalAt: pgtype.Timestamptz{Time: next, Valid: true},
 		})
+		if err == nil && d.watch != nil {
+			err = qtx.SetChatWakeupEvaluation(ctx, db.SetChatWakeupEvaluationParams{ID: current.ID, ConditionState: d.watch.encode(), NextEvalAt: fired.NextEvalAt})
+		}
 		return err
 	})
 	if errors.Is(err, ErrChatTaskAgentArchived) || errors.Is(err, ErrChatTaskAgentNoRuntime) {
@@ -1593,6 +1621,10 @@ func (s *ChatWakeupService) WakeNow(ctx context.Context, sessionID, id pgtype.UU
 			observed: observed,
 			snapshot: w,
 		}
+		if pullRequestWatch(w) != nil {
+			memory := decodeWatchMemory(w.ConditionState)
+			decision.watch = &memory
+		}
 		return nil
 	})
 	if errors.Is(err, ErrChatSessionArchived) {
@@ -1669,6 +1701,9 @@ func (s *ChatWakeupService) Retry(ctx context.Context, sessionID, id pgtype.UUID
 // turnInput writes the hidden input of a wakeup turn: what the agent asked to
 // come back for, why it is awake, and the person's original words.
 func (s *ChatWakeupService) turnInput(ctx context.Context, w db.ChatWakeup, reason string, observed map[string]any, retry bool) string {
+	if watch := pullRequestWatch(w); watch != nil {
+		return s.watchTurnInput(ctx, w, watch, reason, observed, retry)
+	}
 	var b strings.Builder
 	b.WriteString("[WAKEUP] A wakeup you created in this conversation started this turn. It is not a new message from the user.\n\n")
 	fmt.Fprintf(&b, "Wakeup: %s\nWhat you said you would wait for: %s\n", util.UUIDToString(w.ID), w.Title)

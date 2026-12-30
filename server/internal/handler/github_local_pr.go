@@ -69,10 +69,14 @@ type daemonSyncGitHubPRItem struct {
 	MergeStateStatus  string                       `json:"merge_state_status,omitempty"`
 	ChecksRollupState string                       `json:"checks_rollup_state,omitempty"`
 	CheckRuns         []daemonSyncGitHubPRCheckRun `json:"check_runs,omitempty"`
+	// Opened marks a pull request the run named by task_id has just opened.
+	Opened bool `json:"opened,omitempty"`
 }
 
 type daemonSyncGitHubPRsRequest struct {
 	PullRequests []daemonSyncGitHubPRItem `json:"pull_requests"`
+	// TaskID is the run whose `gh` command touched these pull requests.
+	TaskID string `json:"task_id,omitempty"`
 }
 
 type daemonLocalGitHubPRItem struct {
@@ -80,6 +84,8 @@ type daemonLocalGitHubPRItem struct {
 	RepoName  string `json:"repo_name"`
 	Number    int32  `json:"number"`
 	HeadSHA   string `json:"head_sha,omitempty"`
+	// Live asks for a quicker refresh: checks run, or a chat keeps watch.
+	Live bool `json:"live,omitempty"`
 }
 
 // authenticatedDaemonOwnerID returns the verified user ID of the runtime owner
@@ -179,6 +185,7 @@ func (h *Handler) ListDaemonLocalGitHubPRs(w http.ResponseWriter, r *http.Reques
 		AfterRepoName:  afterRepo,
 		AfterPrNumber:  afterNum,
 		MaxRows:        limit,
+		LiveOnly:       q.Get("live") == "1",
 	})
 	if err != nil {
 		slog.WarnContext(r.Context(), "daemon local github prs: query failed", "workspace_id", workspaceID, "error", err)
@@ -193,6 +200,7 @@ func (h *Handler) ListDaemonLocalGitHubPRs(w http.ResponseWriter, r *http.Reques
 			RepoName:  row.RepoName,
 			Number:    row.PrNumber,
 			HeadSHA:   row.HeadSha,
+			Live:      row.Live,
 		})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"pull_requests": out})
@@ -248,6 +256,7 @@ func (h *Handler) SyncDaemonGitHubPRs(w http.ResponseWriter, r *http.Request) {
 	for _, item := range req.PullRequests {
 		if h.syncOneDaemonLocalGitHubPR(r.Context(), ws, ownerUUID, autoLink, resolver, item) {
 			synced++
+			h.noteChatTurnPullRequest(r.Context(), ws, ownerUUID, req.TaskID, item)
 		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"synced": synced})

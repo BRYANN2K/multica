@@ -286,7 +286,7 @@ func (h *Handler) maybeRefreshPRForChatWakeup(ctx context.Context, workspaceID p
 		return
 	}
 	var cond service.ChatWakeupCondition
-	if json.Unmarshal(rawCondition, &cond) != nil || cond.Type != "pull_request" || cond.Event != "checks_finished" {
+	if json.Unmarshal(rawCondition, &cond) != nil || cond.Type != "pull_request" || (cond.Event != "checks_finished" && cond.Event != "watch") {
 		return
 	}
 	owner, repo, ok := strings.Cut(cond.Repo, "/")
