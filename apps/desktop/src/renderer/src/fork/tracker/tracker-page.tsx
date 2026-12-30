@@ -2,7 +2,6 @@
 // doing, and what is already a task here. One or several become a task.
 
 import { useMemo, useState, type ReactNode } from "react";
-import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
@@ -19,6 +18,7 @@ import { explain } from "../shared/known-errors";
 import { Message } from "../shared/message";
 import { openSettings } from "../shared/open-tab";
 import { Picker } from "../shared/picker";
+import { usePageParams } from "../shared/use-page-params";
 import { TicketCard } from "../tickets/ticket-card";
 import { trackerName } from "../tickets/ticket-logo";
 import { MakeBox, type Done } from "./make-box";
@@ -36,13 +36,12 @@ export function TrackerPage() {
   const { t } = useT("workbench");
   const wsId = useWorkspaceId();
   const tracker = useTracker();
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = usePageParams();
   const tabProject = currentProjectId(useActiveGroup());
   const place: Place = isPlace(params.get("view")) ? (params.get("view") as Place) : "take";
   // The page opens on the project the tabs are of.
   const projectId = params.get("project") ?? tabProject ?? ALL;
-  const setParam = (name: string, value: string) =>
-    setParams((before) => new URLSearchParams({ ...Object.fromEntries(before), [name]: value }), { replace: true });
+  const setParam = (name: string, value: string) => setParams({ ...Object.fromEntries(params), [name]: value });
 
   const { rows, projects, loading, accounts } = tracker;
   const inProject = useMemo(() => (projectId === ALL ? rows : rows.filter((row) => row.projectId === projectId)), [rows, projectId]);
