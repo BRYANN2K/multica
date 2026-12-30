@@ -282,7 +282,7 @@ function TrainDialog({ train, projectId, candidates, onClose }: { train: TrainAp
   const chosen = candidates.find((one) => one.repo === repo) ?? usual;
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="flex max-h-[85dvh] flex-col sm:max-w-2xl">
+      <DialogContent className="flex max-h-[85%] flex-col sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{t(($) => $.train.title)}</DialogTitle>
           <DialogDescription>{t(($) => $.train.lead)}</DialogDescription>
