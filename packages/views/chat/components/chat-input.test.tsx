@@ -1467,16 +1467,31 @@ describe("ChatInput project context", () => {
     expect(screen.getByRole("button", { name: "Queue message" })).toBeInTheDocument();
   });
 
+  it("sends on Enter, except on a touch screen where Enter goes to the next line", () => {
+    const { unmount } = renderInput({});
+    expect(editorProps.last?.sendInChat).toBe(true);
+    unmount();
+    const real = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ ...real(query), matches: query === "(pointer: coarse)", addEventListener: () => {}, removeEventListener: () => {} })) as typeof real;
+    try {
+      renderInput({});
+      expect(editorProps.last?.sendInChat).toBe(false);
+    } finally {
+      window.matchMedia = real;
+    }
+  });
+
   describe("alternate send preview", () => {
     const running = { isRunning: true, allowSubmitWhileRunning: true, canSteerWhileRunning: true };
 
     afterEach(() => {
       configureShortcutPlatform(null);
-      act(() => useShortcutStore.getState().resetShortcut("send"));
+      act(() => useShortcutStore.getState().resetAll());
     });
 
     it("previews Queue only while Option and Command are held, and clears on blur", () => {
       configureShortcutPlatform("macos");
+      useShortcutStore.getState().setShortcut("sendChat", createShortcutChord("Enter", { primary: true }));
       renderInput(running);
       const editor = screen.getByTestId("editor");
       fireEvent.change(editor, { target: { value: "follow-up" } });
@@ -1494,6 +1509,20 @@ describe("ChatInput project context", () => {
       expect(send).toHaveAccessibleName("Steer");
     });
 
+    it("previews with the chat's own key and with the general one", () => {
+      configureShortcutPlatform("macos");
+      renderInput(running);
+      const editor = screen.getByTestId("editor");
+      fireEvent.change(editor, { target: { value: "follow-up" } });
+      const send = screen.getByRole("button", { name: "Steer" });
+      fireEvent.keyDown(editor, { key: "Alt", altKey: true });
+      expect(send).toHaveTextContent("Queue");
+      fireEvent.keyDown(editor, { key: "Meta", altKey: true, metaKey: true });
+      expect(send).toHaveTextContent("Queue");
+      fireEvent.keyUp(editor, { key: "Alt", metaKey: true });
+      expect(send).toHaveTextContent("Steer");
+    });
+
     it("clicks the previewed action without changing the default", async () => {
       configureShortcutPlatform("windows");
       useCommentComposerStore.setState({ runningAgentReply: "after_run" });
@@ -1507,7 +1536,6 @@ describe("ChatInput project context", () => {
     });
 
     it("follows plain Enter bindings and never overrides a forced queue", () => {
-      useShortcutStore.getState().setShortcut("send", createShortcutChord("Enter"));
       const { rerender } = renderInput(running);
       fireEvent.change(screen.getByTestId("editor"), { target: { value: "follow-up" } });
       fireEvent.keyDown(window, { key: "Alt", altKey: true });

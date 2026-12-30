@@ -168,6 +168,8 @@ interface ContentEditorBaseProps {
   onSubmit?: () => void;
   /** Optional Alt/Option + Send chord (e.g. one-shot reverse steer/queue send in chat). */
   onAlternateSubmit?: () => void;
+  /** Send with the chat's own chord too. */
+  sendInChat?: boolean;
   /** Fixed annotation keys: Enter saves, Shift+Enter breaks, Mod+Enter submits. */
   onEnter?: () => void;
   onBlur?: () => void;
@@ -466,6 +468,7 @@ const ContentEditor = forwardRef<ContentEditorRef, ContentEditorProps>(
       deferUpdateDuringComposition = false,
       onSubmit,
       onAlternateSubmit,
+      sendInChat = false,
       onEnter,
       onBlur,
       onUploadFile,
@@ -512,6 +515,7 @@ const ContentEditor = forwardRef<ContentEditorRef, ContentEditorProps>(
     const onSubmitRef = useRef(onSubmit);
     const onAlternateSubmitRef = useRef(onAlternateSubmit);
     const onEnterRef = useRef(onEnter);
+    const sendInChatRef = useRef(sendInChat);
     const onBlurRef = useRef(onBlur);
     const onReadyRef = useRef(onReady);
     const onUploadingChangeRef = useRef(onUploadingChange);
@@ -638,6 +642,7 @@ const ContentEditor = forwardRef<ContentEditorRef, ContentEditorProps>(
     onSubmitRef.current = onSubmit;
     onAlternateSubmitRef.current = onAlternateSubmit;
     onEnterRef.current = onEnter;
+    sendInChatRef.current = sendInChat;
     onBlurRef.current = onBlur;
     onReadyRef.current = onReady;
     onUploadingChangeRef.current = onUploadingChange;
@@ -725,6 +730,7 @@ const ContentEditor = forwardRef<ContentEditorRef, ContentEditorProps>(
         onAlternateSubmitRef,
         onEscapeRef,
         onEnterRef,
+        sendInChatRef,
         onUploadFileRef,
         pasteAsFileThresholdRef,
         disableMentions,

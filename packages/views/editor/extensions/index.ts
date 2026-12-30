@@ -128,6 +128,7 @@ export interface EditorExtensionsOptions {
   onSubmitRef?: RefObject<(() => void) | undefined>;
   onAlternateSubmitRef?: RefObject<(() => void) | undefined>;
   onEnterRef?: RefObject<(() => void) | undefined>;
+  sendInChatRef?: RefObject<boolean>;
   onUploadFileRef?: RefObject<
     ((file: File, uploadId: string) => Promise<UploadResult | null>) | undefined
   >;
@@ -333,6 +334,7 @@ export function createEditorExtensions(
         fn();
         return true;
       },
+      () => options.sendInChatRef?.current ?? false,
     ),
     createBlurShortcutExtension(options.onEscapeRef),
     createFileUploadExtension(options.onUploadFileRef!, options.pasteAsFileThresholdRef),

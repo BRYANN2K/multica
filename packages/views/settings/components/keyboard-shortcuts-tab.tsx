@@ -29,6 +29,7 @@ import {
   shortcutFirstStep,
   shortcutFromEvent,
   SHORTCUT_ACTIONS,
+  isSendAction,
   useShortcutStore,
   type ShortcutActionDefinition,
   type ShortcutActionId,
@@ -148,7 +149,7 @@ export function KeyboardShortcutsTab() {
       return;
     }
     if (!isShortcutAllowedForAction(actionId, shortcut)) {
-      setCaptureError({ kind: actionId === "send" ? "send" : "unsafe" });
+      setCaptureError({ kind: isSendAction(actionId) ? "send" : "unsafe" });
       return;
     }
     const conflict = findShortcutConflict(actionId, shortcut, event);
@@ -324,6 +325,7 @@ function ShortcutRow({
     "runIssueQuickAction",
     "replyToIssue",
     "send",
+    "sendChat",
   ].includes(action.id)
     ? t(($) => $.shortcuts.actions[action.id].description)
     : undefined;
@@ -350,7 +352,7 @@ function ShortcutRow({
       className="group/shortcut"
       label={label}
       description={
-        action.id === "send" && isPlainShortcut(shortcut, "Enter") ? (
+        isSendAction(action.id) && isPlainShortcut(shortcut, "Enter") ? (
           <>
             {description}
             <span className="mt-1 block text-brand">

@@ -34,6 +34,7 @@ export type ShortcutActionId =
   | "copyIssueId"
   | "showShortcuts"
   | "send"
+  | "sendChat"
   | "voiceInput"
   | "goBack"
   | "goForward"
@@ -241,6 +242,8 @@ export const SHORTCUT_ACTIONS: readonly ShortcutActionDefinition[] = [
     allowInEditable: false,
   },
   { id: "send", category: "general", defaultShortcut: primary("Enter"), allowInEditable: true },
+  // Its own chord in the chat, where a message goes out on Enter. Send works there too.
+  { id: "sendChat", category: "general", defaultShortcut: createShortcutChord("Enter"), allowInEditable: true },
   // Voice input works where the caret is, so it must fire inside editors. It
   // is matched on keydown AND keyup (holding it is push-to-talk), so the voice
   // layer handles it rather than the global dispatcher. Unassigned by default:
@@ -707,6 +710,11 @@ export function isShortcutSafeInEditable(shortcut: ShortcutChord | null): boolea
   return shortcut !== null && !shortcut.then && hasCommandModifier(shortcut);
 }
 
+/** Send and Send in chat take the same keys, and may share one. */
+export function isSendAction(actionId: ShortcutActionId): actionId is "send" | "sendChat" {
+  return actionId === "send" || actionId === "sendChat";
+}
+
 /**
  * Product-level safety policy layered on top of OS/browser reservations.
  * Plain text keys are useful for non-editable navigation (for example `C`),
@@ -728,7 +736,7 @@ export function isShortcutAllowedForAction(
   const hasModifier = hasShortcutModifier(shortcut);
   const hasCommand = hasCommandModifier(shortcut);
 
-  if (actionId === "send") {
+  if (isSendAction(actionId)) {
     return shortcutChordEquals(shortcut, createShortcutChord("Enter")) ||
       shortcutChordEquals(
         shortcut,

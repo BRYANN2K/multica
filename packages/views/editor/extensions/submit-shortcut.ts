@@ -85,6 +85,8 @@ export function createSubmitShortcutExtension(
   onSubmit: () => boolean,
   getEnterAction?: () => (() => void) | undefined,
   onAlternateSubmit?: () => boolean,
+  /** In the chat, its own chord sends as well as the general one. */
+  inChat?: () => boolean,
 ) {
   return Extension.create({
     name: "submitShortcut",
@@ -112,10 +114,11 @@ export function createSubmitShortcutExtension(
                   composing: view.composing,
                 }) ? onSubmit() : false;
               }
-              const shortcut = getShortcut("send");
+              const send = getShortcut("send");
+              const shortcuts = inChat?.() ? [getShortcut("sendChat"), send] : [send];
 
               if (
-                shouldReplayNativeEnter(event, shortcut, view.composing)
+                shortcuts.some((shortcut) => shouldReplayNativeEnter(event, shortcut, view.composing))
               ) {
                 replayingEnter = true;
                 try {
@@ -127,19 +130,17 @@ export function createSubmitShortcutExtension(
 
               if (
                 onAlternateSubmit &&
-                shouldHandleAlternateSubmitShortcut(event, {
-                  configuredShortcut: shortcut,
-                  composing: view.composing,
-                })
+                shortcuts.some((configuredShortcut) =>
+                  shouldHandleAlternateSubmitShortcut(event, { configuredShortcut, composing: view.composing }),
+                )
               ) {
                 return onAlternateSubmit();
               }
 
               if (
-                !shouldHandleSubmitShortcut(event, {
-                  configuredShortcut: shortcut,
-                  composing: view.composing,
-                })
+                !shortcuts.some((configuredShortcut) =>
+                  shouldHandleSubmitShortcut(event, { configuredShortcut, composing: view.composing }),
+                )
               ) {
                 return false;
               }

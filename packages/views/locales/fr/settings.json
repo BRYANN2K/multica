@@ -568,6 +568,10 @@
         "label": "Envoyer",
         "description": "Permet aussi de créer des tâches."
       },
+      "sendChat": {
+        "label": "Envoyer dans le chat",
+        "description": "Les autres champs gardent leur touche « Envoyer », qui marche aussi dans le chat."
+      },
       "goBack": {
         "label": "Revenir en arrière",
         "description": "Reculer dans l'historique, comme dans un navigateur."

@@ -568,6 +568,10 @@
         "label": "Enviar",
         "description": "También envía nuevas tareas."
       },
+      "sendChat": {
+        "label": "Enviar en el chat",
+        "description": "Los demás campos conservan su tecla Enviar, que también funciona en el chat."
+      },
       "goBack": {
         "label": "Ir atrás",
         "description": "Navega hacia atrás en el historial, como un navegador."
