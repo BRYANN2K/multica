@@ -32,6 +32,8 @@ export interface FirstHeroProps {
   onPickingChange: (picking: boolean) => void;
   lookedId: string;
   onLook: (agentId: string) => void;
+  /** The box is open at the bottom: the title leaves it the place. */
+  docked: boolean;
   /** The message left: the title fades where it stood. */
   leavingHeight: number | null;
 }
@@ -48,6 +50,7 @@ export function FirstHero({
   onPickingChange,
   lookedId,
   onLook,
+  docked,
   leavingHeight,
 }: FirstHeroProps) {
   const { t } = useT("first");
@@ -158,15 +161,18 @@ export function FirstHero({
         "z-10 flex min-h-0 flex-col justify-end px-6 pb-4 text-center",
         leaving
           ? "pointer-events-none absolute inset-x-0 top-0 -translate-y-2 opacity-0 transition-[opacity,translate] duration-150 ease-ui-in motion-reduce:transition-none"
-          : "relative shrink grow-0 basis-[calc(73.5%-3.25rem)] [@media(max-height:35rem)]:basis-2/5",
+          : docked
+            ? "relative flex-1"
+            : // A long draft takes its room from here before it scrolls.
+              "relative shrink-[999] grow-0 basis-[calc(73.5%-3.25rem)] [@media(max-height:35rem)]:basis-2/5",
       )}
     >
       <div
         data-first-title
-        inert={picking}
+        inert={picking || docked}
         className={cn(
           "transition-[opacity,translate] duration-200 ease-ui-out motion-reduce:transition-none",
-          picking && "-translate-y-2 opacity-0",
+          (picking || docked) && "-translate-y-2 opacity-0",
         )}
       >
         <h2 className="text-balance text-display-sm font-normal tracking-tight text-foreground [text-shadow:0_0_26px_var(--background),0_0_10px_var(--background)] @xl:text-[length:calc(var(--text-display-sm)*1.25)] @xl:leading-tight">

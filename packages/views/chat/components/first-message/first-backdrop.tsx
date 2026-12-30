@@ -8,24 +8,27 @@ import { useAgentEffort } from "../model-panel/use-agent-effort";
 import { useSoulName } from "./agent-mark";
 import { FirstScene } from "./scene";
 import type { FirstSceneProps } from "./scene-props";
-import type { FirstPhase } from "./use-first-screen";
+import { glideLeft, type FirstPhase } from "./use-first-screen";
 
 const BOX = '[data-slot="chat-input-surface"]';
+const BAND = '[data-slot="first-agent-band"]:not([inert])';
 
 type Spots = Pick<FirstSceneProps, "boxTop" | "title">;
 
 function measure(stage: HTMLElement): Spots {
   const top = stage.getBoundingClientRect().top;
-  const box = stage.querySelector(BOX)?.getBoundingClientRect();
-  const title = stage.querySelector("[data-first-title]")?.getBoundingClientRect();
+  const surface = stage.querySelector(BOX);
+  const box = surface?.getBoundingClientRect();
+  // The agents to choose from take the title's place, and its calm.
+  const title = (stage.querySelector(BAND) ?? stage.querySelector("[data-first-title]"))?.getBoundingClientRect();
   return {
-    boxTop: box ? Math.round(box.top - top) : stage.clientHeight,
+    boxTop: surface && box ? Math.round(box.top - glideLeft(stage, surface) - top) : stage.clientHeight,
     title: title ? { top: Math.round(title.top - top), bottom: Math.round(title.bottom - top) } : null,
   };
 }
 
 /** Where the box and the title stand, followed by size changes alone. */
-function useSpots(stageRef: RefObject<HTMLDivElement | null>, follow: boolean): Spots {
+function useSpots(stageRef: RefObject<HTMLDivElement | null>, follow: boolean, layout: string): Spots {
   const [spots, setSpots] = useState<Spots>({ boxTop: 0, title: null });
   // Not a layout effect: the stage is this component's parent, whose ref is not set yet then.
   useEffect(() => {
@@ -49,7 +52,7 @@ function useSpots(stageRef: RefObject<HTMLDivElement | null>, follow: boolean): 
       observer.observe(element);
     }
     return () => observer.disconnect();
-  }, [stageRef, follow]);
+  }, [stageRef, follow, layout]);
   return spots;
 }
 
@@ -109,7 +112,7 @@ export function FirstBackdrop({
   const written = useChatStore(
     (s) => Boolean(s.inputDrafts?.[draftKey]?.trim()) || (s.inputDraftAttachments?.[draftKey]?.length ?? 0) > 0,
   );
-  const spots = useSpots(stageRef, phase === "first");
+  const spots = useSpots(stageRef, phase === "first", `${picking} ${panelOpen}`);
   const beat = useKeyBeat(stageRef);
   const place = useStandstill(stageRef, phase !== "first");
 
@@ -130,7 +133,7 @@ export function FirstBackdrop({
         awake={written || panelOpen || picking}
         beat={beat}
         boxTop={spots.boxTop}
-        title={phase === "first" && !picking ? spots.title : null}
+        title={phase === "first" && !panelOpen ? spots.title : null}
         leaving={phase !== "first"}
         onArrived={onArrived}
       />

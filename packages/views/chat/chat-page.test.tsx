@@ -915,9 +915,10 @@ describe("ChatPage responsive layout", () => {
       layout.width = width;
       renderPage("agent=agent-1");
 
-      // The first screen stands in for the empty state, above the composer.
+      // The first screen stands in for the empty state, above the composer,
+      // and gives way before the composer does.
       const welcome = document.querySelector('[data-first-overlay="hero"]');
-      expect(welcome).toHaveClass("min-h-0", "shrink");
+      expect(welcome).toHaveClass("min-h-0", "shrink-[999]");
       expect(welcome).not.toContainElement(screen.getByText("chat-input"));
     },
   );

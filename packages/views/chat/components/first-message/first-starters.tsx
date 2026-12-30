@@ -11,12 +11,15 @@ export function FirstStarters({
   agent,
   onPick,
   hidden,
+  docked,
   leavingTop,
 }: {
   agent: Agent;
   onPick: (prompt: string) => void;
   /** Out of the way while an agent is being chosen. */
   hidden: boolean;
+  /** The box is open at the bottom: they leave the layout. */
+  docked: boolean;
   /** The message left: they fade where they stood. */
   leavingTop: number | null;
 }) {
@@ -30,12 +33,12 @@ export function FirstStarters({
       data-first-overlay="below"
       role="group"
       aria-label={t(($) => $.conversation_starters.aria_label)}
-      inert={leaving || hidden}
+      inert={leaving || hidden || docked}
       style={leaving ? { top: leavingTop } : undefined}
       className={cn(
         "z-10 flex flex-wrap content-start justify-center gap-2 px-5 pt-1 transition-opacity duration-150 motion-reduce:transition-none",
-        leaving ? "pointer-events-none absolute inset-x-0" : "relative min-h-[calc(26.5%-4rem)] flex-[1_1_0] overflow-y-auto",
-        (leaving || hidden) && "opacity-0",
+        leaving || docked ? "pointer-events-none absolute inset-x-0" : "relative min-h-[calc(26.5%-4rem)] flex-[1_1_0] overflow-y-auto",
+        (leaving || hidden || docked) && "opacity-0",
       )}
     >
       {starters.map((starter, index) => (

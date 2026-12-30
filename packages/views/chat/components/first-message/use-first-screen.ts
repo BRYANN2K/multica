@@ -35,25 +35,46 @@ export interface FirstSpots {
 
 const OVERLAY = "data-first-overlay";
 
-function dockTops(stage: HTMLElement): Map<Element, number> {
-  const tops = new Map<Element, number>();
-  for (const child of stage.children) {
+/** The boxes laid out in the stage, through the wrappers that have none of their own. */
+function* dockParts(parent: Element): Generator<HTMLElement> {
+  for (const child of parent.children) {
     if (child.hasAttribute(OVERLAY)) continue;
-    const rect = child.getBoundingClientRect();
-    if (rect.height > 0) tops.set(child, rect.top);
+    if (getComputedStyle(child).display === "contents") yield* dockParts(child);
+    else yield child as HTMLElement;
+  }
+}
+
+function dockTops(stage: HTMLElement): Map<HTMLElement, number> {
+  const tops = new Map<HTMLElement, number>();
+  for (const part of dockParts(stage)) {
+    const rect = part.getBoundingClientRect();
+    if (rect.height > 0) tops.set(part, rect.top);
   }
   return tops;
+}
+
+/** How far the message box still has to glide, in pixels. */
+export function glideLeft(stage: HTMLElement, box: Element): number {
+  for (const part of dockParts(stage)) {
+    if (!part.contains(box)) continue;
+    const { transform } = getComputedStyle(part);
+    return transform && transform !== "none" ? new DOMMatrixReadOnly(transform).m42 : 0;
+  }
+  return 0;
 }
 
 export function useFirstScreen({
   enabled,
   empty,
+  docked,
   listKey,
   scene,
   stageRef,
 }: {
   enabled: boolean;
   empty: boolean;
+  /** The box is open: it stands at the bottom, clear of the light. */
+  docked: boolean;
   /** Stays the same while a new chat gets its session, changes on a switch. */
   listKey: string;
   /** A place is drawn, so leaving waits for its camera. */
@@ -63,7 +84,7 @@ export function useFirstScreen({
   const [sent, setSent] = useState<{ key: string; step: "leaving" | "landing"; spots: FirstSpots } | null>(null);
   const crossing = enabled && !empty && sent?.key === listKey;
   const phase: FirstPhase = crossing ? sent.step : enabled && empty ? "first" : "off";
-  const before = useRef<Map<Element, number> | null>(null);
+  const before = useRef<Map<HTMLElement, number> | null>(null);
 
   /** Keeps where the box stands, to glide it from there once the layout changed. */
   const capture = useCallback(() => {
@@ -104,7 +125,7 @@ export function useFirstScreen({
     return () => clearTimeout(timer);
   }, [step, scene, arrive]);
 
-  const atBottom = phase !== "first";
+  const gone = phase !== "first";
   useLayoutEffect(() => {
     const tops = before.current;
     const stage = stageRef.current;
@@ -113,12 +134,12 @@ export function useFirstScreen({
     for (const [element, top] of dockTops(stage)) {
       const from = tops.get(element);
       if (from === undefined || Math.abs(from - top) < 1) continue;
-      (element as HTMLElement).animate?.(
+      element.animate?.(
         [{ transform: `translateY(${from - top}px)` }, { transform: "none" }],
-        { duration: atBottom ? GLIDE_MS : LANDING_MS, easing: UI_EASE_OUT_CSS },
+        { duration: gone ? GLIDE_MS : LANDING_MS, easing: UI_EASE_OUT_CSS },
       );
     }
-  }, [atBottom, stageRef]);
+  }, [gone, docked, stageRef]);
 
-  return { phase, spots: crossing ? sent.spots : null, start, cancel, arrive };
+  return { phase, spots: crossing ? sent.spots : null, start, cancel, arrive, capture };
 }

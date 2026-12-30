@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useState, type ReactNode, type RefObject } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { DRAFT_NEW_SESSION } from "@multica/core/chat";
 import { useChatLookStore } from "@multica/core/chat/look-store";
@@ -52,8 +52,10 @@ export function useFirstLayer({
   const scene = useChatLookStore((s) => s.firstScene);
   const souls = useChatLookStore((s) => s.souls);
   const enabled = Boolean(options && agent);
-  const { phase, spots, start, cancel, arrive } = useFirstScreen({
+  const [panelOpen, setPanelOpen] = useState(false);
+  const { phase, spots, start, cancel, arrive, capture } = useFirstScreen({
     enabled,
+    docked: panelOpen,
     empty: !showSkeleton && !hasMessages && !messagesFailed,
     listKey,
     scene,
@@ -62,7 +64,6 @@ export function useFirstLayer({
 
   const [picking, setPicking] = useState(false);
   const [lookedId, setLookedId] = useState("");
-  const [panelOpen, setPanelOpen] = useState(false);
   if (picking && phase !== "first") setPicking(false);
   const looked = picking ? options?.agents.find((other) => other.id === lookedId) : undefined;
 
@@ -90,6 +91,14 @@ export function useFirstLayer({
       throw error;
     }
   };
+
+  const onModelPanelOpenChange = useCallback(
+    (open: boolean) => {
+      capture();
+      setPanelOpen(open);
+    },
+    [capture],
+  );
 
   let above: ReactNode = null;
   let below: ReactNode = null;
@@ -123,6 +132,7 @@ export function useFirstLayer({
             onPickingChange={setPicking}
             lookedId={lookedId}
             onLook={setLookedId}
+            docked={panelOpen}
             leavingHeight={phase === "leaving" ? (spots?.heroHeight ?? 0) : null}
           />
         )}
@@ -135,6 +145,7 @@ export function useFirstLayer({
           agent={agent}
           onPick={conversation.sendConversationStarter}
           hidden={picking}
+          docked={panelOpen}
           leavingTop={phase === "leaving" ? (spots?.belowTop ?? 0) : null}
         />
       );
@@ -148,7 +159,7 @@ export function useFirstLayer({
     send,
     composerProps: {
       placeholderOverride: phase === "first" ? t(($) => $.placeholder) : undefined,
-      onModelPanelOpenChange: setPanelOpen,
+      onModelPanelOpenChange,
     },
     className:
       phase === "off"
