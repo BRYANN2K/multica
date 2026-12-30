@@ -501,6 +501,13 @@ deleted_chat_pull_requests AS (
 deleted_chat_branches AS (
     DELETE FROM chat_branch WHERE chat_branch.workspace_id = $1
 ),
+deleted_panel_view_revisions AS (
+    DELETE FROM panel_view_revision
+    WHERE view_id IN (SELECT id FROM panel_view WHERE panel_view.workspace_id = $1)
+),
+deleted_panel_views AS (
+    DELETE FROM panel_view WHERE panel_view.workspace_id = $1
+),
 deleted_chat_submission_receipts AS (
     DELETE FROM chat_submission_receipt WHERE chat_submission_receipt.workspace_id = $1
 ),

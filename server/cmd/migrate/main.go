@@ -266,6 +266,7 @@ var concurrentIndexCleanups = map[string]string{
 	"766_account_deletion_due_idx":                              "idx_account_deletion_due",
 	"765_account_deletion_user_idx":                             "uq_account_deletion_user",
 	"1084_chat_pull_request_workspace_idx":                      "idx_chat_pull_request_workspace",
+	"1086_panel_view_owner_slot_uq_idx":                         "uq_panel_view_owner_slot",
 	"1080_run_file_changes_workspace_task_uq_idx":               "uq_run_file_change_workspace_task",
 	"1081_run_file_changes_task_idx":                            "idx_run_file_change_task",
 	"758_verification_code_lockout_email_idx":                   "uq_verification_code_lockout_email",

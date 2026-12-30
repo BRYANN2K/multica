@@ -441,6 +441,8 @@ WITH body AS (
   UNION ALL SELECT concat_ws(' ', issue_workflow.description, issue_workflow.steps) FROM issue_workflow WHERE issue_workflow.workspace_id = $2
   UNION ALL SELECT concat_ws(' ', issue_wakeup.instruction) FROM issue_wakeup WHERE issue_wakeup.workspace_id = $2
   UNION ALL SELECT concat_ws(' ', chat_wakeup.instruction, chat_wakeup.last_check_note) FROM chat_wakeup WHERE chat_wakeup.workspace_id = $2
+  UNION ALL SELECT concat_ws(' ', panel_view.blocks, panel_view.html) FROM panel_view WHERE panel_view.workspace_id = $2
+  UNION ALL SELECT concat_ws(' ', panel_view_revision.blocks, panel_view_revision.html) FROM panel_view_revision JOIN panel_view ON panel_view.id = panel_view_revision.view_id WHERE panel_view.workspace_id = $2
   UNION ALL SELECT concat_ws(' ', app_action_request.summary, app_action_request.arguments, app_action_request.approved_arguments) FROM app_action_request WHERE app_action_request.workspace_id = $2
   -- What a run was handed, until it ends: it reads this when it is claimed. A
   -- run that has not ended always has a runtime, and one of its own workspace;

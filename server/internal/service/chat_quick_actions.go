@@ -220,8 +220,12 @@ func DecodeChatQuickActions(raw []byte) []protocol.ChatQuickAction {
 	if actions == nil {
 		return []protocol.ChatQuickAction{}
 	}
-	if len(actions) > chatQuickActionMaxCount {
-		actions = actions[:chatQuickActionMaxCount]
+	limit := chatQuickActionMaxCount
+	if len(actions) > 0 && actions[0].Choice {
+		limit = chatChoiceMaxCount
+	}
+	if len(actions) > limit {
+		actions = actions[:limit]
 	}
 	for i := range actions {
 		actions[i].Prompt = actions[i].Label
@@ -255,7 +259,7 @@ func (s *TaskService) chatQuickActionsEligible(ctx context.Context, task db.Agen
 	if msg == nil || msg.MessageKind != protocol.ChatMessageKindMessage {
 		return false
 	}
-	if strings.TrimSpace(msg.Content) == "" {
+	if strings.TrimSpace(msg.Content) == "" || hasChatChoices(msg.QuickActions) {
 		return false
 	}
 	// Channel-backed sessions (Slack / Lark) have no pill surface. Same

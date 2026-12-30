@@ -2692,7 +2692,7 @@ func (s *TaskService) RegenerateChatQuickActions(ctx context.Context, chatSessio
 		}
 		return pgtype.UUID{}, db.AgentTaskQueue{}, fmt.Errorf("load latest assistant turn: %w", err)
 	}
-	if target.MessageKind != protocol.ChatMessageKindMessage || !target.TaskID.Valid {
+	if target.MessageKind != protocol.ChatMessageKindMessage || !target.TaskID.Valid || hasChatChoices(target.QuickActions) {
 		return pgtype.UUID{}, db.AgentTaskQueue{}, ErrChatQuickActionsNoTurn
 	}
 	// Confirm the client is refreshing the turn that is STILL the latest. Under
@@ -5883,6 +5883,10 @@ func (s *TaskService) writeChatCompletionOutcome(ctx context.Context, qtx *db.Qu
 	// pre-upgrade session to the retired, lower-quality in-band suggestions and
 	// suppress the pass that would have replaced them.
 	body, _ = splitChatQuickActions(body)
+	body, choices, err := takeChatChoices(ctx, qtx, task, body)
+	if err != nil {
+		return nil, err
+	}
 	isEmpty := strings.TrimSpace(body) == ""
 
 	// MUL-4899 completion-boundary observation. Measures whether the delivery
@@ -5945,6 +5949,7 @@ func (s *TaskService) writeChatCompletionOutcome(ctx context.Context, qtx *db.Qu
 		Role:          "assistant",
 		TaskID:        task.ID,
 		ElapsedMs:     computeChatElapsedMs(task),
+		QuickActions:  choices,
 	}
 	switch {
 	case !isEmpty:

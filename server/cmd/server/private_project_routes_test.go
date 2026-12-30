@@ -99,6 +99,7 @@ var routeParamsOutsideProjects = map[string]outsideProjectParam{
 	"runtime-profiles/{profileId}":   {why: "a workspace runtime profile"},
 	"agents/{id}":                    {why: "a workspace agent; its runs are listed, not fetched through it"},
 	"pinned-agents/{agentId}":        {why: "the caller's pinned agent"},
+	"panel-views/{id}":               {why: "the caller's own right panel view"},
 	"skills/{id}":                    {why: "a workspace skill"},
 	"skills/{skillId}":               {why: "a workspace skill"},
 	"files/{fileId}":                 {why: "a skill file"},

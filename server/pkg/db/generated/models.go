@@ -1923,6 +1923,37 @@ type NotificationPreference struct {
 	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
 }
 
+type PanelView struct {
+	ID            pgtype.UUID        `json:"id"`
+	WorkspaceID   pgtype.UUID        `json:"workspace_id"`
+	OwnerID       pgtype.UUID        `json:"owner_id"`
+	Title         string             `json:"title"`
+	Slot          pgtype.Text        `json:"slot"`
+	PlaceKind     string             `json:"place_kind"`
+	PlaceID       pgtype.Text        `json:"place_id"`
+	Kind          string             `json:"kind"`
+	Blocks        []byte             `json:"blocks"`
+	Html          pgtype.Text        `json:"html"`
+	CreatedByType string             `json:"created_by_type"`
+	CreatedByID   pgtype.UUID        `json:"created_by_id"`
+	ChangedByType string             `json:"changed_by_type"`
+	ChangedByID   pgtype.UUID        `json:"changed_by_id"`
+	Revision      int32              `json:"revision"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
+}
+
+type PanelViewRevision struct {
+	ViewID        pgtype.UUID `json:"view_id"`
+	Revision      int32       `json:"revision"`
+	Title         string      `json:"title"`
+	Kind          string      `json:"kind"`
+	Blocks        []byte      `json:"blocks"`
+	Html          pgtype.Text `json:"html"`
+	ChangedByType string      `json:"changed_by_type"`
+	ChangedByID   pgtype.UUID `json:"changed_by_id"`
+}
+
 type PersonalAccessToken struct {
 	ID          pgtype.UUID        `json:"id"`
 	UserID      pgtype.UUID        `json:"user_id"`
