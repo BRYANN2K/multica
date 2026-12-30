@@ -106,6 +106,38 @@
         background-color: transparent;
     }
 
+    :where(:root[data-window-ground]:not([data-backdrop]) :is([data-mc="page"], [data-window-pane]))
+        .bg-sidebar:where(:not(.sticky, .absolute, .fixed)) {
+        background-color: transparent;
+    }
+
+    /* A header or a bar that stays while the page goes under it: clear at rest,
+       solid only once something is under it. */
+    :where(:root[data-window-ground]:not([data-backdrop]) :is([data-mc="page"], [data-window-pane]))
+        :is(.bg-page-canvas, .bg-background).sticky {
+        background-color: transparent;
+        container-type: scroll-state;
+    }
+
+    :where(:root[data-window-ground]:not([data-backdrop]) :is([data-mc="page"], [data-window-pane]))
+        :is(.bg-page-canvas, .bg-background).sticky::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        height: auto;
+        z-index: -1;
+        pointer-events: none;
+        background-color: transparent;
+        background-image: none;
+    }
+
+    @container scroll-state((stuck: top) or (stuck: bottom)) {
+        :where(:root[data-window-ground]:not([data-backdrop]) :is([data-mc="page"], [data-window-pane]))
+            :is(.bg-page-canvas, .bg-background).sticky::before {
+            background-color: var(--glass-page-solid);
+        }
+    }
+
     /* A card that covers something: another card, a list under it. */
     :where(:root[data-window-ground]:not([data-backdrop]) :is([data-mc="page"], [data-window-pane]))
         :is(.bg-card, .bg-surface):is(.sticky, .absolute, .fixed, [data-glass-cover]) {
@@ -117,4 +149,11 @@
         .bg-background.shadow-surface.absolute {
         background-color: color-mix(in oklab, var(--glass-lift) 12%, transparent);
     }
+}
+
+/* One backdrop-filter anywhere in the page makes the whole window opaque on
+   macOS (Electron), so nothing blurs while the desktop shows through. */
+:root[data-window-ground="desktop"]:not([data-backdrop]) :is(*, *::before, *::after) {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
 }

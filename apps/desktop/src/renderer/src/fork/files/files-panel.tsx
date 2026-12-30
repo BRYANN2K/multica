@@ -70,7 +70,7 @@ function OpenPanel({ className }: { className?: string }) {
         initial={PANEL_WIDTH}
         onResize={setWidth}
       />
-      <div className="flex h-full flex-col overflow-hidden rounded-page bg-page-canvas shadow-page ring-hairline ring-page-border">
+      <div data-window-pane className="flex h-full flex-col overflow-hidden rounded-page bg-page-canvas shadow-page ring-hairline ring-page-border">
         <div className="flex h-11 shrink-0 items-center border-b px-2">
           <SourcePicker className="max-w-none flex-1" />
         </div>

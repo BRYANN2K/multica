@@ -405,7 +405,10 @@ export const BoardColumn = memo(function BoardColumn({
           // (MUL-4741): the group id is the stable memento key, so every
           // column's offset survives tab switches/reloads independently.
           data-tab-scroll-root={scrollMementoKey}
-          className={`absolute inset-0 overflow-y-auto rounded-lg p-1 transition-colors ${windowed ? "pb-6" : ""} ${
+          className={`absolute inset-0 overflow-y-auto rounded-lg p-1 transition-colors ${
+            // Cards fade out before the bar below, whatever lies behind the glass.
+            windowed ? "pb-6 [mask-image:linear-gradient(to_top,transparent,black_1.5rem)]" : ""
+          } ${
             isOver && sortLabel
               ? "ring-2 ring-brand/25 bg-accent/15"
               : isOver
@@ -484,10 +487,6 @@ export const BoardColumn = memo(function BoardColumn({
             </>
           )}
         </div>
-        {/* Cards run out under this, not against the edge of the bar below. */}
-        {windowed && (
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-6 bg-linear-to-t from-background to-transparent" />
-        )}
       </div>
     </div>
   );
