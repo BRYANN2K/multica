@@ -1692,8 +1692,10 @@ export const useTabStore = create<TabStore>()(
 // exactly what this window loaded; later writes merge against it.
 tabStorage?.setBaseline(partializeTabs(useTabStore.getState()).byWorkspace);
 
-const partializeSessions = (tabs: TabSession[]) =>
-  tabs.map(({ id, url, title, pinned, history, memento }) => ({ id, url, title, pinned, history, memento }));
+// Declared as a function: the store saves its tabs while this file still loads.
+function partializeSessions(tabs: TabSession[]) {
+  return tabs.map(({ id, url, title, pinned, history, memento }) => ({ id, url, title, pinned, history, memento }));
+}
 
 function partializeTabs(state: PersistedTabState) {
   return {
