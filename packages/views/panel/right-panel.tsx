@@ -181,8 +181,7 @@ export function RightPanel({ place }: { place: PanelPlace }) {
             value={tab.key}
             className={cn(
               "flex min-h-0 flex-col overflow-y-auto px-4 pt-px",
-              // The list fades out at the bottom; a free page keeps its edge.
-              page ? "pb-4" : "pb-5 [mask-image:linear-gradient(to_bottom,black_calc(100%-18px),transparent)]",
+              page ? "pb-4" : "pb-5",
             )}
           >
             {recipe === tab.key ? (

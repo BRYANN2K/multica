@@ -63,7 +63,7 @@ export function BlockFrame({ block, title, icon: Icon, aside, children }: FrameP
       className={cn(
         "group/block relative min-w-0",
         !preview && "rounded-xl bg-surface px-3 py-2 ring-1 ring-surface-border shadow-surface",
-        block.size === "full" && "col-span-2",
+        block.size === "full" ? "basis-full" : "grow basis-[calc(50%-4px)]",
         slot?.pinned && "ring-brand/55",
         isDragging && "z-10 shadow-floating",
       )}

@@ -21,7 +21,7 @@ interface GridProps {
   onChange: (blocks: PanelBlock[]) => void;
 }
 
-/** The two-column grid of a view: every change to it is a new list of blocks. */
+/** The blocks of a view, two half ones to a line, one alone taking it whole. Every change to it is a new list of blocks. */
 export function BlockGrid({ blocks, onChange }: GridProps) {
   const { t } = useT("panel");
   const fetching = useIsFetching() > 0;
@@ -127,7 +127,7 @@ export function BlockGrid({ blocks, onChange }: GridProps) {
       accessibility={{ announcements, screenReaderInstructions: { draggable: t(($) => $.drag.instructions) } }}
     >
       <SortableContext items={ids} strategy={rectSortingStrategy}>
-        <div className="peer grid grid-cols-2 items-stretch gap-2">
+        <div className="peer flex flex-wrap items-stretch gap-2">
           {blocks.map((block) => {
             const Block = isBlockType(block.type) ? BLOCKS[block.type].component : UnknownBlock;
             return (
