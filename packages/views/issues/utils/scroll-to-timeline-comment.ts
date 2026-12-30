@@ -137,7 +137,9 @@ export function scrollToTimelineComment({
     const headerHeight = Math.max(stickyBarHeight, stickyHeaderHeight);
     // Keep a tall comment's beginning visible below its enclosing sticky bar.
     // Centering its full height would put its header above the viewport.
-    const topOffset = 16 + headerHeight;
+    // A bar pinned over the timeline, when the page has one, hides what lands under it.
+    const inset = parseFloat(container.style.getPropertyValue("--timeline-top-inset")) || 0;
+    const topOffset = 16 + headerHeight + inset;
     const centeredOffset = Math.max(topOffset, (container.clientHeight - e.height) / 2);
     const viewportOffset = reveal || offset === undefined
       ? (align === "start" ? topOffset : centeredOffset)

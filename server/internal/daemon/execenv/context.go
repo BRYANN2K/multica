@@ -437,6 +437,9 @@ func skillsDirPath(workDir, provider string) string {
 		return filepath.Join(workDir, ".minimax", "skills")
 	case "devin":
 		return filepath.Join(workDir, ".devin", "skills")
+	case "vibe":
+		// The backend announces this folder as an extra session directory.
+		return filepath.Join(agent.VibeContextDir(workDir), ".vibe", "skills")
 	case "zcode":
 		return filepath.Join(workDir, ".zcode", "skills")
 	case "muse":

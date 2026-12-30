@@ -45,6 +45,8 @@ import { devToolbarPreferencesPath, installDevToolbarToggle } from "./dev-toolba
 import { handleAppShortcut } from "./keyboard-shortcuts";
 import { installNavigationGestures } from "./navigation-gestures";
 import { installPreviewFrameGuard } from "./fork/preview-frame-guard";
+import { groundOf, windowGlassHandler } from "./fork/window-glass";
+import { WINDOW_GLASS_SET_CHANNEL } from "../shared/window-glass";
 import { installNavigationGuard } from "./navigation-guard";
 import { installWindowForegroundEvents, showWhenReady, windowForeground } from "./window-foreground";
 import {
@@ -282,7 +284,7 @@ function syncWindowChromeTheme(): void {
   const isDark = isWindowDark();
   const applyToWindow = (window: BrowserWindow, kind: "main" | "issue") => {
     if (window.isDestroyed()) return;
-    window.setBackgroundColor(resolveWindowBackgroundColor(kind, isDark));
+    window.setBackgroundColor(groundOf(window, resolveWindowBackgroundColor(kind, isDark)));
     if (process.platform === "win32" && typeof window.setTitleBarOverlay === "function") {
       window.setTitleBarOverlay(resolveWindowsTitleBarOverlay(kind, isDark));
     }
@@ -649,6 +651,8 @@ function createMainWindow(saved: WindowState = {}): BrowserWindow {
       platform: process.platform,
       isDark: isWindowDark(),
     }),
+    // Glass stays glass while another app is in front.
+    visualEffectState: "active",
     show: false,
     autoHideMenuBar: true,
     // Windows/Linux pick up the window/taskbar icon from this option.
@@ -1291,6 +1295,17 @@ function startPrimaryInstance(): void {
       }
       syncWindowChromeTheme();
     });
+
+    ipcMain.on(
+      WINDOW_GLASS_SET_CHANNEL,
+      windowGlassHandler(
+        (event) => {
+          const window = BrowserWindow.fromWebContents(event.sender);
+          return window && mainWindows.has(window) ? window : null;
+        },
+        () => resolveWindowBackgroundColor("main", isWindowDark()),
+      ),
+    );
 
     ipcMain.on(TRAY_ACTIVE_TASKS_REPORT_CHANNEL, (event, rawTasks: unknown) => {
       const window = BrowserWindow.fromWebContents(event.sender);

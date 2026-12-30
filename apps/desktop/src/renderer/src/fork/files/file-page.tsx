@@ -1,6 +1,6 @@
 // The file tab: read one file, find in it, point at its lines.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -21,6 +21,7 @@ import { fileOptions, statusOptions } from "../shared/queries";
 import { Segments } from "../shared/segments";
 import { useWorkbenchStore } from "../shared/workbench-store";
 import { splitPath } from "../review/review-model";
+import { BesideButton, InBeside, ownsKeys } from "../window/beside-button";
 import { useReviewStore } from "../review/review-store";
 import { CodeView, findMatches, type CodeViewHandle } from "./code-view";
 
@@ -29,8 +30,12 @@ const MB = 1_048_576;
 
 
 export function FilePage() {
-  const { t } = useT("workbench");
   const [params] = useSearchParams();
+  return <FileScreen params={params} />;
+}
+
+export function FileScreen({ params }: { params: URLSearchParams }) {
+  const { t } = useT("workbench");
   const root = params.get("root") ?? "";
   const path = params.get("path") ?? "";
   const ref = params.get("ref") ?? "";
@@ -99,6 +104,7 @@ function OpenFile({
   const [query, setQuery] = useState("");
   const [current, setCurrent] = useState(0);
   const findField = useRef<HTMLInputElement>(null);
+  const beside = useContext(InBeside);
   const matches = useMemo(() => (finding ? findMatches(lines, query) : []), [finding, lines, query]);
   const at = matches.length ? current % matches.length : 0;
 
@@ -122,6 +128,7 @@ function OpenFile({
   useEffect(() => {
     const listener = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== "f" || !(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return;
+      if (!ownsKeys(event, beside)) return;
       event.preventDefault();
       event.stopPropagation();
       setView("code");
@@ -130,7 +137,7 @@ function OpenFile({
     };
     window.addEventListener("keydown", listener, true);
     return () => window.removeEventListener("keydown", listener, true);
-  }, []);
+  }, [beside]);
 
   const select = useCallback((next: number, extend: boolean) => {
     if (!extend) anchor.current = next;
@@ -200,6 +207,7 @@ function OpenFile({
             <Copy />
           </IconButton>
           {file.fullPath ? <OpenInEditor path={file.fullPath} /> : null}
+          <BesideButton />
         </div>
       </header>
 

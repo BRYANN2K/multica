@@ -1,0 +1,70 @@
+{
+  "title": "Fenêtre",
+  "modes": {
+    "label": "Mode de travail",
+    "pilot": "Piloter",
+    "tasks": "Tâches",
+    "talk": "Discuter",
+    "review": "Relire"
+  },
+  "search": "Rechercher",
+  "side": {
+    "label": "Liste latérale",
+    "show": "Afficher la liste latérale",
+    "hide": "Masquer la liste latérale",
+    "places": "Destinations"
+  },
+  "panel": {
+    "label": "Panneau de droite",
+    "description": "Détails de l'onglet ouvert",
+    "show": "Afficher le panneau de droite",
+    "hide": "Masquer le panneau de droite",
+    "resize": "Redimensionner le panneau de droite"
+  },
+  "beside": {
+    "put": "Mettre à côté",
+    "back": "Remettre dans les onglets",
+    "label": "À côté",
+    "resize": "Redimensionner la vue à côté",
+    "drop": "Déposez pour mettre à côté"
+  },
+  "tab": {
+    "waiting": "Vous attend",
+    "running": "En cours",
+    "held_by": "Confiée à {{agent}}",
+    "beside": "À côté"
+  },
+  "status": {
+    "label": "État",
+    "at_work_one": "{{count}} au travail",
+    "at_work_other": "{{count}} au travail",
+    "waiting_one": "{{count}} vous attend",
+    "waiting_other": "{{count}} vous attendent",
+    "machines_offline_one": "{{count}} machine hors ligne",
+    "machines_offline_other": "{{count}} machines hors ligne",
+    "online_names_one": "{{names}} en ligne",
+    "online_names_other": "{{names}} en ligne",
+    "online_count_one": "{{count}} machine en ligne",
+    "online_count_other": "{{count}} machines en ligne",
+    "offline_more_one": "{{count}} hors ligne",
+    "offline_more_other": "{{count}} hors ligne",
+    "ahead_one": "{{count}} d'avance sur {{branch}}",
+    "ahead_other": "{{count}} d'avance sur {{branch}}",
+    "level": "au niveau de {{branch}}"
+  },
+  "menu": {
+    "sidebar": "Barre latérale complète"
+  },
+  "setting": {
+    "title": "Pleine fenêtre",
+    "description": "Une barre du haut avec quatre modes de travail, des onglets, une liste latérale, un panneau à droite et une ligne d'état."
+  },
+  "ground": {
+    "title": "Derrière la fenêtre",
+    "description": "Ce qui se voit à travers le verre de la fenêtre.",
+    "night": "Nuit",
+    "desktop": "Bureau",
+    "plain": "Uni",
+    "transparency": "Transparence"
+  }
+}

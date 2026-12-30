@@ -1,0 +1,63 @@
+{
+  "title": "任務",
+  "board": {
+    "steps_label": "工作流程步驟",
+    "step": {
+      "agent": "{{step}}：AI 代理處理中",
+      "you": "{{step}}：等你處理",
+      "idle": "{{step}}：目前沒有進行中的工作",
+      "empty": "{{step}}：空"
+    },
+    "returns_to": "可退回至 {{step}}",
+    "unfold": "展開 {{step}}",
+    "criteria": "{{total}} 項標準中已達成 {{held}} 項",
+    "question": "有一個問題等你回答",
+    "running_since": "已執行 {{time}}",
+    "waiting_since": "已等待 {{time}}",
+    "less_than_minute": "<1分鐘",
+    "checks_ok": "通過",
+    "checks_running": "執行中",
+    "hold_merge": "按住以合併",
+    "merge_started": "已開始合併 #{{number}}",
+    "merge_failed": "合併未開始",
+    "choose": "選擇",
+    "review": "審閱",
+    "read": "閱讀",
+    "open": "開啟",
+    "merge": "合併",
+    "merges_into": "{{checks}} 通過後合併到 {{target}}",
+    "checks_failed_other": "{{count}} 項失敗"
+  },
+  "header": {
+    "recent_projects": "最近的專案",
+    "waiting_other": "{{count}} 項等你處理",
+    "steps_other": "{{count}} 個步驟"
+  },
+  "create": {
+    "placeholder": "描述任務，{{agent}} 會處理",
+    "placeholder_none": "描述任務",
+    "full_form": "開啟完整表單",
+    "send": "建立任務",
+    "sent": "{{agent}} 正在處理",
+    "failed": "無法建立任務"
+  },
+  "task": {
+    "tabs_label": "任務分頁",
+    "tab": {
+      "criteria": "標準",
+      "activity": "交流",
+      "request": "需求",
+      "runs": "執行"
+    },
+    "unread": "新訊息",
+    "never_there": "沒有經過此步驟的紀錄",
+    "move_here": "將任務移到這裡",
+    "now": "目前",
+    "talk": "對話",
+    "queued": "等待開始",
+    "back": "返回",
+    "write_to": "就此任務留言給 {{agent}}",
+    "no_criteria": "此任務尚無標準",
+    "sent_back_other": "退回 {{count}} 次"
+  }
+}

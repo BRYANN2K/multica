@@ -1,0 +1,67 @@
+{
+  "title": "Tâches",
+  "board": {
+    "steps_label": "Étapes du workflow",
+    "step": {
+      "agent": "{{step}} : un agent travaille",
+      "you": "{{step}} : vous attend",
+      "idle": "{{step}} : rien en cours",
+      "empty": "{{step}} : vide"
+    },
+    "returns_to": "Retour possible vers {{step}}",
+    "unfold": "Déplier {{step}}",
+    "criteria": "{{held}} critères tenus sur {{total}}",
+    "question": "Une question vous attend",
+    "running_since": "En exécution depuis {{time}}",
+    "waiting_since": "En attente depuis {{time}}",
+    "less_than_minute": "<1 min",
+    "checks_ok": "verte",
+    "checks_running": "en cours",
+    "hold_merge": "Maintenir pour fusionner",
+    "merge_started": "Fusion de #{{number}} lancée",
+    "merge_failed": "La fusion n'a pas démarré",
+    "choose": "Choisir",
+    "review": "Relire",
+    "read": "Lire",
+    "open": "Ouvrir",
+    "merge": "Fusionner",
+    "merges_into": "Fusion dans {{target}}, après {{checks}}",
+    "checks_failed_one": "{{count}} rouge",
+    "checks_failed_other": "{{count}} rouges"
+  },
+  "header": {
+    "recent_projects": "Projets récents",
+    "waiting_one": "{{count}} vous attend",
+    "waiting_other": "{{count}} vous attendent",
+    "steps_one": "{{count}} étape",
+    "steps_other": "{{count}} étapes"
+  },
+  "create": {
+    "placeholder": "Décrivez une tâche, {{agent}} s'en occupe",
+    "placeholder_none": "Décrivez une tâche",
+    "full_form": "Ouvrir le formulaire complet",
+    "send": "Créer la tâche",
+    "sent": "{{agent}} s'en occupe",
+    "failed": "La tâche n'a pas pu être créée"
+  },
+  "task": {
+    "tabs_label": "Rubriques de la tâche",
+    "tab": {
+      "criteria": "Critères",
+      "activity": "Échanges",
+      "request": "Demande",
+      "runs": "Exécutions"
+    },
+    "unread": "Nouveaux messages",
+    "never_there": "Aucun passage enregistré ici",
+    "move_here": "Déplacer la tâche ici",
+    "now": "En ce moment",
+    "talk": "Lui parler",
+    "queued": "En attente de démarrage",
+    "back": "Retour",
+    "write_to": "Écrire à {{agent}} sur cette tâche",
+    "no_criteria": "Aucun critère dans cette tâche pour l'instant",
+    "sent_back_one": "renvoyée {{count}} fois",
+    "sent_back_other": "renvoyée {{count}} fois"
+  }
+}

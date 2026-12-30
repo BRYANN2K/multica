@@ -1,0 +1,63 @@
+{
+  "title": "窗口",
+  "modes": {
+    "label": "工作模式",
+    "pilot": "掌控",
+    "tasks": "任务",
+    "talk": "聊天",
+    "review": "审阅"
+  },
+  "search": "搜索",
+  "side": {
+    "label": "侧边列表",
+    "show": "显示侧边列表",
+    "hide": "隐藏侧边列表",
+    "places": "导航位置"
+  },
+  "panel": {
+    "label": "右侧面板",
+    "description": "当前标签页的详细信息",
+    "show": "显示右侧面板",
+    "hide": "隐藏右侧面板",
+    "resize": "调整右侧面板宽度"
+  },
+  "beside": {
+    "put": "在旁边打开",
+    "back": "放回标签页",
+    "label": "并排视图",
+    "resize": "调整并排视图宽度",
+    "drop": "拖放到此处并排显示"
+  },
+  "tab": {
+    "waiting": "等你处理",
+    "running": "运行中",
+    "held_by": "由 {{agent}} 负责",
+    "beside": "并排显示中"
+  },
+  "status": {
+    "label": "状态",
+    "at_work_other": "{{count}} 个工作中",
+    "waiting_other": "{{count}} 项等你处理",
+    "machines_offline_other": "{{count}} 台机器离线",
+    "online_names_other": "{{names}} 在线",
+    "online_count_other": "{{count}} 台机器在线",
+    "offline_more_other": "{{count}} 台离线",
+    "ahead_other": "领先 {{branch}} {{count}} 项",
+    "level": "与 {{branch}} 一致"
+  },
+  "menu": {
+    "sidebar": "完整侧边栏"
+  },
+  "setting": {
+    "title": "全窗口布局",
+    "description": "显示带四种工作模式的顶部栏、标签页、侧边列表、右侧面板和状态栏。"
+  },
+  "ground": {
+    "title": "窗口背后",
+    "description": "透过窗口玻璃看到的内容。",
+    "night": "夜色",
+    "desktop": "桌面",
+    "plain": "纯色",
+    "transparency": "透明度"
+  }
+}

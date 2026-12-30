@@ -1,0 +1,40 @@
+"use client";
+
+import { createContext, useContext, type ReactNode } from "react";
+import type { PanelPlace } from "@multica/core/panel";
+
+/** Something the window can put in the center, or beside it. */
+export type WindowTarget =
+  | { kind: "issue"; id: string }
+  | { kind: "chat"; id: string }
+  | { kind: "link"; url: string }
+  | { kind: "review"; issueId: string; pull?: string }
+  | { kind: "changes" }
+  | { kind: "file"; root: string; path: string }
+  | { kind: "terminal"; id: string }
+  | { kind: "new-terminal"; targetId: string; title?: string; cwd?: string };
+
+export interface OpenTerminal {
+  id: string;
+  title: string;
+  /** An agent holds it. */
+  agentName: string | null;
+  startedAt: number | null;
+}
+
+/** What the desktop window lends to the pages. Absent in a web browser. */
+export interface WindowHost {
+  place: PanelPlace;
+  open: (target: WindowTarget, how?: { beside?: boolean }) => void;
+  terminals: OpenTerminal[];
+  stopTerminal: (id: string) => void;
+}
+
+const Context = createContext<WindowHost | null>(null);
+
+export function WindowHostProvider({ host, children }: { host: WindowHost | null; children: ReactNode }) {
+  return <Context.Provider value={host}>{children}</Context.Provider>;
+}
+
+/** Null outside the full window: hide what needs it. */
+export const useWindowHost = (): WindowHost | null => useContext(Context);

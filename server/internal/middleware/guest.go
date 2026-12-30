@@ -108,6 +108,12 @@ var guestRoutes = compileGuestRoutes([]string{
 	"DELETE /api/pins/*/*",
 	"GET /api/issue-view-preferences",
 	"PUT /api/issue-view-preferences",
+	// The guest's own right panel.
+	"GET /api/panel-views",
+	"POST /api/panel-views",
+	"PATCH /api/panel-views/*",
+	"DELETE /api/panel-views/*",
+	"POST /api/panel-views/*/undo",
 
 	// Local search over what the guest can see.
 	"GET /api/search-index/manifest",

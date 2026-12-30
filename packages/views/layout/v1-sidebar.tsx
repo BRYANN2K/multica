@@ -631,7 +631,7 @@ function SortableCustomizeSectionRow({
   );
 }
 
-function V1CustomizeSidebarPopover({
+export function V1CustomizeSidebarPopover({
   open,
   onOpenChange,
   anchorRef,
@@ -2832,8 +2832,13 @@ export function V1Sidebar({
 /** Single-column drawer version of V1Sidebar for narrow/mobile viewports (<= 900px). */
 export function V1CompactNavSheet({
   footerSlot,
+  open,
+  onOpenChange,
 }: {
   footerSlot?: ReactNode;
+  /** Given by a shell that opens the sheet itself, at any width. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 } = {}) {
   const { t } = useT("layout");
   const p = useWorkspacePaths();
@@ -2847,16 +2852,17 @@ export function V1CompactNavSheet({
 
   useEffect(() => {
     setOpenMobile(false);
-  }, [pathname, searchKey, setOpenMobile]);
+    onOpenChange?.(false);
+  }, [pathname, searchKey, setOpenMobile, onOpenChange]);
 
   useEffect(() => {
     if (openMobile && onDocs) setCompactDocsMode("docs");
   }, [openMobile, onDocs]);
 
-  if (!isCompact) return null;
+  if (!isCompact && open === undefined) return null;
 
   return (
-    <Sheet open={openMobile} onOpenChange={setOpenMobile}>
+    <Sheet open={open ?? openMobile} onOpenChange={onOpenChange ?? setOpenMobile}>
       <SheetContent
         side="left"
         showCloseButton={false}

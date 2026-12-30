@@ -1,0 +1,63 @@
+{
+  "title": "작업",
+  "board": {
+    "steps_label": "워크플로 단계",
+    "step": {
+      "agent": "{{step}}: 에이전트가 작업 중",
+      "you": "{{step}}: 내 처리를 기다림",
+      "idle": "{{step}}: 진행 중인 작업 없음",
+      "empty": "{{step}}: 비어 있음"
+    },
+    "returns_to": "{{step}}(으)로 되돌릴 수 있음",
+    "unfold": "{{step}} 펼치기",
+    "criteria": "기준 {{total}}개 중 {{held}}개 충족",
+    "question": "답변을 기다리는 질문이 있습니다",
+    "running_since": "실행 시간 {{time}}",
+    "waiting_since": "대기 시간 {{time}}",
+    "less_than_minute": "<1분",
+    "checks_ok": "통과",
+    "checks_running": "실행 중",
+    "hold_merge": "길게 눌러 병합",
+    "merge_started": "#{{number}} 병합을 시작했습니다",
+    "merge_failed": "병합을 시작하지 못했습니다",
+    "choose": "선택",
+    "review": "검토",
+    "read": "읽기",
+    "open": "열기",
+    "merge": "병합",
+    "merges_into": "{{checks}} 후 {{target}}에 병합",
+    "checks_failed_other": "{{count}}개 실패"
+  },
+  "header": {
+    "recent_projects": "최근 프로젝트",
+    "waiting_other": "{{count}}건이 내 처리 대기",
+    "steps_other": "{{count}}단계"
+  },
+  "create": {
+    "placeholder": "작업을 설명하면 {{agent}}이(가) 처리합니다",
+    "placeholder_none": "작업 설명",
+    "full_form": "전체 양식 열기",
+    "send": "작업 만들기",
+    "sent": "{{agent}}이(가) 처리합니다",
+    "failed": "작업을 만들지 못했습니다"
+  },
+  "task": {
+    "tabs_label": "작업 섹션",
+    "tab": {
+      "criteria": "기준",
+      "activity": "대화",
+      "request": "요청",
+      "runs": "실행"
+    },
+    "unread": "새 메시지",
+    "never_there": "이 단계를 거친 기록이 없습니다",
+    "move_here": "작업을 여기로 이동",
+    "now": "지금",
+    "talk": "말 걸기",
+    "queued": "시작 대기 중",
+    "back": "뒤로",
+    "write_to": "이 작업에 대해 {{agent}}에게 쓰기",
+    "no_criteria": "이 작업에는 아직 기준이 없습니다",
+    "sent_back_other": "{{count}}번 반려"
+  }
+}

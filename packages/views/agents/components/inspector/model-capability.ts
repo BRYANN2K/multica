@@ -1,9 +1,25 @@
-import type { RuntimeModel } from "@multica/core/types";
+import type { RuntimeModel, RuntimeModelThinkingLevel } from "@multica/core/types";
 
 // Claude Code appends a context-window modifier to some runtime-native model
 // IDs (for example, claude-opus-5[1m]). Restrict inheritance to a numeric
 // context size so arbitrary bracketed variants remain fail-closed.
 const CLAUDE_CONTEXT_WINDOW_TAG = /\[[1-9]\d*[km]\]$/;
+
+// Antigravity models saved before their effort variants were grouped are
+// `<base>-<level>`. Only a level the catalog lists for that base matches, as in
+// the daemon's antigravityBaseModel.
+function findAntigravityVariant(
+  models: readonly RuntimeModel[],
+  model: string,
+): { entry: RuntimeModel; level: RuntimeModelThinkingLevel } | undefined {
+  for (const entry of models) {
+    const level = entry.thinking?.supported_levels.find(
+      (l) => `${entry.id}-${l.value}` === model,
+    );
+    if (level) return { entry, level };
+  }
+  return undefined;
+}
 
 export function modelIdForCapabilityLookup(
   provider: string,
@@ -25,6 +41,12 @@ export function findModelCapabilityEntry(
   provider: string,
 ): RuntimeModel | undefined {
   if (!model) return undefined;
+  if (provider === "antigravity") {
+    return (
+      models.find((entry) => entry.id === model) ??
+      findAntigravityVariant(models, model)?.entry
+    );
+  }
   const lookupId = modelIdForCapabilityLookup(provider, model);
   // Normalize the catalog side too. Claude discovery reports what the CLI
   // would really run, tag included (`claude-opus-5[1m]`), so comparing a
@@ -35,6 +57,21 @@ export function findModelCapabilityEntry(
   return models.find(
     (entry) => modelIdForCapabilityLookup(provider, entry.id) === lookupId,
   );
+}
+
+/**
+ * The effort level a legacy Antigravity model ID carries
+ * (`gemini-4-neon-high` -> High), when the resolved entry lists it.
+ */
+export function antigravityInheritedThinkingLevel(
+  entry: RuntimeModel | undefined,
+  model: string,
+  provider: string,
+): RuntimeModelThinkingLevel | undefined {
+  if (provider !== "antigravity" || !entry || entry.id === model) {
+    return undefined;
+  }
+  return findAntigravityVariant([entry], model)?.level;
 }
 
 /**

@@ -44,6 +44,8 @@ import {
   DropdownMenuTrigger,
 } from "@multica/ui/components/ui/dropdown-menu";
 import { cn } from "@multica/ui/lib/utils";
+import { useWindowBoard } from "../issues/components/window/board-context";
+import { WindowRecentProjects, WindowWaiting, WindowWorkflowChip } from "../issues/components/window/header";
 import type { CreateIssueViewRequest, IssueView } from "@multica/core/api/schemas";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useWorkspacePaths } from "@multica/core/paths";
@@ -116,8 +118,8 @@ function viewScopeOf(base: IssueViewHeaderBase): IssueViewScope {
     : { scope_type: base.kind };
 }
 
-function IssueHeaderRow({ host, children }: { host?: HTMLElement | null; children: ReactNode }) {
-  if (host === undefined) return <PageHeader className="@container/issue-header">{children}</PageHeader>;
+function IssueHeaderRow({ host, className, children }: { host?: HTMLElement | null; className?: string; children: ReactNode }) {
+  if (host === undefined) return <PageHeader className={cn("@container/issue-header", className)}>{children}</PageHeader>;
   return host && createPortal(children, host);
 }
 
@@ -373,6 +375,8 @@ export function IssueViewHeader({
     actions.save(activeView, issueViewDefinitionFromState(live), nextScopeVariant);
   };
 
+  const windowed = !!useWindowBoard();
+
   const title = (
     <>
       <RefreshablePageIcon refreshing={controller.isRefreshing}>
@@ -385,7 +389,7 @@ export function IssueViewHeader({
 
   return (
     <>
-      <IssueHeaderRow host={actionsHost}>
+      <IssueHeaderRow host={actionsHost} className={windowed ? "h-14 border-b-0" : undefined}>
         <div className="flex min-w-0 flex-1 items-center gap-1 self-stretch overflow-x-clip">
           {renaming && activeView ? (
             <span className="flex min-w-0 shrink-0 items-center gap-2">
@@ -408,7 +412,10 @@ export function IssueViewHeader({
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-7 min-w-0 max-w-64 shrink gap-2 px-2 text-body font-medium text-foreground"
+                      className={cn(
+                        "h-7 min-w-0 max-w-64 shrink gap-2 px-2 text-body font-medium text-foreground",
+                        windowed && !actionsHost && "h-9 text-title-lg font-semibold",
+                      )}
                     />
                   }
                 >
@@ -497,6 +504,10 @@ export function IssueViewHeader({
             </DropdownMenu>
           )}
 
+          {windowed && !actionsHost && (
+            <WindowRecentProjects currentId={base.kind === "project" ? base.project.id : undefined} className="hidden @3xl/issue-header:flex" />
+          )}
+
           {afterTitle}
 
           <IssueFilterMenu
@@ -573,6 +584,7 @@ export function IssueViewHeader({
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
+          {windowed && <WindowWaiting projectId={base.kind === "project" ? base.project.id : undefined} />}
           {showAgentsChip && (
             <WorkspaceAgentWorkingChip
               value={agentRunningFilter}
@@ -593,6 +605,7 @@ export function IssueViewHeader({
             onTableFacetChange={controller.setActiveTableFacet}
             iconOnly
           />}
+          {windowed && <WindowWorkflowChip project={base.kind === "project" ? base.project : undefined} />}
           {beforeCreate}
           {!hideCreate && !roleLoading && role !== "guest" && (
             <IconButton

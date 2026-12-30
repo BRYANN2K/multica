@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   AlertCircle,
   ChevronDown,
@@ -61,6 +61,9 @@ import { ToolCallIcon } from "../../common/task-transcript/tool-call-icon";
 import { toolCallBadge } from "../../common/task-transcript/tool-call-semantics";
 import { useToolCallLabels } from "../../common/task-transcript/use-tool-call-labels";
 import { HeldRunVerifyButton, useHeldRun } from "../../run-verification/held-run";
+import { soulActionOf, soulActivityOf } from "./soul/activity";
+import { useChatSoul } from "./soul/chat-soul";
+import { SoulHeadLight, SoulHeadText } from "./soul/soul-head";
 import "./chat-thinking-stream.css";
 
 /** Twinkle order of the 3x3 pixel matrix — diagonal wave. */
@@ -107,14 +110,18 @@ export interface ChatThinkingStreamProps {
   defaultExpanded?: boolean;
   /** Suppress the "Finished thinking" check row on cancelled/failed turns. */
   interrupted?: boolean;
+  /** The status line under an arriving answer: the turn's light is at its head. */
+  tail?: boolean;
+  /** Prose written before the steps, shown under the head when the turn has a light. */
+  lead?: ReactNode;
 }
 
 /** The header of a turn that starts only after two-step verification. */
-function HeldRunHeader({ pendingTask, reduceMotion }: { pendingTask: ChatPendingTask; reduceMotion: boolean }) {
+function HeldRunHeader({ pendingTask, mark }: { pendingTask: ChatPendingTask; mark: ReactNode }) {
   const held = useHeldRun(pendingTask);
   return (
     <div className="inline-flex min-h-7 max-w-full items-center gap-2 text-left">
-      <PixelMark mode="static" reduceMotion={reduceMotion} />
+      {mark}
       <span className="min-w-0 truncate font-medium text-muted-foreground">{held?.label}</span>
       {held?.mine && pendingTask.task_id ? <HeldRunVerifyButton taskId={pendingTask.task_id} /> : null}
     </div>
@@ -148,6 +155,8 @@ export function ChatThinkingStream({
   startedAt,
   defaultExpanded = false,
   interrupted = false,
+  tail = false,
+  lead,
 }: ChatThinkingStreamProps) {
   const { t } = useT("chat");
   const { t: tAgents } = useT("agents");
@@ -155,6 +164,9 @@ export function ChatThinkingStream({
   const reduceMotion = useReducedMotion();
   const isPage = useChatLook() === "page";
   const resolveStage = useResolveChatStage();
+  const chatSoul = useChatSoul();
+  const soul = tail ? null : chatSoul;
+  const { t: tSoul } = useT("soul");
 
   const stepLabels = useMemo<ThinkingStepLabels>(
     () => ({
@@ -333,8 +345,9 @@ export function ChatThinkingStream({
   const showDoneRow = !isActivePhase && !interrupted && hasSteps;
   const animateDoneCheck = showDoneRow && wasLiveRef.current && !reduceMotion;
 
+  // Beside a turn's light nothing else moves like one.
   const markMode: "live" | "settled" | "static" = isActivePhase
-    ? stage.static
+    ? stage.static || chatSoul
       ? "static"
       : "live"
     : "settled";
@@ -399,26 +412,71 @@ export function ChatThinkingStream({
     </>
   );
 
+  const held = Boolean(pendingTask && isHeldRun(pendingTask));
+  const activity = soulActivityOf({
+    phase: isActivePhase ? "working" : isStreaming ? "writing" : interrupted ? "failed" : "done",
+    status: effectiveStatus,
+    messages: stageSourceMessages,
+    availability,
+    held,
+  });
+  const soulLight = soul && (
+    <SoulHeadLight soul={soul} activity={activity} beat={rawTaskMessages?.length ?? 0} live={isActivePhase} />
+  );
+  const workedFor = settledElapsedSecs != null || hasSteps ? settledHeaderLabel : "";
+  const action = isActivePhase ? (soulActionOf(entries, activeEntryKeys) ?? stage.label) : workedFor;
+  const soulName = soul && {
+    agent: soul.agent.name,
+    activity: tSoul(($) => $.activity[activity]),
+    action,
+  };
+  const soulLabel = soulName
+    ? action
+      ? tSoul(($) => $.head_label_action, soulName)
+      : tSoul(($) => $.head_label, soulName)
+    : undefined;
+  const soulInner = soul && (
+    <>
+      {soulLight}
+      <SoulHeadText
+        live={isActivePhase}
+        label={isActivePhase ? stage.label : workedFor}
+        elapsed={formatElapsedSecs(liveElapsedSecs)}
+        shimmer={!isPage && !stage.static && !reduceMotion}
+      />
+    </>
+  );
+  const soulRow = cn("flex w-full min-w-0 items-center text-left text-body", isActivePhase ? "gap-3" : "gap-2", isPage && "mb-2 border-b pb-2");
+
   // Pre-stream state (queued, starting up, offline, waiting_local_directory,
   // retrying, or running before the first event lands): render the unified
   // header alone with no empty disclosure body.
   if (!hasSteps) {
+    const live = !soul || isActivePhase;
     return (
-      <div
-        className="chat-think text-caption"
-        data-slot="chat-thinking-stream"
-        data-phase="pre-stream"
-        role="status"
-        aria-live="polite"
-      >
-        {pendingTask && isHeldRun(pendingTask) ? (
-          <HeldRunHeader pendingTask={pendingTask} reduceMotion={reduceMotion} />
-        ) : (
-          <div className={isPage ? PAGE_HEAD : "inline-flex h-7 max-w-full items-center gap-2 rounded-md pr-2 text-left"}>
-            {headerInner}
-          </div>
-        )}
-      </div>
+      <>
+        <div
+          className="chat-think text-caption"
+          data-slot="chat-thinking-stream"
+          data-phase={live ? "pre-stream" : undefined}
+          role={live ? "status" : undefined}
+          aria-live={live ? "polite" : undefined}
+        >
+          {pendingTask && held ? (
+            <HeldRunHeader pendingTask={pendingTask} mark={soulLight ?? <PixelMark mode="static" reduceMotion={reduceMotion} />} />
+          ) : soul ? (
+            <div className={soulRow}>
+              <span className="sr-only">{soulLabel}</span>
+              {soulInner}
+            </div>
+          ) : (
+            <div className={isPage ? PAGE_HEAD : "inline-flex h-7 max-w-full items-center gap-2 rounded-md pr-2 text-left"}>
+              {headerInner}
+            </div>
+          )}
+        </div>
+        {lead}
+      </>
     );
   }
 
@@ -429,6 +487,33 @@ export function ChatThinkingStream({
       data-done={!isActivePhase ? "true" : undefined}
     >
       <Collapsible open={open} onOpenChange={handleOpenChange}>
+        {soul ? (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <CollapsibleTrigger
+                  aria-label={soulLabel}
+                  className={cn(
+                    soulRow,
+                    "group/think-head cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid",
+                  )}
+                />
+              }
+            >
+              {soulInner}
+              <ChevronDown
+                aria-hidden="true"
+                className={cn(
+                  "size-3.5 shrink-0 text-faint-foreground transition-[rotate] duration-150 ease-ui-out motion-reduce:transition-none",
+                  !open && "-rotate-90",
+                )}
+              />
+            </TooltipTrigger>
+            <TooltipContent side="top" align="start" className="max-w-sm break-words">
+              {isActivePhase ? action : `${settledHeaderLabel} · ${stepCountLabel}`}
+            </TooltipContent>
+          </Tooltip>
+        ) : (
         <TruncatedTooltip
           content={isActivePhase ? stage.label : `${settledHeaderLabel} · ${stepCountLabel}`}
         >
@@ -448,6 +533,8 @@ export function ChatThinkingStream({
             {headerInner}
           </CollapsibleTrigger>
         </TruncatedTooltip>
+        )}
+        {lead}
 
         <CollapsibleContent className={cn(foldedByAnswer && !open && "hidden")}>
           <ol

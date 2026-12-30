@@ -38,6 +38,8 @@ export class LiveTerminal {
   private readonly fit: FitAddon;
   private readonly listeners = new Set<() => void>();
   private status: TerminalStatus;
+  /** Null for a process started before this window was loaded. */
+  startedAt: number | null = null;
   /** Null until the buffer kept by the main process has been drawn. */
   private drawn: number | null = null;
   private early: ForkTerminalData[] = [];
@@ -95,8 +97,9 @@ export class LiveTerminal {
     if (first) void this.start();
   }
 
-  detach(): void {
-    this.element.remove();
+  /** `from` lets go only of a screen it still holds: another place may have taken it. */
+  detach(from?: HTMLElement): void {
+    if (!from || this.element.parentElement === from) this.element.remove();
   }
 
   resize(): void {
@@ -196,6 +199,7 @@ export class LiveTerminal {
   }
 
   private async spawn(): Promise<void> {
+    this.startedAt = Date.now();
     this.drawn = null;
     this.early = [];
     this.update({ phase: "opening", exitCode: null, error: "" });
@@ -223,6 +227,7 @@ export class LiveTerminal {
   private update(patch: Partial<TerminalStatus>): void {
     this.status = { ...this.status, ...patch };
     for (const listener of this.listeners) listener();
+    announce();
   }
 }
 
@@ -251,6 +256,27 @@ export function onTerminalLeft(listener: NonNullable<typeof farewell>): () => vo
   };
 }
 
+let listed: readonly LiveTerminal[] = [];
+const watchers = new Set<() => void>();
+
+/** Told after the render: a terminal is made while one is drawn. */
+function announce(): void {
+  queueMicrotask(() => {
+    listed = [...live.values()];
+    for (const watcher of watchers) watcher();
+  });
+}
+
+/** Every terminal of this window. A new list at each change of any of them. */
+export const openTerminals = () => listed;
+
+export function watchTerminals(watcher: () => void): () => void {
+  watchers.add(watcher);
+  return () => watchers.delete(watcher);
+}
+
+export const stopTerminal = (id: string): void => void live.get(id)?.stop();
+
 function settle(id: string): void {
   clearTimeout(leaving.get(id));
   if (leaving.delete(id)) farewell?.settled(id);
@@ -261,6 +287,7 @@ function end(id: string): void {
   void api().killTerminal(id);
   live.get(id)?.dispose();
   live.delete(id);
+  announce();
 }
 
 /** Its tab is gone. A running command gets a delay, so that closing can be undone. */
@@ -303,6 +330,9 @@ export function startTerminals(): void {
 export function liveTerminal(id: string, request: TerminalRequest, engine: TerminalEngine): LiveTerminal {
   startTerminals();
   let terminal = live.get(id);
-  if (!terminal) live.set(id, (terminal = new LiveTerminal(id, request, engine)));
+  if (!terminal) {
+    live.set(id, (terminal = new LiveTerminal(id, request, engine)));
+    announce();
+  }
   return terminal;
 }

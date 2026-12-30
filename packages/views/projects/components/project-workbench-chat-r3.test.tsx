@@ -43,6 +43,7 @@ vi.mock("@multica/core/auth", () => ({
     sel({ user: { id: "user-1" } }),
 }));
 vi.mock("@multica/core/paths", () => ({
+  useCurrentWorkspace: () => null,
   useWorkspacePaths: () => ({
     agentDetail: (id: string) => `/ws-1/agents/${id}`,
     runtimes: () => "/ws-1/runtimes",

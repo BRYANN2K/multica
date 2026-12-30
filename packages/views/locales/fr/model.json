@@ -1,0 +1,21 @@
+{
+  "providers": "Fournisseur",
+  "machine": "Machine",
+  "models": "Modèles",
+  "search_among": "Chercher parmi {{formatted}}",
+  "recent": "Récents",
+  "all": "Tous",
+  "quota": "{{window}} : {{usage}}",
+  "offline": "{{machine}} est hors ligne",
+  "offline_hint": "Ses modèles reviendront avec la machine.",
+  "offline_short": "hors ligne",
+  "signed_out": "{{provider}} n’est pas connecté sur {{machine}}",
+  "signed_out_hint": "Connectez-vous sur cette machine pour utiliser ses modèles.",
+  "signed_out_short": "non connecté",
+  "open_runtime": "Ouvrir le runtime",
+  "use_runtime": "Utiliser {{provider}}",
+  "new_session": "Cette discussion continuera dans une nouvelle session.",
+  "count": "{{formatted}} caractères",
+  "put_back": "Remettre dans le texte",
+  "put_back_failed": "Impossible de remettre le texte"
+}

@@ -1,0 +1,18 @@
+{
+  "title": "何に取り組みましょうか？",
+  "with_agent": "{agent} と作業",
+  "with_agent_or_project": "{agent} と作業、または{project}",
+  "with_agent_on_project": "{agent} と {project} で作業",
+  "choose_project": "プロジェクトを選択",
+  "change_project": "プロジェクトを変更: {{name}}",
+  "change_agent": "エージェントを変更: {{name}}",
+  "agents": "エージェント",
+  "search": "{{total}} 件のエージェントを検索",
+  "no_match": "一致するエージェントはありません",
+  "offline": "オフライン",
+  "scene_setting": "最初のメッセージの背景",
+  "scene_setting_hint": "空のチャットの背後に風景を描きます。オフにすると、同じ画面が無地の背景になります。",
+  "souls_setting": "チャットのエージェントの光",
+  "souls_setting_hint": "各エージェントを名前から生まれる光として表示します。オフにすると画像に戻ります。",
+  "placeholder": "アイデア、タスク、質問など"
+}

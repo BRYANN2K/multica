@@ -2853,6 +2853,16 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 				})
 			})
 
+			// Right panel views: a person's own, or the one a run works for
+			// (checked in the handler).
+			r.Route("/api/panel-views", func(r chi.Router) {
+				r.Get("/", h.ListPanelViews)
+				r.Post("/", h.CreatePanelView)
+				r.Patch("/{id}", h.UpdatePanelView)
+				r.Delete("/{id}", h.DeletePanelView)
+				r.Post("/{id}/undo", h.UndoPanelView)
+			})
+
 			// Pins
 			r.Route("/api/pins", func(r chi.Router) {
 				r.Use(h.RequireTrigger)

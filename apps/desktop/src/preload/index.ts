@@ -1,3 +1,4 @@
+import { WINDOW_GLASS_SET_CHANNEL } from "../shared/window-glass";
 import { contextBridge, ipcRenderer } from "electron";
 import { electronAPI } from "@electron-toolkit/preload";
 import type { RuntimeConfigResult } from "../shared/runtime-config";
@@ -348,6 +349,10 @@ const desktopAPI = {
   /** Sync the active theme preference to main for native chrome & cold-start bg. */
   setThemeMode: (mode: ThemeMode) => {
     ipcRenderer.send(WINDOW_THEME_SET_CHANNEL, mode);
+  },
+  /** Show the desktop through this window (macOS). */
+  setWindowGlass: (on: boolean) => {
+    ipcRenderer.send(WINDOW_GLASS_SET_CHANNEL, on);
   },
   /**
    * Update the OS dock / taskbar unread badge. Pass 0 to clear. Values

@@ -17,10 +17,8 @@ import (
 func TestStaticModelCatalogsAreValid(t *testing.T) {
 	t.Parallel()
 	catalogs := map[string][]Model{
-		"claude":  claudeStaticModels(),
-		"codex":   codexStaticModels(),
-		"cursor":  cursorStaticModels(),
-		"copilot": copilotStaticModels(),
+		"claude": claudeStaticModels(),
+		"cursor": cursorStaticModels(),
 	}
 	for provider, models := range catalogs {
 		if len(models) == 0 {
@@ -58,33 +56,18 @@ func TestListModelsQwenUsesRuntimeDefaultAndManualEntry(t *testing.T) {
 	}
 }
 
-func TestListModelsCopilotFallsBackToStatic(t *testing.T) {
-	// Copilot uses dynamic ACP discovery, but with no `copilot`
-	// binary on PATH (the discovery LookPath fails) it must fall
-	// back to copilotStaticModels() so the UI dropdown stays
-	// populated. This is the "binary missing on the daemon host"
-	// path we care about for self-hosted runtimes.
-	ctx := context.Background()
+// With no CLI to ask there is no list: manual entry, never a hand-written one.
+func TestListModelsCopilotWithoutCLIIsEmpty(t *testing.T) {
 	modelCacheMu.Lock()
 	delete(modelCache, "copilot")
 	modelCacheMu.Unlock()
 
-	got, err := ListModels(ctx, "copilot", Command{Path: missingAgentExecutable(t, "copilot")})
+	got, err := ListModels(context.Background(), "copilot", Command{Path: missingAgentExecutable(t, "copilot")})
 	if err != nil {
 		t.Fatalf("ListModels(copilot) error: %v", err)
 	}
-	if len(got.Models) == 0 {
-		t.Fatal("expected static fallback models, got empty list")
-	}
-	if !got.Fallback {
-		t.Error("a static stand-in must be marked Fallback so it is never cached as the real catalog")
-	}
-	ids := map[string]bool{}
-	for _, m := range got.Models {
-		ids[m.ID] = true
-	}
-	if !ids["gpt-5.4"] || !ids["claude-sonnet-4.6"] {
-		t.Errorf("static fallback missing expected models: %+v", got)
+	if len(got.Models) != 0 || !got.Fallback {
+		t.Fatalf("catalog = %+v, want empty and marked Fallback", got)
 	}
 }
 
@@ -1736,6 +1719,115 @@ func TestParseAntigravityModelsEmpty(t *testing.T) {
 	t.Parallel()
 	if got := parseAntigravityModels("   \n\t\n"); len(got) != 0 {
 		t.Errorf("expected no models for blank output, got %+v", got)
+	}
+}
+
+func TestParseAntigravityEffortHelp(t *testing.T) {
+	t.Parallel()
+
+	help := `Usage of agy:
+  --effort                        Reasoning effort for the current CLI session (none|low|medium|high|xhigh|max)
+  --model                         Model for the current CLI session
+`
+	got := parseAntigravityEffortHelp(help)
+	wantFlag := []string{"none", "low", "medium", "high", "xhigh", "max"}
+	if !got.supported || !reflect.DeepEqual(got.flag, wantFlag) {
+		t.Fatalf("parseAntigravityEffortHelp = %+v, want supported=true flag=%v", got, wantFlag)
+	}
+
+	drifted := parseAntigravityEffortHelp("Usage of agy:\n  --effort   Reasoning effort\n")
+	if !drifted.supported || drifted.flag != nil {
+		t.Fatalf("drifted help = %+v, want supported=true flag=nil", drifted)
+	}
+
+	legacy := parseAntigravityEffortHelp("Usage of agy:\n  --model   Model\n")
+	if legacy.supported || legacy.flag == nil || len(legacy.flag) != 0 {
+		t.Fatalf("legacy help = %+v, want supported=false flag=[]", legacy)
+	}
+}
+
+func TestGroupAntigravityModels(t *testing.T) {
+	t.Parallel()
+
+	raw := parseAntigravityModels(strings.Join([]string{
+		"gemini-4-neon-high\tGemini 4 Neon (High)",
+		"gemini-4-neon-xhigh\tGemini 4 Neon (XHigh)",
+		"gemini-4-neon-medium\tGemini 4 Neon (Medium)",
+		"gemini-4-neon-low\tGemini 4 Neon (Low)",
+		"gemini-3.1-pro-high\tGemini 3.1 Pro (High)",
+		"gemini-3.1-pro-low\tGemini 3.1 Pro (Low)",
+		"gemini-3.6-flash-high\tGemini 3.6 Flash (High)",
+		"claude-opus-4-6-thinking\tClaude Opus 4.6 (Thinking)",
+	}, "\n"))
+
+	got := groupAntigravityModels(raw, []string{"none", "low", "medium", "high", "xhigh", "max"})
+	want := []Model{
+		{
+			ID:       "gemini-4-neon",
+			Label:    "Gemini 4 Neon",
+			Provider: "antigravity",
+			Thinking: &ModelThinking{
+				SupportedLevels: []ThinkingLevel{
+					{Value: "low", Label: "Low"},
+					{Value: "medium", Label: "Medium"},
+					{Value: "high", Label: "High"},
+					{Value: "xhigh", Label: "XHigh"},
+				},
+			},
+		},
+		{
+			ID:       "gemini-3.1-pro",
+			Label:    "Gemini 3.1 Pro",
+			Provider: "antigravity",
+			Thinking: &ModelThinking{
+				SupportedLevels: []ThinkingLevel{
+					{Value: "low", Label: "Low"},
+					{Value: "high", Label: "High"},
+				},
+			},
+		},
+		// Single-variant effort entry and non-effort entry stay verbatim.
+		{ID: "gemini-3.6-flash-high", Label: "Gemini 3.6 Flash (High)", Provider: "antigravity"},
+		{ID: "claude-opus-4-6-thinking", Label: "Claude Opus 4.6 (Thinking)", Provider: "antigravity"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("groupAntigravityModels =\n%#v\nwant:\n%#v", got, want)
+	}
+}
+
+func TestDiscoverAntigravityCatalogLegacyWithoutEffort(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("shell-script fake binary requires a POSIX shell")
+	}
+	t.Parallel()
+
+	dir := t.TempDir()
+	fakeAgy := filepath.Join(dir, "agy")
+	script := `#!/bin/sh
+if [ "$1" = "models" ]; then
+  printf 'gemini-4-neon-high\tGemini 4 Neon (High)\n'
+  printf 'gemini-4-neon-low\tGemini 4 Neon (Low)\n'
+  exit 0
+fi
+if [ "$1" = "--help" ]; then
+  echo '  --model   Model for the current CLI session' >&2
+  exit 0
+fi
+exit 1
+`
+	if err := os.WriteFile(fakeAgy, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	catalog, err := discoverAntigravityCatalog(context.Background(), NewCommand(fakeAgy, nil))
+	if err != nil {
+		t.Fatalf("discoverAntigravityCatalog error: %v", err)
+	}
+	if len(catalog.Models) != 2 || catalog.Models[0].ID != "gemini-4-neon-high" || catalog.Models[0].Thinking != nil {
+		t.Fatalf("legacy CLI should keep ungrouped models without Thinking: %+v", catalog.Models)
+	}
+	if catalog.CLIThinkingLevels == nil || len(catalog.CLIThinkingLevels) != 0 {
+		t.Fatalf("legacy CLI should report empty non-nil CLIThinkingLevels, got %#v", catalog.CLIThinkingLevels)
 	}
 }
 

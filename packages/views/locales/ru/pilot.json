@@ -1,0 +1,114 @@
+{
+  "title": "Пилот",
+  "page": {
+    "nothing": "Вас ничего не ждёт",
+    "today": "Сегодня",
+    "all": "Весь план",
+    "waiting_one": "{{count}} дело ждёт вас",
+    "waiting_few": "{{count}} дела ждут вас",
+    "waiting_many": "{{count}} дел ждут вас",
+    "waiting_other": "{{count}} дел ждут вас"
+  },
+  "side": {
+    "label": "Список работы",
+    "find": "Найти задачу",
+    "filters": "Показать",
+    "filter": {
+      "all": "Все",
+      "working": "В работе",
+      "waiting": "Ждут вас"
+    },
+    "state": {
+      "waiting": "Ждёт вас",
+      "working": "Агент работает",
+      "nobody": "Никто не занимается",
+      "blocked": "Заблокирована",
+      "queued": "В очереди",
+      "backlog": "В бэклоге"
+    },
+    "criteria": "Выполнено критериев: {{met}} из {{total}}",
+    "no_project": "Без проекта",
+    "at_rest": "простой",
+    "open_project": "Открыть «{{name}}»",
+    "failed": "Не удалось загрузить задачи.",
+    "retry": "Повторить",
+    "empty": "Открытых задач нет.",
+    "empty_filter": "Здесь пусто.",
+    "all_projects": "Все проекты",
+    "chats": "Чаты",
+    "counted": "{{label}}, {{count}}",
+    "documents": "Документы",
+    "automations": "Автоматизации",
+    "agent": {
+      "waiting": "Ждёт вас",
+      "working": "Работает",
+      "offline": "Не в сети",
+      "queued": "В очереди",
+      "ready": "Всё сделано"
+    },
+    "notifications": "Уведомления",
+    "skills": "Навыки",
+    "more": "Ещё",
+    "new_issue": "Новая задача",
+    "plan": "План",
+    "projects": "Проекты",
+    "squads": "Команды",
+    "apps": "Приложения",
+    "all_views": "Все представления",
+    "working_one": "{{count}} в работе",
+    "working_few": "{{count}} в работе",
+    "working_many": "{{count}} в работе",
+    "working_other": "{{count}} в работе"
+  },
+  "day": {
+    "title": "День агентов",
+    "now": "сейчас",
+    "delivered": "{{agent}} сдал {{issue}} в {{time}}",
+    "delivered_unnamed": "{{agent}} завершил запуск в {{time}}",
+    "replying": "отвечает в чате",
+    "working": "работает",
+    "state": {
+      "queued": "в очереди",
+      "offline": "не в сети",
+      "ready": "Готов",
+      "rest": "отдыхает"
+    }
+  },
+  "deck": {
+    "title": "Решения",
+    "settled": "Всё решено.",
+    "position": "Решение {{at}} из {{total}}",
+    "count": "{{at}} из {{total}}",
+    "previous": "Предыдущее",
+    "next": "Следующее",
+    "try": "Попробовать",
+    "try_named": "Попробовать {{name}}",
+    "kind": {
+      "answer": "Вопрос",
+      "decide": "Решение",
+      "pull": "PR #{{number}} на проверку",
+      "review": "На проверку",
+      "approve": "Спецификация на утверждение",
+      "unblock": "Заблокирована",
+      "work": "Ваша"
+    },
+    "asked_by": "{{agent}} спрашивает",
+    "asks": "Агент ждёт вашего ответа.",
+    "open": "Открыть",
+    "review": "Проверить",
+    "hold_merge": "Удерживайте для слияния",
+    "merge": "Слить",
+    "read_spec": "Читать спецификацию",
+    "merges_into_one": "Сливается в {{target}}, когда пройдёт {{checks}}.",
+    "merges_into_few": "Сливается в {{target}}, когда пройдут: {{checks}}.",
+    "merges_into_many": "Сливается в {{target}}, когда пройдут: {{checks}}.",
+    "merges_into_other": "Сливается в {{target}}, когда пройдут: {{checks}}."
+  },
+  "words": {
+    "title": "Последний ответ: {{agent}}",
+    "replying": "отвечает…",
+    "quote": "Цитировать",
+    "open": "В чате",
+    "placeholder": "Написать: {{agent}}"
+  }
+}

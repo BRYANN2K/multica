@@ -37,8 +37,18 @@ export function useCardCriteria({ description }: Pick<Issue, "description">, tim
  * what another agent said of it. Nothing shows until one of the two exists:
  * before that, the description already says it all.
  */
-export function CriteriaSection({ issue, timeline, onComment }: { issue: Issue; timeline: readonly TimelineEntry[]; onComment: (commentId: string) => void }) {
+export function CriteriaSection({ issue, timeline, onComment, tabbed = false }: {
+  issue: Issue;
+  timeline: readonly TimelineEntry[];
+  onComment: (commentId: string) => void;
+  /**
+   * Where the criteria have a tab of their own: shown before any proof, said
+   * when there are none, and without the heading and the fold the tab replaces.
+   */
+  tabbed?: boolean;
+}) {
   const { t } = useT("plan");
+  const { t: tTasks } = useT("tasks");
   const { rows, unread, provedAt } = useCardCriteria(issue, timeline);
 
   const kept = useSpecSnapshotStore((s) => s.byIssue[issue.id]);
@@ -48,17 +58,19 @@ export function CriteriaSection({ issue, timeline, onComment }: { issue: Issue; 
     if (seen) useSpecSnapshotStore.getState().keep(issue.id, snapshotOf(provedAt!, rows));
   }, [seen, issue.id, provedAt, rows]);
 
-  if (unread.length === 0 && !rows.some((r) => r.proof || r.verdict)) return null;
-  return <Section issueId={issue.id} rows={rows} unread={unread} change={change} onComment={onComment} title={t(($) => $.proof.title)} />;
+  const empty = unread.length === 0 && !(tabbed ? rows.length > 0 : rows.some((r) => r.proof || r.verdict));
+  if (empty) return tabbed ? <p className="mt-4 text-body text-muted-foreground">{tTasks(($) => $.task.no_criteria)}</p> : null;
+  return <Section issueId={issue.id} rows={rows} unread={unread} change={change} onComment={onComment} title={t(($) => $.proof.title)} tabbed={tabbed} />;
 }
 
-function Section({ issueId, rows, unread, change, onComment, title }: {
+function Section({ issueId, rows, unread, change, onComment, title, tabbed }: {
   issueId: string;
   rows: CriterionState[];
   unread: { commentId: string; what: "proof" | "verdict" }[];
   change: ReturnType<typeof specChange>;
   onComment: (commentId: string) => void;
   title: string;
+  tabbed: boolean;
 }) {
   const { t } = useT("plan");
   const [closedByHand, setClosed] = useState<boolean | null>(null);
@@ -79,22 +91,24 @@ function Section({ issueId, rows, unread, change, onComment, title }: {
   const checked = rows.some((r) => r.verdict);
   const unreadable = (what: "proof" | "verdict") => unread.some((u) => u.what === what);
   // Nothing left to look at folds away, and a long list starts with what is.
-  const closed = closedByHand ?? (left === 0 && unread.length === 0);
+  const closed = !tabbed && (closedByHand ?? (left === 0 && unread.length === 0));
   const filtered = left > 0 && (onlyOpenByHand ?? rows.length > firstRows);
   const { shown, button: more } = useFirstRows(filtered ? lines.filter((l) => l.open) : lines);
 
   return (
-    <section aria-label={title} data-testid="criteria" className="mt-10 @container">
+    <section aria-label={title} data-testid="criteria" className={cn("@container", tabbed ? "mt-2" : "mt-10")}>
       <div className="mb-2 flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1">
-        <button
-          type="button"
-          aria-expanded={!closed}
-          onClick={() => setClosed(!closed)}
-          className="flex items-center gap-1.5 rounded-md text-body font-medium outline-none hover:text-foreground/80 focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <ChevronDown aria-hidden className={cn("size-3.5 text-muted-foreground transition-transform duration-150 ease-ui-out motion-reduce:transition-none", closed && "-rotate-90")} />
-          {title}
-        </button>
+        {!tabbed && (
+          <button
+            type="button"
+            aria-expanded={!closed}
+            onClick={() => setClosed(!closed)}
+            className="flex items-center gap-1.5 rounded-md text-body font-medium outline-none hover:text-foreground/80 focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <ChevronDown aria-hidden className={cn("size-3.5 text-muted-foreground transition-transform duration-150 ease-ui-out motion-reduce:transition-none", closed && "-rotate-90")} />
+            {title}
+          </button>
+        )}
         <span className="text-caption tabular-nums text-muted-foreground">
           {[
             checked && !unreadable("verdict") && t(($) => $.proof.held_of, { met: countHeld(rows), total: rows.length }),

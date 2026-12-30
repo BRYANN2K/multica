@@ -57,6 +57,8 @@ import type {
 } from "../surface/use-issue-group-branches";
 import { SORT_LABEL_KEY } from "../utils/sort-label";
 import { useDragSettle } from "./use-drag-settle";
+import { useWindowBoard } from "./window/board-context";
+import { WindowColumns } from "./window/window-columns";
 import { createIssueDropAnimation, ISSUE_DRAG_OVERLAY_CLASS } from "./drag-drop-animation";
 import { useIssuePeekActions } from "../surface/peek-context";
 import { useBoardDragPan } from "./use-board-drag-pan";
@@ -284,6 +286,7 @@ function BoardViewImpl({
   groupBranches?: IssueGroupBranches;
 }) {
   const { t } = useT("issues");
+  const windowBoard = useWindowBoard();
   const storeGrouping = useViewStore((s) => s.grouping);
   const sortBy = useViewStore((s) => s.sortBy);
   const boardWsId = useWorkspaceId();
@@ -852,6 +855,50 @@ function BoardViewImpl({
     );
   }
 
+  const renderColumn = (group: BoardColumnGroup) =>
+    isStatusGroup(group) ? (
+      <ServerPaginatedBoardColumn
+        key={group.id}
+        group={group}
+        issueIds={columns[group.id] ?? EMPTY_IDS}
+        issueMap={issueMapRef.current}
+        childProgressMap={childProgressMap}
+        projectMap={projectMap}
+        page={statusPagination?.[group.status]}
+        projectId={projectId}
+        onCreateIssue={onCreateIssue}
+        sortLabel={sortLabel}
+      />
+    ) : (
+      groupPagination?.[group.id] ? (
+        <ServerPaginatedBoardColumn
+          key={group.id}
+          group={group}
+          issueIds={columns[group.id] ?? EMPTY_IDS}
+          issueMap={issueMapRef.current}
+          childProgressMap={childProgressMap}
+          projectMap={projectMap}
+          page={groupPagination[group.id]!}
+          projectId={projectId}
+          onCreateIssue={onCreateIssue}
+          sortLabel={sortLabel}
+        />
+      ) : (
+        <BoardColumn
+          key={group.id}
+          group={group}
+          issueIds={columns[group.id] ?? EMPTY_IDS}
+          issueMap={issueMapRef.current}
+          childProgressMap={childProgressMap}
+          projectMap={projectMap}
+          projectId={projectId}
+          onCreateIssue={onCreateIssue}
+          totalCount={group.totalCount}
+          sortLabel={sortLabel}
+        />
+      )
+    );
+
   return (
     <BoardWorkflowContext.Provider value={boardWorkflow}>
     <DndContext
@@ -871,7 +918,7 @@ function BoardViewImpl({
         onLostPointerCapture={pan.onLostPointerCapture}
         data-board-scroller=""
         data-tab-scroll-root="board"
-        className="flex flex-1 min-h-0 gap-4 overflow-x-auto p-2"
+        className={windowBoard ? "flex flex-1 min-h-0 gap-2 overflow-x-auto px-4 pb-2" : "flex flex-1 min-h-0 gap-4 overflow-x-auto p-2"}
       >
         {groups.length === 0 ? (
           groupBranches?.isError ? (
@@ -888,49 +935,16 @@ function BoardViewImpl({
             </div>
           )
         ) : (
-          groups.map((group) =>
-            isStatusGroup(group) ? (
-              <ServerPaginatedBoardColumn
-                key={group.id}
-                group={group}
-                issueIds={columns[group.id] ?? EMPTY_IDS}
-                issueMap={issueMapRef.current}
-                childProgressMap={childProgressMap}
-                projectMap={projectMap}
-                page={statusPagination?.[group.status]}
-                projectId={projectId}
-                onCreateIssue={onCreateIssue}
-                sortLabel={sortLabel}
-              />
-            ) : (
-              groupPagination?.[group.id] ? (
-                <ServerPaginatedBoardColumn
-                  key={group.id}
-                  group={group}
-                  issueIds={columns[group.id] ?? EMPTY_IDS}
-                  issueMap={issueMapRef.current}
-                  childProgressMap={childProgressMap}
-                  projectMap={projectMap}
-                  page={groupPagination[group.id]!}
-                  projectId={projectId}
-                  onCreateIssue={onCreateIssue}
-                  sortLabel={sortLabel}
-                />
-              ) : (
-                <BoardColumn
-                  key={group.id}
-                  group={group}
-                  issueIds={columns[group.id] ?? EMPTY_IDS}
-                  issueMap={issueMapRef.current}
-                  childProgressMap={childProgressMap}
-                  projectMap={projectMap}
-                  projectId={projectId}
-                  onCreateIssue={onCreateIssue}
-                  totalCount={group.totalCount}
-                  sortLabel={sortLabel}
-                />
-              )
-            ),
+          windowBoard && grouping === "status" ? (
+            <WindowColumns
+              groups={groups}
+              columns={columns}
+              totals={(status) => statusPagination?.[status]?.total}
+              projectId={projectId}
+              renderColumn={renderColumn}
+            />
+          ) : (
+            groups.map(renderColumn)
           )
         )}
         {groupBranches?.hasMoreGroups && (

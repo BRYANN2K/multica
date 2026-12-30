@@ -20,9 +20,12 @@ import type { UseInPageFindResult } from "../hooks/use-in-page-find";
 export function FindBar({
   find,
   className,
+  placeholder,
 }: {
   find: UseInPageFindResult;
   className?: string;
+  /** Names what is searched, when it is not an issue. */
+  placeholder?: string;
 }) {
   const { t } = useT("issues");
   const reduceMotion = useReducedMotion();
@@ -93,8 +96,8 @@ export function FindBar({
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={handleKeyDown}
         autoFocus
-        placeholder={t(($) => $.detail.find.placeholder)}
-        aria-label={t(($) => $.detail.find.placeholder)}
+        placeholder={placeholder ?? t(($) => $.detail.find.placeholder)}
+        aria-label={placeholder ?? t(($) => $.detail.find.placeholder)}
         className="h-7 w-44 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0"
       />
       <span className="min-w-[3.5rem] shrink-0 whitespace-nowrap text-right text-caption tabular-nums text-muted-foreground">

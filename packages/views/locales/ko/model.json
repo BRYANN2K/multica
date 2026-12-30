@@ -1,0 +1,21 @@
+{
+  "providers": "제공자",
+  "machine": "머신",
+  "models": "모델",
+  "search_among": "{{formatted}}개에서 검색",
+  "recent": "최근",
+  "all": "전체",
+  "quota": "{{window}}: {{usage}}",
+  "offline": "{{machine}}이(가) 오프라인입니다",
+  "offline_hint": "머신이 다시 연결되면 모델이 표시됩니다.",
+  "offline_short": "오프라인",
+  "signed_out": "{{machine}}에서 {{provider}} 로그인이 해제되었습니다",
+  "signed_out_hint": "해당 머신에서 로그인하면 모델을 사용할 수 있습니다.",
+  "signed_out_short": "로그아웃됨",
+  "open_runtime": "런타임 열기",
+  "use_runtime": "{{provider}} 사용",
+  "new_session": "이 대화는 새 세션에서 이어집니다.",
+  "count": "{{formatted}}자",
+  "put_back": "본문에 다시 넣기",
+  "put_back_failed": "텍스트를 다시 넣지 못했습니다"
+}

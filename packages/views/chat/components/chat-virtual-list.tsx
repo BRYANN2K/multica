@@ -165,7 +165,7 @@ export function ChatVirtualList<T extends Row>({
   }, [nearStart, firstKey, startReached]);
 
   return (
-    <div ref={list.containerRef} className="relative">
+    <div ref={list.containerRef} data-chat-virtual-list className="relative">
       {rows.map((row) => {
         const index = row.index - first;
         const item = data[index];

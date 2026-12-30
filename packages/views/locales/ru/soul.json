@@ -1,0 +1,17 @@
+{
+  "activity": {
+    "rest": "Ожидает задач",
+    "waiting": "Ожидание",
+    "thinking": "Обдумывает",
+    "writing": "Пишет ответ",
+    "reading": "Читает",
+    "searching": "Ищет",
+    "running": "Выполняет команду",
+    "editing": "Редактирует",
+    "browsing": "Смотрит в интернете",
+    "done": "Готово",
+    "failed": "Ошибка"
+  },
+  "head_label": "{{agent}}, {{activity}}",
+  "head_label_action": "{{agent}}, {{activity}}: {{action}}"
+}

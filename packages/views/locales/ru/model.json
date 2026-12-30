@@ -1,0 +1,21 @@
+{
+  "providers": "Провайдер",
+  "machine": "Машина",
+  "models": "Модели",
+  "search_among": "Поиск среди {{formatted}}",
+  "recent": "Недавние",
+  "all": "Все",
+  "quota": "{{window}}: {{usage}}",
+  "offline": "{{machine}} не в сети",
+  "offline_hint": "Модели появятся, когда машина вернётся в сеть.",
+  "offline_short": "не в сети",
+  "signed_out": "Вход в {{provider}} на {{machine}} не выполнен",
+  "signed_out_hint": "Войдите на этой машине, чтобы пользоваться моделями.",
+  "signed_out_short": "вход не выполнен",
+  "open_runtime": "Открыть среду выполнения",
+  "use_runtime": "Использовать {{provider}}",
+  "new_session": "Это обсуждение продолжится в новой сессии.",
+  "count": "Символов: {{formatted}}",
+  "put_back": "Вернуть в текст",
+  "put_back_failed": "Не удалось вернуть текст"
+}

@@ -685,6 +685,12 @@
     "title": "額度",
     "caption": "由 CLI 在執行任務或定時偵測時回報",
     "updated": "{{ago}}更新",
+    "unknown_title": "配額未知",
+    "unknown_reason": {
+      "signed_out": "CLI 尚未登入。請在這台電腦上登入以查看配額。",
+      "api_key": "CLI 使用 API 金鑰執行，沒有方案配額。",
+      "not_exposed": "此 CLI 無法讀取配額。"
+    },
     "empty_title": "還沒有額度資料",
     "empty_hint": "此執行環境回報方案額度後會自動顯示。API Key 帳號沒有方案額度。",
     "window_session": "工作階段",

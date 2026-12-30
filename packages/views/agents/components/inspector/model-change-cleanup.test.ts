@@ -238,3 +238,17 @@ describe("buildModelChangeUpdate (MUL-5390)", () => {
     ).toEqual({ model: "zai-api/GLM-5.3" });
   });
 });
+
+describe("buildModelChangeUpdate without a model", () => {
+  it.each(["antigravity", "omp"])("clears the level for %s, which the API refuses", (provider) => {
+    expect(
+      buildModelChangeUpdate({ provider, model: "", thinkingLevel: "low", serviceTier: "", catalog: null }),
+    ).toEqual({ model: "", thinking_level: "" });
+  });
+
+  it("keeps it for a provider that resolves its own default", () => {
+    expect(
+      buildModelChangeUpdate({ provider: "codex", model: "", thinkingLevel: "low", serviceTier: "", catalog: null }),
+    ).toEqual({ model: "" });
+  });
+});

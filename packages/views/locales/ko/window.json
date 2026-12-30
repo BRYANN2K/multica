@@ -1,0 +1,63 @@
+{
+  "title": "창",
+  "modes": {
+    "label": "작업 모드",
+    "pilot": "지휘",
+    "tasks": "태스크",
+    "talk": "채팅",
+    "review": "리뷰"
+  },
+  "search": "검색",
+  "side": {
+    "label": "사이드 목록",
+    "show": "사이드 목록 표시",
+    "hide": "사이드 목록 숨기기",
+    "places": "바로 가기"
+  },
+  "panel": {
+    "label": "오른쪽 패널",
+    "description": "열린 탭의 세부 정보",
+    "show": "오른쪽 패널 표시",
+    "hide": "오른쪽 패널 숨기기",
+    "resize": "오른쪽 패널 크기 조절"
+  },
+  "beside": {
+    "put": "옆에 놓기",
+    "back": "탭으로 되돌리기",
+    "label": "옆 화면",
+    "resize": "옆 화면 크기 조절",
+    "drop": "놓으면 옆에 표시"
+  },
+  "tab": {
+    "waiting": "내 응답 대기 중",
+    "running": "실행 중",
+    "held_by": "담당: {{agent}}",
+    "beside": "옆에 표시 중"
+  },
+  "status": {
+    "label": "상태",
+    "at_work_other": "{{count}}개 작업 중",
+    "waiting_other": "{{count}}건이 응답 대기 중",
+    "machines_offline_other": "머신 {{count}}대 오프라인",
+    "online_names_other": "{{names}} 온라인",
+    "online_count_other": "머신 {{count}}대 온라인",
+    "offline_more_other": "{{count}}대 오프라인",
+    "ahead_other": "{{branch}}보다 {{count}}건 앞섬",
+    "level": "{{branch}}와 동일"
+  },
+  "menu": {
+    "sidebar": "전체 사이드바"
+  },
+  "setting": {
+    "title": "전체 창",
+    "description": "네 가지 작업 모드가 있는 상단 바, 탭, 사이드 목록, 오른쪽 패널, 상태 표시줄을 보여 줍니다."
+  },
+  "ground": {
+    "title": "창 뒤 배경",
+    "description": "창의 유리 너머로 보이는 것입니다.",
+    "night": "밤",
+    "desktop": "데스크톱",
+    "plain": "단색",
+    "transparency": "투명도"
+  }
+}

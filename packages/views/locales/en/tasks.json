@@ -1,0 +1,67 @@
+{
+  "title": "Tasks",
+  "board": {
+    "steps_label": "Workflow steps",
+    "step": {
+      "agent": "{{step}}: an agent is working",
+      "you": "{{step}}: waiting for you",
+      "idle": "{{step}}: nothing moving",
+      "empty": "{{step}}: empty"
+    },
+    "returns_to": "Can send back to {{step}}",
+    "unfold": "Unfold {{step}}",
+    "criteria": "{{held}} of {{total}} criteria held",
+    "question": "A question is waiting for you",
+    "running_since": "Running for {{time}}",
+    "waiting_since": "Waiting for {{time}}",
+    "less_than_minute": "<1m",
+    "checks_ok": "passing",
+    "checks_running": "running",
+    "hold_merge": "Hold to merge",
+    "merge_started": "Merge of #{{number}} started",
+    "merge_failed": "The merge did not start",
+    "choose": "Choose",
+    "review": "Review",
+    "read": "Read",
+    "open": "Open",
+    "merge": "Merge",
+    "merges_into": "Merges into {{target}}, after {{checks}}",
+    "checks_failed_one": "{{count}} failing",
+    "checks_failed_other": "{{count}} failing"
+  },
+  "header": {
+    "recent_projects": "Recent projects",
+    "waiting_one": "{{count}} waiting for you",
+    "waiting_other": "{{count}} waiting for you",
+    "steps_one": "{{count}} step",
+    "steps_other": "{{count}} steps"
+  },
+  "create": {
+    "placeholder": "Describe a task, {{agent}} takes care of it",
+    "placeholder_none": "Describe a task",
+    "full_form": "Open the full form",
+    "send": "Create the task",
+    "sent": "{{agent}} is on it",
+    "failed": "The task could not be created"
+  },
+  "task": {
+    "tabs_label": "Task sections",
+    "tab": {
+      "criteria": "Criteria",
+      "activity": "Exchanges",
+      "request": "Request",
+      "runs": "Runs"
+    },
+    "unread": "New messages",
+    "never_there": "No recorded visit to this step",
+    "move_here": "Move the task here",
+    "now": "Now",
+    "talk": "Talk to them",
+    "queued": "Waiting to start",
+    "back": "Back",
+    "write_to": "Write to {{agent}} about this task",
+    "no_criteria": "No criteria in this task yet",
+    "sent_back_one": "sent back {{count}} time",
+    "sent_back_other": "sent back {{count}} times"
+  }
+}

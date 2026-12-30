@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { openCreateIssueWithPreference } from "@multica/core/issues/stores/create-mode-store";
 import type { Project } from "@multica/core/types";
 import { DropdownMenuItem } from "@multica/ui/components/ui/dropdown-menu";
@@ -8,7 +9,17 @@ import { useT } from "../i18n";
 import { ProjectMenu } from "../projects/components/project-row-actions";
 import { CollectionRowContext, type RowContextValue } from "./collection-list/row-context";
 
-export function SidebarProjectMenu({ project, rowMenu }: { project: Project; rowMenu: RowContextValue }) {
+export function SidebarProjectMenu({
+  project,
+  rowMenu,
+  trailing,
+  finalFocus,
+}: {
+  project: Project;
+  rowMenu: RowContextValue;
+  trailing?: ReactNode;
+  finalFocus?: () => boolean;
+}) {
   const { t } = useT("layout");
   // Mount on first right-click. Keep the menu's dialogs alive after it closes.
   if (!rowMenu.menu.point) return null;
@@ -24,6 +35,8 @@ export function SidebarProjectMenu({ project, rowMenu }: { project: Project; row
         <ProjectMenu
           project={project}
           triggerHidden
+          trailing={trailing}
+          finalFocus={finalFocus}
           leading={
             !project.archived_at && (
               <DropdownMenuItem onClick={() => openCreateIssueWithPreference({ project_id: project.id })}>

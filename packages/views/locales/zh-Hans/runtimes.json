@@ -685,6 +685,12 @@
     "title": "额度",
     "caption": "由 CLI 在执行运行或定时检测时上报",
     "updated": "{{ago}}更新",
+    "unknown_title": "配额未知",
+    "unknown_reason": {
+      "signed_out": "CLI 未登录。请在此电脑上登录以查看配额。",
+      "api_key": "CLI 使用 API 密钥运行，没有套餐配额。",
+      "not_exposed": "此 CLI 无法读取配额。"
+    },
     "empty_title": "还没有额度数据",
     "empty_hint": "该运行时上报套餐额度后会自动显示。API Key 账号没有套餐额度。",
     "window_session": "会话",

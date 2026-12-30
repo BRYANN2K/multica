@@ -1,0 +1,34 @@
+/* A light running along the top edge of the message box while the agent works. */
+.chat-run-light {
+  position: absolute;
+  inset: -1px;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.chat-run-light > i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 34%;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--brand), transparent);
+  animation: chat-run-light 3.4s linear infinite;
+}
+
+@keyframes chat-run-light {
+  from {
+    transform: translateX(-20%);
+  }
+  to {
+    transform: translateX(230%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-run-light > i {
+    animation: none;
+    width: 100%;
+  }
+}

@@ -35,7 +35,7 @@ import { usePlanHost } from "./plan-host";
 import { useAgentName, useListText } from "./plan-text";
 import type { Plan } from "./use-plan";
 
-const RUNS_KEY = ["plan-trains"] as const;
+export const RUNS_KEY = ["plan-trains"] as const;
 const short = (sha: string) => sha.slice(0, 7);
 
 export function useTrainRuns(train: TrainApi | undefined): readonly TrainRun[] {
@@ -45,7 +45,7 @@ export function useTrainRuns(train: TrainApi | undefined): readonly TrainRun[] {
   return data ?? [];
 }
 
-function useReasonText(): (reason: TrainReason, target: string) => string {
+export function useReasonText(): (reason: TrainReason, target: string) => string {
   const { t } = useT("plan");
   const list = useListText();
   return (reason, target) => {
@@ -256,7 +256,7 @@ function SendBack({ car, issue, run, plan }: { car: TrainRunCar; issue: Issue; r
 }
 
 /** Why a pull request is not taken by itself, or null when nothing holds it. Undefined while it is read. */
-function useHolds(pulls: readonly TrainCandidate[]): ReadonlyMap<number, string | null | undefined> {
+export function useHolds(pulls: readonly TrainCandidate[]): ReadonlyMap<number, string | null | undefined> {
   const { t } = useT("plan");
   const words = usePlanStore((s) => s.settings.verdictTable);
   const cards = [...new Set(pulls.filter(({ inReview }) => inReview).flatMap((pull) => pull.cards.map(({ id }) => id)))];
@@ -470,7 +470,7 @@ function TrainForm({ train, projectId, repo, pulls, onClose }: TrainCandidates &
   );
 }
 
-function Refusal({ refusal }: { refusal: TrainRefusal }) {
+export function Refusal({ refusal }: { refusal: TrainRefusal }) {
   const { t } = useT("plan");
   const file = TRAIN_FILE;
   const text = () => {

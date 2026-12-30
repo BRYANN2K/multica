@@ -68,6 +68,8 @@ interface CommentInputProps {
   onOptimisticSend?: () => void;
   onEditAnnotation?: (id: string) => boolean;
   annotationComposer?: AnnotationComposerSlot;
+  /** Replaces the invitation to comment where the page names who reads it. */
+  invitation?: string;
 }
 
 // A top-level comment belongs to no thread, so it takes a running turn by
@@ -84,6 +86,7 @@ function CommentInput({
   onOptimisticSend,
   onEditAnnotation,
   annotationComposer,
+  invitation,
 }: CommentInputProps) {
   const pageAnnotations = usePageAnnotations(issueId);
   const hasPageAnnotations = !!pageAnnotations?.hasContent;
@@ -94,7 +97,7 @@ function CommentInput({
   const editorRef = useRef<ContentEditorRef>(null);
   // A guest (MUL-9420) comments and mentions people, nothing that runs agents.
   const guest = useIsGuest(useCurrentWorkspace()?.id);
-  const placeholder = guest ? t(($) => $.comment.guest_placeholder) : t(($) => $.comment.leave_comment_placeholder);
+  const placeholder = guest ? t(($) => $.comment.guest_placeholder) : (invitation ?? t(($) => $.comment.leave_comment_placeholder));
   // Sending mid-upload would strip the pending image's blob URL out of the
   // markdown and bind no attachment id — the comment posts without the file.
   const uploadGate = useUploadGate(editorRef);

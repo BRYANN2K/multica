@@ -20,13 +20,13 @@ const comment = (id: string, at: string, content: string, actor_id = "Builder", 
 const proof = comment("proof", "2026-01-02T00:00:00Z", "Commit `abc1234`\n\n| AC | Proof | To redo |\n|---|---|---|\n| AC-1 | after.png | open /share |\n| AC-2 | 3 passed | `bun test share` |", "Builder", [picture]);
 const verdict = comment("verdict", "2026-01-03T00:00:00Z", "| AC | Verdict |\n|---|---|\n| AC-1 | Held |\n| AC-2 | Not held |\n| AC-3 | Not proven |", "Checker");
 
-function show(timeline: TimelineEntry[], { description = SPEC, head = "abc1234ffff" } = {}) {
+function show(timeline: TimelineEntry[], { description = SPEC, head = "abc1234ffff", tabbed = false } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   client.setQueryData(issuePullRequestsOptions("i1").queryKey, { pull_requests: [{ id: "p", diff_head_sha: head } as GitHubPullRequest] } as never);
   const onComment = vi.fn();
   const view = (text: string, entries: TimelineEntry[]) => (
     <QueryClientProvider client={client}>
-      <CriteriaSection issue={{ id: "i1", description: text } as Issue} timeline={entries} onComment={onComment} />
+      <CriteriaSection issue={{ id: "i1", description: text } as Issue} timeline={entries} onComment={onComment} tabbed={tabbed} />
     </QueryClientProvider>
   );
   const { rerender } = renderWithI18n(view(description, timeline));
@@ -73,6 +73,13 @@ describe("the criteria of a card", () => {
     expect(screen.getByText("3 of 3 met, 1 without proof")).toBeInTheDocument();
     expect(line("AC-1")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Criteria" }));
+    expect(line("AC-1")).not.toBeNull();
+  });
+
+  it("has neither heading nor fold in a tab of its own", () => {
+    show([proof, comment("all", "2026-01-04T00:00:00Z", "| AC | Verdict |\n|---|---|\n| AC-1 to AC-3 | Held |", "Checker")], { tabbed: true });
+    expect(screen.queryByRole("button", { name: "Criteria" })).toBeNull();
+    expect(screen.getByText("3 of 3 met, 1 without proof")).toBeInTheDocument();
     expect(line("AC-1")).not.toBeNull();
   });
 

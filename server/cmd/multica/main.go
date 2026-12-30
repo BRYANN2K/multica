@@ -64,6 +64,7 @@ func init() {
 	propertyCmd.GroupID = groupCore
 	quickActionCmd.GroupID = groupCore
 	viewCmd.GroupID = groupCore
+	panelCmd.GroupID = groupCore
 	agentCmd.GroupID = groupCore
 	appCmd.GroupID = groupCore
 	autopilotCmd.GroupID = groupCore
@@ -99,6 +100,7 @@ func init() {
 	rootCmd.AddCommand(propertyCmd)
 	rootCmd.AddCommand(quickActionCmd)
 	rootCmd.AddCommand(viewCmd)
+	rootCmd.AddCommand(panelCmd)
 	rootCmd.AddCommand(agentCmd)
 	rootCmd.AddCommand(appCmd)
 	rootCmd.AddCommand(ghCmd)

@@ -107,6 +107,13 @@ export function DiscussionSettingsPage() {
               }}
             />
           </SettingsRow>
+          <SettingsRow anchor="since-visit" label={t(($) => $.since.setting)} description={t(($) => $.since.setting_hint)}>
+            <Switch
+              aria-label={t(($) => $.since.setting)}
+              checked={settings.showChanges}
+              onCheckedChange={(showChanges) => change({ showChanges })}
+            />
+          </SettingsRow>
         </SettingsCard>
       </SettingsSection>
       <SettingsSection title={t(($) => $.pull.settings.watch_title)}>

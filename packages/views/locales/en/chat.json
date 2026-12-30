@@ -84,6 +84,7 @@
     "cancel_edit": "Cancel"
   },
   "message_list": {
+    "choice_marked": "Press Enter to answer with choice {{number}}: {{label}}",
     "jump_to_latest": "Jump to latest",
     "new_reply": "New reply",
     "show_details": "Show details",
@@ -373,7 +374,12 @@
     "archive": "Archive chat",
     "unarchive": "Unarchive chat",
     "delete": "Delete chat",
-    "title_menu_hint": "Click for options, double-click to rename"
+    "title_menu_hint": "Click for options, double-click to rename",
+    "state": {
+      "work": "Working",
+      "wait": "Waiting for you",
+      "failed": "Failed"
+    }
   },
   "wakeup": {
     "ready": "{{ready}}/{{total}} ready",
@@ -435,7 +441,10 @@
     },
     "queue_label": "Wakeup: {{title}}",
     "queue_fallback": "Wakeup",
-    "count": "{{ready}} of {{total}}"
+    "count": "{{ready}} of {{total}}",
+    "cancelled": "Wakeup cancelled",
+    "cancelled_issues_one": "Wakeup cancelled · {{count}} issue unaffected",
+    "cancelled_issues_other": "Wakeup cancelled · {{count}} issues unaffected"
   },
   "quote": {
     "reply": "Reply",
@@ -617,5 +626,46 @@
       "wait_commands_hint": "The words of each command, in order. Separate several commands with commas."
     }
   },
-  "conversation_load_failed": "Could not load the conversation"
+  "conversation_load_failed": "Could not load the conversation",
+  "find": {
+    "open": "Find in chat",
+    "placeholder": "Find in chat...",
+    "retry": "Retry",
+    "covered_all_one": "Whole chat searched · {{count}} message",
+    "covered_all_other": "Whole chat searched · {{count}} messages",
+    "covered_loading_one": "{{count}} message searched, reading older ones...",
+    "covered_loading_other": "{{count}} messages searched, reading older ones...",
+    "covered_loaded_one": "{{count}} recent message, older ones are read when you type",
+    "covered_loaded_other": "{{count}} recent messages, older ones are read when you type",
+    "covered_failed_one": "{{count}} message searched, older ones could not be read",
+    "covered_failed_other": "{{count}} messages searched, older ones could not be read"
+  },
+  "selection": {
+    "create_task": "Create task",
+    "quote": "Quote",
+    "from_chat": "From this chat"
+  },
+  "since": {
+    "title": "Since your last visit",
+    "open": "Open",
+    "dismiss": "Dismiss",
+    "setting": "Say what changed since your last visit",
+    "setting_hint": "One line with new answers, pull requests and tasks that moved.",
+    "turns_one": "{{count}} new answer",
+    "turns_other": "{{count}} new answers"
+  },
+  "task_card": {
+    "work": "An agent is working on it",
+    "wait": "Waiting on other tasks",
+    "criteria_one": "{{held}}/{{count}} criterion",
+    "criteria_other": "{{held}}/{{count}} criteria"
+  },
+  "watch": {
+    "command": "Watch a pull request or a task",
+    "title": "What to watch",
+    "hint": "Choose one, or type a pull request address or number.",
+    "needs_chat": "Send a first message, then watch from here.",
+    "started": "Watching {{name}}",
+    "task_message": "Watch {{task}} and tell me when it moves."
+  }
 }

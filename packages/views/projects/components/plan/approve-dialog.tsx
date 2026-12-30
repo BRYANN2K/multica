@@ -21,6 +21,7 @@ export function ApproveDialog({
   agent,
   seen,
   sendKey,
+  onSent,
   onClose,
 }: {
   issue: Pick<Issue, "id" | "identifier" | "title">;
@@ -29,6 +30,7 @@ export function ApproveDialog({
   seen?: string;
   /** Names this approval, when it can be tried again from another opening. */
   sendKey?: string;
+  onSent?: () => void;
   onClose: () => void;
 }) {
   const { t } = useT("plan");
@@ -71,7 +73,13 @@ export function ApproveDialog({
               sending.current = true;
               approve.mutate(
                 { issueId: issue.id, content: `${agentMention(agent)} ${text}`, key, seen },
-                { onSuccess: onClose, onSettled: () => (sending.current = false) },
+                {
+                  onSuccess: () => {
+                    onSent?.();
+                    onClose();
+                  },
+                  onSettled: () => (sending.current = false),
+                },
               );
             }}
           >

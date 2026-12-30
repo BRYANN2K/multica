@@ -61,6 +61,8 @@ var rateLimitProbeProviders = map[string]bool{
 	"codex":       true,
 	"antigravity": true,
 	"grok":        true,
+	"devin":       true,
+	"vibe":        true,
 }
 
 // SupportsRateLimitProbe reports whether provider has an active official-CLI
@@ -70,8 +72,8 @@ func SupportsRateLimitProbe(provider string) bool {
 }
 
 // ProbeRateLimits queries the current account quota/rate-limit snapshot for
-// provider using cmd. Returning (nil, nil) means no quota applies or the CLI
-// is not signed in with a subscription account (not an error).
+// provider using cmd. A snapshot with Unavailable set says why there is none;
+// (nil, nil) means nothing was learned (not an error).
 func ProbeRateLimits(ctx context.Context, provider string, cmd Command) (*RateLimitSnapshot, error) {
 	switch provider {
 	case "codex":
@@ -80,6 +82,11 @@ func ProbeRateLimits(ctx context.Context, provider string, cmd Command) (*RateLi
 		return probeAntigravityRateLimits(ctx, cmd)
 	case "grok":
 		return probeGrokRateLimits(ctx, cmd)
+	case "vibe":
+		return probeVibeRateLimits(ctx, cmd)
+	case "devin":
+		// No CLI command or ACP method reports Devin's quota.
+		return unavailableRateLimits(RateLimitsNotExposed), nil
 	default:
 		return nil, nil
 	}
@@ -223,9 +230,7 @@ func runProbeCommand(ctx context.Context, timeout time.Duration, extraEnv []stri
 // --- Codex (codex app-server JSON-RPC account/rateLimits/read) -------------
 
 func probeCodexRateLimits(ctx context.Context, cmd Command) (*RateLimitSnapshot, error) {
-	if strings.TrimSpace(os.Getenv("OPENAI_API_KEY")) != "" {
-		return nil, nil
-	}
+	hasAPIKeyEnv := strings.TrimSpace(os.Getenv("OPENAI_API_KEY")) != ""
 	probeCtx, cancel := context.WithTimeout(ctx, codexRPCProbeTimeout)
 	defer cancel()
 
@@ -309,7 +314,7 @@ func probeCodexRateLimits(ctx context.Context, cmd Command) (*RateLimitSnapshot,
 
 	scanner := bufio.NewScanner(stdoutR)
 	scanner.Buffer(make([]byte, 0, 64<<10), rateLimitProbeMaxBodyBytes)
-	sentRead := false
+	sentAccountRead, sentRead := false, false
 	for scanner.Scan() {
 		line := bytes.TrimSpace(scanner.Bytes())
 		if len(line) == 0 || line[0] != '{' {
@@ -326,13 +331,13 @@ func probeCodexRateLimits(ctx context.Context, cmd Command) (*RateLimitSnapshot,
 		if err := json.Unmarshal(line, &env); err != nil || env.ID == nil {
 			continue
 		}
-		if *env.ID == 1 && !sentRead {
+		if *env.ID == 1 && !sentAccountRead {
 			if env.Error != nil {
 				return nil, fmt.Errorf("codex initialize rpc error %d: %s", env.Error.Code, env.Error.Message)
 			}
-			sentRead = true
+			sentAccountRead = true
 			_ = writeRPC(map[string]any{"jsonrpc": "2.0", "method": "initialized", "params": map[string]any{}})
-			if err := writeRPC(map[string]any{"jsonrpc": "2.0", "id": 2, "method": "account/rateLimits/read", "params": map[string]any{}}); err != nil {
+			if err := writeRPC(map[string]any{"jsonrpc": "2.0", "id": 2, "method": "account/read", "params": map[string]any{}}); err != nil {
 				if probeCtx.Err() != nil {
 					return nil, probeCtx.Err()
 				}
@@ -340,10 +345,30 @@ func probeCodexRateLimits(ctx context.Context, cmd Command) (*RateLimitSnapshot,
 			}
 			continue
 		}
-		if *env.ID == 2 {
+		if *env.ID == 2 && !sentRead {
+			// An older codex has no account/read; the limits call still answers.
+			if env.Error == nil {
+				if reason := codexAccountUnavailable(env.Result, hasAPIKeyEnv); reason != "" {
+					return unavailableRateLimits(reason), nil
+				}
+			}
+			sentRead = true
+			if err := writeRPC(map[string]any{"jsonrpc": "2.0", "id": 3, "method": "account/rateLimits/read", "params": map[string]any{}}); err != nil {
+				if probeCtx.Err() != nil {
+					return nil, probeCtx.Err()
+				}
+				return nil, err
+			}
+			continue
+		}
+		if *env.ID == 3 {
 			if env.Error != nil {
-				// Method not found or unauthenticated/API-key account: skip cleanly.
-				if env.Error.Code == -32601 || strings.Contains(strings.ToLower(env.Error.Message), "auth") || strings.Contains(strings.ToLower(env.Error.Message), "api key") {
+				if env.Error.Code == -32601 {
+					return unavailableRateLimits(RateLimitsNotExposed), nil
+				}
+				// Unauthenticated or API-key account that account/read did not
+				// settle: keep the last snapshot.
+				if strings.Contains(strings.ToLower(env.Error.Message), "auth") || strings.Contains(strings.ToLower(env.Error.Message), "api key") {
 					return nil, nil
 				}
 				return nil, fmt.Errorf("codex rateLimits/read rpc error %d: %s", env.Error.Code, env.Error.Message)
@@ -519,7 +544,8 @@ func parseAntigravityUsageStdout(stdout []byte, now time.Time) (*RateLimitSnapsh
 				}
 				kind, mins := antigravityWindowKindAndMinutes(b.Window)
 				label := groupName
-				bucketName := strings.TrimSpace(b.Name)
+				// agy names buckets "... Remaining"; the number shown is the used share.
+				bucketName := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(b.Name), "Remaining"))
 				hasBucket := len(enabled) > 1 && bucketName != ""
 				if hasBucket {
 					label = groupName + " · " + bucketName
@@ -580,7 +606,7 @@ func probeAntigravityRateLimits(ctx context.Context, cmd Command) (*RateLimitSna
 	if !semverAtLeast(verStr, 1, 5, 22) {
 		return nil, ErrRateLimitProbePermanentSkip
 	}
-	stdout, _, err := runProbeCommand(probeCtx, antigravityUsageTimeout, env, probeCmd, "usage", "--output-format", "json")
+	stdout, stderr, err := runProbeCommand(probeCtx, antigravityUsageTimeout, env, probeCmd, "usage", "--output-format", "json")
 	if errors.Is(err, errProbeOutputOverflow) {
 		// Stdout was truncated, so trailing billed-turn evidence may have been
 		// dropped. Fail closed: discard any partial snapshot and permanently
@@ -596,6 +622,9 @@ func probeAntigravityRateLimits(ctx context.Context, cmd Command) (*RateLimitSna
 	}
 	if snap != nil {
 		return snap, nil
+	}
+	if err != nil && strings.Contains(string(stderr), "Please sign in") {
+		return unavailableRateLimits(RateLimitsSignedOut), nil
 	}
 	return nil, err
 }

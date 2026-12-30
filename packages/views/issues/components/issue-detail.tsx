@@ -174,7 +174,7 @@ import { useGitHubSettings } from "@multica/core/github";
 import { useFeatureEnabled } from "@multica/core/config";
 import { PLUGINS_V1_FLAG } from "@multica/core/feature-flags";
 import { DeliverablesSection } from "./deliverables/deliverables-section";
-import { CriteriaSection } from "./criteria/criteria-section";
+import { CriteriaSection, useCardCriteria } from "./criteria/criteria-section";
 import { IssueAppsSection } from "./issue-apps-section";
 import { DeliverablesOverview } from "./deliverables/deliverables-overview";
 import { IssueTreeDialog } from "./issue-tree-dialog";
@@ -292,7 +292,15 @@ import { useIssueTimelineAnchor } from "../hooks/use-issue-timeline-anchor";
 import { captureCommentViewportAnchor, restoreCommentViewportAnchor, type CommentViewportAnchor } from "../utils/comment-viewport-anchor";
 import { revealPostedComment } from "../utils/reveal-posted-comment";
 import { holdTimelinePosition } from "../utils/hold-timeline-position";
-import { listenForUserScroll, revealTimelineList, scrollToTimelineComment } from "../utils/scroll-to-timeline-comment";
+import { listenForUserScroll, revealTimelineList } from "../utils/scroll-to-timeline-comment";
+import { useWindowStore } from "@multica/core/window";
+import { useWindowHost } from "../../window/window-host";
+import { scrollToTimelineComment, showTabOf, showTaskTab } from "./window/land-on-comment";
+import { TAB_BAR_HEIGHT, TaskPane, TaskTabs, TaskViewProvider, useTaskView } from "./window/task-view";
+import { TaskPath } from "./window/task-path";
+import { TaskNow } from "./window/task-now";
+import { TaskBackButton, TaskPullChip } from "./window/task-header";
+import { criteriaSegments } from "./window/facts";
 import { buildTimelineFindUnits, type TimelineFindUnit } from "../utils/timeline-find-units";
 import { estimateTimelineItemHeights, timelineCharsPerLine } from "../utils/timeline-height-estimates";
 import { useJumpToLatest } from "../hooks/use-jump-to-latest";
@@ -1465,12 +1473,19 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     storageRefusal: descStorageRefusal,
     dismissStorageRefusal: dismissDescStorageRefusal,
   } = useEditorUpload({ inlineStorageNotice: true });
-  const { defaultLayout, onLayoutChanged } = useDefaultLayout({
-    id: layoutId,
-  });
   const isMobile = useIsMobile();
+  // The full-window presentation of the page; beside its right panel, the
+  // page's own column is closed until asked for and remembers that apart.
+  const windowEnabled = useWindowStore((s) => s.enabled);
+  const windowPanelOpen = useWindowStore((s) => s.panelOpen);
+  const windowHost = useWindowHost();
+  const windowPage = windowEnabled && !isPeek && !isMobile && !inbox;
+  const besidePanel = windowPage && windowPanelOpen && windowHost !== null;
+  const { defaultLayout, onLayoutChanged } = useDefaultLayout({
+    id: besidePanel ? `${layoutId}:beside-panel` : layoutId,
+  });
   const desktopSidebarInitialOpen = getAnimatedRightSidebarInitialOpen(
-    defaultSidebarOpen,
+    !besidePanel && defaultSidebarOpen,
     defaultLayout,
   );
   const {
@@ -1482,6 +1497,14 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     handleResize: handleDesktopSidebarResize,
   } = useAnimatedRightSidebarState(desktopSidebarInitialOpen);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  // The panel opened or closed under a page on screen: the column takes what it
+  // remembers for that side.
+  const columnBesidePanel = useRef(besidePanel);
+  useLayoutEffect(() => {
+    if (columnBesidePanel.current === besidePanel) return;
+    columnBesidePanel.current = besidePanel;
+    if (desktopSidebarInitialOpen !== desktopSidebarOpen) toggleDesktopSidebar();
+  }, [besidePanel, desktopSidebarInitialOpen, desktopSidebarOpen, toggleDesktopSidebar]);
 
   useEffect(() => {
     if (isMobile) {
@@ -2495,6 +2518,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     contentKey: items.length,
     enabled: !!issue,
     onRevealCollapsed: revealCollapsedCommentBody,
+    onShowMatch: showTabOf,
     virtual: {
       root: () => virtualTimelineRef.current,
       units: findUnits,
@@ -3085,9 +3109,10 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
   const handleJumpToOpenQuestion = useCallback(
     (commentId: string) => {
       cancelJumpToLatest();
+      showTaskTab(scrollContainerEl, "activity");
       jumpToOpenQuestion(commentId);
     },
-    [cancelJumpToLatest, jumpToOpenQuestion],
+    [cancelJumpToLatest, jumpToOpenQuestion, scrollContainerEl],
   );
   useEffect(() => {
     const container = scrollContainerEl;
@@ -3413,10 +3438,21 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
   const descriptionSectionId = useId();
   const subIssuesSectionId = useId();
   const subIssuesSectionRef = useRef<HTMLDivElement>(null);
+  const { t: tTasks } = useT("tasks");
+  const taskCriteria = criteriaSegments(useCardCriteria({ description: issue?.description ?? null }, timeline));
+  const taskView = useTaskView({
+    on: windowPage,
+    placeKey: scrollContainerKey,
+    container: scrollContainerEl,
+    linked: !!highlightCommentId || !!highlightAppRequestId || highlightRequestPending,
+    hasCriteria: !!taskCriteria,
+  });
+
   const subIssuesJumpFrame = useRef(0);
   useEffect(() => () => cancelAnimationFrame(subIssuesJumpFrame.current), [issueId]);
   const jumpToSubIssues = useCallback(() => {
     setSubIssuesCollapsed(false);
+    showTaskTab(scrollContainerEl, "request");
     cancelAnimationFrame(subIssuesJumpFrame.current);
     // Wait for expansion so the section can be reached even when a collapsed
     // list left too little scrollable content below it.
@@ -3756,6 +3792,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
   const locateOrigin = useCallback(
     (origin: DeliverableOrigin) => {
       if (origin.kind === "description") {
+        showTaskTab(scrollContainerEl, "request");
         scrollContainerEl?.scrollTo({ top: 0, behavior: "smooth" });
         return;
       }
@@ -3880,7 +3917,9 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     const caret = descContentRef.current?.querySelector<HTMLElement>(
       `.collaboration-carets__caret[data-collaborator="${CSS.escape(`${c.kind}:${c.id}`)}"]`,
     );
-    caret?.scrollIntoView({ block: "center", behavior: "smooth" });
+    const land = () => caret?.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (showTabOf(caret ?? null)) requestAnimationFrame(land);
+    else land();
   }, []);
   const descCarried = descCollab.mode === "solo" ? (descCollab.carried ?? null) : null;
   const saveDescription = descSave.save;
@@ -4607,7 +4646,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
 
   const openHeaderMoreMenu = () => pageMenu.rowMenu.setMenu({ open: true, point: null });
   const inboxBar = inbox?.bar({ openMoreMenu: openHeaderMoreMenu, guest });
-  const jumpToLatestButton = jumpToLatest.visible ? (
+  const jumpToLatestButton = jumpToLatest.visible && (!taskView.on || taskView.tab === "activity") ? (
     <JumpToLatestButton
       key="jump-to-latest"
       onClick={onJumpToLatest}
@@ -4658,6 +4697,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     title: issue.title,
     onJump: () => {
       jumpToLatest.cancel();
+      showTaskTab(scrollContainerEl, "request");
       if (scrollContainerEl) scrollContainerEl.scrollTop = 0;
     },
   };
@@ -4672,6 +4712,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
   } : undefined;
   const handleMinimapJump = (commentId: string) => {
     jumpToLatest.cancel();
+    showTaskTab(scrollContainerEl, "activity");
     jumpToMinimapTarget(commentId);
   };
 
@@ -4770,7 +4811,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
         </AnimatePresence>
         <BreadcrumbHeader
           className="@container/issue-header"
-          leading={leadingAction}
+          leading={leadingAction ?? (taskView.on ? <TaskBackButton /> : undefined)}
           segments={breadcrumbSegments}
           leaf={resolvingCrumb ? <Skeleton className="h-4 w-32" /> : (
             // The H1 sits directly below the header, so the leaf is just the
@@ -4793,6 +4834,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
           )}
           actions={
             <>
+            {taskView.on && !isNarrowDesktopPane && <TaskPullChip issueId={id} />}
             {/* What is happening on the issue right now, left of the actions:
                 who else has it open, then which agent is working. Each chip
                 hides itself when there is nothing to say; the hairline before
@@ -4899,6 +4941,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
           ref={attachScrollContainer}
           data-tab-scroll-root={isPeek ? undefined : scrollContainerKey}
           className="@container relative flex-1 overflow-y-auto [scrollbar-gutter:stable_both-edges]"
+          style={taskView.on ? ({ "--timeline-top-inset": `${TAB_BAR_HEIGHT}px` } as React.CSSProperties) : undefined}
           onContextMenu={pageMenu.onContextMenu}
         >
         {/* Gutters: 32px is a comfortable reading margin on a desktop column
@@ -4914,6 +4957,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             isPeek
               ? "mx-auto w-full px-6 py-5"
               : cn(READING_COLUMN, ISSUE_READING_GUTTER, "py-[var(--space-lg,1.5rem)] max-md:pb-chat-launcher md:py-[var(--detail-page-padding-y,var(--space-xl,2rem))]"),
+            taskView.on && "[&_[data-comment-sticky-header]]:top-10 [&_[data-thread-sticky-bar]]:top-10",
             // A sticky box only pins once the content overflows; on a short
             // issue the column fills the viewport so the composer still sits
             // at its bottom (see the spacer above the composer).
@@ -4941,7 +4985,8 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             }
           />
           <IssueStandbyBanner issue={issue} guest={guest} />
-          <div id={descriptionSectionId}>
+          {/* With tabs the wrapper gives its box up: the tab bar pins against the whole column. */}
+          <div id={descriptionSectionId} className={taskView.on ? "contents" : undefined}>
           <div ref={titleBlockRef}>
             {guest
               ? <div data-mc="issue-title" className={cn("w-full leading-snug", titleSizeClass)}>{issue.title}</div>
@@ -4964,6 +5009,22 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             )}
           </div>
 
+          {taskView.on && (
+            <>
+              <TaskPath issue={issue} timeline={timeline} tasks={commentTasks} onMove={guest ? undefined : (status) => handleUpdateField({ status })} />
+              <TaskNow tasks={commentTasks} attachments={issueAttachments} onTalk={guest ? undefined : () => composerFocusFor(id)?.()} />
+              <TaskTabs
+                view={taskView}
+                counts={{
+                  activity: timeline.filter((e) => e.type === "comment" && !isDeletedComment(e)).length,
+                  runs: commentTasks?.length,
+                }}
+                criteria={taskCriteria}
+                unread={newComments.ids.length > 0}
+              />
+            </>
+          )}
+          <TaskPane tab="request">
           {parentIssue && !issue.source_context && (
             <div className="mt-2 flex min-w-0 items-center gap-1">
             <AppLink
@@ -5176,11 +5237,16 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             );
           })()}
 
+          </TaskPane>
           </div>
 
+          <TaskPane tab="criteria">
           {timelineReady && !timelineError && (
-            <CriteriaSection key={issue.id} issue={issue} timeline={timeline} onComment={(commentId) => locateOrigin({ kind: "comment", commentId })} />
+            <CriteriaSection key={issue.id} tabbed={taskView.on} issue={issue} timeline={timeline} onComment={(commentId) => locateOrigin({ kind: "comment", commentId })} />
           )}
+          </TaskPane>
+
+          <TaskPane tab="request">
 
           {/* Sub-issues — Linear-style */}
           {resolvingSubIssues && (expectedChildren.total > 0 ? (
@@ -5360,7 +5426,23 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             );
           })()}
 
-          <div className="my-[var(--detail-section-gap,2rem)] border-t" />
+          {besidePanel && (
+            <div className="mt-10">
+              <DeliverablesSection files={deliverableFiles} onOpenOverview={openOverview} onCopyLink={copyDeliverableLink} />
+            </div>
+          )}
+          </TaskPane>
+
+          {taskView.on && (
+            <TaskPane tab="runs">
+              <div className="mt-4">
+                <ExecutionLogSection key={id} issueId={id} identifier={issue.identifier} issueTitle={issue.title} hasChildren={childIssues.length > 0} />
+              </div>
+            </TaskPane>
+          )}
+
+          <TaskPane tab="activity">
+          <div className={taskView.on ? "mt-4" : "my-[var(--detail-section-gap,2rem)] border-t"} />
 
           {/* Activity / Comments */}
           <div data-mc="issue-activity" data-comment-images={commentImageLayout}>
@@ -5701,6 +5783,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             highlightToken={highlightRequestToken}
             onHighlight={landOnAppRequest}
           />
+          </TaskPane>
           {stickyComposer ? (
             <div aria-hidden className="grow" />
           ) : (
@@ -5734,6 +5817,9 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
                 <CommentInput
                   key={id}
                   issueId={id}
+                  invitation={taskView.on && issue.assignee_type && issue.assignee_type !== "member" && issue.assignee_id
+                    ? tTasks(($) => $.task.write_to, { agent: getActorName(issue.assignee_type, issue.assignee_id) })
+                    : undefined}
                   onSubmit={handleSubmitComment}
                   optimistic
                   onOptimisticSend={() => {
@@ -5743,7 +5829,10 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
                   }}
                   annotationComposer={descriptionAnnotations.composer}
                   onAccepted={handleOptimisticCommentAccepted}
-                  onEditAnnotation={(annotationId) => descriptionAnnotations.editAnnotation(annotationId, true)}
+                  onEditAnnotation={(annotationId) => {
+                    showTaskTab(scrollContainerEl, "request");
+                    return descriptionAnnotations.editAnnotation(annotationId, true);
+                  }}
                 />
               </ReplyComposer>
             )}
@@ -5760,7 +5849,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             margin in both classic and overlay scrollbar modes. Below `@xl`
             (576px) the rail hides and yields to `ThreadOutlineButton` in the
             header so narrow split panes stay symmetrically compact. */}
-        {showDesktopOutline && !isNarrowDesktopPane && (
+        {showDesktopOutline && !isNarrowDesktopPane && (!taskView.on || taskView.tab === "activity") && (
           <ThreadMinimap
             threads={minimapThreads}
             description={minimapDescription}
@@ -5783,6 +5872,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
   // open into one sequence. The versions provider lets each comment's file
   // cards mark a re-uploaded file `v2`.
   const withPreview = (layout: ReactNode) => (
+    <TaskViewProvider value={taskView}>
     <ImageReplyContext value={isPeek ? null : {
       ...imageReply,
       issue: issue.identifier,
@@ -5837,6 +5927,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
         />
       </PreviewSequenceProvider>
     </ImageReplyContext>
+    </TaskViewProvider>
   );
 
   // The peek has no room for the properties sidebar: its core properties are

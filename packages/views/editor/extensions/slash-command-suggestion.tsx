@@ -216,6 +216,9 @@ function isSlashBoundary(doc: ProseMirrorNode, from: number): boolean {
   return isSlashTriggerBoundaryAfter(textBefore);
 }
 
+/** Marks an entry that is a command of the chat: it keeps its id and replaces the comment built-ins. */
+export const CHAT_COMMAND_PREFIX = "chat-command:";
+
 // `/` in issue comments is strictly for verbs — workspace Quick Actions
 // and built-in commands (`/note`). Skills live exclusively on `$`.
 export function buildBuiltinCommandItems(
@@ -232,11 +235,12 @@ export function buildBuiltinCommandItems(
         (action.description ?? "").toLowerCase().includes(q),
     )
     .map((action) => ({
-      id: `${QUICK_ACTION_ITEM_PREFIX}${action.id}`,
+      id: action.id.startsWith(CHAT_COMMAND_PREFIX) ? action.id : `${QUICK_ACTION_ITEM_PREFIX}${action.id}`,
       label: action.name,
       description: action.description || undefined,
     }));
-  const builtinItems = BUILTIN_COMMANDS.filter((command) =>
+  const inChat = quickActions.some((action) => action.id.startsWith(CHAT_COMMAND_PREFIX));
+  const builtinItems = inChat ? [] : BUILTIN_COMMANDS.filter((command) =>
     command.label.toLowerCase().startsWith(q),
   );
   const cap = Math.max(0, MAX_ITEMS - builtinItems.length);

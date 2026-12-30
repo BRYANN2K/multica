@@ -1,0 +1,63 @@
+{
+  "title": "任务",
+  "board": {
+    "steps_label": "工作流步骤",
+    "step": {
+      "agent": "{{step}}：智能体正在处理",
+      "you": "{{step}}：等你处理",
+      "idle": "{{step}}：暂无进行中的工作",
+      "empty": "{{step}}：空"
+    },
+    "returns_to": "可退回到 {{step}}",
+    "unfold": "展开 {{step}}",
+    "criteria": "{{total}} 条标准中已满足 {{held}} 条",
+    "question": "有一个问题等你回答",
+    "running_since": "已运行 {{time}}",
+    "waiting_since": "已等待 {{time}}",
+    "less_than_minute": "<1分钟",
+    "checks_ok": "通过",
+    "checks_running": "运行中",
+    "hold_merge": "按住以合并",
+    "merge_started": "已开始合并 #{{number}}",
+    "merge_failed": "合并未开始",
+    "choose": "选择",
+    "review": "审阅",
+    "read": "阅读",
+    "open": "打开",
+    "merge": "合并",
+    "merges_into": "{{checks}} 通过后合并到 {{target}}",
+    "checks_failed_other": "{{count}} 项失败"
+  },
+  "header": {
+    "recent_projects": "最近的项目",
+    "waiting_other": "{{count}} 项等你处理",
+    "steps_other": "{{count}} 个步骤"
+  },
+  "create": {
+    "placeholder": "描述任务，{{agent}} 会处理",
+    "placeholder_none": "描述任务",
+    "full_form": "打开完整表单",
+    "send": "创建任务",
+    "sent": "{{agent}} 正在处理",
+    "failed": "无法创建任务"
+  },
+  "task": {
+    "tabs_label": "任务分区",
+    "tab": {
+      "criteria": "标准",
+      "activity": "交流",
+      "request": "需求",
+      "runs": "执行"
+    },
+    "unread": "新消息",
+    "never_there": "没有经过此步骤的记录",
+    "move_here": "将任务移到此处",
+    "now": "当前",
+    "talk": "对话",
+    "queued": "等待开始",
+    "back": "返回",
+    "write_to": "就此任务给 {{agent}} 留言",
+    "no_criteria": "此任务尚无标准",
+    "sent_back_other": "退回 {{count}} 次"
+  }
+}

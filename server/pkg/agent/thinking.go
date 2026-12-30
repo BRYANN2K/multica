@@ -234,11 +234,9 @@ func claudeThinkingLevels(values []string) []ThinkingLevel {
 
 // ── Codex ────────────────────────────────────────────────────────────
 //
-// `codex debug models` is the structured discovery hook for the live visible
-// model catalog, each model's reasoning catalog, and service tiers. OpenAI
-// added the command in Codex 0.122.0 (openai/codex #18625). Older versions,
-// failed invocations, and malformed/empty payloads use the bundled catalog and
-// then codexStaticModels so the picker remains usable offline.
+// The catalog comes from codex's app-server `model/list` (codex_discovery.go).
+// `codex debug models` (0.122.0+) is the fallback, then its bundled copy. There
+// is no list of our own: when codex gives none, the picker keeps manual entry.
 //
 // We prefer this over the older config-error probe trick because:
 //   1. It gives us per-model subsets without hand-maintained tables.
@@ -373,16 +371,20 @@ func discoverCodexCatalog(ctx context.Context, cmd Command) Catalog {
 	}
 	version, err := DetectVersion(ctx, cmd)
 	if err != nil {
-		return Catalog{Models: codexStaticModels(), Fallback: true}
+		return Catalog{Fallback: true}
 	}
 	supportsExplicitStandard := codexSupportsExplicitStandardServiceTier(version)
 	cliLevels := codexCLIThinkingLevels(version)
-	if !codexSupportsDebugModels(version) {
+	if models, signedOut, err := discoverCodexAppServerModels(ctx, cmd); err == nil && len(models) > 0 {
 		return Catalog{
-			Models:            annotateCodexExplicitStandardServiceTier(codexStaticModels(), supportsExplicitStandard),
-			Fallback:          true,
+			Models:            annotateCodexExplicitStandardServiceTier(models, supportsExplicitStandard),
+			Fallback:          signedOut,
 			CLIThinkingLevels: cliLevels,
 		}
+	}
+	// No list beats a list written by hand: the picker keeps manual entry.
+	if !codexSupportsDebugModels(version) {
+		return Catalog{Fallback: true, CLIThinkingLevels: cliLevels}
 	}
 
 	liveCtx, cancel := context.WithTimeout(ctx, codexLiveCatalogTimeout)
@@ -409,11 +411,7 @@ func discoverCodexCatalog(ctx context.Context, cmd Command) Catalog {
 			}
 		}
 	}
-	return Catalog{
-		Models:            annotateCodexExplicitStandardServiceTier(codexStaticModels(), supportsExplicitStandard),
-		Fallback:          true,
-		CLIThinkingLevels: cliLevels,
-	}
+	return Catalog{Fallback: true, CLIThinkingLevels: cliLevels}
 }
 
 func codexSupportsDebugModels(version string) bool {
@@ -479,7 +477,6 @@ func parseCodexModelCatalog(raw []byte) ([]Model, error) {
 		if label == "" {
 			label = m.Slug
 		}
-		label = normalizeCodexModelLabel(m.Slug, label)
 		models = append(models, Model{
 			ID:           m.Slug,
 			Label:        label,
@@ -492,29 +489,6 @@ func parseCodexModelCatalog(raw []byte) ([]Model, error) {
 		models[0].Default = true
 	}
 	return models, nil
-}
-
-func normalizeCodexModelLabel(id, label string) string {
-	switch id {
-	case "gpt-6-astra":
-		return "GPT-6 Astra"
-	case "gpt-6.1-sol":
-		return "GPT-6.1 Sol"
-	case "gpt-6.1-terra":
-		return "GPT-6.1 Terra"
-	case "gpt-6-sol":
-		return "GPT-6 Sol"
-	case "gpt-6-luna":
-		return "GPT-6 Luna"
-	case "gpt-5.6-sol":
-		return "GPT-5.6 Sol"
-	case "gpt-5.6-terra":
-		return "GPT-5.6 Terra"
-	case "gpt-5.6-luna":
-		return "GPT-5.6 Luna"
-	default:
-		return label
-	}
 }
 
 func codexServiceTiersFromDebugModel(m codexDebugModel) []ModelServiceTier {
@@ -844,16 +818,7 @@ func CheckThinkingLevelWith(loadCatalog func() (Catalog, error), providerType, m
 			}
 		}
 	}
-	for _, m := range models {
-		// Normalise the catalog side too, not just the requested model. Claude
-		// discovery reports what the CLI would really run, and that includes
-		// the context-window tag (`claude-opus-5[1m]`), while target has
-		// already had it stripped. Comparing raw IDs would miss every tagged
-		// entry and fail the level closed, silently dropping the user's
-		// --effort (MUL-6961).
-		if modelIDForCapabilityLookup(providerType, m.ID) != target {
-			continue
-		}
+	if m, found := findCatalogModelForThinking(providerType, target, models); found {
 		if m.Thinking == nil {
 			return ThinkingLevelCheck{Reason: fmt.Sprintf("model %q does not advertise thinking-level control", target)}, nil
 		}
@@ -879,6 +844,27 @@ func CheckThinkingLevelWith(loadCatalog func() (Catalog, error), providerType, m
 	return ThinkingLevelCheck{Reason: fmt.Sprintf("model %q was not found in the runtime catalog", target)}, nil
 }
 
+// findCatalogModelForThinking matches target against the discovered catalog.
+// Antigravity also matches a `<base>-<level>` id onto its base model, only for
+// a level that model lists.
+func findCatalogModelForThinking(providerType, target string, models []Model) (Model, bool) {
+	if providerType == "antigravity" {
+		target = antigravityBaseModel(target, models)
+	}
+	for _, m := range models {
+		// Normalise the catalog side too, not just the requested model. Claude
+		// discovery reports what the CLI would really run, and that includes
+		// the context-window tag (`claude-opus-5[1m]`), while target has
+		// already had it stripped. Comparing raw IDs would miss every tagged
+		// entry and fail the level closed, silently dropping the user's
+		// --effort (MUL-6961).
+		if modelIDForCapabilityLookup(providerType, m.ID) == target {
+			return m, true
+		}
+	}
+	return Model{}, false
+}
+
 // errUnverifiedCatalog means the catalog cannot establish the capability,
 // either because discovery failed or because a Claude or Codex catalog omitted
 // the explicit model. The daemon passes the saved value through on this error.
@@ -891,17 +877,22 @@ var errUnverifiedCatalog = errors.New("model discovery could not verify the capa
 //   - codex: the effective model comes from the local config.toml and can be any
 //     installed model, so borrowing the catalog's Default entry would green-light
 //     levels the configured model may not support (MUL-4347).
+//
 //   - omp: its `models --json` catalog marks no default at all and sorts by
 //     provider/id, so no entry here is the one that would run. At task time omp
 //     resolves its own default role model and clamps the requested level to what
 //     THAT model supports, so a level validated against any other entry is not
 //     the level that runs (MUL-7412).
 //
-// Both are checked before any catalog read, so discovery failing cannot turn
+//   - antigravity: when model is empty agy falls back to ~/.gemini/antigravity-cli/settings.json
+//     (which may pin any model, including ones with narrower effort sets such as
+//     gemini-3.1-pro), and `agy models` marks no default.
+//
+// All are checked before any catalog read, so discovery failing cannot turn
 // into "pass the level through".
 func ThinkingRequiresExplicitModel(providerType string) bool {
 	switch providerType {
-	case "codex", "omp":
+	case "codex", "omp", "antigravity":
 		return true
 	}
 	return false
@@ -919,7 +910,7 @@ func ThinkingRequiresExplicitModel(providerType string) bool {
 // impossible before MUL-7412 — so it is strict from the start and the invalid
 // combination never reaches storage.
 func ThinkingLevelRejectedWithoutModel(providerType string) bool {
-	return providerType == "omp"
+	return providerType == "omp" || providerType == "antigravity"
 }
 
 // ValidateServiceTier reports whether value is advertised by the current
@@ -1070,8 +1061,12 @@ var providerThinkingEnums = map[string]map[string]bool{
 // server accepts any well-formed token for them and lets the daemon's
 // per-model check decide before execution.
 var thinkingDynamicCatalogProviders = map[string]bool{
-	"codex": true,
-	"dsh":   true,
+	// Antigravity advertises per-model effort variants in `agy models` and CLI
+	// `--effort` levels in `agy --help`; the daemon validates per model and
+	// passes `--effort`.
+	"antigravity": true,
+	"codex":       true,
+	"dsh":         true,
 	// Grok advertises each model's effort catalog through session/new, so the
 	// server does not maintain a provider-wide fixed enum. The daemon applies
 	// the selected effort with `--effort`, not session/set_config_option.
@@ -1143,6 +1138,13 @@ var acpCatalogThinkingProviders = map[string]bool{
 	// prompt, so the level reaches the provider request. The option disappears
 	// for variants that do not think, so the catalog is per model.
 	"mcode": true,
+	// vibe 3.2.10: each `model` choice lists its levels, and set_config_option
+	// `thinking` writes the running session's setting (vibe/acp/agent.py).
+	"vibe": true,
+	// devin 3000.18.13: session/new advertises option id `thought_level`, and
+	// set_config_option moves it for the session only. That the level reaches
+	// the model request is the CLI's own contract, not observed here.
+	"devin": true,
 }
 
 // usesDynamicThinkingCatalog reports whether a provider's effort vocabulary is

@@ -41,6 +41,8 @@ export interface ChatQuickAction {
   label: string;
   prompt: string;
   primary?: boolean;
+  /** One of the answers the agent's own question offers. */
+  choice?: boolean;
 }
 
 /**

@@ -1,0 +1,108 @@
+{
+  "title": "Pilotar",
+  "page": {
+    "nothing": "Nada espera por você",
+    "today": "Hoje",
+    "all": "Plano completo",
+    "waiting_one": "{{count}} coisa espera por você",
+    "waiting_other": "{{count}} coisas esperam por você"
+  },
+  "side": {
+    "label": "Lista de trabalho",
+    "find": "Encontrar uma tarefa",
+    "filters": "Mostrar",
+    "filter": {
+      "all": "Tudo",
+      "working": "Em andamento",
+      "waiting": "Esperando você"
+    },
+    "state": {
+      "waiting": "Espera você",
+      "working": "Um agente está trabalhando",
+      "nobody": "Ninguém está cuidando",
+      "blocked": "Bloqueada",
+      "queued": "Na fila",
+      "backlog": "No backlog"
+    },
+    "criteria": "{{met}} de {{total}} critérios atendidos",
+    "no_project": "Sem projeto",
+    "at_rest": "parado",
+    "open_project": "Abrir {{name}}",
+    "failed": "Não foi possível carregar as tarefas.",
+    "retry": "Tentar de novo",
+    "empty": "Nenhuma tarefa aberta.",
+    "empty_filter": "Nada aqui.",
+    "all_projects": "Todos os projetos",
+    "chats": "Conversas",
+    "counted": "{{label}}, {{count}}",
+    "documents": "Documentos",
+    "automations": "Automações",
+    "agent": {
+      "waiting": "Esperando você",
+      "working": "Trabalhando",
+      "offline": "Offline",
+      "queued": "Na fila",
+      "ready": "Em dia"
+    },
+    "notifications": "Notificações",
+    "skills": "Skills",
+    "more": "Mais",
+    "new_issue": "Nova tarefa",
+    "plan": "Plano",
+    "projects": "Projetos",
+    "squads": "Squads",
+    "apps": "Apps",
+    "all_views": "Todas as visualizações",
+    "working_one": "{{count}} em andamento",
+    "working_other": "{{count}} em andamento"
+  },
+  "day": {
+    "title": "O dia dos agentes",
+    "now": "agora",
+    "delivered": "{{agent}} entregou {{issue}} às {{time}}",
+    "delivered_unnamed": "{{agent}} concluiu uma execução às {{time}}",
+    "replying": "responde em uma conversa",
+    "working": "trabalhando",
+    "state": {
+      "queued": "na fila",
+      "offline": "offline",
+      "ready": "Pronto",
+      "rest": "em repouso"
+    }
+  },
+  "deck": {
+    "title": "Decisões",
+    "settled": "Tudo resolvido.",
+    "position": "Decisão {{at}} de {{total}}",
+    "count": "{{at}} de {{total}}",
+    "previous": "Anterior",
+    "next": "Próxima",
+    "try": "Testar",
+    "try_named": "Testar {{name}}",
+    "kind": {
+      "answer": "Pergunta",
+      "decide": "Decisão",
+      "pull": "PR #{{number}} para revisar",
+      "review": "Para revisar",
+      "approve": "Spec para aprovar",
+      "unblock": "Bloqueada",
+      "work": "Sua"
+    },
+    "asked_by": "{{agent}} pergunta",
+    "asks": "Um agente aguarda sua resposta.",
+    "open": "Abrir",
+    "review": "Revisar",
+    "hold_merge": "Segure para fazer merge",
+    "merge": "Fazer merge",
+    "read_spec": "Ler a spec",
+    "merges_into_one": "Vai para {{target}} quando {{checks}} passar.",
+    "merges_into_other": "Vai para {{target}} quando passarem: {{checks}}."
+  },
+  "words": {
+    "title": "Última resposta de {{agent}}",
+    "replying": "respondendo…",
+    "quote": "Citar",
+    "open": "Na conversa",
+    "placeholder": "Escrever para {{agent}}"
+  }
+}

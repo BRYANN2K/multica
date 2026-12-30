@@ -17,6 +17,13 @@ import enWorkspace from "./en/workspace.json";
 import enProjects from "./en/projects.json";
 import enPlan from "./en/plan.json";
 import enWorkbench from "./en/workbench.json";
+import enWindow from "./en/window.json";
+import enPanel from "./en/panel.json";
+import enFirst from "./en/first.json";
+import enModel from "./en/model.json";
+import enSoul from "./en/soul.json";
+import enTasks from "./en/tasks.json";
+import enPilot from "./en/pilot.json";
 import enAutopilots from "./en/autopilots.json";
 import enSkills from "./en/skills.json";
 import enChat from "./en/chat.json";
@@ -47,6 +54,13 @@ const resources: LocaleResources = {
   projects: enProjects,
   plan: enPlan,
   workbench: enWorkbench,
+  window: enWindow,
+  panel: enPanel,
+  first: enFirst,
+  model: enModel,
+  soul: enSoul,
+  tasks: enTasks,
+  pilot: enPilot,
   autopilots: enAutopilots,
   skills: enSkills,
   chat: enChat,

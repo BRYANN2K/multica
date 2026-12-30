@@ -182,6 +182,10 @@ const (
 	EventPinDeleted   = "pin:deleted"
 	EventPinReordered = "pin:reordered"
 
+	// EventPanelViewChanged names a right panel view that was created, changed
+	// or removed. It reaches its owner alone and carries ids only.
+	EventPanelViewChanged = "panel_view:changed"
+
 	// Invitation events
 	EventInvitationCreated  = "invitation:created"
 	EventInvitationAccepted = "invitation:accepted"

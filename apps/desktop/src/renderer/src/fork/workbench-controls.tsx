@@ -12,7 +12,7 @@ import { TerminalMenu } from "./terminal/terminal-menu";
 
 const BUTTON = "size-7 text-faint-foreground";
 
-export function WorkbenchControls() {
+export function WorkbenchControls({ className }: { className?: string }) {
   const { t } = useT("workbench");
   const slug = useTabStore((state) => state.activeWorkspaceSlug);
   const panelOpen = useWorkbenchStore((state) => state.panelOpen);
@@ -21,7 +21,7 @@ export function WorkbenchControls() {
   return (
     <div
       data-slot="fork-workbench-controls"
-      className="relative z-20 ml-auto flex shrink-0 items-center gap-0.5 pr-2.5"
+      className={cn("relative z-20 ml-auto flex shrink-0 items-center gap-0.5 pr-2.5", className)}
       style={{ WebkitAppRegion: "no-drag" } as CSSProperties}
     >
       <TerminalMenu />

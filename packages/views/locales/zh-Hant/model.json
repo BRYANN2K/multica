@@ -1,0 +1,21 @@
+{
+  "providers": "供應商",
+  "machine": "機器",
+  "models": "模型",
+  "search_among": "在 {{formatted}} 個模型中搜尋",
+  "recent": "最近使用",
+  "all": "全部",
+  "quota": "{{window}}：{{usage}}",
+  "offline": "{{machine}} 已離線",
+  "offline_hint": "機器恢復後，模型會重新顯示。",
+  "offline_short": "離線",
+  "signed_out": "{{machine}} 上的 {{provider}} 尚未登入",
+  "signed_out_hint": "請在該機器上登入後使用其模型。",
+  "signed_out_short": "未登入",
+  "open_runtime": "開啟執行環境",
+  "use_runtime": "使用 {{provider}}",
+  "new_session": "此對話將在新的工作階段中繼續。",
+  "count": "{{formatted}} 個字元",
+  "put_back": "放回內文",
+  "put_back_failed": "無法放回文字"
+}

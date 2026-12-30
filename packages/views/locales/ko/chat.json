@@ -81,6 +81,7 @@
     "cancel_edit": "취소"
   },
   "message_list": {
+    "choice_marked": "Enter 키를 누르면 선택지 {{number}}(으)로 답합니다: {{label}}",
     "jump_to_latest": "최신으로 이동",
     "new_reply": "새 답장",
     "show_details": "세부 정보 보기",
@@ -364,7 +365,12 @@
     "delete": "채팅 삭제",
     "archive": "채팅 보관",
     "unarchive": "채팅 보관 해제",
-    "title_menu_hint": "클릭하여 메뉴 열기, 더블클릭하여 이름 변경"
+    "title_menu_hint": "클릭하여 메뉴 열기, 더블클릭하여 이름 변경",
+    "state": {
+      "work": "작업 중",
+      "wait": "답변을 기다리는 중",
+      "failed": "실패"
+    }
   },
   "wakeup": {
     "ready": "{{ready}}/{{total}} 준비됨",
@@ -426,7 +432,9 @@
     },
     "queue_label": "웨이크업: {{title}}",
     "queue_fallback": "웨이크업",
-    "count": "{{ready}}/{{total}}"
+    "count": "{{ready}}/{{total}}",
+    "cancelled": "웨이크업이 취소되었습니다",
+    "cancelled_issues_other": "웨이크업 취소됨 · 이슈 {{count}}개에는 영향이 없습니다"
   },
   "quote": {
     "reply": "인용 답장",
@@ -595,5 +603,40 @@
       "wait_commands_hint": "각 명령의 단어를 순서대로 입력하세요. 여러 개는 쉼표로 구분합니다."
     }
   },
-  "conversation_load_failed": "채팅을 불러오지 못했습니다"
+  "conversation_load_failed": "채팅을 불러오지 못했습니다",
+  "find": {
+    "open": "채팅에서 찾기",
+    "placeholder": "채팅에서 찾기…",
+    "retry": "다시 시도",
+    "covered_all_other": "전체 채팅 검색 · 메시지 {{count}}개",
+    "covered_loading_other": "메시지 {{count}}개 검색, 이전 메시지 읽는 중…",
+    "covered_loaded_other": "최근 메시지 {{count}}개. 입력하면 이전 메시지도 읽습니다",
+    "covered_failed_other": "메시지 {{count}}개 검색, 이전 메시지는 읽지 못했습니다"
+  },
+  "selection": {
+    "create_task": "작업 만들기",
+    "quote": "인용",
+    "from_chat": "이 채팅에서"
+  },
+  "since": {
+    "title": "마지막 방문 이후",
+    "open": "열림",
+    "dismiss": "닫기",
+    "setting": "마지막 방문 이후 바뀐 내용 알리기",
+    "setting_hint": "새 답변과 변동이 있는 풀 리퀘스트 및 작업을 한 줄로 보여줍니다.",
+    "turns_other": "새 답변 {{count}}개"
+  },
+  "task_card": {
+    "work": "에이전트가 작업 중",
+    "wait": "다른 작업 대기 중",
+    "criteria_other": "기준 {{held}}/{{count}}"
+  },
+  "watch": {
+    "command": "풀 리퀘스트나 작업 지켜보기",
+    "title": "지켜볼 대상",
+    "hint": "하나를 고르거나 풀 리퀘스트 주소 또는 번호를 입력하세요.",
+    "needs_chat": "첫 메시지를 보낸 뒤 여기에서 지켜보기를 시작하세요.",
+    "started": "{{name}} 지켜보기를 시작했습니다",
+    "task_message": "{{task}} 을(를) 지켜보고 변동이 있으면 알려 주세요."
+  }
 }

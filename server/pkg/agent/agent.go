@@ -585,6 +585,7 @@ var SupportedTypes = []string{
 	"muse",
 	"dim",
 	"devin",
+	"vibe",
 	"zeroclaw",
 	"museapp",
 	"zcode",
@@ -701,6 +702,8 @@ func New(agentType string, cfg Config) (Backend, error) {
 		return &mcodeBackend{cfg: cfg}, nil
 	case "devin":
 		return &devinBackend{cfg: cfg}, nil
+	case "vibe":
+		return &vibeBackend{cfg: cfg}, nil
 	case "muse":
 		return &museBackend{cfg: cfg}, nil
 	case "zeroclaw":
@@ -757,6 +760,7 @@ var launchHeaders = map[string]string{
 	"amp":         "amp --execute (stream-json)",
 	"dim":         "dim acp",
 	"devin":       "devin acp",
+	"vibe":        "vibe-acp",
 	"mcode":       "mcode acp",
 	"muse":        "muse serve (msp)",
 	"zeroclaw":    "zeroclaw acp",

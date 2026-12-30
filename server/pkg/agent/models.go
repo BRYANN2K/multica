@@ -240,10 +240,10 @@ func ListModels(ctx context.Context, providerType string, runtimeCmd Command) (C
 		})
 	case "antigravity":
 		// agy 1.0.6 added a `--model` flag plus an `agy models` catalog
-		// command (MUL-3125). Enumerate it on demand like the other
-		// dynamic-discovery backends.
+		// command (MUL-3125); agy 1.2.11+ also exposes `--effort`. Enumerate
+		// both on demand like the other dynamic-discovery backends.
 		return cachedDiscoveryWithContext(ctx, discoveryCacheKey(providerType, runtimeCmd), func(callCtx context.Context) (Catalog, error) {
-			return discovered(discoverAntigravityModels(callCtx, runtimeCmd))
+			return discoverAntigravityCatalog(callCtx, runtimeCmd)
 		})
 	case "traecli":
 		// Official TRAE CLI is ACP-native: it returns its model catalog from
@@ -331,6 +331,10 @@ func ListModels(ctx context.Context, providerType string, runtimeCmd Command) (C
 		return cachedDiscoveryWithContext(ctx, discoveryCacheKey(providerType, runtimeCmd), func(callCtx context.Context) (Catalog, error) {
 			return discovered(discoverDevinModels(callCtx, runtimeCmd))
 		})
+	case "vibe":
+		return cachedDiscoveryWithContext(ctx, discoveryCacheKey(providerType, runtimeCmd), func(callCtx context.Context) (Catalog, error) {
+			return discovered(discoverVibeModels(callCtx, runtimeCmd))
+		})
 	case "mcode":
 		// MCode advertises its catalog as the `model` config option in
 		// session/new, which the shared ACP parser reads. A runtime that
@@ -347,8 +351,8 @@ func ListModels(ctx context.Context, providerType string, runtimeCmd Command) (C
 		})
 	case "grok":
 		// xAI Grok Build is ACP-native (`grok agent stdio`); model catalog
-		// comes from session/new. Falls back to a small static list so the
-		// UI picker stays usable offline / unauthenticated.
+		// comes from session/new. Offline or signed out, the picker keeps
+		// manual entry.
 		return cachedDiscoveryWithContext(ctx, discoveryCacheKey(providerType, runtimeCmd), func(callCtx context.Context) (Catalog, error) {
 			return discoverGrokModels(callCtx, runtimeCmd)
 		})
@@ -740,70 +744,6 @@ func claudeStaticModels() []Model {
 	}
 }
 
-// codexStaticModels is the fallback for Codex versions older than 0.122.0
-// and for failed/malformed live and bundled discovery calls. It lists the
-// visible entries of the newest locally verified live catalog — which can run
-// ahead of the bundled one (gpt-6.1-sol was live-only on codex-cli 0.159.0,
-// gpt-6.1-terra on 0.164.0-alpha.11.1) — plus still-common models from older
-// Codex releases.
-// Each entry carries its own reasoning catalog so old/offline CLIs retain the
-// same model + thinking picker contract as dynamic discovery. Service tiers are
-// intentionally NOT guessed here: they are runtime/version/account-sensitive,
-// so a discovery failure hides the speed picker. None of this is validated
-// against — a saved model, effort, or tier reaches the CLI as-is while this
-// list stands in (Catalog.Verified, MUL-7691).
-func codexStaticModels() []Model {
-	// `Default` here is NOT a user-facing "default model" badge — the picker
-	// stopped rendering that (Multica follows the CLI config when the model is
-	// unset). It only marks the current flagship (multica#2009). It is
-	// deliberately NOT used to validate effort for an empty (follow-CLI-config)
-	// model: that config can resolve to any model, so ValidateThinkingLevel
-	// fails an empty codex model closed rather than borrowing this entry's
-	// catalog (Astra/Sol/Terra advertise `ultra`; Luna does not) — see
-	// ValidateThinkingLevel and MUL-4347. Keep exactly one entry flagged.
-	standardThinking := func(defaultLevel string, includeMax, includeUltra bool) *ModelThinking {
-		levels := []ThinkingLevel{
-			{Value: "low", Label: "Low", Description: "Fast responses with lighter reasoning"},
-			{Value: "medium", Label: "Medium", Description: "Balances speed and reasoning depth for everyday tasks"},
-			{Value: "high", Label: "High", Description: "Greater reasoning depth for complex problems"},
-			{Value: "xhigh", Label: "Extra high", Description: "Extra high reasoning depth for complex problems"},
-		}
-		if includeMax {
-			levels = append(levels, ThinkingLevel{Value: "max", Label: "Max", Description: "Maximum reasoning depth for the hardest problems"})
-		}
-		if includeUltra {
-			levels = append(levels, ThinkingLevel{Value: "ultra", Label: "Ultra", Description: "Maximum reasoning with automatic task delegation"})
-		}
-		return &ModelThinking{DefaultLevel: defaultLevel, SupportedLevels: levels}
-	}
-	gpt52Thinking := func() *ModelThinking {
-		return &ModelThinking{
-			DefaultLevel: "medium",
-			SupportedLevels: []ThinkingLevel{
-				{Value: "low", Label: "Low", Description: "Balances speed with some reasoning; useful for straightforward queries and short explanations"},
-				{Value: "medium", Label: "Medium", Description: "Provides a solid balance of reasoning depth and latency for general-purpose tasks"},
-				{Value: "high", Label: "High", Description: "Maximizes reasoning depth for complex or ambiguous problems"},
-				{Value: "xhigh", Label: "Extra high", Description: "Extra high reasoning for complex problems"},
-			},
-		}
-	}
-	return []Model{
-		{ID: "gpt-6-astra", Label: "GPT-6 Astra", Provider: "openai", Default: true, Thinking: standardThinking("low", true, true)},
-		{ID: "gpt-6.1-sol", Label: "GPT-6.1 Sol", Provider: "openai", Thinking: standardThinking("low", true, true)},
-		{ID: "gpt-6.1-terra", Label: "GPT-6.1 Terra", Provider: "openai", Thinking: standardThinking("low", true, true)},
-		{ID: "gpt-6-sol", Label: "GPT-6 Sol", Provider: "openai", Thinking: standardThinking("medium", true, true)},
-		{ID: "gpt-6-luna", Label: "GPT-6 Luna", Provider: "openai", Thinking: standardThinking("medium", true, false)},
-		{ID: "gpt-5.6-sol", Label: "GPT-5.6 Sol", Provider: "openai", Thinking: standardThinking("low", true, true)},
-		{ID: "gpt-5.6-terra", Label: "GPT-5.6 Terra", Provider: "openai", Thinking: standardThinking("medium", true, true)},
-		{ID: "gpt-5.6-luna", Label: "GPT-5.6 Luna", Provider: "openai", Thinking: standardThinking("medium", true, false)},
-		{ID: "gpt-5.5", Label: "GPT-5.5", Provider: "openai", Thinking: standardThinking("medium", false, false)},
-		{ID: "gpt-5.4", Label: "GPT-5.4", Provider: "openai", Thinking: standardThinking("medium", false, false)},
-		{ID: "gpt-5.4-mini", Label: "GPT-5.4-Mini", Provider: "openai", Thinking: standardThinking("medium", false, false)},
-		{ID: "gpt-5.3-codex", Label: "GPT-5.3-Codex", Provider: "openai", Thinking: standardThinking("medium", false, false)},
-		{ID: "gpt-5.2", Label: "GPT-5.2", Provider: "openai", Thinking: gpt52Thinking()},
-	}
-}
-
 // discoverTraecliModels spins up a throwaway `traecli acp serve --yolo` process
 // and parses the model catalog traecli returns from session/new (same shape as
 // Kiro/Qoder). The official TRAE CLI must be logged in for the catalog to be
@@ -849,35 +789,6 @@ func discoverMcodeModels(ctx context.Context, runtimeCmd Command) ([]Model, erro
 func cursorStaticModels() []Model {
 	return []Model{
 		{ID: "auto", Label: "Auto", Provider: "cursor", Default: true},
-	}
-}
-
-// copilotStaticModels — fallback used when GitHub Copilot CLI is
-// missing on PATH or the user hasn't logged in. Normal operation
-// goes through discoverCopilotModels(), which speaks ACP to the
-// CLI and gets the live catalog (including which IDs the user's
-// account actually has access to). This list is just a safety net
-// so the UI dropdown still has reasonable options when the live
-// query fails.
-//
-// Source: https://docs.github.com/en/copilot/reference/ai-models/supported-models
-// IDs use the dotted form `copilot --model <id>` actually accepts.
-func copilotStaticModels() []Model {
-	return []Model{
-		// OpenAI
-		{ID: "gpt-5.5", Label: "GPT-5.5", Provider: "openai"},
-		{ID: "gpt-5.4", Label: "GPT-5.4", Provider: "openai"},
-		{ID: "gpt-5.4-mini", Label: "GPT-5.4 mini", Provider: "openai"},
-		{ID: "gpt-5.3-codex", Label: "GPT-5.3-Codex", Provider: "openai"},
-		{ID: "gpt-5.2-codex", Label: "GPT-5.2-Codex", Provider: "openai"},
-		{ID: "gpt-5.2", Label: "GPT-5.2", Provider: "openai"},
-		{ID: "gpt-5-mini", Label: "GPT-5 mini", Provider: "openai"},
-		{ID: "gpt-4.1", Label: "GPT-4.1", Provider: "openai"},
-		// Anthropic
-		{ID: "claude-opus-4.7", Label: "Claude Opus 4.7", Provider: "anthropic"},
-		{ID: "claude-sonnet-4.6", Label: "Claude Sonnet 4.6", Provider: "anthropic"},
-		{ID: "claude-sonnet-4.5", Label: "Claude Sonnet 4.5", Provider: "anthropic"},
-		{ID: "claude-haiku-4.5", Label: "Claude Haiku 4.5", Provider: "anthropic"},
 	}
 }
 
@@ -1763,9 +1674,8 @@ func parseOmpEfforts(raw json.RawMessage) []string {
 // which still offers the creatable manual-entry input, and carries the reason
 // Hermes gave for why it found nothing.
 //
-// Contrast grok (strictErrors with a static fallback) and codebuddy: those
-// substitute a baked-in list and only slog.Debug the reason, because a
-// stand-in catalog is better than nothing there. Here there is no stand-in.
+// Contrast grok and dim, which answer a failure with an empty Fallback catalog
+// and only slog.Debug the reason.
 func discoverHermesModels(ctx context.Context, runtimeCmd Command) ([]Model, error) {
 	models, err := discoverACPModels(ctx, runtimeCmd, acpDiscoveryProvider{
 		defaultBin:   "hermes",
@@ -2127,9 +2037,8 @@ func discoverKiroModels(ctx context.Context, runtimeCmd Command) ([]Model, error
 // which IDs they actually have access to (Pro vs Pro+ vs
 // Enterprise vs evaluation models).
 //
-// Falls back to copilotStaticModels() when the binary is missing
-// or when the ACP handshake fails (auth missing, network down,
-// etc.) so the UI dropdown always has something to show.
+// When the binary is missing or the handshake fails (auth missing, network
+// down) the catalog is empty and marked Fallback: manual entry, not a guess.
 //
 // We also tag each entry with a vendor in the Provider field —
 // the Copilot ACP payload doesn't include one, but the UI groups
@@ -2148,7 +2057,7 @@ func discoverCopilotModels(ctx context.Context, runtimeCmd Command) (Catalog, er
 		acpArgs:      []string{"--acp"},
 	})
 	if err != nil || len(models) == 0 {
-		return Catalog{Models: copilotStaticModels(), Fallback: true}, nil
+		return Catalog{Models: []Model{}, Fallback: true}, nil
 	}
 	for i := range models {
 		if models[i].Provider == "" {
@@ -2202,7 +2111,8 @@ type acpDiscoveryProvider struct {
 	tmpdirPrefix     string
 	isolatedStateEnv string
 	// acpArgs is the argv passed to the binary to start it in ACP
-	// server mode. Defaults to []string{"acp"} when nil/empty.
+	// server mode. Defaults to []string{"acp"} when nil; an empty slice
+	// passes no argument.
 	acpArgs []string
 	// selectAuthMethod inspects the initialize response and child environment
 	// after initialize succeeds. An empty method id skips authentication; an
@@ -2291,7 +2201,7 @@ func discoverACPModels(ctx context.Context, runtimeCmd Command, p acpDiscoveryPr
 	}
 
 	cmdArgs := p.acpArgs
-	if len(cmdArgs) == 0 {
+	if cmdArgs == nil {
 		cmdArgs = []string{"acp"}
 	}
 	cmd := runtimeCmd.exec(runCtx, cmdArgs...)
@@ -2740,41 +2650,6 @@ func acpModelLabel(name, modelID string) string {
 	return label
 }
 
-// discoverAntigravityModels runs `agy models` and returns the catalog the
-// installed Antigravity CLI advertises (one model record per line).
-//
-// Unlike cursor / pi / opencode there is deliberately NO static fallback.
-// agy's `--model` takes the exact identifier advertised by the installed CLI
-// and silently no-ops on any value it doesn't recognise — empty output, exit
-// 0 — so a guessed static list would risk
-// offering a model the installed CLI can't honour, turning a typo into a
-// "successful" empty run. On any discovery failure we return an empty
-// catalog instead; agent.model stays unset and agy resolves its own
-// default. cachedDiscovery never caches empty results, so this retries on
-// the next request once the cause clears.
-func discoverAntigravityModels(ctx context.Context, runtimeCmd Command) ([]Model, error) {
-	if runtimeCmd.Path == "" {
-		runtimeCmd.Path = "agy"
-	}
-	if _, err := exec.LookPath(runtimeCmd.Path); err != nil {
-		return nil, nil
-	}
-	// `agy models` is a local enumeration (no network round-trip), so a
-	// short cap is plenty; keep it generous enough to absorb cold starts.
-	runCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
-	cmd := runtimeCmd.exec(runCtx, "models")
-	hideAgentWindow(cmd)
-	// Discovery runs with the daemon's environment (no agent custom_env here),
-	// so the auto-update guard has to be injected explicitly.
-	cmd.Env = antigravityEnv(cmd.Environ())
-	out, err := outputOwned(cmd, runtimeCmd.logger)
-	if err != nil && len(out) == 0 {
-		return nil, nil
-	}
-	return parseAntigravityModels(string(out)), nil
-}
-
 // parseAntigravityModels turns `agy models` output into Model entries. agy
 // 1.1.11 emits "id<TAB>display label" while older versions emit one value per
 // line. For legacy output the value remains both ID and Label. Blank lines and
@@ -2811,7 +2686,8 @@ func parseAntigravityModels(output string) []Model {
 
 // discoverGrokModels spins up `grok agent --always-approve stdio` and parses
 // the model catalog from session/new (same shape as Kiro/Qoder/Trae). Requires
-// an authenticated Grok CLI; on any failure falls back to grokStaticModels.
+// an authenticated Grok CLI; on any failure the catalog is empty and marked
+// Fallback, so the picker keeps manual entry.
 func discoverGrokModels(ctx context.Context, runtimeCmd Command) (Catalog, error) {
 	// Match the daemon's runtime launch: `--no-auto-update` (global) so a
 	// background update check can't stall discovery. Auth is selected only
@@ -2829,9 +2705,9 @@ func discoverGrokModels(ctx context.Context, runtimeCmd Command) (Catalog, error
 	})
 	if err != nil || len(models) == 0 {
 		if err != nil {
-			slog.Debug("grok model discovery fell back to static catalog", "error", err)
+			slog.Debug("grok model discovery failed; falling back to manual entry", "error", err)
 		}
-		return Catalog{Models: grokStaticModels(), Fallback: true}, nil
+		return Catalog{Models: []Model{}, Fallback: true}, nil
 	}
 	for i := range models {
 		if models[i].Provider == "" {
@@ -2839,52 +2715,6 @@ func discoverGrokModels(ctx context.Context, runtimeCmd Command) (Catalog, error
 		}
 	}
 	return Catalog{Models: models}, nil
-}
-
-// grokStaticModels is the offline fallback catalog for the Grok Build CLI.
-// IDs match a typical signed-in `session/new` / `grok models` listing.
-// Grok 4.6 is the current Grok Build default (xAI, 2026-08-12).
-func grokStaticModels() []Model {
-	models := []Model{
-		{ID: "grok-4.6", Label: "Grok 4.6", Provider: "xai", Default: true},
-		{ID: "grok-4.5", Label: "Grok 4.5", Provider: "xai"},
-		{ID: "grok-composer-2.5-fast", Label: "Grok Composer 2.5 Fast", Provider: "xai"},
-	}
-	annotateGrokThinking(models)
-	return models
-}
-
-// annotateGrokThinking attaches only capabilities confirmed by xAI's
-// per-model reasoning documentation and Grok Build's `--effort` flag.
-// Unknown and composer models deliberately keep Thinking nil instead of
-// exposing values that may fail at runtime. Successful discovery replaces
-// these fallback catalogs with the installed CLI's advertised values.
-//
-// grok-4.6 documents and accepts `xhigh` (docs.x.ai/developers/grok-4-6,
-// grok 1.0.5 `--effort`). grok-4.5 does not, so the fallback picker does not
-// offer it there. The daemon does not validate against this list: while it
-// stands in, a saved level reaches the CLI as-is (Catalog.Verified).
-func annotateGrokThinking(models []Model) {
-	for i := range models {
-		switch models[i].ID {
-		case "grok-4.6":
-			models[i].Thinking = grokThinkingCatalog(true)
-		case "grok-4.5":
-			models[i].Thinking = grokThinkingCatalog(false)
-		}
-	}
-}
-
-func grokThinkingCatalog(includeXHigh bool) *ModelThinking {
-	levels := []ThinkingLevel{
-		{Value: "low", Label: "Low"},
-		{Value: "medium", Label: "Medium"},
-		{Value: "high", Label: "High"},
-	}
-	if includeXHigh {
-		levels = append(levels, ThinkingLevel{Value: "xhigh", Label: "Extra high"})
-	}
-	return &ModelThinking{SupportedLevels: levels}
 }
 
 // annotateGrokThinkingFromACP fills in each model's effort catalog from the
@@ -3342,6 +3172,9 @@ func discoverDimModels(ctx context.Context, runtimeCmd Command) (Catalog, error)
 		clientName:   "multica-model-discovery",
 		tmpdirPrefix: "multica-dim-discovery-",
 		acpArgs:      []string{"acp"},
+		// Only the session's model: switching to read the others has not been
+		// shown to leave dim's own settings alone.
+		annotate: annotateACPThinkingForSessionModel,
 	})
 	if err != nil || len(models) == 0 {
 		if err != nil {

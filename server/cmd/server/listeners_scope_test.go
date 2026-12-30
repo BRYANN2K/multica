@@ -303,7 +303,7 @@ func TestRegisterListeners_ChatRoutingKeepsInProcessListeners(t *testing.T) {
 func TestRegisterListeners_PersonalEventsWithoutMemberAreDropped(t *testing.T) {
 	for _, eventType := range []string{
 		protocol.EventPinCreated, protocol.EventPinDeleted, protocol.EventPinReordered,
-		protocol.EventProjectAccessRevoked,
+		protocol.EventProjectAccessRevoked, protocol.EventPanelViewChanged,
 	} {
 		t.Run(eventType, func(t *testing.T) {
 			bus := events.New()
@@ -329,7 +329,7 @@ func TestRegisterListeners_MemberPrivateEventsGoOnlyToThatMember(t *testing.T) {
 	for _, eventType := range []string{
 		protocol.EventIssueViewPreferenceChanged, protocol.EventIssueViewChanged,
 		protocol.EventPinCreated, protocol.EventPinDeleted, protocol.EventPinReordered,
-		protocol.EventProjectAccessRevoked,
+		protocol.EventProjectAccessRevoked, protocol.EventPanelViewChanged,
 	} {
 		t.Run(eventType, func(t *testing.T) {
 			bus := events.New()

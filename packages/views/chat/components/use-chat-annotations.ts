@@ -8,6 +8,7 @@ import { useCommentDraftStore, type CommentDraftKey } from "@multica/core/issues
 import type { ChatMessage, ChatMessagesPage } from "@multica/core/types";
 import { useCommentAnnotations } from "../../issues/components/use-comment-annotations";
 import { useT } from "../../i18n";
+import { chatSelectionActions } from "./extras/chat-selection-actions";
 
 /** Persisted assistant answers are the only annotatable chat text. */
 export function isAnnotatableChatMessage(message: ChatMessage): boolean {
@@ -92,7 +93,7 @@ export function useChatAnnotationsFromPages({
   );
   const draftKey: CommentDraftKey = `chat:${sessionId ?? ""}`;
   // The floating chat window is z-50; markers default below it.
-  const annotations = useCommentAnnotations({ draftKey, sources, enabled: enabled && !!sessionId, markerZIndex: 50 });
+  const annotations = useCommentAnnotations({ draftKey, sources, enabled: enabled && !!sessionId, markerZIndex: 50, selectionActions: chatSelectionActions });
   const revealSourceRef = useRef<RevealChatMessage | null>(null);
   const editRef = useRef(annotations.editAnnotation);
   editRef.current = annotations.editAnnotation;

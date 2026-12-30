@@ -81,6 +81,7 @@
     "cancel_edit": "取消"
   },
   "message_list": {
+    "choice_marked": "按 Enter 鍵以選項 {{number}} 回答：{{label}}",
     "jump_to_latest": "跳到最新",
     "new_reply": "新回覆",
     "show_details": "檢視詳情",
@@ -364,7 +365,12 @@
     "delete": "刪除會話",
     "archive": "歸檔會話",
     "unarchive": "取消歸檔",
-    "title_menu_hint": "按一下展開選單，連按兩下重新命名"
+    "title_menu_hint": "按一下展開選單，連按兩下重新命名",
+    "state": {
+      "work": "工作中",
+      "wait": "等待你回覆",
+      "failed": "失敗"
+    }
   },
   "wakeup": {
     "ready": "{{ready}}/{{total}} 已就緒",
@@ -426,7 +432,9 @@
     },
     "queue_label": "喚醒：{{title}}",
     "queue_fallback": "喚醒",
-    "count": "{{ready}}/{{total}}"
+    "count": "{{ready}}/{{total}}",
+    "cancelled": "已取消喚醒",
+    "cancelled_issues_other": "已取消喚醒 · {{count}} 個 issue 不受影響"
   },
   "quote": {
     "reply": "引用回覆",
@@ -595,5 +603,40 @@
       "wait_commands_hint": "依序填寫每個指令的單字。多個指令以逗號分隔。"
     }
   },
-  "conversation_load_failed": "無法載入對話"
+  "conversation_load_failed": "無法載入對話",
+  "find": {
+    "open": "在對話中尋找",
+    "placeholder": "在對話中尋找…",
+    "retry": "重試",
+    "covered_all_other": "已尋找整個對話 · {{count}} 則訊息",
+    "covered_loading_other": "已尋找 {{count}} 則訊息，正在讀取更早的內容…",
+    "covered_loaded_other": "最近 {{count}} 則訊息，輸入後會讀取更早的內容",
+    "covered_failed_other": "已尋找 {{count}} 則訊息，更早的內容讀取失敗"
+  },
+  "selection": {
+    "create_task": "建立任務",
+    "quote": "引用",
+    "from_chat": "來自這次對話"
+  },
+  "since": {
+    "title": "自你上次查看以來",
+    "open": "開啟",
+    "dismiss": "關閉",
+    "setting": "提示自上次查看以來的變化",
+    "setting_hint": "用一行顯示新回覆以及有變化的 Pull Request 和任務。",
+    "turns_other": "{{count}} 則新回覆"
+  },
+  "task_card": {
+    "work": "AI 代理正在處理",
+    "wait": "等待其他任務",
+    "criteria_other": "標準 {{held}}/{{count}}"
+  },
+  "watch": {
+    "command": "盯著 Pull Request 或任務",
+    "title": "要盯守的內容",
+    "hint": "請選擇，或輸入 Pull Request 的網址或編號。",
+    "needs_chat": "先傳送第一則訊息，再從這裡開始盯守。",
+    "started": "已開始盯守 {{name}}",
+    "task_message": "請盯著 {{task}}，有進展時告訴我。"
+  }
 }

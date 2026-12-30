@@ -42,6 +42,12 @@ var rateLimitWindowKinds = map[string]bool{
 	"other":         true,
 }
 
+var rateLimitReasons = map[string]bool{
+	"signed_out":  true,
+	"api_key":     true,
+	"not_exposed": true,
+}
+
 var rateLimitStatuses = map[string]bool{
 	"":         true,
 	"allowed":  true,
@@ -58,6 +64,8 @@ type runtimeRateLimitSnapshot struct {
 	Windows    []runtimeRateLimitWindow `json:"windows"`
 	Credits    *runtimeRateLimitCredits `json:"credits,omitempty"`
 	ObservedAt time.Time                `json:"observed_at"`
+	// Unavailable is why the daemon could read no quota; see rateLimitReasons.
+	Unavailable string `json:"unavailable,omitempty"`
 }
 
 type runtimeRateLimitWindow struct {
@@ -92,6 +100,10 @@ func (s *runtimeRateLimitSnapshot) normalize(now time.Time) bool {
 		s.ObservedAt = now
 	}
 	s.ObservedAt = s.ObservedAt.UTC()
+	// A reason this server cannot word is dropped, not rejected.
+	if !rateLimitReasons[s.Unavailable] {
+		s.Unavailable = ""
+	}
 	windows := make([]runtimeRateLimitWindow, 0, len(s.Windows))
 	for _, w := range s.Windows {
 		if !rateLimitWindowKinds[w.Kind] {

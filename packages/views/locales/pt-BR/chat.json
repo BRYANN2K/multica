@@ -84,6 +84,7 @@
     "cancel_edit": "Cancelar"
   },
   "message_list": {
+    "choice_marked": "Pressione Enter para responder com a opção {{number}}: {{label}}",
     "jump_to_latest": "Ir para a mais recente",
     "new_reply": "Nova resposta",
     "show_details": "Mostrar detalhes",
@@ -373,7 +374,12 @@
     "archive": "Arquivar chat",
     "unarchive": "Desarquivar chat",
     "delete": "Excluir chat",
-    "title_menu_hint": "Clique para opções, clique duplo para renomear"
+    "title_menu_hint": "Clique para opções, clique duplo para renomear",
+    "state": {
+      "work": "Trabalhando",
+      "wait": "Esperando sua resposta",
+      "failed": "Falhou"
+    }
   },
   "wakeup": {
     "ready": "{{ready}}/{{total}} prontos",
@@ -435,7 +441,10 @@
     },
     "queue_label": "Retomada: {{title}}",
     "queue_fallback": "Retomada",
-    "count": "{{ready}} de {{total}}"
+    "count": "{{ready}} de {{total}}",
+    "cancelled": "Retomada cancelada",
+    "cancelled_issues_one": "Retomada cancelada · {{count}} issue sem alterações",
+    "cancelled_issues_other": "Retomada cancelada · {{count}} issues sem alterações"
   },
   "quote": {
     "reply": "Citar e responder",
@@ -617,5 +626,46 @@
       "wait_commands_hint": "As palavras de cada comando, em ordem. Separe vários comandos com vírgulas."
     }
   },
-  "conversation_load_failed": "Não foi possível carregar a conversa"
+  "conversation_load_failed": "Não foi possível carregar a conversa",
+  "find": {
+    "open": "Buscar no chat",
+    "placeholder": "Buscar no chat…",
+    "retry": "Tentar de novo",
+    "covered_all_one": "Chat inteiro · {{count}} mensagem",
+    "covered_all_other": "Chat inteiro · {{count}} mensagens",
+    "covered_loading_one": "{{count}} mensagem lida, carregando as anteriores…",
+    "covered_loading_other": "{{count}} mensagens lidas, carregando as anteriores…",
+    "covered_loaded_one": "{{count}} mensagem recente, as anteriores são lidas quando você digita",
+    "covered_loaded_other": "{{count}} mensagens recentes, as anteriores são lidas quando você digita",
+    "covered_failed_one": "{{count}} mensagem lida, não foi possível ler as anteriores",
+    "covered_failed_other": "{{count}} mensagens lidas, não foi possível ler as anteriores"
+  },
+  "selection": {
+    "create_task": "Criar tarefa",
+    "quote": "Citar",
+    "from_chat": "A partir deste chat"
+  },
+  "since": {
+    "title": "Desde a sua última visita",
+    "open": "Aberto",
+    "dismiss": "Dispensar",
+    "setting": "Mostrar o que mudou desde a sua última visita",
+    "setting_hint": "Uma linha com as novas respostas e os pull requests e tarefas que avançaram.",
+    "turns_one": "{{count}} nova resposta",
+    "turns_other": "{{count}} novas respostas"
+  },
+  "task_card": {
+    "work": "Um agente está trabalhando nela",
+    "wait": "Aguardando outras tarefas",
+    "criteria_one": "{{held}}/{{count}} critério",
+    "criteria_other": "{{held}}/{{count}} critérios"
+  },
+  "watch": {
+    "command": "Acompanhar um pull request ou uma tarefa",
+    "title": "O que acompanhar",
+    "hint": "Escolha um, ou digite o endereço ou o número de um pull request.",
+    "needs_chat": "Envie uma primeira mensagem e depois acompanhe por aqui.",
+    "started": "Acompanhando {{name}}",
+    "task_message": "Acompanhe {{task}} e me avise quando avançar."
+  }
 }

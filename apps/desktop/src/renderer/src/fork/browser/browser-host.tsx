@@ -5,6 +5,8 @@
 import { useMemo, useRef } from "react";
 import { allTabs } from "@/stores/project-tabs";
 import { splitTabUrl, useTabStore, type WorkspaceTabGroup } from "@/stores/tab-store";
+import { InBeside } from "../window/beside-button";
+import { besideWidthCss, useBesideTab, useBesideWidth, useFramed } from "../window/frame";
 import { useAgentPages } from "./agent-pages";
 import { BrowserView } from "./browser-view";
 
@@ -43,14 +45,33 @@ export function BrowserHost() {
   const activeId = front ? (browserOf(front.url)?.id ?? null) : null;
 
   const pages = useAgentPages((state) => state.pages);
+  const framed = useFramed();
+  const besideTab = useBesideTab();
+  const width = besideWidthCss(useBesideWidth());
+  const beside = framed ? besideTab : null;
+  const besideId = beside ? (browserOf(beside.url)?.id ?? null) : null;
 
   // Tabs restored at launch load when they are first shown, not all at once.
   const visited = useRef(new Set<string>());
   if (activeId) visited.current.add(activeId);
+  if (besideId) visited.current.add(besideId);
 
   return [...open.values()]
     .filter((browser) => visited.current.has(browser.id) || pages[browser.id])
-    .map((browser) => (
-      <BrowserView key={browser.id} tabId={browser.id} initialUrl={browser.url} active={browser.id === activeId} />
-    ));
+    .map((browser) => {
+      const active = browser.id === activeId;
+      const aside = browser.id === besideId;
+      return (
+        <InBeside.Provider key={browser.id} value={aside}>
+          <BrowserView
+            tabId={browser.id}
+            initialUrl={browser.url}
+            active={active}
+            beside={aside}
+            alone={activeId === null}
+            split={aside ? { left: "auto", width } : beside && active ? { right: `calc(${width} + 8px)` } : undefined}
+          />
+        </InBeside.Provider>
+      );
+    });
 }

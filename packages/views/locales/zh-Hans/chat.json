@@ -81,6 +81,7 @@
     "cancel_edit": "取消"
   },
   "message_list": {
+    "choice_marked": "按 Enter 键以选项 {{number}} 作答：{{label}}",
     "jump_to_latest": "跳到最新",
     "new_reply": "新回复",
     "show_details": "查看详情",
@@ -364,7 +365,12 @@
     "delete": "删除对话",
     "archive": "归档对话",
     "unarchive": "取消归档",
-    "title_menu_hint": "单击展开菜单，双击重命名"
+    "title_menu_hint": "单击展开菜单，双击重命名",
+    "state": {
+      "work": "工作中",
+      "wait": "等待你回复",
+      "failed": "失败"
+    }
   },
   "wakeup": {
     "ready": "{{ready}}/{{total}} 已就绪",
@@ -426,7 +432,9 @@
     },
     "queue_label": "唤醒：{{title}}",
     "queue_fallback": "唤醒",
-    "count": "{{ready}}/{{total}}"
+    "count": "{{ready}}/{{total}}",
+    "cancelled": "已取消唤醒",
+    "cancelled_issues_other": "已取消唤醒 · {{count}} 个 issue 不受影响"
   },
   "quote": {
     "reply": "引用回复",
@@ -595,5 +603,40 @@
       "wait_commands_hint": "按顺序填写每条命令的单词。多条命令用逗号分隔。"
     }
   },
-  "conversation_load_failed": "无法加载对话"
+  "conversation_load_failed": "无法加载对话",
+  "find": {
+    "open": "在对话中查找",
+    "placeholder": "在对话中查找...",
+    "retry": "重试",
+    "covered_all_other": "已查找整个对话 · {{count}} 条消息",
+    "covered_loading_other": "已查找 {{count}} 条消息，正在读取更早的内容...",
+    "covered_loaded_other": "最近 {{count}} 条消息，输入后会读取更早的内容",
+    "covered_failed_other": "已查找 {{count}} 条消息，更早的内容读取失败"
+  },
+  "selection": {
+    "create_task": "创建任务",
+    "quote": "引用",
+    "from_chat": "来自这次对话"
+  },
+  "since": {
+    "title": "自你上次查看以来",
+    "open": "打开",
+    "dismiss": "关闭",
+    "setting": "提示自上次查看以来的变化",
+    "setting_hint": "用一行显示新回复以及有变化的拉取请求和任务。",
+    "turns_other": "{{count}} 条新回复"
+  },
+  "task_card": {
+    "work": "智能体正在处理",
+    "wait": "等待其他任务",
+    "criteria_other": "标准 {{held}}/{{count}}"
+  },
+  "watch": {
+    "command": "盯着拉取请求或任务",
+    "title": "要盯守的内容",
+    "hint": "请选择，或输入拉取请求的地址或编号。",
+    "needs_chat": "先发送第一条消息，然后在这里开始盯守。",
+    "started": "已开始盯守 {{name}}",
+    "task_message": "请盯着 {{task}}，有进展时告诉我。"
+  }
 }

@@ -142,6 +142,8 @@ var workspaceDeletionManifest = map[string]workspaceDeleteAction{
 	"workspace_object_purge":             workspaceDeleteSettle, // Durable purge intent for the deleted workspace's stored objects.
 	"notification_preference":            workspaceDelete,
 	"personal_access_token":              workspaceDelete, // workspace-bound PATs are deleted; global PATs (workspace_id IS NULL) stay
+	"panel_view":                         workspaceDelete,
+	"panel_view_revision":                workspaceDelete,
 	"pinned_item":                        workspaceDelete,
 	"plugin_installation":                workspaceDelete,
 	"plugin_hook_schedule":               workspaceDelete,

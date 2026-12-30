@@ -84,6 +84,7 @@
     "cancel_edit": "Cancelar"
   },
   "message_list": {
+    "choice_marked": "Pulse Intro para responder con la opción {{number}}: {{label}}",
     "jump_to_latest": "Ir a lo más reciente",
     "new_reply": "Nueva respuesta",
     "show_details": "Mostrar detalles",
@@ -373,7 +374,12 @@
     "unarchive": "Desarchivar chat",
     "delete": "Eliminar chat",
     "agent_settings": "Ajustes del agente",
-    "title_menu_hint": "Clic para opciones, doble clic para renombrar"
+    "title_menu_hint": "Clic para opciones, doble clic para renombrar",
+    "state": {
+      "work": "Trabajando",
+      "wait": "Esperando su respuesta",
+      "failed": "Falló"
+    }
   },
   "wakeup": {
     "ready": "{{ready}}/{{total}} listos",
@@ -435,7 +441,10 @@
     },
     "queue_label": "Recordatorio: {{title}}",
     "queue_fallback": "Recordatorio",
-    "count": "{{ready}} de {{total}}"
+    "count": "{{ready}} de {{total}}",
+    "cancelled": "Recordatorio cancelado",
+    "cancelled_issues_one": "Recordatorio cancelado · {{count}} incidencia sin cambios",
+    "cancelled_issues_other": "Recordatorio cancelado · {{count}} incidencias sin cambios"
   },
   "quote": {
     "reply": "Citar y responder",
@@ -617,5 +626,46 @@
       "wait_commands_hint": "Las palabras de cada comando, en orden. Separa varios comandos con comas."
     }
   },
-  "conversation_load_failed": "No se pudo cargar la conversación"
+  "conversation_load_failed": "No se pudo cargar la conversación",
+  "find": {
+    "open": "Buscar en el chat",
+    "placeholder": "Buscar en el chat…",
+    "retry": "Reintentar",
+    "covered_all_one": "Todo el chat revisado · {{count}} mensaje",
+    "covered_all_other": "Todo el chat revisado · {{count}} mensajes",
+    "covered_loading_one": "{{count}} mensaje revisado, leyendo los anteriores…",
+    "covered_loading_other": "{{count}} mensajes revisados, leyendo los anteriores…",
+    "covered_loaded_one": "{{count}} mensaje reciente, los anteriores se leen al escribir",
+    "covered_loaded_other": "{{count}} mensajes recientes, los anteriores se leen al escribir",
+    "covered_failed_one": "{{count}} mensaje revisado, no se pudieron leer los anteriores",
+    "covered_failed_other": "{{count}} mensajes revisados, no se pudieron leer los anteriores"
+  },
+  "selection": {
+    "create_task": "Crear tarea",
+    "quote": "Citar",
+    "from_chat": "Desde este chat"
+  },
+  "since": {
+    "title": "Desde su última visita",
+    "open": "Abierto",
+    "dismiss": "Descartar",
+    "setting": "Indicar lo que cambió desde su última visita",
+    "setting_hint": "Una línea con las respuestas nuevas y las pull requests y tareas que avanzaron.",
+    "turns_one": "{{count}} respuesta nueva",
+    "turns_other": "{{count}} respuestas nuevas"
+  },
+  "task_card": {
+    "work": "Un agente está trabajando en ella",
+    "wait": "Esperando otras tareas",
+    "criteria_one": "{{held}}/{{count}} criterio",
+    "criteria_other": "{{held}}/{{count}} criterios"
+  },
+  "watch": {
+    "command": "Vigilar una pull request o una tarea",
+    "title": "Qué vigilar",
+    "hint": "Elija una, o escriba la dirección o el número de una pull request.",
+    "needs_chat": "Envíe un primer mensaje y después podrá vigilar desde aquí.",
+    "started": "Vigilando {{name}}",
+    "task_message": "Vigile {{task}} y avíseme cuando avance."
+  }
 }

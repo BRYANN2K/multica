@@ -226,6 +226,7 @@ vi.mock("sonner", () => ({
 }));
 
 vi.mock("@multica/core/chat", () => ({
+  DRAFT_NEW_SESSION: "__new__",
   useChatStore: Object.assign(
     (selector?: (s: { activeSessionId: string | null }) => unknown) =>
       selector ? selector(storeRef.current) : storeRef.current,
@@ -378,6 +379,7 @@ vi.mock("./components/use-chat-controller", async () => {
 });
 
 import { ChatPage } from "./chat-page";
+import { WindowHostProvider, type WindowHost } from "../window/window-host";
 
 const agent: Agent = {
   id: "agent-1",
@@ -405,13 +407,16 @@ const agent: Agent = {
 
 const NO_ACCESS_MSG = "You don't have access to chat with this agent.";
 
+const WINDOW_HOST: WindowHost = { place: { kind: "other" } as never, open: () => {}, terminals: [], stopTerminal: () => {} };
+
 function renderPage(
   search: string,
   {
     strict = false,
     entry = null,
     v1 = false,
-  }: { strict?: boolean; entry?: string | null; v1?: boolean } = {},
+    hosted = false,
+  }: { strict?: boolean; entry?: string | null; v1?: boolean; hosted?: boolean } = {},
 ) {
   const pushWithReturnPath = vi.fn();
   const backToReturnPath = vi.fn((_path: string) => false);
@@ -439,7 +444,7 @@ function renderPage(
   // so the page needs a QueryClient like it has in the real app shell.
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const makeUi = () => {
-    const page = (
+    const shell = (
       <QueryClientProvider client={qc}>
         <I18nProvider locale="en" resources={TEST_RESOURCES}>
           <NavigationProvider value={navigation}>
@@ -456,10 +461,12 @@ function renderPage(
         </I18nProvider>
       </QueryClientProvider>
     );
+    const page = hosted ? <WindowHostProvider host={WINDOW_HOST}>{shell}</WindowHostProvider> : shell;
     return strict ? <StrictMode>{page}</StrictMode> : page;
   };
   const view = render(makeUi());
   return {
+    container: view.container,
     pushWithReturnPath,
     backToReturnPath,
     returnEntryPath,
@@ -908,8 +915,10 @@ describe("ChatPage responsive layout", () => {
       layout.width = width;
       renderPage("agent=agent-1");
 
-      const welcome = screen.getByText("chat-empty-state").parentElement;
-      expect(welcome).toHaveClass("flex-1", "min-h-0");
+      // The first screen stands in for the empty state, above the composer,
+      // and gives way before the composer does.
+      const welcome = document.querySelector('[data-first-overlay="hero"]');
+      expect(welcome).toHaveClass("min-h-0", "shrink-[999]");
       expect(welcome).not.toContainElement(screen.getByText("chat-input"));
     },
   );
@@ -1205,5 +1214,24 @@ describe("ChatPage across multica_v1", () => {
     expect(localStorage.getItem("list_column_width")).toBe("424");
     expect(wrapper.style.getPropertyValue("--chat-list-width")).toBe("390px");
     expect(wrapper.style.getPropertyValue("--list-column-width")).toBe("424px");
+  });
+});
+
+describe("ChatPage in the full window", () => {
+  it.each([
+    { where: "wide", width: 1440, v1: false },
+    { where: "narrow", width: 600, v1: false },
+    { where: "wide, in the 1.0 shell", width: 1440, v1: true },
+  ])("leaves the list to the window's left column ($where)", ({ width, v1 }) => {
+    layout.width = width;
+    storeRef.current = { activeSessionId: "session-1" };
+    const { container } = renderPage("session=session-1", { v1, hosted: true });
+
+    expect(screen.queryByText("select-thread")).not.toBeInTheDocument();
+    expect(container.querySelector("[data-slot='list-column']")).toBeNull();
+    expect(container.querySelector("[data-slot='v1-chat-history-toggle']")).toBeNull();
+    expect(screen.queryByRole("button", { name: enChat.page.title })).not.toBeInTheDocument();
+    expect(screen.getByText("chat-input")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: enChat.page.title })).toBeInTheDocument();
   });
 });

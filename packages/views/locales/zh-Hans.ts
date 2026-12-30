@@ -17,6 +17,13 @@ import zhHansWorkspace from "./zh-Hans/workspace.json";
 import zhHansProjects from "./zh-Hans/projects.json";
 import zhHansPlan from "./zh-Hans/plan.json";
 import zhHansWorkbench from "./zh-Hans/workbench.json";
+import zhHansWindow from "./zh-Hans/window.json";
+import zhHansPanel from "./zh-Hans/panel.json";
+import zhHansFirst from "./zh-Hans/first.json";
+import zhHansModel from "./zh-Hans/model.json";
+import zhHansSoul from "./zh-Hans/soul.json";
+import zhHansTasks from "./zh-Hans/tasks.json";
+import zhHansPilot from "./zh-Hans/pilot.json";
 import zhHansAutopilots from "./zh-Hans/autopilots.json";
 import zhHansSkills from "./zh-Hans/skills.json";
 import zhHansChat from "./zh-Hans/chat.json";
@@ -47,6 +54,13 @@ const resources: LocaleResources = {
   projects: zhHansProjects,
   plan: zhHansPlan,
   workbench: zhHansWorkbench,
+  window: zhHansWindow,
+  panel: zhHansPanel,
+  first: zhHansFirst,
+  model: zhHansModel,
+  soul: zhHansSoul,
+  tasks: zhHansTasks,
+  pilot: zhHansPilot,
   autopilots: zhHansAutopilots,
   skills: zhHansSkills,
   chat: zhHansChat,

@@ -270,6 +270,15 @@ func (h *Handler) revokeMember(ctx context.Context, workspaceID, userID, memberI
 		return empty, err
 	}
 
+	// Panel views are one person's own, and an agent may have written into them
+	// what that person could see at the time.
+	if err := qtx.DeletePanelViewsByOwner(ctx, db.DeletePanelViewsByOwnerParams{
+		WorkspaceID: workspaceID,
+		OwnerID:     userID,
+	}); err != nil {
+		return empty, err
+	}
+
 	// Private docs and folders are visible only to their owner (and guests are
 	// excluded from docs), so drop them on removal or demotion while leaving
 	// workspace-visible docs untouched.

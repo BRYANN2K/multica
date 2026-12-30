@@ -204,8 +204,10 @@ export function useInPageFind<U extends InPageFindUnit = InPageFindUnit>(options
   virtual?: InPageFindVirtualContent<U>;
   /** Called to expand a folded comment body when the active match sits below its fold. */
   onRevealCollapsed?: (commentId: string) => void;
+  /** Called before landing on a match. True when the page had to bring it in front: the landing then waits a frame. */
+  onShowMatch?: (element: Element | null) => boolean;
 }): UseInPageFindResult {
-  const { container, contentKey, enabled = true, virtual, onRevealCollapsed } = options;
+  const { container, contentKey, enabled = true, virtual, onRevealCollapsed, onShowMatch } = options;
 
   const [open, setOpen] = useState(false);
   const [query, setQueryState] = useState("");
@@ -222,6 +224,8 @@ export function useInPageFind<U extends InPageFindUnit = InPageFindUnit>(options
   virtualRef.current = virtual;
   const onRevealCollapsedRef = useRef(onRevealCollapsed);
   onRevealCollapsedRef.current = onRevealCollapsed;
+  const onShowMatchRef = useRef(onShowMatch);
+  onShowMatchRef.current = onShowMatch;
   const matchesRef = useRef<FindMatch[]>([]);
   const unitsRef = useRef<readonly U[]>([]);
   // DOM ranges of the units that are mounted, by unit index.
@@ -321,32 +325,43 @@ export function useInPageFind<U extends InPageFindUnit = InPageFindUnit>(options
         }
         scrollRectIntoView(containerRef.current, hitRange ? rangeRect(hitRange) : fallbackEl?.getBoundingClientRect());
       };
-      if ("range" in match || unitElement) {
-        scrollHit(range, unitElement);
-        return;
-      }
-      const unit = unitsRef.current[match.unit];
-      const reveal = virtualRef.current?.reveal;
-      if (!unit || !reveal) return;
-      const start = () => {
-        const pending = { cancel: () => {}, settled: false };
-        pending.cancel = reveal(unit, () => {
-          pending.settled = true;
-          if (cancelRevealRef.current === pending.cancel) cancelRevealRef.current = null;
-          if (activeIndexRef.current !== index) return;
-          recomputeRef.current({ resetActive: false });
-          const ranges = mountedRef.current.get(match.unit);
-          const landed = ranges?.[Math.min(match.occurrence, ranges.length - 1)];
-          if (landed) scrollHit(landed);
-        });
-        cancelRevealRef.current = pending.settled ? null : pending.cancel;
+      const land = () => {
+        if ("range" in match || unitElement) {
+          scrollHit(range, unitElement);
+          return;
+        }
+        const unit = unitsRef.current[match.unit];
+        const reveal = virtualRef.current?.reveal;
+        if (!unit || !reveal) return;
+        const start = () => {
+          const pending = { cancel: () => {}, settled: false };
+          pending.cancel = reveal(unit, () => {
+            pending.settled = true;
+            if (cancelRevealRef.current === pending.cancel) cancelRevealRef.current = null;
+            if (activeIndexRef.current !== index) return;
+            recomputeRef.current({ resetActive: false });
+            const ranges = mountedRef.current.get(match.unit);
+            const landed = ranges?.[Math.min(match.occurrence, ranges.length - 1)];
+            if (landed) scrollHit(landed);
+          });
+          cancelRevealRef.current = pending.settled ? null : pending.cancel;
+        };
+        if (!deferReveal) {
+          start();
+          return;
+        }
+        const timer = window.setTimeout(start, TYPING_REVEAL_DELAY_MS);
+        cancelRevealRef.current = () => window.clearTimeout(timer);
       };
-      if (!deferReveal) {
-        start();
+      const matched = range ? range.startContainer.parentElement : (unitElement ?? virtualRef.current?.root() ?? null);
+      if (!onShowMatchRef.current?.(matched)) {
+        land();
         return;
       }
-      const timer = window.setTimeout(start, TYPING_REVEAL_DELAY_MS);
-      cancelRevealRef.current = () => window.clearTimeout(timer);
+      const frame = requestAnimationFrame(() => {
+        if (activeIndexRef.current === index) land();
+      });
+      cancelRevealRef.current = () => cancelAnimationFrame(frame);
     },
     [supported, cancelReveal],
   );

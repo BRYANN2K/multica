@@ -1136,11 +1136,8 @@ func TestDiscoverGrokModelsStopsOnAuthFailures(t *testing.T) {
 			if err != nil {
 				t.Fatalf("discover grok models: %v", err)
 			}
-			if len(catalog.Models) != 3 || catalog.Models[0].ID != "grok-4.6" {
-				t.Fatalf("expected static fallback, got %+v", catalog.Models)
-			}
-			if !catalog.Fallback {
-				t.Error("static fallback must be marked Fallback so it is never cached as the real catalog")
+			if len(catalog.Models) != 0 || !catalog.Fallback {
+				t.Fatalf("expected an empty catalog marked Fallback, got %+v", catalog)
 			}
 			raw, err := os.ReadFile(requestsFile)
 			if err != nil {
@@ -1157,47 +1154,11 @@ func TestDiscoverGrokModelsStopsOnAuthFailures(t *testing.T) {
 	}
 }
 
-func TestGrokThinkingCatalogIsPerModel(t *testing.T) {
-	models := grokStaticModels()
-	if len(models) != 3 || models[0].ID != "grok-4.6" || !models[0].Default {
-		t.Fatalf("static fallback must default to grok-4.6: %+v", models)
-	}
-	want := map[string]string{
-		"grok-4.6": "low,medium,high,xhigh",
-		"grok-4.5": "low,medium,high",
-	}
-	for id, levels := range want {
-		model := grokMustFindModel(t, models, id)
-		if model.Thinking == nil {
-			t.Fatalf("%s should advertise documented effort levels", id)
-		}
-		got := make([]string, 0, len(model.Thinking.SupportedLevels))
-		for _, level := range model.Thinking.SupportedLevels {
-			got = append(got, level.Value)
-		}
-		if strings.Join(got, ",") != levels {
-			t.Fatalf("%s levels = %v, want %s", id, got, levels)
-		}
-	}
-	composer := grokMustFindModel(t, models, "grok-composer-2.5-fast")
-	if composer.Thinking != nil {
-		t.Fatalf("unverified composer model must hide thinking controls: %+v", composer.Thinking)
-	}
-	unknown := []Model{{ID: "future-grok", Label: "Future"}}
-	annotateGrokThinking(unknown)
-	if unknown[0].Thinking != nil {
-		t.Fatalf("unknown models must not inherit grok-4.5 effort levels: %+v", unknown[0].Thinking)
-	}
-}
-
-// The static Grok list only shapes the fallback picker. A saved level is never
-// judged against it — not even where it disagrees with the list — because a
-// stand-in cannot say what the installed CLI accepts (MUL-7691).
+// A failed discovery says nothing about what the installed CLI accepts, so a
+// saved level passes through (MUL-7691).
 func TestGrokFallbackCatalogPassesThinkingLevelThrough(t *testing.T) {
 	for _, tc := range []struct{ model, level string }{
 		{model: "grok-4.6", level: "high"},
-		{model: "grok-4.5", level: "xhigh"},
-		{model: "grok-composer-2.5-fast", level: "low"},
 		{model: "future-grok", level: "high"},
 		{model: "", level: "high"},
 	} {
@@ -1232,15 +1193,4 @@ func TestGrokSelectAuthMethod(t *testing.T) {
 				tc.name, tc.methods, tc.haveKey, got, err, tc.wantID, tc.wantErr)
 		}
 	}
-}
-
-func grokMustFindModel(t *testing.T, models []Model, id string) Model {
-	t.Helper()
-	for _, model := range models {
-		if model.ID == id {
-			return model
-		}
-	}
-	t.Fatalf("model %q not in catalog: %+v", id, models)
-	return Model{}
 }

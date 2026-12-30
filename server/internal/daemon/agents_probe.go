@@ -286,6 +286,11 @@ var probeAgentCLIs = func() map[string]AgentEntry {
 	if e, ok := probe("MULTICA_DEVIN_PATH", "devin", "MULTICA_DEVIN_MODEL"); ok {
 		agents["devin"] = e
 	}
+	// Only `vibe-acp` is Mistral Vibe's ACP server; a `vibe` on PATH alone
+	// (the TUI, or another app's wrapper) leaves the runtime not installed.
+	if e, ok := probe("MULTICA_VIBE_PATH", "vibe-acp", "MULTICA_VIBE_MODEL"); ok {
+		agents["vibe"] = e
+	}
 	// Qoder CLI ships as the `qodercli` binary (Qoder Desktop does not put it
 	// on PATH; users install it separately, often via an npm global prefix).
 	// It must go through probe() like every other provider so the login-shell

@@ -1,0 +1,63 @@
+{
+  "title": "ウィンドウ",
+  "modes": {
+    "label": "作業モード",
+    "pilot": "指揮",
+    "tasks": "タスク",
+    "talk": "チャット",
+    "review": "レビュー"
+  },
+  "search": "検索",
+  "side": {
+    "label": "サイドリスト",
+    "show": "サイドリストを表示",
+    "hide": "サイドリストを隠す",
+    "places": "移動先"
+  },
+  "panel": {
+    "label": "右パネル",
+    "description": "開いているタブの詳細",
+    "show": "右パネルを表示",
+    "hide": "右パネルを隠す",
+    "resize": "右パネルの幅を変更"
+  },
+  "beside": {
+    "put": "横に並べる",
+    "back": "タブに戻す",
+    "label": "横の表示",
+    "resize": "横の表示の幅を変更",
+    "drop": "ドロップして横に並べる"
+  },
+  "tab": {
+    "waiting": "あなたの対応待ち",
+    "running": "実行中",
+    "held_by": "担当: {{agent}}",
+    "beside": "横に表示中"
+  },
+  "status": {
+    "label": "ステータス",
+    "at_work_other": "{{count}} 件が作業中",
+    "waiting_other": "{{count}} 件が対応待ち",
+    "machines_offline_other": "{{count}} 台のマシンがオフライン",
+    "online_names_other": "{{names}} がオンライン",
+    "online_count_other": "{{count}} 台のマシンがオンライン",
+    "offline_more_other": "{{count}} 台がオフライン",
+    "ahead_other": "{{branch}} より {{count}} 件先行",
+    "level": "{{branch}} と同じ状態"
+  },
+  "menu": {
+    "sidebar": "すべてのサイドバー"
+  },
+  "setting": {
+    "title": "フルウィンドウ",
+    "description": "4 つの作業モードを持つ上部バー、タブ、サイドリスト、右パネル、ステータス行を表示します。"
+  },
+  "ground": {
+    "title": "ウィンドウの背景",
+    "description": "ウィンドウのガラス越しに見えるものです。",
+    "night": "夜",
+    "desktop": "デスクトップ",
+    "plain": "無地",
+    "transparency": "透明度"
+  }
+}

@@ -214,6 +214,13 @@ cleared_chat_pull_requests AS (
 cleared_chat_branches AS (
     DELETE FROM chat_branch WHERE chat_branch.workspace_id = $1
 ),
+cleared_panel_view_revisions AS (
+    DELETE FROM panel_view_revision
+    WHERE view_id IN (SELECT id FROM panel_view WHERE panel_view.workspace_id = $1)
+),
+cleared_panel_views AS (
+    DELETE FROM panel_view WHERE panel_view.workspace_id = $1
+),
 cleared_draft_restores AS (
     -- chat_draft_restore is keyed by chat_session_id with no FK (MUL-3515) and has
     -- no reaper, while its chat_session rows cascade away with the workspace. Reach

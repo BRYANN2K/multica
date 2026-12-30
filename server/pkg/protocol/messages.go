@@ -178,6 +178,9 @@ type ChatQuickAction struct {
 	Label   string `json:"label"`
 	Prompt  string `json:"prompt"`
 	Primary bool   `json:"primary,omitempty"`
+	// Choice marks an answer to the question the agent asked, written by the
+	// agent itself. A message holds up to six, and none are generated over them.
+	Choice bool `json:"choice,omitempty"`
 }
 
 // RPCRequestPayload is the generic daemon→server request envelope carried in a

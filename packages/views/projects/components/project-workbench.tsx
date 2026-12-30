@@ -6,6 +6,8 @@ import { createPortal } from "react-dom";
 import { DropdownMenuItem } from "@multica/ui/components/ui/dropdown-menu";
 import { ProjectIdentity, type ProjectIdentityHandle } from "./project-identity";
 import { PageHeader } from "../../layout/page-header";
+import { useWindowStore } from "@multica/core/window";
+import { WindowRecentProjects } from "../../issues/components/window/header";
 import { useStore } from "zustand";
 import { ProjectReplyMark } from "./project-chat-activity";
 import { Activity, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -418,6 +420,7 @@ export function ProjectWorkbench({
 
   const { frame, narrow } = useWorkbenchWidth();
   const compact = isMobile || narrow;
+  const windowed = useWindowStore((s) => s.enabled);
   const rightRef = useRef<HTMLElement>(null);
   const splitRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -981,6 +984,9 @@ export function ProjectWorkbench({
 
   const single = !showRight || compact;
   const showingTasks = expanded && !opening;
+  // In the full-window layout the project on screen is the title of its board,
+  // so the header takes the whole width the board covers, not the chat pane's.
+  const boardTitle = windowed && showingTasks;
   const label = taskLabel(expanded || hasChoice || linkedStore || activeView ? layout : "board");
   const switcher = (
     <div data-testid="project-switcher" className={cn(
@@ -1389,7 +1395,7 @@ export function ProjectWorkbench({
         single
           ? "relative @max-[700px]/workbench:h-22 @max-[700px]/workbench:pb-10"
           : "absolute inset-x-0 top-0 @container/project-header bg-page-canvas max-[901px]:gap-1",
-        !single && "w-[var(--chat-width,48%)] has-[input:focus]:[&>[data-sidebar=trigger]]:@max-[410px]/project-header:invisible",
+        !single && !boardTitle && "w-[var(--chat-width,48%)] has-[input:focus]:[&>[data-sidebar=trigger]]:@max-[410px]/project-header:invisible",
       )}>
         <div className={cn(
           "flex min-w-0 items-center",
@@ -1399,9 +1405,13 @@ export function ProjectWorkbench({
           // Borrow the icon and nav space for the editor without reflowing
           // the row between pointerdown (blur) and click.
           !single && "@max-[410px]/project-header:has-[input:focus]:[&_[data-project-icon]]:invisible",
+          boardTitle && "[&_input]:text-title-lg [&_input]:font-semibold [&_span[aria-hidden]]:text-title-lg [&_span[aria-hidden]]:font-semibold",
         )}>
           <ProjectIdentity ref={header} project={project} onUpdate={onUpdate} compact />
         </div>
+        {boardTitle && !compact && (
+          <WindowRecentProjects currentId={project.id} className="ml-4 hidden @5xl/workbench:flex" />
+        )}
         {switcher}
         {/* Keep chat actions in layout under the board toolbar so the title
             has the same intrinsic space in both views, even after a resize. */}
@@ -1414,7 +1424,7 @@ export function ProjectWorkbench({
           <div ref={setTaskActions} className={cn(
             "@container/issue-header flex min-w-0 flex-1 items-center gap-1",
             !compact && "absolute left-4",
-            single ? "right-0" : "right-[calc(-1*var(--workspace-width))]",
+            single || boardTitle ? "right-0" : "right-[calc(-1*var(--workspace-width))]",
             !showingTasks && "hidden",
           )} />
         </div>

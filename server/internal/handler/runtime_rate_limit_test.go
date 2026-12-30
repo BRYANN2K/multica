@@ -109,6 +109,27 @@ func TestRuntimeRateLimits_ReportThenRead(t *testing.T) {
 	}
 }
 
+func TestRuntimeRateLimits_UnavailableReason(t *testing.T) {
+	runtimeID, taskID := rateLimitFixture(t, "unavailable")
+	for i, tt := range []struct{ reason, want string }{
+		{"signed_out", "signed_out"},
+		{"api_key", "api_key"},
+		{"not_exposed", "not_exposed"},
+		// A reason this server cannot word is dropped, not rejected.
+		{"something_newer", ""},
+	} {
+		reportRateLimits(t, taskID, map[string]any{
+			"windows":     []any{},
+			"unavailable": tt.reason,
+			"observed_at": time.Now().Add(time.Duration(i-10) * time.Second),
+		}).Want(http.StatusNoContent)
+		got := getRateLimits(t, runtimeID).RateLimits
+		if got == nil || got.Unavailable != tt.want || len(got.Windows) != 0 {
+			t.Fatalf("reason %q read back as %+v", tt.reason, got)
+		}
+	}
+}
+
 func TestRuntimeRateLimits_FutureObservationIsClamped(t *testing.T) {
 	runtimeID, taskID := rateLimitFixture(t, "clock skew")
 	reportRateLimits(t, taskID, sampleRateLimits(time.Now().Add(48*time.Hour), 50)).Want(http.StatusNoContent)

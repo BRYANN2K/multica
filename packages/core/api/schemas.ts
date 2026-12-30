@@ -2732,6 +2732,7 @@ const RuntimeRateLimitsSchema = z.object({
     .optional()
     .catch(undefined),
   observed_at: z.string(),
+  unavailable: z.enum(["signed_out", "api_key", "not_exposed"]).optional().catch(undefined),
 }).loose();
 
 export const RuntimeRateLimitsResponseSchema = z.object({

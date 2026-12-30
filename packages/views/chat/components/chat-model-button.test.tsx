@@ -48,7 +48,7 @@ const catalog = {
 function mount(over: Partial<Agent> = {}, status = "online") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   qc.setQueryData(runtimeListOptions("ws").queryKey, [
-    { id: "rt", provider: "claude", status, owner_id: "me", visibility: "private" },
+    { id: "rt", name: "Claude (studio)", provider: "claude", status, owner_id: "me", visibility: "private" },
   ] as never);
   qc.setQueryData(runtimeModelsOptions("rt").queryKey, catalog as never);
   return render(

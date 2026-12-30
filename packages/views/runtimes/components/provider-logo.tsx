@@ -5,6 +5,7 @@ import qwenLogo from "./qwen-logo.svg";
 import reasonixLogo from "./reasonix-logo.svg";
 import dimLogo from "./dim-logo.png";
 import museappLogo from "./museapp-logo.svg";
+import { DevinLogo, MistralVibeLogo } from "./provider-logo-acp";
 
 // Next.js exposes static imports as objects while Vite exposes URL strings.
 // Normalize both shapes here so shared provider logos work in web and desktop.
@@ -448,7 +449,9 @@ export function ProviderLogo({
     case "pi":
       return <PiLogo className={className} />;
     case "devin":
-      return <Monitor className={className} />;
+      return <DevinLogo className={className} />;
+    case "vibe":
+      return <MistralVibeLogo className={className} />;
     case "omp":
       return <PiLogo className={className} />;
     case "copilot":

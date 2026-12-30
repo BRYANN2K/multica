@@ -1,0 +1,18 @@
+{
+  "title": "Sur quoi travaillons-nous ?",
+  "with_agent": "avec {agent}",
+  "with_agent_or_project": "avec {agent}, ou {project}",
+  "with_agent_on_project": "avec {agent}, dans {project}",
+  "choose_project": "choisissez un projet",
+  "change_project": "Changer de projet : {{name}}",
+  "change_agent": "Changer d’agent : {{name}}",
+  "agents": "Agents",
+  "search": "Rechercher parmi {{total}} agents",
+  "no_match": "Aucun agent ne correspond",
+  "offline": "Hors ligne",
+  "scene_setting": "Décor derrière le premier message",
+  "scene_setting_hint": "Dessine un décor derrière une discussion vide. Désactivé, le même écran s’affiche sur un fond uni.",
+  "souls_setting": "Lumières des agents dans les discussions",
+  "souls_setting_hint": "Montre chaque agent comme une lumière formée à partir de son nom. Désactivé, leurs images reviennent.",
+  "placeholder": "Une idée, une tâche, une question"
+}

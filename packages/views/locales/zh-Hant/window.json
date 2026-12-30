@@ -1,0 +1,63 @@
+{
+  "title": "視窗",
+  "modes": {
+    "label": "工作模式",
+    "pilot": "掌控",
+    "tasks": "任務",
+    "talk": "聊天",
+    "review": "審閱"
+  },
+  "search": "搜尋",
+  "side": {
+    "label": "側邊清單",
+    "show": "顯示側邊清單",
+    "hide": "隱藏側邊清單",
+    "places": "導覽位置"
+  },
+  "panel": {
+    "label": "右側面板",
+    "description": "目前分頁的詳細資訊",
+    "show": "顯示右側面板",
+    "hide": "隱藏右側面板",
+    "resize": "調整右側面板寬度"
+  },
+  "beside": {
+    "put": "在旁邊開啟",
+    "back": "放回分頁",
+    "label": "並排檢視",
+    "resize": "調整並排檢視寬度",
+    "drop": "拖放到此處並排顯示"
+  },
+  "tab": {
+    "waiting": "等你處理",
+    "running": "執行中",
+    "held_by": "由 {{agent}} 負責",
+    "beside": "並排顯示中"
+  },
+  "status": {
+    "label": "狀態",
+    "at_work_other": "{{count}} 個工作中",
+    "waiting_other": "{{count}} 項等你處理",
+    "machines_offline_other": "{{count}} 台機器離線",
+    "online_names_other": "{{names}} 在線",
+    "online_count_other": "{{count}} 台機器在線",
+    "offline_more_other": "{{count}} 台離線",
+    "ahead_other": "領先 {{branch}} {{count}} 項",
+    "level": "與 {{branch}} 一致"
+  },
+  "menu": {
+    "sidebar": "完整側邊欄"
+  },
+  "setting": {
+    "title": "全視窗版面",
+    "description": "顯示含四種工作模式的頂部列、分頁、側邊清單、右側面板和狀態列。"
+  },
+  "ground": {
+    "title": "視窗背後",
+    "description": "透過視窗玻璃看到的內容。",
+    "night": "夜色",
+    "desktop": "桌面",
+    "plain": "純色",
+    "transparency": "透明度"
+  }
+}

@@ -6,6 +6,7 @@ import { Button } from "@multica/ui/components/ui/button";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useWorkspacePaths } from "@multica/core/paths";
 import { useIsGuest } from "@multica/core/permissions";
+import { useWindowStore } from "@multica/core/window";
 import { useIsMobile } from "@multica/ui/hooks/use-mobile";
 import { useHostNav } from "../../../extensions/host-nav";
 import { useHostSettings } from "../../../extensions/host-settings";
@@ -14,8 +15,10 @@ import { inboxTabHref } from "../../../inbox/components/inbox-view";
 import { IssuePeekHost } from "../../../issues/components/issue-peek";
 import { PageHeader } from "../../../layout/page-header";
 import { AppLink, useNavigation } from "../../../navigation";
+import { useWindowHost } from "../../../window/window-host";
 import { RESULTS_PATH } from "../scoreboard/results-path";
 import { PhonePlan } from "./phone";
+import { PilotPage } from "./pilot-page";
 import { PlanView } from "./plan-view";
 
 /** What waits for me, what runs and what is stuck, across every project. */
@@ -25,10 +28,22 @@ export function PlanPage() {
   // Only the desktop app watches cards, so only it has something to set.
   const hasSettings = useHostSettings().some((page) => page.value === "plan");
   const hasResults = useHostNav().some((page) => page.path === RESULTS_PATH);
+  // In the full window the plan reads one decision at a time; all of it is one step away.
+  // A web browser has no window to lend: it keeps the page of today.
+  const host = useWindowHost();
+  const windowed = useWindowStore((s) => s.enabled) && !!host;
+  const { searchParams } = useNavigation();
+  const { t: tPilot } = useT("pilot");
+  if (windowed && searchParams.get("plan") !== "all") return <PilotPage />;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader>
         <h1 className="min-w-0 flex-1 truncate text-label font-medium">{t(($) => $.title)}</h1>
+        {windowed && (
+          <Button size="sm" variant="ghost" className="text-muted-foreground" render={<AppLink href={paths.inbox()} />} nativeButton={false}>
+            {tPilot(($) => $.title)}
+          </Button>
+        )}
         {hasResults && (
           <Button
             size="sm"

@@ -702,6 +702,12 @@
     "title": "Límites",
     "caption": "Recopilado del CLI durante ejecuciones y comprobaciones periódicas",
     "updated": "Actualizado {{ago}}",
+    "unknown_title": "Cuota desconocida",
+    "unknown_reason": {
+      "signed_out": "La CLI no tiene sesión iniciada. Inicia sesión en este equipo para ver su cuota.",
+      "api_key": "La CLI usa una clave de API, que no tiene cuota de plan.",
+      "not_exposed": "Esta CLI no ofrece ninguna forma de consultar su cuota."
+    },
     "empty_title": "Aún no hay datos de límites",
     "empty_hint": "Se registra automáticamente cuando este entorno informa sus límites. Las cuentas con clave API no tienen límites de plan.",
     "window_session": "Sesión",

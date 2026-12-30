@@ -1,0 +1,18 @@
+{
+  "title": "What are we working on?",
+  "with_agent": "with {agent}",
+  "with_agent_or_project": "with {agent}, or {project}",
+  "with_agent_on_project": "with {agent}, in {project}",
+  "choose_project": "choose a project",
+  "change_project": "Change project: {{name}}",
+  "change_agent": "Change agent: {{name}}",
+  "agents": "Agents",
+  "search": "Search {{total}} agents",
+  "no_match": "No agent matches",
+  "offline": "Offline",
+  "scene_setting": "Place behind the first message",
+  "scene_setting_hint": "Draws a place behind an empty chat. Off, the same screen sits on a plain ground.",
+  "souls_setting": "Agent lights in chats",
+  "souls_setting_hint": "Shows each agent as a light made from its name. Off, their pictures come back.",
+  "placeholder": "An idea, a task, a question"
+}

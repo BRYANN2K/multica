@@ -3,6 +3,7 @@ import { useEffect, type ReactNode, type Ref } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nProvider } from "@multica/core/i18n/react";
 import { issueListOptions } from "@multica/core/issues/queries";
+import { useWindowStore } from "@multica/core/window";
 import type { Issue, Project } from "@multica/core/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { configureShortcutPlatform, createShortcutChord, useShortcutStore } from "@multica/core/shortcuts";
@@ -24,6 +25,9 @@ import { ProjectWorkbench } from "./project-workbench";
 const workbenchWidthState = vi.hoisted(() => ({ narrow: false }));
 const taskSurface = vi.hoisted(() => ({ isLoading: false, filterDependencyError: false }));
 const detailMounts = vi.hoisted(() => vi.fn());
+
+// This suite describes the project page without the full-window layout.
+beforeEach(() => useWindowStore.setState({ enabled: false }));
 
 vi.mock("react-resizable-panels", () => ({
   useDefaultLayout: () => ({ defaultLayout: undefined, onLayoutChanged: vi.fn() }),

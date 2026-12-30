@@ -10,7 +10,7 @@ import { cn } from "@multica/ui/lib/utils";
 import { useReducedMotion } from "@multica/core/appearance";
 import { useRequiredWorkspaceSlug, useWorkspacePaths } from "@multica/core/paths";
 import { getCurrentSlug } from "@multica/core/platform";
-import { useChatStore } from "@multica/core/chat";
+import { DRAFT_NEW_SESSION, useChatStore } from "@multica/core/chat";
 import type { Agent, ChatSession } from "@multica/core/types";
 import { ActorAvatar } from "../common/actor-avatar";
 import { CollectionPageState } from "../layout/collection-page";
@@ -21,6 +21,7 @@ import { ListColumn } from "../layout/list-column";
 import { WindowTitleBarProvider, useWindowTitleBar } from "../platform/window-title-bar";
 import { useNavigation } from "../navigation";
 import { useT } from "../i18n";
+import { useWindowHost } from "../window/window-host";
 import type { ChatMessageEnterTransition } from "./components/chat-message-list";
 import { ChatConversationBody } from "./components/chat-conversation-body";
 import { V1ChatFollowupStrip } from "./components/chat-automation-button";
@@ -75,7 +76,10 @@ export function ChatPage() {
   // Also check the live workspace mirror in each effect: the incoming layout
   // can rehydrate the store before this page observes the destination URL.
   const isCurrentChatRoute = pathname === wsPaths.chat();
-  const isCompact = useIsCompact();
+  // In the full window the chats are listed in its left column: the page then
+  // shows the conversation alone, at every width.
+  const hosted = useWindowHost() !== null;
+  const isCompact = useIsCompact() && !hosted;
 
   const isSurfaceActive = isCurrentChatRoute && getCurrentSlug() === workspaceSlug;
   const pinFirstChat = usePinFirstChat();
@@ -301,6 +305,19 @@ export function ChatPage() {
     setComposingNew(true);
   };
 
+  // The first screen's choice of agent: the new chat keeps its draft and project.
+  const chooseAgent = (agent: Agent) => {
+    supersedeAgentIntent();
+    setSessionTransition(null);
+    if (c.activeSessionId) {
+      const { inputDrafts, setInputDraft } = useChatStore.getState();
+      const draft = inputDrafts[c.activeSessionId];
+      if (draft && !inputDrafts[DRAFT_NEW_SESSION]) setInputDraft(DRAFT_NEW_SESSION, draft);
+    }
+    c.handleSelectAgent(agent);
+    setComposingNew(true);
+  };
+
   // ⊕ in the list header. At compact widths the draft replaces the list, so it
   // gets a history entry of its own and Back returns to the list.
   const startNewChatFromList = (agent: Agent | null) => {
@@ -451,7 +468,7 @@ export function ChatPage() {
           : "animate-chat-enter-fade"
       : undefined;
 
-  const v1HistoryToggle = v1Enabled ? (
+  const v1HistoryToggle = v1Enabled && !hosted ? (
     <IconButton
       label={t(($) => $.page.title)}
       tooltipSide="bottom"
@@ -475,7 +492,7 @@ export function ChatPage() {
       >
         <ArrowLeft />
       </IconButton>
-    ) : v1Enabled ? (
+    ) : v1Enabled && !hosted ? (
       <div className="flex items-center gap-1">
         {effectiveListCollapsed ? <CollapsedNavTrigger /> : null}
         {v1HistoryToggle}
@@ -496,6 +513,7 @@ export function ChatPage() {
           isMain={mainChatOf(c.sessions, c.currentSession.agent_id)?.id === c.currentSession.id}
           messages={c.messages}
           onArchive={handleArchive}
+          working={Boolean(c.conversation.isRunning)}
         />
       ) : !isCompact && !effectiveListCollapsed && c.activeSessionId ? (
         // Keep the 48px header band reserved while the active session row
@@ -548,6 +566,15 @@ export function ChatPage() {
         inputProjectContextUnsupported={c.projectContextUnsupported}
         onInputProjectChange={changeProjectContext}
         inputIsProjectUpdating={c.isProjectUpdating}
+        firstScreen={
+          c.currentSession?.branched_from
+            ? undefined
+            : {
+                agents: c.availableAgents,
+                firstTime: c.sessions.length === 0,
+                onChooseAgent: chooseAgent,
+              }
+        }
       />
     </div>
     </ChatLookContext>
@@ -670,15 +697,19 @@ export function ChatPage() {
 
   return (
     <div className="flex min-h-0 flex-1">
-      <ListColumn
-        collapsed={effectiveListCollapsed}
-        width={v1Enabled ? "chat" : "list"}
-        onToggle={v1Enabled ? () => setV1HistoryOpen((open) => !open) : undefined}
-      >
-        {listHeader}
-        <div className="flex min-h-0 flex-1 flex-col">{listBody}</div>
-      </ListColumn>
-      {v1Enabled && !effectiveListCollapsed ? (
+      {hosted ? (
+        <h1 className="sr-only">{t(($) => $.page.title)}</h1>
+      ) : (
+        <ListColumn
+          collapsed={effectiveListCollapsed}
+          width={v1Enabled ? "chat" : "list"}
+          onToggle={v1Enabled ? () => setV1HistoryOpen((open) => !open) : undefined}
+        >
+          {listHeader}
+          <div className="flex min-h-0 flex-1 flex-col">{listBody}</div>
+        </ListColumn>
+      )}
+      {v1Enabled && !hosted && !effectiveListCollapsed ? (
         <WindowTitleBarProvider value={detailTitleBar}>
           {conversationStage}
         </WindowTitleBarProvider>
