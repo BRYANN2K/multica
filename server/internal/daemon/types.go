@@ -135,6 +135,7 @@ type Task struct {
 	PriorSessionID                string                 `json:"prior_session_id,omitempty"`        // Claude session ID from a previous task on this issue
 	IsProjectMainChat             bool                   `json:"is_project_main_chat,omitempty"`
 	ProjectChatMemberLocale       string                 `json:"project_chat_member_locale,omitempty"`       // saved UI locale of this private project chat's member; omitted on older servers or when unset
+	PriorSessionFork              *PriorSessionFork      `json:"prior_session_fork,omitempty"`               // the prior session belongs to another chat: continue from one of its turns, in a session of this chat
 	PriorWorkDir                  string                 `json:"prior_work_dir,omitempty"`                   // work_dir from a previous task on this issue
 	PriorSessionResumeUnavailable bool                   `json:"prior_session_resume_unavailable,omitempty"` // MUL-5305: server signals a more recent Codex session was withheld (rollout missing) and PriorSessionID (if any) is an older fallback; the run must disclose the continuity gap even if that older session resumes cleanly. Absent/false on old servers.
 	TriggerCommentID              string                 `json:"trigger_comment_id,omitempty"`               // comment that triggered this task
@@ -390,6 +391,7 @@ type TaskResult struct {
 	BranchName string `json:"branch_name,omitempty"`
 	EnvType    string `json:"env_type,omitempty"`
 	SessionID  string `json:"session_id,omitempty"` // Claude session ID for future resumption
+	TurnPoint  string `json:"turn_point,omitempty"` // this run's turn inside SessionID, see PriorSessionFork
 	WorkDir    string `json:"work_dir,omitempty"`   // working directory used during execution
 	// DurableWorkDir replaces WorkDir only after a disposable local worktree
 	// was finalized and its removal was confirmed. Empty keeps WorkDir authoritative.

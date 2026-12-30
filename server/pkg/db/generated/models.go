@@ -660,6 +660,16 @@ type ChannelUserBinding struct {
 	BoundAt        pgtype.Timestamptz `json:"bound_at"`
 }
 
+type ChatBranch struct {
+	ChatSessionID     pgtype.UUID        `json:"chat_session_id"`
+	WorkspaceID       pgtype.UUID        `json:"workspace_id"`
+	SourceSessionID   pgtype.UUID        `json:"source_session_id"`
+	SourceMessageID   pgtype.UUID        `json:"source_message_id"`
+	ProviderSessionID string             `json:"provider_session_id"`
+	TurnPoint         string             `json:"turn_point"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+}
+
 type ChatDraftRestore struct {
 	ID              pgtype.UUID        `json:"id"`
 	ChatSessionID   pgtype.UUID        `json:"chat_session_id"`

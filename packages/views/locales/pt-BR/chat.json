@@ -444,6 +444,15 @@
     "unavailable": "Mensagem original indisponível",
     "send_failed_toast": "A mensagem citada não está mais disponível. Remova a citação para enviar."
   },
+  "branch": {
+    "action": "Continuar daqui em um novo chat",
+    "title": "{{title}} (continuação)",
+    "failed": "Não foi possível abrir o novo chat. Este não mudou.",
+    "origin": "Continua a partir desta resposta",
+    "open_origin": "Abrir o original",
+    "files_note": "Só a conversa continua: os arquivos não voltam àquele momento.",
+    "unavailable": "O chat original foi excluído."
+  },
   "minimap": {
     "aria_label": "Resumo da conversa",
     "heading": "Conversa · {{count}} turnos",

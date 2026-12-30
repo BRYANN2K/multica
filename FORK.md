@@ -38,6 +38,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `plan` | Plan and Results pages | The Plan takes the place of the Inbox, whose notifications keep a page; the results are counted on the tasks. |
 | `train` | Merge train | Approved pull requests merged in order from the Plan. `.multica/train.toml` of a repository says where to, and which files keep both sides. |
 | `phone` | For you, on a phone | On a narrow screen the Plan is a list of decisions: answer, approve a spec, send back, choose the next train. |
+| `branch` | Continue from an answer | A new chat continues from an earlier answer: the daemon forks the provider session at that turn, the first chat keeps its own. |
 | `promises` | Kept promises | Held criteria of done tasks, in one document per project. Their commands run again after each merge, in a folder macOS closes on the rest. |
 | `reading` | Which pull request first | In "For you", the ones that change the same files are put in order, and each says why. |
 | `release` | Where the code is | One line for each branch a release goes through: its last arrival, what it waits for, and a card to promote it. Read only. |
@@ -96,8 +97,8 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/web/app/[workspaceSlug]/(dashboard)/inbox/page.tsx` | plan |
 | `packages/core/agents/index.ts` | fallback |
 | `packages/core/api/client.test.ts` | diffs-pr, runfiles |
-| `packages/core/api/client.ts` | diffs-pr, annotate, runfiles, external |
-| `packages/core/api/schemas.ts` | diffs-pr |
+| `packages/core/api/client.ts` | diffs-pr, annotate, runfiles, external, branch |
+| `packages/core/api/schemas.ts` | diffs-pr, branch |
 | `packages/core/chat/index.ts` | chat |
 | `packages/core/diagnostics/diagnostic-context.test.ts` | external |
 | `packages/core/drafts/reply-annotation.test.ts` | runfiles |
@@ -105,7 +106,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/github/queries.ts` | diffs-pr |
 | `packages/core/inbox/filters.ts` | stalled |
 | `packages/core/issues/stores/comment-draft-store.ts` | runfiles |
-| `packages/core/package.json` | runfiles, external, chat, plan, tabs |
+| `packages/core/package.json` | runfiles, external, chat, plan, tabs, branch |
 | `packages/core/paths/paths.ts` | external, chat |
 | `packages/core/paths/route-icons.ts` | annotate, workbench, external, plan |
 | `packages/core/paths/spaces.test.ts` | annotate |
@@ -115,9 +116,10 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/paths/tab-subject.ts` | diffs-pr, workbench, external, chat, plan |
 | `packages/core/realtime/use-realtime-sync-task-messages.test.tsx` | runfiles |
 | `packages/core/realtime/use-realtime-sync.ts` | runfiles |
+| `packages/core/types/chat.ts` | branch |
 | `packages/core/types/github.ts` | diffs-pr |
 | `packages/core/types/inbox.ts` | stalled |
-| `packages/core/types/index.ts` | diffs-pr |
+| `packages/core/types/index.ts` | diffs-pr, branch |
 | `packages/ui/components/common/reaction-bar.tsx` | ux |
 | `packages/ui/icons/drawings/drawings.mjs` | runfiles, workbench, external |
 | `packages/ui/icons/glyphs.ts` | runfiles, workbench, external |
@@ -131,7 +133,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/autopilots/components/autopilot-detail-page.test.tsx` | ux |
 | `packages/views/autopilots/components/autopilot-detail-page.tsx` | ux |
 | `packages/views/chat/chat-page.test.tsx` | chat |
-| `packages/views/chat/chat-page.tsx` | chat |
+| `packages/views/chat/chat-page.tsx` | chat, branch |
 | `packages/views/chat/components/chat-automation-button.test.tsx` | chat |
 | `packages/views/chat/components/chat-automation-button.tsx` | chat |
 | `packages/views/chat/components/chat-column.ts` | chat |
@@ -140,7 +142,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/chat/components/chat-input-upload-unmount.test.tsx` | chat |
 | `packages/views/chat/components/chat-input.tsx` | chat |
 | `packages/views/chat/components/chat-message-list.test.tsx` | calls |
-| `packages/views/chat/components/chat-message-list.tsx` | chat, ux |
+| `packages/views/chat/components/chat-message-list.tsx` | chat, ux, branch |
 | `packages/views/chat/components/chat-session-header.tsx` | chat |
 | `packages/views/chat/components/chat-thinking-stream.test.tsx` | calls |
 | `packages/views/chat/components/chat-thinking-stream.tsx` | calls, chat |
@@ -149,6 +151,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/chat/components/chat-wakeups.test.tsx` | chat |
 | `packages/views/chat/components/chat-wakeups.tsx` | chat |
 | `packages/views/chat/components/chat-window-messages.tsx` | ux |
+| `packages/views/chat/components/chat-window.tsx` | branch |
 | `packages/views/chat/components/use-chat-controller.test.tsx` | chat |
 | `packages/views/chat/components/use-chat-controller.ts` | chat |
 | `packages/views/chat/components/use-chat-conversation.ts` | ux |
@@ -261,10 +264,10 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/cmd/migrate/main.go` | runfiles |
 | `server/cmd/multica/cmd_environment.go` | envs |
 | `server/cmd/server/private_project_routes_test.go` | runfiles |
-| `server/cmd/server/router.go` | diffs-pr, runfiles |
-| `server/internal/daemon/client.go` | runfiles, fallback |
+| `server/cmd/server/router.go` | diffs-pr, runfiles, branch |
+| `server/internal/daemon/client.go` | runfiles, fallback, branch |
 | `server/internal/daemon/client_test.go` | fallback |
-| `server/internal/daemon/daemon.go` | runfiles, fallback |
+| `server/internal/daemon/daemon.go` | runfiles, fallback, branch |
 | `server/internal/daemon/execenv/execenv.go` | fallback |
 | `server/internal/daemon/execenv/runtime_config_kind_test.go` | envs |
 | `server/internal/daemon/execenv/runtime_config_sections.go` | envs |
@@ -272,30 +275,41 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/daemon/gc_git_state.go` | gc |
 | `server/internal/daemon/gc_policy_test.go` | gc |
 | `server/internal/daemon/health.go` | runfiles |
-| `server/internal/daemon/prompt.go` | fallback |
+| `server/internal/daemon/prompt.go` | fallback, branch |
 | `server/internal/daemon/rate_limits.go` | fallback |
 | `server/internal/daemon/rate_limits_test.go` | fallback |
-| `server/internal/daemon/types.go` | fallback |
+| `server/internal/daemon/terminal_report_queue.go` | branch |
+| `server/internal/daemon/types.go` | fallback, branch |
 | `server/internal/daemon/wakeup.go` | runfiles |
 | `server/internal/daemonws/hub.go` | runfiles |
 | `server/internal/daemonws/notifier.go` | runfiles |
-| `server/internal/handler/daemon.go` | stalled |
+| `server/internal/handler/agent.go` | branch |
+| `server/internal/handler/chat.go` | branch |
+| `server/internal/handler/daemon.go` | stalled, branch |
 | `server/internal/handler/github.go` | diffs-pr |
 | `server/internal/handler/github_test.go` | diffs-pr |
 | `server/internal/handler/handler.go` | runfiles |
 | `server/internal/handler/task_transcript_purge.go` | runfiles |
-| `server/internal/handler/workspace_delete_manifest_test.go` | runfiles |
+| `server/internal/handler/workspace_delete_manifest_test.go` | runfiles, branch |
 | `server/internal/inbox/registry.go` | stalled |
 | `server/internal/inbox/snooze.go` | stalled |
 | `server/internal/issueworkflow/statusmap.go` | stalled |
 | `server/internal/service/builtin_skills/multica-platform/references/environments.md` | envs |
+| `server/internal/service/chat_session_delete.go` | branch |
 | `server/internal/service/issue_wakeup.go` | stalled |
+| `server/internal/service/runtime_teardown.go` | branch |
+| `server/pkg/agent/agent.go` | branch |
+| `server/pkg/agent/claude.go` | branch |
+| `server/pkg/agent/claude_process.go` | branch |
+| `server/pkg/agent/codex.go` | branch |
 | `server/pkg/agent/task_env_file.go` | fallback |
-| `server/pkg/db/generated/models.go` | runfiles |
+| `server/pkg/db/generated/models.go` | runfiles, branch |
 | `server/pkg/db/generated/wakeup.sql.go` | stalled |
-| `server/pkg/db/generated/workspace_delete.sql.go` | runfiles |
+| `server/pkg/db/generated/workspace.sql.go` | branch |
+| `server/pkg/db/generated/workspace_delete.sql.go` | runfiles, branch |
 | `server/pkg/db/queries/wakeup.sql` | stalled |
-| `server/pkg/db/queries/workspace_delete.sql` | runfiles |
+| `server/pkg/db/queries/workspace.sql` | branch |
+| `server/pkg/db/queries/workspace_delete.sql` | runfiles, branch |
 | `server/pkg/protocol/events.go` | runfiles |
 | `server/pkg/protocol/messages.go` | runfiles, fallback |
 | `server/pkg/taskfailure/classify.go` | fallback |

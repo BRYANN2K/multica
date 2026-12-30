@@ -4620,7 +4620,18 @@ func (h *Handler) buildClaimedTaskResponse(r *http.Request, task *db.AgentTaskQu
 			// Agent on the same runtime from inheriting the outgoing Lead's
 			// CLI provider session (MUL-11612).
 			if cs.SessionID.Valid && cs.AgentID == task.AgentID && cs.RuntimeID.Valid && cs.RuntimeID == task.RuntimeID {
-				resp.PriorSessionID = cs.SessionID.String
+				fork, forkErr := h.chatPriorSessionFork(r.Context(), cs.ID, cs.SessionID.String)
+				if forkErr != nil {
+					// Without it the run would write into the other chat's session.
+					slog.Error("chat claim: load chat branch failed; preserving task for redelivery",
+						"task_id", uuidToString(task.ID), "chat_session_id", uuidToString(cs.ID), "error", forkErr)
+					return resp, deliveredCommentIDs, issueSnapshot, agentSkillCount, builtinSkillCount, &claimBuildFailure{
+						outcome: "error_chat_branch",
+						status:  http.StatusInternalServerError,
+						message: "failed to load chat branch",
+					}
+				}
+				resp.PriorSessionID, resp.PriorSessionFork = cs.SessionID.String, fork
 			}
 			if cs.WorkDir.Valid && cs.AgentID == task.AgentID {
 				resp.PriorWorkDir = cs.WorkDir.String
@@ -5991,6 +6002,9 @@ type TaskCompleteRequest struct {
 	Output    string `json:"output"`
 	SessionID string `json:"session_id"` // Claude session ID for future resumption
 	WorkDir   string `json:"work_dir"`   // working directory used during execution
+	// TurnPoint is this run's turn inside SessionID: where a new chat can
+	// continue from. Absent for a provider that cannot do that.
+	TurnPoint string `json:"turn_point,omitempty"`
 	// DurableWorkDir is the configured project directory that replaces a
 	// disposable task worktree after the daemon confirms the worktree is gone.
 	DurableWorkDir string `json:"durable_work_dir,omitempty"`

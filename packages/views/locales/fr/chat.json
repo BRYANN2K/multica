@@ -444,6 +444,15 @@
     "unavailable": "Message d'origine indisponible",
     "send_failed_toast": "Le message cité n'est plus disponible. Retirez la citation pour envoyer."
   },
+  "branch": {
+    "action": "Continuer d'ici dans une nouvelle discussion",
+    "title": "{{title}} (suite)",
+    "failed": "Impossible d'ouvrir la nouvelle discussion. Celle-ci n'a pas changé.",
+    "origin": "Suite de cette réponse",
+    "open_origin": "Ouvrir l'originale",
+    "files_note": "Seule la conversation reprend : les fichiers ne reviennent pas à ce moment-là.",
+    "unavailable": "La discussion d'origine a été supprimée."
+  },
   "minimap": {
     "aria_label": "Plan de conversation",
     "heading": "Conversation · {{count}} tours",

@@ -2561,6 +2561,8 @@ type ChatSessionResponse struct {
 	// older Chat that remains readable and writable in Multica.
 	ChannelSource         *ChatSessionChannelSourceResponse `json:"channel_source,omitempty"`
 	IsCurrentChannelRoute *bool                             `json:"is_current_channel_route,omitempty"`
+	// BranchedFrom is present only for a chat continued from another one.
+	BranchedFrom *ChatBranchResponse `json:"branched_from,omitempty"`
 	CreatedAt             string                            `json:"created_at"`
 	UpdatedAt             string                            `json:"updated_at"`
 }
@@ -2598,7 +2600,7 @@ func (h *Handler) hydrateChatSessionChannelMetadata(ctx context.Context, session
 		}
 		sessions[i].IsCurrentChannelRoute = &current
 	}
-	return nil
+	return h.hydrateChatBranches(ctx, sessions)
 }
 
 // ChatLastMessage is a preview of a session's most recent message, used to
@@ -2713,6 +2715,8 @@ type ChatMessageResponse struct {
 	Attachments []AttachmentResponse `json:"attachments,omitempty"`
 	// QuotedMessage previews the earlier message this one replies to.
 	QuotedMessage *protocol.ChatQuotedMessage `json:"quoted_message,omitempty"`
+	// CanBranch: a new chat can continue from this answer.
+	CanBranch bool `json:"can_branch,omitempty"`
 }
 
 func chatSessionToResponse(s db.ChatSession) ChatSessionResponse {
@@ -2754,6 +2758,7 @@ func (h *Handler) buildChatMessageResponses(ctx context.Context, workspaceID str
 	}
 	groupedAtt := h.groupChatMessageAttachments(ctx, workspaceID, messageIDs)
 	inputOwners := h.groupChatMessageInputTaskIDs(ctx, assistantTaskIDs)
+	branchable := h.branchableChatTasks(ctx, assistantTaskIDs)
 	var quotes map[pgtype.UUID]*protocol.ChatQuotedMessage
 	if len(messages) > 0 {
 		quotes = h.chatQuotePreviews(ctx, messages[0].ChatSessionID, parseUUID(workspaceID), quotedIDs)
@@ -2764,6 +2769,7 @@ func (h *Handler) buildChatMessageResponses(ctx context.Context, workspaceID str
 		item := chatMessageToResponse(m, groupedAtt[uuidToString(m.ID)])
 		item.QuotedMessage = quotes[m.QuotedMessageID]
 		if m.Role == "assistant" && m.TaskID.Valid {
+			item.CanBranch = branchable[m.TaskID]
 			taskKey := uuidToString(m.TaskID)
 			if ownerID, ok := inputOwners[taskKey]; ok && ownerID != "" && ownerID != taskKey {
 				ownerCopy := ownerID

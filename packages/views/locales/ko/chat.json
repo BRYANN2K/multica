@@ -435,6 +435,15 @@
     "unavailable": "원본 메시지를 볼 수 없습니다",
     "send_failed_toast": "인용한 메시지를 더 이상 사용할 수 없습니다. 인용을 삭제하면 보낼 수 있습니다."
   },
+  "branch": {
+    "action": "여기서 새 채팅으로 이어가기",
+    "title": "{{title}} (이어서)",
+    "failed": "새 채팅을 열 수 없습니다. 이 채팅은 바뀌지 않았습니다.",
+    "origin": "이 답변에서 이어짐",
+    "open_origin": "원래 채팅 열기",
+    "files_note": "대화만 이어집니다. 파일은 그 시점으로 되돌아가지 않습니다.",
+    "unavailable": "원래 채팅이 삭제되었습니다."
+  },
   "minimap": {
     "aria_label": "대화 개요",
     "heading": "대화 · {{count}}턴",

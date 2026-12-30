@@ -497,6 +497,7 @@ type AgentTaskResponse struct {
 	PriorSessionID          string                `json:"prior_session_id,omitempty"` // session ID from a previous task on same issue
 	IsProjectMainChat       bool                  `json:"is_project_main_chat,omitempty"`
 	ProjectChatMemberLocale string                `json:"project_chat_member_locale,omitempty"` // saved UI locale of this private project chat's member; optional and ignored by installed daemons
+	PriorSessionFork        *PriorSessionFork     `json:"prior_session_fork,omitempty"`
 	PriorWorkDir            string                `json:"prior_work_dir,omitempty"`             // work_dir from a previous task on same issue
 	// ModelOverride snapshots the agent's persistent OpenClaw model override at
 	// claim time. Later config edits affect subsequent claims, not this payload.

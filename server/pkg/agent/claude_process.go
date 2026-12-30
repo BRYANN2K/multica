@@ -413,6 +413,7 @@ func (p *claudeProcess) readStdout() {
 func (b *claudeBackend) warmFingerprint(execPath string, opts ExecOptions) string {
 	optsForFP := opts
 	optsForFP.ResumeSessionID = ""
+	optsForFP.ResumeForkAt = ""
 	var configFiles []string
 	if opts.ClaudeSettingsPath != "" {
 		configFiles = append(configFiles, opts.ClaudeSettingsPath)

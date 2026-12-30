@@ -1290,6 +1290,7 @@ export const ChatMessageSchema = z.object({
   quick_actions: z.array(ChatQuickActionSchema).catch([]).optional().default([]),
   wakeup_id: z.string().nullish().catch(undefined),
   quoted_message: ChatQuotedMessageSchema,
+  can_branch: z.boolean().optional().catch(undefined),
 }).loose();
 
 export const ChatMessageListSchema = z.array(ChatMessageSchema).default([]);
@@ -3106,6 +3107,14 @@ const ChatChannelSourceSchema = z.object({
   route_revision: z.number().default(0),
 }).loose();
 
+const ChatBranchSourceSchema = z.object({
+  chat_session_id: z.string().min(1),
+  message_id: z.string().default(""),
+  title: z.string().default(""),
+  preview: z.string().default(""),
+  unavailable: z.boolean().optional().catch(undefined),
+}).loose();
+
 export const ChatSessionSchema: z.ZodType<ChatSession> = z.object({
   id: z.string(),
   workspace_id: z.string().default(""),
@@ -3121,6 +3130,7 @@ export const ChatSessionSchema: z.ZodType<ChatSession> = z.object({
   is_project_main: z.boolean().optional().catch(undefined),
   channel_source: ChatChannelSourceSchema.optional().catch(undefined),
   is_current_channel_route: z.boolean().optional().catch(undefined),
+  branched_from: ChatBranchSourceSchema.optional().catch(undefined),
   created_at: z.string().default(""),
   updated_at: z.string().default(""),
 }).loose();

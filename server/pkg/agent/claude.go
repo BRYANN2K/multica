@@ -94,7 +94,7 @@ func (b *claudeBackend) Execute(ctx context.Context, prompt string, opts ExecOpt
 	var fingerprint string
 	if pooled {
 		fingerprint = b.warmFingerprint(execPath, opts)
-		proc = b.acquireWarmProcess(opts.ResumeSessionID, fingerprint)
+		proc = b.acquireWarmProcess(opts.warmSessionID(), fingerprint)
 	}
 	warmHit := proc != nil
 	var usageSnapshot *claudeUsageSnapshot
@@ -331,6 +331,7 @@ func (b *claudeBackend) Execute(ctx context.Context, prompt string, opts ExecOpt
 		backgroundPending := turn.background.pending()
 		sessionID := turn.sessionID
 		lastAssistantText := turn.lastAssistantText
+		turnPoint := turn.lastAssistantUUID
 		if final := turn.final; final != nil {
 			// A one-shot process keeps streaming until it exits; what it
 			// emits after the turn was done does not change the outcome.
@@ -338,6 +339,7 @@ func (b *claudeBackend) Execute(ctx context.Context, prompt string, opts ExecOpt
 			backgroundPending = final.backgroundPending
 			sessionID = final.sessionID
 			lastAssistantText = final.lastAssistantText
+			turnPoint = final.lastAssistantUUID
 		}
 		finalResultText := turn.finalResultText
 		lastUsageResult := turn.lastUsageResult
@@ -537,6 +539,7 @@ func (b *claudeBackend) Execute(ctx context.Context, prompt string, opts ExecOpt
 			Error:            finalError,
 			DurationMs:       duration.Milliseconds(),
 			SessionID:        reportedSessionID,
+			TurnPoint:        turnPoint,
 			Usage:            resolveBedrockProfileUsage(usage, servedModels),
 			ResumeRejected:   resumeRejected,
 			Parked:           parked,
@@ -595,6 +598,7 @@ type claudeTurn struct {
 	ownLifecycleReported     bool
 	ownCommandStarted        bool
 	lastAssistantText        string
+	lastAssistantUUID        string
 	finalResultText          string
 	sawResult                bool
 	resultIsError            bool
@@ -642,6 +646,7 @@ type claudeTurn struct {
 // could still change.
 type claudeTurnFinal struct {
 	lastAssistantText string
+	lastAssistantUUID string
 	backgroundPending string
 	sessionID         string
 	sawAsyncLaunch    bool
@@ -667,6 +672,9 @@ func (t *claudeTurn) handleMessage(msg claudeSDKMessage) {
 			t.unreadableAssistantCount++
 		}
 		t.lastAssistantText = turn.resolveFallback(t.lastAssistantText)
+		if msg.ParentToolUseID == "" && msg.UUID != "" {
+			t.lastAssistantUUID = msg.UUID
+		}
 		t.mu.Unlock()
 	case "user":
 		t.coalescer.flushAll()
@@ -893,6 +901,7 @@ func (t *claudeTurn) endIfDoneLocked() (end, failed bool) {
 	t.done = true
 	t.final = &claudeTurnFinal{
 		lastAssistantText: t.lastAssistantText,
+		lastAssistantUUID: t.lastAssistantUUID,
 		backgroundPending: t.background.pending(),
 		sessionID:         t.sessionID,
 		sawAsyncLaunch:    t.sawAsyncLaunch,
@@ -1396,6 +1405,7 @@ type claudeSDKMessage struct {
 	Type            string          `json:"type"`
 	Message         json.RawMessage `json:"message,omitempty"`
 	Subtype         string          `json:"subtype,omitempty"`
+	UUID            string          `json:"uuid,omitempty"`
 	SessionID       string          `json:"session_id,omitempty"`
 	Model           string          `json:"model,omitempty"`
 	ParentToolUseID string          `json:"parent_tool_use_id,omitempty"`
@@ -1959,6 +1969,7 @@ func buildClaudeArgs(opts ExecOptions, logger *slog.Logger) []string {
 	// turn. Verified against Claude Code 2.1.220 (MUL-5392).
 	if opts.ResumeSessionID != "" {
 		args = append(args, "--resume", opts.ResumeSessionID)
+		args = append(args, claudeForkArgs(opts)...)
 	}
 	blockedArgs := claudeBlockedArgs
 	if opts.ClaudeSettingsPath != "" {

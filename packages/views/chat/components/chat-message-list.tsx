@@ -115,6 +115,7 @@ import {
 } from "./chat-wakeups";
 import { ChatThinkingStream } from "./chat-thinking-stream";
 import { ChatQuoteContext, QuotedMessageLine, QuoteReplyButton } from "./chat-quote";
+import { BranchButton } from "./chat-branch";
 import { CollapsibleSlot } from "./collapsible-slot";
 import { InlineChatQueue, type InlineChatQueueProps } from "./chat-inline-queue";
 import { ChatTurnMinimap, type ChatTurnMinimapItem } from "./chat-turn-minimap";
@@ -1921,6 +1922,7 @@ function MessageFooter({
         <MessageCopyButton content={copyContent} />
       )}
       {!isPending && <QuoteReplyButton message={message} />}
+      {!isPending && <BranchButton message={message} />}
     </div>
   );
 }
