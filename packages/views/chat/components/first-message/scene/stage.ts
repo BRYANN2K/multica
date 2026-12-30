@@ -6,8 +6,20 @@ import { SceneRenderer } from "./renderer";
 import { Simulation, type SceneInput } from "./simulation";
 import { drawStill } from "./still";
 
+/** Where the light was last drawn: on the scene's element, in CSS pixels. */
+export interface SceneLight {
+  scene: HTMLElement;
+  x: number;
+  y: number;
+}
+
+export type StageInput = SceneInput & {
+  /** Filled after each frame, for what flies from the light. */
+  light?: { current: SceneLight | null };
+};
+
 export interface Stage {
-  update(input: SceneInput): void;
+  update(input: StageInput): void;
   /** Whether a departure would be seen moving. */
   animates(): boolean;
   dispose(): void;
@@ -48,7 +60,7 @@ export function openSurface(host: HTMLElement): Surface {
  * Puts the scene on a surface of `host` and keeps it drawn. It draws only while
  * it can be seen, and, still, only when something changes.
  */
-export function mountStage(host: HTMLElement, surface: Surface, input: SceneInput, reduceMotion: boolean): Stage {
+export function mountStage(host: HTMLElement, surface: Surface, input: StageInput, reduceMotion: boolean): Stage {
   const { gl } = surface;
   let { canvas } = surface;
   let renderer: SceneRenderer | null = null;
@@ -89,6 +101,7 @@ export function mountStage(host: HTMLElement, surface: Surface, input: SceneInpu
     // Read once per frame at most, however often the theme's attributes move.
     if (staleColors) palette = readPalette(host);
     staleColors = false;
+    if (input.light) input.light.current = { scene: host, x: frame.core.x, y: frame.core.y };
     if (renderer) {
       if (simulation.soulMoved) renderer.setSoul(simulation.soul);
       simulation.soulMoved = false;
@@ -105,11 +118,11 @@ export function mountStage(host: HTMLElement, surface: Surface, input: SceneInpu
     request = 0;
     const interval = last ? time - last : 1000 / 60;
     last = time;
+    const start = performance.now();
     simulation.step(Math.min(0.05, interval / 1000), points !== null);
     // Faded out or made invisible above us: nothing to show, but stay ready.
     const covered = host.checkVisibility?.({ opacityProperty: true, visibilityProperty: true } as CheckVisibilityOptions) === false;
     if (!covered) {
-      const start = performance.now();
       const gpu = draw();
       if (!still && points && governor.sample({ interval, cpu: performance.now() - start, gpu })) {
         sessionLevel = governor.level;

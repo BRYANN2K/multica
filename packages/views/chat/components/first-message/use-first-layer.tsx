@@ -1,18 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { DRAFT_NEW_SESSION } from "@multica/core/chat";
 import { useChatLookStore } from "@multica/core/chat/look-store";
 import { taskMessagesOptions } from "@multica/core/chat/queries";
 import type { Project } from "@multica/core/types";
+import { usePlaceStore } from "@multica/core/window";
 import { useT } from "../../../i18n";
 import type { ChatConversationStageInput } from "../use-chat-conversation";
 import { FirstBackdrop } from "./first-backdrop";
 import { FirstHero } from "./first-hero";
 import { FirstStarters } from "./first-starters";
+import type { SceneLight } from "./scene/stage";
 import { SoulFlight } from "./soul-flight";
 import { useFirstScreen, type FirstPhase, type FirstScreenOptions } from "./use-first-screen";
+import { usePlacePhase, useShown } from "./use-place-phase";
 
 // Always a box of its own: turning it into `contents` once the crossing ends
 // leaves the list, a size container, unpainted in Chromium.
@@ -53,6 +56,9 @@ export function useFirstLayer({
   const souls = useChatLookStore((s) => s.souls);
   const enabled = Boolean(options && agent);
   const [panelOpen, setPanelOpen] = useState(false);
+  const host = usePlaceStore((s) => s.host);
+  const shown = useShown(stageRef);
+  const front = conversation.isActive && shown;
   const { phase, spots, start, cancel, arrive, capture } = useFirstScreen({
     enabled,
     docked: panelOpen,
@@ -60,7 +66,11 @@ export function useFirstLayer({
     listKey,
     scene,
     stageRef,
+    host,
   });
+  usePlacePhase(host && scene && front ? phase : "off");
+  const light = useRef<SceneLight | null>(null);
+  const [crowded, setCrowded] = useState(false);
 
   const [picking, setPicking] = useState(false);
   const [lookedId, setLookedId] = useState("");
@@ -105,9 +115,13 @@ export function useFirstLayer({
   if (phase !== "off" && options && agent) {
     above = (
       <>
-        {scene && (
+        {/* Kept out of sight behind another tab, it leaves the window's place alone. */}
+        {scene && (!host || front) && (
           <FirstBackdrop
             stageRef={stageRef}
+            host={host}
+            light={light}
+            onCrowded={setCrowded}
             phase={phase}
             agent={looked ?? agent}
             picking={picking}
@@ -133,10 +147,11 @@ export function useFirstLayer({
             lookedId={lookedId}
             onLook={setLookedId}
             docked={panelOpen}
+            crowded={crowded}
             leavingHeight={phase === "leaving" ? (spots?.heroHeight ?? 0) : null}
           />
         )}
-        {phase === "landing" && scene && souls && <SoulFlight agent={agent} stageRef={stageRef} />}
+        {phase === "landing" && scene && souls && <SoulFlight agent={agent} stageRef={stageRef} light={light} />}
       </>
     );
     if (phase !== "landing") {

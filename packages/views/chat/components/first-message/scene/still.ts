@@ -12,7 +12,7 @@ export function drawStill(
   const { width, height, camera, focal, horizon, core } = frame;
   const project = (x: number, y: number, z: number): [number, number] => {
     const depth = Math.max(0.4, z - camera[2]);
-    return [width / 2 + ((x - camera[0]) / depth) * focal, horizon - ((y - camera[1]) / depth) * focal];
+    return [frame.centre + ((x - camera[0]) / depth) * focal, horizon - ((y - camera[1]) / depth) * focal];
   };
   const glow = effortColor(palette, frame.effort);
 

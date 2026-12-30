@@ -3,7 +3,10 @@ import type { FirstSceneProps } from "../scene-props";
 import { EYE_HEIGHT, KIND, LIGHT_Y, SHRINE, STRIDE } from "./dimensions";
 import { clamp, createRandom, mix, smoothstep } from "./random";
 
-export type SceneInput = Omit<FirstSceneProps, "onArrived" | "className">;
+export type SceneInput = Omit<FirstSceneProps, "onArrived" | "className"> & {
+  /** The scene fills the whole window, the frame's rows included, not the chat alone. */
+  whole?: boolean;
+};
 
 /** How long the camera takes to go through the door. */
 export const LEAVE_SECONDS = 1.25;
@@ -24,6 +27,8 @@ export interface SceneFrame {
   /** The scene, in CSS pixels. */
   width: number;
   height: number;
+  /** Where the door, the light and the title stand, from the left edge. */
+  centre: number;
   camera: [number, number, number];
   horizon: number;
   focal: number;
@@ -52,7 +57,10 @@ const same = (a: SceneInput, b: SceneInput) =>
   a.boxTop === b.boxTop &&
   a.leaving === b.leaving &&
   a.title?.top === b.title?.top &&
-  a.title?.bottom === b.title?.bottom;
+  a.title?.bottom === b.title?.bottom &&
+  a.whole === b.whole &&
+  a.room?.left === b.room?.left &&
+  a.room?.right === b.room?.right;
 
 /**
  * The life of the scene: what the screen asks, eased over time. Every value
@@ -78,6 +86,7 @@ export class Simulation {
   private fit = 1;
   /** Height the choice of an agent has for the light. */
   private room = 0;
+  private centre = 0;
   private placed = false;
   private band = { y: 0, half: 1, strength: 0 };
   private pointerAt = [0, 0];
@@ -181,6 +190,7 @@ export class Simulation {
   private view(): { camera: [number, number, number]; focal: number; horizon: number } {
     const g = this.go ** 3;
     const [x, y] = this.eased as [number, number];
+    const { whole } = this.input;
     return {
       camera: [
         x * 0.42 * (1 - g) + Math.sin(this.time * 0.23) * 0.05 * (1 - g),
@@ -188,8 +198,15 @@ export class Simulation {
         g * 11.35 + this.wake * 0.35 * (1 - this.go),
       ],
       focal: Math.min(this.height * 0.93, this.width * 0.95),
-      horizon: mix(this.height * 0.35, this.height * 0.42, g),
+      // The whole window has the frame's rows above the door: everything sits lower.
+      horizon: mix(this.height * (whole ? 0.41 : 0.35), this.height * (whole ? 0.45 : 0.42), g),
     };
+  }
+
+  /** The middle of the room left free. */
+  private middle(): number {
+    const { room } = this.input;
+    return room ? (room.left + room.right) / 2 : this.width / 2;
   }
 
   /** Small and icy at the lowest effort, wide and burning at the top. */
@@ -247,6 +264,7 @@ export class Simulation {
     this.lift = this.placed ? toward(this.lift, lift, 9) : lift;
     this.fit = this.placed ? toward(this.fit, fit, 9) : fit;
     this.room = this.placed ? toward(this.room, this.pickerRoom(), 9) : this.pickerRoom();
+    this.centre = this.placed ? toward(this.centre, this.middle(), 7) : this.middle();
     this.placed = true;
   }
 
@@ -271,10 +289,12 @@ export class Simulation {
     const radius = mix(this.lightRadius() * mix(this.fit, 1, g), (big / focal) * front * (0.72 + 0.28 * effort), ne);
     const depth = Math.max(0.4, light[2] - camera[2]);
     const [w0, w1, w2, w3] = this.waves as [Wave, Wave, Wave, Wave];
+    const { centre } = this;
 
     return {
       width,
       height,
+      centre,
       camera,
       horizon,
       focal,
@@ -290,7 +310,7 @@ export class Simulation {
       dim: ne,
       flash: this.flash,
       core: {
-        x: width / 2 + ((light[0] - camera[0]) / depth) * focal,
+        x: centre + ((light[0] - camera[0]) / depth) * focal,
         y: horizon - ((light[1] - camera[1]) / depth) * focal,
         radius: (focal * radius * 1.55) / depth,
         intensity: smoothstep(12, 13.5, this.boot) * (1 + (still ? 0 : 0.08 * Math.sin(time * 1.3))),

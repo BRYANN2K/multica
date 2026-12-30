@@ -106,4 +106,26 @@ describe("Simulation", () => {
     expect(scene.update({ ...input, title: null })).toBe(false);
     expect(scene.update({ ...input, awake: true })).toBe(true);
   });
+
+  it("stands the door and the light in the middle of the room left to them", () => {
+    const scene = start({ room: { left: 200, right: 800 } });
+    expect(scene.frame().centre).toBe(500);
+    expect(scene.frame().core.x).toBeCloseTo(500, 0);
+    expect(start().frame().centre).toBe(600);
+  });
+
+  it("eases to a new room from where it is", () => {
+    const scene = start({ room: { left: 0, right: 800 } });
+    expect(scene.update({ ...input, room: { left: 400, right: 1200 } })).toBe(true);
+    scene.step(1 / 60, true);
+    const { centre } = scene.frame();
+    expect(centre).toBeGreaterThan(400);
+    expect(centre).toBeLessThan(460);
+    run(scene, 3);
+    expect(scene.frame().centre).toBeCloseTo(800, 0);
+  });
+
+  it("sets the door lower in a scene that fills the window", () => {
+    expect(start({ whole: true }).frame().horizon).toBeGreaterThan(start().frame().horizon);
+  });
 });

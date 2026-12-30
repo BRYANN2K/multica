@@ -204,7 +204,7 @@ export class SceneRenderer {
     gl.useProgram(points.program);
     gl.uniform2f(points.at("uResolution"), width, height);
     gl.uniform3f(points.at("uCamera"), ...frame.camera);
-    gl.uniform3f(points.at("uView"), (frame.width / 2) * ratio, frame.horizon * ratio, frame.focal * ratio);
+    gl.uniform3f(points.at("uView"), frame.centre * ratio, frame.horizon * ratio, frame.focal * ratio);
     gl.uniform1f(points.at("uTime"), frame.time);
     gl.uniform1f(points.at("uBoot"), frame.boot);
     gl.uniform1f(points.at("uPaper"), paper);
@@ -253,7 +253,7 @@ export class SceneRenderer {
     const { core, band } = frame;
     gl.uniform2f(compose.at("uResolution"), width, height);
     gl.uniform4f(compose.at("uCore"), core.x * ratio, core.y * ratio, Math.max(1, core.radius * ratio), core.intensity);
-    gl.uniform4f(compose.at("uBand"), (frame.width / 2) * ratio, band.y * ratio, Math.max(1, band.half * ratio), band.strength);
+    gl.uniform4f(compose.at("uBand"), frame.centre * ratio, band.y * ratio, Math.max(1, band.half * ratio), band.strength);
     gl.uniform1f(compose.at("uPaper"), paper);
     gl.uniform1f(compose.at("uFlash"), frame.flash);
     gl.uniform1f(compose.at("uEffort"), frame.effort);

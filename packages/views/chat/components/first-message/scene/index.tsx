@@ -5,10 +5,10 @@ import { useReducedMotion } from "@multica/core/appearance";
 import { cn } from "@multica/ui/lib/utils";
 import type { FirstSceneProps } from "../scene-props";
 import { LEAVE_SECONDS } from "./simulation";
-import { mountStage, openSurface, type Stage, type Surface } from "./stage";
+import { mountStage, openSurface, type Stage, type StageInput, type Surface } from "./stage";
 
 /** The place behind the first message. Purely decorative. */
-export function FirstScene(props: FirstSceneProps) {
+export function FirstScene(props: FirstSceneProps & Pick<StageInput, "whole" | "light">) {
   const { leaving, className } = props;
   const reduceMotion = useReducedMotion();
   const host = useRef<HTMLDivElement>(null);

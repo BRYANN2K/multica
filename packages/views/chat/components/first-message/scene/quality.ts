@@ -28,9 +28,12 @@ export interface FrameCost {
 export function createGovernor(start = 0) {
   let level = start;
   let seen = -WARMUP;
-  let work = 0;
+  let cpu = 0;
+  // The GPU's clock answers some frames only: averaged over those that have it.
+  let gpu = 0;
+  let timed = 0;
+  let clocked = false;
   let interval = 0;
-  let timed = false;
   return {
     get level() {
       return level;
@@ -39,12 +42,19 @@ export function createGovernor(start = 0) {
     sample(cost: FrameCost): boolean {
       seen++;
       if (seen <= 0) return false;
-      timed ||= cost.gpu !== null;
-      work += Math.max(cost.cpu, cost.gpu ?? 0);
+      cpu += cost.cpu;
       interval += cost.interval;
+      if (cost.gpu !== null) {
+        clocked = true;
+        gpu += cost.gpu;
+        timed++;
+      }
       if (seen < WINDOW) return false;
-      const heavy = work / seen > WORK_BUDGET_MS || (!timed && interval / seen > INTERVAL_BUDGET_MS);
-      seen = work = interval = 0;
+      const heavy =
+        cpu / seen > WORK_BUDGET_MS ||
+        (timed > 0 && gpu / timed > WORK_BUDGET_MS) ||
+        (!clocked && interval / seen > INTERVAL_BUDGET_MS);
+      seen = cpu = gpu = timed = interval = 0;
       if (!heavy || level === QUALITY_LEVELS.length - 1) return false;
       level++;
       seen = -WARMUP;

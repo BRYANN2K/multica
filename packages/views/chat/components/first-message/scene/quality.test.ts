@@ -21,6 +21,15 @@ describe("the quality governor", () => {
     expect(governor.level).toBe(QUALITY_LEVELS.length - 1);
   });
 
+  it("judges the GPU on the frames its clock answered for", () => {
+    const governor = createGovernor();
+    let dropped = 0;
+    for (let i = 0; i < 1000; i++) {
+      dropped += Number(governor.sample({ interval: 16.7, cpu: 0.3, gpu: i % 3 ? null : 20 }));
+    }
+    expect(dropped).toBeGreaterThan(0);
+  });
+
   it("goes by missed frames when the GPU cannot be timed", () => {
     expect(feed(createGovernor(), null, 16.7)).toBe(0);
     expect(feed(createGovernor(), null, 33)).toBeGreaterThan(0);
