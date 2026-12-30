@@ -139,7 +139,7 @@ function Weeks({ board }: { board: Scoreboard }) {
   const { day } = useNumbers();
   const minutes = usePlanStore((s) => s.settings.nobodyAfterMinutes);
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="overflow-x-auto rounded-card border bg-card shadow-surface">
       <table className="w-full min-w-xl text-label">
         <thead>
           <tr>
@@ -206,7 +206,7 @@ function Models({ board }: { board: Scoreboard }) {
   if (board.models.length === 0) return null;
   return (
     <Section title={t(($) => $.score.models)} hint={t(($) => $.score.models_hint, { count: enough })}>
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="overflow-x-auto rounded-card border bg-card shadow-surface">
         <table className="w-full min-w-md text-label">
           <thead>
             <tr>
@@ -256,7 +256,7 @@ function MergeTrains() {
   if (runs.length === 0) return null;
   return (
     <Section title={t(($) => $.score.trains)} hint={t(($) => $.score.trains_hint)}>
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="overflow-x-auto rounded-card border bg-card shadow-surface">
         <table className="w-full min-w-md text-label">
           <thead>
             <tr>

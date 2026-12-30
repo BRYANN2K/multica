@@ -23,7 +23,7 @@ export function NobodyGroup({ cards, plan, projectTitleOf }: { cards: readonly P
   const { shown, button } = useFirstRows(cards);
   if (cards.length === 0) return null;
   return (
-    <section data-plan-group="nobody" tabIndex={-1} aria-label={t(($) => $.nobody.title)} className="outline-none scroll-mt-4 overflow-hidden rounded-lg border border-warning/40 bg-card">
+    <section data-plan-group="nobody" tabIndex={-1} aria-label={t(($) => $.nobody.title)} className="outline-none scroll-mt-4 overflow-hidden rounded-card border bg-card shadow-surface">
       <h2 className="flex items-baseline gap-2 border-b px-4 py-3 text-body font-semibold text-warning">
         {t(($) => $.nobody.title)}
         <span className="text-caption font-normal tabular-nums">{cards.length}</span>

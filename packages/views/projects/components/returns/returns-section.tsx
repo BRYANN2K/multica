@@ -62,7 +62,7 @@ export function ReturnsSection({ board: { histories, scores } }: { board: Scoreb
         <ProposalBox key={proposal.cause} wsId={wsId} proposal={proposal} rules={decisions.rules} readOnly={guest} />
       ))}
       {returns.length > 0 && (
-        <ul className="overflow-hidden rounded-lg border">
+        <ul className="overflow-hidden rounded-card border bg-card shadow-surface">
           {shown.map((line) => (
             <ReturnRow key={line.key} wsId={wsId} line={line} readOnly={guest || isPending || isError} />
           ))}
@@ -70,7 +70,7 @@ export function ReturnsSection({ board: { histories, scores } }: { board: Scoreb
         </ul>
       )}
       {accepted.length > 0 && (
-        <ul aria-label={t(($) => $.returns.rules)} className="overflow-hidden rounded-lg border">
+        <ul aria-label={t(($) => $.returns.rules)} className="overflow-hidden rounded-card border bg-card shadow-surface">
           {accepted.map((rule) => (
             <RuleRow key={rule.id} wsId={wsId} rule={rule} returns={returns} checked={checked} readOnly={guest} />
           ))}

@@ -155,6 +155,7 @@ These stay instant:
 | Circular progress | `ProgressRing` | `packages/ui/components/ui/progress-ring.tsx` |
 | Copy confirmation | `CopyCheckIcon` | `packages/ui/components/common/copy-check-icon.tsx` |
 | Binary toggle icon morphs (pin, visibility, notifications) | `PinToggleIcon`, `VisibilityToggleIcon`, `BellToggleIcon` | `packages/ui/components/common/toggle-icons.tsx` |
+| State of an agent around its picture | `BotRing` (turns at work, still when it waits or failed, nothing at rest) | `packages/views/common/bot-ring.tsx`, `packages/ui/styles/bot-ring.css` |
 | Spinning icon | `Spinner` | `packages/ui/components/ui/spinner.tsx` |
 | Loading placeholder | `.animate-skeleton` | `packages/ui/styles/base.css` |
 | Toast notifications (stack, hover fan-out, promise morph, swipe) | `Toaster` | `packages/ui/components/ui/sonner.tsx` |

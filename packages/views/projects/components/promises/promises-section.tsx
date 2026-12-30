@@ -132,7 +132,7 @@ export function ProjectPromisesSection() {
         <p key={repo} role="alert" className="text-label text-warning">{t(($) => $.promise.repo_error, { repo, message })}</p>
       ))}
       {rows.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="overflow-x-auto rounded-card border bg-card shadow-surface">
           <table className="w-full min-w-lg text-label">
             <thead>
               <tr>
@@ -179,7 +179,7 @@ export function ProjectPromisesSection() {
         </div>
       )}
       {shown.length > 0 && (
-        <ul className="overflow-hidden rounded-lg border">
+        <ul className="overflow-hidden rounded-card border bg-card shadow-surface">
           {shown.map((one) => (
             <PromiseRow key={promiseKey(one.promise)} {...one} wsId={wsId} readOnly={guest} />
           ))}

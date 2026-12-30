@@ -202,7 +202,7 @@ describe("appearanceRootVariables", () => {
 describe("appearanceStylesheet", () => {
   it("is empty for the defaults", () => {
     expect(appearanceStylesheet(defaults, DEFAULT_APPEARANCE)).toBe("");
-    expect(appearanceThemeAttributes(defaults, DEFAULT_APPEARANCE)).toEqual({ "data-theme": null });
+    expect(appearanceThemeAttributes(defaults, DEFAULT_APPEARANCE)).toEqual({ "data-theme": null, "data-theme-option-calm-look": "on" });
   });
 
   it("writes contrast with selectors that outrank the theme's", () => {

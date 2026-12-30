@@ -4,6 +4,7 @@ import { ChevronRight, Plus } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { useWorkspacePresenceMap } from "@multica/core/agents";
 import { ActorAvatar } from "../../../common/actor-avatar";
+import { BotRing, type BotRingState } from "../../../common/bot-ring";
 import { DeferredTooltip } from "../../../common/deferred-tooltip";
 import { shouldOpenRowMenu } from "../../../common/point-menu";
 import { useLocale, useT } from "../../../i18n";
@@ -48,6 +49,21 @@ function BotStateLine({ bot, wsId }: { bot: BotBlock; wsId: string }) {
   }
 }
 
+/** The state line says the same in words. A queued run waits for a machine, not for a person. */
+const RING: Record<BotBlock["state"]["kind"], BotRingState> = {
+  working: "work",
+  answering: "work",
+  waiting: "rest",
+  failed: "failed",
+  idle: "rest",
+};
+
+function BotStateRing({ bot, wsId }: { bot: BotBlock; wsId: string }) {
+  const presence = useWorkspacePresenceMap(wsId);
+  const away = bot.state.kind === "answering" && presence.byAgent.get(bot.agent.id)?.availability === "offline";
+  return <BotRing state={away ? "rest" : RING[bot.state.kind]} />;
+}
+
 const ACTION_CLASS =
   "inline-flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring";
 
@@ -82,7 +98,6 @@ export function BotRow({
 }) {
   const { t } = useT("chat");
   const locale = useLocale();
-  const working = bot.state.kind === "working" || bot.state.kind === "answering";
   const foldLabel = folded
     ? t(($) => $.bots.unfold, { bot: bot.agent.name })
     : t(($) => $.bots.fold, { bot: bot.agent.name });
@@ -111,14 +126,7 @@ export function BotRow({
       >
         <span className="relative inline-flex shrink-0">
           <ActorAvatar actorType="agent" actorId={bot.agent.id} size="lg" profileLink={false} />
-          <span
-            aria-hidden
-            data-bot-dot={working ? "working" : "idle"}
-            className={cn(
-              "absolute right-0 bottom-0 size-2 rounded-full ring-2 ring-sidebar",
-              working ? "bg-success" : "bg-faint-foreground",
-            )}
-          />
+          <BotStateRing bot={bot} wsId={wsId} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">

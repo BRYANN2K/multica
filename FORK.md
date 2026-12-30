@@ -47,6 +47,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `guide` | Review guide | A review opens on what moved, what changes for the user, what the agent chose alone, and the files in the order to read them. |
 | `tabs` | Tabs of a project | Open tabs belong to the project on screen. |
 | `enter` | Enter sends in the chat | The chat has its own send key, Enter unless changed in the settings. Every other field keeps Send. |
+| `look` | Calm look | Depth, softer greys and page titles that stand out, as an option of the Default theme. A ring around the picture of an agent says its state. |
 | `ux` | Reading and errors | Headers and composers stay in view, page keys work without a click, a failed load is said, one word for one thing. |
 
 ## Shared files
@@ -79,6 +80,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/desktop/src/renderer/src/components/tab-bar.test.tsx` | tabs, ux |
 | `apps/desktop/src/renderer/src/components/tab-bar.tsx` | workbench, tabs, ux |
 | `apps/desktop/src/renderer/src/components/workspace-route-layout.test.tsx` | annotate, runfiles |
+| `apps/desktop/src/renderer/src/globals.css` | look |
 | `apps/desktop/src/renderer/src/main.tsx` | workbench, external |
 | `apps/desktop/src/renderer/src/pages/issue-detail-page.test.tsx` | ux |
 | `apps/desktop/src/renderer/src/pages/issue-detail-page.tsx` | annotate, ux |
@@ -96,10 +98,14 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/mobile/components/inbox/detail-label.tsx` | stalled |
 | `apps/mobile/locales/*/*.json` | stalled |
 | `apps/web/app/[workspaceSlug]/(dashboard)/inbox/page.tsx` | plan |
+| `apps/web/app/globals.css` | look |
 | `packages/core/agents/index.ts` | fallback |
 | `packages/core/api/client.test.ts` | diffs-pr, runfiles |
 | `packages/core/api/client.ts` | diffs-pr, annotate, runfiles, external, branch |
 | `packages/core/api/schemas.ts` | diffs-pr, branch |
+| `packages/core/appearance/built-in-themes.ts` | look |
+| `packages/core/appearance/index.test.ts` | look |
+| `packages/core/appearance/index.ts` | look |
 | `packages/core/chat/index.ts` | chat |
 | `packages/core/diagnostics/diagnostic-context.test.ts` | external |
 | `packages/core/drafts/reply-annotation.test.ts` | runfiles |
@@ -126,9 +132,12 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/types/inbox.ts` | stalled |
 | `packages/core/types/index.ts` | diffs-pr, branch |
 | `packages/ui/components/common/reaction-bar.tsx` | ux |
+| `packages/ui/docs/motion.md` | look |
+| `packages/ui/docs/motion.zh.md` | look |
 | `packages/ui/icons/drawings/drawings.mjs` | runfiles, workbench, external |
 | `packages/ui/icons/glyphs.ts` | runfiles, workbench, external |
 | `packages/ui/icons/index.ts` | runfiles |
+| `packages/ui/package.json` | look |
 | `packages/views/agents/components/agent-advanced-settings.test.tsx` | fallback |
 | `packages/views/agents/components/agent-advanced-settings.tsx` | fallback |
 | `packages/views/agents/components/inspector/model-picker.tsx` | fallback |
@@ -163,6 +172,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/chat/components/use-chat-conversation.ts` | ux |
 | `packages/views/chat/lib/thinking-steps.test.ts` | calls |
 | `packages/views/chat/lib/thinking-steps.ts` | calls |
+| `packages/views/common/actor-avatar.tsx` | look |
 | `packages/views/common/task-transcript/agent-transcript-dialog.test.tsx` | calls, runfiles |
 | `packages/views/common/task-transcript/agent-transcript-dialog.tsx` | calls, runfiles |
 | `packages/views/common/task-transcript/build-steps.test.ts` | calls |
@@ -269,7 +279,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/search/footer.tsx` | ux |
 | `packages/views/search/root-view.tsx` | external |
 | `packages/views/search/use-root-model.ts` | external |
-| `packages/views/settings/components/appearance-tab.test.tsx` | runfiles |
+| `packages/views/settings/components/appearance-tab.test.tsx` | runfiles, look |
 | `packages/views/settings/components/appearance-tab.tsx` | runfiles |
 | `packages/views/settings/components/keyboard-shortcuts-tab.test.tsx` | plan |
 | `packages/views/settings/components/keyboard-shortcuts-tab.tsx` | enter |

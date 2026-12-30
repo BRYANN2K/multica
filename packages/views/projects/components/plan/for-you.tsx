@@ -32,13 +32,13 @@ export function ForYou({ cards, plan, projectTitleOf }: { cards: readonly PlanCa
   const { shown, button } = useFirstRows(items);
   if (cards.length === 0) {
     return (
-      <p data-testid="plan-nothing" className="rounded-lg border bg-card px-4 py-3 text-body text-muted-foreground">
+      <p data-testid="plan-nothing" className="rounded-card border bg-card shadow-surface px-4 py-3 text-body text-muted-foreground">
         {t(($) => $.you.nothing)}
       </p>
     );
   }
   return (
-    <section data-plan-group="you" tabIndex={-1} aria-label={t(($) => $.you.title)} className="outline-none scroll-mt-4 overflow-hidden rounded-lg border bg-card">
+    <section data-plan-group="you" tabIndex={-1} aria-label={t(($) => $.you.title)} className="outline-none scroll-mt-4 overflow-hidden rounded-card border bg-card shadow-surface">
       <h2 className="flex items-baseline gap-2 border-b px-4 py-3 text-body font-semibold">
         {t(($) => $.you.title)}
         <span className="text-caption font-normal tabular-nums text-muted-foreground">{cards.length}</span>

@@ -148,6 +148,7 @@ Dialog、AlertDialog、Sheet、Popover、DropdownMenu、ContextMenu、Select、H
 | 环形进度 | `ProgressRing` | `packages/ui/components/ui/progress-ring.tsx` |
 | 复制确认 | `CopyCheckIcon` | `packages/ui/components/common/copy-check-icon.tsx` |
 | 二元开关图标形变（固定、显隐、通知） | `PinToggleIcon`、`VisibilityToggleIcon`、`BellToggleIcon` | `packages/ui/components/common/toggle-icons.tsx` |
+| agent 头像外圈的状态 | `BotRing`（工作时转动，等待或失败时静止，空闲时不显示） | `packages/views/common/bot-ring.tsx`、`packages/ui/styles/bot-ring.css` |
 | 转圈图标 | `Spinner` | `packages/ui/components/ui/spinner.tsx` |
 | 加载占位 | `.animate-skeleton` | `packages/ui/styles/base.css` |
 

@@ -121,7 +121,7 @@ function Section({ issueId, rows, unread, change, onComment, title }: {
           ))}
           {change.state === "unknown" ? <Notice>{t(($) => $.proof.spec_moved)}</Notice> : null}
           {rows.length > 0 ? (
-            <div className="overflow-hidden rounded-lg border bg-card">
+            <div className="overflow-hidden rounded-card border bg-card shadow-surface">
               <ul className="divide-y">
                 {shown.map(({ row, older, changed }) => (
                   <CriterionLine key={row.id} row={row} older={older} changed={changed} unread={unreadable} onFile={openFile} onComment={onComment} />
@@ -260,7 +260,7 @@ export function ProofPictures({ rows }: { rows: readonly CriterionState[] }) {
   const { shown, button } = useFirstRows(lines);
   if (lines.length === 0) return null;
   return (
-    <div className="@container overflow-hidden rounded-lg border bg-card">
+    <div className="@container overflow-hidden rounded-card border bg-card shadow-surface">
       <ul className="divide-y">
         {shown.map(({ row, pictures }) => (
           <li key={row.id} className="flex flex-col gap-2 p-3">
