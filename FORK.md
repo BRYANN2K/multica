@@ -35,8 +35,9 @@ files it **shares** with the original, because those are the ones a merge can br
 | `external` | Issues of Linear, GitHub and Jira | Linked to a task, opened as a page, and turned into tasks. |
 | `fallback` | Backup models | A run moves to the next model of the agent when one cannot finish it. |
 | `chat` | Chat page | One block per bot, a quiet reading column, the effort slider, cards read as conversations, previews in tabs. |
+| `first` | First message of a chat | An empty chat opens on a place drawn in points, with the light of the agent it is for: its shape comes from the letters of the name, its size and color from the effort (`views/chat/components/first-message`, `views/common/soul-orb.tsx`). The place and the lights are two settings. |
 | `pulls` | Pull requests in a chat | One named in an answer gets a live card; the agent can watch it, run a red check again, and merge the commit a person approved. |
-| `model` | Model and effort | The model as a body of light, its effort as a plane dragged through it. |
+| `model` | Model and effort | The model as a body of light, its effort as a plane dragged through it. In a chat, the providers, their models and the effort unfold inside the message box. |
 | `plan` | Plan and Results pages | The Plan takes the place of the Inbox, whose notifications keep a page; the results are counted on the tasks. |
 | `train` | Merge train | Approved pull requests merged in order from the Plan. `.multica/train.toml` of a repository says where to, and which files keep both sides. A branch that keeps no merge commit takes squashes, one after the other. |
 | `phone` | For you, on a phone | On a narrow screen the Plan is a list of decisions: answer, approve a spec, send back, choose the next train. |
@@ -62,7 +63,6 @@ files it **shares** with the original, because those are the ones a merge can br
 
 | File | Features |
 | --- | --- |
-| `` | chat |
 | `README.ja.md` | history |
 | `README.md` | history |
 | `README.pt-BR.md` | history |
@@ -89,7 +89,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/desktop/src/renderer/src/components/tab-bar.test.tsx` | tabs, ux |
 | `apps/desktop/src/renderer/src/components/tab-bar.tsx` | workbench, tabs, ux, window |
 | `apps/desktop/src/renderer/src/components/workspace-route-layout.test.tsx` | annotate, runfiles |
-| `apps/desktop/src/renderer/src/globals.css` | look, model, window |
+| `apps/desktop/src/renderer/src/globals.css` | look, model, window, first |
 | `apps/desktop/src/renderer/src/main.tsx` | workbench, external |
 | `apps/desktop/src/renderer/src/pages/issue-detail-page.test.tsx` | ux |
 | `apps/desktop/src/renderer/src/pages/issue-detail-page.tsx` | annotate, ux |
@@ -108,7 +108,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/mobile/components/inbox/detail-label.tsx` | stalled |
 | `apps/mobile/locales/*/*.json` | stalled |
 | `apps/web/app/[workspaceSlug]/(dashboard)/inbox/page.tsx` | plan |
-| `apps/web/app/globals.css` | look, model |
+| `apps/web/app/globals.css` | look, model, first |
 | `packages/core/agents/index.ts` | fallback |
 | `packages/core/agents/mcp-support.ts` | vibe |
 | `packages/core/api/client.test.ts` | diffs-pr, runfiles |
@@ -125,7 +125,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/github/queries.ts` | diffs-pr |
 | `packages/core/inbox/filters.ts` | stalled |
 | `packages/core/issues/stores/comment-draft-store.ts` | runfiles |
-| `packages/core/package.json` | runfiles, external, chat, plan, tabs, branch, pulls, window |
+| `packages/core/package.json` | runfiles, external, chat, plan, tabs, branch, pulls, window, first |
 | `packages/core/paths/paths.ts` | external, chat |
 | `packages/core/paths/route-icons.ts` | annotate, workbench, external, plan |
 | `packages/core/paths/spaces.test.ts` | annotate |
@@ -153,7 +153,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/ui/icons/drawings/drawings.mjs` | runfiles, workbench, external |
 | `packages/ui/icons/glyphs.ts` | runfiles, workbench, external |
 | `packages/ui/icons/index.ts` | runfiles |
-| `packages/ui/package.json` | look, model, window |
+| `packages/ui/package.json` | look, model, window, first |
 | `packages/views/agents/components/agent-advanced-settings.test.tsx` | fallback |
 | `packages/views/agents/components/agent-advanced-settings.tsx` | fallback |
 | `packages/views/agents/components/inspector/model-capability.test.ts` | runtime-truth |
@@ -169,16 +169,16 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/agents/components/tabs/runtime-config-tab.tsx` | fallback |
 | `packages/views/autopilots/components/autopilot-detail-page.test.tsx` | ux |
 | `packages/views/autopilots/components/autopilot-detail-page.tsx` | ux |
-| `packages/views/chat/chat-page.test.tsx` | chat |
-| `packages/views/chat/chat-page.tsx` | chat, branch |
+| `packages/views/chat/chat-page.test.tsx` | chat, first |
+| `packages/views/chat/chat-page.tsx` | chat, branch, first |
 | `packages/views/chat/components/chat-automation-button.test.tsx` | chat |
 | `packages/views/chat/components/chat-automation-button.tsx` | chat |
 | `packages/views/chat/components/chat-column.ts` | chat |
 | `packages/views/chat/components/chat-conversation-body.test.tsx` | ux |
-| `packages/views/chat/components/chat-conversation-body.tsx` | chat, ux, pulls |
+| `packages/views/chat/components/chat-conversation-body.tsx` | chat, ux, pulls, first |
 | `packages/views/chat/components/chat-input-upload-unmount.test.tsx` | chat |
 | `packages/views/chat/components/chat-input.test.tsx` | enter |
-| `packages/views/chat/components/chat-input.tsx` | chat, enter |
+| `packages/views/chat/components/chat-input.tsx` | chat, enter, first, model |
 | `packages/views/chat/components/chat-message-list.test.tsx` | calls, chat |
 | `packages/views/chat/components/chat-message-list.tsx` | chat, ux, branch, pulls |
 | `packages/views/chat/components/chat-session-header.tsx` | chat |
@@ -225,7 +225,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/editor/utils/html-block-document.test.ts` | chat |
 | `packages/views/editor/utils/html-block-document.ts` | chat |
 | `packages/views/extensions/index.ts` | workbench, external |
-| `packages/views/i18n/resources-types.ts` | workbench, plan, window |
+| `packages/views/i18n/resources-types.ts` | workbench, plan, window, first |
 | `packages/views/inbox/components/inbox-detail-label.tsx` | stalled |
 | `packages/views/inbox/components/inbox-page-query.test.tsx` | plan |
 | `packages/views/inbox/components/inbox-page.test.tsx` | plan |
@@ -283,23 +283,23 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/layout/v1-sidebar.test.tsx` | plan |
 | `packages/views/layout/v1-sidebar.tsx` | external, plan, tabs, window |
 | `packages/views/locales/*/*.json` | diffs-pr, annotate, calls, history, runfiles, stalled, fallback, chat, plan, tabs, ux, runtime-truth |
-| `packages/views/locales/en.ts` | workbench, plan, window |
+| `packages/views/locales/en.ts` | workbench, plan, window, first |
 | `packages/views/locales/en/settings.json` | enter |
-| `packages/views/locales/es.ts` | workbench, plan, window |
+| `packages/views/locales/es.ts` | workbench, plan, window, first |
 | `packages/views/locales/es/settings.json` | enter |
-| `packages/views/locales/fr.ts` | workbench, plan, window |
+| `packages/views/locales/fr.ts` | workbench, plan, window, first |
 | `packages/views/locales/fr/settings.json` | enter |
-| `packages/views/locales/ja.ts` | workbench, plan, window |
+| `packages/views/locales/ja.ts` | workbench, plan, window, first |
 | `packages/views/locales/ja/settings.json` | enter |
-| `packages/views/locales/ko.ts` | workbench, plan, window |
+| `packages/views/locales/ko.ts` | workbench, plan, window, first |
 | `packages/views/locales/ko/settings.json` | enter |
-| `packages/views/locales/pt-BR.ts` | workbench, plan, window |
+| `packages/views/locales/pt-BR.ts` | workbench, plan, window, first |
 | `packages/views/locales/pt-BR/settings.json` | enter |
-| `packages/views/locales/ru.ts` | workbench, plan, window |
+| `packages/views/locales/ru.ts` | workbench, plan, window, first |
 | `packages/views/locales/ru/settings.json` | enter |
-| `packages/views/locales/zh-Hans.ts` | workbench, plan, window |
+| `packages/views/locales/zh-Hans.ts` | workbench, plan, window, first |
 | `packages/views/locales/zh-Hans/settings.json` | enter |
-| `packages/views/locales/zh-Hant.ts` | workbench, plan, window |
+| `packages/views/locales/zh-Hant.ts` | workbench, plan, window, first |
 | `packages/views/locales/zh-Hant/settings.json` | enter |
 | `packages/views/modals/keyboard-shortcuts.test.tsx` | ux |
 | `packages/views/modals/keyboard-shortcuts.tsx` | ux, enter |
@@ -323,7 +323,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/search/root-view.tsx` | external |
 | `packages/views/search/use-root-model.ts` | external |
 | `packages/views/settings/components/appearance-tab.test.tsx` | runfiles, look |
-| `packages/views/settings/components/appearance-tab.tsx` | runfiles, window |
+| `packages/views/settings/components/appearance-tab.tsx` | runfiles, window, first |
 | `packages/views/settings/components/keyboard-shortcuts-tab.test.tsx` | plan |
 | `packages/views/settings/components/keyboard-shortcuts-tab.tsx` | enter |
 | `packages/views/settings/components/settings-page.test.tsx` | workbench, external |
