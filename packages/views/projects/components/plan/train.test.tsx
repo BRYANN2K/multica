@@ -22,6 +22,7 @@ const planOf = ({ repo, projectId, cars }: TrainRequest): TrainPlan => ({
   projectId,
   target: "next",
   targetSha: sha("e"),
+  squash: false,
   checks: ["build", "test"],
   refusal: null,
   cars: cars.map(({ number, issueId }, i) => ({
@@ -29,7 +30,7 @@ const planOf = ({ repo, projectId, cars }: TrainRequest): TrainPlan => ({
   })),
 });
 const runOf = (patch: Partial<TrainRun>): TrainRun => ({
-  id: "t1", repo: "acme/shop", projectId: "shop", target: "next", checks: ["build", "test"], phase: "running", startedAt: 0, endedAt: null, rounds: 1, error: "", cars: [], ...patch,
+  id: "t1", repo: "acme/shop", projectId: "shop", target: "next", squash: false, checks: ["build", "test"], phase: "running", startedAt: 0, endedAt: null, rounds: 1, error: "", cars: [], ...patch,
 });
 const carOf = (number: number, patch: object = {}): TrainRun["cars"][number] => ({
   number, issueId: `c${number - 152}`, title: `Change ${number}`, url: "", branch: `b${number}`, head: sha("a"), built: sha("b"), state: "checking", checksDone: 1, reason: null, joined: [], ...patch,
@@ -113,6 +114,13 @@ describe("preparing a train", () => {
     prepare();
     await screen.findByRole("button", { name: "Merge 2 pull requests into next" });
     expect(order()).toEqual(["183", "184"]);
+  });
+
+  it("says when the target takes squashes only", async () => {
+    mount({ plan: async (request) => ({ ...planOf(request), squash: true }) });
+    prepare();
+    await screen.findByRole("button", { name: /^Merge 1/ });
+    expect(screen.getByRole("dialog").textContent).toContain("next keeps no merge commit: each pull request is squashed, and checked once the one before is in.");
   });
 
   it("AC-N3-2: says why no train can go there, and starts nothing", async () => {

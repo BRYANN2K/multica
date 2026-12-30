@@ -27,11 +27,13 @@ class FakeHub implements TrainHub {
   beforeMerge: (number: number) => void = () => {};
   refuse: string | null = null;
   merges: number[] = [];
-  about = { defaultBranch: "main", canPush: true, mergeCommits: true };
+  about = { defaultBranch: "main", canPush: true, mergeCommits: true, squash: true };
+  linear = false;
   required = ["test"];
 
   repository = async () => this.about;
   requiredChecks = async () => this.required;
+  isLinear = async () => this.linear;
   pulls = async (_repo: string, numbers: number[]) => {
     const found = new Map<number, HubPull>();
     for (const number of numbers) {
@@ -45,15 +47,19 @@ class FakeHub implements TrainHub {
       const state = this.verdict(sha, name);
       return state ? [{ name, state }] : [];
     });
-  merge = async (_repo: string, number: number, sha: string) => {
+  merge = async (_repo: string, number: number, sha: string, squash: boolean) => {
     this.beforeMerge(number);
     if (this.refuse) throw new HubRefusal(this.refuse);
+    if (this.linear && !squash) throw new HubRefusal("This branch must not contain merge commits");
     const pull = this.pullsBy.get(number)!;
     if (pull.state !== "open") throw new HubRefusal("Pull Request is not mergeable");
     if (at(`refs/heads/${pull.branch}`) !== sha) throw new HubRefusal("Head branch was modified. Review and try the merge again.");
     run(work, "fetch", "-q", "origin");
     run(work, "checkout", "-q", "--detach", "origin/next");
-    run(work, "merge", "-q", "--no-ff", "-m", `Merge #${number}`, sha);
+    if (squash) {
+      run(work, "merge", "-q", "--squash", sha);
+      run(work, "commit", "-qm", `Change ${number} (#${number})`);
+    } else run(work, "merge", "-q", "--no-ff", "-m", `Merge #${number}`, sha);
     run(work, "push", "-q", "origin", "HEAD:refs/heads/next");
     pull.state = "merged";
     pull.head = sha;
@@ -327,7 +333,93 @@ describe("a train", () => {
   });
 });
 
-describe("the app closed in the middle", () => {
+describe("a target that keeps no merge commit", () => {
+  beforeEach(() => void (hub.linear = true));
+  const parents = () => run(origin, "rev-list", "--parents", "next").split("\n").map((line) => line.split(" ").length - 1);
+
+  it("squashes them one after the other, each checked on what is really there", async () => {
+    for (const [number, name] of ["one", "two", "three"].entries()) pull(number + 1, { "NEWS.md": news(name, "same"), "page.txt": page(3 + 9 * number, name) });
+    const checked: string[] = [];
+    hub.verdict = (sha) => (checked.push(sha), "passed");
+    expect((await plan(1, 2, 3)).squash).toBe(true);
+    await start(1, 2, 3);
+    const train = await ended();
+    expect(states(train)).toEqual(["merged", "merged", "merged"]);
+    expect(train.rounds).toBe(2);
+    expect(Math.max(...parents())).toBe(1);
+    expect(targetFile("NEWS.md")).toBe(news("one", "two", "three", "same").trim());
+    // What was checked is what the target became.
+    for (const [i, { built }] of train.cars.entries()) {
+      expect(checked).toContain(built);
+      expect(at(`${built}^{tree}`)).toBe(at(`next~${2 - i}^{tree}`));
+    }
+  });
+
+  it("checks nothing of the next one before the first is in", async () => {
+    pull(1, { "page.txt": page(3, "one") });
+    pull(2, { "page.txt": page(20, "two") });
+    const second = at("b2");
+    hub.verdict = () => "running";
+    await start(1, 2);
+    await until((train) => states(train)[0] === "checking");
+    await new Promise((next) => setTimeout(next, 200));
+    expect(states(await now())).toEqual(["checking", "waiting"]);
+    expect(at("b2")).toBe(second);
+  });
+
+  it("goes on after a red one and after a conflict, and names what the conflict is with before it starts", async () => {
+    pull(1, { "page.txt": page(3, "one") });
+    pull(2, { "page.txt": page(12, "two") });
+    pull(3, { "page.txt": page(3, "three") });
+    pull(4, { "page.txt": page(25, "four") });
+    expect((await plan(1, 2, 3, 4)).cars.map(({ reason }) => reason)).toEqual([null, null, { kind: "conflict", files: ["page.txt"], with: 1 }, null]);
+    hub.verdict = (sha) => (run(origin, "show", `${sha}:page.txt`).includes("two") ? "failed" : "passed");
+    await start(1, 2, 3, 4);
+    const train = await ended();
+    expect(states(train)).toEqual(["merged", "out", "out", "merged"]);
+    expect(train.cars[1]!.reason).toEqual({ kind: "checks_failed", checks: ["test"] });
+    expect(targetFile("page.txt").split("\n").filter((line) => !line.startsWith("line"))).toEqual(["one", "four"]);
+  });
+
+  it("builds the one being checked again when the target moves", async () => {
+    pull(1, { "page.txt": page(3, "one") });
+    hub.verdict = () => "running";
+    await start(1);
+    await until(({ rounds, phase }) => rounds === 0 && phase === "running");
+    change("next", { "elsewhere.txt": "moved" });
+    await until(({ rounds }) => rounds === 1);
+    hub.verdict = () => "passed";
+    expect(states(await ended())).toEqual(["merged"]);
+    expect(targetFile("elsewhere.txt")).toBe("moved");
+  });
+
+  it("takes one made on another, before or after that one was squashed by hand", async () => {
+    pull(1, { "page.txt": page(3, "one") });
+    pull(2, { "page.txt": run(origin, "show", "b1:page.txt").replace("line 20", "two") + "\n" }, {}, "origin/b1");
+    hub.verdict = () => "failed";
+    await start(1, 2);
+    expect((await ended()).cars[1]!.reason).toEqual({ kind: "behind", number: 1 });
+    expect((await plan(2)).cars[0]!.reason).toEqual({ kind: "holds", number: 1 });
+    await hub.merge(REPO, 1, at("b1"), true);
+    hub.verdict = () => "passed";
+    await start(2);
+    expect(states(await ended())).toEqual(["merged"]);
+    expect(targetFile("page.txt").split("\n").filter((line) => !line.startsWith("line"))).toEqual(["one", "two"]);
+  });
+
+  it("is squashed too when the repository allows nothing else, and refused when it allows neither", async () => {
+    hub.linear = false;
+    hub.about = { ...hub.about, mergeCommits: false };
+    pull(1, { "page.txt": page(3, "one") });
+    expect((await plan(1)).squash).toBe(true);
+    hub.about = { ...hub.about, squash: false };
+    expect((await plan(1)).refusal).toEqual({ kind: "no_method", branch: "next" });
+  });
+});
+
+describe.each([false, true])("the app closed in the middle, squashed: %s", (squashed) => {
+  beforeEach(() => void (hub.linear = squashed));
+
   /** Everything the train sees or does goes through here, so each call is a place to be cut. */
   async function cutAt(step: number): Promise<{ cut: boolean; page: string }> {
     let calls = 0;
@@ -379,6 +471,8 @@ describe("the app closed in the middle", () => {
     pull(1, { "page.txt": page(3, "one") });
     pull(2, { "page.txt": page(12, "two") });
     hub.verdict = () => "running";
+    if (squashed) change("next", { "elsewhere.txt": "moved" });
+    const second = at("b2");
     await start(1, 2);
     await until(({ rounds }) => rounds === 1);
     await trains.rest();
@@ -391,7 +485,8 @@ describe("the app closed in the middle", () => {
     hub.verdict = () => "passed";
     trains = open();
     expect(states(await ended())).toEqual(["merged", "merged"]);
-    expect(at("b2")).toBe(before);
+    expect(at("b2") === before).toBe(!squashed);
+    expect(before === second).toBe(squashed);
   });
 });
 

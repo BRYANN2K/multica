@@ -173,6 +173,15 @@ export async function mergeInto(root: string, head: string, into: string, joinab
   return { ok: true, commit, joined: [...stuck.keys()] };
 }
 
+/** What `into` is once `commit` is squashed on it. */
+export async function squashOnto(root: string, commit: string, into: string): Promise<string> {
+  return (await runGit(root, ["commit-tree", `${commit}^{tree}`, "-p", into, "-m", "try"])).trim();
+}
+
+export async function isHere(root: string, commit: string): Promise<boolean> {
+  return (await gitLine(root, ["rev-parse", "--verify", "--quiet", `${commit}^{commit}`])) !== null;
+}
+
 /**
  * Send every branch at once, or none. Without force: GitHub refuses when a
  * branch holds a commit the train has not seen. Tells whether it went through.

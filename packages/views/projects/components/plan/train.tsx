@@ -402,6 +402,7 @@ function TrainForm({ train, projectId, repo, pulls, onClose }: TrainCandidates &
           ) : plan ? (
             <>
               <p>{t(($) => $.train.target, { target: plan.target, sha: short(plan.targetSha) })}</p>
+              {plan.squash && <p>{t(($) => $.train.squash, { target: plan.target })}</p>}
               <p>{t(($) => $.train.checks, { count: plan.checks.length, names: list(plan.checks) })}</p>
               <p>{t(($) => $.train.pushes)}</p>
             </>
@@ -479,7 +480,8 @@ function Refusal({ refusal }: { refusal: TrainRefusal }) {
       case "no_checks":
         return t(($) => $.train.refusal[refusal.kind], { branch: refusal.branch, file });
       case "default_branch":
-        return t(($) => $.train.refusal.default_branch, { branch: refusal.branch });
+      case "no_method":
+        return t(($) => $.train.refusal[refusal.kind], { branch: refusal.branch });
       case "bad_file":
         return t(($) => $.train.refusal.bad_file, { message: refusal.message, file });
       case "no_target":

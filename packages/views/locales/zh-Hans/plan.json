@@ -241,6 +241,7 @@
     "remove": "移除 #{{number}}",
     "joins": "{{files}} 保留双方内容",
     "target": "合并到 {{target}}，当前为 {{sha}}。",
+    "squash": "{{target}} 不保留合并提交：每个拉取请求都以压缩方式合并，并在前一个合并后再检查。",
     "checks_other": "需通过 {{count}} 项检查：{{names}}。",
     "pushes": "启动后会向这些分支添加提交，绝不强制推送。",
     "planning": "正在试合并...",
@@ -273,7 +274,7 @@
       "closed_branch": "{{file}} 禁止列车合并到 {{branch}}。",
       "no_checks": "没有说明 {{branch}} 需要哪些检查。请在 GitHub 上设为必需，或写在 {{file}} 的 \"checks\" 中。",
       "no_push": "此 GitHub 账户无法推送到该仓库。",
-      "no_merge_commits": "仓库不允许合并提交，而列车需要它。",
+      "no_method": "{{branch}} 既不接受合并提交，也不接受压缩合并，而列车需要其中之一。",
       "no_copy": "此电脑上没有该仓库的副本。",
       "not_signed_in": "请先用 gh 命令登录 GitHub。"
     },

@@ -4,6 +4,10 @@
 // forces a push and never edits code: a file no rule joins puts its pull
 // request out. Every step reads GitHub again first, so the train goes on from
 // wherever the app was closed.
+//
+// A target that keeps no merge commit takes squashes. GitHub writes a commit
+// nobody could check before, so there the train goes one by one: each branch is
+// built and checked once the one before is in.
 
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
@@ -22,7 +26,7 @@ import {
 } from "@multica/core/projects/train";
 import { gitLine, runGit } from "./git";
 import { mapLimit } from "./sources";
-import { fetchTrain, isIn, mergeInto, pushAll, readFileAt } from "./train-git";
+import { fetchTrain, isHere, isIn, mergeInto, pushAll, readFileAt, squashOnto } from "./train-git";
 import { HubRefusal, type HubPull, type TrainHub } from "./train-github";
 
 const POLL_MS = 20_000;
@@ -68,8 +72,12 @@ export function readTrainFile(text: string): TrainFile {
 interface Built {
   number: number;
   commit: string;
+  /** The target with it in. */
+  after: string;
   joined: string[];
 }
+/** Those built and checked at the same time: all of them, or one when each is squashed. */
+const upNext = (run: Run): Car[] => run.cars.filter(stillIn).slice(0, run.squash ? 1 : undefined);
 type Heads = ReadonlyMap<number, string | null>;
 type Stuck = { number: number; files: string[]; with: number | null };
 
@@ -82,14 +90,16 @@ async function buildChain(
   base: string,
   cars: { number: number; from: string; branch: string }[],
   joinable: readonly string[],
+  squash: boolean,
 ): Promise<{ built: Built[]; stuck: Stuck[] }> {
   const built: Built[] = [];
   const stuck: Stuck[] = [];
   for (const { number, from, branch } of cars) {
     const last = built.at(-1);
-    const merge = await mergeInto(root, from, last?.commit ?? base, joinable, `Merge ${target} into ${branch}`);
+    const merge = await mergeInto(root, from, last?.after ?? base, joinable, `Merge ${target} into ${branch}`);
     if (merge.ok) {
-      built.push({ number, commit: merge.commit, joined: merge.joined });
+      const after = squash ? await squashOnto(root, merge.commit, last?.after ?? base) : merge.commit;
+      built.push({ number, commit: merge.commit, after, joined: merge.joined });
       continue;
     }
     // The first one it stops against, so both can be named.
@@ -97,7 +107,7 @@ async function buildChain(
     const alone = await mergeInto(root, from, base, joinable, "try");
     if (alone.ok) {
       for (const before of built) {
-        if ((await mergeInto(root, from, before.commit, joinable, "try")).ok) continue;
+        if ((await mergeInto(root, from, before.after, joinable, "try")).ok) continue;
         against = before.number;
         break;
       }
@@ -112,6 +122,7 @@ const refusedFor = ({ repo, projectId }: TrainRequest, refusal: TrainRefusal, ta
   projectId,
   target,
   targetSha: "",
+  squash: false,
   checks: [],
   cars: [],
   refusal,
@@ -195,7 +206,6 @@ export class Trains {
     if (!hub) return refused({ kind: "not_signed_in" });
     const [about, pulls] = await Promise.all([hub.repository(repo), hub.pulls(repo, asked.map(({ number }) => number))]);
     if (!about.canPush) return refused({ kind: "no_push" });
-    if (!about.mergeCommits) return refused({ kind: "no_merge_commits" });
 
     // The file is read on the branch most of them go to, never in a pull request.
     const goesTo = asked.flatMap(({ number }) => pulls.get(number)?.base ?? []);
@@ -213,6 +223,8 @@ export class Trains {
     if (!target) return refused({ kind: "no_target" });
     if (target === about.defaultBranch) return refused({ kind: "default_branch", branch: target }, target);
     if (file.closed.includes(target)) return refused({ kind: "closed_branch", branch: target }, target);
+    const squash = !about.mergeCommits || (await hub.isLinear(repo, target));
+    if (squash && !about.squash) return refused({ kind: "no_method", branch: target }, target);
     const checks = [...new Set([...(await hub.requiredChecks(repo, target)), ...file.checks])];
     if (checks.length === 0) return refused({ kind: "no_checks", branch: target }, target);
 
@@ -231,31 +243,34 @@ export class Trains {
     });
     const { base, heads } = await fetchTrain(root, target, cars.filter(({ reason }) => !reason));
     for (const car of cars) if (!car.reason) car.head = heads.get(car.number) ?? car.head;
-    await this.markHeld(root, base, repo, cars);
+    await this.markHeld(root, base, repo, cars, hub);
     const { built, stuck } = await buildChain(
       root,
       target,
       base,
       cars.filter(({ reason }) => !reason).map(({ number, head, branch }) => ({ number, from: head, branch })),
       file.join,
+      squash,
     );
     for (const car of cars) {
       const stop = stuck.find(({ number }) => number === car.number);
       if (stop) car.reason = { kind: "conflict", files: stop.files, with: stop.with };
       car.joined = built.find(({ number }) => number === car.number)?.joined ?? [];
     }
-    return { repo, projectId, target, targetSha: base, checks, cars, refusal: null };
+    return { repo, projectId, target, targetSha: base, squash, checks, cars, refusal: null };
   }
 
   /** Put out a branch that would bring in the commits of a pull request nobody merged. */
-  private async markHeld(root: string, base: string, repo: string, cars: TrainPlanCar[]): Promise<void> {
+  private async markHeld(root: string, base: string, repo: string, cars: TrainPlanCar[], hub: TrainHub): Promise<void> {
+    const left = this.runs.filter((run) => run.repo === repo).flatMap((run) => run.cars.filter(({ state }) => state === "out"));
+    // One that was squashed since is in, though its commits are not.
+    const since = left.length > 0 ? await hub.pulls(repo, [...new Set(left.map(({ number }) => number))]) : new Map<number, HubPull>();
     const others = [
       ...cars.map(({ number, head }) => ({ number, commit: head })),
       // Commits an earlier train made of a pull request that then left it.
-      ...this.runs
-        .filter((run) => run.repo === repo)
-        .flatMap((run) => run.cars)
-        .flatMap((car) => (car.state === "out" ? car.known.map((commit) => ({ number: car.number, commit })) : [])),
+      ...left
+        .filter(({ number }) => since.get(number)?.state !== "merged")
+        .flatMap(({ number, known }) => known.map((commit) => ({ number, commit }))),
     ].filter(({ commit }) => commit !== "");
     const open: typeof others = [];
     for (const other of others) if (!(await isIn(root, other.commit, base))) open.push(other);
@@ -287,6 +302,7 @@ export class Trains {
       repo: now.repo,
       projectId: now.projectId,
       target: now.target,
+      squash: now.squash,
       checks: now.checks,
       phase: "building",
       startedAt: Date.now(),
@@ -379,9 +395,9 @@ export class Trains {
     const place = await this.placeOf(run, base);
     // GitHub shows the last merge a moment later: wait for it.
     if (place === "late") return false;
-    if (place === "moved" || live().some(({ sent }) => !sent)) return this.build(run, base, heads);
+    if (place === "moved" || upNext(run).some(({ sent }) => !sent)) return this.build(run, base, heads);
     run.base = base;
-    return this.merge(run, hub, live(), heads);
+    return this.merge(run, hub, upNext(run), heads);
   }
 
   private stopHere(run: Run): boolean {
@@ -400,6 +416,7 @@ export class Trains {
   /** Whether the target only moved by the merges of this train. */
   private async placeOf(run: Run, base: string): Promise<"ours" | "late" | "moved"> {
     if (base === run.base) return "ours";
+    if (run.squash) return (await isHere(run.root, run.base)) && !(await isIn(run.root, base, run.base)) ? "moved" : "late";
     if (await isIn(run.root, base, run.base)) return "late";
     if (!(await isIn(run.root, run.base, base))) return "moved";
     const merges = (await runGit(run.root, ["rev-list", "--first-parent", `${run.base}..${base}`])).split("\n").filter(Boolean);
@@ -430,8 +447,8 @@ export class Trains {
     if (run.phase === "running") run.phase = "building";
     let chain;
     for (;;) {
-      const cars = live().map(({ number, branch }) => ({ number, branch, from: heads.get(number)! }));
-      chain = await buildChain(run.root, run.target, base, cars, run.joinable);
+      const cars = upNext(run).map(({ number, branch }) => ({ number, branch, from: heads.get(number)! }));
+      chain = await buildChain(run.root, run.target, base, cars, run.joinable, run.squash);
       let others = false;
       for (const { number, files, with: against } of chain.stuck) {
         const car = run.cars.find((one) => one.number === number)!;
@@ -439,7 +456,7 @@ export class Trains {
         others = (await this.putOut(run, car, { kind: "conflict", files, with: against }, heads)) || others;
       }
       // Others left with it: those behind are built again without them.
-      if (!others) break;
+      if (!others && (chain.built.length > 0 || live().length === 0)) break;
     }
     run.base = base;
     if (live().length === 0) return this.end(run);
@@ -467,7 +484,7 @@ export class Trains {
       }
       run.rounds += 1;
     }
-    for (const car of live()) Object.assign(car, { state: "checking", sent: true });
+    for (const car of upNext(run)) Object.assign(car, { state: "checking", sent: true });
     if (run.phase === "building") run.phase = "running";
     return true;
   }
@@ -481,11 +498,11 @@ export class Trains {
       if (failed.length > 0 && car.state !== "out") await this.putOut(run, car, { kind: "checks_failed", checks: failed }, heads);
     }
     const [first] = live.filter(({ state }) => state === "checking");
-    if (!first) return this.end(run);
+    if (!first) return run.cars.some(stillIn) || this.end(run);
     if (first.checksDone < run.checks.length) return false;
     if (this.stopHere(run)) return false;
     try {
-      run.base = await hub.merge(run.repo, first.number, first.built!);
+      run.base = await hub.merge(run.repo, first.number, first.built!, run.squash);
       first.state = "merged";
       return true;
     } catch (error) {

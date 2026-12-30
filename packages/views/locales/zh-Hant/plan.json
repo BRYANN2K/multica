@@ -241,6 +241,7 @@
     "remove": "移除 #{{number}}",
     "joins": "{{files}} 保留雙方內容",
     "target": "合併到 {{target}}，目前為 {{sha}}。",
+    "squash": "{{target}} 不保留合併提交：每個拉取請求都以壓縮方式合併，並在前一個合併後再檢查。",
     "checks_other": "需通過 {{count}} 項檢查：{{names}}。",
     "pushes": "啟動後會在這些分支加入提交，絕不強制推送。",
     "planning": "正在試合併...",
@@ -273,7 +274,7 @@
       "closed_branch": "{{file}} 禁止列車合併到 {{branch}}。",
       "no_checks": "沒有說明 {{branch}} 需要哪些檢查。請在 GitHub 上設為必要，或寫在 {{file}} 的 \"checks\" 中。",
       "no_push": "此 GitHub 帳號無法推送到該儲存庫。",
-      "no_merge_commits": "儲存庫不允許合併提交，而列車需要它。",
+      "no_method": "{{branch}} 既不接受合併提交，也不接受壓縮合併，而列車需要其中之一。",
       "no_copy": "此電腦上沒有該儲存庫的副本。",
       "not_signed_in": "請先用 gh 命令登入 GitHub。"
     },
