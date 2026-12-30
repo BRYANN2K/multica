@@ -17,6 +17,10 @@ import jaWorkspace from "./ja/workspace.json";
 import jaProjects from "./ja/projects.json";
 import jaPlan from "./ja/plan.json";
 import jaWorkbench from "./ja/workbench.json";
+import jaWindow from "./ja/window.json";
+import jaPanel from "./ja/panel.json";
+import jaTasks from "./ja/tasks.json";
+import jaPilot from "./ja/pilot.json";
 import jaAutopilots from "./ja/autopilots.json";
 import jaSkills from "./ja/skills.json";
 import jaChat from "./ja/chat.json";
@@ -47,6 +51,10 @@ const resources: LocaleResources = {
   projects: jaProjects,
   plan: jaPlan,
   workbench: jaWorkbench,
+  window: jaWindow,
+  panel: jaPanel,
+  tasks: jaTasks,
+  pilot: jaPilot,
   autopilots: jaAutopilots,
   skills: jaSkills,
   chat: jaChat,

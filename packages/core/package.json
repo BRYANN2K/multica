@@ -135,6 +135,8 @@
     "./search/cancelled-rank": "./search/cancelled-rank.ts",
     "./search/pinyin": "./search/pinyin.ts",
     "./search-index": "./search-index/index.ts",
+    "./panel": "./panel/index.ts",
+    "./window": "./window/index.ts",
     "./projects": "./projects/index.ts",
     "./projects/deletion-permissions": "./projects/deletion-permissions.ts",
     "./projects/queries": "./projects/queries.ts",

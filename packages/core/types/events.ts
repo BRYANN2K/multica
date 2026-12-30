@@ -18,6 +18,7 @@ export type WSEventType =
   | "doc_folder:updated"
   | "doc_folder:deleted"
   | "doc_comment:changed"
+  | "panel_view:changed"
   | "issue:created"
   | "issue:updated"
   | "issue_attachments:changed"

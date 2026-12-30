@@ -17,6 +17,10 @@ import esWorkspace from "./es/workspace.json";
 import esProjects from "./es/projects.json";
 import esPlan from "./es/plan.json";
 import esWorkbench from "./es/workbench.json";
+import esWindow from "./es/window.json";
+import esPanel from "./es/panel.json";
+import esTasks from "./es/tasks.json";
+import esPilot from "./es/pilot.json";
 import esAutopilots from "./es/autopilots.json";
 import esSkills from "./es/skills.json";
 import esChat from "./es/chat.json";
@@ -47,6 +51,10 @@ const resources: LocaleResources = {
   projects: esProjects,
   plan: esPlan,
   workbench: esWorkbench,
+  window: esWindow,
+  panel: esPanel,
+  tasks: esTasks,
+  pilot: esPilot,
   autopilots: esAutopilots,
   skills: esSkills,
   chat: esChat,

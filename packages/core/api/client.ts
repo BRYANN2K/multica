@@ -1,3 +1,5 @@
+import { PanelViewListSchema, PanelViewSchema } from "../panel/schema";
+import type { PanelView, PanelViewInput, PanelViewPatch } from "../panel/types";
 import { getSignupSourcePayload } from "../analytics/signup-source";
 import type { ListWeixinInstallationsResponse, WeixinLogin } from "../types/weixin";
 import type { AccountDeletionPreflight } from "../types/account-deletion";
@@ -5991,6 +5993,39 @@ export class ApiClient {
     return parseWithFallback<ChatWakeup | null>(raw, ChatWakeupSchema, null, {
       endpoint: "PUT /api/chat/sessions/{id}/pull-requests/watch",
     });
+  }
+
+  /** The panel views of the person. A 404 means an older backend: the usual ones show. */
+  async listPanelViews(): Promise<PanelView[]> {
+    let raw: unknown;
+    try {
+      raw = await this.fetch<unknown>("/api/panel-views");
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) return [];
+      throw err;
+    }
+    return parseWithFallback<PanelView[]>(raw, PanelViewListSchema, [], { endpoint: "GET /api/panel-views" });
+  }
+
+  async createPanelView(input: PanelViewInput): Promise<PanelView | null> {
+    const raw = await this.fetch<unknown>("/api/panel-views", { method: "POST", body: JSON.stringify(input) });
+    return parseWithFallback<PanelView | null>(raw, PanelViewSchema, null, { endpoint: "POST /api/panel-views" });
+  }
+
+  async changePanelView(id: string, patch: PanelViewPatch): Promise<PanelView | null> {
+    const raw = await this.fetch<unknown>(`/api/panel-views/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
+    return parseWithFallback<PanelView | null>(raw, PanelViewSchema, null, { endpoint: "PATCH /api/panel-views/{id}" });
+  }
+
+  /** Null once the view itself was undone. */
+  async undoPanelView(id: string): Promise<PanelView | null> {
+    const raw = await this.fetch<unknown>(`/api/panel-views/${id}/undo`, { method: "POST" });
+    if (!raw) return null;
+    return parseWithFallback<PanelView | null>(raw, PanelViewSchema, null, { endpoint: "POST /api/panel-views/{id}/undo" });
+  }
+
+  async deletePanelView(id: string): Promise<void> {
+    await this.fetch(`/api/panel-views/${id}`, { method: "DELETE" });
   }
 
   async rescheduleChatWakeup(sessionId: string, wakeupId: string, timing: ChatWakeupTiming): Promise<void> {

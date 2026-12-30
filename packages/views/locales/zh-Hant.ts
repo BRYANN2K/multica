@@ -17,6 +17,10 @@ import zhHantWorkspace from "./zh-Hant/workspace.json";
 import zhHantProjects from "./zh-Hant/projects.json";
 import zhHantPlan from "./zh-Hant/plan.json";
 import zhHantWorkbench from "./zh-Hant/workbench.json";
+import zhHantWindow from "./zh-Hant/window.json";
+import zhHantPanel from "./zh-Hant/panel.json";
+import zhHantTasks from "./zh-Hant/tasks.json";
+import zhHantPilot from "./zh-Hant/pilot.json";
 import zhHantAutopilots from "./zh-Hant/autopilots.json";
 import zhHantSkills from "./zh-Hant/skills.json";
 import zhHantChat from "./zh-Hant/chat.json";
@@ -47,6 +51,10 @@ const resources: LocaleResources = {
   projects: zhHantProjects,
   plan: zhHantPlan,
   workbench: zhHantWorkbench,
+  window: zhHantWindow,
+  panel: zhHantPanel,
+  tasks: zhHantTasks,
+  pilot: zhHantPilot,
   autopilots: zhHantAutopilots,
   skills: zhHantSkills,
   chat: zhHantChat,

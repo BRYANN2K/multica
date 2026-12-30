@@ -1,4 +1,5 @@
 "use client";
+import { panelKeys } from "../panel/queries";
 import { docKeys } from "../docs/queries";
 import { applyDocFolderUpdated, applyDocUpdated } from "../docs/realtime";
 
@@ -1114,6 +1115,10 @@ export function useRealtimeSync(
       // events without dedicated handlers.
       workspace: () => {
         qc.invalidateQueries({ queryKey: workspaceKeys.list() });
+      },
+      panel_view: () => {
+        const wsId = getCurrentWsId();
+        if (wsId) qc.invalidateQueries({ queryKey: panelKeys.all(wsId) });
       },
       // app_request:changed carries ids only; refetch through the
       // authorized list endpoints.
