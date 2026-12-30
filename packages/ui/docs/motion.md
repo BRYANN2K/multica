@@ -155,6 +155,9 @@ These stay instant:
 | Circular progress | `ProgressRing` | `packages/ui/components/ui/progress-ring.tsx` |
 | Copy confirmation | `CopyCheckIcon` | `packages/ui/components/common/copy-check-icon.tsx` |
 | Binary toggle icon morphs (pin, visibility, notifications) | `PinToggleIcon`, `VisibilityToggleIcon`, `BellToggleIcon` | `packages/ui/components/common/toggle-icons.tsx` |
+| State of an agent around its picture | `BotRing` (turns at work, still when it waits or failed, nothing at rest) | `packages/views/common/bot-ring.tsx`, `packages/ui/styles/bot-ring.css` |
+| Press held to confirm what cannot be taken back | `HoldButton` (a linear fill of 800ms: it shows time, it does not decorate. Let go early, it runs back in 200ms) | `packages/ui/components/ui/hold-button.tsx` |
+| Body of a model, and the plane its effort moves through it | `ConstructCanvas` (turns only while its menu is open; a new model takes 620ms, can be interrupted, and blocks nothing; one still frame with reduced motion), `ConstructMark` (still) | `packages/views/common/construct-canvas.tsx`, `packages/views/common/construct-mark.tsx` |
 | Spinning icon | `Spinner` | `packages/ui/components/ui/spinner.tsx` |
 | Loading placeholder | `.animate-skeleton` | `packages/ui/styles/base.css` |
 | Toast notifications (stack, hover fan-out, promise morph, swipe) | `Toaster` | `packages/ui/components/ui/sonner.tsx` |

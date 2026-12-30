@@ -388,6 +388,9 @@ deleted_lark_outbound_cards AS (
     DELETE FROM lark_outbound_card_message
     WHERE chat_session_id IN (SELECT id FROM ws_sessions)
 ),
+deleted_chat_pull_requests AS (
+    DELETE FROM chat_pull_request WHERE chat_pull_request.workspace_id = $1
+),
 deleted_chat_branches AS (
     DELETE FROM chat_branch WHERE chat_branch.workspace_id = $1
 ),

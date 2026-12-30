@@ -13,6 +13,7 @@ import { resolvePublicFileUrl } from "@multica/core/workspace/avatar-url";
 import { useAgentPresenceDetail } from "@multica/core/agents";
 import { useCurrentWorkspace, useWorkspacePaths } from "@multica/core/paths";
 import { useCurrentMember } from "@multica/core/permissions";
+import { BotRing } from "./bot-ring";
 import { AgentProfileCard } from "../agents/components/agent-profile-card";
 import { AgentLivePeekCard } from "../agents/components/agent-live-peek-card";
 import { MemberProfileCard } from "../members/member-profile-card";
@@ -264,6 +265,17 @@ export function AgentStatusDot({ agentId, size }: { agentId: string; size?: Avat
   const { dotClass } = availabilityConfig[detail.availability];
   const px = size ? AVATAR_SIZE_PX[size] : 24;
   const dotSize = px >= 24 ? "h-1.5 w-1.5" : "h-1 w-1";
+
+  // At work, the ring takes the place of the dot.
+  if (detail.workload === "working") {
+    return (
+      <BotRing
+        state="work"
+        small={px < 24}
+        label={t(($) => $.presence_status_aria, { status: t(($) => $.workload.working) })}
+      />
+    );
+  }
 
   return (
     <span

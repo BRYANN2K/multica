@@ -1,3 +1,4 @@
+import { CALM_LOOK_CSS, CALM_LOOK_OPTIONS } from "./calm-look";
 import { THEME_API_VERSION, themeTokensCss, type BuiltInTheme } from "./themes";
 
 /**
@@ -27,6 +28,8 @@ const DEFAULT = builtInTheme({
     light: { "status-in-progress": IN_PROGRESS_MARK, "status-started": IN_PROGRESS_MARK, "status-started-foreground": "oklch(0.265 0.005 285.823)" },
     dark: {},
   },
+  options: CALM_LOOK_OPTIONS,
+  css: CALM_LOOK_CSS,
 });
 
 export const BUILT_IN_THEMES: readonly BuiltInTheme[] = [DEFAULT];

@@ -587,6 +587,10 @@ func (h *Handler) UpdateWorkspace(w http.ResponseWriter, r *http.Request) {
 				writeError(w, http.StatusBadRequest, err.Error())
 				return
 			}
+			if err := service.ValidateChatPullRequestWatchSettings(incoming); err != nil {
+				writeError(w, http.StatusBadRequest, err.Error())
+				return
+			}
 			if err := service.ValidateWorkspaceAutomationSettings(incoming); err != nil {
 				writeError(w, http.StatusBadRequest, err.Error())
 				return

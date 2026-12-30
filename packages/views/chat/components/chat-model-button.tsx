@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useId, useState } from "react";
+import { useCallback, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ChevronDown, Loader2, RotateCcw } from "@multica/ui/icons";
@@ -23,9 +23,12 @@ import {
 import { pickModelEntry } from "../../agents/components/inspector/thinking-prop-row";
 import { useExecutionControls } from "../../agents/components/inspector/use-execution-controls";
 import { usePaidFeatureErrorMessage } from "../../billing";
-import { EffortSlider } from "../../common/effort-slider";
+import { ConstructMark } from "../../common/construct-mark";
+import { EffortSlider, type EffortSliderHandle } from "../../common/effort-slider";
+import { StillConstruct } from "../../common/still-construct";
 import { useT } from "../../i18n";
 import { PickerItem } from "../../issues/components/pickers";
+import { ProviderLogo } from "../../runtimes/components/provider-logo";
 
 /** Below this many models the list reads at a glance and needs no search. */
 const SEARCH_FROM = 8;
@@ -46,6 +49,11 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [saving, setSaving] = useState(false);
+  // The model under the pointer or the keyboard takes the stage before it is chosen.
+  const [looking, setLooking] = useState<string | null>(null);
+  const effort = useRef<EffortSliderHandle>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const searchField = useRef<HTMLInputElement>(null);
   // The level just picked, shown while the server saves it.
   const [pickedLevel, setPickedLevel] = useState<string | null>(null);
 
@@ -95,13 +103,19 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
     tAgents(($) => $.pickers.model_default);
   const levelLabel = levels.find((l) => l.value === level)?.label ?? level;
 
+  const onStage = models.find((m) => m.id === looking);
+  const stageModel = onStage?.id ?? (entry?.id || agent.model || provider);
+  const rank = levels.findIndex((l) => l.value === level);
+  const awake = levels.length > 1 ? (rank < 0 ? 0 : (rank + 1) / levels.length) : 1;
+
   const value = (
     <>
+      <ConstructMark model={entry?.id || agent.model || provider} awake={awake} className="hidden h-3 w-5 text-foreground @xs:block" />
       <span className="min-w-0 truncate font-medium text-foreground">{modelLabel}</span>
       {levelLabel && <span className="hidden shrink-0 @sm:inline">{levelLabel}</span>}
     </>
   );
-  const valueClass = "flex h-7 min-w-0 max-w-28 items-center gap-1.5 px-1.5 text-caption text-muted-foreground @sm:max-w-56";
+  const valueClass = "flex h-7 min-w-0 max-w-28 items-center gap-1.5 px-1.5 text-caption text-muted-foreground @xs:max-w-36 @sm:max-w-64";
 
   // Someone who may not edit the bot, a computer that is off, or a runtime that
   // picks its own model: the value is worth reading, there is nothing to pick.
@@ -113,11 +127,35 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
   const shown = models.filter(
     (m) => !query || m.id.toLowerCase().includes(query) || m.label.toLowerCase().includes(query),
   );
+  /** Up and down go through the models, left and right through the effort. */
+  const walk = (e: KeyboardEvent) => {
+    const typing = e.target instanceof HTMLInputElement;
+    if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !(typing && search)) {
+      if (!effort.current) return;
+      e.preventDefault();
+      effort.current.step(e.key === "ArrowRight" ? 1 : -1);
+      return;
+    }
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const rows = [...(list.current?.querySelectorAll<HTMLElement>("button:not(:disabled)") ?? [])];
+    if (rows.length === 0) return;
+    e.preventDefault();
+    const at = rows.indexOf(document.activeElement as HTMLElement);
+    const next = at < 0 ? (e.key === "ArrowDown" ? 0 : rows.length - 1) : at + (e.key === "ArrowDown" ? 1 : -1);
+    rows[Math.min(rows.length - 1, Math.max(0, next))]?.focus();
+  };
+  const title = (
+    <span className="flex h-6 min-w-0 flex-1 items-center gap-2">
+      <ProviderLogo provider={provider} className="size-4 shrink-0" />
+      <span className="min-w-0 truncate text-body font-semibold">{onStage?.label ?? modelLabel}</span>
+    </span>
+  );
   return (
     <Popover
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
+        setLooking(null);
         if (next) setSearch("");
       }}
     >
@@ -138,51 +176,16 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
         sideOffset={8}
         aria-label={t(($) => $.model_menu.label)}
         aria-describedby={noteId}
-        className="max-h-[min(30rem,var(--available-height))] w-80 gap-0 overflow-hidden p-1"
+        // Both choices are at hand from there: up and down, left and right.
+        initialFocus={() => searchField.current ?? list.current?.querySelector<HTMLElement>("button:not(:disabled)") ?? true}
+        className="max-h-[min(36rem,var(--available-height))] w-92 gap-0 overflow-hidden p-0"
       >
-        <div className="flex min-h-0 flex-1 flex-col">
-          {models.length >= SEARCH_FROM && (
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t(($) => $.model_menu.search)}
-              aria-label={t(($) => $.model_menu.search)}
-              className="mb-1 h-8 shrink-0"
-            />
-          )}
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            {shown.map((m) => (
-              <PickerItem
-                key={m.id}
-                selected={m.id === agent.model}
-                disabled={saving}
-                onClick={() => {
-                  if (m.id === agent.model) setOpen(false);
-                  else void changeModel(m.id);
-                }}
-                truncationTooltip={m.label}
-              >
-                <span className="min-w-0 truncate">{m.label}</span>
-              </PickerItem>
-            ))}
-            {catalog.isLoading && (
-              <div className="flex items-center gap-2 px-2 py-1.5 text-caption text-muted-foreground">
-                <Loader2 aria-hidden className="size-3 animate-spin motion-reduce:animate-none" />
-                {tAgents(($) => $.pickers.model_discovering)}
-              </div>
-            )}
-            {!catalog.isLoading && shown.length === 0 && (
-              <p className="px-2 py-1.5 text-caption text-muted-foreground">
-                {catalog.isError
-                  ? tAgents(($) => $.pickers.model_discovery_failed_title)
-                  : t(($) => $.model_menu.empty)}
-              </p>
-            )}
-          </div>
-        </div>
-        {levels.length > 1 && (
-          <div className="mt-1 shrink-0 border-t border-surface-border px-1 pt-2 pb-3">
+        <div className="shrink-0 border-b border-surface-border">
+          {levels.length > 1 ? (
             <EffortSlider
+              handleRef={effort}
+              model={stageModel}
+              title={title}
               levels={levels}
               value={level}
               restingLevel={entry?.thinking?.default_level}
@@ -205,9 +208,64 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
               }
               onChange={changeLevel}
             />
+          ) : (
+            <div className="relative pt-9 pb-2">
+              <div className="absolute inset-x-0 top-0 z-10 flex px-4 pt-3">{title}</div>
+              <StillConstruct model={stageModel} className="h-40" />
+              <p className="px-4 pt-4 text-micro text-muted-foreground">{t(($) => $.model_menu.effort_none)}</p>
+            </div>
+          )}
+        </div>
+        {/* The arrows do the same from the search field and from any row. */}
+        <div className="flex min-h-0 flex-1 flex-col p-1" onKeyDown={walk}>
+          {models.length >= SEARCH_FROM && (
+            <Input
+              ref={searchField}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t(($) => $.model_menu.search)}
+              aria-label={t(($) => $.model_menu.search)}
+              className="mb-1 h-8 shrink-0"
+            />
+          )}
+          <div ref={list} className="min-h-0 flex-1 overflow-y-auto" onPointerLeave={() => setLooking(null)}>
+            {shown.map((m) => (
+              <div
+                key={m.id}
+                onPointerEnter={(e) => e.pointerType === "mouse" && setLooking(m.id)}
+                onFocus={() => setLooking(m.id)}
+                onBlur={() => setLooking(null)}
+              >
+                <PickerItem
+                  selected={m.id === agent.model}
+                  disabled={saving}
+                  onClick={() => {
+                    if (m.id === agent.model) setOpen(false);
+                    else void changeModel(m.id);
+                  }}
+                  truncationTooltip={m.label}
+                >
+                  <ConstructMark model={m.id} className={m.id === agent.model ? "text-foreground" : "text-muted-foreground"} />
+                  <span className="min-w-0 truncate">{m.label}</span>
+                </PickerItem>
+              </div>
+            ))}
+            {catalog.isLoading && (
+              <div className="flex items-center gap-2 px-2 py-1.5 text-caption text-muted-foreground">
+                <Loader2 aria-hidden className="size-3 animate-spin motion-reduce:animate-none" />
+                {tAgents(($) => $.pickers.model_discovering)}
+              </div>
+            )}
+            {!catalog.isLoading && shown.length === 0 && (
+              <p className="px-2 py-1.5 text-caption text-muted-foreground">
+                {catalog.isError
+                  ? tAgents(($) => $.pickers.model_discovery_failed_title)
+                  : t(($) => $.model_menu.empty)}
+              </p>
+            )}
           </div>
-        )}
-        <p id={noteId} className="shrink-0 border-t border-surface-border px-2 py-2 text-caption text-muted-foreground">
+        </div>
+        <p id={noteId} className="shrink-0 border-t border-surface-border px-4 py-2 text-caption text-muted-foreground">
           {t(($) => $.model_menu.note, { name: agent.name })}
         </p>
       </PopoverContent>

@@ -1,0 +1,48 @@
+/* The ring around the picture of an agent (packages/views/common/bot-ring.tsx).
+ * An HTML element turns, never an svg, so the compositor does it alone. */
+
+@keyframes bot-ring-turn {
+    to {
+        rotate: 1turn;
+    }
+}
+
+.bot-ring {
+    position: absolute;
+    inset: calc(-1 * var(--bot-ring-gap, 3px));
+    border-radius: 9999px;
+    pointer-events: none;
+    color: var(--success);
+}
+
+.bot-ring[data-state="work"] {
+    background: conic-gradient(from 0deg, color-mix(in oklab, currentColor 16%, transparent) 30%, currentColor);
+    mask: radial-gradient(
+        farthest-side,
+        transparent calc(100% - var(--bot-ring-width, 1.5px) - 0.5px),
+        #000 calc(100% - var(--bot-ring-width, 1.5px))
+    );
+}
+
+.bot-ring[data-state="wait"],
+.bot-ring[data-state="failed"] {
+    border: var(--bot-ring-width, 1.5px) solid currentColor;
+}
+
+.bot-ring[data-state="wait"] {
+    color: var(--warning);
+}
+
+.bot-ring[data-state="failed"] {
+    color: var(--destructive);
+}
+
+.animate-bot-ring {
+    animation: bot-ring-turn 1.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-bot-ring {
+        animation: none;
+    }
+}

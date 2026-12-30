@@ -352,9 +352,8 @@ export function appearanceThemeAttributes(
   theme: Theme,
   prefs: AppearancePreferences,
 ): Record<string, string | null> {
-  if (theme.id === DEFAULT_THEME_ID) return { [APPEARANCE_THEME_ATTR]: null };
   return {
-    [APPEARANCE_THEME_ATTR]: theme.id,
+    [APPEARANCE_THEME_ATTR]: theme.id === DEFAULT_THEME_ID ? null : theme.id,
     ...themeOptionAttributes(theme, prefs.themeOptions[theme.id]),
   };
 }

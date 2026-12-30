@@ -11,7 +11,7 @@ import { useT } from "../../../i18n";
 import { SettingsCard, SettingsRow, SettingsSection, SettingsTab } from "../../../settings/components/settings-layout";
 
 /** Keeps what is typed until the field is left, then saves it or goes back. */
-export function Field({ label, value, onSave, ...input }: { label: string; value: string; onSave: (text: string) => void; type?: string; min?: number; max?: number }) {
+export function Field({ label, value, onSave, ...input }: { label: string; value: string; onSave: (text: string) => void; type?: string; min?: number; max?: number; disabled?: boolean }) {
   const [draft, setDraft] = useState<string | null>(null);
   return (
     <Input

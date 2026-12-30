@@ -1,30 +1,38 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "motion/react";
 import { useReducedMotion } from "@multica/core/appearance";
 import type { RuntimeModelThinkingLevel } from "@multica/core/types";
 import { UI_EASE_OUT, UI_MOTION_DURATION, UI_SPRING_SNAPPY } from "@multica/ui/lib/motion";
 import { cn } from "@multica/ui/lib/utils";
+import { ConstructCanvas } from "./construct-canvas";
 
-const BARS = 45;
+/** Kept free on both sides of the track, so the plane never leaves the stage. */
+export const STAGE_INSET = 26;
 /** How far a drag may pull the handle past an end, as a share of the track. */
 const PULL = 0.02;
 /** Arrow keys walk several levels in a row: only the one they stop on is saved. */
 const KEY_COMMIT_MS = 450;
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-const bell = (distance: number, width: number) => Math.exp(-((distance / width) ** 2));
+
+export interface EffortSliderHandle {
+  /** One level up or down, as the arrow keys do. */
+  step: (by: 1 | -1) => void;
+}
 
 /**
- * How hard the model thinks, as one control to drag: the bars rise with the
- * effort, swell under the handle, and light up to where it stands. It follows
- * the pointer exactly and settles on a level when released.
+ * The model as a body, and how hard it thinks as a plane to drag through it:
+ * what the plane has crossed wakes, opens and joins up. It follows the pointer
+ * exactly and settles on a level when released.
  *
- * `value` outside `levels` means no level is set: the handle rests, unlit, on
+ * `value` outside `levels` means no level is set: the plane rests, unlit, on
  * `restingLevel` and the caller names that state with `unsetLabel`.
  */
 export function EffortSlider({
+  model,
+  title,
   levels,
   value,
   restingLevel,
@@ -33,8 +41,12 @@ export function EffortSlider({
   startLabel,
   endLabel,
   action,
+  handleRef,
   onChange,
 }: {
+  /** The id of the model on stage. */
+  model: string;
+  title: ReactNode;
   levels: RuntimeModelThinkingLevel[];
   value: string;
   restingLevel?: string;
@@ -42,8 +54,9 @@ export function EffortSlider({
   unsetLabel: string;
   startLabel: string;
   endLabel: string;
-  /** Beside the title, e.g. the way back to no level. */
-  action?: React.ReactNode;
+  /** Beside the level, e.g. the way back to no level. */
+  action?: ReactNode;
+  handleRef?: Ref<EffortSliderHandle>;
   onChange: (value: string) => void;
 }) {
   const reduceMotion = useReducedMotion();
@@ -57,35 +70,11 @@ export function EffortSlider({
   const stop = index >= 0 ? index : resting >= 0 ? resting : Math.floor(last / 2);
 
   const position = useMotionValue(stop / last);
-  const swell = useMotionValue(0.55);
+  const swell = useMotionValue(0);
   const wave = useMotionValue(-1);
   const handleX = useTransform(position, (p) => `${p * 100}%`);
   const trackRef = useRef<HTMLDivElement>(null);
-  const barsRef = useRef<HTMLDivElement>(null);
   const lit = index >= 0;
-
-  // One pass over the bars per frame, straight to the DOM: a drag never
-  // re-renders. The bars slide behind a clipped edge, so their tops stay round.
-  const draw = useCallback(() => {
-    const bars = barsRef.current?.children;
-    if (!bars) return;
-    const p = position.get();
-    const lift = swell.get();
-    const front = wave.get();
-    for (let i = 0; i < bars.length; i++) {
-      const at = i / (bars.length - 1);
-      const height =
-        0.12 + 0.7 * at ** 1.25 + 0.24 * lift * bell(at - p, 0.06) + 0.18 * bell(at - front, 0.09);
-      const bar = bars[i] as HTMLElement;
-      bar.style.transform = `translateY(${(1 - Math.min(1, height)) * 100}%)`;
-      bar.toggleAttribute("data-on", lit && at <= p + 0.004);
-    }
-  }, [lit, position, swell, wave]);
-  useLayoutEffect(() => {
-    draw();
-    const off = [position, swell, wave].map((v) => v.on("change", draw));
-    return () => off.forEach((unsubscribe) => unsubscribe());
-  }, [draw, position, swell, wave]);
 
   const settle = useCallback(
     (to: number) => {
@@ -115,7 +104,7 @@ export function EffortSlider({
     else save();
     if (next === last && next !== index && !reduceMotion) {
       wave.set(-0.2);
-      animate(wave, 1.2, { duration: 0.7, ease: UI_EASE_OUT });
+      animate(wave, 1.2, { duration: 0.9, ease: UI_EASE_OUT });
     }
   };
   // Closing the menu right after an arrow key still saves that level.
@@ -128,6 +117,13 @@ export function EffortSlider({
     [],
   );
 
+  const walk = (to: number) => {
+    const next = clamp(to, 0, last);
+    setMoving(next);
+    commit(next, KEY_COMMIT_MS);
+  };
+  useImperativeHandle(handleRef, () => ({ step: (by) => walk(stop + by) }));
+
   const drag = useRef<{ offset: number; moved: boolean } | null>(null);
   const pointerAt = (clientX: number) => {
     const box = trackRef.current!.getBoundingClientRect();
@@ -139,7 +135,7 @@ export function EffortSlider({
     const { moved } = drag.current;
     drag.current = null;
     setGrabbed(false);
-    animate(swell, 0.55, { duration: reduceMotion ? 0 : UI_MOTION_DURATION.standard });
+    animate(swell, 0, { duration: reduceMotion ? 0 : UI_MOTION_DURATION.standard });
     if (cancelled) {
       setMoving(null);
       return;
@@ -152,24 +148,24 @@ export function EffortSlider({
 
   const current = levels[index];
   return (
-    <div>
-      <div className="flex h-6 items-center gap-1 px-1">
-        <span className="text-caption text-muted-foreground">{label}</span>
-        <span className="relative ml-auto flex min-w-0 items-center overflow-hidden text-label font-medium text-foreground">
+    <div data-slot="effort" data-lit={lit || undefined} className="relative">
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start gap-3 px-4 pt-3">
+        {title}
+        <span className="relative ml-auto flex h-6 max-w-1/2 shrink-0 items-center overflow-hidden text-body font-medium text-foreground">
           <AnimatePresence initial={false} mode="popLayout">
             <motion.span
               key={current?.value ?? ""}
               className={cn("truncate", !current && "font-normal text-muted-foreground")}
-              initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={reduceMotion ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -6 }}
+              exit={reduceMotion ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -8 }}
               transition={{ duration: UI_MOTION_DURATION.fast, ease: UI_EASE_OUT }}
             >
               {current?.label ?? unsetLabel}
             </motion.span>
           </AnimatePresence>
         </span>
-        {action}
+        {action ? <span className="pointer-events-auto -ml-2 flex h-6 items-center">{action}</span> : null}
       </div>
       <div
         role="slider"
@@ -179,16 +175,15 @@ export function EffortSlider({
         aria-valuemax={last}
         aria-valuenow={stop}
         aria-valuetext={current?.label ?? unsetLabel}
-        className="group/effort relative cursor-grab touch-none rounded-md px-1 pt-2 pb-1 outline-none select-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
+        className="group/effort relative cursor-grab touch-none pt-9 pb-2 outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:cursor-grabbing"
         onKeyDown={(e) => {
           const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
           const next =
-            e.key === "Home" ? 0 : e.key === "End" ? last : step ? clamp(stop + step, 0, last) : null;
+            e.key === "Home" ? 0 : e.key === "End" ? last : step ? stop + step : null;
           if (next === null) return;
           e.preventDefault();
           e.stopPropagation();
-          setMoving(next);
-          commit(next, KEY_COMMIT_MS);
+          walk(next);
         }}
         onPointerDown={(e) => {
           if (e.button !== 0 || drag.current) return;
@@ -218,42 +213,40 @@ export function EffortSlider({
         onPointerUp={() => release(false)}
         onPointerCancel={() => release(true)}
       >
-        <div ref={trackRef} className="relative h-11">
-          <div ref={barsRef} aria-hidden className="absolute -inset-x-px inset-y-0 flex justify-between overflow-hidden">
-            {Array.from({ length: BARS }, (_, i) => (
-              <span
-                key={i}
-                style={{ "--lit": `${Math.round(45 + (55 * i) / (BARS - 1))}%` } as React.CSSProperties}
-                className="h-full w-0.5 rounded-t-full bg-foreground/15 transition-colors duration-150 will-change-transform data-on:bg-[color-mix(in_oklab,var(--brand)_var(--lit),transparent)] motion-reduce:transition-none"
-              />
-            ))}
-          </div>
-          <motion.div aria-hidden style={{ x: handleX }} className="pointer-events-none absolute inset-0">
+        <ConstructCanvas model={model} position={position} swell={swell} wave={wave} lit={lit} inset={STAGE_INSET} className="h-40" />
+        <div ref={trackRef} style={{ insetInline: STAGE_INSET }} className="pointer-events-none absolute inset-y-0">
+          <motion.div aria-hidden style={{ x: handleX }} className="absolute inset-x-0 top-11 bottom-9">
             <span
               className={cn(
-                "absolute -top-1 -bottom-1 left-0 w-1 -translate-x-1/2 rounded-full shadow-surface ring-3 ring-popover transition-[scale,background-color] duration-150 motion-reduce:transition-none",
-                grabbed && "scale-y-110",
+                "absolute inset-y-0 left-0 w-px -translate-x-1/2 bg-linear-to-b from-transparent to-foreground/70 transition-opacity duration-150 motion-reduce:transition-none",
+                !lit && "opacity-40",
+              )}
+            />
+            <span
+              className={cn(
+                "absolute -bottom-1.5 left-0 h-4 w-1.5 -translate-x-1/2 rounded-full ring-3 ring-popover transition-[scale,background-color] duration-150 ease-ui-out motion-reduce:transition-none",
+                grabbed ? "scale-125" : "group-hover/effort:scale-110",
                 lit ? "bg-foreground" : "bg-muted-foreground",
               )}
             />
           </motion.div>
+          <div aria-hidden className="absolute inset-x-0 bottom-9 h-px bg-foreground/12">
+            {levels.map((level, i) => (
+              <span
+                key={level.value}
+                style={{ left: `${(i / last) * 100}%` }}
+                className={cn(
+                  "absolute top-1/2 size-1 -translate-1/2 rounded-full transition-colors duration-150 motion-reduce:transition-none",
+                  lit && i <= index ? "bg-foreground" : "bg-faint-foreground",
+                )}
+              />
+            ))}
+          </div>
         </div>
-        <div aria-hidden className="relative mt-2 h-1">
-          {levels.map((level, i) => (
-            <span
-              key={level.value}
-              style={{ left: `${(i / last) * 100}%` }}
-              className={cn(
-                "absolute size-1 -translate-x-1/2 rounded-full transition-colors duration-150 motion-reduce:transition-none",
-                lit && i <= index ? "bg-brand" : "bg-foreground/25",
-              )}
-            />
-          ))}
+        <div aria-hidden className="flex justify-between px-4 pt-4 text-micro text-muted-foreground">
+          <span>{startLabel}</span>
+          <span>{endLabel}</span>
         </div>
-      </div>
-      <div aria-hidden className="mt-0.5 flex justify-between px-1 text-micro text-faint-foreground">
-        <span>{startLabel}</span>
-        <span>{endLabel}</span>
       </div>
     </div>
   );

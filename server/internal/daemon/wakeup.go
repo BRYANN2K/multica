@@ -461,6 +461,7 @@ func (d *Daemon) readTaskWakeupMessagesForConnection(conn *websocket.Conn, taskW
 				continue
 			}
 			d.resetLocalPRBackoff(payload.WorkspaceID)
+			d.markLocalPRsLive(payload.WorkspaceID)
 		case protocol.EventDaemonPendingWork:
 			var payload protocol.PendingWorkPayload
 			if err := json.Unmarshal(msg.Payload, &payload); err != nil {

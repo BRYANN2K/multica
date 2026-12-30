@@ -180,7 +180,7 @@ function Lines({ lines, onFile }: { lines: readonly ReadingLine[]; onFile: (path
   const reasonText = useReasonText();
   const { shown, button } = useFirstRows(lines);
   return (
-    <div className="@container overflow-hidden rounded-lg border bg-card">
+    <div className="@container overflow-hidden rounded-card border bg-card shadow-surface">
       <ol className="divide-y">
         {shown.map(({ file, reason, read }) => {
           const { dir, name } = splitPath(file.path);

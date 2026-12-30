@@ -17,6 +17,7 @@ import { useAppShell } from "../../layout/app-shell-context";
 import { AgentAccessRevokedBanner } from "./agent-access-revoked-banner";
 import { ArchivedAgentBanner } from "./archived-agent-banner";
 import { ChatModelButton } from "./chat-model-button";
+import { DiscussionPullsProvider } from "./discussion/discussion-pulls";
 import { ChatInput } from "./chat-input";
 import { ChatQuoteContext, useChatQuote } from "./chat-quote";
 import {
@@ -403,10 +404,12 @@ export function ChatConversationBody({
     };
   }
   const messageListKey = stableListKeyRef.current.key;
+  const sayInChat = useCallback((text: string) => void handleSend(text), [handleSend]);
 
   return (
     <ChatQuoteContext value={quote}>
     <ImageReplyContext value={imageReplyValue}>
+    <DiscussionPullsProvider sessionId={sessionId} messages={messages} agentId={agent?.id} wakeups={wakeups} say={canSend ? sayInChat : null}>
       <div ref={stageRef} className="relative flex min-h-0 flex-1 flex-col">
         {unmountMessagesWhenInactive ? (
           <AnimatePresence initial={false}>
@@ -557,6 +560,7 @@ export function ChatConversationBody({
           />
         </ReplyComposer>
       </div>
+    </DiscussionPullsProvider>
     </ImageReplyContext>
     </ChatQuoteContext>
   );

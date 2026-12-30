@@ -1948,6 +1948,7 @@ export function useRealtimeSync(
     // window refetch each list once.
     let pendingPullRequests = { all: false, issueIds: new Set<string>(), prIds: new Set<string>() };
     const refreshPullRequests = () => {
+      void qc.invalidateQueries({ queryKey: chatKeys.pullRequestsAll() });
       const { all, issueIds, prIds } = pendingPullRequests;
       pendingPullRequests = { all: false, issueIds: new Set(), prIds: new Set() };
       if (all) {

@@ -175,7 +175,7 @@ describe("AppearanceTab", () => {
     });
     const user = userEvent.setup();
     render(<AppearanceTab />, { wrapper: Wrapper });
-    expect(screen.queryByText("Theme options")).not.toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "Yellow" })).not.toBeInTheDocument();
 
     await user.click(themeSelect());
     await user.click(await screen.findByRole("option", { name: "Pop" }));

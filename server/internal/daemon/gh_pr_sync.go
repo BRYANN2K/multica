@@ -91,7 +91,7 @@ func (d *Daemon) ghSyncPRHandler() http.HandlerFunc {
 
 		syncCtx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
 		defer cancel()
-		if err := d.client.SyncDaemonGitHubPRs(syncCtx, activeTask.WorkspaceID, []SyncGitHubPRItem{item}); err != nil {
+		if err := d.client.SyncDaemonGitHubPRs(syncCtx, activeTask.WorkspaceID, activeTask.TaskID, []SyncGitHubPRItem{item}); err != nil {
 			d.logger.Debug("gh-sync-pr: push to server failed",
 				"workspace_id", activeTask.WorkspaceID,
 				"repo", item.RepoOwner+"/"+item.RepoName,
@@ -104,6 +104,7 @@ func (d *Daemon) ghSyncPRHandler() http.HandlerFunc {
 		// The workspace now has a local PR to refresh: drop any idle backoff
 		// so the next tick polls it.
 		d.resetLocalPRBackoff(activeTask.WorkspaceID)
+		d.markLocalPRsLive(activeTask.WorkspaceID)
 		w.WriteHeader(http.StatusNoContent)
 	}
 }
@@ -116,6 +117,7 @@ func (d *Daemon) ghSyncPRHandler() http.HandlerFunc {
 // stays empty (MUL-11804): to every 2 hours when the server hints that the list
 // may have changed (MUL-12420), to every 15 minutes when it does not.
 func (d *Daemon) runLocalGHPRSyncLoop(ctx context.Context) {
+	go d.runLiveLocalPRLoop(ctx)
 	ticker := time.NewTicker(localGHPRPollInterval)
 	defer ticker.Stop()
 	for {
@@ -189,15 +191,19 @@ func (d *Daemon) resetLocalPRBackoff(wsID string) {
 	delete(d.localPRPollIdle, wsID)
 }
 
-func (d *Daemon) pollLocalGitHubPRsOnce(ctx context.Context) {
-	if d.client == nil {
-		return
-	}
+func (d *Daemon) hostGHPath() string {
 	shimDir := ""
 	if root := strings.TrimSpace(d.cfg.WorkspacesRoot); root != "" {
 		shimDir = filepath.Join(root, ghShimDirName)
 	}
-	realGH := findRealGHPath(shimDir)
+	return findRealGHPath(shimDir)
+}
+
+func (d *Daemon) pollLocalGitHubPRsOnce(ctx context.Context) {
+	if d.client == nil {
+		return
+	}
+	realGH := d.hostGHPath()
 	if realGH == "" {
 		return
 	}
@@ -216,47 +222,16 @@ func (d *Daemon) pollLocalGitHubPRsOnce(ctx context.Context) {
 		if !d.workspaceGitHubEnabled(wsID) || !d.localPRPollDue(wsID) {
 			continue
 		}
-		cursor := d.localPRCursorFor(wsID)
-		listCtx, cancel := context.WithTimeout(ctx, 8*time.Second)
-		prs, err := d.client.ListDaemonLocalGitHubPRs(listCtx, wsID, cursor.Owner, cursor.Repo, cursor.Number, localGHPRPollPerTick)
-		cancel()
-		if err != nil {
+		prs, err := d.refreshLocalPRs(ctx, realGH, wsID, false)
+		switch {
+		case err != nil:
 			// The list may well have PRs, and no hint announces a recovery.
 			d.backOffLocalPRPoll(wsID, localGHPRIdleMaxTicks)
-			continue
-		}
-		if len(prs) == 0 {
+		case len(prs) == 0:
 			d.backOffLocalPRPoll(wsID, d.localPRIdleMaxTicks())
-			continue
+		default:
+			d.resetLocalPRBackoff(wsID)
 		}
-		d.resetLocalPRBackoff(wsID)
-		batch := make([]SyncGitHubPRItem, 0, len(prs))
-		var lastAttempted localPRCursor
-		for _, pr := range prs {
-			if ctx.Err() != nil {
-				break
-			}
-			lastAttempted = localPRCursor{Owner: pr.RepoOwner, Repo: pr.RepoName, Number: pr.Number}
-			item, ok := fetchLocalGHPRSnapshot(ctx, realGH, pr.RepoOwner, pr.RepoName, pr.Number)
-			if !ok {
-				continue
-			}
-			batch = append(batch, item)
-		}
-		// Always advance the cursor past the last attempted PR (even when
-		// fetches fail) so persistently failing PRs yield to the rest of the
-		// queue on the next tick.
-		if lastAttempted.Number > 0 {
-			d.advanceLocalPRCursor(wsID, lastAttempted)
-		}
-		if len(batch) == 0 {
-			continue
-		}
-		syncCtx, syncCancel := context.WithTimeout(ctx, 10*time.Second)
-		if err := d.client.SyncDaemonGitHubPRs(syncCtx, wsID, batch); err != nil {
-			d.logger.Debug("local gh PR poll: sync failed", "workspace_id", wsID, "count", len(batch), "error", err)
-		}
-		syncCancel()
 	}
 }
 
@@ -315,6 +290,8 @@ func ParseGHPRViewJSON(raw []byte, fallbackOwner, fallbackRepo string) (SyncGitH
 			Context    string `json:"context"`
 			State      string `json:"state"`
 			TargetURL  string `json:"targetUrl"`
+			Workflow   string `json:"workflowName"`
+			StartedAt  string `json:"startedAt"`
 		} `json:"statusCheckRollup"`
 	}
 	if err := json.Unmarshal(raw, &payload); err != nil || payload.Number <= 0 {
@@ -341,8 +318,22 @@ func ParseGHPRViewJSON(raw []byte, fallbackOwner, fallbackRepo string) (SyncGitH
 		normState = "draft"
 	}
 
+	// GitHub lists every run of a check on the commit, such as one for the push
+	// and one for the pull request, or the runs before a rerun. The latest wins.
+	latest := make(map[string]string, len(payload.StatusCheckRollup))
+	checkKey := func(workflow, name, context string) string { return workflow + "\x00" + name + "\x00" + context }
+	for _, entry := range payload.StatusCheckRollup {
+		key := checkKey(entry.Workflow, entry.Name, entry.Context)
+		if entry.StartedAt >= latest[key] {
+			latest[key] = entry.StartedAt
+		}
+	}
+
 	var checkRuns []SyncGitHubPRCheckRun
 	for _, entry := range payload.StatusCheckRollup {
+		if entry.StartedAt < latest[checkKey(entry.Workflow, entry.Name, entry.Context)] {
+			continue
+		}
 		isStatus := strings.EqualFold(entry.TypeName, "StatusContext") || (entry.Name == "" && entry.Context != "")
 		if isStatus {
 			name := strings.TrimSpace(entry.Context)

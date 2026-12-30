@@ -148,6 +148,9 @@ Dialog、AlertDialog、Sheet、Popover、DropdownMenu、ContextMenu、Select、H
 | 环形进度 | `ProgressRing` | `packages/ui/components/ui/progress-ring.tsx` |
 | 复制确认 | `CopyCheckIcon` | `packages/ui/components/common/copy-check-icon.tsx` |
 | 二元开关图标形变（固定、显隐、通知） | `PinToggleIcon`、`VisibilityToggleIcon`、`BellToggleIcon` | `packages/ui/components/common/toggle-icons.tsx` |
+| agent 头像外圈的状态 | `BotRing`（工作时转动，等待或失败时静止，空闲时不显示） | `packages/views/common/bot-ring.tsx`、`packages/ui/styles/bot-ring.css` |
+| 按住以确认无法撤销的操作 | `HoldButton`（800ms 线性填充：表示时间，不是装饰。提前松开时 200ms 退回） | `packages/ui/components/ui/hold-button.tsx` |
+| 模型的形体，以及思考强度在其中移动的平面 | `ConstructCanvas`（仅在菜单打开时转动；切换模型用 620ms，可随时打断，不阻塞操作；减少动态效果时为一帧静止画面）、`ConstructMark`（静止） | `packages/views/common/construct-canvas.tsx`、`packages/views/common/construct-mark.tsx` |
 | 转圈图标 | `Spinner` | `packages/ui/components/ui/spinner.tsx` |
 | 加载占位 | `.animate-skeleton` | `packages/ui/styles/base.css` |
 

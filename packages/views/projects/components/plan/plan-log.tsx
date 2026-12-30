@@ -79,7 +79,7 @@ export function PlanLog({ projects }: { projects: readonly { id: string; workflo
   };
 
   return (
-    <section aria-label={t(($) => $.log.title)} className="overflow-hidden rounded-lg border bg-card">
+    <section aria-label={t(($) => $.log.title)} className="overflow-hidden rounded-card border bg-card shadow-surface">
       <h2 className="flex flex-wrap items-baseline gap-x-2 border-b px-4 py-3 text-body font-semibold">
         {since ? t(($) => $.log.since, { time: clock(since) }) : t(($) => $.log.title)}
         {since && <span className="font-normal text-muted-foreground">{t(($) => $.log.since_hint)}</span>}

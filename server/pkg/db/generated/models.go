@@ -712,6 +712,17 @@ type ChatPinnedAgent struct {
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
 }
 
+type ChatPullRequest struct {
+	ChatSessionID pgtype.UUID        `json:"chat_session_id"`
+	WorkspaceID   pgtype.UUID        `json:"workspace_id"`
+	RepoOwner     string             `json:"repo_owner"`
+	RepoName      string             `json:"repo_name"`
+	PrNumber      int32              `json:"pr_number"`
+	Opened        bool               `json:"opened"`
+	SeenAt        pgtype.Timestamptz `json:"seen_at"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+}
+
 type ChatSession struct {
 	ID                      pgtype.UUID        `json:"id"`
 	WorkspaceID             pgtype.UUID        `json:"workspace_id"`

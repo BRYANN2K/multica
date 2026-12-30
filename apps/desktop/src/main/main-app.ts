@@ -34,6 +34,7 @@ import { followPageLinks, openAppLink, setupForkLinks } from "./fork-links";
 import { setupForkTickets } from "./fork-tickets";
 import { setupForkRuns } from "./fork-runs";
 import { setupForkPromises } from "./fork-promises";
+import { setupForkPullChecks } from "./fork-pull-checks";
 import { setupForkTrain } from "./fork-train";
 import { setupForkSettings } from "./fork-settings";
 import { setupForkTerminalBridge } from "./fork-terminal-bridge";
@@ -1608,6 +1609,7 @@ function startPrimaryInstance(): void {
     setupForkLinks(() => mainWindows.mostRecent());
     setupForkTickets();
     setupForkRuns(() => BrowserWindow.getAllWindows());
+    setupForkPullChecks();
     setupForkTrain(() => BrowserWindow.getAllWindows());
     setupForkPromises(() => BrowserWindow.getAllWindows());
     setupForkTerminalBridge(() => mainWindows.mostRecent());

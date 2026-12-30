@@ -144,7 +144,7 @@ function PlanBody({ plan, cards, projectId }: { plan: Plan; cards: readonly Plan
       <div className="grid items-start gap-4 @min-[860px]/plan:grid-cols-[minmax(0,1fr)_16rem]">
         <div className="space-y-4 @min-[860px]/plan:only:col-span-2">
           {groups.map((group) => (
-            <section key={group.projectId ?? "none"} className="overflow-hidden rounded-lg border bg-card">
+            <section key={group.projectId ?? "none"} className="overflow-hidden rounded-card border bg-card shadow-surface">
               <PlanHeading project={group.projectId ? projectById.get(group.projectId) : undefined} single={!!projectId} cards={group.cards} plan={plan} />
               {group.projectId && projectById.has(group.projectId) && <ReleaseLines project={projectById.get(group.projectId)!} cards={group.cards} plan={plan} />}
               <ProjectTrains cards={group.cards} plan={plan} />

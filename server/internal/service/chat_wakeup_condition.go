@@ -36,10 +36,12 @@ type ChatWakeupCondition struct {
 	Status string `json:"status,omitempty"`
 	// children_done: this stage and earlier ones; every sub-issue when omitted.
 	Stage *int32 `json:"stage,omitempty"`
-	// pull_request: owner/name, number and merged | closed | checks_finished.
+	// pull_request: owner/name, number and merged | closed | checks_finished | watch.
 	Repo   string `json:"repo,omitempty"`
 	Number int32  `json:"number,omitempty"`
 	Event  string `json:"event,omitempty"`
+	// pull_request with event watch: what the agent may do by itself.
+	Watch *ChatPullRequestWatch `json:"watch,omitempty"`
 	// run: one agent run reaching a terminal state.
 	TaskID string `json:"task_id,omitempty"`
 	// issue_reply: a comment by AuthorID (any member when empty) after Since.
@@ -301,23 +303,34 @@ func (s *ChatWakeupService) normalizeChatCondition(ctx context.Context, tx pgx.T
 			return nil, badChatCondition("number must be a pull request number")
 		}
 		switch c.Event {
-		case "merged", "closed":
-		case "checks_finished":
-			if s.Tasks == nil || !s.Tasks.PRSnapshotsEnabled {
-				return nil, badChatCondition("PR checks cannot be watched on this server: GitHub check snapshots are not configured")
-			}
+		case "merged", "closed", "checks_finished", "watch":
 		default:
-			return nil, badChatCondition("event must be merged, closed or checks_finished")
+			return nil, badChatCondition("event must be merged, closed, checks_finished or watch")
 		}
-		var exists bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM github_pull_request WHERE workspace_id=$1 AND lower(repo_owner)=lower($2) AND lower(repo_name)=lower($3) AND pr_number=$4)`,
-			workspaceID, owner, name, c.Number).Scan(&exists); err != nil {
+		var exists, local bool
+		if err := tx.QueryRow(ctx, `SELECT count(*) > 0, COALESCE(bool_or(installation_id = 0), false) FROM github_pull_request WHERE workspace_id=$1 AND lower(repo_owner)=lower($2) AND lower(repo_name)=lower($3) AND pr_number=$4`,
+			workspaceID, owner, name, c.Number).Scan(&exists, &local); err != nil {
 			return nil, err
+		}
+		// Without a GitHub App, the daemon of the person who asked reads the checks.
+		if exists && !local && (c.Event == "checks_finished" || c.Event == "watch") && (s.Tasks == nil || !s.Tasks.PRSnapshotsEnabled) {
+			return nil, badChatCondition("PR checks cannot be watched on this server: GitHub check snapshots are not configured")
 		}
 		if !exists {
 			return nil, badChatCondition(fmt.Sprintf("this workspace has no pull request %s/%s#%d; it must be on a repository connected through the GitHub integration", owner, name, c.Number))
 		}
 		out = ChatWakeupCondition{Type: c.Type, Repo: owner + "/" + name, Number: c.Number, Event: c.Event}
+		if c.Event == "watch" {
+			var settings []byte
+			if err := tx.QueryRow(ctx, "SELECT settings FROM workspace WHERE id=$1", workspaceID).Scan(&settings); err != nil {
+				return nil, err
+			}
+			watch, err := c.Watch.checked(ParseChatPullRequestWatchSettings(settings))
+			if err != nil {
+				return nil, err
+			}
+			out.Watch = watch
+		}
 	case "run":
 		id, err := util.ParseUUID(c.TaskID)
 		if err != nil {
@@ -556,6 +569,9 @@ func (s *ChatWakeupService) evaluateChatCondition(ctx context.Context, tx pgx.Tx
 			observed["head_sha"], observed["checks"] = head, strings.ToLower(checks)
 			finished := slices.Contains([]string{"SUCCESS", "FAILURE", "ERROR"}, checks)
 			return finished, "checks:" + head + ":" + finishedChecksKey(checks, checkCount), observed, nil
+		case "watch":
+			observed["head_sha"], observed["checks"] = head, strings.ToLower(checks)
+			return false, "", observed, nil
 		}
 	case "run":
 		var status string
@@ -627,7 +643,7 @@ func describeChatCondition(raw []byte) string {
 		}
 		return fmt.Sprintf("every sub-issue of %s is closed", c.Identifier)
 	case "pull_request":
-		event := map[string]string{"merged": "merges", "closed": "is merged or closed", "checks_finished": "finishes its checks"}[c.Event]
+		event := map[string]string{"merged": "merges", "closed": "is merged or closed", "checks_finished": "finishes its checks", "watch": "changes in a way that matters"}[c.Event]
 		return fmt.Sprintf("pull request %s#%d %s", c.Repo, c.Number, event)
 	case "run":
 		return fmt.Sprintf("run %s ends", c.TaskID)

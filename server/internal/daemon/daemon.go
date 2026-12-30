@@ -958,6 +958,8 @@ type Daemon struct {
 	localPRPollMu     sync.Mutex
 	localPRPollCursor map[string]localPRCursor
 	localPRPollIdle   map[string]localPRIdleBackoff
+	// localPRs holds the workspaces with pull requests about to change.
+	localPRs livePRs
 
 	// environments supervises what tasks start with `multica env start` and
 	// reports it, with the servers detected in task directories, to each

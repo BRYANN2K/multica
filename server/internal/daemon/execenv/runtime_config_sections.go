@@ -989,6 +989,7 @@ func writeWorkflowChat(b *strings.Builder, ctx TaskContextForEnv) {
 	b.WriteString("- If asked to perform actions (create issues, update status, etc.), use the appropriate CLI commands\n")
 	b.WriteString("- If the task requires code changes, use `multica repo checkout <url>` to get the code first. Use `--ref <branch-or-sha>` when you need an exact revision\n")
 	b.WriteString("- When you act toward someone else for the user (ask a person or agent something, hand off work, request a review, send an email or message) and they want the outcome back (a decision, an answer, a review, work done), or whenever you promise to report back later, create a chat wakeup before you reply — read `multica chat wakeup create --help` first. If they only wanted someone told, don't; when unsure, ask in your reply\n")
+	b.WriteString("- Name a GitHub pull request by its full link: the app shows a live card with its checks. The platform may already watch one you open here, so look at `multica chat wakeup list` before you create a wakeup for it. To follow another until it is merged, use `multica chat wakeup create --until-pr owner/repo#N:watch --title \"<goal>\" --instruction \"<what the user wants>\"`; never poll it yourself\n")
 	b.WriteString("- To recall an earlier detail from this conversation that is not in your current context window, search stored messages with `multica chat search \"<keywords>\"` and inspect nearby turns with `multica chat history --around <message_id>`\n")
 	b.WriteString("- Keep responses concise and direct\n\n")
 	if ctx.IsProjectMainChat {

@@ -67,7 +67,8 @@ func TestLocalOpenPRAndUnlinkedActivityIndexMigrations(t *testing.T) {
 	// 300 workspaces hold 100 PRs each, one in twenty open or draft and one in
 	// four synced without a GitHub App, and 100 activity rows on issues plus 5
 	// without an issue. The polled workspace holds 20 PRs, 3 of them open and
-	// local, and 5 activity rows without an issue.
+	// local, and 5 activity rows without an issue. In every workspace, 20 chats
+	// of 20 people each name one PR and keep watch.
 	execFixture(t, ctx, func(ctx context.Context, sql string) error { _, err := pool.Exec(ctx, sql); return err }, []string{
 		`CREATE TABLE github_pull_request (
 			id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -78,6 +79,7 @@ func TestLocalOpenPRAndUnlinkedActivityIndexMigrations(t *testing.T) {
 			pr_number INTEGER NOT NULL,
 			state TEXT NOT NULL,
 			head_sha TEXT NOT NULL DEFAULT '',
+			checks_rollup_state TEXT,
 			UNIQUE (workspace_id, repo_owner, repo_name, pr_number)
 		)`,
 		`CREATE INDEX idx_github_pull_request_open_draft ON github_pull_request (id) WHERE state IN ('open', 'draft')`,
@@ -88,6 +90,28 @@ func TestLocalOpenPRAndUnlinkedActivityIndexMigrations(t *testing.T) {
 			PRIMARY KEY (issue_id, pull_request_id)
 		)`,
 		`CREATE INDEX idx_issue_pull_request_pr ON issue_pull_request (pull_request_id)`,
+		`CREATE TABLE chat_session (
+			id UUID PRIMARY KEY,
+			creator_id UUID NOT NULL,
+			status TEXT NOT NULL DEFAULT 'active'
+		)`,
+		`CREATE TABLE chat_wakeup (
+			id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+			chat_session_id UUID NOT NULL,
+			status TEXT NOT NULL,
+			condition JSONB
+		)`,
+		`CREATE INDEX idx_chat_wakeup_session ON chat_wakeup (chat_session_id)`,
+		`CREATE TABLE chat_pull_request (
+			chat_session_id UUID NOT NULL,
+			workspace_id UUID NOT NULL,
+			repo_owner TEXT NOT NULL,
+			repo_name TEXT NOT NULL,
+			pr_number INTEGER NOT NULL,
+			seen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+			PRIMARY KEY (chat_session_id, repo_owner, repo_name, pr_number)
+		)`,
+		`CREATE INDEX idx_chat_pull_request_workspace ON chat_pull_request (workspace_id)`,
 		`CREATE TABLE activity_log (
 			id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 			workspace_id UUID NOT NULL,
@@ -105,6 +129,15 @@ func TestLocalOpenPRAndUnlinkedActivityIndexMigrations(t *testing.T) {
 		 FROM generate_series(1, 20) n`,
 		`INSERT INTO issue_pull_request (issue_id, pull_request_id, linked_by_id)
 		 SELECT gen_random_uuid(), id, md5('owner-' || (pr_number % 50))::uuid FROM github_pull_request`,
+		`INSERT INTO chat_session (id, creator_id)
+		 SELECT md5('chat-' || w || '-' || n)::uuid, md5('owner-' || n)::uuid
+		 FROM generate_series(0, 300) w, generate_series(1, 20) n`,
+		`INSERT INTO chat_pull_request (chat_session_id, workspace_id, repo_owner, repo_name, pr_number)
+		 SELECT md5('chat-' || w || '-' || n)::uuid, CASE WHEN w = 0 THEN md5('ws-polled')::uuid ELSE md5('ws-' || w)::uuid END,
+		        'owner', 'repo', n
+		 FROM generate_series(0, 300) w, generate_series(1, 20) n`,
+		`INSERT INTO chat_wakeup (chat_session_id, status, condition)
+		 SELECT id, 'active', '{"type": "pull_request", "repo": "owner/repo", "number": 1}' FROM chat_session`,
 		`INSERT INTO activity_log (workspace_id, issue_id, action)
 		 SELECT md5('ws-' || w)::uuid, md5('issue-' || w || '-' || (n % 20))::uuid, 'commented'
 		 FROM generate_series(1, 300) w, generate_series(1, 100) n`,
@@ -112,18 +145,18 @@ func TestLocalOpenPRAndUnlinkedActivityIndexMigrations(t *testing.T) {
 		 SELECT md5('ws-' || w)::uuid, 'agent_env_updated' FROM generate_series(1, 300) w, generate_series(1, 5) n`,
 		`INSERT INTO activity_log (workspace_id, action)
 		 SELECT md5('ws-polled')::uuid, 'agent_env_updated' FROM generate_series(1, 5) n`,
-		`VACUUM ANALYZE github_pull_request, issue_pull_request, activity_log`,
+		`VACUUM ANALYZE github_pull_request, issue_pull_request, chat_session, chat_wakeup, chat_pull_request, activity_log`,
 	})
 
 	const polled = "md5('ws-polled')::uuid"
 	localPRs := readNamedQuery(t, "github.sql", "ListLocalSyncedOpenGitHubPRsForOwner :many")
 	localPRsGeneric := bindSQLCParams(t, localPRs, map[string]string{
 		"workspace_id": "$1", "owner_id": "$2", "after_repo_owner": "$3",
-		"after_repo_name": "$4", "after_pr_number": "$5", "max_rows": "$6",
+		"after_repo_name": "$4", "after_pr_number": "$5", "max_rows": "$6", "live_only": "$7",
 	})
 	localPRsBound := bindSQLCParams(t, localPRs, map[string]string{
 		"workspace_id": polled, "owner_id": "md5('owner-1')::uuid", "after_repo_owner": "''",
-		"after_repo_name": "''", "after_pr_number": "0", "max_rows": "20",
+		"after_repo_name": "''", "after_pr_number": "0", "max_rows": "20", "live_only": "false",
 	})
 	unlinked := cteBody(t, readNamedQuery(t, "workspace_delete.sql", "DeleteWorkspaceLeafData :exec"), "deleted_unlinked_activity")
 	unlinkedBound := strings.ReplaceAll(unlinked, "$1", polled)
@@ -163,6 +196,11 @@ func TestLocalOpenPRAndUnlinkedActivityIndexMigrations(t *testing.T) {
 	} {
 		if !planUses(check.plan, check.want) || planUses(check.plan, check.avoid) {
 			t.Errorf("%s must use %s, not %s:\n%s", check.name, check.want, check.avoid, check.plan)
+		}
+		for _, table := range []string{"github_pull_request", "chat_pull_request", "chat_wakeup"} {
+			if planReadsAll(check.plan, table) {
+				t.Errorf("%s must not read all of %s:\n%s", check.name, table, check.plan)
+			}
 		}
 	}
 	if t.Failed() {
@@ -277,7 +315,7 @@ func TestPlatformScanQueriesStayWithinTheirScope(t *testing.T) {
 	sweep := readNamedQuery(t, "github_snapshot.sql", "ListStaleUndecidedGitHubPRs :many")
 	sweepGeneric := bindSQLCParams(t, sweep, map[string]string{
 		"older_than": "$1", "after_installation_id": "$2", "after_repo_owner": "$3",
-		"after_repo_name": "$4", "after_pr_number": "$5", "max_rows": "$6",
+		"after_repo_name": "$4", "after_pr_number": "$5", "max_rows": "$6", "live_only": "$7",
 	})
 	sweepBound := bindSQLCParams(t, sweep, map[string]string{
 		"older_than": "now() - interval '10 minutes'", "after_installation_id": "0", "after_repo_owner": "''",
