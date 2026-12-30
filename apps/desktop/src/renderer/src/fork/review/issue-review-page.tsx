@@ -2,7 +2,7 @@
 // read, what agents have not sent yet, and the answer that goes back to them.
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { issueDetailOptions } from "@multica/core/issues/queries";
@@ -19,6 +19,7 @@ import { pullReview, readCode, useIssuePulls, type IssuePull } from "../shared/i
 import { Message } from "../shared/message";
 import type { ReviewTarget } from "../shared/open-tab";
 import { changesOptions, forkKeys, issueWorkOptions, refsOptions } from "../shared/queries";
+import { usePageParams } from "../shared/use-page-params";
 import { AskAgent } from "./ask-agent";
 import { ChangesView, type FilePart } from "./changes-view";
 import { pendingWork, type PendingWork } from "./issue-code";
@@ -62,7 +63,7 @@ const Loading = () => (
 
 function IssueReview({ issue }: { issue: Issue }) {
   const { t } = useT("workbench");
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = usePageParams();
   const { pulls, loading, fetching, error } = useIssuePulls(issue.id);
   const { data: work, isPending: workPending } = useQuery(issueWorkOptions(issue.identifier));
   const viewed = useReviewStore((state) => state.viewed);
@@ -80,8 +81,7 @@ function IssueReview({ issue }: { issue: Issue }) {
     : (pulls.find(({ key }) => key === wanted) ?? pulls.find((pull) => pull.open && read(pull) < total(pull)) ?? pulls[0]);
 
   // Reading the last file of a pull request must not swap the page for the next one.
-  const go = (target: ReviewTarget) =>
-    setParams(new URLSearchParams(Object.entries(target).filter(([, value]) => value)), { replace: true });
+  const go = (target: ReviewTarget) => setParams({ ...target });
   const settled = !loading && pulls.every(({ code }) => code !== null);
   const chosen = selected?.key;
   useEffect(() => {

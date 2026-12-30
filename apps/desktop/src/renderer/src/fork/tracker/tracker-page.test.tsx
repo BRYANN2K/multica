@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
+import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { setApiInstance } from "@multica/core/api";
 import { I18nProvider } from "@multica/core/i18n/react";
@@ -74,15 +75,27 @@ const api = {
   updateIssue: vi.fn(async () => ({})),
 };
 
+/** The address of the tab, followed by the router. */
+function Tab({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const replace = (url: string) => void navigate(url, { replace: true });
+  return (
+    <NavigationProvider value={{ push: vi.fn(), replace, back: vi.fn(), pathname, searchParams: new URLSearchParams(), getShareableUrl: (url: string) => url } as never}>
+      {children}
+    </NavigationProvider>
+  );
+}
+
 function show(path = "/acme/tracker") {
   render(
     <I18nProvider locale="en" resources={RESOURCES}>
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <NavigationProvider value={{ push: vi.fn(), replace: vi.fn(), back: vi.fn(), pathname: "/acme/tracker", searchParams: new URLSearchParams(), getShareableUrl: (url: string) => url } as never}>
-          <MemoryRouter initialEntries={[path]}>
+        <MemoryRouter initialEntries={[path]}>
+          <Tab>
             <TrackerPage />
-          </MemoryRouter>
-        </NavigationProvider>
+          </Tab>
+        </MemoryRouter>
       </QueryClientProvider>
     </I18nProvider>,
   );

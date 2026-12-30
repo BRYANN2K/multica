@@ -58,10 +58,18 @@ vi.mock("@multica/core/paths", async (original) => ({
   ...(await original<typeof import("@multica/core/paths")>()),
   useWorkspacePaths: () => ({ issueDetail: (ref: string) => `/acme/issues/${ref}` }),
 }));
-vi.mock("@multica/views/navigation", () => ({
-  useNavigation: () => ({ push: () => {} }),
-  AppLink: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
-}));
+vi.mock("@multica/views/navigation", async () => {
+  // The address of the tab, followed by the router.
+  const { useLocation, useNavigate } = await import("react-router-dom");
+  return {
+    useNavigation: () => {
+      const { pathname } = useLocation();
+      const navigate = useNavigate();
+      return { pathname, push: () => {}, replace: (url: string) => void navigate(url, { replace: true }) };
+    },
+    AppLink: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
+  };
+});
 vi.mock("@multica/views/common/actor-avatar", () => ({ ActorAvatar: () => null }));
 vi.mock("./file-diff", () => ({ FileDiff: () => null }));
 
