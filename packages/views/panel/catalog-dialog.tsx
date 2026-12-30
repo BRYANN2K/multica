@@ -50,7 +50,7 @@ export function CatalogDialog({ open, onOpenChange, blocks, agent, onAdd, onRequ
   const full = blocks.length >= VIEW_LIMITS.blocks;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[80vh] flex-col gap-3 sm:max-w-2xl">
+      <DialogContent className="flex max-h-[80%] flex-col gap-3 sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{t(($) => $.catalog.title)}</DialogTitle>
           <DialogDescription>{t(($) => $.catalog.description)}</DialogDescription>

@@ -493,7 +493,9 @@ function IssueSurfaceContent({
             loading and empty states too, so a view switch that briefly shows
             a skeleton keeps the peek open. */}
         {externalPeekHost ? surfaceBody : <IssuePeekHost onPeekOpen={onPeekOpen}>{surfaceBody}</IssuePeekHost>}
-        {canCreate && <WindowQuickCreate projectId={controller.projectId} />}
+        {canCreate && (scope.type === "workspace" || scope.type === "project") && (
+          <WindowQuickCreate projectId={controller.projectId} />
+        )}
         {shouldShowBatchToolbar && (
           <BatchActionToolbar
             compact={compact}
