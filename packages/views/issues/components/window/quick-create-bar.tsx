@@ -1,37 +1,29 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { api } from "@multica/core/api";
 import { useAuthStore } from "@multica/core/auth";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useQuickCreateStore, type QuickCreateActorRef } from "@multica/core/issues/stores/quick-create-store";
 import { useModalStore } from "@multica/core/modals";
+import type { PanelPlace } from "@multica/core/panel";
 import { recordProjectUse } from "@multica/core/projects";
 import { useActorName } from "@multica/core/workspace/hooks";
-import { agentListOptions, squadListOptions } from "@multica/core/workspace/queries";
 import type { Project } from "@multica/core/types";
 import { Button } from "@multica/ui/components/ui/button";
 import { ArrowUp, Plus } from "@multica/ui/icons";
 import { useT } from "../../../i18n";
+import { useMainAgent } from "../../../window/use-main-agent";
 import { useWindowBoard } from "./board-context";
 
-/** Who takes a task described here: the project's lead agent, else the one used last. */
+/** Who takes a task described here: the agent the window speaks to from this project. */
 function useMainActor(project: Project | undefined): QuickCreateActorRef | null {
-  const wsId = useWorkspaceId();
-  const { data: agents = [] } = useQuery(agentListOptions(wsId));
-  const { data: squads = [] } = useQuery(squadListOptions(wsId));
-  const lastType = useQuickCreateStore((s) => s.lastActorType);
-  const lastId = useQuickCreateStore((s) => s.lastActorId);
-  const candidates: (QuickCreateActorRef | null)[] = [
-    project?.lead_agent_id ? { type: "agent", id: project.lead_agent_id } : null,
-    project?.lead_id && project.lead_type === "agent" ? { type: "agent", id: project.lead_id } : null,
-    lastType && lastId ? { type: lastType, id: lastId } : null,
-  ];
-  const usable = (actor: QuickCreateActorRef) =>
-    (actor.type === "agent" ? agents : squads).some((a) => a.id === actor.id && !a.archived_at);
-  return candidates.find((actor): actor is QuickCreateActorRef => !!actor && usable(actor)) ?? null;
+  const projectId = project?.id ?? null;
+  const place = useMemo<PanelPlace>(() => ({ kind: "overview", id: null, projectId }), [projectId]);
+  const { main } = useMainAgent(useWorkspaceId(), place);
+  return main ? { type: "agent", id: main.id } : null;
 }
 
 /** Describe a task in a sentence and hand it over, without opening the form. */
