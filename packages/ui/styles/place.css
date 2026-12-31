@@ -36,6 +36,16 @@
   color: var(--glass-page, var(--page-canvas));
 }
 
+/* On the home the page is the hall itself: solid and nearly black. Seen through
+   the glass, the colors of whatever stands behind the window would light it. */
+:root:not([data-backdrop]) :is([data-place="first"], [data-place="leaving"]) [data-slot="place-lens"] {
+  color: var(--glass-page-solid, var(--page-canvas));
+}
+
+:root.dark:not([data-backdrop]) :is([data-place="first"], [data-place="leaving"]) [data-slot="place-lens"] {
+  color: color-mix(in oklab, var(--glass-page-solid, var(--page-canvas)) 75%, black);
+}
+
 :root:not([data-backdrop]) [data-slot="place-lens"]:not([data-painted]) {
   background-color: currentColor;
 }

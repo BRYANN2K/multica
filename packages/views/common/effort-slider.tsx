@@ -6,10 +6,10 @@ import { useReducedMotion } from "@multica/core/appearance";
 import type { RuntimeModelThinkingLevel } from "@multica/core/types";
 import { UI_EASE_OUT, UI_MOTION_DURATION, UI_SPRING_SNAPPY } from "@multica/ui/lib/motion";
 import { cn } from "@multica/ui/lib/utils";
-import { ConstructCanvas } from "./construct-canvas";
+import { ConstructCanvas, MORPH_MS } from "./construct-canvas";
 
 /** Kept free on both sides of the track, so the plane never leaves the stage. */
-export const STAGE_INSET = 26;
+const STAGE_INSET = 26;
 /** How far a drag may pull the handle past an end, as a share of the track. */
 const PULL = 0.02;
 /** Arrow keys walk several levels in a row: only the one they stop on is saved. */
@@ -29,6 +29,10 @@ export interface EffortSliderHandle {
  *
  * `value` outside `levels` means no level is set: the plane rests, unlit, on
  * `restingLevel` and the caller names that state with `unsetLabel`.
+ *
+ * A model with fewer than two levels has nothing to set: the plane runs to the
+ * end, the handle fades and `noneLabel` says so. It is the same body in the
+ * same place, so going from one kind of model to the other is one movement.
  */
 export function EffortSlider({
   model,
@@ -40,10 +44,10 @@ export function EffortSlider({
   unsetLabel,
   startLabel,
   endLabel,
+  noneLabel,
   action,
   handleRef,
   onChange,
-  onPreview,
   compact = false,
 }: {
   /** The id of the model on stage. */
@@ -56,17 +60,21 @@ export function EffortSlider({
   unsetLabel: string;
   startLabel: string;
   endLabel: string;
+  /** Said under a model that sets its own effort. */
+  noneLabel?: string;
   /** Beside the level, e.g. the way back to no level. */
   action?: ReactNode;
   handleRef?: Ref<EffortSliderHandle>;
   onChange: (value: string) => void;
-  /** Where the effort on screen stands, 0 to 1, also while the handle moves. Null when unset. */
-  onPreview?: (at: number | null) => void;
   /** A beam of 88 px for a panel with little height. */
   compact?: boolean;
 }) {
   const reduceMotion = useReducedMotion();
-  const last = levels.length - 1;
+  const settable = levels.length > 1;
+  // The last scale shown fades where it stood when a model has none.
+  const [scale, setScale] = useState(levels);
+  if (settable && scale !== levels) setScale(levels);
+  const last = Math.max(1, levels.length - 1);
   const saved = levels.findIndex((level) => level.value === value);
   // The level under the handle while a drag or the arrow keys are moving it.
   const [moving, setMoving] = useState<number | null>(null);
@@ -75,18 +83,13 @@ export function EffortSlider({
   const resting = levels.findIndex((level) => level.value === restingLevel);
   const stop = index >= 0 ? index : resting >= 0 ? resting : Math.floor(last / 2);
 
-  const position = useMotionValue(stop / last);
+  const goal = settable ? stop / last : 1;
+  const position = useMotionValue(goal);
   const swell = useMotionValue(0);
   const wave = useMotionValue(-1);
   const handleX = useTransform(position, (p) => `${p * 100}%`);
   const trackRef = useRef<HTMLDivElement>(null);
-  const lit = index >= 0;
-  const previewRef = useRef(onPreview);
-  useEffect(() => {
-    previewRef.current = onPreview;
-  });
-  const preview = lit && last > 0 ? index / last : null;
-  useEffect(() => previewRef.current?.(preview), [preview]);
+  const lit = !settable || index >= 0;
 
   const settle = useCallback(
     (to: number) => {
@@ -96,9 +99,14 @@ export function EffortSlider({
     },
     [position, reduceMotion],
   );
+  const staged = useRef(model);
   useEffect(() => {
-    if (!grabbed) settle(stop / last);
-  }, [grabbed, last, settle, stop]);
+    if (grabbed) return;
+    if (staged.current === model || reduceMotion) settle(goal);
+    // Another model: the plane goes with the body, which takes its time.
+    else animate(position, goal, { duration: MORPH_MS / 1000, ease: UI_EASE_OUT });
+    staged.current = model;
+  }, [goal, grabbed, model, position, reduceMotion, settle]);
 
   const pending = useRef<{ timer: ReturnType<typeof setTimeout>; save: () => void } | null>(null);
   const onChangeRef = useRef(onChange);
@@ -130,6 +138,7 @@ export function EffortSlider({
   );
 
   const walk = (to: number) => {
+    if (!settable) return;
     const next = clamp(to, 0, last);
     setMoving(next);
     commit(next, KEY_COMMIT_MS);
@@ -159,36 +168,42 @@ export function EffortSlider({
   };
 
   const current = levels[index];
+  const said = settable ? (current?.label ?? unsetLabel) : "";
+  const fades = "transition-opacity duration-260 ease-ui-out motion-reduce:transition-none";
   return (
-    <div data-slot="effort" data-lit={lit || undefined} className="relative">
+    <div data-slot="effort" data-lit={lit || undefined} data-settable={settable || undefined} className="relative">
       <div className={cn("pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start gap-3 px-4", compact ? "pt-0.5" : "pt-3")}>
         {title}
         <span className="relative ml-auto flex h-6 max-w-1/2 shrink-0 items-center overflow-hidden text-body font-medium text-foreground">
           <AnimatePresence initial={false} mode="popLayout">
             <motion.span
-              key={current?.value ?? ""}
+              key={settable ? (current?.value ?? "") : "none"}
               className={cn("truncate", !current && "font-normal text-muted-foreground")}
               initial={reduceMotion ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={reduceMotion ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -8 }}
               transition={{ duration: UI_MOTION_DURATION.fast, ease: UI_EASE_OUT }}
             >
-              {current?.label ?? unsetLabel}
+              {said}
             </motion.span>
           </AnimatePresence>
         </span>
         {action ? <span className="pointer-events-auto -ml-2 flex h-6 items-center">{action}</span> : null}
       </div>
       <div
-        role="slider"
-        tabIndex={0}
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={last}
-        aria-valuenow={stop}
-        aria-valuetext={current?.label ?? unsetLabel}
+        {...(settable && {
+          role: "slider",
+          tabIndex: 0,
+          "aria-label": label,
+          "aria-valuemin": 0,
+          "aria-valuemax": last,
+          "aria-valuenow": stop,
+          "aria-valuetext": said,
+        })}
         className={cn(
-          "group/effort relative cursor-grab touch-none outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:cursor-grabbing",
+          "group/effort relative outline-none select-none",
+          settable &&
+            "cursor-grab touch-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:cursor-grabbing",
           compact ? "pt-6 pb-1" : "pt-9 pb-2",
         )}
         onKeyDown={(e) => {
@@ -201,7 +216,7 @@ export function EffortSlider({
           walk(next);
         }}
         onPointerDown={(e) => {
-          if (e.button !== 0 || drag.current) return;
+          if (!settable || e.button !== 0 || drag.current) return;
           e.currentTarget.setPointerCapture?.(e.pointerId);
           const at = pointerAt(e.clientX);
           const here = position.get();
@@ -229,7 +244,11 @@ export function EffortSlider({
         onPointerCancel={() => release(true)}
       >
         <ConstructCanvas model={model} position={position} swell={swell} wave={wave} lit={lit} inset={STAGE_INSET} className={compact ? "h-22" : "h-40"} />
-        <div ref={trackRef} style={{ insetInline: STAGE_INSET }} className="pointer-events-none absolute inset-y-0">
+        <div
+          ref={trackRef}
+          style={{ insetInline: STAGE_INSET }}
+          className={cn("pointer-events-none absolute inset-y-0", fades, !settable && "opacity-0")}
+        >
           <motion.div aria-hidden style={{ x: handleX }} className={cn("absolute inset-x-0", compact ? "top-8 bottom-6" : "top-11 bottom-9")}>
             <span
               className={cn(
@@ -246,21 +265,27 @@ export function EffortSlider({
             />
           </motion.div>
           <div aria-hidden className={cn("absolute inset-x-0 h-px bg-foreground/12", compact ? "bottom-6" : "bottom-9")}>
-            {levels.map((level, i) => (
+            {scale.map((level, i) => (
               <span
                 key={level.value}
-                style={{ left: `${(i / last) * 100}%` }}
+                style={{ left: `${(i / Math.max(1, scale.length - 1)) * 100}%` }}
                 className={cn(
                   "absolute top-1/2 size-1 -translate-1/2 rounded-full transition-colors duration-150 motion-reduce:transition-none",
-                  lit && i <= index ? "bg-foreground" : "bg-faint-foreground",
+                  settable && lit && i <= index ? "bg-foreground" : "bg-faint-foreground",
                 )}
               />
             ))}
           </div>
         </div>
-        <div aria-hidden className={cn("flex justify-between px-4 text-micro text-muted-foreground", compact ? "pt-2" : "pt-4")}>
-          <span>{startLabel}</span>
-          <span>{endLabel}</span>
+        <div className={cn("grid px-4 text-micro text-muted-foreground *:col-start-1 *:row-start-1", compact ? "pt-2" : "pt-4")}>
+          {/* One leaves before the other comes: they share the line. */}
+          <div aria-hidden className={cn("flex justify-between", fades, settable ? "delay-100" : "opacity-0 duration-100")}>
+            <span>{startLabel}</span>
+            <span>{endLabel}</span>
+          </div>
+          <p aria-hidden={settable} className={cn(fades, settable ? "opacity-0 duration-100" : "delay-100")}>
+            {noneLabel}
+          </p>
         </div>
       </div>
     </div>

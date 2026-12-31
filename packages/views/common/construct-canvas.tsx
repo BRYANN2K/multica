@@ -7,7 +7,7 @@ import { cn } from "@multica/ui/lib/utils";
 import { CONSTRUCT_POINTS, constructShape } from "./construct-shape";
 
 /** How long one body takes to become another. The menu can be used meanwhile. */
-const MORPH_MS = 620;
+export const MORPH_MS = 620;
 /** The far end starts this much later, so the change runs along the body. */
 const MORPH_SPREAD = 0.45;
 const COLORS = 28;

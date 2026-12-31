@@ -112,7 +112,6 @@ export function ModelList({
                 type="button"
                 data-model-row
                 data-model={m.id}
-                title={m.label}
                 aria-current={m.id === current ? "true" : undefined}
                 aria-disabled={disabled || undefined}
                 onClick={() => !disabled && onPick(m.id)}
