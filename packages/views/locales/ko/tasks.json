@@ -43,15 +43,6 @@
     "steps_other": "{{count}}단계",
     "running": "에이전트 작업 중"
   },
-  "create": {
-    "placeholder": "작업을 설명하면 {{agent}}이(가) 처리합니다",
-    "placeholder_none": "작업 설명",
-    "full_form": "전체 양식 열기",
-    "send": "작업 만들기",
-    "sent": "{{agent}}이(가) 처리합니다",
-    "not_sent": "작업이 전송되지 않았습니다. 입력한 내용은 남아 있습니다.",
-    "retry": "다시 시도"
-  },
   "task": {
     "never_there": "이 단계를 거친 기록이 없습니다",
     "move_here": "작업을 여기로 이동",

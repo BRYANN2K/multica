@@ -167,6 +167,7 @@
     "weeks_other": "{{count}} 周",
     "refresh": "重新读取",
     "reading": "正在读取任务历史",
+    "read_of_other": "已读取 {{read}}/{{count}} 个任务",
     "failed": "无法读取任务历史。",
     "empty": "这段时间没有智能体处理过任务。",
     "by_week": "每周",

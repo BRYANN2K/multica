@@ -49,15 +49,6 @@
     "steps_other": "{{count}} etapas",
     "running": "Um agente está trabalhando"
   },
-  "create": {
-    "placeholder": "Descreva uma tarefa, {{agent}} cuida dela",
-    "placeholder_none": "Descreva uma tarefa",
-    "full_form": "Abrir o formulário completo",
-    "send": "Criar a tarefa",
-    "sent": "{{agent}} está cuidando disso",
-    "not_sent": "A tarefa não foi enviada. Seu texto está guardado.",
-    "retry": "Tentar de novo"
-  },
   "task": {
     "never_there": "Nenhuma passagem registrada aqui",
     "move_here": "Mover a tarefa para cá",

@@ -176,7 +176,7 @@
     "empty_title": "No issues yet",
     "empty_description": "An issue is one concrete piece of work for a member or an agent. Assign it to an agent and it starts on your runtime.",
     "break_down_with_chat": "Break down with chat",
-    "break_down_prompt": "I want to get the following done. Ask me what you need to know, then break it into issues in this workspace:\n\n",
+    "break_down_prompt": "I want to get the following done. Ask me what you need to know, then break it into tasks in this workspace:\n\n",
     "move_failed": "Failed to move issue"
   },
   "status": {
@@ -347,7 +347,7 @@
     "reverse_alphabetical_order": "Z to A",
     "group_status": "Status",
     "group_assignee": "Assignee",
-    "group_parent": "Parent issue",
+    "group_parent": "Parent task",
     "group_project": "Project",
     "sort_manual": "Manual",
     "sort_status": "Status",
@@ -364,9 +364,9 @@
     "card_due_date": "Due date",
     "card_project": "Project",
     "card_labels": "Labels",
-    "card_child_progress": "Sub-issue progress",
+    "card_child_progress": "Sub-task progress",
     "card_pull_requests": "Pull requests",
-    "show_sub_issues": "Show sub-issues",
+    "show_sub_issues": "Show sub-tasks",
     "layout_options": "{{layout}} options"
   },
   "view": {
@@ -1429,7 +1429,11 @@
     "add_blocking": "Block another task...",
     "delete_issue": "Delete issue",
     "mark_duplicate": "Mark as duplicate...",
-    "open_in_new_window": "Open in new window"
+    "open_in_new_window": "Open in new window",
+    "more": "More",
+    "start_run": "Start a run",
+    "run_started": "{{identifier}} started",
+    "show_on_map": "Follow on the factory map"
   },
   "pickers": {
     "custom_property": {

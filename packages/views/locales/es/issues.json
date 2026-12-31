@@ -1339,7 +1339,11 @@
     "copy_identifier": "Copiar ID de tarea",
     "identifier_copied": "{{identifier}} copiado",
     "stop_agent_run": "Detener la ejecución de {{name}}",
-    "open_in_new_window": "Abrir en una ventana nueva"
+    "open_in_new_window": "Abrir en una ventana nueva",
+    "more": "Más",
+    "start_run": "Iniciar una ejecución",
+    "run_started": "{{identifier}} iniciada",
+    "show_on_map": "Seguir en el mapa de la fábrica"
   },
   "pickers": {
     "custom_property": {

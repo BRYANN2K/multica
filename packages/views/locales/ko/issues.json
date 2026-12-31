@@ -1354,7 +1354,11 @@
     "add_blocking": "다른 작업 막기...",
     "delete_issue": "태스크 삭제",
     "mark_duplicate": "중복으로 표시...",
-    "open_in_new_window": "새 창에서 열기"
+    "open_in_new_window": "새 창에서 열기",
+    "more": "더 보기",
+    "start_run": "실행 시작",
+    "run_started": "{{identifier}} 실행을 시작했습니다",
+    "show_on_map": "공장 지도에서 따라가기"
   },
   "pickers": {
     "custom_property": {

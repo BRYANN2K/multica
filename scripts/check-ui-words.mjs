@@ -36,6 +36,10 @@ export const ALLOWED = [
   "projects.intro.slides.progress.description",
   "runtimes.usage.when_tab_heatmap",
   "layout.feature_intro.",
+  // The map of a factory, a drawing of its steps.
+  "factory.views.map",
+  "factory.map.label",
+  "issues.actions.show_on_map",
   // The profile card of an agent.
   "squads.members_tab.view_agent_tooltip",
 ];

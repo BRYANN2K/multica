@@ -1578,7 +1578,11 @@
     "mark_duplicate": "Отметить как дубликат...",
     "locate_in_sidebar": "Показать на боковой панели",
     "restore_to_inbox": "Вернуть во входящие",
-    "open_in_new_window": "Открыть в новом окне"
+    "open_in_new_window": "Открыть в новом окне",
+    "more": "Ещё",
+    "start_run": "Запустить",
+    "run_started": "{{identifier}} запущена",
+    "show_on_map": "Следить на карте фабрики"
   },
   "pickers": {
     "custom_property": {

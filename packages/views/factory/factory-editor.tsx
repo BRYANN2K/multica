@@ -104,6 +104,8 @@ export interface FactoryEditorProps {
   onDuplicate?: () => void;
   /** Deletes the saved factory and leaves. */
   onDelete?: () => void;
+  /** Names of the steps archived along with it: no other factory lists them. */
+  archivedWithIt?: readonly string[];
 }
 
 export function FactoryEditor({
@@ -119,6 +121,7 @@ export function FactoryEditor({
   onCreated,
   onDuplicate,
   onDelete,
+  archivedWithIt,
 }: FactoryEditorProps) {
   const { t, i18n } = useT("factory");
   const { t: issues } = useT("issues");
@@ -603,6 +606,11 @@ export function FactoryEditor({
           <AlertDialogHeader>
             <AlertDialogTitle>{confirm === "delete" ? t(($) => $.editor.delete_factory) : t(($) => $.edit.discard_title)}</AlertDialogTitle>
             <AlertDialogDescription>{confirm === "delete" ? draft.name : t(($) => $.edit.discard_description)}</AlertDialogDescription>
+            {confirm === "delete" && !!archivedWithIt?.length && (
+              <p className="max-h-32 overflow-y-auto text-body break-words text-muted-foreground">
+                {t(($) => $.delete.steps, { names: archivedWithIt.join(issues(($) => $.workflows.list_separator)) })}
+              </p>
+            )}
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t(($) => $.edit.cancel)}</AlertDialogCancel>

@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * The factory as it runs: the live map, one step opened beside it, one task
- * followed through it, or what each step takes.
+ * The factory as it runs: the live map, one step opened over it or one task
+ * followed through it.
  */
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@multica/core/auth";
 import { useFactoryUiStore } from "@multica/core/factory-ui";
@@ -16,20 +16,27 @@ import { Button } from "@multica/ui/components/ui/button";
 import { Spinner } from "@multica/ui/components/ui/spinner";
 import { useT } from "../i18n";
 import { FactoryMap } from "./factory-map";
-import { countText, durationText, hueOf, sinceSeconds } from "./format";
+import { durationText, hueOf, sinceSeconds } from "./format";
 import { historyOf } from "./history";
-import { measuresOf } from "./measures";
-import { FactorySelect } from "./select";
-import type { CardContext, MeasureInfo } from "./step-card";
+import type { CardContext } from "./step-card";
 import { StepSheet } from "./step-sheet";
 import { TaskFollow, useFollowInfo } from "./task-follow";
 import { START_KEY } from "./model";
 import { useFactoryLive, useFactoryModel, useFactoryNames } from "./use-factory";
 import { useFactoryUrl } from "./url";
 import { useOnline } from "./use-online";
-import { PANEL_OVERLAY_BELOW, useElementWidth } from "./use-width";
+import type { PanelSide } from "./side-panel";
+import { useElementWidth } from "./use-width";
 
-const PERIODS = [7, 30, 90];
+/** The panel's width, and the frame below which it takes the bottom instead. */
+const PANEL = 360;
+const NARROW = 720;
+
+export function panelSide(card: { left: number; right: number }, frame: { left: number; right: number; width: number }): PanelSide {
+  if (frame.width > 0 && frame.width < NARROW) return "bottom";
+  if (card.right <= frame.right - PANEL) return "right";
+  return card.left >= frame.left + PANEL ? "left" : "right";
+}
 
 function Notice({ children, onRetry }: { children: React.ReactNode; onRetry?: () => void }) {
   const { t } = useT("factory");
@@ -49,9 +56,7 @@ export function MapScreen({ workflow, projectId }: { workflow: FactoryWorkflow; 
   const url = useFactoryUrl();
   const online = useOnline();
   const names = useFactoryNames();
-  const measuring = url.params.get("measures") === "1";
   const days = useFactoryUiStore((s) => s.days);
-  const setDays = useFactoryUiStore((s) => s.setDays);
   const model = useFactoryModel(workflow);
   const live = useFactoryLive(workflow, { projectId, days });
 
@@ -67,30 +72,22 @@ export function MapScreen({ workflow, projectId }: { workflow: FactoryWorkflow; 
   );
   const follow = useFollowInfo(model, followed, history, locale);
 
-  const measures = useMemo(() => measuresOf(model, live.data), [model, live.data]);
-  const measureCards = useMemo(() => {
-    if (!measuring) return undefined;
-    const out = new Map<string, MeasureInfo>();
-    for (const step of measures.steps.values()) {
-      const flag = step === measures.longestWait ? "wait" : step === measures.mostReturns ? "returns" : null;
-      const note = [
-        step.passages ? t(($) => $.measures.passed, { count: step.passages }) : t(($) => $.measures.no_data),
-        step.returns ? t(($) => $.measures.returns_share, { returns: countText(step.returns, locale), passages: countText(step.passages, locale) }) : "",
-        step.waits ? t(($) => $.measures.waits_now, { count: step.waits }) : "",
-      ].filter(Boolean);
-      out.set(step.key, { seconds: step.seconds, share: step.share, note: note.join(" · "), flag });
-    }
-    return out;
-  }, [measuring, measures, t, locale]);
-
-  const [setRoot, width] = useElementWidth();
-  const overlay = width > 0 && width < PANEL_OVERLAY_BELOW;
+  const [measure, width] = useElementWidth();
+  const root = useRef<HTMLDivElement | null>(null);
+  const setRoot = useCallback(
+    (node: HTMLDivElement | null) => {
+      root.current = node;
+      return measure(node);
+    },
+    [measure],
+  );
+  const [side, setSide] = useState<PanelSide>("right");
 
   const open = useCallback((key: string) => url.go({ step: key, task: null }), [url]);
   const followTask = useCallback((task: FactoryTask) => url.go({ task: task.id, step: null }), [url]);
   const context = useMemo<CardContext>(
     () => ({
-      mode: taskId ? "follow" : measuring ? "measures" : "live",
+      mode: taskId ? "follow" : "live",
       locale,
       me,
       hueOfAgent: (id) => hueOf(names.agents.find((a) => a.id === id)),
@@ -99,7 +96,7 @@ export function MapScreen({ workflow, projectId }: { workflow: FactoryWorkflow; 
       onFollow: followTask,
       onToggleZone: () => {},
     }),
-    [taskId, measuring, locale, me, names.agents, open, followTask],
+    [taskId, locale, me, names.agents, open, followTask],
   );
 
   const step = stepKey ? [...model.path, ...model.aside, ...(model.done ? [model.done] : [])].find((s) => s.key === stepKey) : undefined;
@@ -113,6 +110,21 @@ export function MapScreen({ workflow, projectId }: { workflow: FactoryWorkflow; 
     return "idle";
   })();
 
+  // The panel lies over the map: on the side that does not cover its step.
+  const focused = step && !taskId ? step.key : (followed?.status ?? null);
+  const ready = !!live.data;
+  useLayoutEffect(() => {
+    const frame = root.current;
+    if (!focused || !frame) return;
+    const card = frame.querySelector<HTMLElement>(`[data-step-button="${CSS.escape(focused)}"]`);
+    if (!card) return;
+    const around = frame.getBoundingClientRect();
+    const next = panelSide(card.getBoundingClientRect(), around);
+    setSide(next);
+    card.scrollIntoView?.({ block: next === "bottom" ? "start" : "nearest" });
+  }, [focused, width, ready]);
+  const close = () => url.go({ step: null, task: null });
+
   if (!live.data && live.isLoading)
     return (
       <div role="status" className="flex flex-1 items-center justify-center">
@@ -120,18 +132,22 @@ export function MapScreen({ workflow, projectId }: { workflow: FactoryWorkflow; 
       </div>
     );
 
-  const longest = measures.longestWait;
-  const most = measures.mostReturns;
-
   return (
-    <div ref={setRoot} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+    <div
+      ref={setRoot}
+      className="relative flex min-h-0 min-w-0 flex-1 flex-col"
+      onKeyDown={(event) => {
+        // From the map as well as from the panel.
+        if (event.key === "Escape" && !event.defaultPrevented && (stepKey || taskId)) close();
+      }}
+    >
       {!online && <Notice>{t(($) => $.map.offline)}</Notice>}
       {online && live.isError && (
         <Notice onRetry={live.refetch}>
           {t(($) => $.map.error_title)}. {t(($) => $.map.error_description)}
         </Notice>
       )}
-      {live.partial && !measuring && <Notice>{t(($) => $.map.partial)}</Notice>}
+      {live.partial && <Notice>{t(($) => $.map.partial)}</Notice>}
       {taskId && followed && history && (
         <Notice>
           {t(($) => $.follow.path_of, { id: followed.identifier, step: stepName(followed.status), time: durationText(sinceSeconds(new Date(history.since).toISOString()), locale) })}
@@ -145,36 +161,6 @@ export function MapScreen({ workflow, projectId }: { workflow: FactoryWorkflow; 
           <Button size="xs" variant="ghost" className="ml-2" onClick={() => url.swap({ task: null })}>{t(($) => $.header.back_to_live)}</Button>
         </Notice>
       )}
-      {measuring && (
-        <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-1 border-b border-surface-border px-5 py-2 text-caption">
-          <label className="flex items-center gap-2">
-            <span className="text-muted-foreground">{t(($) => $.measures.period)}</span>
-            <FactorySelect
-              label={t(($) => $.measures.period)}
-              value={String(days)}
-              onChange={(value) => setDays(Number(value))}
-              options={PERIODS.map((n) => ({ value: String(n), label: t(($) => $.measures.days, { count: n }) }))}
-            />
-          </label>
-          {live.partial ? (
-            <span role="status">
-              <strong className="font-semibold">{t(($) => $.measures.unsupported_title)}.</strong> {t(($) => $.measures.unsupported_description)}
-            </span>
-          ) : measures.total === null ? (
-            <span className="text-muted-foreground">{t(($) => $.sheet.no_times)}</span>
-          ) : (
-            <>
-              <span>
-                {t(($) => $.measures.total)} <strong className="tabular-nums">{durationText(measures.total, locale)}</strong>
-                {measures.waiting > 0 && ` · ${t(($) => $.measures.of_which_waiting)} ${durationText(measures.waiting, locale)}`}
-              </span>
-              {longest && <span>{t(($) => $.measures.longest_wait)} : <strong>{stepName(longest.key)}</strong> {durationText(longest.seconds ?? 0, locale)}</span>}
-              {most && <span>{t(($) => $.measures.most_returns)} : <strong>{stepName(most.key)}</strong></span>}
-            </>
-          )}
-          <Button size="xs" variant="ghost" className="ml-auto" onClick={() => url.go({ measures: null })}>{t(($) => $.header.back_to_live)}</Button>
-        </div>
-      )}
       <div className="relative flex min-h-0 flex-1">
         <FactoryMap
           name={workflow.name}
@@ -183,7 +169,6 @@ export function MapScreen({ workflow, projectId }: { workflow: FactoryWorkflow; 
           context={context}
           selected={step?.key ?? null}
           follow={followed ? follow : undefined}
-          measures={measureCards}
           footer={
             model.path.every((s) => s.key === START_KEY && s.step.handler.type === "none") ? (
               <div className="space-y-2 px-10 pb-6 text-center">
@@ -195,7 +180,7 @@ export function MapScreen({ workflow, projectId }: { workflow: FactoryWorkflow; 
           }
         />
         {taskId && followed && (
-          <TaskFollow key={followed.id} model={model} issue={followed} history={history} state={liveState} locale={locale} overlay={overlay} onClose={() => url.go({ task: null })} />
+          <TaskFollow key={followed.id} model={model} issue={followed} history={history} state={liveState} locale={locale} side={side} onClose={() => url.go({ task: null })} />
         )}
         {step && !taskId && (
           <StepSheet
@@ -207,7 +192,7 @@ export function MapScreen({ workflow, projectId }: { workflow: FactoryWorkflow; 
             projectId={projectId}
             locale={locale}
             me={me}
-            overlay={overlay}
+            side={side}
             onClose={() => url.go({ step: null })}
             onFollow={followTask}
           />

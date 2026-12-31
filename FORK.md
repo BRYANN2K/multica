@@ -129,6 +129,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/web/features/landing/i18n/ja.ts` | runtime-truth, vibe |
 | `apps/web/features/landing/i18n/ko.ts` | runtime-truth, vibe |
 | `apps/web/features/landing/i18n/zh.ts` | runtime-truth, vibe |
+| `apps/web/app/[workspaceSlug]/(dashboard)/usage/page.tsx` | factory |
 | `package.json` | window |
 | `packages/core/agents/draft.ts` | lights |
 | `packages/core/agents/index.ts` | fallback |
@@ -180,6 +181,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/types/issue.ts` | factory |
 | `packages/ui/components/common/actor-avatar.tsx` | lights |
 | `packages/ui/components/common/reaction-bar.tsx` | ux |
+| `packages/ui/components/ui/context-menu.tsx` | factory |
 | `packages/ui/docs/motion.md` | look, pulls, model |
 | `packages/ui/docs/motion.zh.md` | look, pulls, model |
 | `packages/ui/icons/drawings/drawings.mjs` | runfiles, workbench, external, factory |
@@ -243,7 +245,8 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/common/task-transcript/run-outcome.test.ts` | runfiles |
 | `packages/views/common/task-transcript/run-outcome.ts` | runfiles |
 | `packages/views/common/task-transcript/tool-details-hidden.tsx` | calls |
-| `packages/views/dashboard/components/dashboard-page.tsx` | window |
+| `packages/views/dashboard/components/dashboard-page.tsx` | factory, window |
+| `packages/views/dashboard/index.ts` | factory |
 | `packages/views/docs/components/doc-history-page.test.tsx` | ux |
 | `packages/views/docs/components/doc-history-page.tsx` | ux |
 | `packages/views/docs/components/doc-not-found.test.tsx` | ux |
@@ -272,8 +275,10 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/inbox/components/inbox-view.ts` | plan |
 | `packages/views/inbox/components/v1-inbox-sections.ts` | stalled |
 | `packages/views/issue-views/view-header.tsx` | window |
+| `packages/views/issues/actions/__tests__/issue-actions-menu.test.tsx` | factory |
+| `packages/views/issues/actions/issue-actions-context-menu.tsx` | factory |
 | `packages/views/issues/actions/issue-actions-dropdown.tsx` | annotate |
-| `packages/views/issues/actions/issue-actions-menu-items.tsx` | annotate |
+| `packages/views/issues/actions/issue-actions-menu-items.tsx` | annotate, factory |
 | `packages/views/issues/components/annotation-composer.tsx` | runfiles |
 | `packages/views/issues/components/board-card.tsx` | window, queue |
 | `packages/views/issues/components/board-column.tsx` | ux, window |
@@ -295,6 +300,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/issues/components/issue-environments-section.test.tsx` | workbench |
 | `packages/views/issues/components/issue-environments-section.tsx` | workbench |
 | `packages/views/issues/components/issues-page.test.tsx` | window |
+| `packages/views/issues/components/list-row.tsx` | factory |
 | `packages/views/issues/components/pull-request-list.test.tsx` | diffs-pr, workbench, external |
 | `packages/views/issues/components/pull-request-list.tsx` | diffs-pr, ux |
 | `packages/views/issues/components/pull-requests-section.tsx` | diffs-pr |
@@ -309,7 +315,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/issues/components/use-comment-annotations.tsx` | chat |
 | `packages/views/issues/hooks/use-in-page-find.ts` | window |
 | `packages/views/issues/surface/issue-surface.test.tsx` | window |
-| `packages/views/issues/surface/issue-surface.tsx` | window |
+| `packages/views/issues/surface/issue-surface.tsx` | factory, window |
 | `packages/views/issues/utils/scroll-to-timeline-comment.ts` | window |
 | `packages/views/layout-tour/layout-tour.test.tsx` | window |
 | `packages/views/layout/app-rail.test.tsx` | window |

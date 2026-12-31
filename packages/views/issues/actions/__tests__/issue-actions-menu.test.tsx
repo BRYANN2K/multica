@@ -281,13 +281,26 @@ describe("IssueActionsDropdown", () => {
     expect(screen.getByText("Rename issue")).toBeInTheDocument();
     expect(screen.getByText("Open in new tab")).toBeInTheDocument();
     expect(screen.getByText("Copy link")).toBeInTheDocument();
-    expect(screen.getByText("Copy link with title")).toBeInTheDocument();
+    // The less used lines wait in "More", so the menu stays short.
+    expect(screen.getByText("More")).toBeInTheDocument();
+    expect(screen.queryByText("Copy link with title")).not.toBeInTheDocument();
+    expect(screen.queryByText("Pin to sidebar")).not.toBeInTheDocument();
     expect(screen.getByText("Create sub-issue")).toBeInTheDocument();
     expect(screen.getByText("Relations")).toBeInTheDocument();
     expect(screen.getByText("Delete issue")).toBeInTheDocument();
     // Linking to existing issues stays inside the "Relations" submenu.
     expect(screen.queryByText("Set parent issue...")).not.toBeInTheDocument();
     expect(screen.queryByText("Add sub-issue...")).not.toBeInTheDocument();
+  });
+
+  it("keeps a door to the factory map in More, and no start for a task with no agent", async () => {
+    render(wrap(<IssueActionsDropdown issue={mockIssue} trigger={<button data-testid="trigger">Menu</button>} />));
+
+    fireEvent.click(screen.getByTestId("trigger"));
+    fireEvent.click(await screen.findByText("More"));
+
+    expect(await screen.findByText("Follow on the factory map")).toBeInTheDocument();
+    expect(screen.queryByText("Start a run")).not.toBeInTheDocument();
   });
 
   it("copies the identifier and title as a rich link", async () => {
@@ -301,6 +314,7 @@ describe("IssueActionsDropdown", () => {
     );
 
     fireEvent.click(screen.getByTestId("trigger"));
+    fireEvent.click(await screen.findByText("More"));
     fireEvent.click(await screen.findByText("Copy link with title"));
 
     expect(copyTextAndHtmlMock).toHaveBeenCalledWith(
@@ -531,6 +545,7 @@ describe("IssueActionsDropdown", () => {
     );
 
     fireEvent.click(screen.getByTestId("trigger"));
+    fireEvent.click(await screen.findByText("More"));
     fireEvent.click(await screen.findByText("Copy project directory path"));
 
     await waitFor(() => {
@@ -564,6 +579,7 @@ describe("IssueActionsDropdown", () => {
     await waitFor(() => {
       expect(listTasksByIssueMock).toHaveBeenCalledWith("issue-1", false, { view: "timeline" });
     });
+    fireEvent.click(await screen.findByText("More"));
     fireEvent.click(await screen.findByText("Copy local working directory path"));
 
     await waitFor(() => {
