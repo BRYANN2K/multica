@@ -228,10 +228,8 @@ function DocTitleInput({
         maxLength={300}
         placeholder={placeholder}
         onKeyDown={(e) => {
-          if (
-            (e.key === "Enter" || e.key === "Escape") &&
-            !isImeComposing(e.nativeEvent)
-          ) {
+          if (isImeComposing(e.nativeEvent)) return;
+          if (e.key === "Enter" || e.key === "Escape") {
             e.preventDefault();
             e.currentTarget.blur();
             if (e.key === "Enter") onEnter?.();
