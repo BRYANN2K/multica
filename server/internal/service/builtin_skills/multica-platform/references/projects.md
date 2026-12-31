@@ -292,10 +292,19 @@ issue inside a workflow needs none of them.
 - Whole workflow: `multica workflow create|update --steps-file <json>`
   replaces all steps; `multica workflow delete` is refused for Default and for
   a workflow a project still uses.
+- Lanes and limits: `--factory-file <json>` sets `lanes`, `zones` and
+  `default_lane_key`; each step also takes `zone_key`, `lane_keys`, `gate`
+  (`checks`), `max_returns` and `child_workflow_id`. A field left out keeps its
+  stored value. `multica issue lane <issue-id> <lane>` puts an issue on a lane,
+  and steps its lane does not take are skipped. An issue that reached a step's
+  returns limit waits for a person; do not move it around the limit.
+- Verdicts: `multica issue verdict set <issue-id> --criterion <text> --result
+  pass|fail|unknown --note <evidence>` records the check of one criterion, and
+  `multica issue verdict list <issue-id>` reads them back.
 - Status catalog: a step's `new_status` may carry `icon` (`dotted`, `circle`,
-  `half`, `three_quarters`, `check`, `slash`, `cross`; empty keeps the category
-  default), so a definition applied in a fresh workspace renders the glyph its
-  author declared. The field applies only when the status is created — a
+  `half`, `three_quarters`, `check`, `slash`, `cross`, or a symbol name listed by
+  `multica issue-status --help`; empty keeps the category default), so a
+  definition applied in a fresh workspace renders the glyph its author declared. The field applies only when the status is created — a
   status that already exists by name is reused unchanged. Repair an existing
   catalog row, including on a workspace that synced before the field was
   declared, with `multica issue-status update <key-or-name> --icon <value>`

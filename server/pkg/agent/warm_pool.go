@@ -47,10 +47,11 @@ type warmPoolProcess interface {
 }
 
 type warmPoolEntry struct {
-	key      warmPoolKey
-	proc     warmPoolProcess
-	parkedAt time.Time
-	timer    *time.Timer
+	key       warmPoolKey
+	proc      warmPoolProcess
+	parkedAt  time.Time
+	expiresAt time.Time
+	timer     *time.Timer
 }
 
 // WarmSessionPoolConfig configures a WarmSessionPool.
@@ -213,6 +214,49 @@ func (p *WarmSessionPool) Acquire(provider, sessionID, fingerprint string) warmP
 // Returns false (and closes proc) if the pool is closed, proc is dead, or
 // sessionID is empty.
 func (p *WarmSessionPool) Park(provider, sessionID string, proc warmPoolProcess) bool {
+	if p == nil {
+		if proc != nil {
+			proc.Close()
+		}
+		return false
+	}
+	return p.park(provider, sessionID, proc, p.idleTTL, false)
+}
+
+// parkPrepared stores a process started ahead of a turn for ttl. It never
+// replaces a parked one, which is at least as recent.
+func (p *WarmSessionPool) parkPrepared(provider, sessionID string, proc warmPoolProcess, ttl time.Duration) bool {
+	if p == nil {
+		if proc != nil {
+			proc.Close()
+		}
+		return false
+	}
+	return p.park(provider, sessionID, proc, ttl, true)
+}
+
+// Touch keeps the process parked for (provider, sessionID) for at least ttl
+// more, and reports whether there is one. It never shortens its life.
+func (p *WarmSessionPool) Touch(provider, sessionID string, ttl time.Duration) bool {
+	if p == nil {
+		return false
+	}
+	key := warmPoolKey{provider: provider, sessionID: sessionID}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	entry, ok := p.entries[key]
+	if !ok || !entry.proc.Alive() {
+		return false
+	}
+	// A timer that already fired is evicting the entry; it cannot be kept.
+	if until := time.Now().Add(ttl); until.After(entry.expiresAt) && entry.timer.Stop() {
+		entry.expiresAt = until
+		entry.timer = time.AfterFunc(ttl, func() { p.evictExact(key, entry) })
+	}
+	return true
+}
+
+func (p *WarmSessionPool) park(provider, sessionID string, proc warmPoolProcess, ttl time.Duration, onlyIfAbsent bool) bool {
 	if proc == nil {
 		return false
 	}
@@ -231,6 +275,11 @@ func (p *WarmSessionPool) Park(provider, sessionID string, proc warmPoolProcess)
 		return false
 	}
 	if existing, ok := p.entries[key]; ok {
+		if onlyIfAbsent {
+			p.mu.Unlock()
+			proc.Close()
+			return false
+		}
 		delete(p.entries, key)
 		if existing.timer != nil {
 			existing.timer.Stop()
@@ -257,11 +306,12 @@ func (p *WarmSessionPool) Park(provider, sessionID string, proc warmPoolProcess)
 	}
 
 	entry := &warmPoolEntry{
-		key:      key,
-		proc:     proc,
-		parkedAt: time.Now(),
+		key:       key,
+		proc:      proc,
+		parkedAt:  time.Now(),
+		expiresAt: time.Now().Add(ttl),
 	}
-	entry.timer = time.AfterFunc(p.idleTTL, func() {
+	entry.timer = time.AfterFunc(ttl, func() {
 		p.evictExact(key, entry)
 	})
 	p.entries[key] = entry
@@ -275,7 +325,7 @@ func (p *WarmSessionPool) Park(provider, sessionID string, proc warmPoolProcess)
 			p.notifyEvict(stale.key.provider, stale.key.sessionID)
 		}
 	}
-	p.logger.Info("warm pool: parked session", "provider", provider, "session_id", sessionID, "idle_ttl", p.idleTTL.String())
+	p.logger.Info("warm pool: parked session", "provider", provider, "session_id", sessionID, "idle_ttl", ttl.String())
 	return true
 }
 

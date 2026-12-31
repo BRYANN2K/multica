@@ -15,14 +15,16 @@ const countProjectIssuesByStatus = `-- name: CountProjectIssuesByStatus :many
 SELECT status, COUNT(*)::bigint AS issue_count
 FROM issue
 WHERE workspace_id = $1::uuid
-  AND project_id = ANY($2::uuid[])
+  AND ((project_id = ANY($2::uuid[]) AND workflow_id IS NULL)
+       OR workflow_id = $3::uuid)
 GROUP BY status
 ORDER BY status
 `
 
 type CountProjectIssuesByStatusParams struct {
-	WorkspaceID pgtype.UUID   `json:"workspace_id"`
-	ProjectIds  []pgtype.UUID `json:"project_ids"`
+	WorkspaceID        pgtype.UUID   `json:"workspace_id"`
+	ProjectIds         []pgtype.UUID `json:"project_ids"`
+	OverrideWorkflowID pgtype.UUID   `json:"override_workflow_id"`
 }
 
 type CountProjectIssuesByStatusRow struct {
@@ -32,8 +34,10 @@ type CountProjectIssuesByStatusRow struct {
 
 // Status census for a workflow switch or step removal, including terminal
 // issues: every issue of the project must end on a status its workflow lists.
+// An issue with its own workflow follows that one, not its project's, so it is
+// counted only when override_workflow_id names it.
 func (q *Queries) CountProjectIssuesByStatus(ctx context.Context, arg CountProjectIssuesByStatusParams) ([]CountProjectIssuesByStatusRow, error) {
-	rows, err := q.db.Query(ctx, countProjectIssuesByStatus, arg.WorkspaceID, arg.ProjectIds)
+	rows, err := q.db.Query(ctx, countProjectIssuesByStatus, arg.WorkspaceID, arg.ProjectIds, arg.OverrideWorkflowID)
 	if err != nil {
 		return nil, err
 	}
@@ -63,7 +67,7 @@ VALUES (
     true
 )
 ON CONFLICT (workspace_id) WHERE is_default DO NOTHING
-RETURNING id, workspace_id, name, description, initial_status_key, steps, created_at, updated_at, is_default, owner_id
+RETURNING id, workspace_id, name, description, initial_status_key, steps, created_at, updated_at, is_default, owner_id, factory, draft
 `
 
 type CreateDefaultIssueWorkflowParams struct {
@@ -92,6 +96,8 @@ func (q *Queries) CreateDefaultIssueWorkflow(ctx context.Context, arg CreateDefa
 			&i.UpdatedAt,
 			&i.IsDefault,
 			&i.OwnerID,
+			&i.Factory,
+			&i.Draft,
 		); err != nil {
 			return nil, err
 		}
@@ -113,7 +119,7 @@ VALUES (
     $5::jsonb,
     $6::uuid
 )
-RETURNING id, workspace_id, name, description, initial_status_key, steps, created_at, updated_at, is_default, owner_id
+RETURNING id, workspace_id, name, description, initial_status_key, steps, created_at, updated_at, is_default, owner_id, factory, draft
 `
 
 type CreateIssueWorkflowParams struct {
@@ -146,6 +152,8 @@ func (q *Queries) CreateIssueWorkflow(ctx context.Context, arg CreateIssueWorkfl
 		&i.UpdatedAt,
 		&i.IsDefault,
 		&i.OwnerID,
+		&i.Factory,
+		&i.Draft,
 	)
 	return i, err
 }
@@ -181,7 +189,7 @@ func (q *Queries) DeleteIssueWorkflowsForWorkspace(ctx context.Context, workspac
 }
 
 const getDefaultIssueWorkflow = `-- name: GetDefaultIssueWorkflow :one
-SELECT id, workspace_id, name, description, initial_status_key, steps, created_at, updated_at, is_default, owner_id FROM issue_workflow
+SELECT id, workspace_id, name, description, initial_status_key, steps, created_at, updated_at, is_default, owner_id, factory, draft FROM issue_workflow
 WHERE workspace_id = $1::uuid
   AND is_default
 `
@@ -200,12 +208,14 @@ func (q *Queries) GetDefaultIssueWorkflow(ctx context.Context, workspaceID pgtyp
 		&i.UpdatedAt,
 		&i.IsDefault,
 		&i.OwnerID,
+		&i.Factory,
+		&i.Draft,
 	)
 	return i, err
 }
 
 const getIssueWorkflow = `-- name: GetIssueWorkflow :one
-SELECT id, workspace_id, name, description, initial_status_key, steps, created_at, updated_at, is_default, owner_id FROM issue_workflow
+SELECT id, workspace_id, name, description, initial_status_key, steps, created_at, updated_at, is_default, owner_id, factory, draft FROM issue_workflow
 WHERE id = $1::uuid
   AND workspace_id = $2::uuid
 `
@@ -229,6 +239,8 @@ func (q *Queries) GetIssueWorkflow(ctx context.Context, arg GetIssueWorkflowPara
 		&i.UpdatedAt,
 		&i.IsDefault,
 		&i.OwnerID,
+		&i.Factory,
+		&i.Draft,
 	)
 	return i, err
 }
@@ -270,7 +282,7 @@ func (q *Queries) ListIssueWorkflowNamesUsingStatusKey(ctx context.Context, arg 
 
 const listIssueWorkflows = `-- name: ListIssueWorkflows :many
 
-SELECT id, workspace_id, name, description, initial_status_key, steps, created_at, updated_at, is_default, owner_id FROM issue_workflow
+SELECT id, workspace_id, name, description, initial_status_key, steps, created_at, updated_at, is_default, owner_id, factory, draft FROM issue_workflow
 WHERE workspace_id = $1::uuid
 ORDER BY is_default DESC, lower(name), created_at, id
 `
@@ -299,6 +311,8 @@ func (q *Queries) ListIssueWorkflows(ctx context.Context, workspaceID pgtype.UUI
 			&i.UpdatedAt,
 			&i.IsDefault,
 			&i.OwnerID,
+			&i.Factory,
+			&i.Draft,
 		); err != nil {
 			return nil, err
 		}
@@ -559,20 +573,22 @@ UPDATE issue AS i SET
     last_activity_at = GREATEST(COALESCE(i.last_activity_at, i.updated_at), now()),
     updated_at = now()
 WHERE i.workspace_id = $2::uuid
-  AND i.project_id = ANY($3::uuid[])
-  AND i.status = $4::text
+  AND ((i.project_id = ANY($3::uuid[]) AND i.workflow_id IS NULL)
+       OR i.workflow_id = $4::uuid)
+  AND i.status = $5::text
   AND i.status <> $1::text
-RETURNING i.id, i.workspace_id, i.title, i.description, i.status, i.priority, i.assignee_type, i.assignee_id, i.creator_type, i.creator_id, i.parent_issue_id, i.acceptance_criteria, i.context_refs, i.position, i.due_date, i.created_at, i.updated_at, i.number, i.project_id, i.origin_type, i.origin_id, i.first_executed_at, i.start_date, i.metadata, i.stage, i.properties, i.revision, i.last_activity_at, i.triage_state, i.duplicate_of_issue_id, i.requester_user_id, i.description_revision, i.status_changed_at
+RETURNING i.id, i.workspace_id, i.title, i.description, i.status, i.priority, i.assignee_type, i.assignee_id, i.creator_type, i.creator_id, i.parent_issue_id, i.acceptance_criteria, i.context_refs, i.position, i.due_date, i.created_at, i.updated_at, i.number, i.project_id, i.origin_type, i.origin_id, i.first_executed_at, i.start_date, i.metadata, i.stage, i.properties, i.revision, i.last_activity_at, i.triage_state, i.duplicate_of_issue_id, i.requester_user_id, i.description_revision, i.status_changed_at, i.lane_key, i.workflow_id
 `
 
 type RemapProjectIssueStatusParams struct {
-	ToStatus    string        `json:"to_status"`
-	WorkspaceID pgtype.UUID   `json:"workspace_id"`
-	ProjectIds  []pgtype.UUID `json:"project_ids"`
-	FromStatus  string        `json:"from_status"`
+	ToStatus           string        `json:"to_status"`
+	WorkspaceID        pgtype.UUID   `json:"workspace_id"`
+	ProjectIds         []pgtype.UUID `json:"project_ids"`
+	OverrideWorkflowID pgtype.UUID   `json:"override_workflow_id"`
+	FromStatus         string        `json:"from_status"`
 }
 
-// Moves every issue of the given projects from one status to another as part
+// Moves every issue that follows the edited workflow from one status to another as part
 // of an administrative workflow change. Mirrors UpdateIssueStatus: the issue
 // is re-ranked to the top of its new column, the revision advances, and a
 // duplicate mark only survives cancelled -> cancelled (never the case here,
@@ -583,6 +599,7 @@ func (q *Queries) RemapProjectIssueStatus(ctx context.Context, arg RemapProjectI
 		arg.ToStatus,
 		arg.WorkspaceID,
 		arg.ProjectIds,
+		arg.OverrideWorkflowID,
 		arg.FromStatus,
 	)
 	if err != nil {
@@ -626,6 +643,8 @@ func (q *Queries) RemapProjectIssueStatus(ctx context.Context, arg RemapProjectI
 			&i.RequesterUserID,
 			&i.DescriptionRevision,
 			&i.StatusChangedAt,
+			&i.LaneKey,
+			&i.WorkflowID,
 		); err != nil {
 			return nil, err
 		}
@@ -767,7 +786,7 @@ UPDATE issue_workflow SET
     updated_at = now()
 WHERE id = $5::uuid
   AND workspace_id = $6::uuid
-RETURNING id, workspace_id, name, description, initial_status_key, steps, created_at, updated_at, is_default, owner_id
+RETURNING id, workspace_id, name, description, initial_status_key, steps, created_at, updated_at, is_default, owner_id, factory, draft
 `
 
 type UpdateIssueWorkflowParams struct {
@@ -800,6 +819,8 @@ func (q *Queries) UpdateIssueWorkflow(ctx context.Context, arg UpdateIssueWorkfl
 		&i.UpdatedAt,
 		&i.IsDefault,
 		&i.OwnerID,
+		&i.Factory,
+		&i.Draft,
 	)
 	return i, err
 }

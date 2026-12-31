@@ -275,6 +275,17 @@ multica issue wakeup runs MUL-123 <wakeup-id>
 
 Créer un réveil depuis un terminal en tant que membre demande `--agent-id` ; un agent qui en crée un pendant sa propre exécution se réveille lui-même par défaut.
 
+### Voies et verdicts
+
+Placez une tâche sur une [voie du workflow](/workflows#lanes-gates-limits), et notez ou lisez la vérification de chaque critère d’acceptation :
+
+```bash
+multica issue lane MUL-123 short
+multica issue lane MUL-123 --clear
+multica issue verdict set MUL-123 --criterion "L’export conserve les accents" --result fail --note "é est écrit ?"
+multica issue verdict list MUL-123
+```
+
 ## Rechercher dans la discussion en cours [#chat-history]
 
 Un agent ne peut lire que la discussion dans laquelle il s’exécute, y compris une conversation privée dans Multica. `chat history` affiche les messages récents. Dans Slack, cette commande liste les messages de premier niveau et `chat thread [id]` ouvre un fil.

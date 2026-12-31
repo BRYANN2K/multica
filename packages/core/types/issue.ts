@@ -213,6 +213,10 @@ export interface Issue {
  blocking?: IssueBlocker[];
  /** Caller-only run dispatch outcome on create/update responses. */
  run_outcome?: IssueRunOutcome;
+  /** Lane of its workflow the task follows; null before anyone sorted it. */
+  lane_key?: string | null;
+  /** Workflow the task follows instead of its project's. */
+  workflow_id?: string | null;
   id: string;
   workspace_id: string;
   number: number;

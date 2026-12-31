@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -74,6 +75,8 @@ type IssueWorkflowStepPayload struct {
 	// that omits it keeps what the step had: a client that predates the field
 	// sends whole steps without it (MUL-11131).
 	RouteByInstructions *bool `json:"route_by_instructions,omitempty"`
+	// Factory fields are read here; writes send IssueWorkflowStepInput.
+	issueworkflow.StepFactory
 }
 
 type IssueWorkflowResponse struct {
@@ -88,6 +91,12 @@ type IssueWorkflowResponse struct {
 	ProjectIDs []string                   `json:"project_ids"`
 	CreatedAt  string                     `json:"created_at"`
 	UpdatedAt  string                     `json:"updated_at"`
+	// Lanes and zones are empty for a workflow without them.
+	Lanes          []issueworkflow.Lane `json:"lanes"`
+	Zones          []issueworkflow.Zone `json:"zones"`
+	DefaultLaneKey string               `json:"default_lane_key,omitempty"`
+	// Draft holds saved edits that are not in use; null when there are none.
+	Draft *FactoryDraftDocument `json:"draft"`
 }
 
 // StatusMappingRequirement names a status some issues are on that the target
@@ -120,6 +129,7 @@ func stepToPayload(s issueworkflow.Step) IssueWorkflowStepPayload {
 		NextStatusKey:       s.NextStatusKey,
 		BackStatusKey:       s.BackStatusKey,
 		RouteByInstructions: routeFlag(s.RouteByInstructions),
+		StepFactory:         s.StepFactory,
 	}
 }
 
@@ -140,6 +150,7 @@ func payloadToStep(statusKey string, in IssueWorkflowStepPayload, prev []issuewo
 		Instructions:  in.Instructions,
 		NextStatusKey: in.NextStatusKey,
 		BackStatusKey: in.BackStatusKey,
+		StepFactory:   in.StepFactory,
 	}
 	s.RouteByInstructions = routesByInstructions(s, in.RouteByInstructions, prev)
 	return s
@@ -172,7 +183,16 @@ func issueWorkflowToResponse(row db.IssueWorkflow, def issueworkflow.Definition,
 	for i, s := range def.Steps {
 		steps[i] = stepToPayload(s)
 	}
+	draft, err := decodeFactoryDraft(row.Draft)
+	if err != nil {
+		draft = nil
+	}
 	return IssueWorkflowResponse{
+		Lanes:          append([]issueworkflow.Lane{}, def.Lanes...),
+		Zones:          append([]issueworkflow.Zone{}, def.Zones...),
+		DefaultLaneKey: def.DefaultLaneKey,
+		Draft:          draft,
+
 		ID:          uuidToString(row.ID),
 		WorkspaceID: uuidToString(row.WorkspaceID),
 		Name:        row.Name,
@@ -305,10 +325,21 @@ func (h *Handler) GetIssueWorkflow(w http.ResponseWriter, r *http.Request) {
 	}
 	row, err := h.Queries.GetIssueWorkflow(r.Context(), db.GetIssueWorkflowParams{ID: idUUID, WorkspaceID: wsUUID})
 	if err != nil {
-		writeError(w, http.StatusNotFound, "workflow not found")
+		writeErrorCode(w, http.StatusNotFound, "workflow_not_found", "workflow not found")
 		return
 	}
 	h.writeIssueWorkflow(w, r, http.StatusOK, row)
+}
+
+// writeWorkflowFactoryError reports a refused factory field to the caller.
+func writeWorkflowFactoryError(w http.ResponseWriter, r *http.Request, err error) {
+	var invalid *issueworkflow.ValidationError
+	if errors.As(err, &invalid) {
+		writeErrorCode(w, http.StatusBadRequest, "invalid_workflow", invalid.Error())
+		return
+	}
+	slog.Warn("workflow factory fields failed", append(logger.RequestAttrs(r), "error", err)...)
+	writeError(w, http.StatusInternalServerError, "failed to save workflow")
 }
 
 func (h *Handler) writeIssueWorkflow(w http.ResponseWriter, r *http.Request, status int, row db.IssueWorkflow) {
@@ -361,6 +392,13 @@ type IssueWorkflowStepInput struct {
 	BackStatusKey string                       `json:"back_status_key,omitempty"`
 	// RouteByInstructions omitted keeps the step's stored value.
 	RouteByInstructions *bool `json:"route_by_instructions,omitempty"`
+	// The factory fields. Omitted keeps what the status had; "", [], 0 and
+	// "none" clear.
+	ZoneKey         *string   `json:"zone_key,omitempty"`
+	LaneKeys        *[]string `json:"lane_keys,omitempty"`
+	Gate            *string   `json:"gate,omitempty"`
+	MaxReturns      *int      `json:"max_returns,omitempty"`
+	ChildWorkflowID *string   `json:"child_workflow_id,omitempty"`
 }
 
 type IssueWorkflowWriteRequest struct {
@@ -376,6 +414,10 @@ type IssueWorkflowWriteRequest struct {
 	StatusMapping map[string]string `json:"status_mapping,omitempty"`
 	// DryRun validates the edit and returns the mapping plan without writing.
 	DryRun bool `json:"dry_run,omitempty"`
+	// Lanes, zones and the default lane. Omitted keeps them.
+	Lanes          *[]issueworkflow.Lane `json:"lanes,omitempty"`
+	Zones          *[]issueworkflow.Zone `json:"zones,omitempty"`
+	DefaultLaneKey *string               `json:"default_lane_key,omitempty"`
 }
 
 var newStatusDefaultColor = map[string]string{
@@ -575,6 +617,7 @@ func (h *Handler) CreateIssueWorkflow(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to save workflow")
 		return
 	}
+	stepInputs := stepFactoryInputs(inputs, steps)
 	name, description, steps = issueworkflow.Normalize(name, description, steps)
 	catalog, err := h.workflowStatusCatalog(ctx, qtx, wsUUID)
 	if err != nil {
@@ -594,6 +637,12 @@ func (h *Handler) CreateIssueWorkflow(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to save workflow")
 		return
 	}
+	definition := issueworkflow.Definition{Name: name, Steps: steps}
+	factory, err := mergeWorkflowFactory(ctx, qtx, wsUUID, &definition, issueworkflow.Definition{}, req, stepInputs, "")
+	if err != nil {
+		writeWorkflowFactoryError(w, r, err)
+		return
+	}
 	row, err := qtx.CreateIssueWorkflow(ctx, db.CreateIssueWorkflowParams{
 		WorkspaceID:      wsUUID,
 		Name:             name,
@@ -608,6 +657,12 @@ func (h *Handler) CreateIssueWorkflow(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		slog.Warn("CreateIssueWorkflow failed", append(logger.RequestAttrs(r), "error", err)...)
+		writeError(w, http.StatusInternalServerError, "failed to save workflow")
+		return
+	}
+	row, err = qtx.SetIssueWorkflowFactory(ctx, db.SetIssueWorkflowFactoryParams{ID: row.ID, WorkspaceID: wsUUID, Factory: factory})
+	if err != nil {
+		slog.Warn("CreateIssueWorkflow factory failed", append(logger.RequestAttrs(r), "error", err)...)
 		writeError(w, http.StatusInternalServerError, "failed to save workflow")
 		return
 	}
@@ -670,15 +725,16 @@ func writeMappingRequired(w http.ResponseWriter, plan workflowMappingPlan, msg s
 // An issue it moves into a done or closed status ends its wakeups, as any
 // status write does; the returned runs are for the caller's post-commit
 // broadcast.
-func remapIssues(ctx context.Context, qtx *db.Queries, wsUUID pgtype.UUID, projectIDs []pgtype.UUID, plan workflowMappingPlan, mapping map[string]string) ([]db.Issue, []db.AgentTaskQueue, error) {
+func remapIssues(ctx context.Context, qtx *db.Queries, wsUUID pgtype.UUID, projectIDs []pgtype.UUID, overrideWorkflowID pgtype.UUID, plan workflowMappingPlan, mapping map[string]string) ([]db.Issue, []db.AgentTaskQueue, error) {
 	var changed []db.Issue
 	var cancelled []db.AgentTaskQueue
 	for _, req := range plan.Required {
 		rows, err := qtx.RemapProjectIssueStatus(ctx, db.RemapProjectIssueStatusParams{
-			WorkspaceID: wsUUID,
-			ProjectIds:  projectIDs,
-			FromStatus:  req.StatusKey,
-			ToStatus:    mapping[req.StatusKey],
+			WorkspaceID:        wsUUID,
+			ProjectIds:         projectIDs,
+			OverrideWorkflowID: overrideWorkflowID,
+			FromStatus:         req.StatusKey,
+			ToStatus:           mapping[req.StatusKey],
 		})
 		if err != nil {
 			return nil, nil, err
@@ -696,6 +752,21 @@ func remapIssues(ctx context.Context, qtx *db.Queries, wsUUID pgtype.UUID, proje
 }
 
 func (h *Handler) UpdateIssueWorkflow(w http.ResponseWriter, r *http.Request) {
+	var req IssueWorkflowWriteRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	h.updateIssueWorkflow(w, r, false, func(db.IssueWorkflow) (IssueWorkflowWriteRequest, bool) { return req, true })
+}
+
+// updateIssueWorkflow saves an edit of a workflow. request builds it from the
+// row read under the catalog lock and writes its own error when it cannot;
+// clearDraft drops the draft the edit came from.
+func (h *Handler) updateIssueWorkflow(
+	w http.ResponseWriter, r *http.Request, clearDraft bool,
+	request func(current db.IssueWorkflow) (IssueWorkflowWriteRequest, bool),
+) {
 	workspaceID := h.resolveWorkspaceID(r)
 	wsUUID, ok := parseUUIDOrBadRequest(w, workspaceID, "workspace id")
 	if !ok {
@@ -707,11 +778,6 @@ func (h *Handler) UpdateIssueWorkflow(w http.ResponseWriter, r *http.Request) {
 	}
 	idUUID, ok := parseUUIDOrBadRequest(w, chi.URLParam(r, "id"), "workflow id")
 	if !ok {
-		return
-	}
-	var req IssueWorkflowWriteRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
 	ctx := h.withWakeupActor(r).Context()
@@ -749,9 +815,14 @@ func (h *Handler) UpdateIssueWorkflow(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to save workflow")
 		return
 	}
-	currentSteps, err := issueworkflow.DecodeSteps(current.Steps)
+	previous, err := issueworkflow.Decode(current)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to read workflow")
+		return
+	}
+	currentSteps := previous.Steps
+	req, ok := request(current)
+	if !ok {
 		return
 	}
 	name, description, steps := current.Name, current.Description, currentSteps
@@ -762,6 +833,7 @@ func (h *Handler) UpdateIssueWorkflow(w http.ResponseWriter, r *http.Request) {
 		description = *req.Description
 	}
 	var createdStatuses []db.IssueStatus
+	var stepInputs map[string]issueworkflow.StepFactoryInput
 	if req.Steps != nil {
 		var msg string
 		steps, createdStatuses, msg, err = resolveStepInputs(ctx, qtx, wsUUID, *req.Steps, isWorkspaceAdmin(member), currentSteps)
@@ -778,6 +850,7 @@ func (h *Handler) UpdateIssueWorkflow(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusInternalServerError, "failed to save workflow")
 			return
 		}
+		stepInputs = stepFactoryInputs(*req.Steps, steps)
 	}
 	name, description, steps = issueworkflow.Normalize(name, description, steps)
 	catalog, err := h.workflowStatusCatalog(ctx, qtx, wsUUID)
@@ -794,6 +867,13 @@ func (h *Handler) UpdateIssueWorkflow(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	next := issueworkflow.Definition{ID: current.ID, Name: name, IsDefault: current.IsDefault, Steps: steps}
+	factory, err := mergeWorkflowFactory(ctx, qtx, wsUUID, &next, previous, req, stepInputs, uuidToString(current.ID))
+	if err != nil {
+		writeWorkflowFactoryError(w, r, err)
+		return
+	}
+
 	// Default accepts every status, so editing it never moves issues; issues
 	// on a status it drops stay there and show under hidden columns.
 	plan := workflowMappingPlan{Required: []StatusMappingRequirement{}, Unchanged: []StatusIssueCount{}}
@@ -801,9 +881,8 @@ func (h *Handler) UpdateIssueWorkflow(w http.ResponseWriter, r *http.Request) {
 	for i, p := range projects {
 		projectIDs[i] = p.ID
 	}
-	if !current.IsDefault && len(projectIDs) > 0 {
-		next := issueworkflow.Definition{ID: current.ID, Name: name, Steps: steps}
-		counts, err := qtx.CountProjectIssuesByStatus(ctx, db.CountProjectIssuesByStatusParams{WorkspaceID: wsUUID, ProjectIds: projectIDs})
+	if !current.IsDefault {
+		counts, err := qtx.CountProjectIssuesByStatus(ctx, db.CountProjectIssuesByStatusParams{WorkspaceID: wsUUID, ProjectIds: projectIDs, OverrideWorkflowID: current.ID})
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "failed to save workflow")
 			return
@@ -844,7 +923,16 @@ func (h *Handler) UpdateIssueWorkflow(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to save workflow")
 		return
 	}
-	changed, cancelledWakeups, err := remapIssues(ctx, qtx, wsUUID, projectIDs, plan, req.StatusMapping)
+	row, err = qtx.SetIssueWorkflowFactory(ctx, db.SetIssueWorkflowFactoryParams{ID: current.ID, WorkspaceID: wsUUID, Factory: factory})
+	if err == nil && clearDraft {
+		row, err = qtx.SetIssueWorkflowDraft(ctx, db.SetIssueWorkflowDraftParams{ID: current.ID, WorkspaceID: wsUUID})
+	}
+	if err != nil {
+		slog.Warn("UpdateIssueWorkflow factory failed", append(logger.RequestAttrs(r), "error", err)...)
+		writeError(w, http.StatusInternalServerError, "failed to save workflow")
+		return
+	}
+	changed, cancelledWakeups, err := remapIssues(ctx, qtx, wsUUID, projectIDs, current.ID, plan, req.StatusMapping)
 	if err != nil {
 		slog.Warn("UpdateIssueWorkflow remap failed", append(logger.RequestAttrs(r), "error", err)...)
 		writeError(w, http.StatusInternalServerError, "failed to move issues to the new statuses")
@@ -893,7 +981,7 @@ func (h *Handler) DeleteIssueWorkflow(w http.ResponseWriter, r *http.Request) {
 	}
 	row, err := qtx.GetIssueWorkflow(ctx, db.GetIssueWorkflowParams{ID: idUUID, WorkspaceID: wsUUID})
 	if err != nil {
-		writeError(w, http.StatusNotFound, "workflow not found")
+		writeErrorCode(w, http.StatusNotFound, "workflow_not_found", "workflow not found")
 		return
 	}
 	if !h.canEditIssueWorkflow(r, member, row) {
@@ -915,6 +1003,21 @@ func (h *Handler) DeleteIssueWorkflow(w http.ResponseWriter, r *http.Request) {
 			"code":          "workflow_in_use",
 			"project_count": len(projects),
 		})
+		return
+	}
+	all, err := qtx.ListIssueWorkflows(ctx, wsUUID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to delete workflow")
+		return
+	}
+	for id, children := range issueworkflow.RefsOf(all) {
+		if id != uuidToString(idUUID) && slices.Contains(children, uuidToString(idUUID)) {
+			writeErrorCode(w, http.StatusConflict, "workflow_is_child", "a step of another workflow sends its sub-issues here; change that step first")
+			return
+		}
+	}
+	if err := qtx.ClearIssueWorkflowOverrides(ctx, db.ClearIssueWorkflowOverridesParams{WorkspaceID: wsUUID, WorkflowID: idUUID}); err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to delete workflow")
 		return
 	}
 	n, err := qtx.DeleteIssueWorkflow(ctx, db.DeleteIssueWorkflowParams{ID: idUUID, WorkspaceID: wsUUID})
@@ -1102,7 +1205,7 @@ func (h *Handler) SetProjectWorkflow(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to change workflow")
 		return
 	}
-	changed, cancelledWakeups, err := remapIssues(ctx, qtx, wsUUID, []pgtype.UUID{project.ID}, plan, req.StatusMapping)
+	changed, cancelledWakeups, err := remapIssues(ctx, qtx, wsUUID, []pgtype.UUID{project.ID}, pgtype.UUID{}, plan, req.StatusMapping)
 	if err != nil {
 		slog.Warn("SetProjectWorkflow remap failed", append(logger.RequestAttrs(r), "error", err)...)
 		writeError(w, http.StatusInternalServerError, "failed to move issues to the new statuses")
@@ -1281,6 +1384,13 @@ func (h *Handler) saveHandoffOnProjectCopy(w http.ResponseWriter, r *http.Reques
 		slog.Warn("SetIssueWorkflowHandoff copy failed", append(logger.RequestAttrs(r), "error", err)...)
 		writeError(w, http.StatusInternalServerError, "failed to save handoff")
 		return
+	}
+	if len(source.Factory) > 0 {
+		row, err = qtx.SetIssueWorkflowFactory(ctx, db.SetIssueWorkflowFactoryParams{ID: row.ID, WorkspaceID: source.WorkspaceID, Factory: source.Factory})
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "failed to save handoff")
+			return
+		}
 	}
 	updated, err := qtx.SetProjectWorkflow(ctx, db.SetProjectWorkflowParams{ID: project.ID, WorkspaceID: source.WorkspaceID, WorkflowID: row.ID})
 	if err != nil {

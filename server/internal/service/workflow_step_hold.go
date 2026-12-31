@@ -30,13 +30,28 @@ func stepHeldByAgent(ctx context.Context, q *db.Queries, issue db.Issue) (bool, 
 	if !issue.ProjectID.Valid || !issue.AssigneeID.Valid || !runsAgents(issue.AssigneeType.String) {
 		return false, nil
 	}
-	def, project, err := issueworkflow.ForProject(ctx, q, issue.WorkspaceID, issue.ProjectID)
+	def, project, err := issueworkflow.ForIssue(ctx, q, issue.WorkspaceID, issue.ProjectID, issue.WorkflowID)
 	if err != nil || def == nil {
 		return false, err
 	}
 	step, ok := def.Step(issue.Status)
 	if !ok {
 		return false, nil
+	}
+	// A held task waits for a person, and a gated step with an open pull
+	// request waits for its checks: neither is stalled.
+	state, err := q.GetIssueWorkflowState(ctx, db.GetIssueWorkflowStateParams{IssueID: issue.ID, WorkspaceID: issue.WorkspaceID})
+	if err == nil && state.HoldReason != "" {
+		return false, nil
+	}
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return false, err
+	}
+	if step.Gate == issueworkflow.GateChecks {
+		prs, err := ListGatePullRequests(ctx, q, issue)
+		if err != nil || len(prs) > 0 {
+			return false, err
+		}
 	}
 	handler, _, ok := issueworkflow.ResolveHandler(step, project, issue.CreatorType, issue.CreatorID)
 	if !ok || !runsAgents(handler) {

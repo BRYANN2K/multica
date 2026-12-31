@@ -211,6 +211,10 @@
       "short_hint": "Ocultar traspasos intermedios"
     },
     "chat_agents_title": "Chat y agentes",
+    "prewarm": "Arrancar los agentes mientras escribe",
+    "prewarm_description": "Al empezar un mensaje en una discusión, su máquina arranca el agente por adelantado. No se envía nada al modelo, así que no se consume cuota. Funciona con Claude y Codex cuando la discusión ya ha tenido una respuesta.",
+    "prewarm_delay": "Detenerlo después de",
+    "prewarm_delay_minutes": "{{minutes}} min",
     "issues_section_title": "Incidencias",
     "reset_fields": "Restablecer",
     "issue_fields_short_hint": "El resto queda en el menú ⋯",

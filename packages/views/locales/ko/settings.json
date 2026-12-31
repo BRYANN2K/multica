@@ -210,6 +210,10 @@
       "short_hint": "에이전트 중간 과정 접기"
     },
     "chat_agents_title": "채팅 및 에이전트",
+    "prewarm": "작성하는 동안 에이전트 시작",
+    "prewarm_description": "대화에서 메시지를 쓰기 시작하면 해당 머신이 에이전트를 미리 시작합니다. 모델에는 아무것도 보내지 않으므로 사용량이 소모되지 않습니다. 답변이 한 번 있었던 대화에서 Claude와 Codex에 적용됩니다.",
+    "prewarm_delay": "다음 시간 후 중지",
+    "prewarm_delay_minutes": "{{minutes}}분",
     "issues_section_title": "이슈",
     "reset_fields": "기본값 복원",
     "issue_fields_short_hint": "나머지는 ⋯ 메뉴에서 선택",

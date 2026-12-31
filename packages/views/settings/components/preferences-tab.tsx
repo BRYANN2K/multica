@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "@multica/ui/components/ui/select";
 import { Switch } from "@multica/ui/components/ui/switch";
+import { AgentPrewarmRows } from "./agent-prewarm-rows";
 import {
   Popover,
   PopoverContent,
@@ -138,6 +139,7 @@ export function PreferencesTab() {
             <QuickChatAgentRow inset />
           </div>
           <RunningAgentReplyRow />
+          <AgentPrewarmRows />
         </SettingsCard>
       </SettingsSection>
 

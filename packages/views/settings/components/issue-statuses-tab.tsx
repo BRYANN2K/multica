@@ -61,7 +61,7 @@ import type {
   IssueStatusEntry,
   IssueStatusIcon,
 } from "@multica/core/types";
-import { ISSUE_STATUS_ICONS } from "@multica/core/types/issue-status";
+import { ISSUE_STATUS_ICONS, ISSUE_STATUS_SHAPES } from "@multica/core/types/issue-status";
 import { isImeComposing } from "@multica/core/utils";
 import { Button } from "@multica/ui/components/ui/button";
 import { IconButton } from "@multica/ui/components/common/icon-button";
@@ -926,7 +926,7 @@ function StatusEditorDialog({
                 {t(($) => $.issue_statuses.editor.icon)}
               </legend>
               <div className="flex flex-wrap gap-2">
-                {(["", ...ISSUE_STATUS_ICONS] as const).map((icon) => (
+                {(["", ...ISSUE_STATUS_SHAPES] as const).map((icon) => (
                   <TooltipHint key={icon} label={icon ? t(($) => $.issue_statuses.editor.icon_shapes[icon]) : undefined}>
                     <Button
                       type="button"

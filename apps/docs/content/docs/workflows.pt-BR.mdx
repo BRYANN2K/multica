@@ -97,6 +97,16 @@ Remover uma coluna pode pedir que você escolha um novo status para as tarefas q
 
 Para excluir um fluxo de trabalho, primeiro mude os projetos que o usam para outro fluxo. As tarefas mantêm seu status atual.
 
+## Raias, verificações e limites [#lanes-gates-limits]
+
+- As **raias** permitem que algumas issues pulem etapas. Cada raia tem um nome e uma regra que diz quando escolhê-la, e cada etapa lista as raias que passam por ela (nenhuma listada significa todas). A próxima etapa e a anterior de uma issue pulam as que sua raia não percorre. Os agentes recebem as raias e as regras nas instruções.
+- **Porta de verificações**: numa etapa com essa porta, a issue avança quando as verificações do seu pull request passam. Quando falham, ela volta à etapa de devolução e um comentário nomeia as verificações com falha. Nada é mesclado.
+- **Limite de devoluções**: uma etapa pode definir quantas vezes agentes ou verificações podem devolver uma issue a ela. No limite, nenhuma execução começa: a issue espera quem a criou, ou o líder do projeto, que é notificado.
+- **Workflow das subissues**: subissues criadas enquanto a issue principal está numa etapa que indica um workflow seguem esse workflow.
+- **Vereditos**: os agentes registram cada critério de aceitação como aprovado, reprovado ou desconhecido, com o que o demonstra.
+
+Pela CLI, configure com `multica workflow create` ou `update`, usando `--steps-file` e `--factory-file`. Um app antigo que salve o workflow mantém essas opções.
+
 ## Guias relacionados
 
 - [Projetos](/projects) — organize as tarefas que seguem um fluxo de trabalho.

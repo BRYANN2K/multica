@@ -330,10 +330,13 @@ SELECT cs.*,
        COALESCE(lm.role, '') AS last_message_role,
        lm.created_at AS last_message_at,
        lm.failure_reason AS last_message_failure_reason,
-       COALESCE(lm.message_kind, '') AS last_message_kind
+       COALESCE(lm.message_kind, '') AS last_message_kind,
+       -- The latest message offers answers to a question the agent asked, and
+       -- nothing was written after it.
+       (COALESCE(lm.role = 'assistant' AND lm.quick_actions @> '[{"choice": true}]'::jsonb, false))::boolean AS waits_for_you
 FROM chat_session cs
 LEFT JOIN LATERAL (
-  SELECT content, role, created_at, failure_reason, message_kind
+  SELECT content, role, created_at, failure_reason, message_kind, quick_actions
     FROM chat_message m
    WHERE m.chat_session_id = cs.id
      AND m.message_kind != 'channel_command'
@@ -369,10 +372,13 @@ SELECT cs.*,
        COALESCE(lm.role, '') AS last_message_role,
        lm.created_at AS last_message_at,
        lm.failure_reason AS last_message_failure_reason,
-       COALESCE(lm.message_kind, '') AS last_message_kind
+       COALESCE(lm.message_kind, '') AS last_message_kind,
+       -- The latest message offers answers to a question the agent asked, and
+       -- nothing was written after it.
+       (cs.status <> 'archived' AND COALESCE(lm.role = 'assistant' AND lm.quick_actions @> '[{"choice": true}]'::jsonb, false))::boolean AS waits_for_you
 FROM chat_session cs
 LEFT JOIN LATERAL (
-  SELECT content, role, created_at, failure_reason, message_kind
+  SELECT content, role, created_at, failure_reason, message_kind, quick_actions
     FROM chat_message m
    WHERE m.chat_session_id = cs.id
      AND m.message_kind != 'channel_command'

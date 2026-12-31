@@ -5,7 +5,7 @@ import type {
   BuiltInIssueStatus,
   IssueStatus,
   IssueStatusCategory,
-  IssueStatusIcon,
+  IssueStatusShape,
 } from "@multica/core/types";
 import { STATUS_CONFIG } from "@multica/core/issues/config";
 import { paletteColor, paletteSlot } from "@multica/core/appearance";
@@ -159,7 +159,7 @@ const CATEGORY_RENDERER: Record<IssueStatusCategory, BuiltInIssueStatus> = {
   closed: "cancelled",
 };
 
-const ICON_RENDERERS: Record<IssueStatusIcon, () => React.ReactNode> = {
+const ICON_RENDERERS: Record<IssueStatusShape, () => React.ReactNode> = {
   dotted: BacklogIcon,
   circle: TodoIcon,
   half: InProgressIcon,
@@ -214,7 +214,7 @@ function StaticStatusIcon({
   const category = categoryProp ?? statusCategoryOfKey(status);
   const builtIn = isBuiltInIssueStatus(status) ? status : null;
   const customRenderer = icon && Object.hasOwn(ICON_RENDERERS, icon)
-    ? ICON_RENDERERS[icon as IssueStatusIcon]
+    ? ICON_RENDERERS[icon as IssueStatusShape]
     : null;
   const Renderer = (builtIn ? STATUS_RENDERERS[builtIn] : customRenderer)
     ?? STATUS_RENDERERS[CATEGORY_RENDERER[category]] ?? TodoIcon;

@@ -97,6 +97,16 @@ Removing a column may ask you to choose a new status for issues already in it. O
 
 To delete a workflow, first switch the projects using it to another workflow. Issues keep their current status.
 
+## Lanes, gates and limits [#lanes-gates-limits]
+
+- **Lanes** let some issues skip steps. Each lane has a name and a rule that says when to choose it, and each step lists the lanes that go through it (none listed means all of them). The next and previous steps of an issue skip the ones its lane does not take. Agents get the lanes and their rules in their instructions.
+- **Checks gate**: on a step with this gate, an issue moves to the next step when the checks of its pull request pass. When they fail, it goes back to the send-back step and a comment names the failing checks. Nothing is merged.
+- **Returns limit**: a step can set how many times agents or checks may send an issue back to it. At the limit no run starts: the issue waits for its creator, or else the project lead, who is notified.
+- **Child workflow**: sub-issues created while their parent is on a step that names one follow that workflow.
+- **Verdicts**: agents record each acceptance criterion as pass, fail or unknown, with what shows it.
+
+From the CLI, set these with `multica workflow create` or `update`, using `--steps-file` and `--factory-file`. An older app that saves a workflow keeps them.
+
 ## Related guides
 
 - [Projects](/projects) — organize the issues that follow a workflow.

@@ -33,6 +33,7 @@ import type {
   ChatPendingTask,
   ChatQueuedTask,
   ChatSession,
+  ChatSessionPage,
   ChatWakeup,
   PrioritizeQueuedChatTaskResponse,
   ReorderQueuedChatTasksResponse,
@@ -752,6 +753,40 @@ const IssueWorkflowStepSchema = z.object({
   next_status_key: z.string().optional(),
   back_status_key: z.string().optional(),
   route_by_instructions: z.boolean().optional(),
+  zone_key: z.string().optional().catch(undefined),
+  lane_keys: z.array(z.string()).optional().catch(undefined),
+  // An unknown gate from a newer server reads as none: the step is shown as plain.
+  gate: z.enum(["none", "checks"]).optional().catch("none"),
+  max_returns: z.number().int().nonnegative().optional().catch(undefined),
+  child_workflow_id: z.string().optional().catch(undefined),
+}).loose();
+
+const WorkflowLaneSchema = z.object({
+  key: z.string(),
+  name: z.string().default(""),
+  color: z.string().optional().catch(undefined),
+  rule: z.string().optional().catch(undefined),
+}).loose();
+
+const WorkflowZoneSchema = z.object({
+  key: z.string(),
+  name: z.string().default(""),
+  note: z.string().optional().catch(undefined),
+}).loose();
+
+const factoryFields = {
+  lanes: z.array(WorkflowLaneSchema).optional().catch(undefined),
+  zones: z.array(WorkflowZoneSchema).optional().catch(undefined),
+  default_lane_key: z.string().optional().catch(undefined),
+};
+
+const WorkflowDraftSchema = z.object({
+  name: z.string().default(""),
+  description: z.string().default(""),
+  steps: z.array(IssueWorkflowStepSchema).default([]),
+  updated_at: z.string().default(""),
+  updated_by: z.string().nullable().default(null),
+  ...factoryFields,
 }).loose();
 
 export const IssueWorkflowSchema = z.object({
@@ -765,6 +800,8 @@ export const IssueWorkflowSchema = z.object({
   project_ids: z.array(z.string()).default([]),
   created_at: z.string(),
   updated_at: z.string(),
+  ...factoryFields,
+  draft: WorkflowDraftSchema.nullable().optional().catch(undefined),
 }).loose();
 
 export const ListIssueWorkflowsResponseSchema = z.object({
@@ -1987,6 +2024,10 @@ export const IssueSchema = z.object({
   // Detail reads only: the issues waiting on this one.
   blocking: z.array(IssueBlockerSchema).optional().catch(undefined),
   run_outcome: IssueRunOutcomeSchema.optional().catch(undefined),
+  // Factory: the lane the task follows, and the workflow it follows instead of
+  // its project's (a sub-task created on a step with a child workflow).
+  lane_key: z.string().nullable().optional().catch(undefined),
+  workflow_id: z.string().nullable().optional().catch(undefined),
   id: z.string(),
   workspace_id: z.string(),
   number: z.number(),
@@ -3128,6 +3169,7 @@ export const ChatSessionSchema: z.ZodType<ChatSession> = z.object({
   has_unread: z.boolean().default(false),
   unread_count: z.number().optional(),
   last_message: ChatLastMessageSchema.nullable().optional().catch(undefined),
+  waits_for_you: z.boolean().optional().catch(undefined),
   pinned: z.boolean().optional(),
   is_project_main: z.boolean().optional().catch(undefined),
   channel_source: ChatChannelSourceSchema.optional().catch(undefined),
@@ -3153,6 +3195,23 @@ export const ChatSessionListSchema = z
   .transform((sessions) => sessions.filter((session) => session.id !== ""))
   .default([]);
 export const EMPTY_CHAT_SESSION_LIST: ChatSession[] = [];
+
+// A server without pagination ignores the paging parameters and answers the
+// whole list, which reads as one last page.
+export const ChatSessionPageSchema = z.union([
+  z.array(z.unknown()).transform((raw) => ({
+    sessions: ChatSessionListSchema.parse(raw),
+    next_cursor: null,
+  })),
+  z.object({
+    sessions: ChatSessionListSchema,
+    next_cursor: z.string().nullable().catch(null).default(null),
+  }),
+]);
+export const EMPTY_CHAT_SESSION_PAGE: ChatSessionPage = {
+  sessions: [],
+  next_cursor: null,
+};
 
 // Deferred-cancellation draft restores
 // (`GET /api/chat/sessions/{id}/draft-restores`, #5219) feed the composer

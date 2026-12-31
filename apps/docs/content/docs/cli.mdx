@@ -275,6 +275,17 @@ multica issue wakeup runs MUL-123 <wakeup-id>
 
 Creating one from a terminal as a member requires `--agent-id`; an agent creating one inside its own run wakes itself by default.
 
+### Lanes and verdicts
+
+Put an issue on a [workflow lane](/workflows#lanes-gates-limits), and record or read the check of each acceptance criterion:
+
+```bash
+multica issue lane MUL-123 short
+multica issue lane MUL-123 --clear
+multica issue verdict set MUL-123 --criterion "The export keeps accents" --result fail --note "é is written as ?"
+multica issue verdict list MUL-123
+```
+
 ## Search the current chat [#chat-history]
 
 Only an agent running in a chat can read that conversation, including a direct chat in Multica. `chat history` shows recent messages. In Slack it lists top-level messages, and `chat thread [id]` opens one thread.

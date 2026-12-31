@@ -38,17 +38,26 @@ type workflowHandoff struct {
 	def     issueworkflow.Definition
 	step    issueworkflow.Step
 	project db.Project
+	// hold, when set, means the step's returns limit is reached: the task
+	// goes to a person and no run starts. Record it after the write.
+	hold *workflowHold
 }
 
-// applyIssueWorkflow enforces prev's (possibly new) project workflow on one
+// applyIssueWorkflow enforces prev's (possibly new) workflow on one
 // prospective update and may rewrite params: the status of an issue moving
-// into the project, and the assignee when the write enters a handoff step.
+// into a project or set by an agent on a step the task's lane skips, and the
+// assignee when the write enters a handoff step.
 // enterOnMove makes a project move enter the step the issue lands on.
 // run is the calling agent's run on this issue (nil for members): it may only
 // move the issue from the step it works on. It returns the handoff that write
 // triggers, or nil.
 func (h *Handler) applyIssueWorkflow(ctx context.Context, prev db.Issue, params *db.UpdateIssueParams, statusExplicit, assigneeTouched, enterOnMove bool, run *db.AgentTaskQueue) (*workflowHandoff, error) {
-	def, project, err := issueworkflow.ForProject(ctx, h.Queries, prev.WorkspaceID, params.ProjectID)
+	// A workflow set on the issue itself ends with a project change.
+	override := prev.WorkflowID
+	if params.ProjectID != prev.ProjectID {
+		override = pgtype.UUID{}
+	}
+	def, project, err := issueworkflow.ForIssue(ctx, h.Queries, prev.WorkspaceID, params.ProjectID, override)
 	if err != nil {
 		return nil, err
 	}
@@ -86,6 +95,23 @@ func (h *Handler) applyIssueWorkflow(ctx context.Context, prev db.Issue, params 
 	if workflowStepMoved(def, prev.Status, run) &&
 		statusExplicit && params.Status.Valid && params.Status.String != prev.Status {
 		return nil, h.stepMovedError(ctx, prev, run.WorkflowStep.String)
+	}
+	// An agent following the board must not land on a step its task's lane
+	// skips; a person may place a task anywhere.
+	if run != nil && !projectMoving && params.Status.Valid && params.Status.String != prev.Status {
+		params.Status.String = def.RedirectSkipped(prev.LaneKey.String, prev.Status, params.Status.String)
+		if !prev.TriageState.Valid {
+			hold, err := h.returnsHold(ctx, *def, prev, project, params.Status.String)
+			if err != nil {
+				return nil, err
+			}
+			if hold != nil && hold.personID.Valid {
+				step, _ := def.Step(params.Status.String)
+				params.AssigneeType = pgtype.Text{String: "member", Valid: true}
+				params.AssigneeID = hold.personID
+				return &workflowHandoff{def: *def, step: step, project: project, hold: hold}, nil
+			}
+		}
 	}
 	if assigneeTouched || prev.TriageState.Valid {
 		return nil, nil
@@ -279,17 +305,17 @@ func (h *Handler) workflowHandoffBrief(ctx context.Context, issue db.Issue, hand
 	if t := issue.AssigneeType.String; t != "agent" && t != "squad" {
 		return ""
 	}
+	issue.Status = hand.step.StatusKey
 	in := h.workflowBriefInput(ctx, issue, hand.def, hand.project)
-	in.StatusKey = hand.step.StatusKey
 	return issueworkflow.Brief(in)
 }
 
 // workflowBriefInput describes an issue at its current status under its
-// project's workflow, for the assignee's brief.
+// workflow, for the assignee's brief. The board is the one of the task's lane.
 func (h *Handler) workflowBriefInput(ctx context.Context, issue db.Issue, def issueworkflow.Definition, project db.Project) issueworkflow.BriefInput {
 	resolver := issuestatus.NewResolver(issue.WorkspaceID)
 	return issueworkflow.BriefInput{
-		Workflow:        def,
+		Workflow:        def.ForLane(issue.LaneKey.String, issue.Status),
 		ProjectName:     project.Title,
 		StatusKey:       issue.Status,
 		IssueIdentifier: h.getIssuePrefix(ctx, issue.WorkspaceID) + "-" + strconv.Itoa(int(issue.Number)),
@@ -395,13 +421,13 @@ func (h *Handler) assigneeActiveRuns(ctx context.Context, issue db.Issue) []db.L
 // that does not advertise protocol.DaemonCapabilityWorkflowStatusMapV1; see
 // BriefInput.
 func (h *Handler) claimProjectWorkflow(ctx context.Context, issue db.Issue, task *db.AgentTaskQueue, legacyRuntimeRules, stepCommands bool) *TaskProjectWorkflowData {
-	def, project, err := issueworkflow.ForProject(ctx, h.Queries, issue.WorkspaceID, issue.ProjectID)
+	def, project, err := issueworkflow.ForIssue(ctx, h.Queries, issue.WorkspaceID, issue.ProjectID, issue.WorkflowID)
 	if err != nil {
 		slog.Warn("task claim: failed to load project workflow for brief injection",
 			"issue_id", uuidToString(issue.ID), "error", err)
 		return nil
 	}
-	if def == nil || (def.IsDefault && !def.HandsOffAnywhere()) {
+	if def == nil || (def.IsDefault && !def.HandsOffAnywhere() && !def.HasFactory()) {
 		return nil
 	}
 	in := h.workflowBriefInput(ctx, issue, *def, project)

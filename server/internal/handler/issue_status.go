@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -495,15 +496,23 @@ func workflowNamesWithHandoffOnStatus(ctx context.Context, q *db.Queries, wsUUID
 	return names, nil
 }
 
-// These identifiers describe geometry, not workflow semantics. Empty selects
+// issueStatusIcons are the glyphs a status may carry: the drawn shapes, then the
+// named symbols. The list matches ISSUE_STATUS_ICONS in @multica/core.
+var issueStatusIcons = []string{
+	"dotted", "circle", "half", "three_quarters", "check", "slash", "cross",
+	"lightbulb", "book-open-text", "clipboard-check", "stamp", "code", "hammer", "shield-check",
+	"shield-alert", "scan-line", "door-open", "flask-conical", "bug", "flame", "list-filter",
+	"git-merge", "rocket", "radio-tower", "undo-2", "scale", "graduation-cap", "brain", "eye", "ear",
+	"map", "compass", "feather", "palette", "camera", "megaphone", "mail", "phone", "truck",
+	"package", "wrench", "key-round", "lock", "gauge", "timer", "target", "flag", "crown", "gem",
+	"ghost", "skull", "zap", "sparkles", "anchor", "leaf", "sun", "moon", "cloud", "database",
+	"server", "terminal", "puzzle", "layers", "repeat",
+}
+
+// These identifiers describe a drawing, not workflow semantics. Empty selects
 // the category default. Unknown values are rejected on writes, not on reads.
 func validIssueStatusIcon(icon string) bool {
-	switch icon {
-	case "", "dotted", "circle", "half", "three_quarters", "check", "slash", "cross":
-		return true
-	default:
-		return false
-	}
+	return icon == "" || slices.Contains(issueStatusIcons, icon)
 }
 
 // ArchiveIssueStatus retires an empty custom status from future assignment.

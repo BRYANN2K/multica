@@ -51,6 +51,20 @@ describe("cleanupDeletedIssueCaches — recent issues store", () => {
     expect(qc.getQueryData(issueKeys.tree(WS_ID, "issue-1"))).toBeUndefined();
   });
 
+  it("removes the copy kept under the identifier as well", () => {
+    const qc = new QueryClient();
+    qc.setQueryData(issueKeys.detail(WS_ID, "issue-1"), { id: "issue-1" });
+    qc.setQueryData(issueKeys.detail(WS_ID, "EX-55"), { id: "issue-1" });
+    qc.setQueryData(issueKeys.identifier(WS_ID, "EX-55"), { id: "issue-1" });
+    qc.setQueryData(issueKeys.detail(WS_ID, "EX-56"), { id: "issue-2" });
+
+    cleanupDeletedIssueCaches(qc, WS_ID, "issue-1");
+
+    expect(qc.getQueryData(issueKeys.detail(WS_ID, "EX-55"))).toBeUndefined();
+    expect(qc.getQueryData(issueKeys.identifier(WS_ID, "EX-55"))).toBeUndefined();
+    expect(qc.getQueryData(issueKeys.detail(WS_ID, "EX-56"))).toEqual({ id: "issue-2" });
+  });
+
   it("refreshes the trees still showing the deleted issue", async () => {
     const qc = new QueryClient();
     const tree = (id: string, nodeIds: string[]) => ({
