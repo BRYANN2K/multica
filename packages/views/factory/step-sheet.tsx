@@ -2,49 +2,50 @@
 
 import { useEffect, useRef, useDeferredValue, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { agentTaskSnapshotOptions } from "@multica/core/agents";
+import { api } from "@multica/core/api";
 import { Virtuoso } from "react-virtuoso";
 import { useWorkspaceId } from "@multica/core/hooks";
+import { useWorkspacePaths } from "@multica/core/paths";
 import { projectListOptions } from "@multica/core/projects/queries";
 import type { FactoryStepLive, FactoryTask, FactoryTaskState, FactoryWorkflow } from "@multica/core/types";
 import { Button } from "@multica/ui/components/ui/button";
 import { Input } from "@multica/ui/components/ui/input";
+import { Skeleton } from "@multica/ui/components/ui/skeleton";
 import { Spinner } from "@multica/ui/components/ui/spinner";
+import { Square } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { ActorAvatar } from "../common/actor-avatar";
 import { SegmentedToggle } from "../common/segmented-toggle";
 import { useT } from "../i18n";
+import { AppLink } from "../navigation";
 import { countText, durationText, sinceSeconds } from "./format";
 import { STATE_ORDER } from "./heap";
 import { stateFill } from "./heap-view";
 import type { FactoryModel, FactoryStepModel } from "./model";
 import { FactorySelect } from "./select";
-import { SidePanel } from "./side-panel";
+import { SidePanel, type PanelSide } from "./side-panel";
 import { useWho } from "./step-card";
 import { StepGlyph } from "./step-glyph";
-import { TaskActions } from "./task-actions";
 import { useStepTasks, type StepFilters } from "./use-step-tasks";
 import { useFactoryNames } from "./use-factory";
 
-function TaskRow({
-  task,
-  locale,
-  lanes,
-  open,
-  onToggle,
-  onFollow,
-}: {
-  task: FactoryTask;
-  locale: string;
-  lanes: FactoryModel["lanes"];
-  open: boolean;
-  onToggle: () => void;
-  onFollow: (task: FactoryTask) => void;
-}) {
+const ACTIVE_RUNS = ["queued", "dispatched", "running", "waiting_local_directory", "deferred"];
+
+/** A task of the step: the row opens it, and its runs can be stopped from here. */
+function TaskRow({ task, locale, runs }: { task: FactoryTask; locale: string; runs: readonly string[] }) {
   const { t } = useT("factory");
+  const paths = useWorkspacePaths();
   const since = durationText(sinceSeconds(task.entered_at), locale);
+  const stop = () =>
+    void Promise.all(runs.map((run) => api.cancelTask(task.id, run))).then(
+      () => toast.success(t(($) => $.sheet.stopped, { id: task.identifier })),
+      () => toast.error(t(($) => $.sheet.stop_failed)),
+    );
   return (
-    <div className="border-b border-surface-border/60 px-5 py-2">
-      <button type="button" aria-expanded={open} onClick={onToggle} className="flex w-full min-w-0 items-start gap-2 rounded-sm text-left">
+    <div className="flex items-center gap-1 border-b border-surface-border/60 pr-3 hover:bg-muted/40">
+      <AppLink href={paths.issueDetail(task.identifier as never)} className="flex min-w-0 flex-1 items-start gap-2 py-2 pl-5 text-left">
         <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-xs" style={{ background: stateFill(task.state) }} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-body">
@@ -58,12 +59,34 @@ function TaskRow({
           </span>
         </span>
         {task.running_agent_id && <ActorAvatar actorType="agent" actorId={task.running_agent_id} size="xs" profileLink={false} />}
-      </button>
-      {open && (
-        <div className="pt-1.5 pl-4">
-          <TaskActions task={task} lanes={lanes} onFollow={onFollow} />
-        </div>
+      </AppLink>
+      {runs.length > 0 && (
+        <Button variant="ghost" size="xs" className="shrink-0" onClick={stop}>
+          <Square aria-hidden />
+          {t(($) => $.sheet.stop)}
+        </Button>
       )}
+    </div>
+  );
+}
+
+/** The rows to come, each as high as a task's, so that nothing jumps. */
+function RowsLoading({ count, label }: { count: number; label: string }) {
+  return (
+    <div role="status" aria-label={label} className="h-full overflow-hidden">
+      {Array.from({ length: count }, (_, index) => (
+        <div key={index} data-slot="step-task-loading" aria-hidden className="flex items-start gap-2 border-b border-surface-border/60 py-2 pr-3 pl-5">
+          <Skeleton className="mt-1.5 size-2 shrink-0 rounded-xs" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-body">
+              <Skeleton className="inline-block h-3 w-3/4 align-middle" />
+            </span>
+            <span className="block text-caption">
+              <Skeleton className="inline-block h-2.5 w-1/3 align-middle" />
+            </span>
+          </span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -121,7 +144,7 @@ export function StepSheet({
   projectId,
   locale,
   me,
-  overlay,
+  side,
   onClose,
   onFollow,
 }: {
@@ -132,7 +155,7 @@ export function StepSheet({
   projectId?: string;
   locale: string;
   me: string | null;
-  overlay: boolean;
+  side: PanelSide;
   onClose: () => void;
   onFollow: (task: FactoryTask) => void;
 }) {
@@ -142,7 +165,15 @@ export function StepSheet({
   const [tab, setTab] = useState<"tasks" | "about">("tasks");
   const [q, setQ] = useState("");
   const [filters, setFilters] = useState<Omit<StepFilters, "q">>({ projectId });
-  const [openTask, setOpenTask] = useState<string | null>(null);
+  const runs = useQuery(agentTaskSnapshotOptions(wsId));
+  const active = useMemo(() => {
+    const byTask = new Map<string, string[]>();
+    for (const run of runs.data ?? []) {
+      if (!ACTIVE_RUNS.includes(run.status)) continue;
+      byTask.set(run.issue_id, [...(byTask.get(run.issue_id) ?? []), run.id]);
+    }
+    return byTask;
+  }, [runs.data]);
   const deferred = useDeferredValue(q);
   const query = useMemo(() => ({ ...filters, q: deferred.trim() || undefined }), [filters, deferred]);
   const projects = useQuery(projectListOptions(wsId));
@@ -166,7 +197,8 @@ export function StepSheet({
   return (
     <SidePanel
       label={t(($) => $.sheet.label, { name: step.status.name })}
-      overlay={overlay}
+      overlay
+      side={side}
       onClose={onClose}
       header={
         <div className="flex items-center gap-3">
@@ -228,7 +260,7 @@ export function StepSheet({
           )}
           <div className="min-h-0 flex-1">
             {list.isLoading ? (
-              <div role="status" className="flex justify-center py-8"><Spinner className="size-4" aria-label={t(($) => $.sheet.loading)} /></div>
+              <RowsLoading count={Math.min(live?.total ?? 6, 12)} label={t(($) => $.sheet.loading)} />
             ) : list.isError && list.tasks.length === 0 ? (
               <div role="alert" className="space-y-2 px-5 py-6 text-center text-body text-muted-foreground">
                 <p>{t(($) => $.sheet.error)}</p>
@@ -248,18 +280,7 @@ export function StepSheet({
                 computeItemKey={(index, task) => task?.id ?? index}
                 increaseViewportBy={200}
                 endReached={() => list.hasNextPage && !list.isFetchingNextPage && list.fetchNextPage()}
-                itemContent={(_, task) =>
-                  task && (
-                    <TaskRow
-                      task={task}
-                      locale={locale}
-                      lanes={model.lanes}
-                      open={openTask === task.id}
-                      onToggle={() => setOpenTask((id) => (id === task.id ? null : task.id))}
-                      onFollow={onFollow}
-                    />
-                  )
-                }
+                itemContent={(_, task) => task && <TaskRow task={task} locale={locale} runs={active.get(task.id) ?? []} />}
                 components={{
                   Footer: () => (list.isFetchingNextPage ? <div className="flex justify-center py-2"><Spinner className="size-4" /></div> : null),
                 }}

@@ -11,11 +11,12 @@ import type { FactoryLive, FactoryStepLive } from "@multica/core/types";
 import { cn } from "@multica/ui/lib/utils";
 import { GripVertical, Plus } from "@multica/ui/icons";
 import { useT } from "../i18n";
+import { useRestoredScrollRef } from "../platform/scroll-restoration";
 import { FlowCanvas, LINE_INK, type Wave } from "./flow-canvas";
 import { layoutFactory, type Layout, type LayoutNode, type LayoutRoute, type Point } from "./layout";
 import { liveEvents } from "./live";
 import type { FactoryModel, FactoryStepModel } from "./model";
-import { AddStepCard, EndBlock, FoldCard, LanesBand, StepCard, type CardContext, type FollowInfo, type MeasureInfo } from "./step-card";
+import { AddStepCard, EndBlock, FoldCard, LanesBand, StepCard, type CardContext, type FollowInfo } from "./step-card";
 
 export interface MapEditing {
   changed: ReadonlySet<string>;
@@ -34,7 +35,6 @@ export interface FactoryMapProps {
   context: CardContext;
   selected?: string | null;
   follow?: { info: Map<string, FollowInfo>; keys: readonly string[]; lane: string | null };
-  measures?: Map<string, MeasureInfo>;
   editing?: MapEditing;
   /** Shown under the map, inside the scrolling area. */
   footer?: ReactNode;
@@ -110,9 +110,17 @@ function useWidth(ref: React.RefObject<HTMLElement | null>) {
 
 const centre = (n: LayoutNode): Point => [n.x + n.w / 2, n.y + n.h / 2];
 
-export function FactoryMap({ name, model, live, context, selected, follow, measures, editing, footer, className }: FactoryMapProps) {
+export function FactoryMap({ name, model, live, context, selected, follow, editing, footer, className }: FactoryMapProps) {
   const { t } = useT("factory");
   const scroller = useRef<HTMLDivElement>(null);
+  const restore = useRestoredScrollRef("factory-map");
+  const setScroller = useCallback(
+    (node: HTMLDivElement | null) => {
+      scroller.current = node;
+      restore(node);
+    },
+    [restore],
+  );
   const measured = useRef<HTMLDivElement>(null);
   const width = useWidth(measured);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
@@ -298,7 +306,7 @@ export function FactoryMap({ name, model, live, context, selected, follow, measu
   const aside = model.aside;
 
   return (
-    <div ref={scroller} className={cn("min-h-0 flex-1 overflow-x-hidden overflow-y-auto", className)}>
+    <div ref={setScroller} data-tab-scroll-root={editing ? undefined : "factory-map"} className={cn("min-h-0 flex-1 overflow-x-hidden overflow-y-auto", className)}>
       <div ref={measured} className="w-full">
         <div
           role="group"
@@ -377,7 +385,6 @@ export function FactoryMap({ name, model, live, context, selected, follow, measu
                   lanes={model.lanes.length > 0}
                   live={stepLive}
                   context={cards}
-                  measure={measures?.get(step.key)}
                   follow={follow?.info.get(step.key)}
                   selected={selected === step.key}
                   changed={editing?.changed.has(step.key)}

@@ -3,18 +3,34 @@
     "label": "檢視",
     "map": "地圖",
     "board": "看板",
-    "list": "清單"
+    "list": "清單",
+    "section": "檢視",
+    "all_tasks": "全部任務",
+    "saved": "已儲存的檢視",
+    "none_saved": "還沒有已儲存的檢視。",
+    "manage": "所有檢視",
+    "active": "已啟用的篩選",
+    "actions": "檢視「{{name}}」的操作",
+    "close": "關閉檢視「{{name}}」",
+    "not_here": "專案以外的篩選適用於看板和清單。",
+    "show": "查看"
   },
   "header": {
     "filter": "篩選",
     "all_projects": "所有專案",
-    "measures": "度量",
+    "measures": "度量與成本",
     "edit": "編輯工廠",
     "new_task": "新增任務",
     "all_factories": "所有工廠",
     "new_factory": "新增工廠",
     "back_to_live": "返回即時檢視",
-    "switch": "選擇工廠"
+    "switch_named": "工廠：{{name}}。選擇其他工廠",
+    "filter_project": "專案篩選：{{name}}",
+    "project_settings": "{{name}} 的設定",
+    "no_project": "沒有符合的專案。",
+    "more": "更多",
+    "edit_short": "編輯",
+    "other_factory": "{{project}} 使用工廠「{{factory}}」。"
   },
   "state": {
     "failed": "失敗",
@@ -90,17 +106,11 @@
     "handler": "由誰處理",
     "since": "已 {{time}}",
     "returns_count_other": "退回 {{count}} 次",
-    "open": "開啟",
     "follow": "追蹤",
     "assign": "指派",
     "move": "移動",
-    "start": "開始",
     "stop": "停止",
-    "actions": "對 {{id}} 的操作",
-    "set_lane": "泳道",
-    "started": "{{id}} 已開始",
     "stopped": "{{id}} 已停止",
-    "start_failed": "無法開始執行",
     "stop_failed": "無法停止執行",
     "move_failed": "無法移動任務",
     "close": "關閉",
@@ -178,7 +188,7 @@
     "publish_failed": "工廠發布失敗",
     "created": "工廠已建立",
     "ask_placeholder": "告訴 {{name}} 要改什麼",
-    "ask_prompt": "請用 multica workflow 指令以草稿方式修改工作流 \"{{factory}}\"（id {{id}}），不要發布：",
+    "ask_prompt": "請用 multica workflow 指令以草稿方式修改工廠 \"{{factory}}\"（id {{id}}），不要發布：",
     "ask_note": "{{name}} 只修改草稿，不會更動使用中的工廠。",
     "send": "傳送",
     "saved_by": "{{name}} 儲存了草稿"
@@ -270,7 +280,7 @@
     "describe": "描述給 AI 代理",
     "describe_placeholder": "Ada 寫文章，我審閱，然後週二上午發出。",
     "describe_hint": "{{name}} 起草，你來發布",
-    "describe_prompt": "請根據以下描述，用 multica workflow 指令在此工作區建立一個工作流，暫時不要用於任何專案：",
+    "describe_prompt": "請根據以下描述，用 multica workflow 指令在此工作區建立一個工廠，暫時不要用於任何專案：",
     "send": "傳送",
     "write": "自己寫",
     "write_hint": "每行一個步驟，格式為 \"名稱 : 處理人\"。以 # 開頭的行開啟一個區域。",
@@ -316,7 +326,10 @@
     "no_data": "未度量",
     "unsupported_title": "度量需要較新的伺服器",
     "unsupported_description": "更新伺服器後即可查看每一步的耗時和退回次數。",
-    "waits_now_other": "目前 {{count}} 個在等待"
+    "waits_now_other": "目前 {{count}} 個在等待",
+    "time_title": "各步驟耗時",
+    "cost_title": "成本與執行",
+    "pick_factory": "選擇一個工廠即可查看每個步驟的耗時。"
   },
   "icon_search": "搜尋圖示",
   "icon_none": "沒有符合的圖示。",
@@ -385,5 +398,15 @@
     "choose": "選擇專案",
     "create": "建立專案",
     "not_allowed": "由工作區管理員或專案負責人選擇。"
-  }
+  },
+  "empty": {
+    "title": "還沒有任務",
+    "description": "任務是交給成員或智慧體的一項具體工作。指派給智慧體後，它會在你的執行環境上開始。"
+  },
+  "delete": {
+    "done": "工廠已刪除",
+    "failed": "無法刪除工廠",
+    "steps": "以下步驟未被其他工廠使用，也會一併封存（仍有任務的步驟除外）：{{names}}"
+  },
+  "icon_change": "更換圖示"
 }

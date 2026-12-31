@@ -570,8 +570,9 @@ function ListRowContent({
             {...peekLinkProps}
           >
             <span className="truncate text-label font-medium">{issue.title}</span>
-            {/* Keep custom names visible when this row appears outside a status section. */}
-            <CustomStatusChip status={issue.status} className="shrink-0" />
+            {/* Keep custom names visible when this row appears outside a status section.
+                A long one gives way before the title does; its icon stays. */}
+            <CustomStatusChip status={issue.status} className="min-w-7 shrink-[8] overflow-hidden" />
             <IssueBlockedMarker issue={issue} className="relative z-10 shrink-0" />
             <IssueParkedMarker issue={issue} className="relative z-10" />
             <IssueDuplicateOfMarker issue={issue} insideLink className="relative z-10" />

@@ -42,15 +42,6 @@
     "steps_other": "{{count}} 个步骤",
     "running": "智能体工作中"
   },
-  "create": {
-    "placeholder": "描述任务，{{agent}} 会处理",
-    "placeholder_none": "描述任务",
-    "full_form": "打开完整表单",
-    "send": "创建任务",
-    "sent": "{{agent}} 正在处理",
-    "not_sent": "任务未发送，已保留你输入的内容。",
-    "retry": "重试"
-  },
   "task": {
     "never_there": "没有经过此步骤的记录",
     "move_here": "将任务移到此处",

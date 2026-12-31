@@ -48,15 +48,6 @@
     "steps_other": "{{count}} steps",
     "running": "An agent is working"
   },
-  "create": {
-    "placeholder": "Describe a task, {{agent}} takes care of it",
-    "placeholder_none": "Describe a task",
-    "full_form": "Open the full form",
-    "send": "Create the task",
-    "sent": "{{agent}} is on it",
-    "not_sent": "The task was not sent. Your text is kept.",
-    "retry": "Retry"
-  },
   "task": {
     "never_there": "No recorded visit to this step",
     "move_here": "Move the task here",

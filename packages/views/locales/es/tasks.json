@@ -48,15 +48,6 @@
     "steps_other": "{{count}} pasos",
     "running": "Un agente trabaja"
   },
-  "create": {
-    "placeholder": "Describe una tarea, {{agent}} se encarga",
-    "placeholder_none": "Describe una tarea",
-    "full_form": "Abrir el formulario completo",
-    "send": "Crear la tarea",
-    "sent": "{{agent}} se encarga",
-    "not_sent": "La tarea no se envió. Tu texto se conserva.",
-    "retry": "Reintentar"
-  },
   "task": {
     "never_there": "No hay ningún paso registrado por aquí",
     "move_here": "Mover la tarea aquí",

@@ -169,6 +169,7 @@
     "weeks_other": "{{count}} 週",
     "refresh": "重新讀取",
     "reading": "正在讀取任務歷史",
+    "read_of_other": "已讀取 {{read}}/{{count}} 個任務",
     "failed": "無法讀取任務歷史。",
     "empty": "這段時間沒有代理處理過任務。",
     "by_week": "每週",

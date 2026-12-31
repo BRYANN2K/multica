@@ -169,6 +169,7 @@
     "weeks_other": "{{count}}주",
     "refresh": "다시 읽기",
     "reading": "작업 기록을 읽는 중",
+    "read_of_other": "작업 {{count}}개 중 {{read}}개를 읽었습니다",
     "failed": "작업 기록을 읽지 못했습니다.",
     "empty": "이 기간에 에이전트가 작업한 내역이 없습니다.",
     "by_week": "주별",

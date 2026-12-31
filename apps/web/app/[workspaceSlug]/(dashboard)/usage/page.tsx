@@ -1,1 +1,1 @@
-export { DashboardPage as default } from "@multica/views/dashboard";
+export { MeasuresRedirect as default } from "@multica/views/factory";

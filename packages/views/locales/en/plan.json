@@ -183,6 +183,8 @@
     "weeks_other": "{{count}} weeks",
     "refresh": "Read again",
     "reading": "Reading the history of the tasks",
+    "read_of_one": "{{read}} of {{count}} task read",
+    "read_of_other": "{{read}} of {{count}} tasks read",
     "failed": "The history of the tasks could not be read.",
     "empty": "No agent worked on a task in this period.",
     "by_week": "Week by week",

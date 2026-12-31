@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { setApiInstance } from "@multica/core/api";
 import { I18nProvider } from "@multica/core/i18n/react";
@@ -7,11 +7,10 @@ import { WorkspaceSlugProvider } from "@multica/core/paths";
 import { DEFAULT_PLAN_SETTINGS, usePlanStore } from "@multica/core/projects/plan-store";
 import { RESOURCES } from "../../../locales";
 import { NavigationProvider } from "../../../navigation";
-import { ResultsPage } from "./results-page";
+import { ResultsSections } from "./results-page";
 
 vi.mock("@multica/core/hooks", () => ({ useWorkspaceId: () => "ws" }));
 vi.mock("@multica/core/permissions", async (original) => ({ ...(await original<object>()), useIsGuest: () => false }));
-vi.mock("../../../issues/components/issue-peek", () => ({ IssuePeekHost: ({ children }: { children: React.ReactNode }) => children }));
 
 const NOW = Date.now();
 const ago = (hours: number) => new Date(NOW - hours * 3_600_000).toISOString();
@@ -34,6 +33,8 @@ const api = {
   ]),
   listTasksByIssue: async (id: string) => [{ id: `r${id}`, agent_id: "b", status: "completed", created_at: ago(5), started_at: ago(5), completed_at: ago(4) }],
   getTaskUsage: vi.fn(async () => [{ model: "small", output_tokens: 1 }, { model: "large", output_tokens: 9 }]),
+  // An older server: every test below reads card by card unless it says not.
+  listIssueHistories: vi.fn(async (_wsId: string, _ids: string[]) => ({ supported: false, issues: null as unknown, models: {} })),
 };
 
 function show() {
@@ -42,7 +43,7 @@ function show() {
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <WorkspaceSlugProvider slug="acme">
           <NavigationProvider value={{ push: vi.fn(), replace: vi.fn(), back: vi.fn(), pathname: "/acme/results", searchParams: new URLSearchParams(), getShareableUrl: (url: string) => url } as never}>
-            <ResultsPage />
+            <ResultsSections days={30} />
           </NavigationProvider>
         </WorkspaceSlugProvider>
       </QueryClientProvider>
@@ -52,6 +53,7 @@ function show() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  api.listIssueHistories.mockImplementation(async () => ({ supported: false, issues: null, models: {} }));
   usePlanStore.setState({ settings: { ...DEFAULT_PLAN_SETTINGS, nightTo: 0 } });
   setApiInstance(api as never);
 });
@@ -77,4 +79,50 @@ it("says when the history could not be read", async () => {
   api.listIssues.mockRejectedValueOnce(new Error("offline"));
   show();
   expect((await screen.findByRole("alert")).textContent).toContain("could not be read");
+});
+
+it("reads every history in one call when the server can", async () => {
+  api.listIssueHistories.mockImplementation(async (_wsId, ids) => ({
+    supported: true,
+    issues: await Promise.all(ids.map(async (id) => ({ issue_id: id, timeline: await api.listTimeline(id), runs: await api.listTasksByIssue(id) }))),
+    models: { ri1: "large", ri2: "large" },
+  }));
+  api.listTimeline.mockClear();
+  show();
+  expect((await screen.findByRole("row", { name: /Whole period/ })).textContent).toContain("1 / 2");
+  expect((await screen.findByRole("row", { name: /large/ })).textContent).toContain("18 more needed to compare");
+  // The question whether it can, then the two cards at once.
+  expect(api.listIssueHistories.mock.calls.map(([, ids]) => ids)).toEqual([[], ["i1", "i2"]]);
+  expect(api.getTaskUsage).not.toHaveBeenCalled();
+});
+
+it("on an older server, reads nothing until the section is on screen, and says how far it is", async () => {
+  let show_ = () => {};
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+        show_ = () => callback([{ isIntersecting: true }]);
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  const read = api.listTimeline.getMockImplementation()!;
+  api.listTimeline.mockImplementation(async (id) => {
+    if (id === "i2") await held;
+    return read(id);
+  });
+  show();
+  await waitFor(() => expect(api.listIssueHistories).toHaveBeenCalled());
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(api.listIssues).not.toHaveBeenCalled();
+  act(() => show_());
+  expect(await screen.findByText("1 of 2 tasks read")).toBeTruthy();
+  answer();
+  expect(await screen.findByRole("row", { name: /Whole period/ })).toBeTruthy();
+  api.listTimeline.mockImplementation(read);
+  vi.unstubAllGlobals();
 });

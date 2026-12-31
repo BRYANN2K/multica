@@ -55,6 +55,7 @@ import type { ChatPullRequest, ChatPullRequestWatchInput, PullRequestRef } from 
 import type { IssueWakeup, IssueWakeupInput, IssueWakeupSummaryRow, IssueWaitingSummaryRow, PausedWakeup, SystemWakeup, SystemWakeupInput, WakeupRun, WorkspaceSystemWakeup } from "../types/issue-wakeup";
 import type { WorkspaceWakeupPage, WorkspaceWakeupFilters } from "../types/issue-wakeup";
 import { WorkspaceWakeupPageSchema, IssueWakeupSchema, IssueWakeupSummaryRowSchema, IssueWaitingSummaryRowSchema, PausedWakeupSchema, SystemWakeupSchema, WakeupRunSchema, WorkspaceSystemWakeupSchema } from "./schemas";
+import { IssueHistoriesSchema, UNREAD_ISSUE_HISTORIES, type IssueHistories } from "./issue-histories";
 import { archivedInboxQuery, type ArchivedInboxFilters } from "../inbox/filters";
 import type { ArchivedInboxPage, ArchivedInboxFacets } from "../types/inbox";
 import { parseQoderConnection, parseQoderCatalog, type QoderInput } from "../runtimes/qoder-schema";
@@ -6776,6 +6777,18 @@ export class ApiClient {
       { signal },
       // A guest is refused what an older server does not have.
       (error) => error.status === 403,
+    );
+  }
+
+  /** Timelines and runs of many tasks at once, instead of two requests per task. */
+  async listIssueHistories(wsId: string, issueIds: string[]): Promise<IssueHistories & { supported: boolean }> {
+    return this.fetchFactory(
+      `/api/issues/histories`,
+      wsId,
+      IssueHistoriesSchema,
+      UNREAD_ISSUE_HISTORIES,
+      "POST /api/issues/histories",
+      { method: "POST", body: JSON.stringify({ issue_ids: issueIds }), readOnly: true },
     );
   }
 

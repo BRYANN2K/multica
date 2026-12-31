@@ -3,18 +3,34 @@
     "label": "表示",
     "map": "マップ",
     "board": "ボード",
-    "list": "リスト"
+    "list": "リスト",
+    "section": "ビュー",
+    "all_tasks": "すべてのタスク",
+    "saved": "保存したビュー",
+    "none_saved": "保存したビューはまだありません。",
+    "manage": "すべてのビュー",
+    "active": "適用中の絞り込み",
+    "actions": "ビュー「{{name}}」の操作",
+    "close": "ビュー「{{name}}」を閉じる",
+    "not_here": "プロジェクト以外の絞り込みはボードとリストに適用されます。",
+    "show": "表示する"
   },
   "header": {
     "filter": "絞り込み",
     "all_projects": "すべてのプロジェクト",
-    "measures": "計測",
+    "measures": "計測とコスト",
     "edit": "ファクトリーを編集",
     "new_task": "新しいタスク",
     "all_factories": "すべてのファクトリー",
     "new_factory": "新しいファクトリー",
     "back_to_live": "ライブ表示に戻る",
-    "switch": "ファクトリーを選ぶ"
+    "switch_named": "工場：{{name}}。別の工場を選ぶ",
+    "filter_project": "プロジェクトの絞り込み：{{name}}",
+    "project_settings": "{{name}} の設定",
+    "no_project": "一致するプロジェクトはありません。",
+    "more": "その他",
+    "edit_short": "編集",
+    "other_factory": "{{project}} は工場「{{factory}}」を使っています。"
   },
   "state": {
     "failed": "失敗",
@@ -90,17 +106,11 @@
     "handler": "担当",
     "since": "{{time}} 経過",
     "returns_count_other": "差し戻し {{count}} 回",
-    "open": "開く",
     "follow": "追う",
     "assign": "担当を変更",
     "move": "移動",
-    "start": "開始",
     "stop": "停止",
-    "actions": "{{id}} の操作",
-    "set_lane": "レーン",
-    "started": "{{id}} を開始しました",
     "stopped": "{{id}} を停止しました",
-    "start_failed": "実行を開始できませんでした",
     "stop_failed": "実行を停止できませんでした",
     "move_failed": "タスクを移動できませんでした",
     "close": "閉じる",
@@ -178,7 +188,7 @@
     "publish_failed": "ファクトリーを公開できませんでした",
     "created": "ファクトリーを作成しました",
     "ask_placeholder": "{{name}} に変更内容を伝える",
-    "ask_prompt": "multica workflow コマンドで、ワークフロー「{{factory}}」(id {{id}}) を公開せず下書きとして変更してください: ",
+    "ask_prompt": "multica workflow コマンドで、工場「{{factory}}」(id {{id}}) を公開せず下書きとして変更してください: ",
     "ask_note": "{{name}} が変えるのは下書きだけで、使用中のファクトリーは変わりません。",
     "send": "送信",
     "saved_by": "{{name}} が下書きを保存"
@@ -270,7 +280,7 @@
     "describe": "エージェントに説明する",
     "describe_placeholder": "Ada が記事を書き、私が確認して、火曜の朝に公開します。",
     "describe_hint": "{{name}} が下書きを作り、あなたが公開します",
-    "describe_prompt": "次の説明をもとに、multica workflow コマンドでこのワークスペースにワークフローを作成してください。まだプロジェクトには使わないでください: ",
+    "describe_prompt": "次の説明をもとに、multica workflow コマンドでこのワークスペースに工場を作成してください。まだプロジェクトには使わないでください: ",
     "send": "送信",
     "write": "書いて作る",
     "write_hint": "1 行に 1 ステップ、「名前 : 担当」。# で始まる行はゾーンになります。",
@@ -316,7 +326,10 @@
     "no_data": "未計測",
     "unsupported_title": "計測には新しいサーバーが必要です",
     "unsupported_description": "サーバーを更新すると、ステップごとの時間と差し戻しが表示されます。",
-    "waits_now_other": "現在 {{count}} 件が待ち"
+    "waits_now_other": "現在 {{count}} 件が待ち",
+    "time_title": "ステップごとの時間",
+    "cost_title": "コストと実行",
+    "pick_factory": "工場を選ぶと、各ステップにかかる時間が表示されます。"
   },
   "icon_search": "アイコンを検索",
   "icon_none": "一致するアイコンはありません。",
@@ -385,5 +398,15 @@
     "choose": "プロジェクトを選ぶ",
     "create": "プロジェクトを作成",
     "not_allowed": "ワークスペースの管理者かプロジェクトの担当者が選びます。"
-  }
+  },
+  "empty": {
+    "title": "タスクはまだありません",
+    "description": "タスクはメンバーやエージェントが行うひとまとまりの作業です。エージェントに割り当てると、あなたのランタイムで始まります。"
+  },
+  "delete": {
+    "done": "工場を削除しました",
+    "failed": "工場を削除できませんでした",
+    "steps": "他の工場で使われていない次のステップもアーカイブされます（タスクが残っているステップを除く）：{{names}}"
+  },
+  "icon_change": "アイコンを変更"
 }

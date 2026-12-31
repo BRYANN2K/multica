@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState, type ReactNode } from "react";
+import { useDndContext } from "@dnd-kit/core";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { defaultWorkflow, useIssueWorkflows, workflowStep } from "@multica/core/issue-workflows";
 import type { IssueStatus } from "@multica/core/types";
@@ -42,6 +43,9 @@ export function WindowColumns({
   const board = useWindowBoard();
   const labelOf = useStatusLabel(wsId);
   const { workflow } = useColumnWorkflow(wsId, projectId, false);
+  const dragging = !!useDndContext().active;
+  // The folded set as it was when a card was picked up: no column moves under a drag.
+  const [held, setHeld] = useState<ReadonlySet<string> | null>(null);
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(() => new Set());
   const unfold = useCallback((id: string) => setUnfolded((ids) => (ids.has(id) ? ids : new Set(ids).add(id))), []);
 
@@ -52,9 +56,13 @@ export function WindowColumns({
   });
   // A board with nothing on it keeps its columns: there is nothing to make room for.
   const some = read.some((column) => column.total > 0);
+  const folds = (column: (typeof read)[number]) =>
+    some && column.known && column.total === 0 && column.ids.length === 0 && !unfolded.has(column.group.id);
+  if (dragging && !held) setHeld(new Set(read.filter(folds).map((column) => column.group.id)));
+  if (!dragging && held) setHeld(null);
   const shown = read.map((column) => ({
     ...column,
-    folded: some && column.known && column.total === 0 && column.ids.length === 0 && !unfolded.has(column.group.id),
+    folded: dragging && held ? held.has(column.group.id) : folds(column),
   }));
 
   const present = new Set(groups.map((group) => group.id));

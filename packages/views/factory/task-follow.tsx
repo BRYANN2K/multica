@@ -25,7 +25,7 @@ import { useT } from "../i18n";
 import { durationText, sinceSeconds } from "./format";
 import { returnsSince, type TaskHistory } from "./history";
 import { lanePath, type FactoryModel } from "./model";
-import { SidePanel } from "./side-panel";
+import { SidePanel, type PanelSide } from "./side-panel";
 import { useWho, type FollowInfo } from "./step-card";
 import { useFactoryNames } from "./use-factory";
 
@@ -90,7 +90,7 @@ export function TaskFollow({
   history,
   state,
   locale,
-  overlay,
+  side,
   onClose,
 }: {
   model: FactoryModel;
@@ -98,7 +98,7 @@ export function TaskFollow({
   history: TaskHistory | undefined;
   state: FactoryTaskState;
   locale: string;
-  overlay: boolean;
+  side: PanelSide;
   onClose: () => void;
 }) {
   const { t } = useT("factory");
@@ -137,7 +137,8 @@ export function TaskFollow({
   return (
     <SidePanel
       label={t(($) => $.follow.label, { id: issue.identifier })}
-      overlay={overlay}
+      overlay
+      side={side}
       onClose={onClose}
       header={
         <div className="space-y-1">

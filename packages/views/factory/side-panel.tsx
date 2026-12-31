@@ -6,19 +6,30 @@ import { cn } from "@multica/ui/lib/utils";
 import { X } from "@multica/ui/icons";
 import { useT } from "../i18n";
 
+/** Where a panel lying over the map sits: the side that leaves its step in view. */
+export type PanelSide = "left" | "right" | "bottom";
+
+const OVER: Record<PanelSide, string> = {
+  right: "absolute inset-y-0 right-0 w-90 max-w-full border-l",
+  left: "absolute inset-y-0 left-0 w-90 max-w-full border-r",
+  bottom: "absolute inset-x-0 bottom-0 h-3/5 border-t",
+};
+
 /**
- * The column beside the map. Narrow, it lies over the map instead of squeezing
- * it. Escape closes it and focus goes back to what opened it.
+ * The column beside the map, or lying over it so the map never moves. Escape
+ * closes it and focus goes back to what opened it.
  */
 export function SidePanel({
   label,
   overlay,
+  side = "right",
   onClose,
   header,
   children,
 }: {
   label: string;
   overlay: boolean;
+  side?: PanelSide;
   onClose: () => void;
   header: ReactNode;
   children: ReactNode;
@@ -45,9 +56,9 @@ export function SidePanel({
         onClose();
       }}
       className={cn(
-        "flex min-h-0 w-90 flex-col border-l border-surface-border",
+        "flex min-h-0 flex-col border-surface-border",
         // Over the map it must hide it: the window's ground is see-through.
-        overlay ? "absolute inset-y-0 right-0 z-30 max-w-full bg-popover shadow-surface" : "shrink-0 bg-background",
+        overlay ? cn("z-30 bg-popover shadow-surface", OVER[side]) : "w-90 shrink-0 border-l bg-background",
       )}
     >
       <header className="flex shrink-0 items-start gap-3 px-5 pt-4 pb-2">

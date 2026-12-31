@@ -42,15 +42,6 @@
     "steps_other": "{{count}} 個步驟",
     "running": "代理工作中"
   },
-  "create": {
-    "placeholder": "描述任務，{{agent}} 會處理",
-    "placeholder_none": "描述任務",
-    "full_form": "開啟完整表單",
-    "send": "建立任務",
-    "sent": "{{agent}} 正在處理",
-    "not_sent": "任務未送出，已保留你輸入的內容。",
-    "retry": "重試"
-  },
   "task": {
     "never_there": "沒有經過此步驟的紀錄",
     "move_here": "將任務移到這裡",

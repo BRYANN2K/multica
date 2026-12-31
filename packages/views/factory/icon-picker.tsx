@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { paletteColor } from "@multica/core/appearance";
 import { TooltipHint } from "@multica/ui/components/common/tooltip-hint";
 import { Input } from "@multica/ui/components/ui/input";
@@ -61,6 +61,64 @@ export function StepIconSearch({
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/** The grid folded behind the current icon, which opens it. */
+export function StepIconFold({
+  current,
+  beside,
+  ...search
+}: Parameters<typeof StepIconSearch>[0] & {
+  /** How the step looks now. */
+  current: ReactNode;
+  /** What else sits on the icon's line. */
+  beside?: ReactNode;
+}) {
+  const { t } = useT("factory");
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const close = () => {
+    setOpen(false);
+    trigger.current?.focus();
+  };
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <TooltipHint label={t(($) => $.icon_change)}>
+          <button
+            ref={trigger}
+            type="button"
+            aria-label={t(($) => $.icon_change)}
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+            className={cn("flex size-8 items-center justify-center rounded-md border border-surface-border hover:bg-accent", open && "bg-accent")}
+          >
+            {current}
+          </button>
+        </TooltipHint>
+        {beside}
+      </div>
+      {open && (
+        <div
+          onKeyDown={(event) => {
+            // Closes the grid, not the panel around it.
+            if (event.key !== "Escape") return;
+            event.preventDefault();
+            event.stopPropagation();
+            close();
+          }}
+        >
+          <StepIconSearch
+            {...search}
+            onPick={(icon) => {
+              search.onPick(icon);
+              close();
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 }

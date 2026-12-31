@@ -1357,7 +1357,11 @@
     "add_blocking": "他のタスクをブロック...",
     "delete_issue": "タスクを削除",
     "mark_duplicate": "重複としてマーク...",
-    "open_in_new_window": "新しいウィンドウで開く"
+    "open_in_new_window": "新しいウィンドウで開く",
+    "more": "その他",
+    "start_run": "実行を開始",
+    "run_started": "{{identifier}} を開始しました",
+    "show_on_map": "工場のマップで追う"
   },
   "pickers": {
     "custom_property": {

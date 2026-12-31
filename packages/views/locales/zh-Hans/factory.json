@@ -3,18 +3,34 @@
     "label": "视图",
     "map": "地图",
     "board": "看板",
-    "list": "列表"
+    "list": "列表",
+    "section": "视图",
+    "all_tasks": "全部任务",
+    "saved": "已保存的视图",
+    "none_saved": "还没有已保存的视图。",
+    "manage": "所有视图",
+    "active": "已启用的筛选",
+    "actions": "视图\"{{name}}\"的操作",
+    "close": "关闭视图\"{{name}}\"",
+    "not_here": "项目以外的筛选适用于看板和列表。",
+    "show": "查看"
   },
   "header": {
     "filter": "筛选",
     "all_projects": "所有项目",
-    "measures": "度量",
+    "measures": "度量与成本",
     "edit": "编辑工厂",
     "new_task": "新建任务",
     "all_factories": "所有工厂",
     "new_factory": "新建工厂",
     "back_to_live": "返回实时视图",
-    "switch": "选择工厂"
+    "switch_named": "工厂：{{name}}。选择其他工厂",
+    "filter_project": "项目筛选：{{name}}",
+    "project_settings": "{{name}} 的设置",
+    "no_project": "没有匹配的项目。",
+    "more": "更多",
+    "edit_short": "编辑",
+    "other_factory": "{{project}} 使用工厂\"{{factory}}\"。"
   },
   "state": {
     "failed": "失败",
@@ -90,17 +106,11 @@
     "handler": "由谁处理",
     "since": "已 {{time}}",
     "returns_count_other": "退回 {{count}} 次",
-    "open": "打开",
     "follow": "跟踪",
     "assign": "指派",
     "move": "移动",
-    "start": "开始",
     "stop": "停止",
-    "actions": "对 {{id}} 的操作",
-    "set_lane": "泳道",
-    "started": "{{id}} 已开始",
     "stopped": "{{id}} 已停止",
-    "start_failed": "无法开始执行",
     "stop_failed": "无法停止执行",
     "move_failed": "无法移动任务",
     "close": "关闭",
@@ -178,7 +188,7 @@
     "publish_failed": "工厂发布失败",
     "created": "工厂已创建",
     "ask_placeholder": "告诉 {{name}} 要改什么",
-    "ask_prompt": "请用 multica workflow 命令以草稿方式修改工作流 \"{{factory}}\"（id {{id}}），不要发布：",
+    "ask_prompt": "请用 multica workflow 命令以草稿方式修改工厂 \"{{factory}}\"（id {{id}}），不要发布：",
     "ask_note": "{{name}} 只修改草稿，不会改动正在使用的工厂。",
     "send": "发送",
     "saved_by": "{{name}} 保存了草稿"
@@ -270,7 +280,7 @@
     "describe": "描述给智能体",
     "describe_placeholder": "Ada 写文章，我审阅，然后周二上午发出。",
     "describe_hint": "{{name}} 起草，你来发布",
-    "describe_prompt": "请根据以下描述，用 multica workflow 命令在此工作区创建一个工作流，暂时不要用于任何项目：",
+    "describe_prompt": "请根据以下描述，用 multica workflow 命令在此工作区创建一个工厂，暂时不要用于任何项目：",
     "send": "发送",
     "write": "自己写",
     "write_hint": "每行一个步骤，格式为 \"名称 : 处理人\"。以 # 开头的行开启一个区域。",
@@ -316,7 +326,10 @@
     "no_data": "未度量",
     "unsupported_title": "度量需要更新的服务器",
     "unsupported_description": "更新服务器后即可查看每一步的耗时和退回次数。",
-    "waits_now_other": "当前 {{count}} 个在等待"
+    "waits_now_other": "当前 {{count}} 个在等待",
+    "time_title": "各步骤耗时",
+    "cost_title": "成本与运行",
+    "pick_factory": "选择一个工厂即可查看每个步骤的耗时。"
   },
   "icon_search": "搜索图标",
   "icon_none": "没有匹配的图标。",
@@ -385,5 +398,15 @@
     "choose": "选择项目",
     "create": "创建项目",
     "not_allowed": "由工作区管理员或项目负责人选择。"
-  }
+  },
+  "empty": {
+    "title": "还没有任务",
+    "description": "任务是交给成员或智能体的一项具体工作。分配给智能体后，它会在你的运行时上开始。"
+  },
+  "delete": {
+    "done": "工厂已删除",
+    "failed": "无法删除工厂",
+    "steps": "以下步骤未被其他工厂使用，也会一并归档（仍有任务的步骤除外）：{{names}}"
+  },
+  "icon_change": "更换图标"
 }

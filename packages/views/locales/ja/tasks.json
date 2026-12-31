@@ -42,15 +42,6 @@
     "steps_other": "{{count}} ステップ",
     "running": "エージェント作業中"
   },
-  "create": {
-    "placeholder": "タスクを説明すると {{agent}} が対応します",
-    "placeholder_none": "タスクを説明",
-    "full_form": "詳細フォームを開く",
-    "send": "タスクを作成",
-    "sent": "{{agent}} が対応します",
-    "not_sent": "タスクを送信できませんでした。入力内容は保持されています。",
-    "retry": "再試行"
-  },
   "task": {
     "never_there": "このステップを通った記録はありません",
     "move_here": "タスクをここに移動",
