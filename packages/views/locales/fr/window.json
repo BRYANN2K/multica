@@ -21,15 +21,11 @@
     "new_discussion": "Nouvelle discussion",
     "with_whom": "Avec qui ?",
     "no_agent": "Aucun agent pour l'instant",
-    "create_agent": "Créer un agent",
     "all_discussions": "Toutes les discussions",
     "archives_one": "{{count}} archivée",
     "archives_other": "{{count}} archivées",
     "others_one": "{{count}} autre discussion",
     "others_other": "{{count}} autres discussions",
-    "idle_one": "{{count}} autre au repos",
-    "idle_other": "{{count}} autres au repos",
-    "show_all": "Tout afficher ({{count}})",
     "thread_actions": "Actions pour {{title}}",
     "project_chat": "Discussion du projet",
     "new_project": "Nouveau projet",
@@ -42,7 +38,34 @@
     "more_agents_one": "{{count}} autre agent",
     "more_agents_other": "{{count}} autres agents",
     "agents_failed": "Impossible de charger les agents",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "search": "Rechercher",
+    "new_task": "Nouvelle tâche",
+    "agent_settings": "Réglages de l’agent",
+    "all_agents": "Tous les agents",
+    "new_agent": "Nouvel agent",
+    "fold": "Replier {{name}}",
+    "unfold": "Déplier {{name}}",
+    "project_settings": "Réglages du projet",
+    "new_task_here": "Nouvelle tâche ici",
+    "no_project": "Aucun projet pour l’instant",
+    "machine_offline": "{{machine}} est hors ligne",
+    "stop_all": "Tout arrêter",
+    "stop_all_title": "Tout arrêter ?",
+    "stop_all_none": "Rien n’est en cours.",
+    "cancel": "Annuler",
+    "wait_for_you_one": "{{count}} vous attend",
+    "wait_for_you_other": "{{count}} vous attendent",
+    "stop_all_running_one": "{{count}} exécution en cours sera arrêtée.",
+    "stop_all_running_other": "{{count}} exécutions en cours seront arrêtées.",
+    "stop_all_queued_one": "{{count}} en attente sera annulée.",
+    "stop_all_queued_other": "{{count}} en attente seront annulées.",
+    "stop_all_confirm_one": "Tout arrêter ({{count}})",
+    "stop_all_confirm_other": "Tout arrêter ({{count}})",
+    "stop_all_failed_one": "{{count}} exécution n’a pas pu être arrêtée",
+    "stop_all_failed_other": "{{count}} exécutions n’ont pas pu être arrêtées",
+    "run_ended": "Exécution terminée",
+    "main_discussion": "Discussion principale, ouverte par le nom de l’agent"
   },
   "panel": {
     "label": "Panneau de droite",
@@ -70,9 +93,6 @@
     "machines_offline_other": "{{count}} machines hors ligne",
     "ahead_one": "{{count}} d'avance sur {{branch}}",
     "ahead_other": "{{count}} d'avance sur {{branch}}"
-  },
-  "menu": {
-    "sidebar": "Barre latérale complète"
   },
   "setting": {
     "title": "Pleine fenêtre",
@@ -102,7 +122,8 @@
     "close": "Fermer {{name}}",
     "unseen": "Nouveau",
     "reopen": "Rouvrir l’outil fermé",
-    "back": "Revenir à la page"
+    "back": "Revenir à la page",
+    "opened": "Outils ouverts"
   },
   "discussions": {
     "tabs": "Quelles discussions",
@@ -127,5 +148,11 @@
   },
   "recent": {
     "title": "Pages récentes"
+  },
+  "settings": {
+    "agents_shown": "Agents dans la liste latérale",
+    "tasks_shown": "Tâches sous un projet",
+    "running_shown": "Tâches en cours aussi sous leur projet",
+    "show": "Afficher {{name}}"
   }
 }

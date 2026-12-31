@@ -22,7 +22,7 @@ import {
 import { isToolUrl, pageSessionOf } from "@/stores/window-tabs";
 import { useWorkbenchStore } from "../shared/workbench-store";
 import { goHome } from "./home";
-import { afterBeside, canBeside, issueRefOf, modeOfUrl, modeRoot, scopeOf, sideKey } from "./model";
+import { afterBeside, canBeside, filterProjectOf, issueRefOf, modeOfUrl, modeRoot, scopeOf, sideKey } from "./model";
 import { BESIDE_WIDTH, useFrameStore } from "./store";
 
 /** True when the page is drawn inside the full window. */
@@ -61,15 +61,21 @@ export function useOnHome(): boolean {
   return useHeld(home, leaving);
 }
 
-/** The files panel left open elsewhere stays off the home, and the other way round. */
-export function useHomeFiles(onHome: boolean): void {
+/** The files panel closes on the way to another mode, and comes back with the one it was open in. */
+export function useModeFiles(framed: boolean): void {
+  const onHome = useOnHome();
+  const lit = useLitMode();
+  const key = onHome ? "home" : (lit ?? "page");
   useLayoutEffect(() => {
-    const { filesAtHome, otherFiles, swapFiles } = useFrameStore.getState();
-    if (filesAtHome === onHome) return;
-    const files = useWorkbenchStore.getState();
-    swapFiles(onHome, files.panelOpen);
-    if (files.panelOpen !== otherFiles) files.togglePanel();
-  }, [onHome]);
+    if (!framed) return;
+    const { filesAt, files, moveFiles } = useFrameStore.getState();
+    if (filesAt === key) return;
+    const workbench = useWorkbenchStore.getState();
+    // The first time there is nothing to leave: the panel stays as it is.
+    const open = filesAt ? (files[key] ?? false) : workbench.panelOpen;
+    moveFiles(key, workbench.panelOpen);
+    if (workbench.panelOpen !== open) workbench.togglePanel();
+  }, [framed, key]);
 }
 
 /** Whether the right panel was left open, here. */
@@ -172,7 +178,9 @@ export function useModeMemory(): void {
   const scope = useScope();
   useEffect(() => {
     const mode = url ? modeOfUrl(url) : null;
-    // The home has one address: there is nothing to remember of it.
+    // The home has one address: there is nothing to remember of it. The chat
+    // with nothing chosen goes to the last discussion by itself.
+    if (mode === "talk" && !new URLSearchParams(splitTabUrl(url!).suffix.split("#")[0]).has("session")) return;
     if (mode && mode !== "home" && scope) useFrameStore.getState().rememberPlace(scope, mode, url!);
   }, [url, scope]);
 }
@@ -195,7 +203,9 @@ export function useViewProject(): void {
   const sessions = useQuery({ ...chatSessionsOptions(wsId), enabled: !!wsId && !!sessionId });
 
   let projectId: string | null | undefined;
+  const filtered = tool ? undefined : filterProjectOf(url);
   if (!tool && page === "projects" && id) projectId = id;
+  else if (filtered !== undefined) projectId = filtered;
   else if (ref) projectId = issue.data ? (issue.data.project_id ?? null) : undefined;
   else if (sessionId) {
     const session = sessions.data?.find((candidate) => candidate.id === sessionId);

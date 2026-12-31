@@ -655,7 +655,8 @@
         "navigation": "导航",
         "general": "常规",
         "list": "列表与看板",
-        "editor": "编辑器"
+        "editor": "编辑器",
+        "window": "窗口"
       },
       "rows": {
         "list_move": "下移 / 上移",
@@ -668,7 +669,10 @@
         "list_clear": "取消选择",
         "editor_leave": "离开输入框",
         "page_scroll": "滚动一屏",
-        "page_ends": "页面开头 / 末尾"
+        "page_ends": "页面开头 / 末尾",
+        "window_modes": "切换模式",
+        "window_new_tool": "打开工具：终端、浏览器、文件、更改",
+        "window_close_tool": "关闭工具"
       }
     },
     "fixed_conflicts": {

@@ -661,7 +661,8 @@
         "navigation": "Navegação",
         "general": "Geral",
         "list": "Listas e quadros",
-        "editor": "Editor"
+        "editor": "Editor",
+        "window": "Janela"
       },
       "rows": {
         "list_move": "Mover para baixo / cima",
@@ -674,7 +675,10 @@
         "list_clear": "Limpar seleção",
         "editor_leave": "Sair do campo",
         "page_scroll": "Rolar uma tela",
-        "page_ends": "Início / fim da página"
+        "page_ends": "Início / fim da página",
+        "window_modes": "Ir para um modo",
+        "window_new_tool": "Abrir uma ferramenta: terminal, navegador, arquivos, alterações",
+        "window_close_tool": "Fechar a ferramenta"
       }
     },
     "fixed_conflicts": {

@@ -35,6 +35,7 @@ import { copyText } from "@multica/ui/lib/clipboard";
 import { useRunAutopilotNow } from "../../autopilots/components/use-run-autopilot-now";
 import { useNavigation } from "../../navigation";
 import { useT } from "../../i18n";
+import { useInWindow } from "../../window/window-host";
 import type { PaletteCommand, PaletteCommandGroup } from "../types";
 import { ContextHeading } from "./context-heading";
 
@@ -63,6 +64,8 @@ export function useProjectCommandGroup(
   const createPin = useCreatePin();
   const deletePin = useDeletePin();
   const guest = useIsGuest(wsId);
+  // There "New task" already takes the project on screen.
+  const inWindow = useInWindow();
 
   return useMemo(() => {
     if (!context) return null;
@@ -82,14 +85,18 @@ export function useProjectCommandGroup(
               crumb: project.title,
               primary: true,
             },
-            {
-              id: "project-new-issue",
-              label: t(($) => $.project.new_issue),
-              icon: SquarePen,
-              keywords: ["new", "issue", "create", "新建", "任务"],
-              run: () => openCreateIssueWithPreference({ project_id: project.id }),
-              primary: true,
-            },
+            ...(inWindow
+              ? []
+              : [
+                  {
+                    id: "project-new-issue",
+                    label: t(($) => $.project.new_issue),
+                    icon: SquarePen,
+                    keywords: ["new", "issue", "create", "新建", "任务"],
+                    run: () => openCreateIssueWithPreference({ project_id: project.id }),
+                    primary: true,
+                  },
+                ]),
           ]),
       {
         id: "project-pin",
@@ -119,7 +126,7 @@ export function useProjectCommandGroup(
       heading: <ContextHeading label={t(($) => $.context.current_project)} subject={project.title} />,
       commands,
     };
-  }, [context, createPin, deletePin, getShareableUrl, guest, p, pins, t]);
+  }, [context, createPin, deletePin, getShareableUrl, guest, inWindow, p, pins, t]);
 }
 
 export function useAgentCommandGroup(context: ContextOf<"agent"> | null): PaletteCommandGroup | null {

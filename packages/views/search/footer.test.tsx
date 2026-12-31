@@ -23,7 +23,7 @@ describe("PaletteFooter", () => {
       "Select",
       "Open in new tab",
       "Commands",
-      "Issues",
+      "Tasks",
       "People & agents",
     ]) {
       const hint = screen.getByText(label).parentElement;

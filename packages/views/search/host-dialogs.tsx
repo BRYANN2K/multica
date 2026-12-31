@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { useBatchDeleteIssues, useCancelIssueRun } from "@multica/core/issues/mutations";
+import { useCurrentWorkspace } from "@multica/core/paths";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,6 +17,7 @@ import {
 import { AutopilotDialog } from "../autopilots/components/autopilot-dialog";
 import { TerminateTaskConfirmDialog } from "../issues/components/terminate-task-confirm-dialog";
 import { useT } from "../i18n";
+import { StopAllDialog } from "../window/stop-all-dialog";
 import type { PaletteHostDialog } from "./types";
 
 /**
@@ -35,6 +37,7 @@ export function PaletteHostDialogs({
     dialog: PaletteHostDialog;
     sessionKey: number;
   } | null>(null);
+  const wsId = useCurrentWorkspace()?.id ?? "";
 
   if (dialog !== null && retained?.dialog !== dialog) {
     setRetained((prev) => ({
@@ -78,6 +81,8 @@ export function PaletteHostDialogs({
           onOpenChangeComplete={handleOpenChangeComplete}
         />
       );
+    case "stop-all":
+      return <StopAllDialog key={sessionKey} wsId={wsId} open={isOpen} onOpenChange={(open) => !open && onClose()} />;
     case "new-autopilot":
       return (
         <AutopilotDialog

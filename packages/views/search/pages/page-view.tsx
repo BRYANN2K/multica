@@ -15,6 +15,7 @@ import {
 import {
   AgentAssignIssuePage,
   ChatProjectPage,
+  ProjectSettingsPage,
   ProjectStatusPage,
   ThemePage,
 } from "./other-pages";
@@ -41,6 +42,8 @@ export function PageView({ page, query }: { page: PalettePage; query: string }) 
       return <IssueSnoozePage issue={page.issue} query={query} />;
     case "theme":
       return <ThemePage query={query} />;
+    case "project-settings":
+      return <ProjectSettingsPage query={query} />;
     case "project-status":
       return <ProjectStatusPage project={page.project} query={query} />;
     case "agent-assign-issue":

@@ -28,7 +28,6 @@ vi.mock("@multica/core/chat", async (original) => ({
 }));
 vi.mock("../layout/account-menu", () => ({ AccountMenu: () => null }));
 vi.mock("../billing/trial-status", () => ({ TrialStatus: () => null }));
-vi.mock("../runtimes/components/runtime-quota-popover", () => ({ RuntimeQuotaStatus: () => null }));
 vi.mock("../common/actor-avatar", () => ({ ActorAvatar: () => null }));
 vi.mock("../issues/actions", () => ({
   IssueContextMenuProvider: ({ children }: { children: React.ReactNode }) => children,
@@ -45,7 +44,7 @@ afterAll(() => Object.defineProperty(HTMLElement.prototype, "offsetHeight", offs
 beforeEach(() => {
   vi.clearAllMocks();
   usePlanStore.setState({ settings: DEFAULT_PLAN_SETTINGS });
-  useSideListStore.setState({ folded: {} });
+  useSideListStore.setState({ folded: {}, tasksPerProject: 3 });
 });
 
 /** A second project, and what the person saved of their sidebar. */
@@ -62,13 +61,13 @@ function seedSidebar(qc: QueryClient, saved: { order?: string[]; prefs?: object 
   qc.setQueryData(issueViewPreferenceOptions(WS, { scope_type: "v1_projects" }).queryKey, doc({ projectOrder: saved.order ?? [] }));
 }
 
-function mount(pathname = "/acme/inbox", sidebar?: Parameters<typeof seedSidebar>[1]) {
+function mount(pathname = "/acme/inbox", sidebar?: Parameters<typeof seedSidebar>[1], search = "") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity, refetchOnMount: false } } });
   const data = planData();
   if (sidebar) data.issues.find((issue) => issue.id === "c23")!.project_id = "ops";
   seedPlan(qc, data);
   if (sidebar) seedSidebar(qc, sidebar);
-  const nav = { push: vi.fn(), replace: vi.fn(), back: vi.fn(), pathname, searchParams: new URLSearchParams(), hash: "", getShareableUrl: (p: string) => p, openInNewTab: vi.fn() };
+  const nav = { push: vi.fn(), replace: vi.fn(), back: vi.fn(), pathname, searchParams: new URLSearchParams(search), hash: "", getShareableUrl: (p: string) => p, openInNewTab: vi.fn() };
   renderWithI18n(
     <QueryClientProvider client={qc}>
       <WorkspaceSlugProvider slug="acme">
@@ -83,27 +82,33 @@ function mount(pathname = "/acme/inbox", sidebar?: Parameters<typeof seedSidebar
 const row = (key: string) => document.querySelector<HTMLElement>(`[data-side-row="${key}"]`);
 
 describe("WindowSideList", () => {
-  it("lists open tasks under their project, without the project's name, with the criteria held", () => {
+  it("shows under a project only what waits or runs, without the project's name", () => {
     mount();
-    expect(screen.getByRole("button", { name: /^Shop/ })).toHaveAttribute("aria-expanded", "true");
-    expect(row("c31")).toHaveTextContent("Settings, on the left");
-    expect(row("c31")).not.toHaveTextContent("Shop:");
-    expect(row("c31")).toHaveTextContent("10/10");
-    expect(row("c32")).toHaveTextContent("7/8");
+    expect(screen.getByRole("link", { name: /^Shop/ })).toHaveAttribute("href", "/acme/factory?project=shop");
+    const tasks = [...document.querySelectorAll<HTMLElement>("a[data-side-row]:not([aria-expanded])")];
+    expect(tasks.length).toBeGreaterThan(0);
+    expect(tasks.length).toBeLessThanOrEqual(3);
+    for (const task of tasks) expect(task).not.toHaveTextContent("Shop:");
+  });
+
+  it("marks the project the factory is filtered on", () => {
+    mount("/acme/factory", undefined, "project=shop");
+    expect(row("shop")).toHaveAttribute("aria-current", "page");
   });
 
   it("marks the task on screen", () => {
-    mount("/acme/issues/EX-21");
-    expect(row("c21")).toHaveAttribute("aria-current", "page");
-    expect(row("c21")).toHaveAttribute("tabindex", "0");
-    expect(row("c31")).not.toHaveAttribute("aria-current");
+    useSideListStore.setState({ tasksPerProject: 5 });
+    mount("/acme/issues/EX-31");
+    expect(row("c31")).toHaveAttribute("aria-current", "page");
+    expect(row("c31")).toHaveAttribute("tabindex", "0");
   });
 
-  it("filters on what waits for the person", () => {
+  it("keeps the projects when the person asks for no task under them", () => {
+    useSideListStore.setState({ tasksPerProject: 0 });
     mount();
-    fireEvent.click(screen.getByRole("button", { name: /^Waiting for you/ }));
-    expect(row("c31")).not.toBeNull();
-    expect(row("c21")).toBeNull();
+    expect(row("shop")).not.toBeNull();
+    expect(row("shop")).not.toHaveAttribute("aria-expanded");
+    expect(document.querySelector("a[data-side-row]:not([href*='factory'])")).toBeNull();
   });
 
   it("moves with the arrows and remembers a folded project", () => {
@@ -117,13 +122,13 @@ describe("WindowSideList", () => {
     expect(document.activeElement).toBe(row("shop"));
     fireEvent.keyDown(row("shop")!, { key: "ArrowLeft" });
     expect(useSideListStore.getState().folded).toEqual({ shop: true });
-    expect(row("c31")).toBeNull();
+    expect(document.querySelectorAll("a[data-side-row]:not([href*='factory'])")).toHaveLength(0);
     fireEvent.keyDown(row("shop")!, { key: "ArrowRight" });
     expect(useSideListStore.getState().folded).toEqual({});
   });
 
   const headers = () =>
-    [...document.querySelectorAll<HTMLElement>("[data-side-row][aria-expanded]")].map((el) => el.dataset.sideRow);
+    [...document.querySelectorAll<HTMLElement>("a[data-side-row][href*='factory']")].map((el) => el.dataset.sideRow);
 
   it("orders projects as the sidebar does and saves a move there", async () => {
     mount("/acme/inbox", { order: ["ops", "shop"] });
@@ -157,27 +162,16 @@ describe("WindowSideList", () => {
     expect(await screen.findByRole("menuitem", { name: "Rename" })).toBeInTheDocument();
   });
 
-  it("customises the sidebar from the menu at the foot", async () => {
-    mount();
-    fireEvent.click(screen.getByRole("button", { name: "More" }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: /Customize sidebar/ }));
-    expect(await screen.findByText("Customize sidebar")).toBeInTheDocument();
-  });
-
   it("hides what the person hid from the sidebar", () => {
     mount("/acme/inbox", { prefs: { showDocs: false } });
     expect(screen.queryByRole("link", { name: /Docs/ })).toBeNull();
     expect(screen.getByRole("link", { name: /Automations/ })).toBeInTheDocument();
   });
 
-  it("leads to the pages of the workspace, from the foot and its menu", async () => {
+  it("keeps at the foot the pages about the workspace, and nothing else", () => {
     mount();
-    for (const name of [/Docs/, /Automations/, /Machines|Runtimes/, /Notifications/, /Settings/]) {
-      expect(screen.getAllByRole("link", { name }).length).toBeGreaterThan(0);
-    }
-    fireEvent.click(screen.getByRole("button", { name: "More" }));
-    for (const name of [/Agents/, /Skills/, /Analytics/]) {
-      expect(await screen.findByRole("menuitem", { name })).toBeInTheDocument();
-    }
+    for (const name of [/Docs/, /Automations/, /^Settings$/]) expect(screen.getByRole("link", { name })).toBeInTheDocument();
+    for (const name of [/Machines|Runtimes/, /Notifications/]) expect(screen.queryByRole("link", { name })).toBeNull();
+    expect(screen.queryByRole("button", { name: "More" })).toBeNull();
   });
 });

@@ -655,7 +655,8 @@
         "navigation": "導航",
         "general": "常規",
         "list": "列表與看板",
-        "editor": "編輯器"
+        "editor": "編輯器",
+        "window": "視窗"
       },
       "rows": {
         "list_move": "下移 / 上移",
@@ -668,7 +669,10 @@
         "list_clear": "取消選取",
         "editor_leave": "離開輸入框",
         "page_scroll": "捲動一個畫面",
-        "page_ends": "頁面開頭 / 結尾"
+        "page_ends": "頁面開頭 / 結尾",
+        "window_modes": "切換模式",
+        "window_new_tool": "開啟工具：終端機、瀏覽器、檔案、變更",
+        "window_close_tool": "關閉工具"
       }
     },
     "fixed_conflicts": {

@@ -17,8 +17,9 @@ import { useT } from "../i18n";
 import { AppLink, useNavigation } from "../navigation";
 import { ShortcutKeycaps } from "../common/shortcut-keycaps";
 import { isShortcutActionAvailable } from "../layout/global-shortcuts";
+import { useInWindow } from "../window/window-host";
 
-type GroupId = "inbox" | "issue" | "navigation" | "general" | "list" | "editor";
+type GroupId = "inbox" | "issue" | "navigation" | "general" | "window" | "list" | "editor";
 type FixedRowId =
   | "list_move"
   | "list_columns"
@@ -30,7 +31,10 @@ type FixedRowId =
   | "list_clear"
   | "editor_leave"
   | "page_scroll"
-  | "page_ends";
+  | "page_ends"
+  | "window_modes"
+  | "window_new_tool"
+  | "window_close_tool";
 
 type Row =
   | { kind: "action"; id: ShortcutActionId }
@@ -111,6 +115,15 @@ const GROUPS: readonly { id: GroupId; rows: readonly Row[] }[] = [
     ],
   },
   {
+    // Only the desktop window has these.
+    id: "window",
+    rows: [
+      fixed("window_modes", key("1", { control: true }), key("5", { control: true })),
+      fixed("window_new_tool", key("T", { primary: true })),
+      fixed("window_close_tool", key("W", { primary: true })),
+    ],
+  },
+  {
     id: "list",
     rows: [
       fixed("list_move", key("J"), key("K")),
@@ -158,6 +171,7 @@ export function KeyboardShortcutsModal({
   const [query, setQuery] = useState("");
   const overrides = useShortcutStore((state) => state.overrides);
   const current = useCurrentGroups();
+  const inWindow = useInWindow();
   const p = useWorkspacePaths();
   const guest = useIsGuest(useCurrentWorkspace()?.id);
 
@@ -170,7 +184,7 @@ export function KeyboardShortcutsModal({
     const click = tIssues(($) => $.peek.click_key);
     const ordered = [
       ...[...current].flatMap((id) => GROUPS.filter((group) => group.id === id)),
-      ...GROUPS.filter((group) => !current.has(group.id)),
+      ...GROUPS.filter((group) => !current.has(group.id) && (inWindow || group.id !== "window")),
     ];
     return ordered
       .map((group) => ({
@@ -188,7 +202,7 @@ export function KeyboardShortcutsModal({
         }),
       }))
       .filter((group) => group.rows.length > 0);
-  }, [current, guest, overrides, query, t, tIssues]);
+  }, [current, guest, inWindow, overrides, query, t, tIssues]);
 
   const then = t(($) => $.shortcuts.then);
 

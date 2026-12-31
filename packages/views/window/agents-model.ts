@@ -1,20 +1,12 @@
-// Which agents and discussions the side list shows, and in what order: what
-// waits for the person first, then what is at work, then what was not read,
-// then what was opened last. The rest folds, and is never lost.
+// Which agents and discussions the side list shows. The order never follows
+// activity: it is the person's own, else the alphabet. Activity only decides
+// which agents are on screen when there are more than the person wants to see.
 
 import type { ChatSession } from "@multica/core/types";
 import type { BotBlock } from "../chat/components/bot-list/bot-list-model";
 
-/** Discussions under an open agent before the others fold into one row. */
+/** Discussions that ask for attention and get a row of their own under an agent. */
 export const SHOWN_THREADS = 5;
-/** Agents on screen before the quiet ones fold. */
-export const SHOWN_AGENTS = 7;
-/** Agents on screen at most when many ask for attention at once. */
-export const SHOWN_BUSY = 12;
-/** Folded agents listed before "show all". */
-export const SHOWN_IDLE = 5;
-/** A quiet agent talked to this recently is still shown. */
-export const RECENT_MS = 48 * 60 * 60_000;
 
 export interface AgentSignals {
   /** The discussion on screen. */
@@ -24,6 +16,14 @@ export interface AgentSignals {
   waitingAgents: ReadonlySet<string>;
   /** Discussions with an answer being written. */
   answering: ReadonlySet<string>;
+  /** Per agent, the tasks it asked a question on that is still open. */
+  questions: ReadonlyMap<string, ReadonlySet<string>>;
+}
+
+/** What an agent does on a task: a run in progress, or one waiting for an answer. */
+export interface SideRun {
+  issueId: string;
+  waits: boolean;
 }
 
 export type AgentRank = "waiting" | "working" | "unread" | "quiet";
@@ -33,18 +33,18 @@ export interface SideAgentEntry {
   rank: AgentRank;
   unread: number;
   current: boolean;
-  /** Threads listed under it, and how many more it has. */
+  runs: SideRun[];
+  /** Discussions listed under it, the main one first, and how many more it has. */
   threads: ChatSession[];
   more: number;
 }
 
-const ORDER: Record<AgentRank, number> = { waiting: 0, working: 1, unread: 2, quiet: 3 };
+const PRIORITY: Record<AgentRank, number> = { waiting: 0, working: 1, unread: 2, quiet: 3 };
 
 const unreadCount = (session: ChatSession | null, current: string | null) =>
   !session || session.id === current ? 0 : (session.unread_count ?? (session.has_unread ? 1 : 0));
 
-const at = (value: string | null | undefined) => (value ? Date.parse(value) || 0 : 0);
-const sessionAt = (session: ChatSession) => at(session.last_message?.created_at ?? session.updated_at);
+const sessionAt = (session: ChatSession) => Date.parse(session.last_message?.created_at ?? session.updated_at) || 0;
 
 const QUIET_THREAD = 3;
 
@@ -53,7 +53,7 @@ function threadRank(session: ChatSession, signals: AgentSignals): number {
   if (session.waits_for_you) return 0;
   if (signals.answering.has(session.id)) return 1;
   if (unreadCount(session, signals.currentSessionId) > 0) return 2;
-  return 3;
+  return QUIET_THREAD;
 }
 
 export function sideAgent(bot: BotBlock, signals: AgentSignals): SideAgentEntry {
@@ -61,58 +61,60 @@ export function sideAgent(bot: BotBlock, signals: AgentSignals): SideAgentEntry 
   const current =
     signals.currentAgentId === bot.agent.id || own.some((session) => session.id === signals.currentSessionId);
   const unread = own.reduce((sum, session) => sum + unreadCount(session, signals.currentSessionId), 0);
-  const working =
-    bot.state.kind === "working" || own.some((session) => signals.answering.has(session.id));
-  const asks = signals.waitingAgents.has(bot.agent.id) || own.some((session) => session.waits_for_you);
-  const rank: AgentRank = asks
-    ? "waiting"
-    : working
-      ? "working"
-      : unread > 0
-        ? "unread"
-        : "quiet";
+  const working = bot.state.kind === "working" || own.some((session) => signals.answering.has(session.id));
+  const asked = signals.questions.get(bot.agent.id) ?? new Set<string>();
+  const asks = asked.size > 0 || signals.waitingAgents.has(bot.agent.id) || own.some((session) => session.waits_for_you);
+  const rank: AgentRank = asks ? "waiting" : working ? "working" : unread > 0 ? "unread" : "quiet";
 
-  const sorted = [...bot.threads].sort(
-    (a, b) => threadRank(a, signals) - threadRank(b, signals) || sessionAt(b) - sessionAt(a),
-  );
-  // An agent one is talking to shows its discussions; another only those that ask for attention.
-  const wanted = sorted.filter(
-    (session) => current || threadRank(session, signals) < QUIET_THREAD || session.id === signals.currentSessionId,
-  );
-  const threads = wanted.slice(0, SHOWN_THREADS);
+  const runs: SideRun[] = [
+    ...[...asked].map((issueId) => ({ issueId, waits: true })),
+    ...bot.cards
+      .filter((card) => card.state === "running" && !asked.has(card.issueId))
+      .map((card) => ({ issueId: card.issueId, waits: false })),
+  ];
+
+  // What is live, waiting or unread, and the one on screen: the row under the
+  // pointer must not leave because it was just read. The last one is always
+  // there: an agent that has discussions never looks as if it had none.
+  const byAttention = (a: ChatSession, b: ChatSession) => threadRank(a, signals) - threadRank(b, signals) || sessionAt(b) - sessionAt(a);
+  const wanted = own
+    .filter((session) => threadRank(session, signals) < QUIET_THREAD || session.id === signals.currentSessionId)
+    .sort(byAttention);
+  const listed = new Set(wanted.slice(0, SHOWN_THREADS));
   const onScreen = wanted.find((session) => session.id === signals.currentSessionId);
-  if (onScreen && !threads.includes(onScreen)) threads[threads.length - 1] = onScreen;
-  return { bot, rank, unread, current, threads, more: threads.length > 0 ? bot.threads.length - threads.length : 0 };
+  if (onScreen) listed.add(onScreen);
+  const last = own.reduce<ChatSession | null>((best, s) => (best && sessionAt(best) >= sessionAt(s) ? best : s), null);
+  if (last) listed.add(last);
+  const threads = [...listed].sort((a, b) => Number(b === bot.main) - Number(a === bot.main) || byAttention(a, b));
+  return { bot, rank, unread, current, runs, threads, more: own.length - threads.length };
 }
 
-export interface SideAgents {
-  shown: SideAgentEntry[];
-  /** The others, folded behind one row: the quiet ones, and past a screenful the rest. */
-  idle: SideAgentEntry[];
+/** The person's order first, then the alphabet for those they never placed. */
+export function agentsInOrder<T extends { bot: BotBlock }>(entries: readonly T[], order: readonly string[]): T[] {
+  const place = new Map(order.map((id, index) => [id, index]));
+  return [...entries].sort(
+    (a, b) =>
+      (place.get(a.bot.agent.id) ?? order.length) - (place.get(b.bot.agent.id) ?? order.length) ||
+      a.bot.agent.name.localeCompare(b.bot.agent.name) ||
+      a.bot.agent.id.localeCompare(b.bot.agent.id),
+  );
 }
 
-export function sideAgents(bots: readonly BotBlock[], signals: AgentSignals, now: number): SideAgents {
-  const entries = bots
-    .map((bot) => sideAgent(bot, signals))
-    .sort(
-      (a, b) =>
-        ORDER[a.rank] - ORDER[b.rank] ||
-        (b.bot.activityAt ?? 0) - (a.bot.activityAt ?? 0) ||
-        a.bot.agent.name.localeCompare(b.bot.agent.name),
-    );
-  // A handful is not worth folding.
-  if (entries.length <= SHOWN_AGENTS) return { shown: entries, idle: [] };
-  const shown: SideAgentEntry[] = [];
-  const idle: SideAgentEntry[] = [];
-  for (const entry of entries) {
-    const keeps =
-      entry.current ||
-      (entry.rank !== "quiet"
-        ? shown.length < SHOWN_BUSY
-        : shown.length < SHOWN_AGENTS && now - (entry.bot.activityAt ?? 0) < RECENT_MS);
-    (keeps ? shown : idle).push(entry);
+export interface SidePicks {
+  pinned: Readonly<Record<string, true>>;
+  limit: number;
+}
+
+/**
+ * The ids on screen when not all fit: the pinned ones and the one on screen,
+ * whatever the limit, then those that wait, work or have something unread, then the first of the
+ * others. `ordered` is already in the order they are shown in.
+ */
+export function pickShown(ordered: readonly SideAgentEntry[], { pinned, limit }: SidePicks): Set<string> {
+  const picked = new Set(ordered.filter((e) => e.current || pinned[e.bot.agent.id]).map((e) => e.bot.agent.id));
+  for (const entry of [...ordered].sort((a, b) => PRIORITY[a.rank] - PRIORITY[b.rank])) {
+    if (picked.size >= limit) break;
+    picked.add(entry.bot.agent.id);
   }
-  // Never a list of nothing but the fold.
-  if (shown.length === 0) return { shown: idle.slice(0, SHOWN_IDLE), idle: idle.slice(SHOWN_IDLE) };
-  return { shown, idle };
+  return picked;
 }

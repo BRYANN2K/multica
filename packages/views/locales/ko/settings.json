@@ -655,7 +655,8 @@
         "navigation": "탐색",
         "general": "일반",
         "list": "목록과 보드",
-        "editor": "편집기"
+        "editor": "편집기",
+        "window": "창"
       },
       "rows": {
         "list_move": "아래 / 위로 이동",
@@ -668,7 +669,10 @@
         "list_clear": "선택 해제",
         "editor_leave": "입력란에서 나가기",
         "page_scroll": "한 화면 스크롤",
-        "page_ends": "페이지 처음 / 끝"
+        "page_ends": "페이지 처음 / 끝",
+        "window_modes": "모드 전환",
+        "window_new_tool": "도구 열기: 터미널, 브라우저, 파일, 변경 사항",
+        "window_close_tool": "도구 닫기"
       }
     },
     "fixed_conflicts": {

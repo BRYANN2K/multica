@@ -21,15 +21,11 @@
     "new_discussion": "New discussion",
     "with_whom": "With whom?",
     "no_agent": "No agent yet",
-    "create_agent": "Create an agent",
     "all_discussions": "All discussions",
     "archives_one": "{{count}} archived",
     "archives_other": "{{count}} archived",
     "others_one": "{{count}} other discussion",
     "others_other": "{{count}} other discussions",
-    "idle_one": "{{count}} more at rest",
-    "idle_other": "{{count}} more at rest",
-    "show_all": "Show all ({{count}})",
     "thread_actions": "Actions for {{title}}",
     "project_chat": "Project discussion",
     "new_project": "New project",
@@ -42,7 +38,34 @@
     "more_agents_one": "{{count}} more agent",
     "more_agents_other": "{{count}} more agents",
     "agents_failed": "Could not load the agents",
-    "retry": "Try again"
+    "retry": "Try again",
+    "search": "Search",
+    "new_task": "New task",
+    "agent_settings": "Agent settings",
+    "all_agents": "All agents",
+    "new_agent": "New agent",
+    "fold": "Fold {{name}}",
+    "unfold": "Unfold {{name}}",
+    "project_settings": "Project settings",
+    "new_task_here": "New task here",
+    "no_project": "No project yet",
+    "machine_offline": "{{machine}} is offline",
+    "stop_all": "Stop all",
+    "stop_all_title": "Stop everything?",
+    "stop_all_none": "Nothing is running.",
+    "cancel": "Cancel",
+    "wait_for_you_one": "{{count}} waiting for you",
+    "wait_for_you_other": "{{count}} waiting for you",
+    "stop_all_running_one": "{{count}} run in progress will be stopped.",
+    "stop_all_running_other": "{{count}} runs in progress will be stopped.",
+    "stop_all_queued_one": "{{count}} waiting to start will be cancelled.",
+    "stop_all_queued_other": "{{count}} waiting to start will be cancelled.",
+    "stop_all_confirm_one": "Stop all ({{count}})",
+    "stop_all_confirm_other": "Stop all ({{count}})",
+    "stop_all_failed_one": "{{count}} run could not be stopped",
+    "stop_all_failed_other": "{{count}} runs could not be stopped",
+    "run_ended": "Run ended",
+    "main_discussion": "Main discussion, opened by the agent's name"
   },
   "panel": {
     "label": "Right panel",
@@ -70,9 +93,6 @@
     "machines_offline_other": "{{count}} machines offline",
     "ahead_one": "{{count}} ahead of {{branch}}",
     "ahead_other": "{{count}} ahead of {{branch}}"
-  },
-  "menu": {
-    "sidebar": "Full sidebar"
   },
   "setting": {
     "title": "Full window",
@@ -102,7 +122,8 @@
     "close": "Close {{name}}",
     "unseen": "New",
     "reopen": "Reopen closed tool",
-    "back": "Back to the page"
+    "back": "Back to the page",
+    "opened": "Open tools"
   },
   "discussions": {
     "tabs": "Which discussions",
@@ -127,5 +148,11 @@
   },
   "recent": {
     "title": "Recent pages"
+  },
+  "settings": {
+    "agents_shown": "Agents in the side list",
+    "tasks_shown": "Tasks under a project",
+    "running_shown": "Running tasks under their project too",
+    "show": "Show {{name}}"
   }
 }
