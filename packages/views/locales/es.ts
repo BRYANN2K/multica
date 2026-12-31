@@ -25,6 +25,7 @@ import esModel from "./es/model.json";
 import esSoul from "./es/soul.json";
 import esTasks from "./es/tasks.json";
 import esPilot from "./es/pilot.json";
+import esReview from "./es/review.json";
 import esAutopilots from "./es/autopilots.json";
 import esSkills from "./es/skills.json";
 import esChat from "./es/chat.json";
@@ -63,6 +64,7 @@ const resources: LocaleResources = {
   soul: esSoul,
   tasks: esTasks,
   pilot: esPilot,
+  review: esReview,
   autopilots: esAutopilots,
   skills: esSkills,
   chat: esChat,

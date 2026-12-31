@@ -37,7 +37,7 @@
   },
   "status": {
     "label": "ステータス",
-    "at_work_other": "{{count}} 件が作業中",
+    "at_work_other": "{{count}} エージェントが作業中",
     "waiting_other": "{{count}} 件が対応待ち",
     "machines_offline_other": "{{count}} 台のマシンがオフライン",
     "online_names_other": "{{names}} がオンライン",

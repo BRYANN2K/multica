@@ -42,7 +42,8 @@
     "full_form": "Abrir el formulario completo",
     "send": "Crear la tarea",
     "sent": "{{agent}} se encarga",
-    "failed": "No se pudo crear la tarea"
+    "not_sent": "La tarea no se envió. Tu texto se conserva.",
+    "retry": "Reintentar"
   },
   "task": {
     "tabs_label": "Secciones de la tarea",

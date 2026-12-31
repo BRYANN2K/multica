@@ -5,7 +5,8 @@
     "agent_link_no_access": "No tienes acceso para chatear con este agente.",
     "no_agent_title": "Aún no hay ningún agente con el que conversar",
     "no_agent_description": "Crea un agente, habla aquí con él sobre lo que necesitas y deja que lo convierta en tareas.",
-    "no_agent_action": "Nuevo agente"
+    "no_agent_action": "Nuevo agente",
+    "deleted_elsewhere": "Esta conversación se eliminó"
   },
   "fab": {
     "running": "Multica está trabajando...",

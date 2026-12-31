@@ -366,7 +366,13 @@
     "merged_of_long": "プルリクエスト {{total}} 件中 {{merged}} 件マージ済み",
     "open": "レビュー",
     "open_review": "レビューを開く",
-    "more_files_other": "他 {{count}} ファイル"
+    "more_files_other": "他 {{count}} ファイル",
+    "issue_deleted": "このタスクは削除されました",
+    "open_task": "{{issue}}を開く",
+    "ask_change": "修正を依頼",
+    "ask_change_placeholder": "何を直すか書いてください",
+    "to_read_other": "未読ファイル {{count}}件",
+    "local_detail_other": "{{count}}ファイル、ブランチ {{branch}}"
   },
   "scope": {
     "all": "すべて",

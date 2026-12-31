@@ -55,7 +55,7 @@ export function FileList({
   }, [active]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col @max-2xl/changes:min-h-52 @max-2xl/changes:max-h-64">
       <div className="flex h-9 shrink-0 items-center gap-1 border-b pr-1.5 pl-3">
         <Search className="size-3.5 shrink-0 text-faint-foreground" />
         <input

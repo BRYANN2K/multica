@@ -366,7 +366,13 @@
     "merged_of_long": "풀 리퀘스트 {{total}}개 중 {{merged}}개 병합됨",
     "open": "검토",
     "open_review": "검토 열기",
-    "more_files_other": "파일 {{count}}개 더"
+    "more_files_other": "파일 {{count}}개 더",
+    "issue_deleted": "삭제된 작업입니다",
+    "open_task": "{{issue}} 열기",
+    "ask_change": "수정 요청",
+    "ask_change_placeholder": "무엇을 바꿀지 적어 주세요",
+    "to_read_other": "읽지 않은 파일 {{count}}개",
+    "local_detail_other": "파일 {{count}}개, 브랜치 {{branch}}"
   },
   "scope": {
     "all": "전체",

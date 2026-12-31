@@ -915,8 +915,11 @@ export function CreateIssuePanel({
             return false;
           }
         }
+        // A lost connection or a server fault has no words for a person: the
+        // browser's "Failed to fetch" says nothing. The draft is still there.
+        const bare = err instanceof TypeError || (err instanceof ApiError && err.status >= 500);
         toast.error(
-          err instanceof Error && err.message
+          !bare && err instanceof Error && err.message
             ? err.message
             : t(($) => $.create_issue.toast_failed),
         );

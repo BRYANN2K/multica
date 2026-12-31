@@ -1,0 +1,69 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useAuthStore } from "@multica/core/auth";
+import { inboxListOptions } from "@multica/core/inbox/queries";
+import { forYou } from "@multica/core/projects/plan";
+import type { ReadingNote } from "@multica/core/projects/reading-order";
+import { isTrainLive } from "@multica/core/projects/train";
+import type { PlanCard } from "@multica/core/projects/plan";
+import { useReviewQueue } from "../../../review-queue/use-review-queue";
+import { usePlanHost } from "./plan-host";
+import { buildDecisions, type Decision } from "./pilot-model";
+import { useTrainRuns } from "./train";
+import { useReadingOrder } from "./use-reading-order";
+import type { Plan } from "./use-plan";
+
+export interface Decisions {
+  list: Decision[];
+  notes: ReadonlyMap<PlanCard, ReadingNote>;
+  /** What the person just dealt with leaves at once. */
+  markDone: (decision: Decision) => void;
+  plan: Plan;
+  loading: boolean;
+}
+
+/** What waits for the person, without what they just did. */
+export function useDecisions(wsId: string, enabled = true): Decisions {
+  const queue = useReviewQueue(wsId, enabled);
+  const { plan } = queue;
+  const { train } = usePlanHost();
+  const runs = useTrainRuns(train);
+  const userId = useAuthStore((s) => s.user?.id ?? null);
+  const { data: inbox } = useQuery({ ...inboxListOptions(wsId), enabled });
+  const asked = useMemo(() => forYou(plan.cards), [plan.cards]);
+  const { items, notes } = useReadingOrder(asked, plan);
+  const [done, setDone] = useState<ReadonlySet<string>>(new Set());
+  const list = useMemo(() => {
+    // What is on a train that runs waits for nobody.
+    const onTrain = new Set(runs.filter(isTrainLive).flatMap((run) => run.cars.map((car) => `${run.repo}#${car.number}`)));
+    const leads = new Map(plan.projects.map((p) => [p.id, p.lead_type === "member" ? p.lead_id : null]));
+    return buildDecisions({
+      asked: items,
+      cards: plan.cards,
+      tasksByIssue: plan.tasksByIssue,
+      pulls: [...queue.waiting, ...queue.soon],
+      inbox: inbox ?? [],
+      userId,
+      leadOf: (projectId) => leads.get(projectId) ?? null,
+    }).filter(
+      (decision) =>
+        !done.has(decision.key) &&
+        !(decision.kind === "review" && plan.pullsByIssue[decision.issueId!]?.some((p) => onTrain.has(`${p.repo_owner}/${p.repo_name}#${p.number}`))),
+    );
+  }, [items, plan.cards, plan.tasksByIssue, plan.projects, plan.pullsByIssue, queue.waiting, queue.soon, inbox, userId, done, runs]);
+  return {
+    list,
+    notes,
+    markDone: (decision) => setDone((old) => new Set(old).add(decision.key)),
+    plan,
+    loading: plan.loading,
+  };
+}
+
+/** How many decisions wait: the same list as Pilot, so one number everywhere. */
+export function useDecisionCount(wsId: string, enabled: boolean): number {
+  const { list, loading } = useDecisions(wsId, enabled);
+  return enabled && !loading ? list.length : 0;
+}

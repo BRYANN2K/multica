@@ -1,0 +1,59 @@
+{
+  "queue": {
+    "label": "Review queue",
+    "waiting": "Waiting for you",
+    "soon": "Soon",
+    "here": "On this computer",
+    "local": "Local changes",
+    "by": "by {{name}}",
+    "draft": "draft",
+    "working": "an agent is at work",
+    "conflicts": "conflicts",
+    "checks_failed_one": "{{count}} check failed",
+    "checks_failed_other": "{{count}} checks failed",
+    "checks_running": "{{passed}} of {{total}} checks",
+    "checks_passed_one": "{{count}} check passed",
+    "checks_passed_other": "{{count}} checks passed",
+    "empty": "Nothing waits for your review",
+    "failed": "The queue could not be read",
+    "retry": "Retry"
+  },
+  "next": {
+    "offer": "Next in line: {{title}}",
+    "open": "Open",
+    "dismiss": "Dismiss",
+    "none": "Nothing else waits for your review."
+  },
+  "detail": {
+    "back": "Back to the list",
+    "deleted": "This task was deleted",
+    "load_failed": "This pull request could not be read",
+    "gone": "No pull request is linked to this task any more",
+    "conflicts": "It conflicts with its base branch.",
+    "failed_checks": "Checks that failed",
+    "read_diff": "Read the changes",
+    "open_on_host": "Open on the code host",
+    "merge_on_host": "Merging is done on the code host.",
+    "ask": "Ask for a change"
+  },
+  "ask": {
+    "sent": "{{agent}} has your request",
+    "no_agent": "No agent can take this request.",
+    "to": "To",
+    "label": "The change you ask for",
+    "placeholder": "Say what to change",
+    "failed": "Your request was not sent. Your text is kept.",
+    "sent_as": "Posted as a comment on {{issue}}",
+    "send": "Send",
+    "retry": "Retry"
+  },
+  "merge": {
+    "merge": "Merge",
+    "hold": "Hold to merge",
+    "failed": "The merge did not start. Try again.",
+    "busy": "A merge is already running on this repository.",
+    "plan_failed": "The merge could not be prepared.",
+    "into_one": "Merges into {{target}} once {{checks}} passes.",
+    "into_other": "Merges into {{target}} once these pass: {{checks}}."
+  }
+}

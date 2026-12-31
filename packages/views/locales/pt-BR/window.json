@@ -37,8 +37,8 @@
   },
   "status": {
     "label": "Status",
-    "at_work_one": "{{count}} trabalhando",
-    "at_work_other": "{{count}} trabalhando",
+    "at_work_one": "{{count}} agente trabalhando",
+    "at_work_other": "{{count}} agentes trabalhando",
     "waiting_one": "{{count}} espera por você",
     "waiting_other": "{{count}} esperam por você",
     "machines_offline_one": "{{count}} máquina offline",

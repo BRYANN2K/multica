@@ -190,8 +190,11 @@ export const BoardCardContent = memo(function BoardCardContent({
         profileLink={false}
         className="shrink-0"
       />
-      {assigneeName && (
+      {assigneeName ? (
         <span className="min-w-0 truncate text-caption text-foreground">{assigneeName}</span>
+      ) : (
+        // A picture alone still names its button.
+        <span className="sr-only">{getActorName(issue.assignee_type!, issue.assignee_id!)}</span>
       )}
     </span>
   ) : (

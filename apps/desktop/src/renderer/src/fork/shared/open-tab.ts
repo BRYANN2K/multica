@@ -63,9 +63,16 @@ export function openFile(target: FileTarget, { newTab = false } = {}): void {
   if (id) store.setActiveTab(id);
 }
 
+/** The changes of this computer: the second view of Review. */
 export function openDiffs(): void {
   const active = activeGroup();
-  if (active) useTabStore.getState().openTab(`/${active.slug}/diffs`, "", { activate: true });
+  if (!active) return;
+  const store = useTabStore.getState();
+  const url = `/${active.slug}/diffs?view=local`;
+  const open = active.group.tabs.find((tab) => splitTabUrl(tab.url).pathname === `/${active.slug}/diffs`);
+  if (!open) return void store.openTab(url, "", { activate: true });
+  store.setActiveTab(open.id);
+  store.navigateActiveSession(url, { replace: true });
 }
 
 /** What the review of an issue shows: a pull request, or a branch no pull request has yet. */

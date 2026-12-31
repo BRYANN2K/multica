@@ -366,7 +366,13 @@
     "merged_of_long": "{{total}} 个拉取请求中已合并 {{merged}} 个",
     "open": "审阅",
     "open_review": "打开审阅",
-    "more_files_other": "还有 {{count}} 个文件"
+    "more_files_other": "还有 {{count}} 个文件",
+    "issue_deleted": "此任务已删除",
+    "open_task": "打开 {{issue}}",
+    "ask_change": "要求修改",
+    "ask_change_placeholder": "说明需要修改的内容",
+    "to_read_other": "还有 {{count}} 个文件未读",
+    "local_detail_other": "{{count}} 个文件，分支 {{branch}}"
   },
   "scope": {
     "all": "全部",

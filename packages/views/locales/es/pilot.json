@@ -1,12 +1,5 @@
 {
   "title": "Piloto",
-  "page": {
-    "nothing": "Nada le espera",
-    "today": "Hoy",
-    "all": "Todo el plan",
-    "waiting_one": "{{count}} cosa le espera",
-    "waiting_other": "{{count}} cosas le esperan"
-  },
   "side": {
     "label": "Lista de trabajo",
     "find": "Buscar una tarea",
@@ -53,8 +46,8 @@
     "squads": "Squads",
     "apps": "Apps",
     "all_views": "Todas las vistas",
-    "working_one": "{{count}} en curso",
-    "working_other": "{{count}} en curso"
+    "working_one": "{{count}} tarea en marcha",
+    "working_other": "{{count}} tareas en marcha"
   },
   "day": {
     "title": "El día de los agentes",
@@ -70,39 +63,90 @@
       "rest": "en reposo"
     }
   },
-  "deck": {
-    "title": "Decisiones",
-    "settled": "Todo resuelto.",
-    "position": "Decisión {{at}} de {{total}}",
-    "count": "{{at}} de {{total}}",
-    "previous": "Anterior",
-    "next": "Siguiente",
-    "try": "Probar",
-    "try_named": "Probar {{name}}",
-    "kind": {
-      "answer": "Pregunta",
-      "decide": "Decisión",
-      "pull": "PR #{{number}} por revisar",
-      "review": "Por revisar",
-      "approve": "Spec por aprobar",
-      "unblock": "Bloqueada",
-      "work": "Suya"
-    },
-    "asked_by": "{{agent}} pregunta",
-    "asks": "Un agente espera su respuesta.",
-    "open": "Abrir",
-    "review": "Revisar",
-    "hold_merge": "Mantener para fusionar",
-    "merge": "Fusionar",
-    "read_spec": "Leer la spec",
-    "merges_into_one": "Se fusiona en {{target}} cuando pase {{checks}}.",
-    "merges_into_other": "Se fusiona en {{target}} cuando pasen: {{checks}}."
-  },
   "words": {
     "title": "Última respuesta de {{agent}}",
     "replying": "respondiendo…",
     "quote": "Citar",
     "open": "En la conversación",
     "placeholder": "Escribir a {{agent}}"
+  },
+  "heading": "Lo que te espera",
+  "count_one": "{{count}} decisión",
+  "count_other": "{{count}} decisiones",
+  "tabs": {
+    "todo": "Por decidir",
+    "plan": "El plan",
+    "done": "Ya hecho"
+  },
+  "group": {
+    "stopped": "Un agente está detenido",
+    "open": "Nada detenido",
+    "running": "En marcha, sin ti"
+  },
+  "list": {
+    "label": "Decisiones"
+  },
+  "keys": "J y K pasan a la siguiente",
+  "empty": {
+    "title": "Nada te espera",
+    "running_one": "{{count}} tarea avanza sin ti.",
+    "running_other": "{{count}} tareas avanzan sin ti.",
+    "idle": "No hay ninguna tarea en marcha."
+  },
+  "running": {
+    "row": "{{agent}} está trabajando",
+    "someone": "En marcha",
+    "hint": "No hay nada que decidir. Avanza sin ti."
+  },
+  "kind": {
+    "answer": "Pregunta",
+    "decide": "Decisión",
+    "review": "Por revisar",
+    "approve": "Especificación por aprobar",
+    "unblock": "Bloqueada",
+    "work": "Te toca",
+    "failed": "Ejecución fallida",
+    "quota": "Sin cuota",
+    "checks": "Comprobaciones fallidas",
+    "notice": "Te necesita"
+  },
+  "asks": {
+    "answer": "{{agent}} te pregunta",
+    "decide": "{{agent}} espera tu decisión",
+    "review": "{{agent}} te pide una revisión",
+    "approve": "{{agent}} te pide aprobación",
+    "unblock": "{{agent}} está bloqueado",
+    "work": "{{agent}} te lo deja",
+    "failed": "Falló la ejecución de {{agent}}",
+    "quota": "{{agent}} no tiene cuota",
+    "checks": "Fallaron las comprobaciones del trabajo de {{agent}}",
+    "notice": "{{agent}} te necesita"
+  },
+  "detail": {
+    "stopped_ago": "Detenido {{ago}}",
+    "came_ago": "Llegó {{ago}}",
+    "open": "Abrir la tarea",
+    "review": "Revisar los cambios",
+    "on_host": "Abrir el pull request",
+    "pull": "Pull request #{{number}}",
+    "checks_failed_one": "{{count}} de {{total}} comprobaciones falló",
+    "checks_failed_other": "{{count}} de {{total}} comprobaciones fallaron",
+    "failed": "No se pudo cargar.",
+    "retry": "Reintentar",
+    "unread_question": "La pregunta no se puede leer aquí. Abre la tarea.",
+    "deleted": "Esta tarea se eliminó.",
+    "no_spec": "La tarea no tiene texto que aprobar. Ábrela para leer la conversación.",
+    "quota": "La cuenta que usa este agente se quedó sin cuota y la ejecución se detuvo.",
+    "run_failed": "La ejecución se detuvo por un error. No pasará nada hasta que se vuelva a ejecutar.",
+    "resets": "La cuota vuelve a las {{time}}.",
+    "log": "Ver el error",
+    "not_started": "La ejecución no empezó. Comprueba la conexión y reinténtalo.",
+    "not_sent": "No se envió. Comprueba la conexión y reinténtalo.",
+    "run_again": "Volver a ejecutar",
+    "dismiss": "Descartar",
+    "try": "Probar",
+    "try_named": "Probar {{name}}",
+    "ask_fix": "Pedir a {{agent}} que arregle las comprobaciones",
+    "fix_text": "Las comprobaciones de este pull request fallan. Arréglalas, por favor."
   }
 }

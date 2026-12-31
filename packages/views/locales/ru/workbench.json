@@ -393,7 +393,19 @@
     "more_files_one": "ещё {{count}} файл",
     "more_files_few": "ещё {{count}} файла",
     "more_files_many": "ещё {{count}} файлов",
-    "more_files_other": "ещё {{count}} файла"
+    "more_files_other": "ещё {{count}} файла",
+    "issue_deleted": "Эта задача удалена",
+    "open_task": "Открыть {{issue}}",
+    "ask_change": "Попросить исправить",
+    "ask_change_placeholder": "Напишите, что исправить",
+    "to_read_one": "Осталось прочитать {{count}} файл",
+    "to_read_few": "Осталось прочитать {{count}} файла",
+    "to_read_many": "Осталось прочитать {{count}} файлов",
+    "to_read_other": "Осталось прочитать {{count}} файла",
+    "local_detail_one": "{{count}} файл, ветка {{branch}}",
+    "local_detail_few": "{{count}} файла, ветка {{branch}}",
+    "local_detail_many": "{{count}} файлов, ветка {{branch}}",
+    "local_detail_other": "{{count}} файла, ветка {{branch}}"
   },
   "scope": {
     "all": "Все",

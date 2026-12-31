@@ -39,7 +39,8 @@
     "full_form": "打开完整表单",
     "send": "创建任务",
     "sent": "{{agent}} 正在处理",
-    "failed": "无法创建任务"
+    "not_sent": "任务未发送，已保留你输入的内容。",
+    "retry": "重试"
   },
   "task": {
     "tabs_label": "任务分区",

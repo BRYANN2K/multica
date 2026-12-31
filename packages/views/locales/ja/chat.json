@@ -5,7 +5,8 @@
     "no_agent_description": "エージェントを作成すると、ここで要望を話し合い、タスクに分解してもらえます。",
     "no_agent_action": "新規エージェント",
     "select_prompt": "会話を選ぶか、＋ で新規作成してください",
-    "agent_link_no_access": "このエージェントとチャットする権限がありません。"
+    "agent_link_no_access": "このエージェントとチャットする権限がありません。",
+    "deleted_elsewhere": "このチャットは削除されました"
   },
   "fab": {
     "running": "Multica が作業中です...",
@@ -368,7 +369,7 @@
     "title_menu_hint": "クリックでメニュー、ダブルクリックで名前変更",
     "state": {
       "work": "作業中",
-      "wait": "あなたの返事待ち",
+      "wait": "あなたの対応待ち",
       "failed": "失敗"
     }
   },
