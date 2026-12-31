@@ -375,7 +375,15 @@
     "open": "Relire",
     "open_review": "Ouvrir la relecture",
     "more_files_one": "{{count}} autre fichier",
-    "more_files_other": "{{count}} autres fichiers"
+    "more_files_other": "{{count}} autres fichiers",
+    "issue_deleted": "Cette tâche a été supprimée",
+    "open_task": "Ouvrir {{issue}}",
+    "ask_change": "Demander une correction",
+    "ask_change_placeholder": "Dites ce qu'il faut changer",
+    "to_read_one": "Il reste {{count}} fichier à lire",
+    "to_read_other": "Il reste {{count}} fichiers à lire",
+    "local_detail_one": "{{count}} fichier, branche {{branch}}",
+    "local_detail_other": "{{count}} fichiers, branche {{branch}}"
   },
   "scope": {
     "all": "Tout",

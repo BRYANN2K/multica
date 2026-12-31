@@ -375,7 +375,15 @@
     "open": "Revisar",
     "open_review": "Abrir a revisão",
     "more_files_one": "mais {{count}} arquivo",
-    "more_files_other": "mais {{count}} arquivos"
+    "more_files_other": "mais {{count}} arquivos",
+    "issue_deleted": "Esta tarefa foi excluída",
+    "open_task": "Abrir {{issue}}",
+    "ask_change": "Pedir uma correção",
+    "ask_change_placeholder": "Diga o que mudar",
+    "to_read_one": "Falta {{count}} arquivo para ler",
+    "to_read_other": "Faltam {{count}} arquivos para ler",
+    "local_detail_one": "{{count}} arquivo, branch {{branch}}",
+    "local_detail_other": "{{count}} arquivos, branch {{branch}}"
   },
   "scope": {
     "all": "Tudo",

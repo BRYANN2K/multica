@@ -42,7 +42,8 @@
     "full_form": "Open the full form",
     "send": "Create the task",
     "sent": "{{agent}} is on it",
-    "failed": "The task could not be created"
+    "not_sent": "The task was not sent. Your text is kept.",
+    "retry": "Retry"
   },
   "task": {
     "tabs_label": "Task sections",

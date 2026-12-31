@@ -210,7 +210,7 @@ export function ChangesView({
   }, []);
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="@container/changes flex h-full min-h-0 flex-col">
       <header className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b px-3 py-1.5">
         <IconButton
           size="icon-xs"
@@ -274,9 +274,9 @@ export function ChangesView({
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 @max-2xl/changes:flex-col">
         {listOpen && (aside || files.length > 0) ? (
-          <aside aria-label={t(($) => $.review.files)} className="relative flex shrink-0 flex-col border-r" style={{ width: listWidth }}>
+          <aside aria-label={t(($) => $.review.files)} className="relative flex shrink-0 flex-col border-r @max-2xl/changes:max-h-[45%] @max-2xl/changes:w-full! @max-2xl/changes:overflow-y-auto @max-2xl/changes:[&>nav]:max-h-52 @max-2xl/changes:*:shrink-0 @max-2xl/changes:border-r-0 @max-2xl/changes:border-b" style={{ width: listWidth }}>
             {aside}
             {files.length > 0 ? (
               <FileList
@@ -289,15 +289,17 @@ export function ChangesView({
               />
             ) : null}
             {asideEnd}
-            <ResizeHandle
-              label={t(($) => $.review.list_resize)}
-              edge="right"
-              width={listWidth}
-              min={200}
-              max={520}
-              initial={LIST_WIDTH}
-              onResize={(width) => set({ listWidth: width })}
-            />
+            <div className="@max-2xl/changes:hidden">
+              <ResizeHandle
+                label={t(($) => $.review.list_resize)}
+                edge="right"
+                width={listWidth}
+                min={200}
+                max={520}
+                initial={LIST_WIDTH}
+                onResize={(width) => set({ listWidth: width })}
+              />
+            </div>
           </aside>
         ) : null}
         <div ref={attachScroller} data-tab-scroll-root="review" tabIndex={-1} className="relative min-w-0 flex-1 overflow-y-auto outline-none">

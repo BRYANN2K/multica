@@ -6,3 +6,4 @@ export { PlanSettingsPage } from "./plan-settings";
 export { useFirstRows } from "./show-more";
 export { usePlan } from "./use-plan";
 export { usePlanHost } from "./plan-host";
+export { useDecisionCount } from "./use-decisions";

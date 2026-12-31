@@ -37,8 +37,8 @@
   },
   "status": {
     "label": "Estado",
-    "at_work_one": "{{count}} trabajando",
-    "at_work_other": "{{count}} trabajando",
+    "at_work_one": "{{count}} agente trabajando",
+    "at_work_other": "{{count}} agentes trabajando",
     "waiting_one": "{{count}} te espera",
     "waiting_other": "{{count}} te esperan",
     "machines_offline_one": "{{count}} máquina sin conexión",

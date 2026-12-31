@@ -37,7 +37,7 @@
   },
   "status": {
     "label": "狀態",
-    "at_work_other": "{{count}} 個工作中",
+    "at_work_other": "{{count}} 個代理在工作",
     "waiting_other": "{{count}} 項等你處理",
     "machines_offline_other": "{{count}} 台機器離線",
     "online_names_other": "{{names}} 在線",

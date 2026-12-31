@@ -3439,7 +3439,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
   const subIssuesSectionId = useId();
   const subIssuesSectionRef = useRef<HTMLDivElement>(null);
   const { t: tTasks } = useT("tasks");
-  const taskCriteria = criteriaSegments(useCardCriteria({ description: issue?.description ?? null }, timeline));
+  const taskCriteria = criteriaSegments(useCardCriteria({ id: issue?.id, workspace_id: issue?.workspace_id, description: issue?.description ?? null }, timeline));
   const taskView = useTaskView({
     on: windowPage,
     placeKey: scrollContainerKey,
@@ -4849,7 +4849,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
                     onJump={jumpToCollaborator}
                   />
                 )}
-                <IssueAgentHeaderChip issueId={id} onJumpToRun={jumpToRun} handoffRound={handoffRound} />
+                <IssueAgentHeaderChip issueId={id} onJumpToRun={jumpToRun} handoffRound={handoffRound} showActions={taskView.on} showLog={!isNarrowDesktopPane} />
               </div>
             )}
             <AnimatePresence initial={false}>
@@ -5446,7 +5446,8 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
 
           {/* Activity / Comments */}
           <div data-mc="issue-activity" data-comment-images={commentImageLayout}>
-            <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
+            {/* Kept to the left: the jump-down button floats in the middle. */}
+            <div className="flex min-h-7 flex-wrap items-center gap-x-4 gap-y-2">
               {/* Hidden in place while the section above has no height yet, so
                   the subscription control keeps its line and its scope menu. */}
               <div className={cn("relative flex flex-wrap items-center gap-2", resolvingSubIssues && "invisible")}>

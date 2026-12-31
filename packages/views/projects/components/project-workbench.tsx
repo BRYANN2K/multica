@@ -376,12 +376,14 @@ export function ProjectWorkbench({
   const openModal = useModalStore((s) => s.open);
   const statusCatalog = useIssueStatuses(wsId);
 
+  const windowed = useWindowStore((s) => s.enabled);
   const requestedTasks = Boolean(openTasks);
   const initialExpanded = openConversation
     ? false
     : (initialTasks ?? requestedTasks)
       ? true
-      : readSavedWorkbenchExpanded(project.id);
+      : // In the full window a project is its tasks; the chat opens on request.
+        readSavedWorkbenchExpanded(project.id) || (windowed && !hasWorkbenchChoice(project.id));
   const requestedPanel: WorkbenchPanel | undefined = openPanel;
 
   const [rightTab, setRightTab] = useState<WorkbenchRightTab>(
@@ -420,7 +422,6 @@ export function ProjectWorkbench({
 
   const { frame, narrow } = useWorkbenchWidth();
   const compact = isMobile || narrow;
-  const windowed = useWindowStore((s) => s.enabled);
   const rightRef = useRef<HTMLElement>(null);
   const splitRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);

@@ -8,6 +8,7 @@ import { issueTasksOptions } from "@multica/core/issues/queries";
 import type { AgentTask } from "@multica/core/types";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { ActorAvatar as ActorAvatarBase } from "@multica/ui/components/common/actor-avatar";
+import { IconButton } from "@multica/ui/components/common/icon-button";
 import {
   Popover,
   PopoverContent,
@@ -72,6 +73,10 @@ interface IssueAgentHeaderChipProps {
   onJumpToRun?: (taskId: string) => void;
   /** Squad handoff round of the agent the issue was last handed to. */
   handoffRound?: { agentId: string; round: number } | null;
+  /** Shows the log and Stop of the one run beside the chip. */
+  showActions?: boolean;
+  /** Off where the header has no room: the log stays one click away in the chip. */
+  showLog?: boolean;
 }
 
 /** Crisp indeterminate ring rendered inside `Spinner`'s compositor-rotated wrapper. */
@@ -135,6 +140,8 @@ export const IssueAgentHeaderChip = memo(function IssueAgentHeaderChip({
   issueId,
   onJumpToRun,
   handoffRound,
+  showActions,
+  showLog = true,
 }: IssueAgentHeaderChipProps) {
   const { t } = useT("issues");
   // Same query options as ExecutionLogSection so both observe one cache entry.
@@ -187,6 +194,8 @@ export const IssueAgentHeaderChip = memo(function IssueAgentHeaderChip({
   };
 
   const hasActive = running.length > 0 || queued.length > 0;
+  // One run: its log and Stop stand beside the chip, without opening it.
+  const only = showActions && running.length + queued.length === 1 ? (running[0] ?? queued[0])! : null;
 
   return (
     <>
@@ -203,6 +212,30 @@ export const IssueAgentHeaderChip = memo(function IssueAgentHeaderChip({
             setOpenedTranscript(open ? { task, fromKeyboard } : null);
           }}
         />
+      ) : null}
+
+      {only ? (
+        <>
+          {showLog ? (
+            <IconButton
+              label={t(($) => $.execution_log.transcript_tooltip)}
+              tooltipSide="bottom"
+              className="text-muted-foreground"
+              onClick={(event) => setOpenedTranscript({ task: only, fromKeyboard: event.detail === 0 })}
+            >
+              <ScrollText />
+            </IconButton>
+          ) : null}
+          <IconButton
+            label={t(($) => $.inline_run.stop)}
+            tooltipSide="bottom"
+            className="text-destructive"
+            disabled={cancellingIds.has(only.id)}
+            onClick={() => setConfirmCancelTask(only)}
+          >
+            <Square className="fill-current" />
+          </IconButton>
+        </>
       ) : null}
 
       {openedTranscriptTask ? (

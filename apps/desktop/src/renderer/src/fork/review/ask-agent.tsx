@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useCreateComment } from "@multica/core/issues/mutations";
 import { issueTasksOptions } from "@multica/core/issues/queries";
+import { useReviewQueueStore } from "@multica/core/review-queue";
 import { isImeComposing } from "@multica/core/utils";
 import type { Agent, Issue } from "@multica/core/types";
 import { Send } from "@multica/ui/icons";
@@ -60,6 +61,7 @@ export function AskAgent({
   hint,
   content,
   onSent,
+  needsText = false,
 }: {
   issue: Issue;
   kind: AskKind;
@@ -72,14 +74,20 @@ export function AskAgent({
   /** What follows the request in the comment. */
   content: () => string;
   onSent?: () => void;
+  /** Nothing else says what is asked: words are needed. */
+  needsText?: boolean;
 }) {
   const { t } = useT("workbench");
   const { agents, agent, pick } = useAskedAgent(issue, kind);
   const send = useCreateComment(issue.id);
   const [open, setOpen] = useState(false);
-  const [text, setText] = useState("");
+  // Kept until it is sent: closing the box must lose nothing.
+  const draftKey = `${issue.id}:${kind}`;
+  const text = useReviewQueueStore((s) => s.drafts[draftKey] ?? "");
+  const setDraft = useReviewQueueStore((s) => s.setDraft);
+  const setText = (next: string) => setDraft(draftKey, next);
   // Notes say enough on their own; a merge is always asked for in words.
-  const ready = Boolean(agent && (text.trim() || kind === "notes") && !send.isPending);
+  const ready = Boolean(agent && (text.trim() || (kind === "notes" && !needsText)) && !send.isPending);
 
   const submit = () => {
     if (!agent || !ready) return;
@@ -89,11 +97,12 @@ export function AskAgent({
       {
         onSuccess: () => {
           pick(agent.id);
+          setText("");
           setOpen(false);
           toast.success(t(($) => $.review.has_it, { agent: agent.name, issue: issue.identifier }));
           onSent?.();
         },
-        onError: (error) => toast.error(t(($) => $.review.did_not_get, { agent: agent.name }), { description: error.message }),
+        onError: () => toast.error(t(($) => $.review.did_not_get, { agent: agent.name })),
       },
     );
   };
@@ -103,7 +112,7 @@ export function AskAgent({
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (next) setText(suggestion);
+        if (next && !text) setText(suggestion);
       }}
     >
       <PopoverTrigger render={<Button size="sm" variant={primary ? "default" : "outline"} />}>

@@ -30,7 +30,7 @@
   },
   "header": {
     "recent_projects": "最近のプロジェクト",
-    "waiting_other": "{{count}} 件があなた待ち",
+    "waiting_other": "{{count}} 件があなたの対応待ち",
     "steps_other": "{{count}} ステップ"
   },
   "create": {
@@ -39,7 +39,8 @@
     "full_form": "詳細フォームを開く",
     "send": "タスクを作成",
     "sent": "{{agent}} が対応します",
-    "failed": "タスクを作成できませんでした"
+    "not_sent": "タスクを送信できませんでした。入力内容は保持されています。",
+    "retry": "再試行"
   },
   "task": {
     "tabs_label": "タスクのセクション",

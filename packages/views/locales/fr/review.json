@@ -1,0 +1,59 @@
+{
+  "queue": {
+    "label": "File de relecture",
+    "waiting": "Vous attend",
+    "soon": "Bientôt",
+    "here": "Sur cet ordinateur",
+    "local": "Changements locaux",
+    "by": "par {{name}}",
+    "draft": "brouillon",
+    "working": "un agent travaille",
+    "conflicts": "conflits",
+    "checks_failed_one": "{{count}} vérification ratée",
+    "checks_failed_other": "{{count}} vérifications ratées",
+    "checks_running": "{{passed}} vérifications sur {{total}}",
+    "checks_passed_one": "{{count}} vérification passée",
+    "checks_passed_other": "{{count}} vérifications passées",
+    "empty": "Rien n'attend votre relecture",
+    "failed": "La file n'a pas pu être lue",
+    "retry": "Réessayer"
+  },
+  "next": {
+    "offer": "À relire ensuite : {{title}}",
+    "open": "Ouvrir",
+    "dismiss": "Fermer",
+    "none": "Rien d'autre n'attend votre relecture."
+  },
+  "detail": {
+    "back": "Revenir à la liste",
+    "deleted": "Cette tâche a été supprimée",
+    "load_failed": "Cette pull request n'a pas pu être lue",
+    "gone": "Plus aucune pull request n'est liée à cette tâche",
+    "conflicts": "Elle est en conflit avec sa branche de base.",
+    "failed_checks": "Vérifications ratées",
+    "read_diff": "Lire les changements",
+    "open_on_host": "Ouvrir sur l'hébergeur du code",
+    "merge_on_host": "La fusion se fait sur l'hébergeur du code.",
+    "ask": "Demander une correction"
+  },
+  "ask": {
+    "sent": "{{agent}} a votre demande",
+    "no_agent": "Aucun agent ne peut recevoir cette demande.",
+    "to": "Pour",
+    "label": "La correction demandée",
+    "placeholder": "Dites ce qu'il faut changer",
+    "failed": "Votre demande n'est pas partie. Votre texte est gardé.",
+    "sent_as": "Publié en commentaire sur {{issue}}",
+    "send": "Envoyer",
+    "retry": "Réessayer"
+  },
+  "merge": {
+    "merge": "Fusionner",
+    "hold": "Maintenir pour fusionner",
+    "failed": "La fusion n'a pas démarré. Réessayez.",
+    "busy": "Une fusion est déjà en cours sur ce dépôt.",
+    "plan_failed": "La fusion n'a pas pu être préparée.",
+    "into_one": "Fusionne dans {{target}} quand {{checks}} passe.",
+    "into_other": "Fusionne dans {{target}} quand ces contrôles passent : {{checks}}."
+  }
+}

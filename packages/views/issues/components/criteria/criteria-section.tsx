@@ -20,6 +20,7 @@ import { useFirstRows } from "../../../projects/components/plan/show-more";
 import { DeliverableThumbnail } from "../deliverables/deliverable-thumbnail";
 import { useOpenAttachment } from "../deliverables/use-open-attachment";
 import { CopyLine } from "./copy-line";
+import { verdictsOptions, withServerVerdicts, type ServerVerdict } from "./server-verdicts";
 
 /** Files shown on a closed line; the others are inside. */
 const FILES_ON_LINE = 2;
@@ -27,9 +28,18 @@ const FILES_ON_LINE = 2;
 /** A criterion somebody still has to look at. */
 const isOpen = (row: CriterionState, older: boolean, changed: boolean) => row.verdict?.value !== "held" || older || changed;
 
-export function useCardCriteria({ description }: Pick<Issue, "description">, timeline: readonly TimelineEntry[]): CardCriteria {
+export function useCardCriteria(
+  task: { id?: Issue["id"]; workspace_id?: Issue["workspace_id"]; description: Issue["description"] },
+  timeline: readonly TimelineEntry[],
+): CardCriteria {
   const { verdictTable, proofTable } = usePlanStore((s) => s.settings);
-  return useMemo(() => cardCriteria(description ?? "", timeline, verdictTable, proofTable), [description, timeline, verdictTable, proofTable]);
+  const { id, description, workspace_id: wsId = "" } = task;
+  // A card that names no workspace asks the server for nothing.
+  const { data: server } = useQuery(verdictsOptions(wsId, wsId ? (id ?? "") : ""));
+  return useMemo(
+    () => withServerVerdicts(cardCriteria(description ?? "", timeline, verdictTable, proofTable), server?.verdicts ?? []),
+    [description, timeline, verdictTable, proofTable, server],
+  );
 }
 
 /**
@@ -191,10 +201,12 @@ function CriterionLine({ row, older, changed, unread, onFile, onComment }: {
   onComment: (commentId: string) => void;
 }) {
   const { t } = useT("plan");
-  const { getAgentName } = useActorName();
+  const { getAgentName, getActorName } = useActorName();
   const verdictName = useVerdictName();
   const [open, setOpen] = useState(false);
-  const { proof, verdict } = row;
+  const { proof } = row;
+  const verdict: ServerVerdict | null = row.verdict;
+  const verdictBy = !verdict ? "" : verdict.byType === "member" ? getActorName("member", verdict.by) : getAgentName(verdict.by);
   const files = proof?.files ?? [];
   const mark = verdict && VERDICTS[verdict.value];
   const notes = [changed && t(($) => $.proof.changed), older && t(($) => $.proof.older), !proof && !unread("proof") && t(($) => $.proof.none)].filter(Boolean);
@@ -231,7 +243,7 @@ function CriterionLine({ row, older, changed, unread, onFile, onComment }: {
             <>
               <mark.Icon aria-hidden className={cn("size-3.5 shrink-0", mark.tone)} />
               <span className="min-w-0 truncate">
-                {verdictName(verdict.value)} <span className="text-muted-foreground">{getAgentName(verdict.by)}</span>
+                {verdictName(verdict.value)} <span className="text-muted-foreground">{verdictBy}</span>
               </span>
             </>
           ) : unread("verdict") ? null : (
@@ -244,10 +256,11 @@ function CriterionLine({ row, older, changed, unread, onFile, onComment }: {
       </div>
       {open ? (
         <div className="flex flex-col gap-2 px-3 pb-3 text-body">
+          {verdict?.note ? <p className="whitespace-pre-line text-muted-foreground">{verdict.note}</p> : null}
           {proof ? <ProofDetail proof={proof} older={older} onFile={onFile} /> : null}
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-muted-foreground">
             {proof ? <LinkButton onClick={() => onComment(proof.commentId)}>{t(($) => $.proof.see_proof, { name: getAgentName(proof.by) })}</LinkButton> : null}
-            {verdict ? <LinkButton onClick={() => onComment(verdict.commentId)}>{t(($) => $.proof.see_verdict, { name: getAgentName(verdict.by) })}</LinkButton> : null}
+            {verdict?.commentId ? <LinkButton onClick={() => onComment(verdict.commentId)}>{t(($) => $.proof.see_verdict, { name: verdictBy })}</LinkButton> : null}
           </div>
         </div>
       ) : null}

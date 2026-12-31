@@ -366,7 +366,13 @@
     "merged_of_long": "{{total}} 個拉取請求中已合併 {{merged}} 個",
     "open": "審閱",
     "open_review": "開啟審閱",
-    "more_files_other": "還有 {{count}} 個檔案"
+    "more_files_other": "還有 {{count}} 個檔案",
+    "issue_deleted": "此任務已刪除",
+    "open_task": "開啟 {{issue}}",
+    "ask_change": "要求修改",
+    "ask_change_placeholder": "說明需要修改的內容",
+    "to_read_other": "還有 {{count}} 個檔案未讀",
+    "local_detail_other": "{{count}} 個檔案，分支 {{branch}}"
   },
   "scope": {
     "all": "全部",

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Bot, History, MessageSquare, Plus } from "@multica/ui/icons";
 import { toast } from "sonner";
+import { useOptionalWS } from "@multica/core/realtime";
 import { Button } from "@multica/ui/components/ui/button";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { useIsCompact } from "@multica/ui/hooks/use-mobile";
@@ -231,6 +232,24 @@ export function ChatPage() {
   );
 
   const consumedAgentIntent = useRef<string | null>(null);
+  // The open chat was deleted from somewhere else: say so, and open the one next
+  // to it. Deleted here, it has left the list before the event comes.
+  const ws = useOptionalWS();
+  const latest = useRef({ c, isSurfaceActive });
+  latest.current = { c, isSurfaceActive };
+  useEffect(
+    () =>
+      ws?.subscribe("chat:session_deleted", (payload) => {
+        const { c: chat, isSurfaceActive: seen } = latest.current;
+        const id = (payload as { chat_session_id?: string }).chat_session_id;
+        const open = chat.sessions.find((session) => session.id === id);
+        if (!seen || !open || chat.activeSessionId !== id) return;
+        toast(t(($) => $.page.deleted_elsewhere));
+        chat.advanceSelectionAfterArchive(open);
+      }),
+    [ws, t],
+  );
+
   const supersedeAgentIntent = () => {
     if (urlAgent) consumedAgentIntent.current = urlAgent;
   };

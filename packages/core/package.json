@@ -138,6 +138,7 @@
     "./search-index": "./search-index/index.ts",
     "./panel": "./panel/index.ts",
     "./window": "./window/index.ts",
+    "./review-queue": "./review-queue/store.ts",
     "./projects": "./projects/index.ts",
     "./projects/deletion-permissions": "./projects/deletion-permissions.ts",
     "./projects/queries": "./projects/queries.ts",

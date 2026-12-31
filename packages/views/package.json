@@ -40,6 +40,7 @@
     "./projects/scoreboard": "./projects/components/scoreboard/index.ts",
     "./projects/scoreboard/results-path": "./projects/components/scoreboard/results-path.ts",
     "./projects/plan": "./projects/components/plan/index.ts",
+    "./review-queue": "./review-queue/index.ts",
     "./projects/components/project-icon": "./projects/components/project-icon.tsx",
     "./projects/components/projects-feature-intro-modal": "./projects/components/projects-feature-intro-modal.tsx",
     "./projects/components": "./projects/components/index.ts",

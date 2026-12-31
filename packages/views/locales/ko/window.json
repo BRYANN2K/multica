@@ -37,7 +37,7 @@
   },
   "status": {
     "label": "상태",
-    "at_work_other": "{{count}}개 작업 중",
+    "at_work_other": "에이전트 {{count}}명 작업 중",
     "waiting_other": "{{count}}건이 응답 대기 중",
     "machines_offline_other": "머신 {{count}}대 오프라인",
     "online_names_other": "{{names}} 온라인",

@@ -5,7 +5,8 @@
     "no_agent_description": "Crie um agente, converse sobre o que você precisa aqui e deixe que ele transforme o pedido em tarefas.",
     "no_agent_action": "Novo agente",
     "select_prompt": "Escolha uma conversa ou inicie uma nova com +",
-    "agent_link_no_access": "Você não tem acesso para conversar com este agente."
+    "agent_link_no_access": "Você não tem acesso para conversar com este agente.",
+    "deleted_elsewhere": "Esta conversa foi excluída"
   },
   "fab": {
     "running": "O Multica está trabalhando...",

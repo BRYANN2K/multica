@@ -42,7 +42,8 @@
     "full_form": "Ouvrir le formulaire complet",
     "send": "Créer la tâche",
     "sent": "{{agent}} s'en occupe",
-    "failed": "La tâche n'a pas pu être créée"
+    "not_sent": "La tâche n’a pas été envoyée. Votre texte est gardé.",
+    "retry": "Réessayer"
   },
   "task": {
     "tabs_label": "Rubriques de la tâche",

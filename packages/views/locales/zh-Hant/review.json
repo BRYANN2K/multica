@@ -1,0 +1,56 @@
+{
+  "queue": {
+    "label": "待審查佇列",
+    "waiting": "等你處理",
+    "soon": "即將就緒",
+    "here": "此電腦上",
+    "local": "本機變更",
+    "by": "作者：{{name}}",
+    "draft": "草稿",
+    "working": "代理正在處理",
+    "conflicts": "有衝突",
+    "checks_failed_other": "{{count}} 項檢查失敗",
+    "checks_running": "檢查 {{passed}}/{{total}}",
+    "checks_passed_other": "{{count}} 項檢查通過",
+    "empty": "沒有等待你審查的內容",
+    "failed": "無法讀取佇列",
+    "retry": "重試"
+  },
+  "next": {
+    "offer": "下一個：{{title}}",
+    "open": "開啟",
+    "dismiss": "關閉",
+    "none": "沒有其他待審查的內容。"
+  },
+  "detail": {
+    "back": "返回清單",
+    "deleted": "此任務已刪除",
+    "load_failed": "無法讀取此拉取要求",
+    "gone": "此任務已沒有關聯的拉取要求",
+    "conflicts": "與基底分支有衝突。",
+    "failed_checks": "失敗的檢查",
+    "read_diff": "檢視變更",
+    "open_on_host": "在程式碼代管平台開啟",
+    "merge_on_host": "合併需在程式碼代管平台進行。",
+    "ask": "要求修改"
+  },
+  "ask": {
+    "sent": "{{agent}} 已收到你的要求",
+    "no_agent": "沒有可接收此要求的代理。",
+    "to": "傳給",
+    "label": "要求的修改",
+    "placeholder": "說明需要修改的內容",
+    "failed": "要求未送出。你的文字已保留。",
+    "sent_as": "將作為留言發佈到 {{issue}}",
+    "send": "傳送",
+    "retry": "重試"
+  },
+  "merge": {
+    "merge": "合併",
+    "hold": "長按合併",
+    "failed": "合併未開始。請重試。",
+    "busy": "此儲存庫已有合併正在進行。",
+    "plan_failed": "無法準備合併。",
+    "into_other": "{{checks}} 通過後合併到 {{target}}。"
+  }
+}

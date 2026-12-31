@@ -48,10 +48,7 @@ const InboxPage = lazy(() => import("./pages/inbox-page").then((m) => ({ default
 const ChatPage = lazy(() => import("@multica/views/chat").then((m) => ({ default: m.ChatPage })));
 const DesktopSettingsRoute = lazy(() => import("./pages/settings-page").then((m) => ({ default: m.DesktopSettingsRoute })));
 const FilePage = lazy(() => import("./fork/files/file-page").then((m) => ({ default: m.FilePage })));
-const DiffsPage = lazy(() => import("./fork/review/diffs-page").then((m) => ({ default: m.DiffsPage })));
-const IssueReviewPage = lazy(() =>
-  import("./fork/review/issue-review-page").then((m) => ({ default: m.IssueReviewPage })),
-);
+const ReviewHome = lazy(() => import("./fork/review/review-home").then((m) => ({ default: m.ReviewHome })));
 const ResultsPage = lazy(() => import("@multica/views/projects/scoreboard").then((m) => ({ default: m.ResultsPage })));
 const TrackerPage = lazy(() => import("./fork/tracker/tracker-page").then((m) => ({ default: m.TrackerPage })));
 const TerminalPage = lazy(() => import("./fork/terminal/terminal-page").then((m) => ({ default: m.TerminalPage })));
@@ -179,10 +176,10 @@ export const appRoutes: RouteObject[] = [
           { path: "browser/:browserId", element: null },
           { path: "files", element: <FilePage /> },
           { path: "file", element: <FilePage /> },
-          { path: "diffs", element: <DiffsPage /> },
+          { path: "diffs", element: <ReviewHome /> },
           { path: "tracker", element: <TrackerPage /> },
           { path: "results", element: <ResultsPage /> },
-          { path: "review/:issueId", element: <IssueReviewPage /> },
+          { path: "review/:issueId", element: <ReviewHome /> },
           { path: "terminal/:termId", element: <TerminalPage /> },
         ],
       },

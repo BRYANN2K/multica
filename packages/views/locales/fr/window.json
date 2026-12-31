@@ -37,8 +37,8 @@
   },
   "status": {
     "label": "État",
-    "at_work_one": "{{count}} au travail",
-    "at_work_other": "{{count}} au travail",
+    "at_work_one": "{{count}} agent au travail",
+    "at_work_other": "{{count}} agents au travail",
     "waiting_one": "{{count}} vous attend",
     "waiting_other": "{{count}} vous attendent",
     "machines_offline_one": "{{count}} machine hors ligne",

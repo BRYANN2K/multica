@@ -375,7 +375,15 @@
     "open": "Review",
     "open_review": "Open the review",
     "more_files_one": "{{count}} more file",
-    "more_files_other": "{{count}} more files"
+    "more_files_other": "{{count}} more files",
+    "issue_deleted": "This task was deleted",
+    "open_task": "Open {{issue}}",
+    "ask_change": "Ask for a change",
+    "ask_change_placeholder": "Say what to change",
+    "to_read_one": "{{count}} file left to read",
+    "to_read_other": "{{count}} files left to read",
+    "local_detail_one": "{{count}} file, branch {{branch}}",
+    "local_detail_other": "{{count}} files, branch {{branch}}"
   },
   "scope": {
     "all": "All",

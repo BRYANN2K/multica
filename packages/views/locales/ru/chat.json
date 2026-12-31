@@ -5,7 +5,8 @@
     "agent_link_no_access": "У вас нет доступа к чату с этим агентом.",
     "no_agent_title": "Пока нет агента для общения",
     "no_agent_description": "Создайте агента, обсудите с ним запрос здесь, и он превратит его в задачи.",
-    "no_agent_action": "Новый агент"
+    "no_agent_action": "Новый агент",
+    "deleted_elsewhere": "Эта беседа удалена"
   },
   "fab": {
     "running": "Multica работает...",

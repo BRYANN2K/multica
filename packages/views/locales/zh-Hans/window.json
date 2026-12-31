@@ -37,7 +37,7 @@
   },
   "status": {
     "label": "状态",
-    "at_work_other": "{{count}} 个工作中",
+    "at_work_other": "{{count}} 个智能体在工作",
     "waiting_other": "{{count}} 项等你处理",
     "machines_offline_other": "{{count}} 台机器离线",
     "online_names_other": "{{names}} 在线",
