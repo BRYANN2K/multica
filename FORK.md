@@ -35,7 +35,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `external` | Issues of Linear, GitHub and Jira | Linked to a task, opened as a page, and turned into tasks. |
 | `fallback` | Backup models | A run moves to the next model of the agent when one cannot finish it. |
 | `chat` | Chat page | One block per bot, a quiet reading column, the effort slider, cards read as conversations, previews in tabs. |
-| `first` | First message of a chat | An empty chat opens on a place drawn in points, with the light of the agent it is for: its shape comes from the letters of the name, its size and color from the effort (`views/chat/components/first-message`, `views/common/soul-orb.tsx`). In a discussion the same light shows what the agent is doing (`views/chat/components/soul`). The place and the lights are two settings. |
+| `first` | First message of a chat | An empty chat opens on a place drawn in points, with the light of the agent it is for: its shape comes from the letters of the name, its size and color from the effort (`views/chat/components/first-message`, `views/common/soul-orb.tsx`). In a discussion the same light shows what the agent is doing (`views/chat/components/soul`). The place and the lights are two settings. In the full window, two chips come before the agent's starters: how many decisions wait for the person, which leads to Pilot, and the last discussion (`first-message/first-starters.tsx`). With the full window, the home draws this place behind the whole window: one light, the box glides to its new spot after the dive. |
 | `pulls` | Pull requests in a chat | One named in an answer gets a live card; the agent can watch it, run a red check again, and merge the commit a person approved. |
 | `model` | Model and effort | The model as a body of light, its effort as a plane dragged through it. In a chat, the providers, their models and the effort unfold inside the message box. |
 | `plan` | Plan and Results pages | The Plan takes the place of the Inbox, whose notifications keep a page; the results are counted on the tasks. |
@@ -52,7 +52,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `enter` | Enter sends in the chat | The chat has its own send key, Enter unless changed in the settings. Every other field keeps Send. |
 | `look` | Calm look | Depth, softer greys and page titles that stand out, as an option of the Default theme. A ring around the picture of an agent says its state. |
 | `ux` | Reading and errors | Headers and composers stay in view, page keys work without a click, a failed load is said, one word for one thing. |
-| `window` | Full window | The frame, the side list, the Pilot page, the board and the task page as one window, with the night, the desktop or nothing behind it. One setting goes back to the classic layout. |
+| `window` | Full window | The frame, the side list, the Pilot page, the board and the task page as one window, with the night, the desktop or nothing behind it. One setting goes back to the classic layout. The full window opens on a home, the Chat page with nothing sent: the place of the first message then stands behind the whole window, the frame wearing its colors, and sending uncovers the app again. A setting opens on the last page instead. |
 | `panel` | Right panel views | A person, or the agent working for them, keeps views beside the work. They are stored per person, can be undone, and are written with `multica panel`. |
 | `choices` | Choices as buttons | A question with choices ends with a `choices` block; the server keeps them as the quick actions of the answer. |
 | `chat` | Chat in the window | Numbered choices, one live line per task named, search, `/watch`, quote or turn a selection into a task, and what changed since the last visit (`views/chat/components/extras`). |
@@ -80,7 +80,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/desktop/src/main/window-foreground.ts` | workbench |
 | `apps/desktop/src/preload/index.d.ts` | annotate, runfiles, workbench, window |
 | `apps/desktop/src/preload/index.ts` | annotate, runfiles, workbench, window |
-| `apps/desktop/src/renderer/src/App.tsx` | tabs |
+| `apps/desktop/src/renderer/src/App.tsx` | tabs, window |
 | `apps/desktop/src/renderer/src/components/desktop-layout-v1.test.tsx` | diffs-pr, workbench, plan, window |
 | `apps/desktop/src/renderer/src/components/desktop-layout.search-workspace.test.tsx` | diffs-pr, workbench, plan |
 | `apps/desktop/src/renderer/src/components/desktop-layout.test.tsx` | diffs-pr, workbench, plan |
@@ -90,16 +90,18 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/desktop/src/renderer/src/components/tab-bar.tsx` | workbench, tabs, ux, window |
 | `apps/desktop/src/renderer/src/components/workspace-route-layout.test.tsx` | annotate, runfiles |
 | `apps/desktop/src/renderer/src/globals.css` | look, model, window, first |
+| `apps/desktop/src/renderer/src/hooks/use-tab-selection-shortcut.ts` | window |
 | `apps/desktop/src/renderer/src/main.tsx` | workbench, external |
 | `apps/desktop/src/renderer/src/pages/issue-detail-page.test.tsx` | ux |
 | `apps/desktop/src/renderer/src/pages/issue-detail-page.tsx` | annotate, ux |
 | `apps/desktop/src/renderer/src/platform/issue-view-tabs.tsx` | tabs |
 | `apps/desktop/src/renderer/src/platform/navigation.test.tsx` | tabs |
-| `apps/desktop/src/renderer/src/platform/navigation.tsx` | tabs |
+| `apps/desktop/src/renderer/src/platform/navigation.tsx` | tabs, window |
+| `apps/desktop/src/renderer/src/platform/workspace-window-bridge.tsx` | window |
 | `apps/desktop/src/renderer/src/routes.tsx` | diffs-pr, annotate, workbench, external, chat, plan |
 | `apps/desktop/src/renderer/src/stores/issue-tabs.ts` | tabs |
 | `apps/desktop/src/renderer/src/stores/tab-store.test.ts` | ux |
-| `apps/desktop/src/renderer/src/stores/tab-store.ts` | annotate, tabs, ux |
+| `apps/desktop/src/renderer/src/stores/tab-store.ts` | annotate, tabs, ux, window |
 | `apps/desktop/tsconfig.node.json` | annotate |
 | `apps/desktop/tsconfig.web.json` | annotate |
 | `apps/desktop/vitest.config.ts` | annotate |
@@ -221,6 +223,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/editor/extensions/submit-shortcut.ts` | enter |
 | `packages/views/editor/html-block-preview.tsx` | chat |
 | `packages/views/editor/index.ts` | workbench |
+| `packages/views/editor/mermaid-diagram.tsx` | window |
 | `packages/views/editor/styles/shell.css` | chat |
 | `packages/views/editor/utils/html-block-document.test.ts` | chat |
 | `packages/views/editor/utils/html-block-document.ts` | chat |
