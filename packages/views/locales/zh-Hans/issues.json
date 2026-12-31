@@ -876,7 +876,10 @@
       "dismiss_failed": "没能忽略这个问题，请重试。",
       "dismiss_unsupported": "当前服务端不支持忽略问题，请联系管理员升级。",
       "dismiss_not_allowed": "你没有启动 {{name}} 的权限，所以不能忽略这个问题。请让有权限的人来处理。",
-      "already_dismissed": "这个问题已经被忽略了。"
+      "already_dismissed": "这个问题已经被忽略了。",
+      "choose": "选择",
+      "choose_named": "回答\"{{option}}\"",
+      "otherwise_placeholder": "或换个方式回答"
     },
     "add_reaction": "添加表情回应",
     "collapse_thread": "收起讨论",

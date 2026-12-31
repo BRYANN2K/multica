@@ -108,7 +108,8 @@
     "failed": "Execução falhou",
     "quota": "Sem cota",
     "checks": "Verificações falharam",
-    "notice": "Precisa de você"
+    "notice": "Precisa de você",
+    "held": "Retida"
   },
   "asks": {
     "answer": "{{agent}} pergunta a você",
@@ -120,7 +121,8 @@
     "failed": "A execução de {{agent}} falhou",
     "quota": "{{agent}} está sem cota",
     "checks": "As verificações do trabalho de {{agent}} falharam",
-    "notice": "{{agent}} precisa de você"
+    "notice": "{{agent}} precisa de você",
+    "held": "A tarefa de {{agent}} está retida"
   },
   "detail": {
     "stopped_ago": "Parado {{ago}}",
@@ -147,6 +149,8 @@
     "try": "Experimentar",
     "try_named": "Experimentar {{name}}",
     "ask_fix": "Pedir a {{agent}} que corrija",
-    "fix_text": "As verificações deste pull request estão falhando. Pode corrigi-las?"
+    "fix_text": "As verificações deste pull request estão falhando. Pode corrigi-las?",
+    "looked": "{{agent}} consultou",
+    "advises_looked": "{{agent}} aconselha “{{option}}” e consultou"
   }
 }

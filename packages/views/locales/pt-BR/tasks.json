@@ -27,14 +27,27 @@
     "merge": "Mesclar",
     "merges_into": "Vai para {{target}}, depois de {{checks}}",
     "checks_failed_one": "{{count}} com falha",
-    "checks_failed_other": "{{count}} com falha"
+    "checks_failed_other": "{{count}} com falha",
+    "held_one": "Parada após {{count}} devolução",
+    "held_other": "Parada após {{count}} devoluções",
+    "run_failed": "A execução falhou",
+    "checks_red_one": "{{count}} verificação com falha",
+    "checks_red_other": "{{count}} verificações com falha",
+    "checks_pending": "Verificações em andamento",
+    "checks_passed_one": "{{count}} verificação aprovada",
+    "checks_passed_other": "{{count}} verificações aprovadas",
+    "merged": "Mesclada",
+    "merged_ago": "Mesclada {{time}}",
+    "for_actor": "Para {{name}}",
+    "nobody": "Sem ninguém"
   },
   "header": {
     "recent_projects": "Projetos recentes",
     "waiting_one": "{{count}} espera você",
     "waiting_other": "{{count}} esperam você",
     "steps_one": "{{count}} etapa",
-    "steps_other": "{{count}} etapas"
+    "steps_other": "{{count}} etapas",
+    "running": "Um agente está trabalhando"
   },
   "create": {
     "placeholder": "Descreva uma tarefa, {{agent}} cuida dela",
@@ -46,14 +59,6 @@
     "retry": "Tentar de novo"
   },
   "task": {
-    "tabs_label": "Seções da tarefa",
-    "tab": {
-      "criteria": "Critérios",
-      "activity": "Conversas",
-      "request": "Pedido",
-      "runs": "Execuções"
-    },
-    "unread": "Novas mensagens",
     "never_there": "Nenhuma passagem registrada aqui",
     "move_here": "Mover a tarefa para cá",
     "now": "Agora",
@@ -61,8 +66,26 @@
     "queued": "Aguardando início",
     "back": "Voltar",
     "write_to": "Escreva para {{agent}} sobre esta tarefa",
-    "no_criteria": "Esta tarefa ainda não tem critérios",
     "sent_back_one": "devolvida {{count}} vez",
-    "sent_back_other": "devolvida {{count}} vezes"
+    "sent_back_other": "devolvida {{count}} vezes",
+    "then": ", depois {{step}}",
+    "then_with": ", depois {{step}} com {{who}}",
+    "running_places": "Em execução nesta tarefa",
+    "review": "Revisar #{{number}}",
+    "exchanges": "Conversas"
+  },
+  "lane": {
+    "label": "Raia: {{name}}",
+    "title": "Raia",
+    "failed": "A raia não foi alterada"
+  },
+  "hold": {
+    "why_one": "“{{step}}” devolveu esta tarefa {{count}} vez.",
+    "why_other": "“{{step}}” devolveu esta tarefa {{count}} vezes.",
+    "limit_one": "O limite é de {{count}} devolução: ninguém trabalha nela até você liberá-la.",
+    "limit_other": "O limite é de {{count}} devoluções: ninguém trabalha nela até você liberá-la.",
+    "told": "Notificação enviada a {{name}}.",
+    "release": "Liberar",
+    "failed": "A tarefa continua retida"
   }
 }

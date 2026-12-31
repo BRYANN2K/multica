@@ -1301,7 +1301,8 @@ export function ChatInput({
       (draft.inputDraftAttachments[draftKey]?.length ?? 0) > 0 ||
       editor.hasActiveUploads();
     const { content } = draftInsertRequest;
-    if (!content.trim()) return;
+    // Nothing to add: the box is only wanted, to answer in one's own words.
+    if (!content.trim()) return editor.focus();
     if (hasDraft) {
       if (!editor.insertMarkdownAtEnd(content)) return;
     } else {

@@ -25,7 +25,6 @@
     "none": "Nothing else waits for your review."
   },
   "detail": {
-    "back": "Back to the list",
     "deleted": "This task was deleted",
     "load_failed": "This pull request could not be read",
     "gone": "No pull request is linked to this task any more",

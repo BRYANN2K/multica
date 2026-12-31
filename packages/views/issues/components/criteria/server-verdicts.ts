@@ -1,21 +1,8 @@
 // The verdicts the server keeps on a task's criteria, laid over what was read
 // from its text. A server without them leaves the text as the only source.
 
-import { queryOptions } from "@tanstack/react-query";
 import type { CardCriteria, CriterionState } from "@multica/core/issues/proofs";
 import type { IssueVerdict } from "@multica/core/types";
-
-/**
- * Where the verdicts come from. To wire: replace by `issueVerdictsOptions` of
- * `@multica/core/factory/queries`, which has this shape.
- */
-export const verdictsOptions = (wsId: string, issueId: string) =>
-  queryOptions({
-    queryKey: ["task-verdicts", wsId, issueId] as const,
-    queryFn: async (): Promise<{ verdicts: IssueVerdict[]; supported: boolean }> => ({ verdicts: [], supported: false }),
-    enabled: !!issueId,
-    staleTime: Infinity,
-  });
 
 export type ServerVerdict = NonNullable<CriterionState["verdict"]> & {
   /** Absent for a verdict read from a comment, which only an agent writes. */

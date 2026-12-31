@@ -66,6 +66,8 @@ interface ExecutionLogSectionProps {
   identifier?: string;
   issueTitle?: string;
   hasChildren?: boolean;
+  /** Folded where the runs stand in the page itself. */
+  defaultOpen?: boolean;
 }
 
 // The sidebar lists this many rows; everything else is in the Runs dialog.
@@ -90,9 +92,10 @@ export function ExecutionLogSection({
   identifier,
   issueTitle,
   hasChildren = false,
+  defaultOpen = true,
 }: ExecutionLogSectionProps) {
   const { t } = useT("issues");
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(defaultOpen);
   const [runsOpen, setRunsOpen] = useState(false);
   const includeSubIssues = useExecutionLogStore((s) => s.includeSubIssues);
   const setIncludeSubIssues = useExecutionLogStore((s) => s.setIncludeSubIssues);

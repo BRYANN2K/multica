@@ -10,7 +10,7 @@ import { issuePullRequestsOptions } from "@multica/core/github/queries";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { issueDetailOptions } from "@multica/core/issues/queries";
 import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
-import { ChevronLeft, ExternalLink, FileCode, TriangleAlert } from "@multica/ui/icons";
+import { ExternalLink, FileCode, TriangleAlert } from "@multica/ui/icons";
 import { Button, buttonVariants } from "@multica/ui/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@multica/ui/components/ui/dialog";
 import { Skeleton } from "@multica/ui/components/ui/skeleton";
@@ -29,14 +29,12 @@ export function WebPullDetail({
   entry,
   pullKey,
   onVerdict,
-  onBack,
 }: {
   issueId: string;
   /** Null once it left the queue. */
   entry: QueueEntry | null;
   pullKey: string | null;
   onVerdict: () => void;
-  onBack: () => void;
 }) {
   const { t } = useT("review");
   const wsId = useWorkspaceId();
@@ -50,14 +48,8 @@ export function WebPullDetail({
     pulls[0];
   const facts = useEntryFacts({ pr: pr ?? null, working: entry?.working ?? false, summary: entry?.summary ?? (pr as never) });
 
-  const back = (
-    <Button size="sm" variant="ghost" className="md:hidden" onClick={onBack}>
-      <ChevronLeft />
-      {t(($) => $.detail.back)}
-    </Button>
-  );
   if (issue.error instanceof ApiError && issue.error.status === 404) {
-    return <Note title={t(($) => $.detail.deleted)}>{back}</Note>;
+    return <Note title={t(($) => $.detail.deleted)} />;
   }
   if (issue.isError || list.isError) {
     return (
@@ -65,7 +57,6 @@ export function WebPullDetail({
         <Button size="sm" variant="outline" onClick={() => void Promise.all([issue.refetch(), list.refetch()])}>
           {t(($) => $.queue.retry)}
         </Button>
-        {back}
       </Note>
     );
   }
@@ -78,14 +69,13 @@ export function WebPullDetail({
       </div>
     );
   }
-  if (!pr) return <Note title={t(($) => $.detail.gone)}>{back}</Note>;
+  if (!pr) return <Note title={t(($) => $.detail.gone)} />;
 
   const checks = checkState(pr);
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-6 py-6">
-          <div className="flex md:hidden">{back}</div>
           <header>
             <AppLink
               href={paths.issueDetail(issueRouteRef(issue.data))}

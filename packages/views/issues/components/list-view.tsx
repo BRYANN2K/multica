@@ -37,6 +37,7 @@ import { ListRow, DraggableListRow, rowParity, type ChildProgress } from "./list
 import { useDragSettle } from "./use-drag-settle";
 import { createIssueDropAnimation, ISSUE_DRAG_OVERLAY_CLASS } from "./drag-drop-animation";
 import { ListLoadMoreFooter } from "./list-load-more-footer";
+import { ListSeekRow, SCROLL_SEEK } from "./scroll-seek";
 import {
   AnimatedListRow,
   AnimatedStatusGroup,
@@ -224,6 +225,7 @@ function FlatListView({
 
   const listComponents = useMemo(
     () => ({
+      ScrollSeekPlaceholder: ListSeekRow,
       Footer: () => (
         <ListLoadMoreFooter
           hasMore={flatPagination.hasMore}
@@ -304,6 +306,8 @@ function FlatListView({
         defaultItemHeight={rowHeight}
         increaseViewportBy={{ top: 400, bottom: 400 }}
         components={listComponents}
+        context={issues}
+        scrollSeekConfiguration={SCROLL_SEEK}
         itemContent={itemContent}
       />
     ) : (
@@ -958,6 +962,7 @@ function StatusAccordionItem({
       // Always a non-undefined object: react-virtuoso throws if `components`
       // is ever undefined (MUL-4474). The footer itself renders null for a
       // short, non-paginated section.
+      ScrollSeekPlaceholder: ListSeekRow,
       Footer: () => (
         <ListLoadMoreFooter
           hasMore={page.hasMore}
@@ -1142,6 +1147,8 @@ function StatusAccordionItem({
         defaultItemHeight={rowHeight}
         increaseViewportBy={{ top: 400, bottom: 400 }}
         components={listComponents}
+        context={issues}
+        scrollSeekConfiguration={SCROLL_SEEK}
         itemContent={itemContent}
       />
     ) : (

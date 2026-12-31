@@ -105,7 +105,8 @@
     "failed": "執行失敗",
     "quota": "額度用盡",
     "checks": "檢查失敗",
-    "notice": "需要你處理"
+    "notice": "需要你處理",
+    "held": "已暫停"
   },
   "asks": {
     "answer": "{{agent}} 在問你",
@@ -117,7 +118,8 @@
     "failed": "{{agent}} 的執行失敗了",
     "quota": "{{agent}} 的額度用盡了",
     "checks": "{{agent}} 的成果未通過檢查",
-    "notice": "{{agent}} 需要你"
+    "notice": "{{agent}} 需要你",
+    "held": "{{agent}} 的任務已暫停"
   },
   "detail": {
     "stopped_ago": "停於{{ago}}",
@@ -143,6 +145,8 @@
     "try": "試用",
     "try_named": "試用 {{name}}",
     "ask_fix": "請 {{agent}} 修復檢查",
-    "fix_text": "這個拉取請求的檢查未通過，請修復。"
+    "fix_text": "這個拉取請求的檢查未通過，請修復。",
+    "looked": "{{agent}} 查看了",
+    "advises_looked": "{{agent}} 建議「{{option}}」，並查看了"
   }
 }

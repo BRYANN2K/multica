@@ -907,7 +907,10 @@
       "dismiss_failed": "La question n'a pas pu être ignorée. Réessayez.",
       "dismiss_unsupported": "Ce serveur ne permet pas encore d'ignorer les questions. Demandez à votre administrateur de le mettre à jour.",
       "dismiss_not_allowed": "Vous ne pouvez pas lancer {{name}}, donc pas ignorer cette question. Demandez à quelqu'un qui le peut.",
-      "already_dismissed": "Quelqu'un a déjà ignoré cette question."
+      "already_dismissed": "Quelqu'un a déjà ignoré cette question.",
+      "choose": "Choisir",
+      "choose_named": "Répondre « {{option}} »",
+      "otherwise_placeholder": "Ou répondre autrement"
     },
     "add_reaction": "Ajouter une réaction",
     "collapse_thread": "Replier le fil",

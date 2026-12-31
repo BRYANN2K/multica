@@ -4,17 +4,17 @@
 // shows its changes; the files of this computer are a second view. After a
 // verdict, the next one is offered.
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useReviewQueueStore } from "@multica/core/review-queue";
 import { GitPullRequest, X } from "@multica/ui/icons";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { Button } from "@multica/ui/components/ui/button";
 import { Skeleton } from "@multica/ui/components/ui/skeleton";
-import { cn } from "@multica/ui/lib/utils";
 import { useT } from "../i18n";
 import { nextAfter, type QueueEntry } from "./queue-model";
 import { QueueList, type LocalChanges } from "./queue-list";
+import { QueueMenu } from "./queue-menu";
 import { useReviewQueue } from "./use-review-queue";
 import { WebPullDetail } from "./web-pull-detail";
 
@@ -51,9 +51,6 @@ export function ReviewQueuePage({
   const queue = useReviewQueue(wsId);
   const given = useReviewQueueStore((s) => s.given);
   const { give, clearGiven } = useReviewQueueStore.getState();
-  // Narrow, the list takes the whole page until one of it is opened.
-  const [listOnly, setListOnly] = useState(false);
-
   const all = [...queue.waiting, ...queue.soon];
   const entry = selected
     ? (all.find((one) => one.issueId === selected.issueId && (!selected.pullKey || one.pullKey === selected.pullKey)) ?? null)
@@ -71,20 +68,40 @@ export function ReviewQueuePage({
     : undefined;
   const open = (one: QueueEntry) => {
     clearGiven();
-    setListOnly(false);
     onView("queue");
     onSelect({ issueId: one.issueId, pullKey: one.pullKey });
   };
-  const list = (className?: string) => (
+  const list = (className?: string, close?: () => void) => (
     <QueueList
       queue={queue}
       selected={view === "queue" ? (entry?.key ?? null) : null}
-      onSelect={open}
-      local={local}
+      onSelect={(one) => {
+        close?.();
+        open(one);
+      }}
+      local={
+        local && {
+          ...local,
+          onOpen: () => {
+            close?.();
+            local.onOpen();
+          },
+        }
+      }
       className={className}
     />
   );
-  const embedded = list("max-h-[45%] shrink-0 border-b");
+  // Eight entries are seen whole where the column fits. In a narrow window, or a
+  // place too thin for it, the menu takes its place.
+  const embedded = list("max-h-[37rem] shrink-0 border-b max-[1100px]:hidden @max-2xl/review:hidden");
+  const menu = (
+    <QueueMenu
+      count={queue.waiting.length}
+      current={view === "local" ? t(($) => $.queue.local) : (entry?.title ?? "")}
+      list={(close) => list("max-h-[min(38.5rem,70dvh)]", close)}
+      className="min-[1100px]:@2xl/review:hidden"
+    />
+  );
 
   if (queue.loading) return <Loading />;
   if (queue.failed) {
@@ -96,7 +113,14 @@ export function ReviewQueuePage({
       </Center>
     );
   }
-  if (view === "local" && renderLocal) return <div className="flex h-full min-h-0 flex-col">{renderLocal(embedded)}</div>;
+  if (view === "local" && renderLocal) {
+    return (
+      <div className="@container/review flex h-full min-h-0 flex-col">
+        {menu}
+        <div className="min-h-0 flex-1">{renderLocal(embedded)}</div>
+      </div>
+    );
+  }
   if (!selected && !first) {
     return (
       <Center title={t(($) => $.queue.empty)} icon>
@@ -116,7 +140,8 @@ export function ReviewQueuePage({
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="@container/review flex h-full min-h-0 flex-col">
+      {menu}
       {verdictHere ? (
         <div role="status" className="flex min-h-11 shrink-0 items-center gap-3 border-b bg-muted/50 px-4 py-1.5 text-label">
           <span className="min-w-0 flex-1 truncate">
@@ -139,16 +164,14 @@ export function ReviewQueuePage({
           renderPull({ ...selected, queue: embedded, onVerdict })
         ) : (
           <div className="flex h-full min-h-0">
-            {/* Narrow, the list and the one that is open take turns. */}
-            {list(cn("w-72 shrink-0 border-r max-md:w-full max-md:border-r-0", !listOnly && "max-md:hidden"))}
-            <div className={cn("flex min-w-0 flex-1", !!listOnly && "max-md:hidden")}>
+            {list("w-72 shrink-0 border-r max-[1100px]:hidden @max-2xl/review:hidden")}
+            <div className="flex min-w-0 flex-1">
               <WebPullDetail
                 key={`${selected.issueId}:${selected.pullKey}`}
                 issueId={selected.issueId}
                 entry={entry}
                 pullKey={selected.pullKey}
                 onVerdict={onVerdict}
-                onBack={() => setListOnly(true)}
               />
             </div>
           </div>

@@ -222,7 +222,9 @@
     "see_comment": "查看评论",
     "see_proof": "查看 {{name}} 的证据",
     "see_verdict": "查看 {{name}} 的检查",
-    "copy": "复制"
+    "copy": "复制",
+    "your_verdict": "你的判定",
+    "save_failed": "未能保存你的判定"
   },
   "train": {
     "open": "准备合并列车",

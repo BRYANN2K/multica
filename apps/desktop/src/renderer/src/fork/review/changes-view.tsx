@@ -276,19 +276,22 @@ export function ChangesView({
 
       <div className="flex min-h-0 flex-1 @max-2xl/changes:flex-col">
         {listOpen && (aside || files.length > 0) ? (
-          <aside aria-label={t(($) => $.review.files)} className="relative flex shrink-0 flex-col border-r @max-2xl/changes:max-h-[45%] @max-2xl/changes:w-full! @max-2xl/changes:overflow-y-auto @max-2xl/changes:[&>nav]:max-h-52 @max-2xl/changes:*:shrink-0 @max-2xl/changes:border-r-0 @max-2xl/changes:border-b" style={{ width: listWidth }}>
-            {aside}
-            {files.length > 0 ? (
-              <FileList
-                files={files}
-                active={active}
-                isViewed={isViewed}
-                notes={notes}
-                onPick={reveal}
-                filterRef={filter}
-              />
-            ) : null}
-            {asideEnd}
+          <aside aria-label={t(($) => $.review.files)} className="relative flex shrink-0 flex-col border-r @max-2xl/changes:max-h-[45%] @max-2xl/changes:w-full! @max-2xl/changes:border-r-0 @max-2xl/changes:border-b" style={{ width: listWidth }}>
+            {/* What stands above the list is seen whole; the column scrolls when it is taller. */}
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto @max-2xl/changes:[&>nav]:max-h-52 @max-2xl/changes:*:shrink-0">
+              {aside}
+              {files.length > 0 ? (
+                <FileList
+                  files={files}
+                  active={active}
+                  isViewed={isViewed}
+                  notes={notes}
+                  onPick={reveal}
+                  filterRef={filter}
+                />
+              ) : null}
+              {asideEnd}
+            </div>
             <div className="@max-2xl/changes:hidden">
               <ResizeHandle
                 label={t(($) => $.review.list_resize)}

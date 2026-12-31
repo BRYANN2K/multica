@@ -222,7 +222,9 @@
     "see_comment": "查看評論",
     "see_proof": "查看 {{name}} 的證據",
     "see_verdict": "查看 {{name}} 的檢查",
-    "copy": "複製"
+    "copy": "複製",
+    "your_verdict": "你的判定",
+    "save_failed": "未能儲存你的判定"
   },
   "train": {
     "open": "準備合併列車",

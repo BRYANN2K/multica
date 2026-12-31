@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@multica/core/auth";
+import { issueCardFactsOptions } from "@multica/core/factory/card-facts";
 import { inboxListOptions } from "@multica/core/inbox/queries";
 import { forYou } from "@multica/core/projects/plan";
 import type { ReadingNote } from "@multica/core/projects/reading-order";
@@ -10,7 +11,7 @@ import { isTrainLive } from "@multica/core/projects/train";
 import type { PlanCard } from "@multica/core/projects/plan";
 import { useReviewQueue } from "../../../review-queue/use-review-queue";
 import { usePlanHost } from "./plan-host";
-import { buildDecisions, type Decision } from "./pilot-model";
+import { buildDecisions, isHoldNotice, type Decision } from "./pilot-model";
 import { useTrainRuns } from "./train";
 import { useReadingOrder } from "./use-reading-order";
 import type { Plan } from "./use-plan";
@@ -38,6 +39,11 @@ export function useDecisions(wsId: string, enabled = true, quiet = false): Decis
   // The order does not change a number: a number in a corner reads no file.
   const { items, notes } = useReadingOrder(asked, plan, !quiet);
   const [done, setDone] = useState<ReadonlySet<string>>(new Set());
+  // A hold notice outlives its hold: ask which tasks are still held.
+  const heldIds = useMemo(() => (inbox ?? []).filter((item) => !item.archived && isHoldNotice(item)).flatMap((item) => item.issue_id ?? []), [inbox]);
+  const facts = useQuery({ ...issueCardFactsOptions(wsId, heldIds), enabled: enabled && heldIds.length > 0 });
+  // Only an answer about these very tasks says one was let go.
+  const holds = facts.isPlaceholderData || !facts.data?.supported ? null : facts.data.byId;
   const list = useMemo(() => {
     // What is on a train that runs waits for nobody.
     const onTrain = new Set(runs.filter(isTrainLive).flatMap((run) => run.cars.map((car) => `${run.repo}#${car.number}`)));
@@ -53,9 +59,10 @@ export function useDecisions(wsId: string, enabled = true, quiet = false): Decis
     }).filter(
       (decision) =>
         !done.has(decision.key) &&
+        !(decision.kind === "held" && holds && !holds.get(decision.issueId!)?.hold) &&
         !(decision.kind === "review" && plan.pullsByIssue[decision.issueId!]?.some((p) => onTrain.has(`${p.repo_owner}/${p.repo_name}#${p.number}`))),
     );
-  }, [items, plan.cards, plan.tasksByIssue, plan.projects, plan.pullsByIssue, queue.waiting, queue.soon, inbox, userId, done, runs]);
+  }, [items, plan.cards, plan.tasksByIssue, plan.projects, plan.pullsByIssue, queue.waiting, queue.soon, inbox, userId, done, runs, holds]);
   return {
     list,
     notes,

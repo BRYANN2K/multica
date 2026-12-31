@@ -27,14 +27,27 @@
     "merge": "Fusionner",
     "merges_into": "Fusion dans {{target}}, après {{checks}}",
     "checks_failed_one": "{{count}} rouge",
-    "checks_failed_other": "{{count}} rouges"
+    "checks_failed_other": "{{count}} rouges",
+    "held_one": "Arrêtée après {{count}} renvoi",
+    "held_other": "Arrêtée après {{count}} renvois",
+    "run_failed": "L'exécution a échoué",
+    "checks_red_one": "{{count}} vérification en échec",
+    "checks_red_other": "{{count}} vérifications en échec",
+    "checks_pending": "Vérifications en cours",
+    "checks_passed_one": "{{count}} vérification passée",
+    "checks_passed_other": "{{count}} vérifications passées",
+    "merged": "Fusionnée",
+    "merged_ago": "Fusionnée {{time}}",
+    "for_actor": "Pour {{name}}",
+    "nobody": "Sans personne"
   },
   "header": {
     "recent_projects": "Projets récents",
     "waiting_one": "{{count}} vous attend",
     "waiting_other": "{{count}} vous attendent",
     "steps_one": "{{count}} étape",
-    "steps_other": "{{count}} étapes"
+    "steps_other": "{{count}} étapes",
+    "running": "Un agent travaille"
   },
   "create": {
     "placeholder": "Décrivez une tâche, {{agent}} s'en occupe",
@@ -46,14 +59,6 @@
     "retry": "Réessayer"
   },
   "task": {
-    "tabs_label": "Rubriques de la tâche",
-    "tab": {
-      "criteria": "Critères",
-      "activity": "Échanges",
-      "request": "Demande",
-      "runs": "Exécutions"
-    },
-    "unread": "Nouveaux messages",
     "never_there": "Aucun passage enregistré ici",
     "move_here": "Déplacer la tâche ici",
     "now": "En ce moment",
@@ -61,8 +66,26 @@
     "queued": "En attente de démarrage",
     "back": "Retour",
     "write_to": "Écrire à {{agent}} sur cette tâche",
-    "no_criteria": "Aucun critère dans cette tâche pour l'instant",
     "sent_back_one": "renvoyée {{count}} fois",
-    "sent_back_other": "renvoyée {{count}} fois"
+    "sent_back_other": "renvoyée {{count}} fois",
+    "then": ", puis {{step}}",
+    "then_with": ", puis {{step}} avec {{who}}",
+    "running_places": "En marche pour cette tâche",
+    "review": "Relire #{{number}}",
+    "exchanges": "Échanges"
+  },
+  "lane": {
+    "label": "Voie : {{name}}",
+    "title": "Voie",
+    "failed": "La voie n’a pas été changée"
+  },
+  "hold": {
+    "why_one": "« {{step}} » a renvoyé cette tâche {{count}} fois.",
+    "why_other": "« {{step}} » a renvoyé cette tâche {{count}} fois.",
+    "limit_one": "La limite est de {{count}} renvoi : personne n’y travaille tant que vous ne la relancez pas.",
+    "limit_other": "La limite est de {{count}} renvois : personne n’y travaille tant que vous ne la relancez pas.",
+    "told": "Notification envoyée à {{name}}.",
+    "release": "La relancer",
+    "failed": "La tâche est toujours retenue"
   }
 }

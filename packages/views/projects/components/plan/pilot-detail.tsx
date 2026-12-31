@@ -15,7 +15,7 @@ import { openBlockers } from "@multica/core/projects/owner";
 import { specAgent, withoutStart, type PlanCard } from "@multica/core/projects/plan";
 import type { ReadingNote } from "@multica/core/projects/reading-order";
 import { runtimeRateLimitsOptions } from "@multica/core/runtimes/queries";
-import type { Issue } from "@multica/core/types";
+import type { Issue, IssueStatus } from "@multica/core/types";
 import { Button } from "@multica/ui/components/ui/button";
 import { Skeleton } from "@multica/ui/components/ui/skeleton";
 import { ArrowUpRight, FileText, GitPullRequest, RefreshCw } from "@multica/ui/icons";
@@ -24,6 +24,9 @@ import { ActorAvatar } from "../../../common/actor-avatar";
 import { ReadonlyContent } from "../../../editor";
 import { useT, useTimeAgo } from "../../../i18n";
 import { AgentQuestionBody, commentQuestion, isOpenQuestion } from "../../../issues/components/agent-question-card";
+import { LanePicker, ReleaseButton } from "../../../issues/components/task-flow";
+import { LookedAt } from "./looked-at";
+import { useStatusLabel } from "../../../issues/utils/status-label";
 import { AppLink } from "../../../navigation";
 import { MergeButton } from "../../../review-queue/merge-button";
 import { checkState } from "../../../review-queue/queue-model";
@@ -76,16 +79,22 @@ export function PilotDetail({
       className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-6 py-6"
     >
       <header className="flex flex-col gap-3">
-        <div className="flex min-w-0 items-center gap-2 text-caption text-muted-foreground">
-          {decision.agentId && <ActorAvatar actorType="agent" actorId={decision.agentId} size="md" profileLink={false} />}
-          <span className={cn("truncate font-medium", decision.stopped ? "text-warning" : "text-foreground")}>
-            {who ? t(($) => $.asks[decision.kind], { agent: who }) : t(($) => $.kind[decision.kind])}
-          </span>
-          {decision.since > 0 && (
-            <span className="shrink-0 text-faint-foreground">
-              {t(($) => $.detail[decision.stopped ? "stopped_ago" : "came_ago"], { ago: timeAgo(new Date(decision.since).toISOString()) })}
+        <div className="flex min-w-0 items-center gap-3 text-caption text-muted-foreground">
+          {decision.agentId && (
+            <span className={cn("flex shrink-0 rounded-full", decision.stopped && "ring-2 ring-warning")}>
+              <ActorAvatar actorType="agent" actorId={decision.agentId} size="xl" profileLink={false} />
             </span>
           )}
+          <div className="min-w-0">
+            <p className={cn("truncate text-body font-semibold", decision.stopped ? "text-warning" : "text-foreground")}>
+              {who ? t(($) => $.asks[decision.kind], { agent: who }) : t(($) => $.kind[decision.kind])}
+            </p>
+            {decision.since > 0 && (
+              <p className="truncate">
+                {t(($) => $.detail[decision.stopped ? "stopped_ago" : "came_ago"], { ago: timeAgo(new Date(decision.since).toISOString()) })}
+              </p>
+            )}
+          </div>
         </div>
         <h2 className="text-display-sm font-semibold text-balance break-words text-foreground">{question ?? title}</h2>
         {issue && (
@@ -117,6 +126,7 @@ function Body(props: BodyProps) {
   const { decision } = props;
   const card = decision.card;
   if (decision.kind === "notice") return <Notice {...props} />;
+  if (decision.kind === "held") return <Held {...props} />;
   // Every other kind is about a task the plan holds.
   if (!card) return null;
   const known = { ...props, card };
@@ -173,7 +183,7 @@ function LoadError({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-function Answer({ card, plan }: CardProps) {
+function Answer({ card, plan, decision }: CardProps) {
   const { t } = useT("pilot");
   const timeline = useQuery(issueTimelineOptions(card.issue.id));
   const asked = plan.questionByIssue.get(card.issue.id);
@@ -185,15 +195,25 @@ function Answer({ card, plan }: CardProps) {
     <>
       {/* Answered here with the same card as on the task. */}
       {entry && question ? (
-        <AgentQuestionBody issueId={card.issue.id} entry={entry} question={question} />
+        <AgentQuestionBody issueId={card.issue.id} entry={entry} question={question} choiceCards />
       ) : (
         <p className="text-body text-muted-foreground">{t(($) => $.detail.unread_question)}</p>
       )}
       <Actions>
         <OpenTask issue={card.issue} />
       </Actions>
+      <Looked taskId={entry?.source_task_id ?? decision.task?.id} agentId={decision.agentId} advice={question?.questions[0]?.options.find((o) => o.recommended)?.label} />
     </>
   );
+}
+
+/** What the asking run looked at, under what it advises. */
+function Looked({ taskId, agentId, advice }: { taskId: string | undefined; agentId: string | null; advice?: string }) {
+  const { t } = useT("pilot");
+  const agentName = useAgentName();
+  if (!taskId || !agentId) return null;
+  const agent = agentName(agentId);
+  return <LookedAt taskId={taskId} heading={advice ? t(($) => $.detail.advises_looked, { agent, option: advice }) : t(($) => $.detail.looked, { agent })} />;
 }
 
 function Decide({ card, plan, onDone }: CardProps) {
@@ -388,6 +408,7 @@ function Failed({ card, decision, onDone }: CardProps) {
           {t(($) => $.detail.not_started)}
         </p>
       )}
+      <Looked taskId={task?.id} agentId={decision.agentId} />
       <Actions>
         <Button size="sm" disabled={again.isPending} onClick={() => again.mutate()}>
           <RefreshCw />
@@ -410,6 +431,28 @@ function Open({ card, decision }: CardProps) {
       </p>
       <Actions>
         <OpenTask issue={card.issue} variant="default" />
+      </Actions>
+    </>
+  );
+}
+
+/** A step sent the task back once too often: why, and the way to let it go on. */
+function Held({ decision, card, onDone }: BodyProps & { card?: PlanCard }) {
+  const { t } = useT("tasks");
+  const wsId = useWorkspaceId();
+  const statusLabel = useStatusLabel(wsId);
+  const details = decision.notice?.details ?? {};
+  const issue = card?.issue ?? decision.card?.issue;
+  return (
+    <>
+      <p className="text-body text-foreground">
+        {t(($) => $.hold.why, { count: Number(details.returns) || 0, step: statusLabel(String(details.step ?? "") as IssueStatus) })}
+      </p>
+      <p className="text-body text-muted-foreground">{t(($) => $.hold.limit, { count: Number(details.max_returns) || 0 })}</p>
+      {issue && <LanePicker issue={issue} className="self-start text-caption text-muted-foreground" />}
+      <Actions>
+        <ReleaseButton issueId={decision.issueId!} onReleased={onDone} />
+        {issue && <OpenTask issue={issue} />}
       </Actions>
     </>
   );

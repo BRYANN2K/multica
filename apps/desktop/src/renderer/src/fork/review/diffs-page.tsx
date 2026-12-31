@@ -52,7 +52,7 @@ export function DiffsPage({ aside }: { aside?: ReactNode } = {}) {
     <div className="@container/beside h-full min-h-0">
       <div className="flex h-full min-h-0 @max-2xl/beside:flex-col">
         {aside ? (
-          <aside className="flex w-[280px] shrink-0 flex-col border-r [&>nav]:max-h-none [&>nav]:flex-1 [&>nav]:border-b-0 @max-2xl/beside:max-h-[45%] @max-2xl/beside:w-full @max-2xl/beside:border-r-0 @max-2xl/beside:border-b">{aside}</aside>
+          <aside className="flex w-[280px] shrink-0 flex-col border-r max-[1100px]:hidden @max-2xl/review:hidden [&>nav]:max-h-none [&>nav]:flex-1 [&>nav]:border-b-0 @max-2xl/beside:max-h-[45%] @max-2xl/beside:w-full @max-2xl/beside:border-r-0 @max-2xl/beside:border-b">{aside}</aside>
         ) : null}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="flex h-11 shrink-0 items-center border-b px-3">

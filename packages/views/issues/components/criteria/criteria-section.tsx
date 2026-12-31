@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, ChevronDown, CircleDashed, XCircle } from "@multica/ui/icons";
+import { AlertTriangle, CheckCircle2, ChevronDown, Circle, CircleDashed, XCircle } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import { cn } from "@multica/ui/lib/utils";
 import { issuePullRequestsOptions } from "@multica/core/github/queries";
+import { issueVerdictsOptions } from "@multica/core/factory/queries";
 import type { Verdict } from "@multica/core/issues/criteria";
 import { cardCriteria, countHeld, isOlderCommit, type CardCriteria, type CriterionState, type Proof } from "@multica/core/issues/proofs";
 import { snapshotOf, specChange, useSpecSnapshotStore } from "@multica/core/issues/spec-snapshot-store";
@@ -20,7 +21,8 @@ import { useFirstRows } from "../../../projects/components/plan/show-more";
 import { DeliverableThumbnail } from "../deliverables/deliverable-thumbnail";
 import { useOpenAttachment } from "../deliverables/use-open-attachment";
 import { CopyLine } from "./copy-line";
-import { verdictsOptions, withServerVerdicts, type ServerVerdict } from "./server-verdicts";
+import { withServerVerdicts, type ServerVerdict } from "./server-verdicts";
+import { VerdictActions } from "./verdict-actions";
 
 /** Files shown on a closed line; the others are inside. */
 const FILES_ON_LINE = 2;
@@ -35,7 +37,7 @@ export function useCardCriteria(
   const { verdictTable, proofTable } = usePlanStore((s) => s.settings);
   const { id, description, workspace_id: wsId = "" } = task;
   // A card that names no workspace asks the server for nothing.
-  const { data: server } = useQuery(verdictsOptions(wsId, wsId ? (id ?? "") : ""));
+  const { data: server } = useQuery(issueVerdictsOptions(wsId, wsId ? (id ?? "") : ""));
   return useMemo(
     () => withServerVerdicts(cardCriteria(description ?? "", timeline, verdictTable, proofTable), server?.verdicts ?? []),
     [description, timeline, verdictTable, proofTable, server],
@@ -47,19 +49,20 @@ export function useCardCriteria(
  * what another agent said of it. Nothing shows until one of the two exists:
  * before that, the description already says it all.
  */
-export function CriteriaSection({ issue, timeline, onComment, tabbed = false }: {
+export function CriteriaSection({ issue, timeline, onComment, plain = false }: {
   issue: Issue;
   timeline: readonly TimelineEntry[];
   onComment: (commentId: string) => void;
   /**
-   * Where the criteria have a tab of their own: shown before any proof, said
-   * when there are none, and without the heading and the fold the tab replaces.
+   * As a part of the task page: shown before any proof, in plain lines, and
+   * without the fold.
    */
-  tabbed?: boolean;
+  plain?: boolean;
 }) {
   const { t } = useT("plan");
-  const { t: tTasks } = useT("tasks");
   const { rows, unread, provedAt } = useCardCriteria(issue, timeline);
+  const wsId = issue.workspace_id ?? "";
+  const { data: server } = useQuery(issueVerdictsOptions(wsId, wsId ? issue.id : ""));
 
   const kept = useSpecSnapshotStore((s) => s.byIssue[issue.id]);
   const change = specChange(provedAt, rows, timeline, kept);
@@ -68,19 +71,31 @@ export function CriteriaSection({ issue, timeline, onComment, tabbed = false }: 
     if (seen) useSpecSnapshotStore.getState().keep(issue.id, snapshotOf(provedAt!, rows));
   }, [seen, issue.id, provedAt, rows]);
 
-  const empty = unread.length === 0 && !(tabbed ? rows.length > 0 : rows.some((r) => r.proof || r.verdict));
-  if (empty) return tabbed ? <p className="mt-4 text-body text-muted-foreground">{tTasks(($) => $.task.no_criteria)}</p> : null;
-  return <Section issueId={issue.id} rows={rows} unread={unread} change={change} onComment={onComment} title={t(($) => $.proof.title)} tabbed={tabbed} />;
+  const empty = unread.length === 0 && !(plain ? rows.length > 0 : rows.some((r) => r.proof || r.verdict));
+  if (empty) return null;
+  return (
+    <Section
+      issueId={issue.id}
+      rows={rows}
+      unread={unread}
+      change={change}
+      onComment={onComment}
+      title={t(($) => $.proof.title)}
+      plain={plain}
+      writable={!!server?.supported}
+    />
+  );
 }
 
-function Section({ issueId, rows, unread, change, onComment, title, tabbed }: {
+function Section({ issueId, rows, unread, change, onComment, title, plain, writable }: {
   issueId: string;
   rows: CriterionState[];
   unread: { commentId: string; what: "proof" | "verdict" }[];
   change: ReturnType<typeof specChange>;
   onComment: (commentId: string) => void;
   title: string;
-  tabbed: boolean;
+  plain: boolean;
+  writable: boolean;
 }) {
   const { t } = useT("plan");
   const [closedByHand, setClosed] = useState<boolean | null>(null);
@@ -101,14 +116,16 @@ function Section({ issueId, rows, unread, change, onComment, title, tabbed }: {
   const checked = rows.some((r) => r.verdict);
   const unreadable = (what: "proof" | "verdict") => unread.some((u) => u.what === what);
   // Nothing left to look at folds away, and a long list starts with what is.
-  const closed = !tabbed && (closedByHand ?? (left === 0 && unread.length === 0));
+  const closed = !plain && (closedByHand ?? (left === 0 && unread.length === 0));
   const filtered = left > 0 && (onlyOpenByHand ?? rows.length > firstRows);
   const { shown, button: more } = useFirstRows(filtered ? lines.filter((l) => l.open) : lines);
 
   return (
-    <section aria-label={title} data-testid="criteria" className={cn("@container", tabbed ? "mt-2" : "mt-10")}>
+    <section aria-label={title} data-testid="criteria" className={cn("@container", plain ? "mt-6" : "mt-10")}>
       <div className="mb-2 flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1">
-        {!tabbed && (
+        {plain ? (
+          <h2 className="text-title-sm font-semibold">{title}</h2>
+        ) : (
           <button
             type="button"
             aria-expanded={!closed}
@@ -145,10 +162,30 @@ function Section({ issueId, rows, unread, change, onComment, title, tabbed }: {
           ))}
           {change.state === "unknown" ? <Notice>{t(($) => $.proof.spec_moved)}</Notice> : null}
           {rows.length > 0 ? (
-            <div className="overflow-hidden rounded-card border bg-card shadow-surface">
-              <ul className="divide-y">
+            <div className={cn(!plain && "overflow-hidden rounded-card border bg-card shadow-surface")}>
+              <ul className={plain ? "flex flex-col gap-0.5" : "divide-y"}>
                 {shown.map(({ row, older, changed }) => (
-                  <CriterionLine key={row.id} row={row} older={older} changed={changed} unread={unreadable} onFile={openFile} onComment={onComment} />
+                  <CriterionLine
+                    key={row.id}
+                    row={row}
+                    plain={plain}
+                    actions={
+                      writable ? (
+                        <VerdictActions
+                          issueId={issueId}
+                          // Known only by its number when no spec states it.
+                          criterion={row.text ?? row.id}
+                          position={rows.indexOf(row)}
+                          current={ownVerdict(row.verdict)}
+                        />
+                      ) : null
+                    }
+                    older={older}
+                    changed={changed}
+                    unread={unreadable}
+                    onFile={openFile}
+                    onComment={onComment}
+                  />
                 ))}
               </ul>
               {more}
@@ -191,8 +228,14 @@ function useVerdictName() {
     verdict === "held" ? t(($) => $.settings.held) : verdict === "not_held" ? t(($) => $.settings.notHeld) : t(($) => $.settings.notProven);
 }
 
-function CriterionLine({ row, older, changed, unread, onFile, onComment }: {
+/** What a person said of a criterion, as the buttons show it. */
+const ownVerdict = (verdict: ServerVerdict | null) => (verdict?.byType !== "member" ? null : verdict.value === "held" ? "pass" : "fail");
+
+function CriterionLine({ row, plain, actions, older, changed, unread, onFile, onComment }: {
   row: CriterionState;
+  plain: boolean;
+  /** A person's own verdict buttons, shown on the open line. */
+  actions: ReactNode;
   older: boolean;
   changed: boolean;
   /** Tables nobody could read: what they say of this one is not known. */
@@ -213,9 +256,20 @@ function CriterionLine({ row, older, changed, unread, onFile, onComment }: {
   // Held without a proof: somebody checked it all the same.
   const quiet = !changed && !older && verdict?.value === "held";
 
+  const PlainIcon = verdict?.value === "held" ? CheckCircle2 : verdict?.value === "not_held" ? XCircle : Circle;
+  const plainTone = verdict?.value === "held" ? "text-success" : verdict?.value === "not_held" ? "text-destructive" : "text-faint-foreground";
+
   return (
     <li data-criterion={row.id} className="relative">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 px-3 py-2 @lg:grid-cols-[minmax(0,1fr)_auto_8rem]">
+      <div
+        className={cn(
+          "grid items-start gap-x-3 gap-y-1",
+          plain
+            ? "grid-cols-[auto_minmax(0,1fr)_auto_auto] py-1"
+            : "grid-cols-[minmax(0,1fr)_auto] px-3 py-2 @lg:grid-cols-[minmax(0,1fr)_auto_8rem]",
+        )}
+      >
+        {plain ? <PlainIcon aria-hidden className={cn("mt-1 size-4 shrink-0", plainTone)} /> : null}
         <button
           type="button"
           aria-expanded={open}
@@ -223,7 +277,7 @@ function CriterionLine({ row, older, changed, unread, onFile, onComment }: {
           className="min-w-0 rounded-xs text-left outline-none after:absolute after:inset-x-0 after:top-0 after:h-10 focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span className={cn("text-body", !open && "line-clamp-2", open && "whitespace-pre-line")}>
-            <span className="mr-2 text-caption tabular-nums text-muted-foreground">{row.id}</span>
+            <span className={cn("mr-2 text-caption tabular-nums text-muted-foreground", plain && "sr-only")}>{row.id}</span>
             {row.text}
           </span>
           {notes.length > 0 ? <span className={cn("mt-0.5 block text-caption", quiet ? "text-muted-foreground" : "text-warning")}>{notes.join(", ")}</span> : null}
@@ -238,8 +292,15 @@ function CriterionLine({ row, older, changed, unread, onFile, onComment }: {
         ) : (
           <span />
         )}
-        <span className="col-span-2 flex min-w-0 items-center gap-1.5 text-caption @lg:col-span-1 @lg:min-h-6">
-          {verdict && mark ? (
+        <span
+          className={cn(
+            "flex min-w-0 items-center gap-1.5 text-caption",
+            plain ? "min-h-6 justify-end text-muted-foreground" : "col-span-2 @lg:col-span-1 @lg:min-h-6",
+          )}
+        >
+          {plain ? (
+            verdict ? verdictName(verdict.value) : unread("verdict") ? null : t(($) => $.proof.unchecked)
+          ) : verdict && mark ? (
             <>
               <mark.Icon aria-hidden className={cn("size-3.5 shrink-0", mark.tone)} />
               <span className="min-w-0 truncate">
@@ -255,13 +316,15 @@ function CriterionLine({ row, older, changed, unread, onFile, onComment }: {
         </span>
       </div>
       {open ? (
-        <div className="flex flex-col gap-2 px-3 pb-3 text-body">
+        <div className={cn("flex flex-col gap-2 pb-3 text-body", plain ? "pl-7" : "px-3")}>
+          {plain && verdict ? <p className="text-caption text-muted-foreground">{[verdictName(verdict.value), verdictBy].join(" ")}</p> : null}
           {verdict?.note ? <p className="whitespace-pre-line text-muted-foreground">{verdict.note}</p> : null}
           {proof ? <ProofDetail proof={proof} older={older} onFile={onFile} /> : null}
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-muted-foreground">
             {proof ? <LinkButton onClick={() => onComment(proof.commentId)}>{t(($) => $.proof.see_proof, { name: getAgentName(proof.by) })}</LinkButton> : null}
             {verdict?.commentId ? <LinkButton onClick={() => onComment(verdict.commentId)}>{t(($) => $.proof.see_verdict, { name: verdictBy })}</LinkButton> : null}
           </div>
+          {actions}
         </div>
       ) : null}
     </li>

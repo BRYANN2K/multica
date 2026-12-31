@@ -26,12 +26,22 @@
     "open": "開啟",
     "merge": "合併",
     "merges_into": "{{checks}} 通過後合併到 {{target}}",
-    "checks_failed_other": "{{count}} 項失敗"
+    "checks_failed_other": "{{count}} 項失敗",
+    "held_other": "退回 {{count}} 次後已停止",
+    "run_failed": "執行失敗",
+    "checks_red_other": "{{count}} 項檢查失敗",
+    "checks_pending": "檢查進行中",
+    "checks_passed_other": "{{count}} 項檢查通過",
+    "merged": "已合併",
+    "merged_ago": "{{time}}合併",
+    "for_actor": "交給 {{name}}",
+    "nobody": "無人負責"
   },
   "header": {
     "recent_projects": "最近的專案",
     "waiting_other": "{{count}} 項等你處理",
-    "steps_other": "{{count}} 個步驟"
+    "steps_other": "{{count}} 個步驟",
+    "running": "代理工作中"
   },
   "create": {
     "placeholder": "描述任務，{{agent}} 會處理",
@@ -43,14 +53,6 @@
     "retry": "重試"
   },
   "task": {
-    "tabs_label": "任務分頁",
-    "tab": {
-      "criteria": "標準",
-      "activity": "交流",
-      "request": "需求",
-      "runs": "執行"
-    },
-    "unread": "新訊息",
     "never_there": "沒有經過此步驟的紀錄",
     "move_here": "將任務移到這裡",
     "now": "目前",
@@ -58,7 +60,23 @@
     "queued": "等待開始",
     "back": "返回",
     "write_to": "就此任務留言給 {{agent}}",
-    "no_criteria": "此任務尚無標準",
-    "sent_back_other": "退回 {{count}} 次"
+    "sent_back_other": "退回 {{count}} 次",
+    "then": "，然後是{{step}}",
+    "then_with": "，然後由{{who}}處理{{step}}",
+    "running_places": "此任務正在執行",
+    "review": "審查 #{{number}}",
+    "exchanges": "往來紀錄"
+  },
+  "lane": {
+    "label": "泳道：{{name}}",
+    "title": "泳道",
+    "failed": "泳道未變更"
+  },
+  "hold": {
+    "why_other": "「{{step}}」已將此任務退回 {{count}} 次。",
+    "limit_other": "上限為 {{count}} 次，在你放行之前沒有人處理它。",
+    "told": "已通知 {{name}}。",
+    "release": "放行",
+    "failed": "任務仍被暫停"
   }
 }

@@ -108,7 +108,8 @@
     "failed": "Ejecución fallida",
     "quota": "Sin cuota",
     "checks": "Comprobaciones fallidas",
-    "notice": "Te necesita"
+    "notice": "Te necesita",
+    "held": "Retenida"
   },
   "asks": {
     "answer": "{{agent}} te pregunta",
@@ -120,7 +121,8 @@
     "failed": "Falló la ejecución de {{agent}}",
     "quota": "{{agent}} no tiene cuota",
     "checks": "Fallaron las comprobaciones del trabajo de {{agent}}",
-    "notice": "{{agent}} te necesita"
+    "notice": "{{agent}} te necesita",
+    "held": "La tarea de {{agent}} está retenida"
   },
   "detail": {
     "stopped_ago": "Detenido {{ago}}",
@@ -147,6 +149,8 @@
     "try": "Probar",
     "try_named": "Probar {{name}}",
     "ask_fix": "Pedir a {{agent}} que arregle las comprobaciones",
-    "fix_text": "Las comprobaciones de este pull request fallan. Arréglalas, por favor."
+    "fix_text": "Las comprobaciones de este pull request fallan. Arréglalas, por favor.",
+    "looked": "{{agent}} consultó",
+    "advises_looked": "{{agent}} aconseja «{{option}}» y consultó"
   }
 }

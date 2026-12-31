@@ -84,7 +84,7 @@ function Beside({ list, children }: { list: ReactNode; children: ReactNode }) {
   return (
     <div className="@container/beside h-full min-h-0">
       <div className="flex h-full min-h-0 @max-2xl/beside:flex-col">
-        <aside className="flex w-[280px] shrink-0 flex-col border-r [&>nav]:max-h-none [&>nav]:flex-1 [&>nav]:border-b-0 @max-2xl/beside:max-h-[45%] @max-2xl/beside:w-full @max-2xl/beside:border-r-0 @max-2xl/beside:border-b">{list}</aside>
+        <aside className="flex w-[280px] shrink-0 flex-col border-r max-[1100px]:hidden @max-2xl/review:hidden [&>nav]:max-h-none [&>nav]:flex-1 [&>nav]:border-b-0 @max-2xl/beside:max-h-[45%] @max-2xl/beside:w-full @max-2xl/beside:border-r-0 @max-2xl/beside:border-b">{list}</aside>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
       </div>
     </div>

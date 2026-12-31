@@ -222,7 +222,9 @@
     "see_comment": "コメントを見る",
     "see_proof": "{{name}} の証拠を見る",
     "see_verdict": "{{name}} の確認を見る",
-    "copy": "コピー"
+    "copy": "コピー",
+    "your_verdict": "あなたの判定",
+    "save_failed": "判定を保存できませんでした"
   },
   "train": {
     "open": "トレインを準備",

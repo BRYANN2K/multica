@@ -69,7 +69,7 @@ export function CardMerge({
 
   if (!ready) {
     return (
-      <Button size="sm" onClick={onReview}>
+      <Button variant="ghost" size="xs" className="text-warning" onClick={onReview}>
         {t(($) => $.board.review)}
       </Button>
     );

@@ -31,7 +31,8 @@ import { ProgressRing } from "./progress-ring";
 import type { ChildProgress } from "./list-row";
 import { IssueActionsContextMenu } from "../actions";
 import { useWindowBoard } from "./window/board-context";
-import { WindowCardAction, WindowCardChecks, WindowCardClock, WindowCardFacts, windowCardClass } from "./window/card";
+import { WindowCardChecks, WindowCardClock, WindowCardPicture, windowCardClass } from "./window/card";
+import { WindowCardState } from "./window/card-state";
 import { runConfirmIntent } from "../actions/run-confirm-gate";
 import { LabelChip } from "../../labels/label-chip";
 import { IssueAgentActivityIndicator } from "./issue-agent-activity-indicator";
@@ -137,7 +138,8 @@ export const BoardCardContent = memo(function BoardCardContent({
   // chip is the only thing in it and it decides to render nothing.
   const showCustomStatus = useIsCustomStatus(issue.status);
 
-  const showAssigneeName = showAssigneeSection && hasAssignee && !showStartDate && !showDueDate;
+  // In the full window the assignee is a light at the top of the card.
+  const showAssigneeName = !windowBoard && showAssigneeSection && hasAssignee && !showStartDate && !showDueDate;
   const showUpdatedHint = showAssigneeName && !progress;
   const { getActorName } = useActorName();
   const assigneeName =
@@ -185,7 +187,7 @@ export const BoardCardContent = memo(function BoardCardContent({
       <ActorAvatar
         actorType={issue.assignee_type!}
         actorId={issue.assignee_id!}
-        size="sm"
+        size={windowBoard ? "lg" : "sm"}
         enableHoverCard
         profileLink={false}
         className="shrink-0"
@@ -218,8 +220,10 @@ export const BoardCardContent = memo(function BoardCardContent({
 
   // Progress is fetched separately. When it is the only metadata, use
   // the existing identifier row so its arrival cannot push down the column.
-  const showMetaRow = showAssigneeSection || showStartDate || showDueDate;
+  const showMetaRow = (!windowBoard && showAssigneeSection) || showStartDate || showDueDate;
   const showRightMeta = !!showStartDate || !!showDueDate || !!progress || showUpdatedHint;
+  // Display options may give a project and its chip: quiet text in the full window.
+  const chipClass = windowBoard ? "" : "rounded-full bg-muted/60 px-1.5 py-0.5";
 
   return (
     <div
@@ -232,7 +236,7 @@ export const BoardCardContent = memo(function BoardCardContent({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
           {priorityIconNode}
-          <p className="text-caption tabular-nums text-muted-foreground truncate">{issue.identifier}</p>
+          <p className={cn("text-caption tabular-nums text-muted-foreground", windowBoard ? "shrink-0 font-mono" : "truncate")}>{issue.identifier}</p>
           <IssueBlockedMarker className="relative z-10" issue={issue} />
           <IssueParkedMarker className="relative z-10" issue={issue} />
           <IssueDuplicateOfMarker issue={issue} className="relative z-10" />
@@ -240,6 +244,7 @@ export const BoardCardContent = memo(function BoardCardContent({
         <div className="flex shrink-0 items-center gap-2 empty:hidden">
           {!showMetaRow && progress}
           {windowBoard ? <WindowCardClock issue={issue} /> : <IssueAgentActivityIndicator className="relative z-10" issueId={issue.id} />}
+          {windowBoard && assigneeNode}
         </div>
       </div>
 
@@ -248,7 +253,7 @@ export const BoardCardContent = memo(function BoardCardContent({
         {issue.title}
       </p>
 
-      {windowBoard && <WindowCardFacts issue={issue} />}
+      {windowBoard && <WindowCardPicture issue={issue} />}
 
       {showDescription && (() => {
         const preview = descriptionPreview(issue.description!);
@@ -268,7 +273,7 @@ export const BoardCardContent = memo(function BoardCardContent({
           <CustomStatusChip status={issue.status} />
           {showProject && !project && <span aria-hidden className="h-[1lh] w-20 rounded-full bg-muted py-0.5 box-content text-micro" />}
           {showProject && project && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 px-1.5 py-0.5 text-micro text-muted-foreground max-w-[160px]">
+            <span className={cn("inline-flex items-center gap-1 text-micro text-muted-foreground max-w-[160px]", chipClass)}>
               <ProjectIcon project={project} size="sm" />
               <span className="truncate">{project.title}</span>
             </span>
@@ -284,7 +289,7 @@ export const BoardCardContent = memo(function BoardCardContent({
           {showPullRequests && (
             <IssuePullRequestChips pullRequests={pullRequests} max={2} className="relative z-10" />
           )}
-          {showPullRequests && windowBoard && <WindowCardChecks issueId={issue.id} />}
+          {showPullRequests && windowBoard && !windowBoard.factsById.has(issue.id) && <WindowCardChecks issueId={issue.id} />}
           {cardCustomProperties.map((property) => (
             <span
               key={property.id}
@@ -300,7 +305,7 @@ export const BoardCardContent = memo(function BoardCardContent({
       {/* Meta row: assignee (left), start date, due date, child progress (right) */}
       {showMetaRow && (
         <div className="mt-2 flex items-center justify-between gap-2">
-          {showAssigneeSection && (
+          {!windowBoard && showAssigneeSection && (
             <div className="min-w-0 flex-1">
               {assigneeNode}
             </div>
@@ -373,7 +378,7 @@ export const BoardCardContent = memo(function BoardCardContent({
           )}
         </div>
       )}
-      {windowBoard && <WindowCardAction issue={issue} />}
+      {windowBoard && <WindowCardState issue={issue} />}
     </div>
   );
 });

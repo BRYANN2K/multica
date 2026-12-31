@@ -108,7 +108,8 @@
     "failed": "Run failed",
     "quota": "Out of quota",
     "checks": "Checks failed",
-    "notice": "Needs you"
+    "notice": "Needs you",
+    "held": "Held"
   },
   "asks": {
     "answer": "{{agent}} asks you",
@@ -120,7 +121,8 @@
     "failed": "The run of {{agent}} failed",
     "quota": "{{agent}} is out of quota",
     "checks": "Checks failed on the work of {{agent}}",
-    "notice": "{{agent}} needs you"
+    "notice": "{{agent}} needs you",
+    "held": "The task of {{agent}} is held"
   },
   "detail": {
     "stopped_ago": "Stopped {{ago}}",
@@ -147,6 +149,8 @@
     "try": "Try it",
     "try_named": "Try {{name}}",
     "ask_fix": "Ask {{agent}} to fix the checks",
-    "fix_text": "The checks of this pull request fail. Please fix them."
+    "fix_text": "The checks of this pull request fail. Please fix them.",
+    "looked": "{{agent}} looked at",
+    "advises_looked": "{{agent}} advises “{{option}}”, and looked at"
   }
 }
