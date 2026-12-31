@@ -3,7 +3,7 @@
 /** Where an agent's owner shapes its light: letters, seed, threads and color. */
 
 import { useDeferredValue, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import type { StoredAgentLight } from "@multica/core/types";
+import type { AgentLight } from "@multica/core/types";
 import { Dices, Undo2 } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import { Input } from "@multica/ui/components/ui/input";
@@ -48,8 +48,8 @@ function Still({ light, size }: { light: ResolvedLight; size: number }) {
 export interface SoulLightEditorProps {
   /** What makes the body while the letters are empty. */
   name: string;
-  value: StoredAgentLight | null;
-  onChange: (next: StoredAgentLight | null) => void;
+  value: AgentLight | null;
+  onChange: (next: AgentLight | null) => void;
   disabled?: boolean;
   /** How a picture is chosen, shown while the picture stands in for the light. */
   picture: ReactNode;
@@ -65,10 +65,10 @@ export function SoulLightEditor({ name, value, onChange, disabled = false, pictu
   useSyncExternalStore(subscribeSoulTheme, soulThemeVersion, () => 0);
   const asPicture = current.picture === true;
 
-  const [history, setHistory] = useState<(StoredAgentLight | null)[]>([]);
+  const [history, setHistory] = useState<(AgentLight | null)[]>([]);
   // One drag or one stretch of typing is one step to undo.
   const gesture = useRef<string | null>(null);
-  const change = (patch: StoredAgentLight, step?: string) => {
+  const change = (patch: AgentLight, step?: string) => {
     if (disabled) return;
     if (!step || gesture.current !== step) setHistory((past) => [...past.slice(1 - UNDO_KEPT), value]);
     gesture.current = step ?? null;

@@ -569,6 +569,15 @@ var concurrentIndexCleanups = map[string]string{
 	"955_project_checkin_due_index":                             "idx_project_checkin_due",
 	"962_github_pr_local_open_workspace_index":                  "idx_github_pull_request_local_open_workspace",
 	"963_activity_log_unlinked_workspace_index":                 "idx_activity_log_unlinked_workspace",
+	"1098_issue_workflow_state_issue_index":                     "idx_issue_workflow_state_issue",
+	"1099_issue_verdict_criterion_index":                        "idx_issue_verdict_issue_criterion",
+	"1100_issue_step_passage_issue_index":                       "idx_issue_step_passage_issue",
+	"1101_issue_step_passage_workspace_index":                   "idx_issue_step_passage_workspace",
+	"1102_issue_workflow_override_index":                        "idx_issue_workspace_workflow",
+	"1103_comment_open_question_index":                          "idx_comment_open_question",
+	"1104_issue_verdict_workspace_index":                        "idx_issue_verdict_workspace",
+	"1105_issue_workflow_state_workspace_index":                 "idx_issue_workflow_state_workspace",
+	"1107_agent_task_queue_issue_latest_index":                  "idx_agent_task_queue_issue_latest",
 }
 
 // concurrentDownIndexCleanups covers every migration whose down direction

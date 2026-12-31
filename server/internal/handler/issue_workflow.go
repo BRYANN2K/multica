@@ -97,6 +97,9 @@ type IssueWorkflowResponse struct {
 	DefaultLaneKey string               `json:"default_lane_key,omitempty"`
 	// Draft holds saved edits that are not in use; null when there are none.
 	Draft *FactoryDraftDocument `json:"draft"`
+	// Version names this state of the workflow, finer than updated_at. A write
+	// that sends it back as base_version is refused if the workflow moved on.
+	Version string `json:"version"`
 }
 
 // StatusMappingRequirement names a status some issues are on that the target
@@ -192,6 +195,7 @@ func issueWorkflowToResponse(row db.IssueWorkflow, def issueworkflow.Definition,
 		Zones:          append([]issueworkflow.Zone{}, def.Zones...),
 		DefaultLaneKey: def.DefaultLaneKey,
 		Draft:          draft,
+		Version:        workflowVersion(row.UpdatedAt),
 
 		ID:          uuidToString(row.ID),
 		WorkspaceID: uuidToString(row.WorkspaceID),
@@ -418,6 +422,12 @@ type IssueWorkflowWriteRequest struct {
 	Lanes          *[]issueworkflow.Lane `json:"lanes,omitempty"`
 	Zones          *[]issueworkflow.Zone `json:"zones,omitempty"`
 	DefaultLaneKey *string               `json:"default_lane_key,omitempty"`
+	// BaseVersion is the version the edit started from. Sent, a workflow that
+	// changed since is refused with workflow_changed.
+	BaseVersion *string `json:"base_version,omitempty"`
+	// newKeys names, step by step, the placeholder a draft used for a status
+	// it creates, so lines and instructions that point at it follow.
+	newKeys []string
 }
 
 var newStatusDefaultColor = map[string]string{
@@ -796,6 +806,10 @@ func (h *Handler) updateIssueWorkflow(
 		writeError(w, http.StatusInternalServerError, "failed to save workflow")
 		return
 	}
+	if err := qtx.LockIssueWorkflow(ctx, db.LockIssueWorkflowParams{ID: idUUID, WorkspaceID: wsUUID}); err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to save workflow")
+		return
+	}
 	current, err := qtx.GetIssueWorkflow(ctx, db.GetIssueWorkflowParams{ID: idUUID, WorkspaceID: wsUUID})
 	if err != nil {
 		writeError(w, http.StatusNotFound, "workflow not found")
@@ -825,6 +839,10 @@ func (h *Handler) updateIssueWorkflow(
 	if !ok {
 		return
 	}
+	if staleVersion(req.BaseVersion, current.UpdatedAt) {
+		writeWorkflowChanged(w)
+		return
+	}
 	name, description, steps := current.Name, current.Description, currentSteps
 	if req.Name != nil && !current.IsDefault {
 		name = *req.Name
@@ -850,6 +868,7 @@ func (h *Handler) updateIssueWorkflow(
 			writeError(w, http.StatusInternalServerError, "failed to save workflow")
 			return
 		}
+		renameNewKeys(steps, req.newKeys)
 		stepInputs = stepFactoryInputs(*req.Steps, steps)
 	}
 	name, description, steps = issueworkflow.Normalize(name, description, steps)

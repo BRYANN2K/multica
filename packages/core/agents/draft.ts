@@ -8,7 +8,7 @@ import type {
   AgentConversationStarter,
   CreateAgentRequest,
   RuntimeDevice,
-  StoredAgentLight,
+  AgentLight,
 } from "../types";
 import {
   AGENT_MAX_CONCURRENT_TASKS_MAX,
@@ -34,7 +34,7 @@ export interface AgentDraft {
   conversationStarters: AgentConversationStarter[];
   avatarUrl: string | null;
   /** The agent's light, as shaped by hand. Absent: all of it from the name. */
-  light?: StoredAgentLight | null;
+  light?: AgentLight | null;
   /** Stable across edits, even while an explicit avatar overrides it. */
   defaultAvatarUrl?: string;
   runtimeId: string;

@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"net/http"
 	"strings"
 	"testing"
@@ -54,7 +55,8 @@ func TestBranchChatSession(t *testing.T) {
 	if testHandler == nil || testPool == nil {
 		t.Skip("database not available")
 	}
-	agentID, runtimeID, daemonID := createRuntimeGuardAgent(t, t.Context())
+	// Not t.Context(): it is cancelled before cleanups run, and these delete the agent.
+	agentID, runtimeID, daemonID := createRuntimeGuardAgent(t, context.Background())
 	source := dbfx.ChatSession(t, agentID, testutil.Cols{"title": "Fix the menu", "explicitly_created_at": testutil.Raw("now()")})
 
 	chatTurn(t, source, agentID, runtimeID, daemonID, map[string]any{"output": "old daemon", "session_id": "S", "work_dir": "/work/source"})

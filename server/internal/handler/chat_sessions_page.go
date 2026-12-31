@@ -116,6 +116,18 @@ func compareChatKeys(a, b chatSessionKey) int {
 	}
 }
 
+// filters are the page's search and agent as query parameters, so the database
+// skips the discussions they rule out before reading their messages.
+func (p *chatSessionPage) filters() (title pgtype.Text, agent pgtype.UUID) {
+	if p.search != "" {
+		title = pgtype.Text{String: p.search, Valid: true}
+	}
+	if p.agentID != "" {
+		agent = parseUUID(p.agentID)
+	}
+	return title, agent
+}
+
 // cut filters and orders the caller's visible discussions and returns the page
 // after the cursor, with the cursor of the next one.
 func (p *chatSessionPage) cut(sessions []ChatSessionResponse, status string) ([]ChatSessionResponse, *string) {

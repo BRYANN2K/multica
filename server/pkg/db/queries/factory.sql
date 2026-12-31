@@ -16,6 +16,23 @@ WHERE id = sqlc.arg('id')::uuid
   AND workspace_id = sqlc.arg('workspace_id')::uuid
 RETURNING *;
 
+-- name: SwapIssueWorkflowDraft :one
+-- Writes the draft only if what the writer started from is still there: the
+-- draft it replaces (by its stamp; no draft at all is nothing to lose) and the
+-- published version. A null expectation is not checked.
+UPDATE issue_workflow SET draft = sqlc.narg('draft')::jsonb
+WHERE id = sqlc.arg('id')::uuid
+  AND workspace_id = sqlc.arg('workspace_id')::uuid
+  AND (sqlc.narg('expected_draft')::text IS NULL OR draft IS NULL OR draft->>'updated_at' = sqlc.narg('expected_draft')::text)
+  AND (sqlc.narg('expected_version')::timestamptz IS NULL OR updated_at = sqlc.narg('expected_version')::timestamptz)
+RETURNING *;
+
+-- name: LockIssueWorkflow :exec
+-- Holds draft writes back while the workflow is being saved.
+SELECT id FROM issue_workflow
+WHERE id = sqlc.arg('id')::uuid AND workspace_id = sqlc.arg('workspace_id')::uuid
+FOR NO KEY UPDATE;
+
 -- name: SetIssueLane :one
 -- Returns no row when the issue already is on the lane.
 UPDATE issue SET

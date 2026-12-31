@@ -264,6 +264,23 @@ func (q *Queries) ListVCSFailedContexts(ctx context.Context, arg ListVCSFailedCo
 	return items, nil
 }
 
+const lockIssueWorkflow = `-- name: LockIssueWorkflow :exec
+SELECT id FROM issue_workflow
+WHERE id = $1::uuid AND workspace_id = $2::uuid
+FOR NO KEY UPDATE
+`
+
+type LockIssueWorkflowParams struct {
+	ID          pgtype.UUID `json:"id"`
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+}
+
+// Holds draft writes back while the workflow is being saved.
+func (q *Queries) LockIssueWorkflow(ctx context.Context, arg LockIssueWorkflowParams) error {
+	_, err := q.db.Exec(ctx, lockIssueWorkflow, arg.ID, arg.WorkspaceID)
+	return err
+}
+
 const releaseIssueWorkflowHold = `-- name: ReleaseIssueWorkflowHold :execrows
 UPDATE issue_workflow_state SET hold_reason = '', held_at = NULL, released_at = clock_timestamp()
 WHERE issue_id = $1::uuid
@@ -470,6 +487,52 @@ func (q *Queries) SetIssueWorkflowOverride(ctx context.Context, arg SetIssueWork
 		&i.StatusChangedAt,
 		&i.LaneKey,
 		&i.WorkflowID,
+	)
+	return i, err
+}
+
+const swapIssueWorkflowDraft = `-- name: SwapIssueWorkflowDraft :one
+UPDATE issue_workflow SET draft = $1::jsonb
+WHERE id = $2::uuid
+  AND workspace_id = $3::uuid
+  AND ($4::text IS NULL OR draft IS NULL OR draft->>'updated_at' = $4::text)
+  AND ($5::timestamptz IS NULL OR updated_at = $5::timestamptz)
+RETURNING id, workspace_id, name, description, initial_status_key, steps, created_at, updated_at, is_default, owner_id, factory, draft
+`
+
+type SwapIssueWorkflowDraftParams struct {
+	Draft           []byte             `json:"draft"`
+	ID              pgtype.UUID        `json:"id"`
+	WorkspaceID     pgtype.UUID        `json:"workspace_id"`
+	ExpectedDraft   pgtype.Text        `json:"expected_draft"`
+	ExpectedVersion pgtype.Timestamptz `json:"expected_version"`
+}
+
+// Writes the draft only if what the writer started from is still there: the
+// draft it replaces (by its stamp; no draft at all is nothing to lose) and the
+// published version. A null expectation is not checked.
+func (q *Queries) SwapIssueWorkflowDraft(ctx context.Context, arg SwapIssueWorkflowDraftParams) (IssueWorkflow, error) {
+	row := q.db.QueryRow(ctx, swapIssueWorkflowDraft,
+		arg.Draft,
+		arg.ID,
+		arg.WorkspaceID,
+		arg.ExpectedDraft,
+		arg.ExpectedVersion,
+	)
+	var i IssueWorkflow
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.Name,
+		&i.Description,
+		&i.InitialStatusKey,
+		&i.Steps,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.IsDefault,
+		&i.OwnerID,
+		&i.Factory,
+		&i.Draft,
 	)
 	return i, err
 }

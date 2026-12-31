@@ -217,13 +217,24 @@ func (h *Handler) ListChatSessions(w http.ResponseWriter, r *http.Request) {
 		// configured; the access checks above still read primary. A refetch
 		// that reaches the replica before it replays the write that prompted
 		// it shows the previous list or unread count until the next chat event.
-		rows, err := dbreader.Read(r.Context(), h.ReadSelector, dbreader.BusinessChatSessionList, dbreader.EventualConsistency,
-			func(ctx context.Context, q *db.Queries) ([]db.ListAllChatSessionsByCreatorRow, error) {
-				return q.ListAllChatSessionsByCreator(ctx, db.ListAllChatSessionsByCreatorParams{
-					WorkspaceID: parseUUID(workspaceID),
-					CreatorID:   parseUUID(userID),
-				})
+		params := db.ListAllChatSessionsByCreatorParams{
+			WorkspaceID: parseUUID(workspaceID),
+			CreatorID:   parseUUID(userID),
+		}
+		var rows []db.ListAllChatSessionsByCreatorRow
+		var err error
+		if page != nil {
+			params.TitleContains, params.OnlyAgentID = page.filters()
+			err = h.readFactory(r.Context(), func(tx pgx.Tx) error {
+				rows, err = h.Queries.WithTx(tx).ListAllChatSessionsByCreator(r.Context(), params)
+				return err
 			})
+		} else {
+			rows, err = dbreader.Read(r.Context(), h.ReadSelector, dbreader.BusinessChatSessionList, dbreader.EventualConsistency,
+				func(ctx context.Context, q *db.Queries) ([]db.ListAllChatSessionsByCreatorRow, error) {
+					return q.ListAllChatSessionsByCreator(ctx, params)
+				})
+		}
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "failed to list chat sessions")
 			return
@@ -253,10 +264,21 @@ func (h *Handler) ListChatSessions(w http.ResponseWriter, r *http.Request) {
 			})
 		}
 	} else {
-		rows, err := h.Queries.ListChatSessionsByCreator(r.Context(), db.ListChatSessionsByCreatorParams{
+		params := db.ListChatSessionsByCreatorParams{
 			WorkspaceID: parseUUID(workspaceID),
 			CreatorID:   parseUUID(userID),
-		})
+		}
+		var rows []db.ListChatSessionsByCreatorRow
+		var err error
+		if page != nil {
+			params.TitleContains, params.OnlyAgentID = page.filters()
+			err = h.readFactory(r.Context(), func(tx pgx.Tx) error {
+				rows, err = h.Queries.WithTx(tx).ListChatSessionsByCreator(r.Context(), params)
+				return err
+			})
+		} else {
+			rows, err = h.Queries.ListChatSessionsByCreator(r.Context(), params)
+		}
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "failed to list chat sessions")
 			return

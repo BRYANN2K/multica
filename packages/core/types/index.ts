@@ -60,7 +60,6 @@ export type {
   AgentRunCount,
   WorkspaceWorkingAgent,
   AgentName,
-  StoredAgentLight,
   WorkspaceWorkingAgentType,
   WorkspaceWorkingAgentMineRelation,
   TaskFailureReason,

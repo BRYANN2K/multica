@@ -1,13 +1,21 @@
-import type { FactoryStep, WorkflowLane, WorkflowZone, VerdictResult, FactoryTaskState } from "../types/factory";
+import type { FactoryDraftStatus, FactoryStep, WorkflowLane, WorkflowZone, VerdictResult, FactoryTaskState } from "../types/factory";
 
 /** What an editor saves as a draft. Every field replaces the stored one. */
 export interface FactoryDraftInput {
   name: string;
   description: string;
-  steps: FactoryStep[];
+  /** A step with `new_status` names a status that publishing creates. */
+  steps: (FactoryStep & { new_status?: FactoryDraftStatus })[];
   lanes?: WorkflowLane[];
   zones?: WorkflowZone[];
   default_lane_key?: string;
+  /** The workflow `version` the draft was made from. */
+  base_version?: string;
+}
+
+/** `current` is the `updated_at` of the draft the editor last read or wrote. */
+export interface DraftStamp {
+  current: string;
 }
 
 export interface IssueVerdictInput {
@@ -28,6 +36,10 @@ export interface FactoryLiveParams {
 
 export interface FactoryTaskFilters {
   statusKey?: string;
+  /** Tasks assigned to this agent, or with a run of its in progress. */
+  agentId?: string;
+  /** Tasks that take this lane; unsorted ones take the default lane. */
+  laneKey?: string;
   state?: FactoryTaskState;
   projectId?: string | null;
   /** Tasks this agent is running or assigned to. */

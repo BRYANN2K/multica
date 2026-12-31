@@ -351,6 +351,9 @@ WHERE cs.workspace_id = $1 AND cs.creator_id = $2 AND cs.status = 'active'
     OR
     lm.created_at IS NOT NULL
   )
+  -- A page searches by title and agent before reading each discussion.
+  AND (sqlc.narg('title_contains')::text IS NULL OR strpos(lower(cs.title), sqlc.narg('title_contains')::text) > 0)
+  AND (sqlc.narg('only_agent_id')::uuid IS NULL OR cs.agent_id = sqlc.narg('only_agent_id')::uuid)
 ORDER BY (cs.pinned_at IS NOT NULL) DESC, cs.pinned_at DESC, COALESCE(lm.created_at, cs.updated_at) DESC;
 
 -- name: ListAllChatSessionsByCreator :many
@@ -393,6 +396,9 @@ WHERE cs.workspace_id = $1 AND cs.creator_id = $2
     OR
     lm.created_at IS NOT NULL
   )
+  -- A page searches by title and agent before reading each discussion.
+  AND (sqlc.narg('title_contains')::text IS NULL OR strpos(lower(cs.title), sqlc.narg('title_contains')::text) > 0)
+  AND (sqlc.narg('only_agent_id')::uuid IS NULL OR cs.agent_id = sqlc.narg('only_agent_id')::uuid)
 ORDER BY (cs.pinned_at IS NOT NULL) DESC, cs.pinned_at DESC, COALESCE(lm.created_at, cs.updated_at) DESC;
 
 -- name: ListAgentBuilderSessionsByCreator :many

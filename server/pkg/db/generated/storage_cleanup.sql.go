@@ -438,7 +438,8 @@ WITH body AS (
   UNION ALL SELECT concat_ws(' ', skill_version.description, skill_version.content, skill_version.files) FROM skill_version JOIN skill sk ON sk.id = skill_version.skill_id WHERE sk.workspace_id = $2
   UNION ALL SELECT concat_ws(' ', quick_action.description, quick_action.prompt) FROM quick_action WHERE quick_action.workspace_id = $2
   UNION ALL SELECT concat_ws(' ', autopilot.description) FROM autopilot WHERE autopilot.workspace_id = $2
-  UNION ALL SELECT concat_ws(' ', issue_workflow.description, issue_workflow.steps) FROM issue_workflow WHERE issue_workflow.workspace_id = $2
+  UNION ALL SELECT concat_ws(' ', issue_workflow.description, issue_workflow.steps, issue_workflow.draft) FROM issue_workflow WHERE issue_workflow.workspace_id = $2
+  UNION ALL SELECT concat_ws(' ', issue_verdict.note) FROM issue_verdict WHERE issue_verdict.workspace_id = $2
   UNION ALL SELECT concat_ws(' ', issue_wakeup.instruction) FROM issue_wakeup WHERE issue_wakeup.workspace_id = $2
   UNION ALL SELECT concat_ws(' ', chat_wakeup.instruction, chat_wakeup.last_check_note) FROM chat_wakeup WHERE chat_wakeup.workspace_id = $2
   UNION ALL SELECT concat_ws(' ', panel_view.blocks, panel_view.html) FROM panel_view WHERE panel_view.workspace_id = $2

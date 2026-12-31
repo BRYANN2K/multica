@@ -1,4 +1,4 @@
-import type { IssueStatusIcon } from "./issue-status";
+import type { IssueStatusCategory, IssueStatusIcon } from "./issue-status";
 import type { IssueWorkflow, IssueWorkflowHandlerType, IssueWorkflowStep } from "./issue-workflow";
 
 /**
@@ -52,13 +52,24 @@ export interface FactoryFields {
   draft?: FactoryDraft | null;
 }
 
+/** A status the workspace does not have yet, held by a draft step. */
+export interface FactoryDraftStatus {
+  name: string;
+  category?: IssueStatusCategory;
+  color?: string;
+  icon?: string;
+}
+
 export interface FactoryDraft {
   name: string;
   description: string;
-  steps: FactoryStep[];
+  /** A step with `new_status` names a status that publishing creates. */
+  steps: (FactoryStep & { new_status?: FactoryDraftStatus })[];
   lanes?: WorkflowLane[];
   zones?: WorkflowZone[];
   default_lane_key?: string;
+  /** The workflow `version` the draft was made from. */
+  base_version?: string;
   updated_at: string;
   updated_by: string | null;
 }

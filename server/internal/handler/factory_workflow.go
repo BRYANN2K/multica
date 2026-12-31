@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/multica-ai/multica/server/internal/issueworkflow"
 	"github.com/multica-ai/multica/server/internal/logger"
@@ -27,20 +29,84 @@ const (
 
 // FactoryDraftDocument is a draft as stored and returned.
 type FactoryDraftDocument struct {
-	Name           string                     `json:"name"`
-	Description    string                     `json:"description"`
-	Steps          []IssueWorkflowStepPayload `json:"steps"`
-	Lanes          []issueworkflow.Lane       `json:"lanes"`
-	Zones          []issueworkflow.Zone       `json:"zones"`
-	DefaultLaneKey string                     `json:"default_lane_key,omitempty"`
-	UpdatedAt      string                     `json:"updated_at"`
-	UpdatedBy      *string                    `json:"updated_by"`
+	Name           string               `json:"name"`
+	Description    string               `json:"description"`
+	Steps          []FactoryDraftStep   `json:"steps"`
+	Lanes          []issueworkflow.Lane `json:"lanes"`
+	Zones          []issueworkflow.Zone `json:"zones"`
+	DefaultLaneKey string               `json:"default_lane_key,omitempty"`
+	// BaseVersion is the published version the draft was made from; publishing
+	// it over a later one is refused.
+	BaseVersion string  `json:"base_version,omitempty"`
+	UpdatedAt   string  `json:"updated_at"`
+	UpdatedBy   *string `json:"updated_by"`
+}
+
+// FactoryDraftStep is a step of a draft. NewStatus is a status the workspace
+// does not have yet: publishing creates it, and status_key is then only the
+// placeholder other steps point at.
+type FactoryDraftStep struct {
+	IssueWorkflowStepPayload
+	NewStatus *NewWorkflowStatus `json:"new_status,omitempty"`
+}
+
+// workflowVersion is the version of a workflow as clients send it back.
+func workflowVersion(t pgtype.Timestamptz) string {
+	if !t.Valid {
+		return ""
+	}
+	return t.Time.UTC().Format(time.RFC3339Nano)
+}
+
+// staleVersion reports whether base names another version than current. A nil
+// or empty base claims nothing.
+func staleVersion(base *string, current pgtype.Timestamptz) bool {
+	if base == nil || *base == "" {
+		return false
+	}
+	at, err := time.Parse(time.RFC3339Nano, *base)
+	return err != nil || !at.Equal(current.Time)
+}
+
+func writeWorkflowChanged(w http.ResponseWriter) {
+	writeErrorCode(w, http.StatusConflict, "workflow_changed", "someone else changed this workflow since you started editing it")
+}
+
+func writeDraftChanged(w http.ResponseWriter) {
+	writeErrorCode(w, http.StatusConflict, "workflow_draft_changed", "someone else changed the draft of this workflow")
+}
+
+// renameNewKeys rewrites what points at a placeholder to the key of the status
+// created for it. keys is aligned with steps and empty for existing statuses.
+func renameNewKeys(steps []issueworkflow.Step, keys []string) {
+	pairs := []string{}
+	created := map[string]string{}
+	for i, key := range keys {
+		if key != "" && i < len(steps) {
+			created[key] = steps[i].StatusKey
+			pairs = append(pairs, "{{status:"+key+"}}", "{{status:"+steps[i].StatusKey+"}}")
+		}
+	}
+	if len(created) == 0 {
+		return
+	}
+	references := strings.NewReplacer(pairs...)
+	for i := range steps {
+		if to, ok := created[steps[i].NextStatusKey]; ok {
+			steps[i].NextStatusKey = to
+		}
+		if to, ok := created[steps[i].BackStatusKey]; ok {
+			steps[i].BackStatusKey = to
+		}
+		steps[i].Instructions = references.Replace(steps[i].Instructions)
+	}
 }
 
 // writeRequest is the draft as a whole replacement of the workflow: every
 // factory field is named, so what the draft leaves empty is cleared.
 func (d FactoryDraftDocument) writeRequest() IssueWorkflowWriteRequest {
 	steps := make([]IssueWorkflowStepInput, len(d.Steps))
+	newKeys := make([]string, len(d.Steps))
 	for i, s := range d.Steps {
 		h := s.Handler
 		zone, gate, child := s.ZoneKey, s.Gate, s.ChildWorkflowID
@@ -60,6 +126,11 @@ func (d FactoryDraftDocument) writeRequest() IssueWorkflowWriteRequest {
 			MaxReturns:          &returns,
 			ChildWorkflowID:     &child,
 		}
+		if s.NewStatus != nil {
+			status := *s.NewStatus
+			steps[i].StatusKey, steps[i].NewStatus = "", &status
+			newKeys[i] = s.StatusKey
+		}
 	}
 	lanes := append([]issueworkflow.Lane{}, d.Lanes...)
 	zones := append([]issueworkflow.Zone{}, d.Zones...)
@@ -71,6 +142,7 @@ func (d FactoryDraftDocument) writeRequest() IssueWorkflowWriteRequest {
 		Lanes:          &lanes,
 		Zones:          &zones,
 		DefaultLaneKey: &defaultLane,
+		newKeys:        newKeys,
 	}
 }
 
@@ -83,7 +155,7 @@ func decodeFactoryDraft(raw []byte) (*FactoryDraftDocument, error) {
 		return nil, err
 	}
 	if doc.Steps == nil {
-		doc.Steps = []IssueWorkflowStepPayload{}
+		doc.Steps = []FactoryDraftStep{}
 	}
 	if doc.Lanes == nil {
 		doc.Lanes = []issueworkflow.Lane{}
@@ -112,6 +184,9 @@ func checkFactoryDraft(d FactoryDraftDocument) string {
 	for _, s := range d.Steps {
 		if strings.TrimSpace(s.StatusKey) == "" {
 			return "every step needs a status"
+		}
+		if s.NewStatus != nil && utf8.RuneCountInString(s.NewStatus.Name) > issueworkflow.MaxNameRunes {
+			return "status name is too long"
 		}
 		if utf8.RuneCountInString(s.Instructions) > issueworkflow.MaxInstructionsRunes {
 			return "instructions are too long"
@@ -191,20 +266,38 @@ func (h *Handler) loadWorkflowForDraft(w http.ResponseWriter, r *http.Request) (
 	return row, member, true
 }
 
-// SaveIssueWorkflowDraft is PUT /api/issue-workflows/{id}/draft.
+// SaveIssueWorkflowDraft is PUT /api/issue-workflows/{id}/draft. The body says
+// what it starts from: base_draft_version, the updated_at of the draft it
+// replaces, and base_version, the published version. Either having moved is a
+// 409, so no one's edit is written over unseen.
 func (h *Handler) SaveIssueWorkflowDraft(w http.ResponseWriter, r *http.Request) {
 	row, member, ok := h.loadWorkflowForDraft(w, r)
 	if !ok {
 		return
 	}
-	var doc FactoryDraftDocument
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxFactoryDraftBytes)).Decode(&doc); err != nil {
+	var req struct {
+		FactoryDraftDocument
+		BaseDraftVersion *string `json:"base_draft_version"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxFactoryDraftBytes)).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
+	doc := req.FactoryDraftDocument
 	if msg := checkFactoryDraft(doc); msg != "" {
 		writeErrorCode(w, http.StatusBadRequest, factoryDraftInvalidCode, msg)
 		return
+	}
+	expected := pgtype.Timestamptz{}
+	if doc.BaseVersion != "" {
+		at, err := time.Parse(time.RFC3339Nano, doc.BaseVersion)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "base_version is not a version of this workflow")
+			return
+		}
+		expected = pgtype.Timestamptz{Time: at, Valid: true}
+	} else {
+		doc.BaseVersion = workflowVersion(row.UpdatedAt)
 	}
 	doc.UpdatedAt = time.Now().UTC().Format(time.RFC3339Nano)
 	doc.UpdatedBy = uuidToPtr(member.UserID)
@@ -213,38 +306,67 @@ func (h *Handler) SaveIssueWorkflowDraft(w http.ResponseWriter, r *http.Request)
 		writeError(w, http.StatusInternalServerError, "failed to save the draft")
 		return
 	}
-	h.writeWorkflowDraft(w, r, row, member, raw)
+	// An empty stamp expects no draft. A client that sends none is not checked.
+	expectedDraft := pgtype.Text{}
+	if req.BaseDraftVersion != nil {
+		expectedDraft = pgtype.Text{String: *req.BaseDraftVersion, Valid: true}
+	}
+	h.writeWorkflowDraft(w, r, member, db.SwapIssueWorkflowDraftParams{
+		ID: row.ID, WorkspaceID: row.WorkspaceID, Draft: raw,
+		ExpectedDraft: expectedDraft, ExpectedVersion: expected,
+	})
 }
 
-// DiscardIssueWorkflowDraft is DELETE /api/issue-workflows/{id}/draft.
+// DiscardIssueWorkflowDraft is DELETE /api/issue-workflows/{id}/draft. With
+// base_draft_version in the query, a draft written since is kept.
 func (h *Handler) DiscardIssueWorkflowDraft(w http.ResponseWriter, r *http.Request) {
 	row, member, ok := h.loadWorkflowForDraft(w, r)
 	if !ok {
 		return
 	}
-	h.writeWorkflowDraft(w, r, row, member, nil)
+	expected := pgtype.Text{}
+	if r.URL.Query().Has("base_draft_version") {
+		expected = pgtype.Text{String: r.URL.Query().Get("base_draft_version"), Valid: true}
+	}
+	h.writeWorkflowDraft(w, r, member, db.SwapIssueWorkflowDraftParams{
+		ID: row.ID, WorkspaceID: row.WorkspaceID, ExpectedDraft: expected,
+	})
 }
 
-func (h *Handler) writeWorkflowDraft(w http.ResponseWriter, r *http.Request, row db.IssueWorkflow, member db.Member, draft []byte) {
-	updated, err := h.Queries.SetIssueWorkflowDraft(r.Context(), db.SetIssueWorkflowDraftParams{
-		ID: row.ID, WorkspaceID: row.WorkspaceID, Draft: draft,
-	})
+func (h *Handler) writeWorkflowDraft(w http.ResponseWriter, r *http.Request, member db.Member, write db.SwapIssueWorkflowDraftParams) {
+	ctx := r.Context()
+	updated, err := h.Queries.SwapIssueWorkflowDraft(ctx, write)
+	if errors.Is(err, pgx.ErrNoRows) {
+		current, getErr := h.Queries.GetIssueWorkflow(ctx, db.GetIssueWorkflowParams{ID: write.ID, WorkspaceID: write.WorkspaceID})
+		switch {
+		case errors.Is(getErr, pgx.ErrNoRows):
+			writeErrorCode(w, http.StatusNotFound, "workflow_not_found", "workflow not found")
+		case getErr == nil && write.ExpectedVersion.Valid && !current.UpdatedAt.Time.Equal(write.ExpectedVersion.Time):
+			writeWorkflowChanged(w)
+		default:
+			writeDraftChanged(w)
+		}
+		return
+	}
 	if err != nil {
 		slog.Warn("save workflow draft failed", append(logger.RequestAttrs(r), "error", err)...)
 		writeError(w, http.StatusInternalServerError, "failed to save the draft")
 		return
 	}
-	h.publishIssueWorkflowChanged(uuidToString(row.WorkspaceID), member, "updated")
+	h.publishIssueWorkflowChanged(uuidToString(write.WorkspaceID), member, "updated")
 	h.writeIssueWorkflow(w, r, http.StatusOK, updated)
 }
 
 // PublishIssueWorkflowDraft is POST /api/issue-workflows/{id}/draft/publish.
 // It answers like PATCH: a dry run returns the status mapping plan, and a
 // write that would strand tasks is refused until status_mapping covers them.
+// draft_version, the updated_at of the draft the caller read, keeps a draft
+// written since from being published unread.
 func (h *Handler) PublishIssueWorkflowDraft(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		StatusMapping map[string]string `json:"status_mapping"`
 		DryRun        bool              `json:"dry_run"`
+		DraftVersion  string            `json:"draft_version"`
 	}
 	if r.ContentLength != 0 {
 		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxFactoryPublishBytes)).Decode(&req); err != nil {
@@ -258,8 +380,13 @@ func (h *Handler) PublishIssueWorkflowDraft(w http.ResponseWriter, r *http.Reque
 			writeErrorCode(w, http.StatusConflict, "workflow_draft_missing", "this workflow has no draft to publish")
 			return IssueWorkflowWriteRequest{}, false
 		}
+		if req.DraftVersion != "" && req.DraftVersion != doc.UpdatedAt {
+			writeDraftChanged(w)
+			return IssueWorkflowWriteRequest{}, false
+		}
 		write := doc.writeRequest()
 		write.StatusMapping, write.DryRun = req.StatusMapping, req.DryRun
+		write.BaseVersion = &doc.BaseVersion
 		return write, true
 	})
 }
