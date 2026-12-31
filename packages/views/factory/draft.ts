@@ -396,9 +396,13 @@ export function withExistingStatuses(draft: Draft, statuses: readonly { key: str
   return next;
 }
 
-/** A save names statuses by key, so the ones a draft wants are created first. */
-export function writeOf(draft: Draft, options: { isDefault?: boolean } = {}): IssueWorkflowWriteRequest {
-  const real = new Set(draft.steps.flatMap((s) => (s.new_status ? [] : [s.status_key])));
+/**
+ * What a save sends. A status the draft wants is named by `new_status`, which
+ * the server creates. A save cannot point a line at one; a draft can, by the
+ * step's placeholder key.
+ */
+export function writeOf(draft: Draft, options: { isDefault?: boolean; placeholders?: boolean } = {}): IssueWorkflowWriteRequest {
+  const real = new Set(draft.steps.flatMap((s) => (s.new_status && !options.placeholders ? [] : [s.status_key])));
   const lanes = new Set(draft.lanes.map((l) => l.key));
   const zones = new Set(draft.zones.map((z) => z.key));
   const steps: IssueWorkflowStepInput[] = order(draft.steps).map((step) => {
@@ -421,7 +425,7 @@ export function writeOf(draft: Draft, options: { isDefault?: boolean } = {}): Is
       child_workflow_id: child_workflow_id ?? "",
     };
     return new_status
-      ? { new_status: { name: new_status.name.trim(), ...(new_status.category ? { category: new_status.category } : {}), ...(new_status.color ? { color: new_status.color } : {}), ...(new_status.icon ? { icon: new_status.icon as never } : {}) }, ...handoff }
+      ? { ...(options.placeholders ? { status_key } : {}), new_status: { name: new_status.name.trim(), ...(new_status.category ? { category: new_status.category } : {}), ...(new_status.color ? { color: new_status.color } : {}), ...(new_status.icon ? { icon: new_status.icon as never } : {}) }, ...handoff }
       : { status_key, ...handoff };
   });
   return {
@@ -445,7 +449,7 @@ export const pointsAtNew = (draft: Draft) =>
  * field spelled out, since publishing reads them all.
  */
 export function documentOf(draft: Draft, name = draft.name.trim()): FactoryDraftInput {
-  const write = writeOf(draft);
+  const write = writeOf(draft, { placeholders: true });
   return {
     name,
     description: write.description ?? "",

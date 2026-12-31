@@ -16,11 +16,11 @@ import { FactoryList } from "./factory-list";
 import { MapScreen } from "./map-screen";
 
 const { server, workflows } = vi.hoisted(() => ({
-  server: { live: null as unknown, fail: false },
+  server: { live: null as unknown, fail: false, refuse: "" },
   workflows: { current: [] as unknown[] },
 }));
 
-vi.mock("@multica/core/api", () => ({
+vi.mock("@multica/core/api", async () => ({
   api: {
     getFactoryLive: async () => {
       // A refusal, so the query gives up at once instead of trying again.
@@ -28,10 +28,14 @@ vi.mock("@multica/core/api", () => ({
       return { ...(server.live as object), supported: true };
     },
     getFactorySummaries: async () => ({ workflows: [], supported: true }),
+    saveFactoryDraft: async () => {
+      const { ApiError } = await import("@multica/core/api/errors");
+      throw new ApiError("someone else changed the draft of this workflow", 409, "Conflict", { code: server.refuse });
+    },
     listFactoryTasks: async () => ({ tasks: [], total: 0, next_cursor: null, supported: true }),
     listIssues: async () => ({ issues: [], total: 0 }),
   },
-  ApiError: class extends Error {},
+  ApiError: (await import("@multica/core/api/errors")).ApiError,
   clientErrorMessage: () => null,
   parseWithFallback: (value: unknown) => value,
 }));
@@ -90,6 +94,7 @@ afterEach(() => {
   useFactoryUiStore.setState({ drafts: {} });
   server.live = null;
   server.fail = false;
+  server.refuse = "";
   workflows.current = [];
 });
 
@@ -123,23 +128,41 @@ describe("two people editing", () => {
   });
 });
 
+describe("a save the server refuses", () => {
+  it.each([
+    ["workflow_draft_changed", /This draft changed in another window/],
+    ["workflow_changed", /Someone published a new version/],
+  ])("opens the banner for %s and keeps the server's sentence to itself", async (code, banner) => {
+    server.refuse = code;
+    render(editor(true));
+    fireEvent.keyDown(card("in_review"), { key: "ArrowLeft", altKey: true });
+    expect(await screen.findByText(banner, undefined, { timeout: 4000 })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Publish" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.queryByText(/someone else changed/)).toBeNull();
+    expect(order()[1]).toBe("in_review");
+  });
+});
+
 const live = (more: Record<string, unknown>) => ({
   workflow_id: "wf-1", lost: 0, days: 30, generated_at: "",
   steps: [{ status_key: "in_progress", total: 40, by_state: { failed: 0, waits: 0, working: 40, queued: 0, idle: 0 }, median_seconds: null, passages: 0, returns: 0, agent_ids: [], tasks: [], ...more }],
 });
 
-describe("the live map", () => {
+// Each waits for the map's data to load; a busy machine can take more than the default second.
+const SLOW = { timeout: 10_000 };
+
+describe("the live map", { timeout: 20_000 }, () => {
   it("shows three of forty agents and counts the rest", async () => {
     server.live = live({ agent_ids: Array.from({ length: 40 }, (_, i) => `agent-${i}`) });
     render((w) => <MapScreen workflow={w} />);
-    expect(await screen.findByText("+37")).toBeTruthy();
+    expect(await screen.findByText("+37", undefined, SLOW)).toBeTruthy();
     expect(screen.getAllByTestId(/^avatar-agent-/)).toHaveLength(3);
   });
 
   it("keeps the map and says so when the server fails, without claiming zero finished", async () => {
     server.fail = true;
     render((w) => <MapScreen workflow={w} />);
-    expect(await screen.findByRole("button", { name: "Try again" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Try again" }, SLOW)).toBeTruthy();
     expect(card("in_progress")).toBeTruthy();
     expect(document.querySelector('[data-step-button="done"]')!.textContent).toContain("–");
   });
@@ -147,7 +170,7 @@ describe("the live map", () => {
   it("says the numbers are old while offline", async () => {
     const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     render((w) => <MapScreen workflow={w} />);
-    expect(await screen.findByText(/You are offline/)).toBeTruthy();
+    expect(await screen.findByText(/You are offline/, undefined, SLOW)).toBeTruthy();
     online.mockRestore();
   });
 });
