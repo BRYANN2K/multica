@@ -80,8 +80,8 @@
     "failed": "La voie n’a pas été changée"
   },
   "hold": {
-    "why_one": "« {{step}} » a renvoyé cette tâche {{count}} fois.",
-    "why_other": "« {{step}} » a renvoyé cette tâche {{count}} fois.",
+    "why_one": "Cette tâche est revenue {{count}} fois à « {{step}} ».",
+    "why_other": "Cette tâche est revenue {{count}} fois à « {{step}} ».",
     "limit_one": "La limite est de {{count}} renvoi : personne n’y travaille tant que vous ne la relancez pas.",
     "limit_other": "La limite est de {{count}} renvois : personne n’y travaille tant que vous ne la relancez pas.",
     "told": "Notification envoyée à {{name}}.",

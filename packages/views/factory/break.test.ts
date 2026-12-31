@@ -9,8 +9,10 @@ import {
   documentOf,
   draftOf,
   emptyDraft,
+  freeName,
   moveStep,
   pathOf,
+  problems,
   push,
   redo,
   removeStep,
@@ -203,5 +205,18 @@ describe("a status that does not exist yet", () => {
     const keyOf = (s: (typeof steps)[number]) => ("status_key" in s ? s.status_key : undefined);
     expect(steps.some((s) => keyOf(s) === "new:1")).toBe(false);
     expect(steps.find((s) => keyOf(s) === "in_progress")?.next_status_key).toBeUndefined();
+  });
+});
+
+describe("a second factory from the same words", () => {
+  it("takes the first free name", () => {
+    expect(freeName("New factory", [])).toBe("New factory");
+    expect(freeName("New factory", ["new factory", "New factory 2"])).toBe("New factory 3");
+    expect(freeName("", ["x"])).toBe("");
+  });
+
+  it("says a taken name before the server refuses it", () => {
+    const found = problems(emptyDraft(" Delivery "), true, new Set(), new Set(["delivery"]));
+    expect(found).toEqual([{ kind: "name_taken", name: "Delivery" }]);
   });
 });

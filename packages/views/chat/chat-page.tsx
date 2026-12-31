@@ -719,6 +719,8 @@ export function ChatPage() {
         >
           <MessageSquare className="h-10 w-10 text-faint-foreground" />
           <p className="text-body">{t(($) => $.page.select_prompt)}</p>
+          {/* In the window the list sits in a side bar that may be folded away. */}
+          {hosted && newChatButton}
         </div>
       )}
     </div>

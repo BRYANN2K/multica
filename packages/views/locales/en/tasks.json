@@ -80,8 +80,8 @@
     "failed": "The lane was not changed"
   },
   "hold": {
-    "why_one": "“{{step}}” sent this task back {{count}} time.",
-    "why_other": "“{{step}}” sent this task back {{count}} times.",
+    "why_one": "This task came back to “{{step}}” {{count}} time.",
+    "why_other": "This task came back to “{{step}}” {{count}} times.",
     "limit_one": "The limit is {{count}} return, so nobody works on it until you let it go again.",
     "limit_other": "The limit is {{count}} returns, so nobody works on it until you let it go again.",
     "told": "{{name}} was told.",

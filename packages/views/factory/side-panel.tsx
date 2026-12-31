@@ -45,8 +45,9 @@ export function SidePanel({
         onClose();
       }}
       className={cn(
-        "flex min-h-0 w-90 flex-col border-l border-surface-border bg-background",
-        overlay ? "absolute inset-y-0 right-0 z-30 max-w-full shadow-surface" : "shrink-0",
+        "flex min-h-0 w-90 flex-col border-l border-surface-border",
+        // Over the map it must hide it: the window's ground is see-through.
+        overlay ? "absolute inset-y-0 right-0 z-30 max-w-full bg-popover shadow-surface" : "shrink-0 bg-background",
       )}
     >
       <header className="flex shrink-0 items-start gap-3 px-5 pt-4 pb-2">

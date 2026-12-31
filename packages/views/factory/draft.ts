@@ -16,6 +16,14 @@ import type {
 } from "@multica/core/types";
 import { referencedKeys } from "./model";
 
+/** The color the server gives a new status that asks for none, by category. */
+export const NEW_STATUS_COLOR: Record<IssueStatusCategory, string> = {
+  unstarted: "#94a3b8",
+  started: "#3b82f6",
+  done: "#22c55e",
+  closed: "#64748b",
+};
+
 export interface DraftStep extends FactoryStep {
   /** A status the workspace does not have yet; publishing creates it. */
   new_status?: { name: string; category?: IssueStatusCategory; color?: string; icon?: string };
@@ -231,6 +239,15 @@ export const removeZone = (draft: Draft, key: string): Draft => ({
   steps: draft.steps.map((s) => (s.zone_key === key ? { ...s, zone_key: undefined } : s)),
 });
 
+/** The first of "name", "name 2", "name 3"… that no factory has. */
+export function freeName(name: string, taken: readonly string[]): string {
+  const used = new Set(taken.map((n) => n.trim().toLocaleLowerCase()));
+  if (!name.trim() || !used.has(name.trim().toLocaleLowerCase())) return name;
+  let n = 2;
+  while (used.has(`${name.trim()} ${n}`.toLocaleLowerCase())) n++;
+  return `${name.trim().slice(0, 60)} ${n}`;
+}
+
 // ---- undo and redo ----
 
 export interface History {
@@ -358,6 +375,7 @@ function movedKeys(a: string[], b: string[]): string[] {
 
 export type DraftProblem =
   | { kind: "name" }
+  | { kind: "name_taken"; name: string }
   | { kind: "too_many"; count: number }
   | { kind: "broken_reference"; key: string }
   | { kind: "needs_admin"; names: string[] }
@@ -365,9 +383,15 @@ export type DraftProblem =
 
 export const MAX_STEPS = 50;
 
-export function problems(draft: Draft, canCreateStatus: boolean, existingNames: ReadonlySet<string> = new Set()): DraftProblem[] {
+export function problems(
+  draft: Draft,
+  canCreateStatus: boolean,
+  existingNames: ReadonlySet<string> = new Set(),
+  otherFactories: ReadonlySet<string> = new Set(),
+): DraftProblem[] {
   const out: DraftProblem[] = [];
   if (!draft.name.trim()) out.push({ kind: "name" });
+  else if (otherFactories.has(draft.name.trim().toLocaleLowerCase())) out.push({ kind: "name_taken", name: draft.name.trim() });
   if (draft.steps.length > MAX_STEPS) out.push({ kind: "too_many", count: draft.steps.length });
   const listed = new Set(draft.steps.map((s) => s.status_key));
   for (const step of draft.steps) {

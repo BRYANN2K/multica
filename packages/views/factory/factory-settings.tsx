@@ -2,6 +2,7 @@
 
 /** What belongs to the whole factory: its name, lanes, zones and what it keeps apart. */
 
+import { useEffect, useRef } from "react";
 import type { Project } from "@multica/core/types";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { Button } from "@multica/ui/components/ui/button";
@@ -21,6 +22,8 @@ export function FactorySettings({
   usedBy,
   onDuplicate,
   onDelete,
+  naming,
+  onNamed,
 }: {
   draft: Draft;
   edit: (next: (now: Draft) => Draft, tag?: string) => void;
@@ -30,8 +33,21 @@ export function FactorySettings({
   /** Absent for a factory not saved yet, or without the right to create one. */
   onDuplicate?: () => void;
   onDelete?: () => void;
+  /** The name is what is missing: the field takes the caret. */
+  naming?: boolean;
+  onNamed?: () => void;
 }) {
   const { t } = useT("factory");
+  const nameField = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!naming) return;
+    // After the panel has taken focus for itself.
+    const frame = requestAnimationFrame(() => {
+      nameField.current?.focus();
+      onNamed?.();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [naming, onNamed]);
   const has = (key: string) => draft.steps.some((s) => s.status_key === key);
   const keep = (key: "backlog" | "blocked", on: boolean) =>
     edit((now) => (on ? addStep(now, blankStep(key), 0) : removeStep(now, key)));
@@ -40,6 +56,7 @@ export function FactorySettings({
     <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 pt-1 pb-6">
       <Section label={t(($) => $.editor.factory_name)}>
         <Input
+          ref={nameField}
           value={draft.name}
           maxLength={64}
           readOnly={!canEdit || isDefault}

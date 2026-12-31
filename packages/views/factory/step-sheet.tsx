@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
+import { useEffect, useRef, useDeferredValue, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Virtuoso } from "react-virtuoso";
 import { useWorkspaceId } from "@multica/core/hooks";
@@ -148,6 +148,20 @@ export function StepSheet({
   const projects = useQuery(projectListOptions(wsId));
   const list = useStepTasks(workflow, step.key, query, projects.data ?? [], model.defaultLane);
   const set = (patch: Partial<StepFilters>) => setFilters((now) => ({ ...now, ...patch }));
+  // A task that leaves while the sheet is read would just vanish from under the eyes.
+  const seen = useRef<{ query: typeof query; tasks: FactoryTask[] } | null>(null);
+  const [left, setLeft] = useState<FactoryTask | null>(null);
+  useEffect(() => {
+    if (list.isLoading) return;
+    const before = seen.current;
+    seen.current = { query, tasks: list.tasks };
+    if (!before || before.query !== query) return setLeft(null);
+    const now = new Set(list.tasks.map((task) => task.id));
+    // With more pages to read, a task out of sight may only have been pushed down.
+    const gone = list.hasNextPage ? undefined : before.tasks.find((task) => !now.has(task.id));
+    if (gone) setLeft(gone);
+    else setLeft((was) => (was && now.has(was.id) ? null : was));
+  }, [query, list.tasks, list.isLoading, list.hasNextPage]);
 
   return (
     <SidePanel
@@ -206,12 +220,18 @@ export function StepSheet({
               )}
             </div>
           </div>
+          {left && (
+            <p role="status" className="flex shrink-0 flex-wrap items-center gap-x-2 border-y border-surface-border/60 bg-muted/40 px-5 py-1.5 text-caption">
+              <span className="min-w-0">{t(($) => $.sheet.left, { id: left.identifier })}</span>
+              <Button size="xs" variant="ghost" onClick={() => onFollow(left)}>{t(($) => $.sheet.follow)}</Button>
+            </p>
+          )}
           <div className="min-h-0 flex-1">
             {list.isLoading ? (
               <div role="status" className="flex justify-center py-8"><Spinner className="size-4" aria-label={t(($) => $.sheet.loading)} /></div>
             ) : list.isError && list.tasks.length === 0 ? (
               <div role="alert" className="space-y-2 px-5 py-6 text-center text-body text-muted-foreground">
-                <p>{t(($) => $.map.error_title)}</p>
+                <p>{t(($) => $.sheet.error)}</p>
                 <Button size="sm" variant="outline" onClick={list.refetch}>{t(($) => $.map.retry)}</Button>
               </div>
             ) : list.tasks.length === 0 ? (
