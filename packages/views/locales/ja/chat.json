@@ -550,7 +550,9 @@
     "discussion_stale": "ここで選んだ内容は使えなくなったため、{{name}} のモデルを使用します。",
     "revert": "エージェントのモデルに戻す",
     "make_agent_model": "エージェントのモデルにする",
-    "revert_restarts": "エージェントのモデルに戻すと、新しいセッションが始まります。"
+    "revert_restarts": "エージェントのモデルに戻すと、新しいセッションが始まります。",
+    "machine_off": "{{machine}} はオフラインです。戻るまでメッセージは待機します。",
+    "machine_wait": "{{machine}} が戻るのを待っています"
   },
   "bots": {
     "search": "検索",

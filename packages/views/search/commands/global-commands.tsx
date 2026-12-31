@@ -73,6 +73,7 @@ export function useGlobalCommands(contexts: readonly CommandBarContext[]): Palet
   const { t } = useT("search");
   const { t: tInbox } = useT("inbox");
   const { t: tSettings } = useT("settings");
+  const { t: tWindow } = useT("window");
   const palette = usePalette();
   const p = useWorkspacePaths();
   const navigation = useNavigation();
@@ -240,7 +241,8 @@ export function useGlobalCommands(contexts: readonly CommandBarContext[]): Palet
               id: "stop-all",
               label: t(($) => $.commands.stop_all),
               icon: Square,
-              keywords: ["stop", "cancel", "runs", "kill", "停止"],
+              // The side list's button says it in other words: found by those too.
+              keywords: ["stop", "cancel", "runs", "kill", "停止", tWindow(($) => $.side.stop_all).toLocaleLowerCase()],
               run: () => palette.openHostDialog({ type: "stop-all" }),
             },
             ...(tools ?? []).map((tool) => ({
@@ -338,6 +340,7 @@ export function useGlobalCommands(contexts: readonly CommandBarContext[]): Palet
     t,
     tInbox,
     tSettings,
+    tWindow,
     themeStoreEnabled,
     toggleChatShortcut,
     toggleLayout,

@@ -32,6 +32,7 @@ import { PageHeader } from "../layout/page-header";
 import { useNavigation } from "../navigation";
 import { SIDE_CHOSEN, SIDE_FOCUS } from "./side-styles";
 import { useMainAgent } from "./use-main-agent";
+import { newDiscussionPath } from "./discussions-path";
 
 export const DISCUSSION_TABS = ["all", "unread", "archived"] as const;
 export type DiscussionTab = (typeof DISCUSSION_TABS)[number];
@@ -316,7 +317,7 @@ export function AgentDiscussions({ agentId, initialTab = "all" }: { agentId: str
         )}
         <div className="flex-1" />
         {talkable && (
-          <Button size="sm" variant="ghost" onClick={() => push(paths.chatWithAgent(agentId))}>
+          <Button size="sm" variant="ghost" onClick={() => push(newDiscussionPath(paths.chatWithAgent(agentId)))}>
             <Plus aria-hidden />
             {t(($) => $.side.new_discussion)}
           </Button>

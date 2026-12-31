@@ -82,6 +82,7 @@ describe("home", () => {
   it("takes a new chat asked from another page, and nothing else", () => {
     expect(routeHome("/acme/chat?session=s1")).toBe(false);
     expect(routeHome("/acme/chat")).toBe(false);
+    expect(routeHome("/acme/chat?agent=a1&here=1")).toBe(false);
     expect(routeHome("/acme/chat?new=1")).toBe(true);
     expect(front().url).toBe(HOME);
     expect(routeHome("/acme/chat?agent=a1")).toBe(true);

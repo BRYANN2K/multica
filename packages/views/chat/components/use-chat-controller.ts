@@ -281,6 +281,11 @@ export function useChatWorkspaceController(opts?: {
 
   const agentAvailability = useWorkspaceAgentAvailability();
   const noAgent = agentAvailability === "none";
+  const agentsFailed = agentAvailability === "error";
+  const retryAgents = () => {
+    void qc.refetchQueries({ queryKey: agentListOptions(wsId).queryKey });
+    void qc.refetchQueries({ queryKey: memberListOptions(wsId).queryKey });
+  };
 
   const projectContextSupport = useChatProjectContextSupport(wsId, activeAgent);
 
@@ -642,6 +647,8 @@ export function useChatWorkspaceController(opts?: {
     activeAgent,
     slashSkills: conversation.slashSkills,
     noAgent,
+    agentsFailed,
+    retryAgents,
     availability: conversation.availability,
     // pending task & wakeups
     pendingTask: conversation.pendingTask,

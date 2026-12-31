@@ -74,7 +74,9 @@
   "group": {
     "stopped": "Parado",
     "waiting": "Aguarda você, por etapa",
-    "news": "Novidades desde que você saiu"
+    "news": "Novidades desde que você saiu",
+    "news_named_one": "{{count}} menção a você",
+    "news_named_other": "{{count}} menções a você"
   },
   "list": {
     "label": "Decisões"
@@ -162,7 +164,8 @@
     "read": "Marcar como lido",
     "archive": "Arquivar",
     "snooze": "Adiar",
-    "failed": "Não foi possível carregar as notificações."
+    "failed": "Não foi possível carregar as notificações.",
+    "names_you": "Menciona você"
   },
   "history": {
     "title": "O que mudou",

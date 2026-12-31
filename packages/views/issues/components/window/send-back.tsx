@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@multica/core/api";
 import { useWorkspaceId } from "@multica/core/hooks";
@@ -79,9 +79,9 @@ function Ask({ issue, status, onClose }: { issue: Issue; status: IssueStatus; on
   const workflow = useTaskWorkflow(issue);
   const wsId = useWorkspaceId();
   const qc = useQueryClient();
-  const [reason, setReason] = useState("");
-  // Sent again after a failure, the same words are posted once. Other words are another comment.
-  const posted = useRef({ content: "", key: "" });
+  const reason = useSendBackStore((s) => s.drafts[issue.id]?.reason ?? "");
+  const setDraft = useSendBackStore((s) => s.setDraft);
+  const draftNow = () => useSendBackStore.getState().drafts[issue.id];
   const [notMoved, setNotMoved] = useState(false);
   const send = useMutation({
     // Offline it fails and says so, rather than waiting and moving the task later.
@@ -93,8 +93,11 @@ function Ask({ issue, status, onClose }: { issue: Issue; status: IssueStatus; on
         const owner = issue.assignee_type === "agent" && issue.assignee_id ? [issue.assignee_id] : [];
         const named = [...content.matchAll(/mention:\/\/agent\/([^)]+)/g)].map((match) => match[1]!);
         const quiet = [...new Set([...woken.agents.map((agent) => agent.id), ...owner, ...named])];
-        if (posted.current.content !== content) posted.current = { content, key: generateUUID() };
-        await api.createComment(issue.id, content, undefined, undefined, undefined, quiet, undefined, posted.current.key);
+        // Sent again after a failure, the same words are posted once. Other words are another comment.
+        const before = draftNow()?.posted;
+        const posted = before?.content === content ? before : { content, key: generateUUID() };
+        setDraft(issue.id, { reason: draftNow()?.reason ?? "", posted });
+        await api.createComment(issue.id, content, undefined, undefined, undefined, quiet, undefined, posted.key);
       }
       try {
         await api.updateIssue(issue.id, { status });
@@ -103,7 +106,10 @@ function Ask({ issue, status, onClose }: { issue: Issue; status: IssueStatus; on
         throw error;
       }
     },
-    onSuccess: onClose,
+    onSuccess: () => {
+      setDraft(issue.id, null);
+      onClose();
+    },
     onSettled: () => void qc.invalidateQueries({ queryKey: issueKeys.all(wsId) }),
   });
   // The server's own answer to "does this move start a run", read before the move is made.
@@ -155,7 +161,7 @@ function Ask({ issue, status, onClose }: { issue: Issue; status: IssueStatus; on
             aria-label={t(($) => $.task.send_back_reason)}
             placeholder={t(($) => $.task.send_back_reason)}
             value={reason}
-            onChange={(event) => setReason(event.target.value)}
+            onChange={(event) => setDraft(issue.id, { ...draftNow(), reason: event.target.value })}
             onKeyDown={(event) => {
               if (isImeComposing(event)) return;
               if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {

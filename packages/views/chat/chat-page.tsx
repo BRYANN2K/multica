@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { ArrowLeft, Bot, History, MessageSquare, Plus } from "@multica/ui/icons";
+import { AlertCircle, ArrowLeft, Bot, History, MessageSquare, Plus } from "@multica/ui/icons";
 import { toast } from "sonner";
 import { useOptionalWS } from "@multica/core/realtime";
 import { Button } from "@multica/ui/components/ui/button";
@@ -69,6 +69,7 @@ function lastTalked(sessions: ChatSession[]): ChatSession | undefined {
 export function ChatPage() {
   const { t } = useT("chat");
   const { t: tIssues } = useT("issues");
+  const { t: tAgents } = useT("agents");
   const {
     pathname,
     searchParams,
@@ -470,7 +471,10 @@ export function ChatPage() {
     />
   );
 
-  const noAgentPage = c.noAgent && c.sessions.length === 0;
+  // Agents that could not be read are said so, over a conversation too: its box
+  // would call it archived. It is not "no agent".
+  const agentsUnread = c.agentsFailed && !urlRun;
+  const noAgentPage = c.sessions.length === 0 && (agentsUnread || c.noAgent);
   const [botSearch, setBotSearch] = useState("");
   const listHeader = (
     <PanelHeader
@@ -505,7 +509,19 @@ export function ChatPage() {
   );
 
   const compactConversation = isCompact && (!!c.activeSessionId || composingNew || !!urlRun);
-  const noAgentState = (
+  const noAgentState = agentsUnread ? (
+    <CollectionPageState
+      role="alert"
+      tone="destructive"
+      icon={AlertCircle}
+      title={tAgents(($) => $.page.list_load_failed)}
+      actions={
+        <Button type="button" variant="outline" size="sm" onClick={c.retryAgents}>
+          {tAgents(($) => $.page.try_again)}
+        </Button>
+      }
+    />
+  ) : (
     <CollectionPageState
       icon={Bot}
       title={t(($) => $.page.no_agent_title)}
@@ -708,7 +724,7 @@ export function ChatPage() {
               </Button>
             </div>
           )}
-          {conversationWithPeek}
+          {agentsUnread ? noAgentState : conversationWithPeek}
         </div>
       );
     }
@@ -725,7 +741,7 @@ export function ChatPage() {
   }
 
   // -- Desktop: list column + conversation -----------------------------------
-  const hasTarget = !!c.activeSessionId || composingNew || !!cardRun || !noAgentPage;
+  const hasTarget = !agentsUnread && (!!c.activeSessionId || composingNew || !!cardRun || !noAgentPage);
   // Nothing to show yet: the last discussion may be about to open.
   const resuming = resumesLastChat && !c.activeSessionId && !composingNew && c.sessionsLoading;
   const conversationStage = (

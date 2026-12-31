@@ -10,7 +10,7 @@ import { issueTimelineOptions } from "@multica/core/issues/queries";
 import { withoutStart } from "@multica/core/projects/plan";
 import { Button } from "@multica/ui/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@multica/ui/components/ui/dropdown-menu";
-import { ChevronRight, CircleUser, MoreHorizontal } from "@multica/ui/icons";
+import { AtSign, ChevronRight, CircleUser, MoreHorizontal } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { ActorAvatar } from "../../../common/actor-avatar";
 import { useT, useTimeAgo } from "../../../i18n";
@@ -125,6 +125,8 @@ export function PilotList({
                   rowKey={row.key}
                   label={t(($) => $.group.news)}
                   count={row.count}
+                  // Folded, the group still says that someone named the person.
+                  note={row.named > 0 ? <Named label={t(($) => $.group.news_named, { count: row.named })} count={row.named} /> : null}
                   open={row.open}
                   active={active}
                   onSelect={() => onSelect(row.key)}
@@ -170,6 +172,7 @@ function Fold({
   rowKey,
   label,
   count,
+  note,
   open,
   active,
   onSelect,
@@ -177,6 +180,7 @@ function Fold({
   rowKey: string;
   label: string;
   count: number;
+  note?: ReactNode;
   open: boolean;
   active: boolean;
   onSelect: () => void;
@@ -197,6 +201,7 @@ function Fold({
         className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform duration-150 ease-ui-out motion-reduce:transition-none", open && "rotate-90")}
       />
       <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
+      {note}
       <span className="shrink-0 text-caption text-muted-foreground tabular-nums">{count}</span>
     </button>
   );
@@ -228,6 +233,7 @@ function Entry({
   onSelect,
   avatar,
   title,
+  mark,
   detail,
   label,
   age,
@@ -237,6 +243,7 @@ function Entry({
   onSelect: () => void;
   avatar: ReactNode;
   title: string;
+  mark?: ReactNode;
   detail: ReactNode;
   /** The row said in full on hover, when both lines are plain text. */
   label?: string;
@@ -256,6 +263,7 @@ function Entry({
       {avatar}
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2">
+          {mark}
           <span className="min-w-0 flex-1 truncate text-body font-medium">{title}</span>
           {age ? <span className="shrink-0 text-micro text-faint-foreground tabular-nums">{timeAgo(new Date(age).toISOString())}</span> : null}
         </span>
@@ -264,6 +272,14 @@ function Entry({
     </button>
   );
 }
+
+/** Someone named the person here. */
+const Named = ({ label, count }: { label: string; count?: number }) => (
+  <span role="img" aria-label={label} title={label} className="flex shrink-0 items-center gap-0.5 self-center text-caption font-medium text-brand">
+    <AtSign aria-hidden className="size-3.5" />
+    {count}
+  </span>
+);
 
 const Face = ({ agentId, stopped }: { agentId: string | null; stopped?: boolean }) => (
   <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full", stopped && "ring-2 ring-warning")}>
@@ -337,7 +353,8 @@ function DecisionEntry({
 
 /** One task with something new: who did what, and how many more there are. */
 function NewsEntry({ rowKey, news, active, onSelect }: { rowKey: string; news: NewsRow; active: boolean; onSelect: () => void }) {
-  const { item, count } = news;
+  const { t } = useT("pilot");
+  const { item, count, named } = news;
   return (
     <Entry
       rowKey={rowKey}
@@ -349,6 +366,7 @@ function NewsEntry({ rowKey, news, active, onSelect }: { rowKey: string; news: N
         </span>
       }
       title={getInboxDisplayTitle(item)}
+      mark={named ? <Named label={t(($) => $.news.names_you)} /> : null}
       detail={
         <>
           <InboxDetailLabel item={item} />

@@ -74,7 +74,7 @@ import { FactoryMap, type MapEditing } from "./factory-map";
 import { FactorySettings } from "./factory-settings";
 import { hueOf } from "./format";
 import { applyGift, decodeGift, type Gift } from "./gifts";
-import { mappingPlanFrom } from "./mapping-plan";
+import { mappingPlanFrom, nearestPlan } from "./mapping-plan";
 import { buildModel, type StatusInfo } from "./model";
 import { Palette } from "./palette";
 import { SidePanel } from "./side-panel";
@@ -358,7 +358,7 @@ export function FactoryEditor({
       if (creating) onCreated(saved.id);
     } catch (error) {
       const plan = mappingPlanFrom(error);
-      if (plan) setMapping(plan);
+      if (plan) setMapping(nearestPlan(plan, pathOf(editor.published), pathOf(draft).filter((s) => !s.new_status)));
       else if (editor.refuse(error)) setMapping(null);
       else toast.error(clientErrorMessage(error) ?? t(($) => $.edit.publish_failed));
     } finally {

@@ -14,13 +14,15 @@ export interface NewsRow {
   item: InboxItem;
   /** How many notifications it stands for. */
   count: number;
+  /** One of them names the person. */
+  named?: boolean;
 }
 
 export type PilotRow =
   | { kind: "head"; key: "stopped" | "waiting"; count: number }
   | { kind: "group"; key: string; status: string; count: number; open: boolean }
   | { kind: "decision"; key: string; decision: Decision; grouped: boolean }
-  | { kind: "news"; key: typeof NEWS_KEY; count: number; open: boolean }
+  | { kind: "news"; key: typeof NEWS_KEY; count: number; named: number; open: boolean }
   | { kind: "item"; key: string; news: NewsRow };
 
 export const groupKey = (status: string) => `step:${status}`;
@@ -65,7 +67,7 @@ export function pilotRows({
     if (isOpen) rows.push(...group.list.map((d) => row(d, true)));
   });
   const newsOpen = open[NEWS_KEY] ?? false;
-  rows.push({ kind: "news", key: NEWS_KEY, count: news.length, open: newsOpen });
+  rows.push({ kind: "news", key: NEWS_KEY, count: news.length, named: news.filter((entry) => entry.named).length, open: newsOpen });
   if (newsOpen) rows.push(...news.map((entry): PilotRow => ({ kind: "item", key: newsKey(entry.item), news: entry })));
   return rows;
 }

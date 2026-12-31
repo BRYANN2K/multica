@@ -7,10 +7,10 @@ import { agentListOptions, memberListOptions } from "../workspace/queries";
 import { canAssignAgentToIssue } from "../permissions";
 
 /**
- * Three-state availability for "does the current user have any agent
+ * Availability for "does the current user have any agent
  * they can chat with in this workspace?".
  *
- * Why three states (not a boolean): the answer to "is there an agent?"
+ * Why states (not a boolean): the answer to "is there an agent?"
  * lives on the server. Until the agent-list query resolves, the answer
  * is genuinely *unknown*. Callers must distinguish "loading" from
  * "confirmed empty" — collapsing them to a boolean causes UIs to flash
@@ -20,8 +20,9 @@ import { canAssignAgentToIssue } from "../permissions";
  *   "loading"   — agent or member list still in flight (be neutral in UI)
  *   "none"      — both queries resolved, user has zero assignable agents
  *   "available" — at least one agent passes archive + visibility filters
+ *   "error"     — a list could not be read: nothing is known, so never "none"
  */
-export type WorkspaceAgentAvailability = "loading" | "none" | "available";
+export type WorkspaceAgentAvailability = "loading" | "none" | "available" | "error";
 
 /**
  * Mirrors the per-agent visibility/archived filter used by AssigneePicker
@@ -35,18 +36,18 @@ export type WorkspaceAgentAvailability = "loading" | "none" | "available";
 export function useWorkspaceAgentAvailability(): WorkspaceAgentAvailability {
   const wsId = useWorkspaceId();
   const userId = useAuthStore((s) => s.user?.id);
-  const { data: agents, isFetched: agentsFetched } = useQuery(
+  const { data: agents, isError: agentsFailed } = useQuery(
     agentListOptions(wsId),
   );
-  const { data: members, isFetched: membersFetched } = useQuery(
+  const { data: members, isError: membersFailed } = useQuery(
     memberListOptions(wsId),
   );
 
-  if (!agentsFetched || !membersFetched) return "loading";
+  if (!agents || !members) return agentsFailed || membersFailed ? "error" : "loading";
 
-  const role = members?.find((m) => m.user_id === userId)?.role ?? null;
+  const role = members.find((m) => m.user_id === userId)?.role ?? null;
 
-  const hasVisibleAgent = (agents ?? []).some(
+  const hasVisibleAgent = agents.some(
     (a) =>
       !a.archived_at &&
       canAssignAgentToIssue(a, { userId: userId ?? null, role }).allowed,

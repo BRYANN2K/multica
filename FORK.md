@@ -148,6 +148,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/agents/index.ts` | fallback |
 | `packages/core/agents/mcp-support.ts` | vibe |
 | `packages/core/agents/stored-draft.ts` | lights |
+| `packages/core/agents/use-workspace-agent-availability.ts` | ux |
 | `packages/core/api/client.test.ts` | diffs-pr, runfiles |
 | `packages/core/api/client.ts` | diffs-pr, annotate, runfiles, external, branch, pulls, window, factory, discussion, plan |
 | `packages/core/api/schemas.ts` | diffs-pr, branch, pulls, runtime-truth, factory, window, discussion, plan |
@@ -260,6 +261,8 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/chat/components/use-chat-controller.v1-sidebar.test.tsx` | discussion |
 | `packages/views/chat/components/use-chat-controller.workspace.test.tsx` | discussion |
 | `packages/views/chat/components/use-chat-conversation.ts` | ux |
+| `packages/views/chat/components/use-chat-focus-redirect.test.tsx` | model |
+| `packages/views/chat/components/use-chat-focus-redirect.ts` | model |
 | `packages/views/chat/lib/format.ts` | discussion |
 | `packages/views/chat/lib/thinking-steps.test.ts` | calls |
 | `packages/views/chat/lib/thinking-steps.ts` | calls |
@@ -426,6 +429,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/locales/zh-Hant/chat.json` | discussion |
 | `packages/views/locales/zh-Hant/settings.json` | enter, factory |
 | `packages/views/modals/create-issue-dialog.tsx` | window |
+| `packages/views/modals/create-issue.test.tsx` | queue, window |
 | `packages/views/modals/create-issue.tsx` | queue, window |
 | `packages/views/modals/create-project.tsx` | window |
 | `packages/views/modals/issue-picker-modal.tsx` | window |

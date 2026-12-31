@@ -55,7 +55,7 @@ import { RowActionsPointMenu, type RowActionItem } from "../common/row-actions-m
 import { useT } from "../i18n";
 import { AppLink, useNavigation } from "../navigation";
 import { agentsInOrder, pickShown, sideAgent, type AgentSignals, type SideAgentEntry } from "./agents-model";
-import { discussionsPath } from "./discussions-path";
+import { discussionsPath, newDiscussionPath } from "./discussions-path";
 import { SideDrag, useSideSortable } from "./side-drag";
 import { SideRunning } from "./side-running";
 import { SIDE_CHOSEN, SIDE_FOCUS, SIDE_ICON_BUTTON } from "./side-styles";
@@ -300,7 +300,7 @@ export function SideAgents({ wsId, cards }: { wsId: string; cards: readonly Plan
   // Stable for the memoised rows: they read what is current when they are used.
   const latest = useRef({ byId, open });
   latest.current = { byId, open };
-  const newDiscussion = useCallback((agentId: string) => push(paths.chatWithAgent(agentId)), [push, paths]);
+  const newDiscussion = useCallback((agentId: string) => push(newDiscussionPath(paths.chatWithAgent(agentId))), [push, paths]);
   const openAgent = useCallback(
     (agentId: string) => {
       const main = latest.current.byId.get(agentId)?.bot.main;

@@ -74,7 +74,9 @@
   "group": {
     "stopped": "À l’arrêt",
     "waiting": "Vous attend, par étape",
-    "news": "Nouveau depuis votre départ"
+    "news": "Nouveau depuis votre départ",
+    "news_named_one": "{{count}} mention vous nomme",
+    "news_named_other": "{{count}} mentions vous nomment"
   },
   "list": {
     "label": "Décisions"
@@ -162,7 +164,8 @@
     "read": "Marquer comme lu",
     "archive": "Archiver",
     "snooze": "Reporter",
-    "failed": "Les notifications n’ont pas pu être chargées."
+    "failed": "Les notifications n’ont pas pu être chargées.",
+    "names_you": "Vous mentionne"
   },
   "history": {
     "title": "Ce qui a changé",

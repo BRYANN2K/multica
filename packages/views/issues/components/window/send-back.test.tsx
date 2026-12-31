@@ -55,7 +55,7 @@ const posted = (call = 0) => {
 describe("sending a task back", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useSendBackStore.setState({ target: null });
+    useSendBackStore.setState({ target: null, drafts: {} });
   });
 
   it("keeps the reason as a comment that wakes nobody, then moves the task", async () => {
@@ -117,6 +117,33 @@ describe("sending a task back", () => {
     expect(posted(1).key).toBe(posted(0).key);
     expect(posted(1).content).toBe(posted(0).content);
     expect(api.updateIssue).toHaveBeenCalledTimes(2);
+  });
+
+  it("still has the reason after the question is closed, until it is sent", async () => {
+    ask("code");
+    write("The button stays grey.");
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    act(() => useSendBackStore.getState().ask("i1", "code" as Issue["status"]));
+    expect(await screen.findByRole("textbox")).toHaveValue("The button stays grey.");
+    send();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    act(() => useSendBackStore.getState().ask("i1", "code" as Issue["status"]));
+    expect(await screen.findByRole("textbox")).toHaveValue("");
+  });
+
+  it("posts the comment once when the move failed and the question was closed in between", async () => {
+    api.updateIssue.mockRejectedValueOnce(new Error("offline"));
+    ask("code");
+    write("Try again.");
+    send();
+    await screen.findByRole("alert");
+    fireEvent.click(screen.getByRole("button", { name: enCommon.cancel }));
+    act(() => useSendBackStore.getState().ask("i1", "code" as Issue["status"]));
+    await screen.findByRole("textbox");
+    send();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(posted(1).key).toBe(posted(0).key);
   });
 
   it("takes another key when the words change", async () => {

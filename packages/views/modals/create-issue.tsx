@@ -646,6 +646,8 @@ export function CreateIssuePanel({
     (assigneeType === "agent" || assigneeType === "squad") &&
     !!assigneeId;
 
+  // Once sent and on its way out: a closing dialog still takes clicks.
+  const sentRef = useRef(false);
   const composer = useComposerSubmit({
     editorRef: descEditorRef,
     uploadGate: gate,
@@ -987,6 +989,7 @@ export function CreateIssuePanel({
           setDraft({ status, projectId, assigneeType, assigneeId });
           useDraft.setState((s) => ({ tabBatch: (s.tabBatch ?? 0) + 1 }));
         } else if (createdIssue.current) {
+          sentRef.current = true;
           tab.onCreated(createdIssue.current);
         }
         return;
@@ -995,13 +998,14 @@ export function CreateIssuePanel({
       if (keepOpen) {
         resetForNextIssue();
       } else {
+        sentRef.current = true;
         onClose();
       }
     },
   });
 
   const handleSubmit = () => {
-    if (anchorCommentId && !sourcePreview) return;
+    if (sentRef.current || (anchorCommentId && !sourcePreview)) return;
     const trimmedTitle = titleRef.current.trim();
     const trimmedDesc = descEditorRef.current?.getMarkdown()?.trim() ?? "";
     if (!trimmedTitle && (!issueAutoTitleSupported || !trimmedDesc)) {
@@ -1768,7 +1772,7 @@ export function CreateIssuePanel({
               setAssigneeType(undefined);
               setAssigneeId(undefined);
             }}
-            screenFactoryId={screen.factoryId}
+            screenFactoryId={(data?.workflow_id as string | undefined) ?? screen.factoryId}
           />
         ) : hints}
         {properties}

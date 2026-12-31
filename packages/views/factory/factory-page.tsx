@@ -33,6 +33,7 @@ import { ListTodo, MessageSquare, Plus } from "@multica/ui/icons";
 import { useStartChatWithDraft } from "../chat/use-start-chat-with-draft";
 import { useT } from "../i18n";
 import { IssueSurface } from "../issues/surface/issue-surface";
+import type { IssueCreateDefaults } from "../issues/surface/types";
 import type { IssueSurfaceController } from "../issues/surface/use-issue-surface-controller";
 import { ViewBaselineProvider } from "../issues/surface/view-baseline-context";
 import { CollectionPageState } from "../layout/collection-page";
@@ -267,14 +268,13 @@ export function FactoryPage({ projectId }: { projectId?: string }) {
     );
 
   const usedBy = workflow ? projectList.filter((p) => (p.workflow_id ? p.workflow_id === workflow.id : workflow.is_default)) : [];
-  // A task with no project lands in Default: in any other factory a new one takes one of its projects.
   const unused = !!workflow && !everything && !workflow.is_default && projects.isSuccess && usedBy.length === 0;
-  const taskProject = scopeProject ?? (everything || !workflow || workflow.is_default ? undefined : usedBy[0]?.id);
+  // With no project on screen the dialog takes one of the factory's, and says it did.
   const newTask = () =>
     useModalStore.getState().open("create-issue", {
       source: "factory",
       ...(!everything && workflow ? { workflow_id: workflow.id } : {}),
-      ...(taskProject ? { project_id: taskProject } : {}),
+      ...(scopeProject ? { project_id: scopeProject } : {}),
     });
 
   // Waited for, so the factory shown first does not change under the person.
@@ -410,15 +410,19 @@ function Surface({
       includeNoProject: workflow.is_default && !projectId,
     };
   }, [workflow, projects, projectsLoaded, projectId]);
-  const first = factory && !factory.workflow.is_default ? factory.projectIds[0] : undefined;
-  const createIn = projectId ?? first;
+  // A column's "+" opens the same way as "New task": the factory is said, the project only when chosen.
+  const createDefaults = projectId
+    ? { project_id: projectId }
+    : factory && !factory.workflow.is_default
+      ? ({ source: "factory", workflow_id: factory.workflow.id } as IssueCreateDefaults)
+      : undefined;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <IssueSurface
         scope={scope}
         overrideStore={surface.store}
         factory={factory}
-        createDefaults={createIn ? { project_id: createIn } : undefined}
+        createDefaults={createDefaults}
         modes={projectId ? ["board", "list", "table", "swimlane", "gantt"] : ["board", "list", "table", "swimlane"]}
         batchToolbar="list"
         renderHeader={({ controller }) => renderTools(controller)}

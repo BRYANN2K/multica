@@ -8,6 +8,7 @@ import type { Agent } from "@multica/core/types";
 import { I18nProvider } from "@multica/core/i18n/react";
 import { SidebarProvider } from "@multica/ui/components/ui/sidebar";
 import enCommon from "../locales/en/common.json";
+import enAgents from "../locales/en/agents.json";
 import enChat from "../locales/en/chat.json";
 import { AppShellProvider } from "../layout/app-shell-context";
 import {
@@ -15,7 +16,7 @@ import {
   type NavigationAdapter,
 } from "../navigation";
 
-const TEST_RESOURCES = { en: { common: enCommon, chat: enChat } };
+const TEST_RESOURCES = { en: { common: enCommon, chat: enChat, agents: enAgents } };
 
 const lastMessageListProps = vi.hoisted(() => ({
   current: null as null | {
@@ -210,6 +211,7 @@ const storeRef = vi.hoisted(() => ({
 const storeListeners = vi.hoisted(() => new Set<() => void>());
 const availableAgentsRef = vi.hoisted(() => ({ current: [] as Agent[] }));
 const agentsSettledRef = vi.hoisted(() => ({ current: true }));
+const agentsFailedRef = vi.hoisted(() => ({ current: false }));
 const mockStartNewChat = vi.hoisted(() => vi.fn());
 const mockToastError = vi.hoisted(() => vi.fn());
 const mockSetActiveSession = vi.hoisted(() =>
@@ -322,6 +324,7 @@ vi.mock("./components/use-chat-controller", async () => {
         agents: availableAgentsRef.current,
         availableAgents: availableAgentsRef.current,
         agentsSettled: agentsSettledRef.current,
+        agentsFailed: agentsFailedRef.current,
         sessions: mockSessions.current,
         sessionsLoaded: true,
         sessionsLoading: false,
@@ -496,6 +499,7 @@ beforeEach(() => {
   storeListeners.clear();
   availableAgentsRef.current = [agent];
   agentsSettledRef.current = true;
+  agentsFailedRef.current = false;
   platformWorkspace.slug = "acme";
   layout.width = DESKTOP;
   lastMessageListProps.current = null;
@@ -1271,5 +1275,26 @@ describe("ChatPage in the full window", () => {
     expect(screen.queryByRole("button", { name: enChat.page.title })).not.toBeInTheDocument();
     expect(screen.getByText("chat-input")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: enChat.page.title })).toBeInTheDocument();
+  });
+});
+
+describe("ChatPage when the agents cannot be read", () => {
+  it("says so with a retry, and never that there is no agent", () => {
+    agentsFailedRef.current = true;
+    availableAgentsRef.current = [];
+    mockSessions.current = [];
+    renderPage("");
+    expect(screen.getByRole("button", { name: enAgents.page.try_again })).toBeInTheDocument();
+    expect(screen.getByText(enAgents.page.list_load_failed)).toBeInTheDocument();
+    expect(screen.queryByText(enChat.page.no_agent_title)).not.toBeInTheDocument();
+  });
+
+  // Discussions exist: the box under them would call the discussion archived.
+  it.each(["?home=1", "?session=session-9"])("says so over the conversation too, at %s", (search) => {
+    agentsFailedRef.current = true;
+    availableAgentsRef.current = [];
+    mockSessions.current = [{ id: "session-9", agent_id: "agent-9" }] as never;
+    renderPage(search, { hosted: true });
+    expect(screen.getByRole("button", { name: enAgents.page.try_again })).toBeInTheDocument();
   });
 });
