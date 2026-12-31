@@ -8,7 +8,12 @@ import { NavigationProvider } from "../../../navigation";
 import { renderWithI18n } from "../../../test/i18n";
 import { planData, seedPlan } from "./plan.fixture";
 
-const api = vi.hoisted(() => ({ updateIssue: vi.fn(async () => ({})), createComment: vi.fn(async () => ({})), getBaseUrl: () => "" }));
+const api = vi.hoisted(() => ({
+  updateIssue: vi.fn(async () => ({})),
+  createComment: vi.fn(async () => ({})),
+  previewCommentTriggers: vi.fn(async () => ({ agents: [{ id: "quinn" }] })),
+  getBaseUrl: () => "",
+}));
 vi.mock("@multica/core/api", async (original) => ({ ...(await original<object>()), api: new Proxy(api, { get: (o, k) => o[k as keyof typeof o] ?? (async () => { throw new Error(`not read: ${String(k)}`); }) }) }));
 vi.mock("@multica/core/hooks", async (original) => ({ ...(await original<object>()), useWorkspaceId: () => "ws" }));
 vi.mock("@multica/core/auth", () => ({ useAuthStore: (select: (s: unknown) => unknown) => select({ user: { id: "me" } }) }));
@@ -161,9 +166,25 @@ describe("a train under way", () => {
     await screen.findByText("Sent back");
     expect(api.createComment).toHaveBeenCalledTimes(1);
     expect((api.createComment.mock.calls[0] as unknown[])[0]).toBe("c31");
-    // The step has nowhere to send it back to: the comment calls the agent before it.
+    // The step has nowhere to send it back to: the comment calls the agent before it,
+    // loud, since nothing else starts a run.
     expect((api.createComment.mock.calls[0] as unknown[])[1]).toContain("mention://agent/quinn");
+    expect((api.createComment.mock.calls[0] as unknown[])[5]).toBeUndefined();
     expect(api.updateIssue).not.toHaveBeenCalled();
+  });
+
+  it("moves one back with a comment that wakes nobody, so the move gives the one run", async () => {
+    mount({}, [runOf({ phase: "done", cars: [carOf(183, { state: "out", reason: { kind: "conflict", files: ["page.txt"], with: 182 } })] })], (data) => {
+      Object.assign(data.workflow.steps.find((step) => step.status_key === "read")!, { back_status_key: "making" });
+      Object.assign(data.issues.find(({ id }) => id === "c31")!, { assignee_type: "agent", assignee_id: "ada" });
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Send back" }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Send back, Kit starts" }));
+    await screen.findByText("Sent back");
+    // Whom the server says it would wake, and the one that holds the task.
+    expect((api.createComment.mock.calls[0] as unknown[])[5]).toEqual(["quinn", "ada"]);
+    expect((api.createComment.mock.calls[0] as unknown[])[7]).toBe("train-back-t1-183");
+    expect(api.updateIssue).toHaveBeenCalledWith("c31", { status: "making" });
   });
 
   it("puts an ended one away", async () => {

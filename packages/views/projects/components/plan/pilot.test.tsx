@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDiscussionStore } from "@multica/core/chat/discussion-store";
+import { usePilotPlaceStore } from "@multica/core/projects/plan-place-store";
 import { WorkspaceSlugProvider } from "@multica/core/paths";
 import { DEFAULT_PLAN_SETTINGS, usePlanStore } from "@multica/core/projects/plan-store";
 import type { TrainApi, TrainPlan, TrainRequest } from "@multica/core/projects/train";
@@ -11,7 +12,12 @@ import { WindowHostProvider, type WindowHost } from "../../../window/window-host
 import { renderWithI18n } from "../../../test/i18n";
 import { ago, planData, seedPlan, type PlanData } from "./plan.fixture";
 
-const api = vi.hoisted(() => ({ getBaseUrl: () => "", rerunIssue: vi.fn(async () => ({}) as never) }));
+const api = vi.hoisted(() => ({
+  getBaseUrl: () => "",
+  rerunIssue: vi.fn(async () => ({}) as never),
+  markInboxRead: vi.fn(async () => ({}) as never),
+  sendChatMessage: vi.fn(async () => ({}) as never),
+}));
 vi.mock("@multica/core/api", async (original) => ({
   ...(await original<object>()),
   api: new Proxy(api, { get: (o, k) => o[k as keyof typeof o] ?? (async () => { throw new Error(`not read: ${String(k)}`); }) }),
@@ -26,9 +32,6 @@ vi.mock("@multica/core/chat", async (original) => ({
   ...(await original<object>()),
   useChatStore: (select: (s: unknown) => unknown) => select({ quickChatAgentId: null }),
 }));
-// The box to the main agent is the chat's own, tested there.
-vi.mock("./pilot-words", () => ({ PilotWords: ({ children }: { children: React.ReactNode }) => children }));
-
 import { PlanHostProvider, type PlanHost } from "./plan-host";
 import { PlanOrInbox } from "./plan-page";
 
@@ -68,8 +71,12 @@ const rows = () => [...document.querySelectorAll<HTMLElement>("[data-pilot-row]"
 const read = () => document.querySelector<HTMLElement>("[data-pilot-decision]")!;
 const current = () => document.querySelector<HTMLElement>('[data-pilot-row][aria-current="true"]')!;
 const count = () => Number(/^(\d+) decisions?$/.exec(screen.getByText(/^\d+ decisions?$/).textContent!)?.[1]);
+const folds = () => rows().filter((row) => row.hasAttribute("aria-expanded"));
+const fold = (name: string) => folds().find((row) => row.textContent!.startsWith(name))!;
+const entries = () => rows().filter((row) => !row.hasAttribute("aria-expanded"));
 const pick = (identifier: string) => {
-  for (const row of rows()) {
+  for (const row of folds()) if (row.getAttribute("aria-expanded") === "false" && !row.textContent!.startsWith("New since")) fireEvent.click(row);
+  for (const row of entries()) {
     fireEvent.click(row);
     if (read()?.textContent?.includes(identifier)) return;
   }
@@ -84,6 +91,8 @@ beforeAll(() => {
 
 beforeEach(() => {
   api.rerunIssue.mockClear();
+  api.markInboxRead.mockClear();
+  usePilotPlaceStore.setState({ places: {} });
   usePlanStore.setState({ settings: DEFAULT_PLAN_SETTINGS, notices: {}, restarted: {} });
   useDiscussionStore.setState((s) => ({ settings: { ...s.settings, holdToMerge: false } }));
   useWindowStore.setState({ enabled: true });
@@ -154,6 +163,95 @@ describe("Pilot", () => {
     mount({ data });
     expect(count()).toBeGreaterThan(200);
     expect(rows().length).toBeLessThan(40);
+  });
+
+  it("approves only a text there is to read, and names the step", () => {
+    mount();
+    pick("EX-34");
+    expect(read()).toHaveAttribute("data-pilot-decision", "approve");
+    expect(within(read()).getByRole("button", { name: "Approve" })).toBeInTheDocument();
+    fireEvent.click(within(read()).getByRole("button", { name: "Approve" }));
+    expect(screen.getByTestId("plan-approve-text")).toHaveTextContent("I approve the step “Go”.");
+    // The click moves the task, so the button says who that starts.
+    expect(screen.getByRole("button", { name: "Post it, Kit starts" })).toBeInTheDocument();
+  });
+
+  it("offers the task, not an approval, when a person step has no text", () => {
+    const data = planData();
+    data.texts = {};
+    mount({ data });
+    pick("EX-34");
+    expect(within(read()).queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(within(read()).getByRole("button", { name: "Open the task" })).toBeInTheDocument();
+    expect(within(read()).getByRole("button", { name: "Move to Making, Kit starts" })).toBeInTheDocument();
+  });
+
+  it("lists a failed run the agent has since left behind, until someone works on the task", () => {
+    const data = planData();
+    const failed = { id: "r9", issue_id: "c34", agent_id: "kit", runtime_id: "mac", status: "failed", created_at: ago(900), started_at: ago(899), completed_at: ago(890) };
+    // The snapshot no longer has it: the agent finished something else.
+    data.failures = [failed];
+    mount({ data });
+    expect(current()).toHaveTextContent("Read and write a ticket");
+    pick("EX-34");
+    expect(read()).toHaveAttribute("data-pilot-decision", "failed");
+  });
+
+  it("folds what waits by step, with its count, and remembers it", () => {
+    mount();
+    const step = folds().find((row) => row.textContent!.startsWith("Read"))!;
+    const open = step.getAttribute("aria-expanded") === "true";
+    const shown = entries().length;
+    fireEvent.click(step);
+    expect(fold("Read")).toHaveAttribute("aria-expanded", String(!open));
+    expect(entries().length).not.toBe(shown);
+    expect(usePilotPlaceStore.getState().places.ws?.open?.["step:read"]).toBe(!open);
+  });
+
+  it("opens and folds a group with Enter, and J goes through it", async () => {
+    mount();
+    const step = fold("Read");
+    const open = step.getAttribute("aria-expanded") === "true";
+    fireEvent.keyDown(step, { key: "Enter" });
+    await waitFor(() => expect(fold("Read")).toHaveAttribute("aria-expanded", String(!open)));
+    fireEvent.keyDown(fold("Read"), { key: "j" });
+    await waitFor(() => expect(current()).not.toBe(fold("Read")));
+  });
+
+  it("keeps what is new at the bottom, folded, one row for each task", async () => {
+    const data = planData();
+    const news = (id: string, minutes: number) => ({
+      id, type: "new_comment", issue_id: "c41", actor_type: "member", actor_id: "me", archived: false, read: false,
+      title: "New look, what is left", issue_title: "New look, what is left", details: {}, created_at: ago(minutes),
+    });
+    data.inbox.push(news("n7", 5), news("n8", 9));
+    mount({ data });
+    const total = count();
+    expect(fold("New since")).toHaveTextContent("1");
+    expect(fold("New since")).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(fold("New since"));
+    fireEvent.click(entries().find((row) => row.textContent!.includes("New look"))!);
+    fireEvent.click(screen.getByRole("button", { name: "Mark as read" }));
+    await waitFor(() => expect(api.markInboxRead).toHaveBeenCalledWith("n7"));
+    expect(count()).toBe(total);
+  });
+
+  it("comes back to the row that was read", () => {
+    mount();
+    fireEvent.keyDown(document.body, { key: "j" });
+    const read_ = read().textContent;
+    cleanup();
+    mount();
+    expect(read().textContent).toBe(read_);
+  });
+
+  it("lists a question asked in a chat and answers it there", async () => {
+    const data = planData();
+    data.chats = [{ id: "s1", workspace_id: "ws", agent_id: "ada", title: "Release name", status: "active", waits_for_you: true, updated_at: ago(3), created_at: ago(30), has_unread: true }];
+    mount({ data });
+    fireEvent.click(entries().find((row) => row.textContent!.includes("Release name"))!);
+    expect(read()).toHaveAttribute("data-pilot-decision", "chat");
+    expect(screen.getByRole("button", { name: "Open the chat" })).toBeInTheDocument();
   });
 
   it("says nothing waits, and what goes on without the person", () => {

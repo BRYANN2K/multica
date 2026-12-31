@@ -30,7 +30,6 @@
     "answer": "답변",
     "read_pull": "PR #{{number}} 읽기",
     "read": "검토",
-    "approve": "스펙 승인",
     "unblock": "차단 해제",
     "work": "내 작업",
     "button_answer": "답변",
@@ -55,12 +54,14 @@
     "read_built": "{{pulls}} 위에 만들어졌습니다. 그다음에 읽으세요."
   },
   "approve": {
-    "title": "이 스펙을 승인할까요?",
-    "lead": "다음 댓글이 내 이름으로 {{card}}에 게시됩니다:",
-    "text": "이 스펙을 승인합니다. 빌드를 시작해도 됩니다.",
+    "title": "“{{step}}” 단계를 승인할까요?",
+    "lead": "다음 댓글이 내 이름으로 {{card}}에 게시되고, 작업이 “{{next}}” 단계로 넘어갑니다:",
+    "text": "“{{step}}” 단계를 승인합니다. “{{next}}” 단계를 시작해도 됩니다.",
     "cancel": "취소",
     "send": "게시",
-    "failed": "게시되지 않았습니다."
+    "send_starts": "게시, {{agent}} 시작",
+    "failed": "게시되지 않았습니다.",
+    "not_moved": "댓글은 게시되었지만 작업이 “{{next}}” 단계로 넘어가지 않았습니다. {{reason}}"
   },
   "nobody": {
     "title": "담당 없음",
@@ -115,8 +116,8 @@
     "status": "{{card}}: {{status}}"
   },
   "settings": {
-    "open": "플랜 설정",
-    "description": "플랜이 알리는 내용과 시점.",
+    "open": "임계값",
+    "description": "조종이 알리는 내용과 시점.",
     "nobody": "담당이 없는 작업 알리기",
     "nobody_hint": "실행, 담당자, 알려진 대기 없이 지난 분.",
     "auto_restart": "중단된 실행 다시 시작",
@@ -126,7 +127,7 @@
     "rows": "처음에 표시할 행 수",
     "rows_hint": "그룹마다 표시하며, 나머지는 버튼으로 엽니다.",
     "words": "에이전트가 점검을 적는 방식",
-    "words_hint": "이 제목과 단어를 쓰는 표에서 충족된 기준을 셉니다. 여러 단어는 쉼표로 구분하세요.",
+    "words_hint": "조종은 이 제목과 단어를 쓰는 표에서 충족된 기준을 셉니다. 여러 단어는 쉼표로 구분하세요.",
     "criterion": "기준 열",
     "verdict": "판정 열",
     "held": "충족",
@@ -158,9 +159,10 @@
     "decision_label": "결정 라벨",
     "decision_label_hint": "이 라벨이 붙은 열린 작업은 결정을 요청합니다. 선택지는 제목 아래 목록에서 읽습니다.",
     "release_branches": "릴리스 브랜치",
-    "release_branches_hint": "순서대로 쉼표로 구분합니다. 저장소에 둘 이상 있으면 계획에 표시합니다.",
+    "release_branches_hint": "순서대로 쉼표로 구분합니다. 저장소에 둘 이상 있으면 조종에 표시합니다.",
     "branch_minutes": "코드 확인 간격",
-    "branch_minutes_hint": "브랜치와 읽을 PR의 파일. 분. 계획이 화면에 있는 동안만."
+    "branch_minutes_hint": "브랜치와 읽을 PR의 파일. 분. 조종이 화면에 있는 동안만.",
+    "name": "임계값"
   },
   "score": {
     "title": "결과",
@@ -300,6 +302,7 @@
     "trouble": "다시 시도 중: {{message}}",
     "hide": "치우기",
     "send_back": "돌려보내기",
+    "send_back_starts": "돌려보내기, {{agent}} 시작",
     "sent_back": "돌려보냄",
     "back": {
       "title": "돌려보낼까요?",

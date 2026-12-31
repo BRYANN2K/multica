@@ -13,19 +13,20 @@ import { useWorkspaceId } from "@multica/core/hooks";
 import { readCriteria } from "@multica/core/issues/criteria";
 import { issueDetailOptions, issueKeys, issueTimelineOptions } from "@multica/core/issues/queries";
 import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
-import { forYou, saidLast, specAgent, type PlanCard } from "@multica/core/projects/plan";
+import { approvalTarget, forYou, saidLast, type PlanCard } from "@multica/core/projects/plan";
 import { usePlanStore } from "@multica/core/projects/plan-store";
 import { NEXT_TRAIN_KEY, isForNextTrain } from "@multica/core/projects/train";
 import type { Issue, TimelineEntry } from "@multica/core/types";
 import { ReadonlyContent } from "../../../editor";
 import { useT } from "../../../i18n";
+import { useStatusLabel } from "../../../issues/utils/status-label";
 import { AgentQuestionBody, commentQuestion, isOpenQuestion } from "../../../issues/components/agent-question-card";
 import { CriteriaSection } from "../../../issues/components/criteria/criteria-section";
 import { PageHeader } from "../../../layout/page-header";
 import { AppLink, useNavigation } from "../../../navigation";
-import { ApproveDialog } from "./approve-dialog";
+import { ApproveDialog, useApproval } from "./approve-dialog";
 import { DecisionForm } from "./decision-row";
-import { useAgentName, useClock } from "./plan-text";
+import { useClock } from "./plan-text";
 import { usePlan, type Plan } from "./use-plan";
 
 const NO_ENTRIES: TimelineEntry[] = [];
@@ -55,6 +56,7 @@ function Connection({ plan }: { plan: Plan }) {
 
 function useWhat(): (card: PlanCard, pull?: { number: number }) => string {
   const { t } = useT("plan");
+  const stepName = useStatusLabel(useWorkspaceId());
   return (card, pull) => {
     switch (card.ask) {
       case "answer":
@@ -62,7 +64,7 @@ function useWhat(): (card: PlanCard, pull?: { number: number }) => string {
       case "decide":
         return t(($) => $.decision.what);
       case "approve":
-        return t(($) => $.you.approve);
+        return stepName(card.issue.status);
       case "review":
         return pull ? t(($) => $.you.read_pull, { number: pull.number }) : t(($) => $.you.read);
       case "unblock":
@@ -129,7 +131,7 @@ function Waiting({ cards, plan }: { cards: readonly PlanCard[]; plan: Plan }) {
 /** Whether the member already answered this card, and the agent did not react yet. */
 function useSaid(card: PlanCard, plan: Plan): boolean {
   const userId = useAuthStore((s) => s.user?.id ?? null);
-  const agentId = card.ask === "approve" ? specAgent(plan.workflowOf(card.issue), card.issue.status) : null;
+  const agentId = card.ask === "approve" ? (approvalTarget(plan.workflowOf(card.issue), card.issue.status, plan.isAside)?.id ?? null) : null;
   const { data } = useQuery({ ...issueTimelineOptions(card.issue.id), enabled: agentId !== null });
   return agentId !== null && userId !== null && saidLast(data ?? NO_ENTRIES, userId, agentId);
 }
@@ -243,15 +245,15 @@ function Bar({ children }: { children: ReactNode }) {
 
 function Actions({ card, plan, full, timeline }: { card: PlanCard; plan: Plan; full: Issue | undefined; timeline: readonly TimelineEntry[] }) {
   const { t } = useT("plan");
-  const agentName = useAgentName();
+  const approval = useApproval(plan)(card.issue);
   const said = useSaid(card, plan);
   const [asking, setAsking] = useState(false);
+  const stepName = useStatusLabel(useWorkspaceId());
   const { issue } = card;
   const pull = openPull(plan, issue.id);
   if (card.ask === "approve") {
-    const agentId = specAgent(plan.workflowOf(issue), issue.status);
-    if (!agentId) return null;
-    const agent = { id: agentId, name: agentName(agentId) };
+    // Nothing is approved unread: a task with no text is answered on the task.
+    if (!approval || (full && !full.description?.trim())) return null;
     // The same until the agent writes again: after a lost answer, a second try posts nothing twice.
     const last = timeline.findLast((e) => e.type === "comment" && e.actor_type === "agent")?.id ?? "";
     return (
@@ -264,7 +266,7 @@ function Actions({ card, plan, full, timeline }: { card: PlanCard; plan: Plan; f
           </Button>
         )}
         {asking && full && (
-          <ApproveDialog issue={full} agent={agent} seen={full.description ?? ""} sendKey={`plan-go-${issue.id}-${last}`} onClose={() => setAsking(false)} />
+          <ApproveDialog issue={full} approval={approval} step={stepName(issue.status)} seen={full.description ?? ""} sendKey={`plan-go-${issue.id}-${last}`} onClose={() => setAsking(false)} />
         )}
       </Bar>
     );

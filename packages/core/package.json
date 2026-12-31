@@ -158,6 +158,8 @@
     "./projects/open-pulls": "./projects/open-pulls.ts",
     "./projects/reading-order": "./projects/reading-order.ts",
     "./projects/plan-store": "./projects/plan-store.ts",
+    "./projects/plan-failures": "./projects/plan-failures.ts",
+    "./projects/plan-place-store": "./projects/plan-place-store.ts",
     "./projects/retry": "./projects/retry.ts",
     "./projects/promises": "./projects/promises.ts",
     "./projects/branches": "./projects/branches.ts",

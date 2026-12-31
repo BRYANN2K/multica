@@ -1,37 +1,51 @@
 "use client";
 
-// Pilot: what waits for the person on the left, the one decision being read on
-// the right. The whole plan and what was done are one tab away.
+// Pilot: what waits for the person on the left, the one thing being read on the
+// right. The whole plan and what was done are one tab away.
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { useWorkspacePresenceMap } from "@multica/core/agents";
 import { useWorkspaceId } from "@multica/core/hooks";
+import { inboxItemTarget } from "@multica/core/inbox/group";
+import { useArchiveAllReadInbox, useMarkAllInboxRead } from "@multica/core/inbox/mutations";
+import { inboxListOptions } from "@multica/core/inbox/queries";
 import { useWorkspacePaths } from "@multica/core/paths";
-import { withoutStart, type PlanCard } from "@multica/core/projects/plan";
-import type { IssueWorkflow } from "@multica/core/types";
+import { usePilotPlaceStore } from "@multica/core/projects/plan-place-store";
+import type { InboxItem, Project } from "@multica/core/types";
 import { Button } from "@multica/ui/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@multica/ui/components/ui/select";
 import { Skeleton } from "@multica/ui/components/ui/skeleton";
-import { ArrowUpRight, Bell, Gauge, Settings } from "@multica/ui/icons";
-import { useHostNav } from "../../../extensions/host-nav";
+import { Settings } from "@multica/ui/icons";
 import { useHostSettings } from "../../../extensions/host-settings";
 import { SegmentedToggle } from "../../../common/segmented-toggle";
 import { useT } from "../../../i18n";
+import { inboxItemIssueHref, inboxRowHref } from "../../../inbox/components/inbox-display";
 import { inboxTabHref } from "../../../inbox/components/inbox-view";
 import { IssuePeekHost } from "../../../issues/components/issue-peek";
+import { useIssuePeekActions } from "../../../issues/surface/peek-context";
 import { AppLink, useNavigation } from "../../../navigation";
 import { useMainAgent, useProjectPlace } from "../../../window/use-main-agent";
-import { RESULTS_PATH } from "../scoreboard/results-path";
 import { useOpenCard } from "./for-you";
+import { useOpenDiscussion } from "./pilot-chat";
 import { PilotDetail } from "./pilot-detail";
-import { PilotList, pilotRows, type PilotRow } from "./pilot-list";
+import { DoneLog } from "./pilot-done";
+import { cursorRow, isRead, pickRows, pilotRows, type PickRow } from "./pilot-groups";
+import { PilotList, type NewsActions } from "./pilot-list";
+import { decisionProject, type Decision } from "./pilot-model";
+import { newsRows } from "./pilot-news";
+import { PilotNewsDetail } from "./pilot-news-detail";
 import { PilotRidges } from "./pilot-ridges";
-import { PilotWords } from "./pilot-words";
-import { PlanLog } from "./plan-log";
-import { useAgentName, useListText } from "./plan-text";
+import { useListText } from "./plan-text";
 import { PlanView } from "./plan-view";
 import { useDecisions, type Decisions } from "./use-decisions";
 
 export type PilotTab = "todo" | "all" | "done";
+
+const ALL = "all";
+const NO_INBOX: InboxItem[] = [];
+const NO_FOLDS: Record<string, boolean> = {};
 
 export function PilotPage() {
   const { searchParams } = useNavigation();
@@ -39,31 +53,50 @@ export function PilotPage() {
   const tab: PilotTab = asked === "all" || asked === "done" ? asked : "todo";
   const wsId = useWorkspaceId();
   const decisions = useDecisions(wsId);
+  const stored = usePilotPlaceStore((s) => s.places[wsId]?.project);
+  const keep = usePilotPlaceStore((s) => s.keep);
+  const { list, plan, loading } = decisions;
+  // A project that is gone filters nothing.
+  const project = plan.projects.some((p) => p.id === stored) ? stored! : null;
+  const shown = useMemo(() => (project ? list.filter((d) => decisionProject(d) === project) : list), [list, project]);
+  // Worth a filter only when what waits comes from more than one place.
+  const waitingIn = new Set(list.map(decisionProject));
+  const choices = plan.projects.filter((p) => p.id === project || waitingIn.has(p.id));
+
   return (
-    // The box under the main agent's words shares the decision's column.
-    <div className="@container/pilot flex min-h-0 flex-1 flex-col [--chat-column-max:48rem]">
-      <PilotHeader tab={tab} count={decisions.loading ? null : decisions.list.length} />
+    <div className="@container/pilot flex min-h-0 flex-1 flex-col">
+      <PilotHeader tab={tab} count={loading ? null : list.length}>
+        {tab === "todo" && !loading && (project || waitingIn.size > 1) && choices.length > 0 && (
+          <ProjectFilter projects={choices} value={project} onChange={(next) => keep(wsId, { project: next })} />
+        )}
+      </PilotHeader>
       <IssuePeekHost>
-        {tab === "all" ? <PlanView /> : tab === "done" ? <Done wsId={wsId} decisions={decisions} /> : <ToDecide wsId={wsId} decisions={decisions} />}
+        {tab === "all" ? (
+          <PlanView />
+        ) : tab === "done" ? (
+          <Done wsId={wsId} decisions={decisions} />
+        ) : (
+          <ToDecide wsId={wsId} decisions={decisions} shown={shown} project={plan.projects.find((p) => p.id === project)} />
+        )}
       </IssuePeekHost>
     </div>
   );
 }
 
-function PilotHeader({ tab, count }: { tab: PilotTab; count: number | null }) {
+function PilotHeader({ tab, count, children }: { tab: PilotTab; count: number | null; children: ReactNode }) {
   const { t } = useT("pilot");
   const { t: tPlan } = useT("plan");
   const paths = useWorkspacePaths();
   const { replace } = useNavigation();
-  // Only the desktop app watches cards, so only it has something to set.
+  // Only the desktop app watches tasks, so only it has something to set.
   const hasSettings = useHostSettings().some((page) => page.value === "plan");
-  const hasResults = useHostNav().some((page) => page.path === RESULTS_PATH);
   return (
     <header className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-1.5">
       <h1 className="truncate text-label font-medium">{t(($) => $.heading)}</h1>
-      <span aria-live="polite" className="mr-auto shrink-0 text-caption text-muted-foreground tabular-nums">
+      <span aria-live="polite" className="shrink-0 text-caption text-muted-foreground tabular-nums">
         {count === null ? null : t(($) => $.count, { count })}
       </span>
+      <div className="mr-auto min-w-0">{children}</div>
       <SegmentedToggle<PilotTab>
         value={tab}
         onChange={(next) => replace(next === "todo" ? paths.inbox() : `${paths.inbox()}?plan=${next}`)}
@@ -73,104 +106,182 @@ function PilotHeader({ tab, count }: { tab: PilotTab; count: number | null }) {
           ["done", t(($) => $.tabs.done)],
         ]}
       />
-      <span className="flex items-center">
-        {hasResults && (
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label={tPlan(($) => $.score.title)}
-            title={tPlan(($) => $.score.title)}
-            render={<AppLink href={paths.host(RESULTS_PATH)} />}
-            nativeButton={false}
-          >
-            <Gauge />
-          </Button>
-        )}
+      {hasSettings && (
         <Button
           size="icon-sm"
           variant="ghost"
-          aria-label={tPlan(($) => $.notifications)}
-          title={tPlan(($) => $.notifications)}
-          render={<AppLink href={inboxTabHref(paths, "inbox")} />}
+          aria-label={tPlan(($) => $.settings.open)}
+          title={tPlan(($) => $.settings.open)}
+          render={<AppLink href={`${paths.settings()}?tab=plan`} />}
           nativeButton={false}
         >
-          <Bell />
+          <Settings />
         </Button>
-        {hasSettings && (
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label={tPlan(($) => $.settings.open)}
-            title={tPlan(($) => $.settings.open)}
-            render={<AppLink href={`${paths.settings()}?tab=plan`} />}
-            nativeButton={false}
-          >
-            <Settings />
-          </Button>
-        )}
-      </span>
+      )}
     </header>
   );
 }
 
-function useProjectTitle(decisions: Decisions) {
-  const { projects } = decisions.plan;
-  const titles = useMemo(() => new Map(projects.map((p) => [p.id, p.title])), [projects]);
-  return (card: PlanCard) => (card.issue.project_id ? titles.get(card.issue.project_id) : undefined);
+function ProjectFilter({ projects, value, onChange }: { projects: readonly Project[]; value: string | null; onChange: (project: string | null) => void }) {
+  const { t } = useT("pilot");
+  return (
+    <Select
+      items={[{ value: ALL, label: t(($) => $.filter.all) }, ...projects.map((p) => ({ value: p.id, label: p.title }))]}
+      value={value ?? ALL}
+      onValueChange={(next) => next && onChange(next === ALL ? null : next)}
+    >
+      <SelectTrigger size="sm" aria-label={t(($) => $.filter.label)} className="max-w-52">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={ALL}>{t(($) => $.filter.all)}</SelectItem>
+        {projects.map((p) => (
+          <SelectItem key={p.id} value={p.id}>
+            {p.title}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
 }
 
-function ToDecide({ wsId, decisions }: { wsId: string; decisions: Decisions }) {
+function ToDecide({
+  wsId,
+  decisions,
+  shown,
+  project,
+}: {
+  wsId: string;
+  decisions: Decisions;
+  /** The decisions of the project filtered on, or all of them. */
+  shown: readonly Decision[];
+  project: Project | undefined;
+}) {
   const { t } = useT("pilot");
   const { t: tPlan } = useT("plan");
+  const { t: tInbox } = useT("inbox");
   const listText = useListText();
+  const paths = useWorkspacePaths();
+  const { push } = useNavigation();
   const { list, notes, markDone, plan, loading } = decisions;
-  const projectTitleOf = useProjectTitle(decisions);
-  const { main, sessions } = useMainAgent(wsId, useProjectPlace());
-  const running = useMemo(
-    () =>
-      plan.cards
-        .filter((card) => card.group === "running")
-        .map((card) => ({
-          card,
-          agentId: plan.tasksByIssue.get(card.issue.id)?.find((task) => task.status === "running")?.agent_id ?? null,
-        })),
-    [plan.cards, plan.tasksByIssue],
-  );
-  const rows = useMemo(() => pilotRows(list, running, main?.id ?? null), [list, running, main?.id]);
-  const picks = useMemo(() => rows.filter((row): row is Exclude<PilotRow, { kind: "head" }> => row.kind !== "head"), [rows]);
 
-  // What was read stays read; once it is settled, the one that took its place is.
-  const [picked, setPicked] = useState<string | null>(null);
-  const place = useRef(0);
-  const found = picks.findIndex((row) => row.key === picked);
-  const index = found >= 0 ? found : Math.min(place.current, Math.max(0, picks.length - 1));
-  const current = found >= 0 || list.length > 0 ? picks[index] : undefined;
+  const inbox = useQuery(inboxListOptions(wsId));
+  const items = inbox.data ?? NO_INBOX;
+  const news = useMemo(() => newsRows(items, list, plan.now), [items, list, plan.now]);
+
+  const titles = useMemo(() => new Map(plan.projects.map((p) => [p.id, p.title])), [plan.projects]);
+  const projectTitleOf = (decision: Decision) => {
+    const id = decisionProject(decision);
+    return id ? titles.get(id) : undefined;
+  };
+
+  const place = usePilotPlaceStore((s) => s.places[wsId]);
+  const keep = usePilotPlaceStore((s) => s.keep);
+  const folds = place?.open ?? NO_FOLDS;
+  const { workflowOf } = plan;
+  const rows = useMemo(
+    () =>
+      pilotRows({
+        decisions: shown,
+        news,
+        open: folds,
+        stepRank: ({ card }) => {
+          const at = card ? (workflowOf(card.issue)?.steps.findIndex((s) => s.status_key === card.issue.status) ?? -1) : -1;
+          return at < 0 ? Number.MAX_SAFE_INTEGER : at;
+        },
+      }),
+    [shown, news, folds, workflowOf],
+  );
+  const picks = useMemo(() => pickRows(rows), [rows]);
+
+  // What was read stays read; once it is settled, what took its place is.
+  const selected = place?.selected;
+  const at = useRef(0);
+  const cursor = loading ? undefined : cursorRow(picks, selected, at.current);
+  const index = cursor ? picks.indexOf(cursor) : 0;
   useEffect(() => {
-    place.current = index;
-    if (current && current.key !== picked) setPicked(current.key);
-  }, [index, current, picked]);
+    if (!cursor) return;
+    at.current = index;
+    if (cursor.key !== selected) keep(wsId, { selected: cursor.key });
+  }, [cursor, index, selected, keep, wsId]);
+
+  // On a group's own row the right side keeps what was last read.
+  const lastRead = useRef<string | undefined>(undefined);
+  const read = isRead(cursor) ? cursor : (picks.find((row) => row.key === lastRead.current && isRead(row)) ?? picks.find((row) => row.kind === "decision"));
+  const reading = isRead(read) ? read : undefined;
+  useEffect(() => {
+    lastRead.current = reading?.key;
+  }, [reading?.key]);
 
   const reader = useRef<HTMLDivElement>(null);
   useEffect(() => {
     reader.current?.scrollTo?.({ top: 0 });
-  }, [current?.key]);
+  }, [reading?.key]);
 
-  // J and K, or the arrows from the list, read the next one without deciding.
+  const openCard = useOpenCard();
+  const openDiscussion = useOpenDiscussion();
+  const peek = useIssuePeekActions();
+  const openItem = (item: InboxItem) => {
+    if (!item.issue_id) return push(inboxRowHref(paths, item));
+    const target = inboxItemTarget(item);
+    if (peek && !target.commentId && !target.appRequestId) return peek.open(item.issue_id);
+    push(inboxItemIssueHref(paths, item, item.issue_id));
+  };
+  const toggle = (row: Extract<PickRow, { kind: "group" | "news" }>) =>
+    keep(wsId, { selected: row.key, open: { ...folds, [row.key]: !row.open } });
+  const select = (key: string) => {
+    const row = picks.find((one) => one.key === key);
+    if (row?.kind === "group" || row?.kind === "news") toggle(row);
+    else keep(wsId, { selected: key });
+  };
+  const activate = (row: PickRow) => {
+    if (row.kind === "group" || row.kind === "news") return toggle(row);
+    if (row.kind === "item") return openItem(row.news.item);
+    const { session, card, notice } = row.decision;
+    keep(wsId, { selected: row.key });
+    if (session) openDiscussion(session.id);
+    else if (card) openCard(card.issue);
+    else if (notice) push(inboxRowHref(paths, notice));
+  };
+
+  // J and K, or the arrows from the list, move without deciding. Enter opens.
+  const focus = useRef(false);
+  const keys = useRef({ picks, index, cursor, activate });
+  keys.current = { picks, index, cursor, activate };
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
       const target = event.target instanceof HTMLElement ? event.target : null;
       if (target?.closest("input, textarea, select, [contenteditable=true], [role=radiogroup], [role=dialog], [role=alertdialog], [role=menu], [role=listbox]")) return;
-      const arrows = !!target?.closest("[data-pilot-row]");
-      const by = event.key === "j" || (arrows && event.key === "ArrowDown") ? 1 : event.key === "k" || (arrows && event.key === "ArrowUp") ? -1 : 0;
+      const { picks, index, cursor, activate } = keys.current;
+      const row = target?.closest<HTMLElement>("[data-row-key]");
+      if (event.key === "Enter") {
+        // Another button or a link keeps its own Enter.
+        if (!row && target?.closest("button, a, [role=button], [role=tab], [role=combobox]")) return;
+        const on = row ? picks.find((one) => one.key === row.dataset.rowKey) : cursor;
+        if (!on) return;
+        event.preventDefault();
+        if (!event.repeat) activate(on);
+        return;
+      }
+      const by = event.key === "j" || (row && event.key === "ArrowDown") ? 1 : event.key === "k" || (row && event.key === "ArrowUp") ? -1 : 0;
       const next = by ? picks[index + by] : undefined;
       if (!next) return;
       event.preventDefault();
-      setPicked(next.key);
+      focus.current = !!row;
+      keep(wsId, { selected: next.key });
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [picks, index]);
+  }, [keep, wsId]);
+
+  const markAllRead = useMarkAllInboxRead();
+  const archiveAllRead = useArchiveAllReadInbox();
+  const newsActions: NewsActions = {
+    readAll: () => markAllRead.mutate(undefined, { onError: () => toast.error(tInbox(($) => $.errors.mark_all_read_failed)) }),
+    archiveRead: () => archiveAllRead.mutate(undefined, { onError: () => toast.error(tInbox(($) => $.errors.archive_all_read_failed)) }),
+    openAll: () => push(inboxTabHref(paths, "inbox")),
+  };
 
   if (plan.failed) {
     return (
@@ -185,31 +296,33 @@ function ToDecide({ wsId, decisions }: { wsId: string; decisions: Decisions }) {
   if (loading) return <PilotSkeleton />;
 
   let detail: ReactNode;
-  if (current?.kind === "words" && main) {
+  if (reading?.kind === "decision") {
+    const { decision } = reading;
     detail = (
-      <PilotWords key={main.id} wsId={wsId} agent={main} sessions={sessions}>
-        {null}
-      </PilotWords>
+      <PilotDetail
+        key={reading.key}
+        decision={decision}
+        plan={plan}
+        note={decision.card ? notes.get(decision.card) : undefined}
+        projectTitle={projectTitleOf(decision)}
+        onDone={() => markDone(decision)}
+      />
     );
-  } else {
+  } else if (reading?.kind === "item") {
+    detail = <PilotNewsDetail key={reading.key} item={reading.news.item} onOpen={() => openItem(reading.news.item)} />;
+  } else if (list.length === 0) {
+    detail = <Settled running={plan.cards.filter((card) => card.group === "running").length} />;
+  } else if (project && shown.length === 0) {
     detail = (
-      <div ref={reader} className="min-h-0 flex-1 overflow-y-auto">
-        {current?.kind === "decision" ? (
-          <PilotDetail
-            key={current.key}
-            decision={current.decision}
-            plan={plan}
-            note={current.decision.card ? notes.get(current.decision.card) : undefined}
-            projectTitle={current.decision.card ? projectTitleOf(current.decision.card) : undefined}
-            onDone={() => markDone(current.decision)}
-          />
-        ) : current?.kind === "running" ? (
-          <Running card={current.card} agentId={current.agentId} projectTitle={projectTitleOf(current.card)} />
-        ) : (
-          <Settled running={running.length} />
-        )}
+      <div className="flex h-full flex-col items-center justify-center gap-3 px-6 py-10 text-center">
+        <p className="max-w-md text-body break-words text-muted-foreground">{t(($) => $.filter.none, { project: project.title })}</p>
+        <Button size="sm" variant="outline" onClick={() => keep(wsId, { project: null })}>
+          {t(($) => $.filter.all)}
+        </Button>
       </div>
     );
+  } else {
+    detail = <p className="px-6 py-10 text-center text-body text-muted-foreground">{t(($) => $.closed)}</p>;
   }
 
   return (
@@ -220,18 +333,28 @@ function ToDecide({ wsId, decisions }: { wsId: string; decisions: Decisions }) {
             {tPlan(($) => $.missing, { parts: listText(plan.missing.map((part) => tPlan(($) => $.part[part]))) })}
           </p>
         )}
-        {rows.length === 0 ? (
-          <p className="px-4 py-3 text-caption text-muted-foreground">{t(($) => $.empty.title)}</p>
-        ) : (
-          <>
-            <PilotList rows={rows} selected={current?.key ?? null} onSelect={setPicked} projectTitleOf={projectTitleOf} />
-            {picks.length > 1 && (
-              <p className="hidden shrink-0 px-4 py-2 text-micro text-faint-foreground @2xl/pilot:block">{t(($) => $.keys)}</p>
-            )}
-          </>
+        {inbox.isError && !inbox.data && (
+          <p role="alert" className="px-4 pt-2 text-caption text-warning">
+            {t(($) => $.news.failed)}
+          </p>
         )}
+        {shown.length === 0 && <p className="px-4 py-3 text-caption text-muted-foreground">{t(($) => $.empty.title)}</p>}
+        <PilotList
+          wsId={wsId}
+          rows={rows}
+          selected={cursor?.key ?? null}
+          onSelect={select}
+          projectTitleOf={projectTitleOf}
+          news={newsActions}
+          initialScroll={place?.scroll ?? null}
+          onLeave={(scroll) => keep(wsId, { scroll })}
+          focus={focus}
+        />
+        {picks.length > 1 && <p className="hidden shrink-0 px-4 py-2 text-micro text-faint-foreground @2xl/pilot:block">{t(($) => $.keys)}</p>}
       </div>
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">{detail}</div>
+      <div ref={reader} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        {detail}
+      </div>
     </div>
   );
 }
@@ -266,28 +389,7 @@ function Settled({ running }: { running: number }) {
   );
 }
 
-function Running({ card, agentId, projectTitle }: { card: PlanCard; agentId: string | null; projectTitle: string | undefined }) {
-  const { t } = useT("pilot");
-  const agentName = useAgentName();
-  const openCard = useOpenCard();
-  return (
-    <article className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-6 py-6">
-      <p className="text-caption text-muted-foreground">
-        {agentId ? t(($) => $.running.row, { agent: agentName(agentId) }) : t(($) => $.running.someone)}
-      </p>
-      <h2 className="text-display-sm font-semibold text-balance break-words">{withoutStart(card.issue.title, projectTitle)}</h2>
-      <p className="text-body text-muted-foreground">{t(($) => $.running.hint)}</p>
-      <div>
-        <Button size="sm" variant="outline" onClick={() => openCard(card.issue)}>
-          <ArrowUpRight />
-          {card.issue.identifier}
-        </Button>
-      </div>
-    </article>
-  );
-}
-
-/** What the agents did: their day, then the changes of step that reached the person. */
+/** What the agents did: their day, then what changed, day by day. */
 function Done({ wsId, decisions }: { wsId: string; decisions: Decisions }) {
   const { plan } = decisions;
   const { available, main } = useMainAgent(wsId, useProjectPlace());
@@ -297,19 +399,13 @@ function Done({ wsId, decisions }: { wsId: string; decisions: Decisions }) {
     const rank = (id: string) => (id === main?.id ? 0 : byAgent.get(id)?.workload === "working" ? 1 : 2);
     return [...available].sort((a, b) => rank(a.id) - rank(b.id));
   }, [available, main, byAgent]);
-  // The changes of every project that has an open task.
-  const projects = useMemo(() => {
-    const workflows = new Map<string, IssueWorkflow | null>();
-    for (const { issue } of plan.cards) {
-      if (issue.project_id && !workflows.has(issue.project_id)) workflows.set(issue.project_id, plan.workflowOf(issue));
-    }
-    return [...workflows].map(([id, workflow]) => ({ id, workflow }));
-  }, [plan]);
+  const project = usePilotPlaceStore((s) => s.places[wsId]?.doneProject ?? null);
+  const keep = usePilotPlaceStore((s) => s.keep);
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-6">
         <PilotRidges wsId={wsId} agents={agents} cards={plan.cards} now={plan.now} />
-        <PlanLog projects={projects} />
+        <DoneLog projects={plan.projects} project={project} onProject={(next) => keep(wsId, { doneProject: next })} now={plan.now} />
       </div>
     </div>
   );

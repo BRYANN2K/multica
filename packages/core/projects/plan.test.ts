@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AgentTask, Issue, IssueBlocker, IssueWaitingSummaryRow, IssueWorkflow } from "../types";
 import { agentToRestart, cardOwner, endedWithoutReport, isAbandoned, nobodyNotices, workflowStep, type CardOwner } from "./owner";
-import { countPlan, entryStep, forYou, planCard, planSections, sharedStart, specAgent, stepAsk, withoutStart, type PlanCard } from "./plan";
+import { approvalTarget, countPlan, entryStep, forYou, planCard, planSections, sharedStart, specAgent, startedByMove, stepAsk, stepExits, withoutStart, type PlanCard } from "./plan";
 
 const NOW = Date.parse("2030-01-01T12:00:00Z");
 const ago = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
@@ -173,6 +173,26 @@ describe("planCard", () => {
     expect(card(issue(mine)).ask).toBe("work");
   });
 
+  it("asks for an approval once, at the first checkpoint after agents, and not of work already done", () => {
+    const step = (status_key: string, type: string, more: object = {}) => ({ status_key, handler: type === "none" ? { type } : { type, id: type === "member" ? ME : "a" }, instructions: "", ...more });
+    const flow = {
+      ...workflow,
+      steps: [step("s1", "member"), step("s2", "agent"), step("s3", "member"), step("s4", "agent"), step("s5", "member"), step("s6", "agent"), step("s7", "member"), step("s8", "agent"), step("blocked", "member"), step("cancelled", "none")],
+    } as IssueWorkflow;
+    expect(["s1", "s3", "s5", "s7", "blocked"].map((key) => stepAsk(flow, key))).toEqual([null, "approve", "review", "review", "unblock"]);
+    // A person on a step off the path changes nothing to the others.
+    const two = { ...flow, steps: [step("s2", "agent"), step("s3", "member"), step("s4", "agent"), step("blocked", "member")] } as IssueWorkflow;
+    expect(stepAsk(two, "s3")).toBe("review");
+    expect(stepExits(flow, "s7")).toEqual({ next: "s8", back: null });
+    expect(approvalTarget(flow, "s3")).toEqual({ status: "s4", type: "agent", id: "a" });
+    expect(approvalTarget(flow, "s8")).toBeNull();
+    // Once there is a pull request, there is work to look at.
+    const done = issue({ assignee_type: "member", assignee_id: ME, status: "s3" });
+    const input = { issue: done, owner: { kind: "person", memberId: ME } as CardOwner, workflow: flow, userId: ME, hasQuestion: false, hasPullRequest: false, now: Date.now(), nobodyAfter: 0 };
+    expect(planCard(input).ask).toBe("approve");
+    expect(planCard({ ...input, hasChanges: true }).ask).toBe("review");
+  });
+
   it("reads what a step asks from its place in the workflow, whatever its name", () => {
     const renamed = { ...workflow, steps: workflow.steps.map((s, i) => ({ ...s, status_key: `s${i}`, ...(s.back_status_key && { back_status_key: `s${workflow.steps.findIndex((x) => x.status_key === s.back_status_key)}` }) })) };
     expect(renamed.steps.map((s) => stepAsk(renamed, s.status_key))).toEqual([null, null, "approve", null, null, "review", null, "unblock"]);
@@ -231,6 +251,64 @@ describe("planSections", () => {
   it("splits the cards linked to none", () => {
     const plan = planSections([card(issue()), card(issue({ status: "backlog", assignee_type: null }))]);
     expect([plan.sections.length, plan.alone.length, plan.noSpec.length]).toEqual([0, 1, 1]);
+  });
+});
+
+describe("the exits of a step", () => {
+  const step = (status_key: string, more: object = {}) => ({ status_key, handler: { type: "none" }, instructions: "", ...more });
+  const workflow = {
+    steps: [step("go"), step("making", { back_status_key: "stuck" }), step("read", { next_status_key: "live", back_status_key: "making" }), step("stuck"), step("live")],
+  } as unknown as IssueWorkflow;
+
+  it("goes on to the step it names, else the one after, and back where the workflow says", () => {
+    expect(stepExits(workflow, "read")).toEqual({ next: "live", back: "making" });
+    expect(stepExits(workflow, "go")).toEqual({ next: "making", back: null });
+  });
+
+  it("does not send a side step on into the step written after it", () => {
+    expect(stepExits(workflow, "stuck")).toEqual({ next: null, back: null });
+    expect(stepExits(workflow, "nowhere")).toEqual({ next: null, back: null });
+    expect(stepExits(null, "go")).toEqual({ next: null, back: null });
+  });
+});
+
+describe("who a move starts", () => {
+  const step = (status_key: string, type = "none", id = "") => ({ status_key, handler: { type, id }, instructions: "" });
+  const workflow = {
+    steps: [
+      step("later", "agent", "kit"), step("build", "agent", "kit"), step("team", "squad", "crew"), step("read", "member", "me"),
+      step("lead", "project_lead"), step("author", "creator"), step("open"), step("live", "agent", "kit"),
+    ],
+  } as unknown as IssueWorkflow;
+  const starts = (status: string, o: Partial<Issue> = {}, lead: { type: string; id: string } | null = null) =>
+    startedByMove({
+      workflow,
+      issue: issue({ status: "read", assignee_type: "agent", assignee_id: "ada", creator_type: "agent", creator_id: "quinn", ...o }),
+      status,
+      lead,
+      isParked: (key) => key === "later",
+      closes: (key) => key === "live",
+    });
+
+  it("is who holds the step the task goes to", () => {
+    expect(starts("build")).toEqual({ type: "agent", id: "kit" });
+    expect(starts("team")).toEqual({ type: "squad", id: "crew" });
+    expect(starts("lead", {}, { type: "agent", id: "lou" })).toEqual({ type: "agent", id: "lou" });
+    expect(starts("author")).toEqual({ type: "agent", id: "quinn" });
+  });
+
+  it("is nobody for a person, a closing or parked step, or a blocked task", () => {
+    expect(starts("read")).toBeNull();
+    expect(starts("lead", {}, { type: "member", id: "me" })).toBeNull();
+    expect(starts("live")).toBeNull();
+    expect(starts("later")).toBeNull();
+    expect(starts("build", { blocked_count: 1 })).toBeNull();
+  });
+
+  it("is the one that has the task only when it leaves a parked step", () => {
+    expect(starts("open")).toBeNull();
+    expect(starts("open", { status: "later" })).toEqual({ type: "agent", id: "ada" });
+    expect(starts("lead", { status: "later" })).toEqual({ type: "agent", id: "ada" });
   });
 });
 

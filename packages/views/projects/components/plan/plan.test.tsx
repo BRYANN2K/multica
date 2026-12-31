@@ -10,6 +10,8 @@ import { renderWithI18n } from "../../../test/i18n";
 import { planData, seedPlan, WS, type PlanData } from "./plan.fixture";
 
 const api = vi.hoisted(() => ({
+  // Approving reads the task again, to post nothing about a text that changed.
+  getIssue: vi.fn(async (id: string) => ({ id, description: "## Why\n\nPeople lose their cart." })),
   updateIssue: vi.fn(async () => ({})),
   createComment: vi.fn(async () => ({})),
   rerunIssue: vi.fn(async () => ({})),
@@ -86,14 +88,17 @@ describe("For you", () => {
   it("AC-P1-3: posts the approval only after the second click, to the agent of the step before", async () => {
     mount(<PlanView />);
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
-    expect(screen.getByTestId("plan-approve-text").textContent).toBe("@Ada I approve this spec. You can start the build.");
+    expect(screen.getByTestId("plan-approve-text").textContent).toBe("@Kit I approve the step “Go”. You can start “Making”.");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByTestId("plan-approve-text")).toBeNull());
     expect(api.createComment).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
-    fireEvent.click(screen.getByRole("button", { name: "Post it" }));
+    fireEvent.click(screen.getByRole("button", { name: "Post it, Kit starts" }));
     await waitFor(() => expect(api.createComment).toHaveBeenCalledTimes(1));
-    expect((api.createComment.mock.calls[0] as unknown[]).slice(0, 2)).toEqual(["c34", "[@Ada](mention://agent/ada) I approve this spec. You can start the build."]);
+    expect((api.createComment.mock.calls[0] as unknown[]).slice(0, 2)).toEqual(["c34", "[@Kit](mention://agent/kit) I approve the step “Go”. You can start “Making”."]);
+    // The move starts the run, so the comment starts none.
+    expect((api.createComment.mock.calls[0] as unknown[])[5]).toEqual(["kit"]);
+    await waitFor(() => expect(api.updateIssue).toHaveBeenCalledWith("c34", { status: "making" }));
   });
 
   it("AC-P1-11: says so in one line when nothing waits", () => {

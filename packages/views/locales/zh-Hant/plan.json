@@ -30,7 +30,6 @@
     "answer": "回答",
     "read_pull": "閱讀 PR #{{number}}",
     "read": "審閱",
-    "approve": "核准規格",
     "unblock": "解除阻擋",
     "work": "由你負責",
     "button_answer": "回答",
@@ -55,12 +54,14 @@
     "read_built": "以 {{pulls}} 為基礎，請在其後閱讀。"
   },
   "approve": {
-    "title": "核准此規格？",
-    "lead": "以下留言將以你的名義發布到 {{card}}：",
-    "text": "我核准此規格，可以開始建置。",
+    "title": "核准「{{step}}」？",
+    "lead": "以下留言將以你的名義發布到 {{card}}，任務隨即進入「{{next}}」：",
+    "text": "我核准「{{step}}」這一步，可以開始「{{next}}」。",
     "cancel": "取消",
     "send": "發布",
-    "failed": "未發布任何內容。"
+    "send_starts": "發布，{{agent}} 開始",
+    "failed": "未發布任何內容。",
+    "not_moved": "留言已發布，但任務未能進入「{{next}}」。{{reason}}"
   },
   "nobody": {
     "title": "無人處理",
@@ -115,8 +116,8 @@
     "status": "{{card}}：{{status}}"
   },
   "settings": {
-    "open": "計畫設定",
-    "description": "計畫會提醒什麼，以及何時提醒。",
+    "open": "閾值",
+    "description": "駕駛艙會提醒什麼，以及何時提醒。",
     "nobody": "提醒無人處理的任務",
     "nobody_hint": "沒有執行、沒有人、也沒有已知等待的分鐘數。",
     "auto_restart": "重啟當掉的執行",
@@ -126,7 +127,7 @@
     "rows": "先顯示的列數",
     "rows_hint": "每個分組先顯示的列數，其餘的點擊按鈕查看。",
     "words": "智能體如何書寫檢查結果",
-    "words_hint": "計畫會在使用這些標題和詞語的表格中統計已符合的標準。多個詞語以逗號分隔。",
+    "words_hint": "駕駛艙會在使用這些標題和詞語的表格中統計已符合的標準。多個詞語以逗號分隔。",
     "criterion": "標準欄",
     "verdict": "結論欄",
     "held": "已符合",
@@ -158,9 +159,10 @@
     "decision_label": "決定的標籤",
     "decision_label_hint": "帶有此標籤的未完成任務需要你來決定。選項取自其標題下的列表。",
     "release_branches": "發布經過的分支",
-    "release_branches_hint": "依順序用逗號分隔。儲存庫中至少有兩個時，計畫會顯示它們。",
+    "release_branches_hint": "依順序用逗號分隔。儲存庫中至少有兩個時，駕駛艙會顯示它們。",
     "branch_minutes": "查看程式碼的間隔",
-    "branch_minutes_hint": "分支，以及待讀 PR 的檔案。分鐘，僅在計畫顯示時。"
+    "branch_minutes_hint": "分支，以及待讀 PR 的檔案。分鐘，僅在駕駛艙顯示時。",
+    "name": "閾值"
   },
   "score": {
     "title": "成果",
@@ -300,6 +302,7 @@
     "trouble": "正在重試：{{message}}",
     "hide": "收起",
     "send_back": "退回",
+    "send_back_starts": "退回，{{agent}} 開始",
     "sent_back": "已退回",
     "back": {
       "title": "要退回嗎？",

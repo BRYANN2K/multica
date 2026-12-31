@@ -38,7 +38,6 @@
     "answer": "Answer",
     "read_pull": "Read PR #{{number}}",
     "read": "Review",
-    "approve": "Approve the spec",
     "unblock": "Unblock",
     "work": "Yours",
     "button_answer": "Answer",
@@ -66,12 +65,14 @@
     "read_built": "Built on {{pulls}}: read it after."
   },
   "approve": {
-    "title": "Approve this spec?",
-    "lead": "This comment is posted in your name on {{card}}:",
-    "text": "I approve this spec. You can start the build.",
+    "title": "Approve “{{step}}”?",
+    "lead": "This comment is posted in your name on {{card}}, and the task moves to “{{next}}”:",
+    "text": "I approve the step “{{step}}”. You can start “{{next}}”.",
     "cancel": "Cancel",
     "send": "Post it",
-    "failed": "Nothing was posted."
+    "send_starts": "Post it, {{agent}} starts",
+    "failed": "Nothing was posted.",
+    "not_moved": "The comment is posted, but the task did not move to “{{next}}”. {{reason}}"
   },
   "nobody": {
     "title": "Nobody on it",
@@ -128,8 +129,8 @@
     "status": "{{card}}: {{status}}"
   },
   "settings": {
-    "open": "Plan settings",
-    "description": "What the plan reports, and when.",
+    "open": "Thresholds",
+    "description": "What Pilot reports, and when.",
     "nobody": "Report a task with nobody on it",
     "nobody_hint": "Minutes without a run, a person or a named wait.",
     "auto_restart": "Restart a crashed run",
@@ -139,7 +140,7 @@
     "rows": "Rows shown first",
     "rows_hint": "In each group, before \"Show more\".",
     "words": "How your agents write a check",
-    "words_hint": "The plan counts the criteria met in tables with these titles and words. Separate several words with commas.",
+    "words_hint": "Pilot counts the criteria met in tables with these titles and words. Separate several words with commas.",
     "criterion": "Criterion column",
     "verdict": "Verdict column",
     "held": "Met",
@@ -171,9 +172,10 @@
     "decision_label": "Label of a decision",
     "decision_label_hint": "An open task with this label asks you for a decision. The list under the title of the choices gives them.",
     "release_branches": "Branches of a release",
-    "release_branches_hint": "In order, separated by commas. The plan shows them where a repository has at least two.",
+    "release_branches_hint": "In order, separated by commas. Pilot shows them where a repository has at least two.",
     "branch_minutes": "Look at the code",
-    "branch_minutes_hint": "The branches, and the files of the pull requests to read. Minutes, while the plan is on screen."
+    "branch_minutes_hint": "The branches, and the files of the pull requests to read. Minutes, while Pilot is on screen.",
+    "name": "Thresholds"
   },
   "score": {
     "title": "Results",
@@ -321,6 +323,7 @@
     "trouble": "Trying again: {{message}}",
     "hide": "Put away",
     "send_back": "Send back",
+    "send_back_starts": "Send back, {{agent}} starts",
     "sent_back": "Sent back",
     "back": {
       "title": "Send it back?",

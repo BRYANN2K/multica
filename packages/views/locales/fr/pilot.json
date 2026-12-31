@@ -63,13 +63,6 @@
       "rest": "au repos"
     }
   },
-  "words": {
-    "title": "Dernière réponse de {{agent}}",
-    "replying": "répond…",
-    "quote": "Citer",
-    "open": "Dans la discussion",
-    "placeholder": "Écrire à {{agent}}"
-  },
   "heading": "Ce qui vous attend",
   "count_one": "{{count}} décision",
   "count_other": "{{count}} décisions",
@@ -79,50 +72,44 @@
     "done": "Déjà fait"
   },
   "group": {
-    "stopped": "Un agent est arrêté",
-    "open": "Rien n’est arrêté",
-    "running": "En cours, sans vous"
+    "stopped": "À l’arrêt",
+    "waiting": "Vous attend, par étape",
+    "news": "Nouveau depuis votre départ"
   },
   "list": {
     "label": "Décisions"
   },
-  "keys": "J et K passent à la suivante",
+  "keys": "J et K passent à la suivante, Entrée ouvre",
   "empty": {
     "title": "Rien ne vous attend",
     "running_one": "{{count}} tâche avance sans vous.",
     "running_other": "{{count}} tâches avancent sans vous.",
     "idle": "Aucune tâche n’est en cours."
   },
-  "running": {
-    "row": "{{agent}} y travaille",
-    "someone": "En cours",
-    "hint": "Rien à décider ici. Cela avance sans vous."
-  },
   "kind": {
     "answer": "Question",
     "decide": "Décision",
     "review": "À relire",
-    "approve": "Spécification à approuver",
+    "approve": "À valider",
     "unblock": "Bloquée",
     "work": "À vous",
     "failed": "Exécution en échec",
     "quota": "Quota épuisé",
     "checks": "Vérifications en échec",
     "notice": "Vous attend",
-    "held": "Retenue"
+    "held": "Retenue",
+    "chat": "Question"
   },
   "asks": {
     "answer": "{{agent}} vous demande",
     "decide": "{{agent}} attend votre décision",
-    "review": "{{agent}} vous demande de relire",
-    "approve": "{{agent}} vous demande d’approuver",
-    "unblock": "{{agent}} est bloqué",
-    "work": "{{agent}} vous laisse la main",
     "failed": "L’exécution de {{agent}} a échoué",
     "quota": "{{agent}} n’a plus de quota",
     "checks": "Les vérifications du travail de {{agent}} échouent",
     "notice": "{{agent}} a besoin de vous",
-    "held": "La tâche de {{agent}} est retenue"
+    "held": "La tâche de {{agent}} est retenue",
+    "step": "{{agent}} vous attend à l’étape « {{step}} »",
+    "chat": "{{agent}} vous demande dans une discussion"
   },
   "detail": {
     "stopped_ago": "Arrêté {{ago}}",
@@ -137,7 +124,7 @@
     "retry": "Réessayer",
     "unread_question": "La question ne peut pas être lue ici. Ouvrez la tâche.",
     "deleted": "Cette tâche a été supprimée.",
-    "no_spec": "La tâche n’a pas de texte à approuver. Ouvrez-la pour lire la discussion.",
+    "no_spec": "Il n’y a pas de texte à valider à cette étape.",
     "quota": "Le compte utilisé par cet agent n’a plus de quota : l’exécution s’est arrêtée.",
     "run_failed": "L’exécution s’est arrêtée sur une erreur. Rien ne continue tant qu’elle n’est pas relancée.",
     "resets": "Le quota revient à {{time}}.",
@@ -151,6 +138,38 @@
     "ask_fix": "Demander à {{agent}} de corriger",
     "fix_text": "Les vérifications de cette pull request échouent. Pouvez-vous les corriger ?",
     "looked": "{{agent}} a regardé",
-    "advises_looked": "{{agent}} conseille « {{option}} », et a regardé"
+    "advises_looked": "{{agent}} conseille « {{option}} », et a regardé",
+    "move_on": "Passer à « {{step}} »",
+    "move_on_starts": "Passer à « {{step}} », {{agent}} commence",
+    "send_back": "Renvoyer à « {{step}} »",
+    "send_back_starts": "Renvoyer à « {{step}} », {{agent}} commence",
+    "open_chat": "Ouvrir la discussion",
+    "why": "Pourquoi : {{reason}}",
+    "no_reply": "Le message ne peut pas être lu ici. Ouvrez la discussion."
+  },
+  "filter": {
+    "label": "Projet",
+    "all": "Tous les projets",
+    "none": "Rien ne vous attend dans {{project}}."
+  },
+  "closed": "Ouvrez un groupe pour lire ce qui attend.",
+  "news": {
+    "menu": "Actions sur les notifications",
+    "read_all": "Tout marquer comme lu",
+    "archive_read": "Archiver ce qui est lu",
+    "open_all": "Toutes les notifications",
+    "details": "Détails et autres actions",
+    "read": "Marquer comme lu",
+    "archive": "Archiver",
+    "snooze": "Reporter",
+    "failed": "Les notifications n’ont pas pu être chargées."
+  },
+  "history": {
+    "title": "Ce qui a changé",
+    "today": "Aujourd’hui",
+    "yesterday": "Hier",
+    "older": "Voir plus ancien",
+    "empty": "Rien n’a encore changé ici.",
+    "failed": "Certains changements n’ont pas pu être lus."
   }
 }

@@ -38,7 +38,6 @@
     "answer": "Répondre",
     "read_pull": "Lire la PR #{{number}}",
     "read": "Relire",
-    "approve": "Valider la spec",
     "unblock": "Débloquer",
     "work": "À vous",
     "button_answer": "Répondre",
@@ -66,12 +65,14 @@
     "read_built": "Bâtie sur {{pulls}} : à lire après."
   },
   "approve": {
-    "title": "Valider cette spec ?",
-    "lead": "Ce commentaire est publié en votre nom sur {{card}} :",
-    "text": "Je valide cette spec. Tu peux lancer le build.",
+    "title": "Valider l’étape « {{step}} » ?",
+    "lead": "Ce commentaire est publié en votre nom sur {{card}}, et la tâche passe à « {{next}} » :",
+    "text": "Je valide l’étape « {{step}} ». Tu peux commencer « {{next}} ».",
     "cancel": "Annuler",
     "send": "Publier",
-    "failed": "Rien n’a été publié."
+    "send_starts": "Publier, {{agent}} commence",
+    "failed": "Rien n’a été publié.",
+    "not_moved": "Le commentaire est publié, mais la tâche n’est pas passée à « {{next}} ». {{reason}}"
   },
   "nobody": {
     "title": "Personne dessus",
@@ -128,8 +129,8 @@
     "status": "{{card}} : {{status}}"
   },
   "settings": {
-    "open": "Réglages du plan",
-    "description": "Ce que le plan signale, et quand.",
+    "open": "Seuils",
+    "description": "Ce que Piloter signale, et quand.",
     "nobody": "Signaler une tâche sans personne",
     "nobody_hint": "Minutes sans exécution, sans personne et sans attente connue.",
     "auto_restart": "Relancer une exécution plantée",
@@ -139,7 +140,7 @@
     "rows": "Lignes montrées d’abord",
     "rows_hint": "Dans chaque groupe, avant « Voir les autres ».",
     "words": "Comment vos agents écrivent un contrôle",
-    "words_hint": "Le plan compte les critères tenus dans les tableaux qui portent ces titres et ces mots. Séparez plusieurs mots par des virgules.",
+    "words_hint": "Piloter compte les critères tenus dans les tableaux qui portent ces titres et ces mots. Séparez plusieurs mots par des virgules.",
     "criterion": "Colonne du critère",
     "verdict": "Colonne du verdict",
     "held": "Tenu",
@@ -171,9 +172,10 @@
     "decision_label": "Étiquette d’une décision",
     "decision_label_hint": "Une tâche ouverte qui la porte vous demande une décision. La liste sous le titre des choix les donne.",
     "release_branches": "Branches d’une mise en ligne",
-    "release_branches_hint": "Dans l’ordre, séparées par des virgules. Le plan les montre quand un dépôt en a au moins deux.",
+    "release_branches_hint": "Dans l’ordre, séparées par des virgules. Piloter les montre quand un dépôt en a au moins deux.",
     "branch_minutes": "Relire le code",
-    "branch_minutes_hint": "Les branches, et les fichiers des PR à lire. En minutes, tant que le plan est à l’écran."
+    "branch_minutes_hint": "Les branches, et les fichiers des PR à lire. En minutes, tant que Piloter est à l’écran.",
+    "name": "Seuils"
   },
   "score": {
     "title": "Résultats",
@@ -321,6 +323,7 @@
     "trouble": "Nouvel essai : {{message}}",
     "hide": "Ranger",
     "send_back": "Renvoyer",
+    "send_back_starts": "Renvoyer, {{agent}} commence",
     "sent_back": "Renvoyée",
     "back": {
       "title": "La renvoyer ?",

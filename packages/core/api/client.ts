@@ -420,6 +420,7 @@ import {
   RuntimeProfileSchema,
   RuntimeProfileListSchema,
   AgentTaskListSchema,
+  IssueRunFailuresSchema,
   AgentTaskPageSchema,
   AgentActivityBucketListSchema,
   WorkspaceWorkingAgentListSchema,
@@ -1114,7 +1115,9 @@ type ApiRequestInit = RequestInit & { readOnly?: boolean; failUnanswered?: boole
 /** A route this server does not have, as opposed to a resource it does not have. */
 function isMissingEndpoint(error: ApiError): boolean {
   if (error.status === 405) return true;
-  return error.status === 404 && errorCode(error) === undefined;
+  // The workspace check answers before any route, and also when it could not
+  // read the membership: that says nothing about the route.
+  return error.status === 404 && errorCode(error) === undefined && error.message !== "workspace not found";
 }
 
 function workspaceHeader(
@@ -6731,6 +6734,20 @@ export class ApiClient {
       EMPTY_ISSUE_CARD_FACTS,
       "POST /api/issues/card-facts",
       { method: "POST", body: JSON.stringify({ issue_ids: issueIds }), readOnly: true, signal },
+    );
+  }
+
+  /** The open tasks whose latest run failed; the task snapshot forgets them. */
+  async getIssueRunFailures(wsId: string, signal?: AbortSignal): Promise<{ tasks: AgentTask[]; supported: boolean }> {
+    return this.fetchFactory(
+      `/api/issue-run-failures`,
+      wsId,
+      IssueRunFailuresSchema,
+      { tasks: [] as AgentTask[] },
+      "GET /api/issue-run-failures",
+      { signal },
+      // A guest is refused what an older server does not have.
+      (error) => error.status === 403,
     );
   }
 
