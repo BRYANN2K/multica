@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/multica-ai/multica/server/internal/agentlight"
 	"github.com/multica-ai/multica/server/internal/agentsecret"
 	"github.com/multica-ai/multica/server/internal/analytics"
 	"github.com/multica-ai/multica/server/internal/attribution"
@@ -88,12 +89,14 @@ type AgentResponse struct {
 	SystemKey string `json:"system_key,omitempty"`
 	// SystemInstructions is the read-only product half of a system agent's
 	// prompt, filled from the server binary. Empty for ordinary agents.
-	SystemInstructions string          `json:"system_instructions,omitempty"`
-	AvatarURL          *string         `json:"avatar_url"`
-	RuntimeMode        string          `json:"runtime_mode"`
-	RuntimeConfig      any             `json:"runtime_config"`
-	CustomArgs         []string        `json:"custom_args"`
-	McpConfig          json.RawMessage `json:"mcp_config"`
+	SystemInstructions string  `json:"system_instructions,omitempty"`
+	AvatarURL          *string `json:"avatar_url"`
+	// Light is null for an agent whose light is made from its name.
+	Light         *agentlight.Light `json:"light"`
+	RuntimeMode   string            `json:"runtime_mode"`
+	RuntimeConfig any               `json:"runtime_config"`
+	CustomArgs    []string          `json:"custom_args"`
+	McpConfig     json.RawMessage   `json:"mcp_config"`
 	// custom_env is intentionally NOT serialized on agent resources. The
 	// agent_list/get/create/update/archive/restore responses and WS events
 	// only expose coarse metadata (has_custom_env, custom_env_key_count) so
@@ -218,6 +221,7 @@ func (h *Handler) agentToResponse(a db.Agent) AgentResponse {
 		SystemKey:                a.SystemKey.String,
 		SystemInstructions:       systemInstructionsFor(a),
 		AvatarURL:                h.resolveAvatarURLPtr(textToPtr(a.AvatarUrl)),
+		Light:                    agentlight.Decode(a.Light),
 		RuntimeMode:              a.RuntimeMode,
 		RuntimeConfig:            rc,
 		CustomArgs:               customArgs,
@@ -498,7 +502,7 @@ type AgentTaskResponse struct {
 	IsProjectMainChat       bool                  `json:"is_project_main_chat,omitempty"`
 	ProjectChatMemberLocale string                `json:"project_chat_member_locale,omitempty"` // saved UI locale of this private project chat's member; optional and ignored by installed daemons
 	PriorSessionFork        *PriorSessionFork     `json:"prior_session_fork,omitempty"`
-	PriorWorkDir            string                `json:"prior_work_dir,omitempty"`             // work_dir from a previous task on same issue
+	PriorWorkDir            string                `json:"prior_work_dir,omitempty"` // work_dir from a previous task on same issue
 	// ModelOverride snapshots the agent's persistent OpenClaw model override at
 	// claim time. Later config edits affect subsequent claims, not this payload.
 	// Mirrors internal/daemon/types.go with the same JSON name; empty for other
@@ -1491,9 +1495,10 @@ func (h *Handler) ListAgents(w http.ResponseWriter, r *http.Request) {
 
 // AgentNameResponse is all a member learns about an agent they may not open.
 type AgentNameResponse struct {
-	ID        string  `json:"id"`
-	Name      string  `json:"name"`
-	AvatarURL *string `json:"avatar_url"`
+	ID        string            `json:"id"`
+	Name      string            `json:"name"`
+	AvatarURL *string           `json:"avatar_url"`
+	Light     *agentlight.Light `json:"light"`
 }
 
 // ListAgentNames returns the name and avatar of the agents ListAgents leaves
@@ -1553,6 +1558,7 @@ func (h *Handler) ListAgentNames(w http.ResponseWriter, r *http.Request) {
 			ID:        uuidToString(row.ID),
 			Name:      row.Name,
 			AvatarURL: h.resolveAvatarURLPtr(textToPtr(row.AvatarUrl)),
+			Light:     agentlight.Decode(row.Light),
 		})
 	}
 	writeJSON(w, http.StatusOK, names)
@@ -1658,6 +1664,7 @@ type CreateAgentRequest struct {
 	Instructions         string                     `json:"instructions"`
 	ConversationStarters []AgentConversationStarter `json:"conversation_starters"`
 	AvatarURL            *string                    `json:"avatar_url"`
+	Light                json.RawMessage            `json:"light"`
 	RuntimeID            string                     `json:"runtime_id"`
 	RuntimeConfig        any                        `json:"runtime_config"`
 	CustomEnv            map[string]string          `json:"custom_env"`
@@ -1966,6 +1973,11 @@ func (h *Handler) CreateAgent(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	light, err := agentlight.Encode(req.Light)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
 
 	// Paid feature check after every permission and validation check, so a
 	// caller who could not create this agent anyway gets the ordinary error.
@@ -2011,6 +2023,7 @@ func (h *Handler) CreateAgent(w http.ResponseWriter, r *http.Request) {
 		Description:              req.Description,
 		Instructions:             req.Instructions,
 		AvatarUrl:                avatarURL,
+		Light:                    light,
 		RuntimeMode:              runtime.RuntimeMode,
 		RuntimeConfig:            rc,
 		RuntimeID:                runtime.ID,
@@ -2105,8 +2118,10 @@ type UpdateAgentRequest struct {
 	Instructions         *string                     `json:"instructions"`
 	ConversationStarters *[]AgentConversationStarter `json:"conversation_starters"`
 	AvatarURL            *string                     `json:"avatar_url"`
-	RuntimeID            *string                     `json:"runtime_id"`
-	RuntimeConfig        any                         `json:"runtime_config"`
+	// Light replaces the whole light; null puts it back on the name's.
+	Light         json.RawMessage `json:"light"`
+	RuntimeID     *string         `json:"runtime_id"`
+	RuntimeConfig any             `json:"runtime_config"`
 	// custom_env is intentionally NOT updatable through this endpoint.
 	// Use `PUT /api/agents/{id}/env` for env changes — that path admits
 	// the agent owner or a workspace owner/admin, denies agent actors,
@@ -2433,6 +2448,15 @@ func (h *Handler) UpdateAgent(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		params.AvatarUrl = pgtype.Text{String: avatarURL, Valid: true}
+	}
+	if _, sent := rawFields["light"]; sent {
+		light, err := agentlight.Encode(req.Light)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		params.SetLight = pgtype.Bool{Bool: true, Valid: true}
+		params.Light = light
 	}
 	if req.RuntimeConfig != nil {
 		// Restore the persisted gateway token when the request submitted the

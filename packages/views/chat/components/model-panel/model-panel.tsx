@@ -21,10 +21,11 @@ import { pickModelEntry } from "../../../agents/components/inspector/thinking-pr
 import { SegmentedToggle } from "../../../common/segmented-toggle";
 import type { EffortSliderHandle } from "../../../common/effort-slider";
 import { useT } from "../../../i18n";
+import { useAgentSoul } from "../../../common/soul-agent";
 import { ProviderLogo } from "../../../runtimes/components/provider-logo";
 import { buildPickUpdate, carriedLevel, groupProviders, machineLabels, type ProviderGroup } from "./choices";
 import { ModelList, SEARCH_FROM } from "./model-list";
-import { ModelStage } from "./model-stage";
+import { ModelStage, type SpeedOption } from "./model-stage";
 import { recentModels, rememberModel } from "./recent-models";
 import { UnavailableRuntime } from "./unavailable-runtime";
 
@@ -71,6 +72,7 @@ export function ModelPanel({
   const { t: tChat } = useT("chat");
   const { t: tAgents } = useT("agents");
   const wsId = useWorkspaceId();
+  const soul = useAgentSoul(wsId, agent.id);
 
   const current = runtimes.find((r) => r.id === agent.runtime_id);
   const groups = useMemo(() => groupProviders(runtimes), [runtimes]);
@@ -125,6 +127,28 @@ export function ModelPanel({
   const agentLevel = agent.thinking_level ?? "";
   const level = drafts[keyOf(target)] ?? (saved ? agentLevel : carriedLevel(agentLevel, entry, provider));
   const levels = entry?.thinking?.supported_levels ?? [];
+  const [speedDrafts, setSpeedDrafts] = useState<Record<string, string>>({});
+  const speed = speedDrafts[keyOf(target)] ?? (saved ? (agent.service_tier ?? "") : "");
+  // The tiers the runtime lists for this model, after its own setting.
+  const standard = models.some((m) => m.supports_explicit_standard_service_tier === true);
+  const tiers = [
+    ...(standard
+      ? [
+          {
+            id: "default",
+            name: tAgents(($) => $.pickers.service_tier_standard),
+            description: tAgents(($) => $.pickers.service_tier_standard_description),
+          },
+        ]
+      : []),
+    ...(entry?.service_tiers ?? []).filter((tier) => !standard || tier.id !== "default"),
+  ];
+  const speeds: SpeedOption[] =
+    tiers.length > 0 || speed
+      ? [{ id: "", name: tAgents(($) => $.pickers.service_tier_default) }, ...tiers]
+      : [];
+  // A saved tier the catalog no longer lists stays visible, so it can be cleared.
+  if (speed && !speeds.some((option) => option.id === speed)) speeds.push({ id: speed, name: speed });
 
   const effort = useRef<EffortSliderHandle>(null);
   // The slider saves a moment late: it must land on the model it was moved for.
@@ -133,6 +157,10 @@ export function ModelPanel({
     const at = touched.current ?? target;
     if (at.saved) onSave({ thinking_level: next });
     else setDrafts((all) => ({ ...all, [keyOf(at)]: next }));
+  };
+  const setSpeed = (next: string) => {
+    if (target.saved) onSave({ service_tier: next });
+    else setSpeedDrafts((all) => ({ ...all, [keyOf(target)]: next }));
   };
 
   const pick = (id: string) => {
@@ -145,6 +173,7 @@ export function ModelPanel({
         runtime,
         model: id,
         level: drafts[keyOf(at)],
+        speed: speedDrafts[keyOf(at)],
         catalog: catalog?.data?.supported ? models : null,
       }),
     );
@@ -203,7 +232,7 @@ export function ModelPanel({
     }
     const field = on instanceof HTMLInputElement;
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-      if ((field && search) || on.closest("[data-model-machines]") || !effort.current) return;
+      if ((field && search) || on.closest("[data-model-machines], [data-model-speed]") || !effort.current) return;
       e.preventDefault();
       touched.current = target;
       effort.current.step(e.key === "ArrowRight" ? 1 : -1);
@@ -253,16 +282,22 @@ export function ModelPanel({
         <TabsList
           activateOnFocus
           aria-label={t(($) => $.providers)}
-          className="w-full shrink-0 justify-start gap-0.5 overflow-x-auto rounded-none border-b border-surface-border bg-transparent px-2 pt-1 pb-2 group-data-horizontal/tabs:h-auto [scrollbar-width:none] *:data-[slot=tabs-indicator]:bg-surface-hover *:data-[slot=tabs-indicator]:shadow-none dark:*:data-[slot=tabs-indicator]:bg-surface-hover"
+          className="w-full shrink-0 justify-start gap-0.5 overflow-x-auto rounded-none border-b border-surface-border bg-transparent px-2 py-1 group-data-horizontal/tabs:h-auto [scrollbar-width:none] *:data-[slot=tabs-indicator]:bg-surface-hover *:data-[slot=tabs-indicator]:shadow-none dark:*:data-[slot=tabs-indicator]:bg-surface-hover"
         >
           {groups.map((g, i) => {
             const count = catalogs[i]?.data?.models.length ?? 0;
             const away = blockedBy(shownRuntimes[i]!);
             return (
-              <TabsTrigger key={g.provider} value={g.provider} className="h-8 flex-none gap-2 rounded-lg px-2">
+              <TabsTrigger
+                key={g.provider}
+                value={g.provider}
+                title={g.label}
+                className="h-8 flex-none gap-2 rounded-lg px-2"
+              >
                 <ProviderLogo provider={g.provider} className={away ? "size-4 opacity-40" : "size-4"} />
-                <span className={away ? "opacity-60" : undefined}>{g.label}</span>
-                {count >= SEARCH_FROM && (
+                {/* The chosen provider says its name; the others are their logo. */}
+                <span className={g.provider === provider ? (away ? "opacity-60" : undefined) : "sr-only"}>{g.label}</span>
+                {g.provider === provider && count >= SEARCH_FROM && (
                   <span className="text-micro font-normal tabular-nums text-muted-foreground">{number.format(count)}</span>
                 )}
                 {away && <span className="sr-only">{away === "offline" ? t(($) => $.offline_short) : t(($) => $.signed_out_short)}</span>}
@@ -271,7 +306,7 @@ export function ModelPanel({
           })}
         </TabsList>
         {group && runtime && (
-          <TabsContent value={provider} keepMounted className="flex min-h-0 flex-col overflow-y-auto">
+          <TabsContent value={provider} keepMounted className="flex min-h-0 flex-col overflow-y-auto @[28rem]:h-76 @[28rem]:flex-none">
             {group.runtimes.length > 1 && (
               <div data-model-machines className="flex shrink-0 items-center gap-2 overflow-x-auto px-4 pt-2">
                 <span className="shrink-0 text-micro text-muted-foreground">{t(($) => $.machine)}</span>
@@ -315,7 +350,7 @@ export function ModelPanel({
                 )}
               </div>
             ) : (
-              <div className="flex shrink-0 flex-col @[34rem]:grid @[34rem]:h-70 @[34rem]:grid-cols-[13.5rem_minmax(0,1fr)]">
+              <div className="flex shrink-0 flex-col @[28rem]:grid @[28rem]:min-h-0 @[28rem]:flex-1 @[28rem]:shrink @[28rem]:grid-cols-[13rem_minmax(0,1fr)] @[28rem]:grid-rows-[minmax(0,1fr)]">
                 <ModelList
                   key={runtime.id}
                   models={models}
@@ -345,6 +380,10 @@ export function ModelPanel({
                 <ModelStage
                   model={model}
                   name={entry?.label ?? ((mine && agent.model) || tAgents(($) => $.pickers.model_default))}
+                  light={soul.light}
+                  speeds={speeds}
+                  speed={speed}
+                  onSpeed={setSpeed}
                   levels={levels}
                   level={level}
                   restingLevel={

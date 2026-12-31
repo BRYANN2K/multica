@@ -71,7 +71,7 @@ export function ModelList({
   });
 
   return (
-    <div className="order-last flex h-36 min-h-0 flex-col border-t border-surface-border @[34rem]:order-none @[34rem]:h-auto @[34rem]:border-t-0 @[34rem]:border-r">
+    <div className="flex h-28 min-h-0 flex-col border-b border-surface-border @[28rem]:h-auto @[28rem]:border-r @[28rem]:border-b-0">
       {searchable && (
         <Input
           ref={searchRef}

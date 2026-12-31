@@ -161,6 +161,9 @@ func runAgentCopy(cmd *cobra.Command, args []string) error {
 	if av, ok := src["avatar_url"]; ok && av != nil {
 		body["avatar_url"] = av
 	}
+	if light, ok := src["light"].(map[string]any); ok {
+		body["light"] = light
+	}
 
 	// custom_args: copy when present, override with --custom-args.
 	if ca, ok := src["custom_args"].([]any); ok && len(ca) > 0 {

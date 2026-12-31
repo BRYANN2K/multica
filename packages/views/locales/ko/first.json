@@ -12,8 +12,8 @@
   "offline": "오프라인",
   "scene_setting": "첫 메시지 뒤의 배경",
   "scene_setting_hint": "빈 채팅 뒤에 장면을 그립니다. 끄면 같은 화면이 단색 배경에 표시됩니다.",
-  "souls_setting": "채팅의 에이전트 빛",
-  "souls_setting_hint": "각 에이전트를 이름으로 만든 빛으로 표시합니다. 끄면 원래 사진으로 돌아갑니다.",
+  "souls_setting": "에이전트 빛",
+  "souls_setting_hint": "각 에이전트를 고유한 빛으로 표시합니다. 끄면 사진이 다시 표시됩니다.",
   "placeholder": "아이디어, 작업, 질문",
   "decisions_other": "결정 {{count}}건이 기다리고 있습니다",
   "resume": "이어서 하기: {{title}}"

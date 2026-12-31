@@ -17,5 +17,6 @@
   "new_session": "Esta conversa vai continuar em uma nova sessão.",
   "count": "{{formatted}} caracteres",
   "put_back": "Colocar de volta no texto",
-  "put_back_failed": "Não foi possível devolver o texto"
+  "put_back_failed": "Não foi possível devolver o texto",
+  "speed": "Velocidade"
 }

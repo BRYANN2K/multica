@@ -54,13 +54,21 @@ function hashOf(letters: readonly number[]): number {
   return (hash ^ (hash >>> 13)) >>> 0;
 }
 
+/** The number the letters of a name stand for: it picks what nobody chose. */
+export function letterHashOf(name: string): number {
+  return hashOf(lettersOf(name));
+}
+
+/** How many ways there are to lay the threads. */
+export const SOUL_WEAVES = 5;
+
 /** Where the points sit on the sphere: as [cosine of the polar angle, azimuth]. */
 type Weave = (index: number) => readonly [number, number];
 
-function weaveOf(hash: number): Weave {
+function weaveOf(hash: number, kind: number): Weave {
   const lines = 7 + ((hash >>> 4) % 6);
   const turns = 5 + ((hash >>> 16) % 6);
-  switch (hash % 5) {
+  switch (kind) {
     case 0: // rings
       return (i) => [
         Math.cos((((i % lines) + 0.75) / (lines + 0.5)) * Math.PI),
@@ -96,21 +104,25 @@ function weaveOf(hash: number): Weave {
   }
 }
 
-function build(name: string): Float32Array {
+function build(name: string, seed: number, chosenWeave: number | undefined): Float32Array {
   const letters = lettersOf(name);
-  const hash = hashOf(letters);
+  const named = hashOf(letters);
+  // Seed 0 is the body the letters make by themselves; any other one stirs it.
+  const hash = seed > 0 ? hashOf([...letters, LETTERS + seed]) : named;
+  const turned = (place: number) => (seed > 0 ? (hashOf([seed, place]) % 1000) / 1000 : 0);
   const terms = letters.map((letter, place) => ({
     degree: WAVES[letter]![0],
     order: WAVES[letter]![1],
-    weight: 1 / (PEAKS[letter]! * (place + 1) ** 0.55),
-    phase: (letter / LETTERS) * TAU + place * 2.4,
+    weight: (1 + turned(place) * 0.9) / (PEAKS[letter]! * (place + 1) ** 0.55),
+    phase: (letter / LETTERS) * TAU + place * 2.4 + turned(place + LETTERS) * TAU,
   }));
   const wave = (x: number, azimuth: number) =>
     terms.reduce((sum, term) => sum + term.weight * legendre(term.degree, term.order, x) * Math.cos(term.order * azimuth + term.phase), 0);
   let peak = 0;
   for (let i = 0; i < 900; i++) peak = Math.max(peak, Math.abs(wave(1 - (2 * (i + 0.5)) / 900, i * GOLDEN * TAU)));
 
-  const weave = weaveOf(hash);
+  // The threads stay those of the letters whatever the seed, unless chosen.
+  const weave = weaveOf(hash, chosenWeave ?? named % SOUL_WEAVES);
   const tilt = (((hash >>> 9) % 100) / 100 - 0.5) * 1.5;
   const depth = 0.34 + 0.16 * (((hash >>> 20) % 100) / 100);
   const cos = Math.cos(tilt);
@@ -131,20 +143,24 @@ function build(name: string): Float32Array {
 
 const kept = new Map<string, Float32Array>();
 
+/** What one body is known by. */
+export const soulShapeKey = (name: string, seed = 0, weave?: number): string => `${seed}:${weave ?? ""}:${name}`;
+
 /**
  * The body of light a name makes, as x, y, z triples around the origin, about
  * one unit wide on each side. Each letter is one wave, its place in the name
  * turns it: the same name always gives the same body. Shared: do not write to it.
  */
-export function soulShape(name: string): Float32Array {
-  const found = kept.get(name);
+export function soulShape(name: string, seed = 0, weave?: number): Float32Array {
+  const key = soulShapeKey(name, seed, weave);
+  const found = kept.get(key);
   if (found) {
-    kept.delete(name);
-    kept.set(name, found);
+    kept.delete(key);
+    kept.set(key, found);
     return found;
   }
-  const made = build(name);
-  kept.set(name, made);
+  const made = build(name, seed, weave);
+  kept.set(key, made);
   if (kept.size > KEPT) kept.delete(kept.keys().next().value!);
   return made;
 }

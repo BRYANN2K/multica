@@ -17,5 +17,6 @@
   "new_session": "이 대화는 새 세션에서 이어집니다.",
   "count": "{{formatted}}자",
   "put_back": "본문에 다시 넣기",
-  "put_back_failed": "텍스트를 다시 넣지 못했습니다"
+  "put_back_failed": "텍스트를 다시 넣지 못했습니다",
+  "speed": "속도"
 }

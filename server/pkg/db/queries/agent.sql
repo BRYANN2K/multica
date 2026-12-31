@@ -39,7 +39,7 @@ SELECT id, workspace_id, name, avatar_url, runtime_mode, runtime_config, visibil
        custom_args, mcp_config, model, thinking_level, composio_toolkit_allowlist,
        permission_mode, kind, system_key, disabled_runtime_skills, service_tier,
        conversation_starters, custom_env_sealed, custom_args_sealed, mcp_config_sealed,
-       tool_details_visibility
+       tool_details_visibility, light
 FROM agent
 WHERE workspace_id = $1 AND kind = 'user'
   AND (sqlc.arg('include_archived')::boolean OR archived_at IS NULL)
@@ -128,7 +128,7 @@ WITH visible_issue AS NOT MATERIALIZED (
     ) t
     WHERE t.agent_id = ANY(@agent_ids::uuid[])
 )
-SELECT a.id, a.name, a.avatar_url
+SELECT a.id, a.name, a.avatar_url, a.light
 FROM agent a JOIN met ON met.agent_id = a.id
 WHERE a.workspace_id = @workspace_id AND a.kind = 'user'
 ORDER BY a.created_at ASC;
@@ -179,7 +179,7 @@ INSERT INTO agent (
     instructions, custom_env, custom_args, mcp_config, model, thinking_level,
     service_tier, conversation_starters,
     composio_toolkit_allowlist, permission_mode,
-    custom_env_sealed, custom_args_sealed, mcp_config_sealed
+    custom_env_sealed, custom_args_sealed, mcp_config_sealed, light
 )
 SELECT
     $1, $2, $3, $4, $5,
@@ -188,7 +188,8 @@ SELECT
     $17, COALESCE(sqlc.narg('conversation_starters')::jsonb, '[]'::jsonb),
     sqlc.narg('composio_toolkit_allowlist')::text[],
     COALESCE(sqlc.narg('permission_mode')::text, 'private'),
-    sqlc.narg('custom_env_sealed')::bytea, sqlc.narg('custom_args_sealed')::bytea, sqlc.narg('mcp_config_sealed')::bytea
+    sqlc.narg('custom_env_sealed')::bytea, sqlc.narg('custom_args_sealed')::bytea, sqlc.narg('mcp_config_sealed')::bytea,
+    sqlc.narg('light')::jsonb
 WHERE EXISTS (SELECT 1 FROM workspace WHERE workspace.id = $1 FOR KEY SHARE)
 RETURNING *;
 
@@ -347,6 +348,9 @@ UPDATE agent SET
     conversation_starters = COALESCE(sqlc.narg('conversation_starters'), conversation_starters),
     composio_toolkit_allowlist = COALESCE(sqlc.narg('composio_toolkit_allowlist')::text[], composio_toolkit_allowlist),
     tool_details_visibility = COALESCE(sqlc.narg('tool_details_visibility'), tool_details_visibility),
+    -- light is written when set_light is true, so that NULL can put the agent
+    -- back on the light made from its name.
+    light = CASE WHEN sqlc.narg('set_light')::bool THEN sqlc.narg('light')::jsonb ELSE light END,
     updated_at = now()
 WHERE id = $1
 RETURNING *;
