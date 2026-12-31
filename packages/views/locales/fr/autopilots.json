@@ -631,9 +631,9 @@
       "followups": "Suivis"
     },
     "carriers": {
-      "agent_chat": "Chat avec l’agent",
-      "project_chat": "Chat du projet",
-      "project_chat_named": "Chat du projet {{project}}",
+      "agent_chat": "Discussion avec l’agent",
+      "project_chat": "Discussion du projet",
+      "project_chat_named": "Discussion du projet {{project}}",
       "issue": "Suivi de tâche"
     },
     "quiet": {
@@ -655,7 +655,7 @@
       "deferred": "reportée à {{time}} (heures calmes)",
       "deferred_override": "reportée à {{time}} (heures calmes propres)",
       "checkin_started": "Bilan lancé",
-      "checkin_owner_only": "Seule la personne qui a créé le chat du projet peut gérer ce bilan",
+      "checkin_owner_only": "Seule la personne qui a créé la discussion du projet peut gérer ce bilan",
       "checkin_needs_lead": "Désignez d’abord un agent responsable du projet",
       "read_only": "Vous ne pouvez pas modifier cette automatisation",
       "load_error": "Impossible de charger les automatisations",
@@ -682,7 +682,7 @@
       "load_more": "Afficher plus",
       "no_matches": "Aucun suivi correspondant",
       "empty_title": "Aucun suivi en attente",
-      "empty_hint": "Demandez à un agent dans le chat de vous prévenir quand une chose est terminée, ou de revenir à une heure précise.",
+      "empty_hint": "Demandez à un agent dans une discussion de vous prévenir quand une chose est terminée, ou de revenir à une heure précise.",
       "read_only": "Seuls la personne qui l’a créé et les administrateurs peuvent gérer ce suivi",
       "auto_paused_one": "{{count}} suivi a été mis en pause automatiquement : {{issue}}, {{reason}}",
       "auto_paused_other": "{{count}} suivis ont été mis en pause automatiquement. Dernier : {{issue}}, {{reason}}"
@@ -700,7 +700,7 @@
       "title": "Suivis et automatisations",
       "all_automation": "Toute l’automatisation",
       "next_run": "prochaine : {{time}}",
-      "followups_empty": "Aucun suivi dans ce chat.",
+      "followups_empty": "Aucun suivi dans cette discussion.",
       "routines_empty": "Cet agent n’a pas encore d’automatisation."
     },
     "silence": {

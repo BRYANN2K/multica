@@ -179,7 +179,7 @@
     "repos_remove_aria": "Retirer {{repo}}",
     "goal_placeholder": "Ajoutez un objectif ou un contexte initial (facultatif)...",
     "lead_agent_label": "Votre agent principal",
-    "lead_agent_hint": "· chat 1:1 du projet et coordination des tâches",
+    "lead_agent_hint": "· discussion du projet et coordination des tâches",
     "skip": "Ignorer",
     "filter_agents_placeholder": "Filtrer les agents...",
     "no_agents_available": "Vous n’avez pas encore d’agent utilisable. Créez le projet maintenant et choisissez-en un plus tard.",

@@ -20,7 +20,7 @@ vi.mock("@multica/core/auth", () => ({
 }));
 vi.mock("@multica/core/hooks", () => ({ useWorkspaceId: () => "ws" }));
 vi.mock("@multica/core/paths", () => ({
-  useWorkspacePaths: () => ({ projectDetail: (id: string) => `/acme/projects/${id}` }),
+  useWorkspacePaths: () => ({ projectDetail: (id: string) => `/acme/projects/${id}`, chatSession: (id: string) => `/acme/chat?session=${id}` }),
 }));
 vi.mock("@multica/core/feature-flags", () => ({ isProjectWorkbenchEnabled: () => state.workbench }));
 vi.mock("@multica/core/projects", async () => {
@@ -134,7 +134,7 @@ describe("ProjectSettingsDialog", () => {
     const user = userEvent.setup();
     open();
     await user.click(await screen.findByRole("button", { name: "rename" }));
-    expect(screen.getByTestId("project-save-state").textContent).toBe("Saving…");
+    expect(screen.getByTestId("project-save-state").textContent).toBe("Saving...");
     await act(async () => finish());
     await waitFor(() => expect(screen.getByTestId("project-save-state").textContent).toBe("Saved"));
   });
@@ -184,6 +184,14 @@ describe("ProjectSettingsDialog", () => {
     const { onClose } = open();
     await user.click(await screen.findByRole("button", { name: "Open" }));
     expect(onClose).toHaveBeenCalled();
+    expect(mocks.push).toHaveBeenCalledWith("/acme/chat?session=c1");
+  });
+
+  it("leads to the choice of the agent when no discussion has begun", async () => {
+    state.projects = [project()];
+    const user = userEvent.setup();
+    open();
+    await user.click(await screen.findByRole("button", { name: "Choose an agent" }));
     expect(mocks.push).toHaveBeenCalledWith("/acme/projects/p1?tab=chat");
   });
 

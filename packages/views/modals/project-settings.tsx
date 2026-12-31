@@ -304,7 +304,8 @@ function Discussion({ project, guest, onClose }: { project: Project; guest: bool
         size="xs"
         onClick={() => {
           onClose();
-          router.push(`${paths.projectDetail(project.id)}?tab=chat`);
+          // One that has begun reads like any other; choosing who leads it stays on the project.
+          router.push(started ? paths.chatSession(project.chat_session_id!) : `${paths.projectDetail(project.id)}?tab=chat`);
         }}
       >
         {started ? t(($) => $.project_settings.discussion_open) : t(($) => $.project_settings.discussion_choose)}

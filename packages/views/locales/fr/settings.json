@@ -210,7 +210,7 @@
       "hint": "Replie les relais intermédiaires entre agents dans la chronologie. Le premier commentaire, les mentions de membres, questions, exécutions actives ou échouées et la réponse finale restent affichés.",
       "short_hint": "Masquer les relais intermédiaires"
     },
-    "chat_agents_title": "Chat et agents",
+    "chat_agents_title": "Discussions et agents",
     "prewarm": "Démarrer les agents pendant que vous écrivez",
     "prewarm_description": "Quand vous commencez un message dans une discussion, sa machine démarre l'agent à l'avance. Rien n'est envoyé au modèle : aucun quota n'est consommé. Fonctionne avec Claude et Codex après une première réponse dans la discussion.",
     "prewarm_delay": "L'arrêter après",
@@ -573,8 +573,8 @@
         "description": "Permet aussi de créer des tâches."
       },
       "sendChat": {
-        "label": "Envoyer dans le chat",
-        "description": "Les autres champs gardent leur touche « Envoyer », qui marche aussi dans le chat."
+        "label": "Envoyer dans une discussion",
+        "description": "Les autres champs gardent leur touche « Envoyer », qui marche aussi dans les discussions."
       },
       "goBack": {
         "label": "Revenir en arrière",
@@ -691,7 +691,7 @@
   },
   "chat": {
     "floating_label": "Fenêtre de discussion flottante",
-    "floating_hint": "Afficher le bouton de chat flottant sur chaque page.",
+    "floating_hint": "Afficher le bouton de discussion flottant sur chaque page.",
     "ask_agent_label": "Agent de Demander à Multica",
     "ask_agent_hint": "L'agent avec lequel démarre une nouvelle discussion depuis la barre du bas, dans cet espace de travail.",
     "ask_agent_last_used": "Dernier utilisé"
@@ -2633,13 +2633,13 @@
     }
   },
   "voice_input": {
-    "description": "Dictez dans le chat, les commentaires et les réponses. La voix est transcrite sur cet ordinateur et ne le quitte jamais.",
+    "description": "Dictez dans les discussions, les commentaires et les réponses. La voix est transcrite sur cet ordinateur et ne le quitte jamais.",
     "model_title": "Modèle vocal",
     "model_hint": "Les modèles s’exécutent sur cet ordinateur. Téléchargez-en un, ou passez de l’un à l’autre.",
     "engine_unavailable": "La transcription sur l’appareil n’est pas disponible sur cet ordinateur.",
     "enabled": {
       "title": "Saisie vocale",
-      "hint": "Affiche le micro dans le chat, les commentaires et les réponses, et active le raccourci vocal."
+      "hint": "Affiche le micro dans les discussions, les commentaires et les réponses, et active le raccourci vocal."
     },
     "input_title": "Saisie",
     "shortcut": {
