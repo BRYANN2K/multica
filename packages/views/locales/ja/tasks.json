@@ -73,7 +73,7 @@
     "failed": "レーンを変更できませんでした"
   },
   "hold": {
-    "why_other": "「{{step}}」がこのタスクを {{count}} 回差し戻しました。",
+    "why_other": "このタスクは「{{step}}」に {{count}} 回戻ってきました。",
     "limit_other": "上限は {{count}} 回です。再開するまで誰も作業しません。",
     "told": "{{name}} さんに通知しました。",
     "release": "再開する",

@@ -1,5 +1,6 @@
 "use client";
 
+import type { IssueWorkflow } from "@multica/core/types";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hashKey, keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "@multica/core/api";
@@ -98,7 +99,19 @@ export interface FilterDependencyError {
   retry: () => void;
 }
 
+/** A surface held to one factory: its columns, and the tasks of its projects. */
+export interface SurfaceFactory {
+  workflow: IssueWorkflow;
+  projectIds: readonly string[];
+  /** Default also takes the tasks that have no project. */
+  includeNoProject: boolean;
+}
+
+/** No project has this id: a factory nothing follows shows no task. */
+const NO_PROJECT_AT_ALL = "00000000-0000-0000-0000-000000000000";
+
 interface UseIssueSurfaceControllerInput {
+  factory?: SurfaceFactory;
   scope: IssueScope;
   modes: IssueSurfaceMode[];
   createDefaults?: IssueCreateDefaults;
@@ -238,6 +251,7 @@ export function useIssueSurfaceController({
   modes,
   createDefaults,
   search = "",
+  factory,
 }: UseIssueSurfaceControllerInput): IssueSurfaceController {
   const wsId = useWorkspaceId();
   const storedAssigneeTypeFilter = useViewStore((s) => s.assigneeTypeFilter);
@@ -281,7 +295,12 @@ export function useIssueSurfaceController({
   const storedRelationFilters = useViewStore((s) => s.relationFilters);
   const dueDateFilters = useViewStore((s) => s.dueDateFilters);
   const storedAdvancedFilter = useViewStore((s) => s.advancedFilter);
-  const negatedFilters = useViewStore(useShallow(effectiveNegatedFilters));
+  const storedNegated = useViewStore(useShallow(effectiveNegatedFilters));
+  // Held to a factory, the project dimension is worked out here, exclusions included.
+  const negatedFilters = useMemo(
+    () => (factory ? storedNegated.filter((dimension) => dimension !== "project") : storedNegated),
+    [factory, storedNegated],
+  );
   const propertyFilters = useViewStore((s) => s.propertyFilters);
   const agentRunningFilter = useViewStore((s) => s.agentRunningFilter);
   const agentIdleFilter = useViewStore((s) => s.agentIdleFilter);
@@ -514,9 +533,9 @@ export function useIssueSurfaceController({
           catalog,
           columnStatus.negated,
         ),
-        projectWorkflow,
+        factory?.workflow ?? projectWorkflow,
       ),
-    [catalog, columnStatus, projectWorkflow],
+    [catalog, columnStatus, factory, projectWorkflow],
   );
 
   const serverStatuses = useMemo<IssueStatus[]>(
@@ -534,13 +553,16 @@ export function useIssueSurfaceController({
     ],
   );
 
-  const projectFilterState = useMemo(
-    () => ({
-      projectFilters: scope.type === "project" ? [] : projectFilters,
-      includeNoProject: scope.type === "project" ? false : includeNoProject,
-    }),
-    [includeNoProject, projectFilters, scope.type],
-  );
+  const projectFilterState = useMemo(() => {
+    if (scope.type === "project") return { projectFilters: [] as string[], includeNoProject: false };
+    if (!factory) return { projectFilters, includeNoProject };
+    // The person's own project filter narrows the factory's projects.
+    const chosen = projectFilters.length > 0 || includeNoProject;
+    const excluding = storedNegated.includes("project");
+    const ids = factory.projectIds.filter((id) => !chosen || projectFilters.includes(id) !== excluding);
+    const none = factory.includeNoProject && (!chosen || includeNoProject !== excluding);
+    return { projectFilters: ids.length === 0 && !none ? [NO_PROJECT_AT_ALL] : ids, includeNoProject: none };
+  }, [factory, includeNoProject, projectFilters, scope.type, storedNegated]);
   const { projectFilters: viewProjectFilters, includeNoProject: viewIncludeNoProject } =
     projectFilterState;
 
@@ -556,8 +578,7 @@ export function useIssueSurfaceController({
     assigneeFilters.length > 0 ||
     includeNoAssignee ||
     creatorFilters.length > 0 ||
-    viewProjectFilters.length > 0 ||
-    viewIncludeNoProject ||
+    (scope.type !== "project" && (projectFilters.length > 0 || includeNoProject)) ||
     projectStatusFilters.length > 0 ||
     labelFilters.length > 0 ||
     relationFilters.length > 0 ||
@@ -1020,6 +1041,7 @@ export function useIssueSurfaceController({
     wsId,
     queryPlan,
     projectId,
+    factoryWorkflow: factory?.workflow,
     usesGantt,
     usesTable,
     serverStatusBranches,

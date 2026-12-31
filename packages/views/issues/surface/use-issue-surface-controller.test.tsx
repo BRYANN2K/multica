@@ -305,6 +305,32 @@ describe("useIssueSurfaceController", () => {
     );
   });
 
+  // Board and list of a factory must count what its map counts.
+  it("holds a surface to a factory's columns and projects", async () => {
+    const store = getIssueSurfaceViewStore("workspace");
+    const factory = {
+      workflow: { steps: [{ status_key: "todo" }, { status_key: "done" }] },
+      projectIds: ["p1", "p2"],
+      includeNoProject: false,
+    } as unknown as NonNullable<Parameters<typeof useIssueSurfaceController>[0]["factory"]>;
+
+    const { result } = renderHook(
+      () => useIssueSurfaceController({ scope: { type: "workspace" }, modes: ["board", "list"], factory }),
+      { wrapper: makeWrapper(qc, "workspace") },
+    );
+
+    await waitFor(() => expect(listIssueTableRows).toHaveBeenCalled());
+    expect(result.current.visibleStatuses).toEqual(["todo", "done"]);
+    expect(result.current.tableQuerySpec.filters.project_ids).toEqual(["p1", "p2"]);
+    // A person's own exclusion narrows the factory; it never opens it up.
+    act(() => {
+      store.getState().toggleProjectFilter("p1");
+      store.getState().setFilterNegated("project", true);
+    });
+    expect(result.current.tableQuerySpec.filters.project_ids).toEqual(["p2"]);
+    expect(result.current.tableQuerySpec.filters.negate ?? []).not.toContain("project_ids");
+  });
+
   it("sends relations and negated dimensions, and excludes negated status columns", async () => {
     const store = getIssueSurfaceViewStore("workspace");
     store.getState().toggleStatusFilter("done");

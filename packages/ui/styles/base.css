@@ -92,9 +92,11 @@
  * `@layer base` so nested scroll containers never inherit an ancestor's active
  * scrollbar state. Driven by `ScrollbarActivityTracker` via `data-sb-active`
  * and `data-sb-fade`. */
+/* Not inherited: a scroller that lights its thumb must not restyle every row in
+ * it. The thumb pseudo-element asks for it with `inherit`. */
 @property --sb-thumb {
   syntax: "<color>";
-  inherits: true;
+  inherits: false;
   initial-value: transparent;
 }
 
@@ -1347,6 +1349,7 @@ html[data-resizing] [data-right-sidebar-panel] [data-sidebar-scroller] {
         background: transparent;
       }
       *::-webkit-scrollbar-thumb {
+        --sb-thumb: inherit;
         background-color: var(--sb-thumb);
         border: 2px solid transparent;
         background-clip: content-box;

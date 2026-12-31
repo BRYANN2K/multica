@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { workflowStep } from "@multica/core/issue-workflows";
 import type { AgentTask, Issue, IssueStatus, TimelineEntry } from "@multica/core/types";
@@ -54,6 +54,25 @@ export function TaskPath({
   const running = !!runningTask(tasks);
   const now = useTick(running ? 1000 : IDLE_TICK_MS);
   const history = useMemo(() => workflowHistory({ issue, timeline, tasks }, now), [issue, timeline, tasks, now]);
+  const scroller = useRef<HTMLDivElement>(null);
+  const shown = !!workflow;
+  // A path wider than the page opens on the step the task is in, not on the first.
+  useEffect(() => {
+    const box = scroller.current;
+    if (!box) return;
+    const center = () => {
+      const here = box.querySelector('[aria-current="step"]');
+      if (!here) return;
+      const at = here.getBoundingClientRect();
+      const view = box.getBoundingClientRect();
+      box.scrollLeft += at.left + at.width / 2 - (view.left + view.width / 2);
+    };
+    center();
+    if (typeof ResizeObserver === "undefined") return;
+    const resized = new ResizeObserver(center);
+    resized.observe(box);
+    return () => resized.disconnect();
+  }, [shown, issue.id, issue.status]);
   if (!workflow) return null;
   // A lane skips steps; one the task has been through stays.
   const lane = laneOf(workflow, issue)?.key;
@@ -71,7 +90,7 @@ export function TaskPath({
   const reached = steps.reduce((last, step, i) => (step.visited || step.current ? i : last), 0);
   // The top padding is the room the live halo grows into: a scroller clips it.
   return (
-    <div data-slot="task-path" data-find-ignore className="overflow-x-auto pt-4">
+    <div ref={scroller} data-slot="task-path" data-find-ignore className="overflow-x-auto pt-4">
       <div style={{ minWidth: count * STEP_MIN_WIDTH }}>
         <div className="relative" style={{ height: lanes * LANE_HEIGHT + (lanes > 0 ? ARC_HEIGHT : 0) }}>
           {returns.map((back) => (
@@ -84,7 +103,7 @@ export function TaskPath({
                 height: ARC_HEIGHT + back.lane * LANE_HEIGHT,
               }}
             >
-              <span className="absolute inset-x-0 bottom-full truncate text-center text-caption text-destructive">
+              <span className="absolute bottom-full left-1/2 -translate-x-1/2 whitespace-nowrap bg-background px-1 text-caption text-destructive">
                 {t(($) => $.task.sent_back, { count: back.count })}
               </span>
               <ChevronDown aria-hidden className="absolute -bottom-1 left-0 size-3 -translate-x-1/2 text-destructive" />

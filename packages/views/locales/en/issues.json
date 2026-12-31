@@ -703,7 +703,8 @@
     "task_tree_collapse_one": "Collapse {{identifier}} ({{count}} sub-issue)",
     "task_tree_collapse_other": "Collapse {{identifier}} ({{count}} sub-issues)",
     "task_tree_expand_one": "Expand {{identifier}} ({{count}} sub-issue)",
-    "task_tree_expand_other": "Expand {{identifier}} ({{count}} sub-issues)"
+    "task_tree_expand_other": "Expand {{identifier}} ({{count}} sub-issues)",
+    "edit_description_text": "Edit description"
   },
   "workflow_history": {
     "title": "Workflow history",

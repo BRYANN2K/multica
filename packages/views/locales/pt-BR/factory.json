@@ -111,7 +111,9 @@
     "start_failed": "A execução não pôde começar",
     "stop_failed": "Não foi possível parar a execução",
     "move_failed": "Não foi possível mover a tarefa",
-    "close": "Fechar"
+    "close": "Fechar",
+    "left": "{{id}} saiu desta etapa.",
+    "error": "As tarefas não carregaram"
   },
   "follow": {
     "label": "Percurso de {{id}}",
@@ -262,19 +264,20 @@
     "step_lanes": "{{name}}: raias",
     "step_zone": "{{name}}: zona",
     "look": "{{name}}: ícone ou cor",
-    "lane_added": "Raia {{name}} adicionada",
-    "lane_removed": "Raia {{name}} removida",
-    "lane_changed": "Raia {{name}} alterada",
-    "zone_added": "Zona {{name}} adicionada",
-    "zone_removed": "Zona {{name}} removida",
-    "zone_changed": "Zona {{name}} alterada"
+    "lane_added": "Raia adicionada: {{name}}",
+    "lane_removed": "Raia removida: {{name}}",
+    "lane_changed": "Raia alterada: {{name}}",
+    "zone_added": "Zona adicionada: {{name}}",
+    "zone_removed": "Zona removida: {{name}}",
+    "zone_changed": "Zona alterada: {{name}}"
   },
   "problems": {
     "name": "Dê um nome à fábrica.",
     "limit": "Uma fábrica tem no máximo 50 status.",
     "broken_reference": "{{name}} cita uma etapa que não está mais aqui.",
     "needs_admin": "Só um administrador do espaço pode criar estas etapas: {{names}}",
-    "duplicate_name": "Duas etapas se chamam {{name}}."
+    "duplicate_name": "Duas etapas se chamam {{name}}.",
+    "name_taken": "Já existe uma fábrica chamada {{name}}. Escolha outro nome."
   },
   "create": {
     "title": "Como você trabalha aqui?",
@@ -399,5 +402,11 @@
     "puzzle": "quebra-cabeça",
     "layers": "camadas",
     "repeat": "repetir"
+  },
+  "link": {
+    "none": "Nenhum projeto segue esta fábrica, então ela ainda não recebe tarefas.",
+    "choose": "Escolher um projeto",
+    "create": "Criar um projeto",
+    "not_allowed": "Um administrador do espaço ou o responsável pelo projeto escolhe."
   }
 }

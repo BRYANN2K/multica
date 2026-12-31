@@ -103,7 +103,9 @@
     "start_failed": "無法開始執行",
     "stop_failed": "無法停止執行",
     "move_failed": "無法移動任務",
-    "close": "關閉"
+    "close": "關閉",
+    "left": "{{id}} 已離開此步驟。",
+    "error": "任務未能載入"
   },
   "follow": {
     "label": "{{id}} 的路徑",
@@ -247,19 +249,20 @@
     "step_lanes": "{{name}}：泳道",
     "step_zone": "{{name}}：區域",
     "look": "{{name}}：圖示或顏色",
-    "lane_added": "已新增泳道 {{name}}",
-    "lane_removed": "已移除泳道 {{name}}",
-    "lane_changed": "已修改泳道 {{name}}",
-    "zone_added": "已新增區域 {{name}}",
-    "zone_removed": "已移除區域 {{name}}",
-    "zone_changed": "已修改區域 {{name}}"
+    "lane_added": "已新增泳道：{{name}}",
+    "lane_removed": "已移除泳道：{{name}}",
+    "lane_changed": "已修改泳道：{{name}}",
+    "zone_added": "已新增區域：{{name}}",
+    "zone_removed": "已移除區域：{{name}}",
+    "zone_changed": "已修改區域：{{name}}"
   },
   "problems": {
     "name": "請為工廠命名。",
     "limit": "一個工廠最多包含 50 個狀態。",
     "broken_reference": "{{name}} 提到了一個已不在這裡的步驟。",
     "needs_admin": "只有工作區管理員能建立這些步驟：{{names}}",
-    "duplicate_name": "有兩個步驟叫 {{name}}。"
+    "duplicate_name": "有兩個步驟叫 {{name}}。",
+    "name_taken": "已有名為 {{name}} 的工廠。請換一個名稱。"
   },
   "create": {
     "title": "你們在這裡怎麼工作？",
@@ -375,5 +378,11 @@
     "puzzle": "拼圖",
     "layers": "圖層",
     "repeat": "重複"
+  },
+  "link": {
+    "none": "尚無專案使用此工廠，因此暫時不會收到任務。",
+    "choose": "選擇專案",
+    "create": "建立專案",
+    "not_allowed": "由工作區管理員或專案負責人選擇。"
   }
 }

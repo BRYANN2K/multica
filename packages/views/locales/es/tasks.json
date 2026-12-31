@@ -80,8 +80,8 @@
     "failed": "No se cambió el carril"
   },
   "hold": {
-    "why_one": "«{{step}}» devolvió esta tarea {{count}} vez.",
-    "why_other": "«{{step}}» devolvió esta tarea {{count}} veces.",
+    "why_one": "Esta tarea volvió a «{{step}}» {{count}} vez.",
+    "why_other": "Esta tarea volvió a «{{step}}» {{count}} veces.",
     "limit_one": "El límite es {{count}} devolución: nadie trabaja en ella hasta que la deje continuar.",
     "limit_other": "El límite es de {{count}} devoluciones: nadie trabaja en ella hasta que la deje continuar.",
     "told": "Se avisó a {{name}}.",

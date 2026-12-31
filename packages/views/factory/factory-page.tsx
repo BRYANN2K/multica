@@ -42,9 +42,10 @@ import { IssueViewHeader } from "../issue-views/view-header";
 import { CollectionPageState } from "../layout/collection-page";
 import { useWorkflowPermissions } from "../workflows/permissions";
 import { CreateFactory } from "./create-factory";
-import { emptyDraft, draftOf, type Draft } from "./draft";
+import { emptyDraft, draftOf, freeName, type Draft } from "./draft";
 import { FactoryEditor } from "./factory-editor";
 import { FactoryList } from "./factory-list";
+import { LinkProject } from "./link-project";
 import { MapScreen } from "./map-screen";
 import { FactorySelect } from "./select";
 import { useFactoryLive } from "./use-factory";
@@ -106,9 +107,11 @@ export function FactoryPage({ projectId }: { projectId?: string }) {
     (next: FactoryLayout) => {
       setLayoutStored(wsId, next);
       if (next !== "map") surface.getState().setViewMode(next);
-      url.go({ layout: next, step: null, task: null, edit: null, measures: null, ...(next === "map" ? { view: null } : {}) });
+      // The board of a factory's map is that factory's board.
+      const shown: Record<string, string | null> = next !== "map" && layout === "map" && !projectId && wanted !== "all" ? { factory: workflow?.id ?? null } : {};
+      url.go({ ...shown, layout: next, step: null, task: null, edit: null, measures: null, ...(next === "map" ? { view: null } : {}) });
     },
-    [setLayoutStored, wsId, surface, url],
+    [setLayoutStored, wsId, surface, url, layout, projectId, wanted, workflow?.id],
   );
   // Choosing board or list in the surface's own menu moves the switch with it.
   useEffect(() => {
@@ -120,7 +123,46 @@ export function FactoryPage({ projectId }: { projectId?: string }) {
     }
   }, [mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (layout !== "map") return <Surface projectId={projectId} project={project} scope={scope} switcher={<Switcher layout={layout} onChange={changeLayout} />} />;
+  if (layout !== "map") {
+    // Named in the address, board and list hold to that factory; otherwise every task.
+    const held = projectId ? undefined : list.find((w) => w.id === wanted);
+    const followers = (projects.data ?? []).filter((p) => (p.workflow_id ? p.workflow_id === held?.id : held?.is_default));
+    const chosen = url.params.get("project");
+    const factory =
+      held && projects.isSuccess
+        ? {
+            workflow: held,
+            projectIds: followers.map((p) => p.id).filter((id) => !chosen || id === chosen),
+            includeNoProject: held.is_default && !chosen,
+          }
+        : undefined;
+    const switcher = <Switcher layout={layout} onChange={changeLayout} />;
+    return (
+      <Surface
+        projectId={projectId}
+        project={project}
+        scope={scope}
+        factory={factory}
+        banner={held && !held.is_default && projects.isSuccess && followers.length === 0 ? <LinkProject workflow={held} projects={projects.data ?? []} /> : null}
+        switcher={
+          projectId || list.length < 2 ? (
+            switcher
+          ) : (
+            <div className="flex shrink-0 items-center gap-2">
+              <FactorySelect
+                label={t(($) => $.header.switch)}
+                value={held?.id ?? ""}
+                onChange={(id) => url.swap({ factory: id || null, project: null, view: null })}
+                options={[{ value: "", label: t(($) => $.header.all_factories) }, ...list.map((w) => ({ value: w.id, label: w.name }))]}
+                className="w-36 shrink-0 @max-4xl/issue-header:w-24"
+              />
+              {switcher}
+            </div>
+          )
+        }
+      />
+    );
+  }
 
   // Waited for, so the factory shown first does not change under the person.
   if ((workflows.isPending && !workflows.isError) || (unsure && summaries.isLoading))
@@ -151,6 +193,7 @@ export function FactoryPage({ projectId }: { projectId?: string }) {
       scoped={!!projectId}
       project={project}
       projects={projects.data ?? []}
+      projectsLoaded={projects.isSuccess}
       switcher={<Switcher layout={layout} onChange={changeLayout} />}
       onShown={(id) => setWorkflow(wsId, id)}
     />
@@ -161,11 +204,15 @@ function Surface({
   projectId,
   project,
   scope,
+  factory,
+  banner,
   switcher,
 }: {
+  banner?: React.ReactNode;
   projectId?: string;
   project: Project | undefined;
   scope: { type: "workspace" } | { type: "project"; readonly projectId: string };
+  factory?: React.ComponentProps<typeof IssueSurface>["factory"];
   switcher: React.ReactNode;
 }) {
   const { t } = useT("issues");
@@ -178,8 +225,11 @@ function Surface({
     );
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      {banner}
       <IssueSurface
         scope={scope}
+        factory={factory}
+        createDefaults={factory && !factory.workflow.is_default && factory.projectIds[0] ? { project_id: factory.projectIds[0] } : undefined}
         modes={projectId ? ["board", "list", "table", "swimlane", "gantt"] : ["board", "list", "table", "swimlane"]}
         batchToolbar="list"
         renderHeader={({ controller }) => (
@@ -187,6 +237,7 @@ function Surface({
             controller={controller}
             base={projectId && project ? { kind: "project", project } : { kind: "workspace" }}
             afterTitle={switcher}
+            hideWorkflow={!!factory}
           />
         )}
         renderEmpty={({ controller, canCreate }) => (
@@ -195,7 +246,7 @@ function Surface({
             title={t(($) => $.page.empty_title)}
             description={t(($) => $.page.empty_description)}
             actions={
-              canCreate && (
+              canCreate && !banner && (
                 <>
                   <Button size="sm" onClick={() => controller.openCreateIssue()}>
                     <Plus aria-hidden="true" />
@@ -224,6 +275,7 @@ function Factory({
   scoped,
   project,
   projects,
+  projectsLoaded,
   switcher,
   onShown,
 }: {
@@ -234,6 +286,7 @@ function Factory({
   scoped: boolean;
   project: Project | undefined;
   projects: readonly Project[];
+  projectsLoaded: boolean;
   switcher: React.ReactNode;
   onShown: (workflowId: string) => void;
 }) {
@@ -278,7 +331,8 @@ function Factory({
           const key = factoryDraftKey(wsId, "new");
           const kept = useFactoryUiStore.getState().drafts[key]?.draft;
           if (draft) useFactoryUiStore.getState().setDraft(key, null);
-          setSeed({ draft: draft ?? (kept as Draft) ?? emptyDraft(), round: Date.now() });
+          const next = draft ?? (kept as Draft) ?? emptyDraft();
+          setSeed({ draft: { ...next, name: freeName(next.name, workflows.map((w) => w.name)) }, round: Date.now() });
         }}
       />
     );
@@ -296,6 +350,9 @@ function Factory({
     );
 
   const usedBy = projects.filter((p) => (p.workflow_id ? p.workflow_id === workflow.id : workflow.is_default));
+  // A task with no project lands in Default: in any other factory a new one takes one of its projects.
+  const unused = !workflow.is_default && projectsLoaded && usedBy.length === 0;
+  const taskProject = projectId ?? (workflow.is_default ? undefined : usedBy[0]?.id);
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -356,13 +413,14 @@ function Factory({
               <Pencil aria-hidden />
               {t(($) => $.header.edit)}
             </Button>
-            <Button size="sm" onClick={() => useModalStore.getState().open("create-issue", projectId ? { project_id: projectId } : null)}>
+            <Button size="sm" disabled={unused} onClick={() => useModalStore.getState().open("create-issue", taskProject ? { project_id: taskProject } : null)}>
               <Plus aria-hidden />
               {t(($) => $.header.new_task)}
             </Button>
           </div>
         </header>
       )}
+      {!editing && unused && <LinkProject workflow={workflow} projects={projects} />}
       {editing ? (
         <SavedFactory
           key={workflow.id}
@@ -370,7 +428,8 @@ function Factory({
           onClose={() => url.go({ edit: null, step: null })}
           onDuplicate={() => {
             useFactoryUiStore.getState().setDraft(factoryDraftKey(wsId, "new"), null);
-            setSeed({ draft: { ...draftOf(workflow), name: t(($) => $.create.copy_named, { name: workflow.name }) }, round: Date.now() });
+            const name = freeName(t(($) => $.create.copy_named, { name: workflow.name }), workflows.map((w) => w.name));
+            setSeed({ draft: { ...draftOf(workflow), name }, round: Date.now() });
             url.go({ new: "1", edit: null, step: null });
           }}
           onDeleted={() => url.swap({ factory: "all", edit: null, step: null })}

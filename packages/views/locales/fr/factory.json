@@ -111,7 +111,9 @@
     "start_failed": "L’exécution n’a pas pu démarrer",
     "stop_failed": "L’exécution n’a pas pu être arrêtée",
     "move_failed": "La tâche n’a pas pu être déplacée",
-    "close": "Fermer"
+    "close": "Fermer",
+    "left": "{{id}} a quitté cette étape.",
+    "error": "Les tâches ne se sont pas chargées"
   },
   "follow": {
     "label": "Parcours de {{id}}",
@@ -262,19 +264,20 @@
     "step_lanes": "{{name}} : voies",
     "step_zone": "{{name}} : zone",
     "look": "{{name}} : icône ou couleur",
-    "lane_added": "Voie {{name}} ajoutée",
-    "lane_removed": "Voie {{name}} retirée",
-    "lane_changed": "Voie {{name}} modifiée",
-    "zone_added": "Zone {{name}} ajoutée",
-    "zone_removed": "Zone {{name}} retirée",
-    "zone_changed": "Zone {{name}} modifiée"
+    "lane_added": "Voie ajoutée : {{name}}",
+    "lane_removed": "Voie retirée : {{name}}",
+    "lane_changed": "Voie modifiée : {{name}}",
+    "zone_added": "Zone ajoutée : {{name}}",
+    "zone_removed": "Zone retirée : {{name}}",
+    "zone_changed": "Zone modifiée : {{name}}"
   },
   "problems": {
     "name": "Donnez un nom à l’usine.",
     "limit": "Une usine compte 50 statuts au plus.",
     "broken_reference": "{{name}} cite une étape qui n’est plus là.",
     "needs_admin": "Seul un administrateur de l’espace peut créer ces étapes : {{names}}",
-    "duplicate_name": "Deux étapes s’appellent {{name}}."
+    "duplicate_name": "Deux étapes s’appellent {{name}}.",
+    "name_taken": "Une usine s’appelle déjà {{name}}. Choisissez un autre nom."
   },
   "create": {
     "title": "Comment travaillez-vous ici ?",
@@ -399,5 +402,11 @@
     "puzzle": "pièce de puzzle",
     "layers": "couches",
     "repeat": "répétition"
+  },
+  "link": {
+    "none": "Aucun projet ne suit cette usine : elle ne reçoit encore aucune tâche.",
+    "choose": "Choisir un projet",
+    "create": "Créer un projet",
+    "not_allowed": "Un administrateur de l’espace ou le responsable du projet le choisit."
   }
 }

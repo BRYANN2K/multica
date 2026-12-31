@@ -175,6 +175,7 @@ import { useFeatureEnabled } from "@multica/core/config";
 import { PLUGINS_V1_FLAG } from "@multica/core/feature-flags";
 import { DeliverablesSection } from "./deliverables/deliverables-section";
 import { CriteriaSection } from "./criteria/criteria-section";
+import { DescriptionReading, useDescriptionReading } from "./criteria/description-reading";
 import { IssueAppsSection } from "./issue-apps-section";
 import { DeliverablesOverview } from "./deliverables/deliverables-overview";
 import { IssueTreeDialog } from "./issue-tree-dialog";
@@ -3896,6 +3897,11 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
   // without a blur, so being on one does not count as editing.
   const descNoticeRef = useRef<HTMLDivElement>(null);
   const holdSoloDesc = (editing: boolean) => setDescSoloHeld(editing && !showLiveDesc);
+  const descReading = useDescriptionReading({
+    id,
+    description: descUnsaved?.text ?? descSave.sending ?? issue?.description ?? "",
+    on: windowPage && timelineReady && !timelineError,
+  });
   const descPresence = useMemo(
     () => descLive?.collaborators.filter((c) => !(c.kind === "member" && c.id === user?.id)) ?? [],
     [descLive?.collaborators, user?.id],
@@ -5076,6 +5082,11 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
           )}
 
           {(() => {
+            // Read without the criteria block while nobody, here or elsewhere, is writing.
+            const descAsRead =
+              descReading.without !== null &&
+              (guest || (!descReading.editing && descStatus === "saved" && descPresence.length === 0));
+            const editDescription = () => descReading.edit(() => descEditorRef.current?.focus());
             const descriptionBody = (
               <div
                 {...(guest ? {} : descDropZoneProps)}
@@ -5086,19 +5097,34 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
                 onBlurCapture={(event) => {
                   const next = event.relatedTarget;
                   if (!event.currentTarget.contains(next) || descNoticeRef.current?.contains(next)) holdSoloDesc(false);
+                  // A menu or a dialog of the editor is still the editor.
+                  const away =
+                    !event.currentTarget.contains(next) &&
+                    !event.currentTarget.contains(document.activeElement) &&
+                    !(next as Element | null)?.closest("[data-base-ui-portal], [role=dialog], [role=menu], [role=listbox]");
+                  if (away) descReading.leave(descEditorRef.current?.getMarkdown());
                 }}
+                onDropCapture={() => descReading.edit()}
               >
                 {descriptionAnnotations.popup}
                 <IssuePeekAnchorScope scope="description">
                 <div ref={descContentRef} data-comment-content={descriptionSourceId}>
-                  {guest ? (
+                  {descAsRead && (
+                    <DescriptionReading
+                      text={descReading.without ?? ""}
+                      attachments={descEditorAttachments}
+                      attachmentsLoading={issueAttachmentsLoading}
+                      onEdit={guest ? undefined : editDescription}
+                    />
+                  )}
+                  {guest ? !descAsRead && (
                     <ReadonlyContent
                       content={issue.description ?? ""}
                       attachments={descEditorAttachments}
                       attachmentsLoading={issueAttachmentsLoading}
                     />
                   ) : (
-                  <>
+                  <div hidden={descAsRead}>
                   {descLive?.ready && (
                     <div hidden={!showLiveDesc}>
                       <ContentEditor
@@ -5140,7 +5166,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
                     attachmentsLoading={issueAttachmentsLoading}
                   />
                   )}
-                  </>
+                  </div>
                   )}
                 </div>
                 </IssuePeekAnchorScope>
@@ -5199,7 +5225,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
                     <FileUploadButton
                       size="sm"
                       multiple
-                      onSelect={(file) => descEditorRef.current?.uploadFile(file)}
+                      onSelect={(file) => descReading.edit(() => descEditorRef.current?.uploadFile(file))}
                     />
                   )}
                 </div>

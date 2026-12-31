@@ -111,7 +111,9 @@
     "start_failed": "The run could not start",
     "stop_failed": "The run could not be stopped",
     "move_failed": "The task could not be moved",
-    "close": "Close"
+    "close": "Close",
+    "left": "{{id}} has left this step.",
+    "error": "The tasks did not load"
   },
   "follow": {
     "label": "Path of {{id}}",
@@ -262,19 +264,20 @@
     "step_lanes": "{{name}}: lanes",
     "step_zone": "{{name}}: zone",
     "look": "{{name}}: icon or color",
-    "lane_added": "Lane {{name}} added",
-    "lane_removed": "Lane {{name}} removed",
-    "lane_changed": "Lane {{name}} changed",
-    "zone_added": "Zone {{name}} added",
-    "zone_removed": "Zone {{name}} removed",
-    "zone_changed": "Zone {{name}} changed"
+    "lane_added": "Lane added: {{name}}",
+    "lane_removed": "Lane removed: {{name}}",
+    "lane_changed": "Lane changed: {{name}}",
+    "zone_added": "Zone added: {{name}}",
+    "zone_removed": "Zone removed: {{name}}",
+    "zone_changed": "Zone changed: {{name}}"
   },
   "problems": {
     "name": "Name the factory.",
     "limit": "A factory holds 50 statuses at most.",
     "broken_reference": "{{name}} mentions a step that is no longer here.",
     "needs_admin": "Only a workspace admin can create these steps: {{names}}",
-    "duplicate_name": "Two steps are called {{name}}."
+    "duplicate_name": "Two steps are called {{name}}.",
+    "name_taken": "A factory is already called {{name}}. Choose another name."
   },
   "create": {
     "title": "How do you work here?",
@@ -399,5 +402,11 @@
     "puzzle": "Piece",
     "layers": "Layers",
     "repeat": "Again"
+  },
+  "link": {
+    "none": "No project follows this factory, so it gets no task yet.",
+    "choose": "Choose a project",
+    "create": "Create a project",
+    "not_allowed": "A workspace admin or the project lead chooses it."
   }
 }

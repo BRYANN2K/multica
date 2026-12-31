@@ -769,6 +769,7 @@ function GroupedListView({
         compact={compact}
         onCreateIssue={onCreateIssue}
         dragEnabled={dragEnabled}
+        dragActive={activeIssue !== null}
         isExpanded={isExpanded}
         disableSorting={disableSorting}
         scrollParent={scrollEl}
@@ -888,6 +889,7 @@ function StatusAccordionItem({
   compact = false,
   onCreateIssue,
   dragEnabled,
+  dragActive,
   isExpanded,
   disableSorting,
   scrollParent,
@@ -911,6 +913,7 @@ function StatusAccordionItem({
   compact?: boolean;
   onCreateIssue?: (defaults: IssueCreateDefaults) => void;
   dragEnabled: boolean;
+  dragActive: boolean;
   isExpanded: boolean;
   disableSorting: boolean;
   scrollParent: HTMLElement | null;
@@ -996,6 +999,7 @@ function StatusAccordionItem({
         disableSorting={disableSorting}
         arrival={arrival}
         revealOnArrival={revealOnArrival}
+        dragActive={dragActive}
       />
     ) : (
       <ListRow

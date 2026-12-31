@@ -103,7 +103,9 @@
     "start_failed": "実行を開始できませんでした",
     "stop_failed": "実行を停止できませんでした",
     "move_failed": "タスクを移動できませんでした",
-    "close": "閉じる"
+    "close": "閉じる",
+    "left": "{{id}} はこのステップから移りました。",
+    "error": "タスクを読み込めませんでした"
   },
   "follow": {
     "label": "{{id}} の道筋",
@@ -247,19 +249,20 @@
     "step_lanes": "{{name}}: レーン",
     "step_zone": "{{name}}: ゾーン",
     "look": "{{name}}: アイコンまたは色",
-    "lane_added": "レーン {{name}} を追加",
-    "lane_removed": "レーン {{name}} を削除",
-    "lane_changed": "レーン {{name}} を変更",
-    "zone_added": "ゾーン {{name}} を追加",
-    "zone_removed": "ゾーン {{name}} を削除",
-    "zone_changed": "ゾーン {{name}} を変更"
+    "lane_added": "レーンを追加：{{name}}",
+    "lane_removed": "レーンを削除：{{name}}",
+    "lane_changed": "レーンを変更：{{name}}",
+    "zone_added": "ゾーンを追加：{{name}}",
+    "zone_removed": "ゾーンを削除：{{name}}",
+    "zone_changed": "ゾーンを変更：{{name}}"
   },
   "problems": {
     "name": "ファクトリーに名前を付けてください。",
     "limit": "ファクトリーのステータスは最大 50 個です。",
     "broken_reference": "{{name}} が、ここにないステップを参照しています。",
     "needs_admin": "次のステップを作成できるのはワークスペース管理者だけです: {{names}}",
-    "duplicate_name": "{{name}} という名前のステップが 2 つあります。"
+    "duplicate_name": "{{name}} という名前のステップが 2 つあります。",
+    "name_taken": "{{name}} という名前のファクトリーはすでにあります。別の名前にしてください。"
   },
   "create": {
     "title": "ここではどう仕事を進めますか？",
@@ -375,5 +378,11 @@
     "puzzle": "パズル",
     "layers": "レイヤー",
     "repeat": "繰り返し"
+  },
+  "link": {
+    "none": "このファクトリーを使うプロジェクトがないため、まだタスクは入りません。",
+    "choose": "プロジェクトを選ぶ",
+    "create": "プロジェクトを作成",
+    "not_allowed": "ワークスペースの管理者かプロジェクトの担当者が選びます。"
   }
 }
