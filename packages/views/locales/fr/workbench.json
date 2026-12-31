@@ -118,7 +118,7 @@
       "apps": "environnements, aperçu, espace disque"
     },
     "not_saved": "Le réglage n’a pas été enregistré",
-    "sources": "Dans la page Issues",
+    "sources": "Dans la page Linear et GitHub",
     "sources_hint": "Le projet auquel vont les issues de chaque équipe et de chaque dépôt.",
     "source_found": "Automatique",
     "source_hidden": "Ne pas afficher",
@@ -448,7 +448,7 @@
     "review": "Relecture",
     "review_of": "Relecture {{issue}}",
     "terminal": "Terminal",
-    "tracker": "Issues",
+    "tracker": "Linear et GitHub",
     "results": "Résultats"
   },
   "files": {
@@ -495,7 +495,7 @@
     "has_changes": "Contient des changements"
   },
   "tickets": {
-    "title": "Issues",
+    "title": "Linear et GitHub",
     "review": "Relire {{title}}",
     "status_of": "Statut de {{ticket}} : {{status}}",
     "in_text_one": "{{count}} autre dans le texte",

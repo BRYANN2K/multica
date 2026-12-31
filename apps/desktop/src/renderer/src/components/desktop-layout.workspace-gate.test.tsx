@@ -94,6 +94,7 @@ vi.mock("@multica/views/platform", () => ({
 // Each workspace-scoped component gets a marker so the assertions can tell
 // which of them the shell decided to mount.
 vi.mock("@multica/views/layout", () => ({
+  ToolSlotProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
   AppBottomBar: () => <div data-testid="app-bottom-bar" />,
   AppRail: () => <div data-testid="app-rail" />,
   AppShellCanvasSkeleton: () => <div data-testid="app-shell-canvas-skeleton" />,

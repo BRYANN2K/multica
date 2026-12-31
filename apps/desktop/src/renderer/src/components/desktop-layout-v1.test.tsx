@@ -113,6 +113,7 @@ vi.mock("@multica/views/platform", () => ({
 }));
 
 vi.mock("@multica/views/layout", () => ({
+  ToolSlotProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
   AppBottomBar: () => <div data-testid="app-bottom-bar" />,
   AppRail: () => <div data-testid="app-rail" />,
   AppShellCanvasSkeleton: () => null,
@@ -199,6 +200,7 @@ vi.mock("@/fork/window", () => ({
   RightColumn: () => <div data-testid="frame-right" />,
   SideColumn: () => <div data-testid="frame-side" />,
   StatusLine: () => <div data-testid="frame-status" />,
+  ToolStrip: () => null,
   useBesideTab: () => null,
   useHomeFrame: () => {},
   useSideList: () => [true, () => {}],

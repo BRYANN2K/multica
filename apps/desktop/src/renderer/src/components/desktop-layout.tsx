@@ -41,7 +41,9 @@ import {
   V1Sidebar,
   openCreateIssueForPath,
   useAppShell,
+  ToolSlotProvider,
 } from "@multica/views/layout";
+import { homeLeads } from "@/stores/home-url";
 import { SearchCommand } from "@multica/views/search";
 import { FloatingChat } from "@multica/views/chat/floating-chat";
 import { canUseFloatingChatSurface } from "@multica/views/chat/floating-chat-visibility";
@@ -93,12 +95,14 @@ import {
   FrameTop,
   RightColumn,
   SideColumn,
+  ToolStrip,
   StatusLine,
   useBesideTab,
   useSideList,
   useWindowGround,
   PlaceFrame,
   useHomeFrame,
+  NEW_TOOL_EVENT,
 } from "@/fork/window";
 
 const TOP_BAR_HEIGHT_CLASS = "h-10";
@@ -456,7 +460,9 @@ function DesktopAppMenuBridge({
         );
       switch (command) {
         case "new-tab":
-          openIssueTab();
+          // In the full window only tools are tabs: offer what can be opened.
+          if (homeLeads()) window.dispatchEvent(new Event(NEW_TOOL_EVENT));
+          else openIssueTab();
           return;
         case "reopen-closed-tab":
           useTabStore.getState().reopenClosedTab();
@@ -704,6 +710,7 @@ export function DesktopShell() {
           IndexRedirect, not a route. */}
       <WorkspaceSlugProvider slug={slug}>
         <ProjectActivityProvider>
+        <ToolSlotProvider>
         <DesktopInboxBridge />
         <PlaceFrame framed={framed}>
           {/* The wrapper alone paints the frame: a second fill under it would
@@ -814,6 +821,9 @@ export function DesktopShell() {
                           <NavigationProgress />
                           {slug && <WorkspaceTrialNotices />}
                           {slug && <HeldRunsNotice />}
+                          {/* The open tools: drawn into the page's header, else on a row
+                              above the middle alone, clear of the web pages laid over it. */}
+                          {framed && <ToolStrip />}
                           <div
                             className={cn(
                               "relative flex min-h-0 min-w-0 flex-1 flex-col",
@@ -868,6 +878,7 @@ export function DesktopShell() {
           onOpenChange={setDaemonLogsOpen}
         />
         <WindowOverlay />
+        </ToolSlotProvider>
         </ProjectActivityProvider>
       </WorkspaceSlugProvider>
     </DesktopNavigationProvider>

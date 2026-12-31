@@ -3,7 +3,7 @@
 
 import type { CSSProperties, KeyboardEvent } from "react";
 import { useSearchStore } from "@multica/core/command-bar";
-import { WINDOW_MODES, type WindowMode } from "@multica/core/window";
+import { useWindowStore, WINDOW_MODES, type WindowMode } from "@multica/core/window";
 import { House, PanelLeft, PanelRight, Search } from "@multica/ui/icons";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { useSidebar } from "@multica/ui/components/ui/sidebar";
@@ -14,11 +14,10 @@ import { useT } from "@multica/views/i18n";
 import { useAppShell } from "@multica/views/layout";
 import { WindowHistoryButtons } from "@/components/window-toolbar";
 import { useWindowChrome } from "@/hooks/use-window-chrome";
-import { useActiveTabUrl } from "@/stores/tab-store";
 import { WorkbenchControls } from "../workbench";
 import { useWorkbenchStore } from "../shared/workbench-store";
-import { goMode, toggleRightPanel, useBesideTab, usePanelOpen } from "./frame";
-import { modeOfUrl } from "./model";
+import { goMode, toggleRightPanel, useBesideTab, useLitMode, usePanelOpen, usePanelRoom } from "./frame";
+import { useModeCounts } from "./mode-counts";
 import { useFrameStore } from "./store";
 import { WorkspaceMenu } from "./workspace-menu";
 
@@ -27,7 +26,8 @@ const NO_DRAG = { WebkitAppRegion: "no-drag" } as CSSProperties;
 
 function ModeSwitch() {
   const { t } = useT("window");
-  const mode = modeOfUrl(useActiveTabUrl() ?? "/");
+  const mode = useLitMode();
+  const counts = useModeCounts();
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
@@ -47,11 +47,31 @@ function ModeSwitch() {
         // No page of a mode in front: none is pressed.
         value={mode ?? ""}
         onChange={(next) => next && goMode(next)}
+        // Pressed again, a mode goes to its first page.
+        onReselect={() => mode && goMode(mode)}
         equalWidth={false}
         buttonClassName="px-3 py-1 text-label max-[900px]:px-2 max-[900px]:text-caption focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         options={WINDOW_MODES.map((id) => {
           const label = t(($) => $.modes[id]);
-          if (id !== "home") return [id, label] as const;
+          const count = counts[id];
+          if (id !== "home") {
+            return [
+              id,
+              count ? (
+                <>
+                  {label}
+                  <span
+                    aria-label={t(($) => $.modes.count, { count })}
+                    className="flex h-4 min-w-4 items-center justify-center rounded-full bg-warning/15 px-1 text-caption leading-none text-warning tabular-nums"
+                  >
+                    {count > 99 ? "99+" : count}
+                  </span>
+                </>
+              ) : (
+                label
+              ),
+            ] as const;
+          }
           return [
             id,
             <>
@@ -68,12 +88,15 @@ function ModeSwitch() {
 /** Whether something shows on the right of the center, and the button for it. */
 function PanelButton() {
   const { t } = useT("window");
-  const { isCompact } = useSidebar();
+  const { isCompact, open: sideOpen } = useSidebar();
+  const panelWidth = useWindowStore((state) => state.panelWidth);
+  const room = usePanelRoom(!isCompact && sideOpen);
+  const over = isCompact || room < panelWidth;
   const panel = usePanelOpen();
   const sheet = useFrameStore((state) => state.panelSheet);
   const files = useWorkbenchStore((state) => state.panelOpen);
   const beside = useBesideTab() !== null;
-  const open = isCompact ? sheet : panel && !files && !beside;
+  const open = over ? sheet : panel && !files && !beside;
   return (
     <IconButton
       label={open ? t(($) => $.panel.hide) : t(($) => $.panel.show)}
@@ -81,7 +104,7 @@ function PanelButton() {
       tooltipSide="bottom"
       aria-pressed={open}
       className={cn(BUTTON, open && "bg-surface-selected text-foreground")}
-      onClick={() => toggleRightPanel(isCompact)}
+      onClick={() => toggleRightPanel(over)}
     >
       <PanelRight className="size-3.5" />
     </IconButton>

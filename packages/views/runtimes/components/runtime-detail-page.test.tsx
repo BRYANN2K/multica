@@ -208,7 +208,7 @@ describe("RuntimeDetailPage", () => {
     const { container } = renderPage({ runtimes: null });
 
     const header = screen.getByRole("banner");
-    expect(within(header).getByRole("link", { name: "Runtimes" })).toHaveAttribute(
+    expect(within(header).getByRole("link", { name: "Machines" })).toHaveAttribute(
       "href",
       "/runtimes",
     );
@@ -259,7 +259,7 @@ describe("RuntimeDetailPage", () => {
     renderPage({ runtimeId: "missing" });
 
     expect(
-      within(screen.getByRole("banner")).getByRole("link", { name: "Runtimes" }),
+      within(screen.getByRole("banner")).getByRole("link", { name: "Machines" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Machine not found" })).toBeInTheDocument();
     expect(screen.getByText("All runtimes").closest("a")).toHaveAttribute(

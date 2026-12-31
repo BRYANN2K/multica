@@ -313,7 +313,7 @@ describe("AppRail label disclosure", () => {
       await act(async () => {
         vi.advanceTimersByTime(0);
       });
-      expect(tooltip()).toHaveTextContent("Autopilots");
+      expect(tooltip()).toHaveTextContent("Automations");
       expect(tooltip()?.querySelector('[data-slot="shortcut-keycaps"]')).toBeNull();
 
       // Reusing the shortcut store: binding goAutopilots shows its keycaps immediately.
@@ -356,7 +356,7 @@ describe("AppRail label disclosure", () => {
       expect(within(chat).getByText("Chat")).not.toHaveClass("sr-only");
       expect(chat.className).toContain("rounded-rail-item");
 
-      // Abbreviated labeled tile ("Auto" -> "Autopilots") does not open instantaneously on first hover.
+      // Abbreviated labeled tile ("Auto" -> "Automations") does not open instantaneously on first hover.
       await hover(autopilots);
       await act(async () => {
         vi.advanceTimersByTime(0);
@@ -365,7 +365,7 @@ describe("AppRail label disclosure", () => {
       await act(async () => {
         vi.advanceTimersByTime(TOOLTIP_OPEN_DELAY);
       });
-      expect(tooltip()).toHaveTextContent("Autopilots");
+      expect(tooltip()).toHaveTextContent("Automations");
       expect(tooltip()?.querySelector('[data-slot="shortcut-keycaps"]')).toBeNull();
       await unhover(autopilots);
 

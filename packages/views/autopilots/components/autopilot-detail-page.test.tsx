@@ -177,7 +177,7 @@ describe("AutopilotDetailPage", () => {
     const header = await screen.findByRole("banner");
     await within(header).findByText("Daily Sync");
 
-    expect(within(header).getByRole("link", { name: "Autopilots" })).toHaveAttribute("href", "/ws/autopilots");
+    expect(within(header).getByRole("link", { name: "Automations" })).toHaveAttribute("href", "/ws/autopilots");
     await user.click(within(header).getByRole("button", { name: "Run now" }));
     expect(runNow).toHaveBeenCalledWith("ap-1");
   });

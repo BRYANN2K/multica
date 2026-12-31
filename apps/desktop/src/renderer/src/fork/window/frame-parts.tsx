@@ -5,17 +5,20 @@ import { useWorkspacePaths } from "@multica/core/paths";
 import { useSidebar } from "@multica/ui/components/ui/sidebar";
 import { V1SettingsSidebar } from "@multica/views/layout";
 import { useRenderedRouteStore } from "@/stores/rendered-route-store";
-import { useBesideReturn, useModeMemory } from "./frame";
-import { TabRow } from "./tab-row";
+import { useBesideReturn, useModeMemory, useViewProject } from "./frame";
+import { useModeKeys } from "./keys";
+import { RecentSwitcher } from "./recent-switcher";
 import { TopBar } from "./top-bar";
 
 export function FrameTop() {
   useModeMemory();
+  useViewProject();
+  useModeKeys();
   useBesideReturn();
   return (
     <>
       <TopBar />
-      <TabRow />
+      <RecentSwitcher />
     </>
   );
 }

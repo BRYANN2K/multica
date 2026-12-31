@@ -14,12 +14,15 @@ export function SegmentedToggle<T extends string>({
   value,
   options,
   onChange,
+  onReselect,
   buttonClassName,
   equalWidth = true,
 }: {
   value: T;
   options: ReadonlyArray<readonly [T, ReactNode]>;
   onChange: (value: T) => void;
+  /** The option already chosen was pressed again. */
+  onReselect?: () => void;
   /** Overrides the compact default sizing (text-caption px-2 py-1). */
   buttonClassName?: string;
   /** Equal-width columns suit 2–3 symmetric options; disable for variable-length filter strips so wider labels never collide into neighbors on narrow screens. */
@@ -46,6 +49,7 @@ export function SegmentedToggle<T extends string>({
             aria-pressed={active}
             onClick={() => {
               if (key !== value) onChange(key);
+              else onReselect?.();
             }}
             className={cn(
               "relative rounded-md font-medium transition-colors",

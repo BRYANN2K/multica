@@ -4,16 +4,41 @@
     "label": "Work mode",
     "home": "Home",
     "pilot": "Pilot",
-    "tasks": "Tasks",
+    "tasks": "Factory",
     "talk": "Chat",
-    "review": "Review"
+    "review": "Review",
+    "count": "{{count}} waiting"
   },
   "search": "Search",
   "side": {
     "label": "Side list",
     "show": "Show the side list",
     "hide": "Hide the side list",
-    "places": "Places"
+    "places": "Places",
+    "this_mac": "This Mac",
+    "this_computer": "This computer",
+    "agents": "Agents",
+    "new_discussion": "New discussion",
+    "with_whom": "With whom?",
+    "no_agent": "No agent yet",
+    "create_agent": "Create an agent",
+    "all_discussions": "All discussions",
+    "archives_one": "{{count}} archived",
+    "archives_other": "{{count}} archived",
+    "others_one": "{{count}} other discussion",
+    "others_other": "{{count}} other discussions",
+    "idle_one": "{{count}} more at rest",
+    "idle_other": "{{count}} more at rest",
+    "show_all": "Show all ({{count}})",
+    "thread_actions": "Actions for {{title}}",
+    "project_chat": "Project discussion",
+    "new_project": "New project",
+    "at_work_one": "{{count}} at work",
+    "at_work_other": "{{count}} at work",
+    "running": "Running now",
+    "stop_run": "Stop {{name}}",
+    "stop_failed": "The run could not be stopped",
+    "elsewhere": "Elsewhere"
   },
   "panel": {
     "label": "Right panel",
@@ -37,21 +62,10 @@
   },
   "status": {
     "label": "Status",
-    "at_work_one": "{{count}} agent at work",
-    "at_work_other": "{{count}} agents at work",
-    "waiting_one": "{{count}} waiting for you",
-    "waiting_other": "{{count}} waiting for you",
     "machines_offline_one": "{{count}} machine offline",
     "machines_offline_other": "{{count}} machines offline",
-    "online_names_one": "{{names}} online",
-    "online_names_other": "{{names}} online",
-    "online_count_one": "{{count}} machine online",
-    "online_count_other": "{{count}} machines online",
-    "offline_more_one": "{{count}} offline",
-    "offline_more_other": "{{count}} offline",
     "ahead_one": "{{count}} ahead of {{branch}}",
-    "ahead_other": "{{count}} ahead of {{branch}}",
-    "level": "level with {{branch}}"
+    "ahead_other": "{{count}} ahead of {{branch}}"
   },
   "menu": {
     "sidebar": "Full sidebar"
@@ -73,5 +87,39 @@
     "description": "What the app shows when it starts. A link or a notification still opens its page.",
     "home": "Home",
     "last": "Last page"
+  },
+  "strip": {
+    "label": "Open tools",
+    "changes": "Changes",
+    "open": "Open",
+    "add": "New tool",
+    "search": "Browser, files, terminal...",
+    "tools": "{{count}} tools",
+    "close": "Close {{name}}",
+    "unseen": "New",
+    "reopen": "Reopen closed tool",
+    "back": "Back to the page"
+  },
+  "discussions": {
+    "tabs": "Which discussions",
+    "all": "All",
+    "unread": "Unread",
+    "archived": "Archived",
+    "search": "Search a title",
+    "count_one": "{{count}} discussion",
+    "count_other": "{{count}} discussions",
+    "today": "Today",
+    "week": "This week",
+    "none": "No discussion yet",
+    "none_unread": "Everything is read",
+    "none_archived": "Nothing archived",
+    "none_found": "No title matches",
+    "restore": "Restore",
+    "delete": "Delete",
+    "title": "Discussions with {{name}}",
+    "removed_agent": "a removed agent"
+  },
+  "recent": {
+    "title": "Recent pages"
   }
 }

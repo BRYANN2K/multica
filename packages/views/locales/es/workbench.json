@@ -118,7 +118,7 @@
       "apps": "entornos, vista previa, espacio en disco"
     },
     "not_saved": "El ajuste no se guardó",
-    "sources": "En la página Issues",
+    "sources": "En la página Linear y GitHub",
     "sources_hint": "El proyecto al que van las issues de cada equipo y repositorio.",
     "source_found": "Automático",
     "source_hidden": "No mostrar",
@@ -448,7 +448,7 @@
     "review": "Revisión",
     "review_of": "Revisión {{issue}}",
     "terminal": "Terminal",
-    "tracker": "Issues",
+    "tracker": "Linear y GitHub",
     "results": "Resultados"
   },
   "files": {
@@ -495,7 +495,7 @@
     "has_changes": "Contiene cambios"
   },
   "tickets": {
-    "title": "Issues",
+    "title": "Linear y GitHub",
     "review": "Revisar {{title}}",
     "status_of": "Estado de {{ticket}}: {{status}}",
     "in_text_one": "{{count}} más en el texto",

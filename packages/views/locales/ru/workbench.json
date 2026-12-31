@@ -122,7 +122,7 @@
       "apps": "окружения, просмотр, место на диске"
     },
     "not_saved": "Настройка не сохранена",
-    "sources": "На странице «Тикеты»",
+    "sources": "На странице «Linear и GitHub»",
     "sources_hint": "К какому проекту относятся тикеты каждой команды и репозитория.",
     "source_found": "Автоматически",
     "source_hidden": "Не показывать",
@@ -472,7 +472,7 @@
     "review": "Ревью",
     "review_of": "Ревью {{issue}}",
     "terminal": "Терминал",
-    "tracker": "Тикеты",
+    "tracker": "Linear и GitHub",
     "results": "Результаты"
   },
   "files": {
@@ -523,7 +523,7 @@
     "has_changes": "Есть изменения"
   },
   "tickets": {
-    "title": "Тикеты",
+    "title": "Linear и GitHub",
     "review": "Просмотреть {{title}}",
     "status_of": "Статус {{ticket}}: {{status}}",
     "in_text_one": "Ещё {{count}} в тексте",

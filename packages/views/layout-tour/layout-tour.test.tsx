@@ -262,7 +262,7 @@ describe("LayoutTour", () => {
     await start();
     await click("Next");
     const terms = screen.getAllByRole("term").map((el) => el.textContent);
-    expect(terms).toEqual(["Agents & squads", "Runtimes", "Analytics", "Runtime quota", "Settings"]);
+    expect(terms).toEqual(["Agents & squads", "Machines", "Analytics", "Runtime quota", "Settings"]);
     expect(screen.getByText("See what's left")).toBeInTheDocument();
   });
 

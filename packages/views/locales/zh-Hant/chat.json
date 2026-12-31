@@ -360,7 +360,7 @@
   "header": {
     "main_chat": "主對話",
     "main_menu_hint": "點擊查看選項",
-    "cards_other": "此對話的 {{count}} 張卡片",
+    "cards_other": "此對話的 {{count}} 個任務",
     "agent_settings": "AI 代理設定",
     "rename": "重新命名會話",
     "delete": "刪除會話",
@@ -528,7 +528,7 @@
   },
   "model_menu": {
     "label": "模型與推理強度",
-    "note": "將套用於 {{name}} 之後的所有執行，包括聊天和卡片。",
+    "note": "將套用於 {{name}} 之後的所有執行，包括聊天和任務。",
     "effort": "推理強度",
     "effort_default": "CLI 設定",
     "empty": "沒有符合的模型",
@@ -541,13 +541,13 @@
   "bots": {
     "search": "搜尋",
     "clear_search": "清除搜尋",
-    "working_other": "正在處理 {{count}} 張卡片",
-    "waiting_other": "{{count}} 張卡片等待處理",
+    "working_other": "正在處理 {{count}} 個任務",
+    "waiting_other": "{{count}} 個任務等待處理",
     "failed": "上次執行失敗",
     "failed_card": "{{card}}：執行失敗",
     "idle": "閒置",
     "idle_threads_other": "閒置 · {{count}} 個對話",
-    "cards_waiting_other": "{{count}} 張卡片受阻",
+    "cards_waiting_other": "{{count}} 個任務受阻",
     "card_running": "執行中",
     "card_queued": "排隊中",
     "more_threads_other": "還有 {{count}} 個",
@@ -559,7 +559,7 @@
     "unset_main": "改為一般對話",
     "others": "其他對話",
     "no_match": "沒有符合項目",
-    "cards_error": "無法載入卡片。",
+    "cards_error": "無法載入任務。",
     "retry": "重試"
   },
   "run": {
@@ -587,7 +587,7 @@
     "after_run": "將在這次執行後讀取",
     "newer": "有較新的執行已開始。",
     "open_newer": "開啟",
-    "none": "這張卡片還沒有執行",
+    "none": "這個任務還沒有執行",
     "load_failed": "無法載入這次執行。",
     "stop_failed": "無法停止這次執行。",
     "messages_other": "{{count}} 則訊息",
@@ -595,7 +595,7 @@
     "files_other": "{{count}} 個檔案",
     "settings": {
       "title": "對話中的執行",
-      "description": "如何以對話形式顯示機器人在卡片上的執行。",
+      "description": "如何以對話形式顯示機器人在任務上的執行。",
       "open_messages": "保持展開的訊息數",
       "open_messages_hint": "機器人最近的訊息。更早的訊息會摺疊成一行。",
       "wait_seconds": "停頓多久算等待",

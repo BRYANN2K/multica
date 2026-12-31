@@ -6,22 +6,24 @@
     "my_issues": "내 태스크",
     "issues": "태스크",
     "projects": "프로젝트",
-    "autopilots": "오토파일럿",
+    "autopilots": "자동화",
     "agents": "에이전트",
     "squads": "스쿼드",
     "agents_and_squads": "에이전트 및 스쿼드",
     "usage": "분석",
-    "runtimes": "런타임",
+    "runtimes": "머신",
     "skills": "스킬",
     "apps": "앱",
     "settings": "설정",
     "views": "뷰",
-    "docs": "문서"
+    "docs": "문서",
+    "factory": "팩토리",
+    "review": "검토"
   },
   "tab": {
     "issue": "태스크",
     "project": "프로젝트",
-    "autopilot": "오토파일럿",
+    "autopilot": "자동화",
     "agent": "에이전트",
     "member": "멤버",
     "squad": "스쿼드",
@@ -284,7 +286,7 @@
     },
     "autopilots": {
       "all": "전체 오토파일럿",
-      "list": "오토파일럿",
+      "list": "자동화",
       "templates": "템플릿으로 시작"
     }
   },

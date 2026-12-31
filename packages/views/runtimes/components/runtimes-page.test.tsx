@@ -298,7 +298,8 @@ describe("RuntimesPage", () => {
       "href",
       "/download",
     );
-    expect(screen.queryByText("Machines")).not.toBeInTheDocument();
+    // The page's own title, and no list of machines under it.
+    expect(screen.getAllByText("Machines")).toHaveLength(1);
     expect(within(intro).getAllByRole("button", { name: /^Go to slide/ })).toHaveLength(2);
 
     await user.click(within(intro).getByRole("button", { name: "Add runtime" }));

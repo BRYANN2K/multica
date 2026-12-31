@@ -620,7 +620,7 @@
     "banner_single": "1 reactivación se pausó automáticamente: {{issue}} «{{condition}}» — {{reason}}"
   },
   "intro": {
-    "label": "Automatizaciones",
+    "label": "Automatización",
     "title": "Deja que los agentes empiecen a trabajar por su cuenta",
     "description": "Configura una programación o un webhook. Cada vez que se active, Multica crea una tarea para un agente o ejecuta el agente directamente. Elige una plantilla y ajústala.",
     "templates": "Empezar con una plantilla"

@@ -100,6 +100,8 @@ function workspaceScoped(slug: string) {
     /** A page only the host has. */
     host: (path: string) => `${ws}/${path}`,
     inbox: () => `${ws}/inbox`,
+    factory: () => `${ws}/factory`,
+    review: () => `${ws}/review`,
     chat: () => `${ws}/chat`,
     chatWithAgent: (agentId: string) =>
       `${ws}/chat?agent=${encode(agentId)}`,

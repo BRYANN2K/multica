@@ -40,5 +40,5 @@ export function useMainAgent(wsId: string, place?: PanelPlace | null) {
       pickMainAgent(available, { squads: squads.data, sessions: sessions.data, projects, issue, chosen }, place),
     [available, squads.data, sessions.data, projects, issue, chosen, place],
   );
-  return { agents: agents.data ?? [], available, main, sessions: sessions.data ?? [] };
+  return { agents: agents.data ?? [], loaded: agents.isSuccess, available, main, sessions: sessions.data ?? [] };
 }

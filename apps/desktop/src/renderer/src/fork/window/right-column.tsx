@@ -13,7 +13,7 @@ import { useActiveTabUrl } from "@/stores/tab-store";
 import { useWorkbenchStore } from "../shared/workbench-store";
 import { ResizeHandle } from "../shared/resize-handle";
 import { useIssueTickets } from "../tickets/use-issue-tickets";
-import { toggleRightPanel, useBesideTab, usePanelOpen } from "./frame";
+import { toggleRightPanel, useBesideTab, usePanelOpen, usePanelRoom } from "./frame";
 import { useFrameStore } from "./store";
 
 const PANEL_WIDTH = 384;
@@ -47,7 +47,7 @@ function Panel({ host }: { host: WindowHost }) {
 
 export function RightColumn() {
   const { t } = useT("window");
-  const { isCompact } = useSidebar();
+  const { isCompact, open: sideOpen } = useSidebar();
   const host = useWindowHost();
   const open = usePanelOpen();
   const width = useWindowStore((state) => state.panelWidth);
@@ -57,12 +57,15 @@ export function RightColumn() {
   const files = useWorkbenchStore((state) => state.panelOpen);
   const beside = useBesideTab() !== null;
   const url = useActiveTabUrl();
-  useRightPanelShortcut(isCompact);
+  const room = usePanelRoom(!isCompact && sideOpen);
+  // No room beside the center: the panel comes over it when asked for.
+  const over = isCompact || room < width;
+  useRightPanelShortcut(over);
 
   useEffect(() => setSheet(false), [url, setSheet]);
 
   if (!host) return null;
-  if (isCompact) {
+  if (over) {
     return (
       <Sheet open={sheet} onOpenChange={setSheet}>
         <SheetContent side="right" showCloseButton={false} className="w-96 max-w-[calc(100vw-3rem)] gap-0 overflow-y-auto">
@@ -88,7 +91,7 @@ export function RightColumn() {
         edge="left"
         width={width}
         min={280}
-        max={640}
+        max={Math.min(640, room)}
         initial={PANEL_WIDTH}
         onResize={setWidth}
       />

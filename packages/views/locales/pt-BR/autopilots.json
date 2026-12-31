@@ -620,7 +620,7 @@
     "banner_single": "1 retomada foi pausada automaticamente: {{issue}} \"{{condition}}\" — {{reason}}"
   },
   "intro": {
-    "label": "Automações",
+    "label": "Automação",
     "title": "Deixe agentes iniciarem o trabalho por conta própria",
     "description": "Defina um agendamento ou um webhook. A cada disparo, o Multica cria uma tarefa para um agente ou executa o agente diretamente. Escolha um modelo e ajuste.",
     "templates": "Começar a partir de um modelo"

@@ -63,6 +63,8 @@ const PAGE_KEYWORDS: Record<WorkspacePageKey, string[]> = {
   skills: ["skills", "library", "技能"],
   apps: ["apps", "integrations", "connected", "accounts", "composio", "应用", "集成"],
   settings: ["settings", "config", "preferences", "设置", "配置"],
+  factory: ["factory", "workflow", "tasks", "工厂", "任务"],
+  review: ["review", "pull requests", "diffs", "审查", "评审"],
 };
 
 const NAV_PAGE_KEYS = Object.keys(WORKSPACE_PAGES) as WorkspacePageKey[];

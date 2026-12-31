@@ -20,6 +20,7 @@ export const CHECKS = [
   { name: "Check UI reduced-motion utilities", command: process.execPath, args: ["scripts/check-ui-reduced-motion.mjs"] },
   { name: "Check UI motion tokens", command: process.execPath, args: ["scripts/check-ui-motion-tokens.mjs"] },
   { name: "Check UI visual tokens", command: process.execPath, args: ["scripts/check-ui-visual-tokens.mjs"] },
+  { name: "Check UI words for tasks", command: process.execPath, args: ["scripts/check-ui-words.mjs"] },
   { name: "Check shared dependencies use the pnpm catalog", command: process.execPath, args: ["scripts/check-dependency-catalog.mjs"] },
 ];
 

@@ -118,7 +118,7 @@
       "apps": "environments, preview, disk space"
     },
     "not_saved": "The setting was not saved",
-    "sources": "On the Tickets page",
+    "sources": "On the Linear and GitHub page",
     "sources_hint": "Which project the tickets of each team and repository are for.",
     "source_found": "Automatic",
     "source_hidden": "Do not show",
@@ -444,11 +444,11 @@
     "browser": "Browser",
     "files": "Files",
     "file": "File",
-    "diffs": "Diffs",
+    "diffs": "Changes",
     "review": "Review",
     "review_of": "Review {{issue}}",
     "terminal": "Terminal",
-    "tracker": "Tickets",
+    "tracker": "Linear and GitHub",
     "results": "Results"
   },
   "files": {
@@ -495,7 +495,7 @@
     "has_changes": "Contains changes"
   },
   "tickets": {
-    "title": "Tickets",
+    "title": "Linear and GitHub",
     "review": "Review {{title}}",
     "status_of": "Status of {{ticket}}: {{status}}",
     "in_text_one": "{{count}} more in the text",

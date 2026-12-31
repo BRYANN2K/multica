@@ -15,7 +15,7 @@ import { useSource } from "../shared/use-source";
 import { DiffsPage } from "./diffs-page";
 import { IssueReviewPage } from "./issue-review-page";
 
-/** `…/diffs` is the queue; `…/review/:issueId` is the queue with that task open. */
+/** `…/review` is the queue; `…/review/:issueId` is the queue with that task open. */
 export function ReviewHome() {
   const { issueId: routed } = useParams();
   const [params, setParams] = usePageParams();
@@ -26,7 +26,7 @@ export function ReviewHome() {
   const pullKey = params.get("pull");
   const view = params.get("view") === "local" ? "local" : "queue";
   const selected = useMemo<ReviewSelection | null>(() => (issueId ? { issueId, pullKey } : null), [issueId, pullKey]);
-  const queuePath = `${paths.issues().replace(/\/issues$/, "")}/diffs`;
+  const queuePath = `${paths.issues().replace(/\/issues$/, "")}/review`;
 
   /** The queue has one address, wherever it was opened from. */
   const go = (next: Record<string, string | undefined>) => {

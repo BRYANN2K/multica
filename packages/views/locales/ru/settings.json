@@ -502,7 +502,7 @@
       },
       "findInIssue": {
         "label": "Найти в задаче",
-        "description": "Поиск внутри открытой карточки задачи."
+        "description": "Поиск внутри открытой задачи."
       },
       "archiveInboxItem": {
         "label": "Архивировать уведомление",
@@ -617,7 +617,7 @@
         "description": "Открыть список проектов."
       },
       "goAutopilots": {
-        "label": "Перейти в Autopilot",
+        "label": "Перейти к автоматизациям",
         "description": "Открыть автоматизации рабочего пространства."
       },
       "goAgents": {
@@ -1455,7 +1455,7 @@
     "toast_disconnect_failed": "Не удалось отключить GitHub App",
     "toast_disconnected": "GitHub App отключён",
     "feature_pr_sidebar_label": "Боковая панель pull request'ов",
-    "feature_pr_sidebar_description": "Показывать связанные pull request'ы в боковой панели карточки задачи.",
+    "feature_pr_sidebar_description": "Показывать связанные pull request'ы в боковой панели задачи.",
     "feature_co_author_label": "Трейлер Co-authored-by",
     "feature_co_author_description_prefix": "Добавлять",
     "feature_co_author_description_suffix": "к коммитам, созданным агентами.",

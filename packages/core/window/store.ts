@@ -50,11 +50,18 @@ export const useWindowStore = create<WindowState>()(
       setGround: (ground) => set({ ground }),
       glass: { night: 34, desktop: 60 },
       setGlass: (ground, glass) => set((state) => ({ glass: { ...state.glass, [ground]: glass } })),
-      panelOpen: true,
+      panelOpen: false,
       setPanelOpen: (panelOpen) => set({ panelOpen }),
       panelWidth: 384,
       setPanelWidth: (panelWidth) => set({ panelWidth }),
     }),
-    { name: "multica_window", storage: createJSONStorage(() => defaultStorage) },
+    {
+      name: "multica_window",
+      storage: createJSONStorage(() => defaultStorage),
+      // The panel used to be open by default, and that default was saved with
+      // the rest: it starts closed once, then keeps the person's choice.
+      version: 1,
+      migrate: (saved, version) => ({ ...(saved as WindowState), ...(version < 1 && { panelOpen: false }) }),
+    },
   ),
 );

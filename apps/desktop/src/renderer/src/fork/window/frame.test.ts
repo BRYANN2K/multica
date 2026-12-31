@@ -1,8 +1,10 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { useWindowStore } from "@multica/core/window";
+import { setHomeLeads } from "@/stores/home-url";
 import { useTabStore } from "@/stores/tab-store";
 import { closeBeside, goMode, putBeside, useBesideReturn, useBesideTab, useModeMemory, useSideList } from "./frame";
+import { closeFocusedTool } from "./keys";
 import { useFrameStore } from "./store";
 
 const group = () => useTabStore.getState().byWorkspace.acme!;
@@ -15,7 +17,12 @@ beforeEach(() => {
   useWindowStore.setState({ enabled: true });
   useTabStore.setState({ activeWorkspaceSlug: null, byWorkspace: {} });
   useTabStore.getState().switchWorkspace("acme", "/acme/issues");
+  // The frame only runs in the full window, where a tool never takes a page's place.
+  setHomeLeads(true);
+  useTabStore.getState().setWindowed(true);
 });
+
+afterEach(() => setHomeLeads(false));
 
 describe("mode memory", () => {
   it("goes back to where the mode was left, and to its first page when already there", () => {
@@ -28,7 +35,14 @@ describe("mode memory", () => {
     expect(front().url).toBe("/acme/issues/AC-1");
 
     act(() => goMode("tasks"));
-    expect(front().url).toBe("/acme/issues");
+    expect(front().url).toBe("/acme/factory");
+  });
+
+  it("opens the home of a mode that was never visited", () => {
+    renderHook(() => useModeMemory());
+    open("/acme/chat");
+    act(() => goMode("review"));
+    expect(front().url).toBe("/acme/review");
   });
 
   it("leaves a terminal tab where it is", () => {
@@ -58,7 +72,7 @@ describe("beside", () => {
     expect(useFrameStore.getState().beside).toEqual({});
   });
 
-  it("opens the board when there is no other tab", () => {
+  it("gives the center back to the page when the only tool leaves it", () => {
     act(() => useTabStore.getState().navigateActiveSession("/acme/terminal/t1"));
     act(() => putBeside(front().id));
     expect(front().url).toBe("/acme/issues");
@@ -74,9 +88,9 @@ describe("beside", () => {
 });
 
 describe("side list", () => {
-  it("starts closed on a board, open elsewhere, and keeps the choice per mode", () => {
+  it("starts open on a board too, and keeps the choice per mode", () => {
     const side = renderHook(() => useSideList());
-    expect(side.result.current[0]).toBe(false);
+    expect(side.result.current[0]).toBe(true);
     open("/acme/chat");
     expect(side.result.current[0]).toBe(true);
 
@@ -85,5 +99,19 @@ describe("side list", () => {
     expect(side.result.current[0]).toBe(true);
     open("/acme/chat");
     expect(side.result.current[0]).toBe(false);
+  });
+});
+
+describe("Cmd+W", () => {
+  it("closes the tool in front, and then nothing: never the page", () => {
+    open("/acme/inbox");
+    open("/acme/terminal/t1");
+    act(() => closeFocusedTool());
+    expect(front().url).toBe("/acme/inbox");
+
+    const before = group().tabs;
+    act(() => closeFocusedTool());
+    expect(group().tabs).toBe(before);
+    expect(front().url).toBe("/acme/inbox");
   });
 });

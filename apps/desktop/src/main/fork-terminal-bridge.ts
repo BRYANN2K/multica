@@ -160,6 +160,7 @@ export async function handleTerminalBridgeRequest(
         targetId,
         title: spawned.targetLabel,
         cwd: spawned.cwd,
+        ...(agent && { agent }),
       });
       return reply(200, spawned);
     }

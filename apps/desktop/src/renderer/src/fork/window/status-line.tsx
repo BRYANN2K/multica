@@ -1,10 +1,10 @@
-// The line at the foot of the window: who is at work, what waits for the
-// person, quotas, machines and the branch. What the app does not know is left
-// out, and each part opens its page.
+// The line at the foot of the window: silent when all is well. It says a lost
+// connection, an update, a quota running short, a machine gone, a branch ahead,
+// and each part opens its page. What waits for the person and who is at work are
+// told by the switch and the side list.
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { agentTaskSnapshotOptions } from "@multica/core/agents";
 import { useAuthStore } from "@multica/core/auth";
 import { useCurrentWorkspace, useWorkspacePaths } from "@multica/core/paths";
 import { useIsGuest } from "@multica/core/permissions";
@@ -15,10 +15,10 @@ import { runtimeListOptions, workspaceRuntimeRateLimitsOptions } from "@multica/
 import type { AgentRuntime } from "@multica/core/types";
 import { GitBranch, Server } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
-import { useLocale, useT } from "@multica/views/i18n";
+import { useT } from "@multica/views/i18n";
 import { RealtimeConnectionStatus, TrialStatus, useOwnOfflineRunsAlert } from "@multica/views/layout";
 import { AppLink } from "@multica/views/navigation";
-import { usePlan, usePlanHost } from "@multica/views/projects/plan";
+import { usePlanHost } from "@multica/views/projects/plan";
 import { buildRuntimeMachines, partitionRuntimeQuotas, useRateLimitText } from "@multica/views/runtimes";
 import { UpdateRailEntry } from "@/components/update-notification";
 import { useWorkbenchStore } from "../shared/workbench-store";
@@ -53,31 +53,6 @@ function Part({ href, label, className, children }: { href: string; label?: stri
 
 const dot = (tone: string) => <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", tone)} />;
 
-function Work({ wsId }: { wsId: string }) {
-  const { t } = useT("window");
-  const p = useWorkspacePaths();
-  const { data: tasks } = useQuery(agentTaskSnapshotOptions(wsId));
-  const { cards, loading } = usePlan(wsId);
-  const working = new Set((tasks ?? []).filter((task) => task.status === "running").map((task) => task.agent_id)).size;
-  const waiting = loading ? 0 : cards.filter((card) => card.group === "you").length;
-  return (
-    <>
-      {working > 0 ? (
-        <Part href={p.agents()}>
-          {dot("bg-success")}
-          {t(($) => $.status.at_work, { count: working })}
-        </Part>
-      ) : null}
-      {waiting > 0 ? (
-        <Part href={p.inbox()}>
-          {dot("bg-warning")}
-          {t(($) => $.status.waiting, { count: waiting })}
-        </Part>
-      ) : null}
-    </>
-  );
-}
-
 function Quotas({ wsId, runtimes, now }: { wsId: string; runtimes: AgentRuntime[]; now: number }) {
   const p = useWorkspacePaths();
   const userId = useAuthStore((state) => state.user?.id ?? null);
@@ -89,7 +64,8 @@ function Quotas({ wsId, runtimes, now }: { wsId: string; runtimes: AgentRuntime[
   return shown.map((entry) => {
     const view = entry.tightest;
     const used = view && !view.hasReset ? text.usageShort(view) : null;
-    if (!view || !used) return null;
+    // On pace, there is nothing to say.
+    if (!view || !used || (!view.limited && view.tone === "normal")) return null;
     const reset = text.reset(view);
     return (
       <Part key={entry.runtime.id} href={p.runtimes()} className="max-[900px]:hidden">
@@ -101,26 +77,16 @@ function Quotas({ wsId, runtimes, now }: { wsId: string; runtimes: AgentRuntime[
 
 function Machines({ runtimes, now }: { runtimes: AgentRuntime[]; now: number }) {
   const { t } = useT("window");
-  const locale = useLocale();
   const p = useWorkspacePaths();
-  const machines = useMemo(() => buildRuntimeMachines([...runtimes], { now }), [runtimes, now]);
-  if (machines.length === 0) return null;
-  const online = machines.filter((machine) => machine.runtimes.some((runtime) => runtime.status === "online"));
-  const offline = machines.length - online.length;
-  const names = new Intl.ListFormat(locale, { type: "conjunction" }).format(online.map((machine) => machine.title));
+  const offline = useMemo(
+    () => buildRuntimeMachines([...runtimes], { now }).filter((machine) => !machine.runtimes.some((runtime) => runtime.status === "online")).length,
+    [runtimes, now],
+  );
+  if (offline === 0) return null;
   return (
     <Part href={p.runtimes()} className="max-[1100px]:hidden">
       <Server aria-hidden className="size-3 shrink-0" />
-      <span className="truncate">
-        {online.length === 0
-          ? t(($) => $.status.machines_offline, { count: offline })
-          : online.length <= 2
-            ? t(($) => $.status.online_names, { names, count: online.length })
-            : t(($) => $.status.online_count, { count: online.length })}
-      </span>
-      {online.length > 0 && offline > 0 ? (
-        <span className="text-faint-foreground">{t(($) => $.status.offline_more, { count: offline })}</span>
-      ) : null}
+      <span className="truncate">{t(($) => $.status.machines_offline, { count: offline })}</span>
     </Part>
   );
 }
@@ -150,14 +116,13 @@ function Branch({ wsId }: { wsId: string }) {
   const [first, next] = data?.branches ?? [];
   if (!first || !next?.behind) return null;
   const ahead = next.behind.pulls.length + next.behind.others;
+  if (ahead === 0) return null;
   return (
     <Part href={p.inbox()} label={repo} className="max-[900px]:hidden">
       <GitBranch aria-hidden className="size-3 shrink-0" />
       <span className="text-foreground">{first.name}</span>
       <span className="truncate">
-        {ahead > 0
-          ? t(($) => $.status.ahead, { count: ahead, branch: next.name })
-          : t(($) => $.status.level, { branch: next.name })}
+        {t(($) => $.status.ahead, { count: ahead, branch: next.name })}
       </span>
     </Part>
   );
@@ -165,7 +130,7 @@ function Branch({ wsId }: { wsId: string }) {
 
 export function StatusLine() {
   const wsId = useCurrentWorkspace()?.id;
-  return wsId ? <Line wsId={wsId} /> : <div className="h-8 shrink-0" />;
+  return wsId ? <Line wsId={wsId} /> : <div className="h-2 shrink-0" />;
 }
 
 function Line({ wsId }: { wsId: string }) {
@@ -175,30 +140,28 @@ function Line({ wsId }: { wsId: string }) {
   const { data: runtimes } = useQuery({ ...runtimeListOptions(wsId), enabled: !guest });
   const alert = useOwnOfflineRunsAlert(guest ? undefined : wsId);
   return (
+    // With nothing to say it is only the margin under the window.
     <footer
       data-slot="window-status"
       aria-label={t(($) => $.status.label)}
-      className="flex h-8 shrink-0 items-center gap-4 overflow-hidden px-4 text-caption text-muted-foreground tabular-nums"
+      className="flex h-8 shrink-0 items-center gap-4 overflow-hidden px-4 text-caption text-muted-foreground tabular-nums empty:h-2"
     >
-      {guest ? null : <Work wsId={wsId} />}
       {alert ? (
         <Part href={alert.href} className="text-warning">
           {dot("bg-warning")}
           <span className="truncate">{alert.label}</span>
         </Part>
       ) : null}
-      <div className="ml-auto flex min-w-0 items-center gap-4">
-        <RealtimeConnectionStatus />
-        <TrialStatus wsId={wsId} />
-        <UpdateRailEntry />
-        {guest || !runtimes ? null : (
-          <>
-            <Quotas wsId={wsId} runtimes={runtimes} now={now} />
-            <Machines runtimes={runtimes} now={now} />
-          </>
-        )}
-        <Branch wsId={wsId} />
-      </div>
+      <RealtimeConnectionStatus />
+      <TrialStatus wsId={wsId} />
+      <UpdateRailEntry />
+      {guest || !runtimes ? null : (
+        <>
+          <Quotas wsId={wsId} runtimes={runtimes} now={now} />
+          <Machines runtimes={runtimes} now={now} />
+        </>
+      )}
+      <Branch wsId={wsId} />
     </footer>
   );
 }

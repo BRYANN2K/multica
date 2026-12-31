@@ -31,6 +31,7 @@ export {
   ObjectSectionCard,
 } from "./object-page";
 export { ROUTE_ICON_COMPONENTS, routeIconForPath } from "./route-icon-components";
+export { ToolSlotProvider, useToolSlots } from "./tool-slot";
 export {
   useTabPresentation,
   ResourceLeadingVisual,

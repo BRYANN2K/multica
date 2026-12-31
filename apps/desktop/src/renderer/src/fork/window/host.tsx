@@ -5,11 +5,12 @@ import { useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useCanonicalIssue, cachedIssueRouteRef } from "@multica/core/issues/canonical-id";
 import { paths, useCurrentWorkspace } from "@multica/core/paths";
+import { chatSessionsOptions } from "@multica/core/chat/queries";
 import { agentListOptions } from "@multica/core/workspace/queries";
 import type { Agent } from "@multica/core/types";
 import { WindowHostProvider, type OpenTerminal, type WindowHost, type WindowTarget } from "@multica/views/window";
-import { currentProjectId } from "@/stores/project-tabs";
 import { splitTabUrl, useActiveGroup, useActiveTabUrl, useTabStore } from "@/stores/tab-store";
+import { isToolUrl, toolSessionsOf } from "@/stores/window-tabs";
 import { openDiffs, openFile, openLink, openReview, openTerminal } from "../shared/open-tab";
 import { openTerminals, stopTerminal, watchTerminals } from "../terminal/terminal-registry";
 import { putBeside, useFramed } from "./frame";
@@ -47,6 +48,16 @@ function show(target: WindowTarget, slug: string, wsId: string, client: QueryCli
     }
     case "new-terminal":
       return openTerminal({ targetId: target.targetId, title: target.title, cwd: target.cwd });
+    case "this-mac": {
+      // The strip shows the tools of the project in view: look at none, and at the last of them.
+      const store = useTabStore.getState();
+      store.setViewProject(null);
+      const group = store.byWorkspace[slug];
+      const loose = group ? toolSessionsOf(group).filter((tab) => !tab.projectId) : [];
+      const last = group?.recentTabIds.find((id) => loose.some((tab) => tab.id === id)) ?? loose[0]?.id;
+      if (last) store.setActiveTab(last);
+      return;
+    }
   }
 }
 
@@ -70,6 +81,16 @@ export function openTarget(
 
 function useRunningTerminals(agents: Agent[]): OpenTerminal[] {
   const live = useSyncExternalStore(watchTerminals, openTerminals);
+  const group = useActiveGroup();
+  // A terminal is of the project its tool was opened in.
+  const projects = useMemo(() => {
+    const byId = new Map<string, string | null>();
+    for (const tab of group ? toolSessionsOf(group) : []) {
+      const [, , page, id] = splitTabUrl(tab.url).pathname.split("/");
+      if (page === "terminal" && id) byId.set(decodeURIComponent(id), tab.projectId ?? null);
+    }
+    return byId;
+  }, [group]);
   return useMemo(
     () =>
       live.flatMap((terminal) => {
@@ -79,9 +100,10 @@ function useRunningTerminals(agents: Agent[]): OpenTerminal[] {
           driver && !driver.held
             ? driver.name
             : (agents.find((agent) => agent.id === chat?.agentId)?.name ?? null);
-        return [{ id: terminal.id, title: label || terminal.id, agentName: holder, startedAt: terminal.startedAt }];
+        const projectId = projects.get(terminal.id);
+        return [{ id: terminal.id, title: label || terminal.id, agentName: holder, startedAt: terminal.startedAt, projectId }];
       }),
-    [live, agents],
+    [live, agents, projects],
   );
 }
 
@@ -92,12 +114,22 @@ function useHost(): WindowHost {
   const client = useQueryClient();
   const framed = useFramed();
   const url = useActiveTabUrl() ?? "/";
-  const projectId = currentProjectId(useActiveGroup());
+  const group = useActiveGroup();
+  const looseTools = group ? toolSessionsOf(group).filter((tab) => !tab.projectId).length : 0;
   const { canonicalId, issue } = useCanonicalIssue(wsId, issueRefOf(url) ?? "");
   const { data: agents = NO_AGENTS } = useQuery({ ...agentListOptions(wsId), enabled: !!wsId });
   const terminals = useRunningTerminals(agents);
-  // A task says which project it is of, whatever tabs it was opened among.
-  const project = issue?.project_id ?? projectId;
+  // The panel tells about what is in the middle: its own project, or none.
+  const front = group?.tabs.find((tab) => tab.id === group.activeTabId);
+  const tool = front && isToolUrl(front.url) ? front : null;
+  const { pathname, suffix } = splitTabUrl(url);
+  const sessionId = pathname.split("/")[2] === "chat" ? new URLSearchParams(suffix).get("session") : null;
+  const { data: sessions } = useQuery({ ...chatSessionsOptions(wsId), enabled: !!wsId && !!sessionId });
+  const project = tool
+    ? (tool.projectId ?? null)
+    : issueRefOf(url)
+      ? (issue?.project_id ?? null)
+      : (sessions?.find((session) => session.id === sessionId)?.project_id ?? null);
   const place = useMemo(() => placeOf(url, project, canonicalId), [url, project, canonicalId]);
 
   return useMemo<WindowHost>(
@@ -106,8 +138,9 @@ function useHost(): WindowHost {
       open: (target, how) => openTarget(target, how, { wsId, client, framed }),
       terminals,
       stopTerminal,
+      looseTools,
     }),
-    [place, terminals, wsId, client, framed],
+    [place, terminals, wsId, client, framed, looseTools],
   );
 }
 

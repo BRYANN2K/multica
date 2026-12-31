@@ -116,10 +116,15 @@ export function browserUrl(slug: string, tabId: string, url: string, agent = "")
 }
 
 /** An agent's page opens behind the tab in front, under the agent's name. */
-export function openBrowser(url = "", tabId = shortId("b"), agent = "", { background = Boolean(agent) } = {}): void {
+export function openBrowser(
+  url = "",
+  tabId = shortId("b"),
+  agent = "",
+  { background = Boolean(agent), projectId }: { background?: boolean; projectId?: string | null } = {},
+): void {
   const active = activeGroup();
   if (!active) return;
-  useTabStore.getState().openTab(browserUrl(active.slug, tabId, url, agent), "", { activate: !background });
+  useTabStore.getState().openTab(browserUrl(active.slug, tabId, url, agent), "", { activate: !background, projectId });
 }
 
 /** The web page of a tab a person opened. Null for anything else. */
@@ -166,13 +171,14 @@ export function openSettings(page: string): void {
 export function openTerminal(
   target: { targetId: string; title?: string; cwd?: string },
   termId = shortId("t"),
+  { background = false, projectId }: { background?: boolean; projectId?: string | null } = {},
 ): void {
   const active = activeGroup();
   if (!active) return;
   const query = new URLSearchParams({ target: target.targetId });
   if (target.title) query.set("title", target.title);
   if (target.cwd) query.set("cwd", target.cwd);
-  useTabStore.getState().openTab(`/${active.slug}/terminal/${termId}?${query}`, "", { activate: true });
+  useTabStore.getState().openTab(`/${active.slug}/terminal/${termId}?${query}`, "", { activate: !background, projectId });
 }
 
 /** Close the tab showing `/<segment>/<id>`, whichever workspace it is in. */

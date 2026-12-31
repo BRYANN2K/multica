@@ -599,7 +599,7 @@
         "description": "プロジェクト一覧を開きます。"
       },
       "goAutopilots": {
-        "label": "自動化へ移動",
+        "label": "オートメーションへ移動",
         "description": "ワークスペースの自動化を開きます。"
       },
       "goAgents": {
