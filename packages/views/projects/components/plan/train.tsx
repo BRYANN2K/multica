@@ -30,7 +30,7 @@ import {
 import type { Issue } from "@multica/core/types";
 import { useT } from "../../../i18n";
 import { CopyLine } from "../../../issues/components/criteria/copy-line";
-import { agentMention } from "./plan-actions";
+import { agentMention, useStarterName, wokenBy } from "./plan-actions";
 import { usePlanHost } from "./plan-host";
 import { useAgentName, useListText } from "./plan-text";
 import type { Plan } from "./use-plan";
@@ -190,6 +190,8 @@ function SendBack({ car, issue, run, plan }: { car: TrainRunCar; issue: Issue; r
   const workflow = plan.workflowOf(issue);
   const back = workflow?.steps.find((step) => step.status_key === issue.status)?.back_status_key;
   const agentId = back ? null : specAgent(workflow, issue.status);
+  const starter = useStarterName(plan);
+  const starts = back ? starter(issue, back) : null;
   const { reason } = car;
   const about = { number: car.number, target: run.target };
   const text =
@@ -206,8 +208,12 @@ function SendBack({ car, issue, run, plan }: { car: TrainRunCar; issue: Issue; r
     networkMode: "always",
     mutationFn: async () => {
       const mention = agentId ? `${agentMention({ id: agentId, name: agentName(agentId) })} ` : "";
+      const content = mention + text;
+      // Where the move starts somebody, the comment wakes nobody: one click, one
+      // run. Where nothing else starts one, the comment does.
+      const quiet = starts ? await wokenBy(issue, content) : undefined;
       // The same key if it is sent again after a lost answer: the comment is posted once.
-      await api.createComment(issue.id, mention + text, undefined, undefined, undefined, undefined, undefined, `train-back-${run.id}-${car.number}`);
+      await api.createComment(issue.id, content, undefined, undefined, undefined, quiet, undefined, `train-back-${run.id}-${car.number}`);
       if (back) await api.updateIssue(issue.id, { status: back });
     },
     onSuccess: () => setAsking(false),
@@ -246,7 +252,7 @@ function SendBack({ car, issue, run, plan }: { car: TrainRunCar; issue: Issue; r
                 send.mutate();
               }}
             >
-              {t(($) => $.train.send_back)}
+              {starts ? t(($) => $.train.send_back_starts, { agent: starts }) : t(($) => $.train.send_back)}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

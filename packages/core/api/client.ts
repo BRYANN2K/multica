@@ -55,6 +55,7 @@ import type { ChatPullRequest, ChatPullRequestWatchInput, PullRequestRef } from 
 import type { IssueWakeup, IssueWakeupInput, IssueWakeupSummaryRow, IssueWaitingSummaryRow, PausedWakeup, SystemWakeup, SystemWakeupInput, WakeupRun, WorkspaceSystemWakeup } from "../types/issue-wakeup";
 import type { WorkspaceWakeupPage, WorkspaceWakeupFilters } from "../types/issue-wakeup";
 import { WorkspaceWakeupPageSchema, IssueWakeupSchema, IssueWakeupSummaryRowSchema, IssueWaitingSummaryRowSchema, PausedWakeupSchema, SystemWakeupSchema, WakeupRunSchema, WorkspaceSystemWakeupSchema } from "./schemas";
+import { IssueHistoriesSchema, UNREAD_ISSUE_HISTORIES, type IssueHistories } from "./issue-histories";
 import { archivedInboxQuery, type ArchivedInboxFilters } from "../inbox/filters";
 import type { ArchivedInboxPage, ArchivedInboxFacets } from "../types/inbox";
 import { parseQoderConnection, parseQoderCatalog, type QoderInput } from "../runtimes/qoder-schema";
@@ -174,6 +175,7 @@ import type {
   WorkspaceRuntimeRateLimitsResponse,
   Attachment,
   ChatSession,
+  ChatModelOverride,
   ChatSessionPage,
   ChatSessionPageFilters,
   ChatPinnedAgent,
@@ -420,6 +422,7 @@ import {
   RuntimeProfileSchema,
   RuntimeProfileListSchema,
   AgentTaskListSchema,
+  IssueRunFailuresSchema,
   AgentTaskPageSchema,
   AgentActivityBucketListSchema,
   WorkspaceWorkingAgentListSchema,
@@ -436,6 +439,7 @@ import {
   ChatPendingTaskSchema,
   ChatQueuedTaskSchema,
   ChatSessionListSchema,
+  ChatSessionSchema,
   ChatSessionPageSchema,
   PrioritizeQueuedChatTaskResponseSchema,
   ReorderQueuedChatTasksResponseSchema,
@@ -468,6 +472,7 @@ import {
   EMPTY_CHAT_MESSAGE_LIST,
   EMPTY_CHAT_PENDING_TASK,
   EMPTY_CHAT_QUEUED_TASK,
+  EMPTY_CHAT_SESSION,
   EMPTY_CHAT_SESSION_LIST,
   EMPTY_CHAT_SESSION_PAGE,
   EMPTY_PRIORITIZE_QUEUED_CHAT_TASK_RESPONSE,
@@ -1114,7 +1119,9 @@ type ApiRequestInit = RequestInit & { readOnly?: boolean; failUnanswered?: boole
 /** A route this server does not have, as opposed to a resource it does not have. */
 function isMissingEndpoint(error: ApiError): boolean {
   if (error.status === 405) return true;
-  return error.status === 404 && errorCode(error) === undefined;
+  // The workspace check answers before any route, and also when it could not
+  // read the membership: that says nothing about the route.
+  return error.status === 404 && errorCode(error) === undefined && error.message !== "workspace not found";
 }
 
 function workspaceHeader(
@@ -5733,6 +5740,15 @@ export class ApiClient {
     });
   }
 
+  async getChatSession(id: string, workspace?: WorkspaceScope): Promise<ChatSession> {
+    const raw: unknown = await this.fetch(`/api/chat/sessions/${id}`, {
+      headers: workspaceHeader(workspace),
+    });
+    return parseWithFallback(raw, ChatSessionSchema, EMPTY_CHAT_SESSION, {
+      endpoint: "GET /api/chat/sessions/:id",
+    });
+  }
+
   async createChatSession(
     data: {
       agent_id: string;
@@ -5790,6 +5806,31 @@ export class ApiClient {
     return this.fetch(`/api/chat/sessions/${id}`, {
       method: "PATCH",
       body: JSON.stringify(data),
+    });
+  }
+
+  /** The model of one discussion. Only for a server that declares it
+   *  (`chat_model_supported`). */
+  async setChatSessionModel(
+    id: string,
+    data: Pick<ChatModelOverride, "runtime_id" | "model" | "thinking_level" | "service_tier">,
+  ): Promise<ChatSession> {
+    const raw: unknown = await this.fetch(`/api/chat/sessions/${id}/model`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+    return parseWithFallback(raw, ChatSessionSchema, EMPTY_CHAT_SESSION, {
+      endpoint: "PUT /api/chat/sessions/{id}/model",
+    });
+  }
+
+  /** Back to the agent's model. */
+  async clearChatSessionModel(id: string): Promise<ChatSession> {
+    const raw: unknown = await this.fetch(`/api/chat/sessions/${id}/model`, {
+      method: "DELETE",
+    });
+    return parseWithFallback(raw, ChatSessionSchema, EMPTY_CHAT_SESSION, {
+      endpoint: "DELETE /api/chat/sessions/{id}/model",
     });
   }
 
@@ -6731,6 +6772,32 @@ export class ApiClient {
       EMPTY_ISSUE_CARD_FACTS,
       "POST /api/issues/card-facts",
       { method: "POST", body: JSON.stringify({ issue_ids: issueIds }), readOnly: true, signal },
+    );
+  }
+
+  /** The open tasks whose latest run failed; the task snapshot forgets them. */
+  async getIssueRunFailures(wsId: string, signal?: AbortSignal): Promise<{ tasks: AgentTask[]; supported: boolean }> {
+    return this.fetchFactory(
+      `/api/issue-run-failures`,
+      wsId,
+      IssueRunFailuresSchema,
+      { tasks: [] as AgentTask[] },
+      "GET /api/issue-run-failures",
+      { signal },
+      // A guest is refused what an older server does not have.
+      (error) => error.status === 403,
+    );
+  }
+
+  /** Timelines and runs of many tasks at once, instead of two requests per task. */
+  async listIssueHistories(wsId: string, issueIds: string[]): Promise<IssueHistories & { supported: boolean }> {
+    return this.fetchFactory(
+      `/api/issues/histories`,
+      wsId,
+      IssueHistoriesSchema,
+      UNREAD_ISSUE_HISTORIES,
+      "POST /api/issues/histories",
+      { method: "POST", body: JSON.stringify({ issue_ids: issueIds }), readOnly: true },
     );
   }
 

@@ -7,12 +7,14 @@ import { chatSessionsOptions } from "@multica/core/chat/queries";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useWorkspacePaths } from "@multica/core/paths";
 import type { Agent, ChatSession } from "@multica/core/types";
+import { agentListOptions } from "@multica/core/workspace/queries";
 import { useWindowStore } from "@multica/core/window";
 import { cn } from "@multica/ui/lib/utils";
 import { useT } from "../../../i18n";
 import { useNavigation } from "../../../navigation";
 import { useWindowHost, type WindowHost } from "../../../window/window-host";
-import { useFallbackConversationStarters } from "../conversation-starter-list";
+import { mainChatOf } from "../bot-list/bot-list-model";
+import { useNewcomerStarters } from "../conversation-starter-list";
 
 const CHIP =
   "h-8 max-w-full truncate rounded-lg border border-border bg-surface px-3 py-1 text-label text-foreground outline-none transition-colors duration-150 hover:border-foreground/25 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid motion-reduce:transition-none";
@@ -36,7 +38,11 @@ function WindowChips({ host, still }: { host: WindowHost; still: boolean }) {
   const last = sessions
     ?.filter((session) => session.status !== "archived" && session.title && session.last_message)
     .sort((a, b) => talkedAt(b).localeCompare(talkedAt(a)))[0];
-  const live = { decisions: waiting, id: last?.id, title: last?.title };
+  const { data: agents } = useQuery(agentListOptions(wsId));
+  // An agent's main discussion goes by the agent: every one of them has the same title.
+  const main = !!last && mainChatOf(sessions ?? [], last.agent_id)?.id === last.id;
+  const name = (main && agents?.find((agent) => agent.id === last.agent_id)?.name) || last?.title;
+  const live = { decisions: waiting, id: last?.id, title: name };
   const [kept, setKept] = useState(live);
   if (!still && (kept.decisions !== live.decisions || kept.id !== live.id || kept.title !== live.title)) setKept(live);
   const { decisions, id, title } = still ? kept : live;
@@ -105,7 +111,7 @@ export function FirstStarters({
 }) {
   const { t } = useT("chat");
   const host = useWindowHost();
-  const fallback = useFallbackConversationStarters();
+  const fallback = useNewcomerStarters();
   const { starters } = selectConversationStarters(agent.conversation_starters, fallback);
   const leaving = leavingTop !== null;
   const row = useLineLimit(host !== null);

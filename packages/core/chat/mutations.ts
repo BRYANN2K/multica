@@ -5,6 +5,7 @@ import { chatKeys, sortChatSessions, QUICK_ACTIONS_PENDING_TIMEOUT_MS } from "./
 import { createLogger } from "../logger";
 import type {
   ChatSession,
+  ChatModelOverride,
   ChatPinnedAgent,
   ChatWakeup,
   ChatWakeupTiming,
@@ -265,6 +266,54 @@ export function useCreateChatSession() {
     },
     onError: (err) => {
       logger.error("createChatSession.error", err);
+    },
+    onSettled: (_session, _err, { workspaceId }) => {
+      qc.invalidateQueries({ queryKey: chatKeys.sessions(workspaceId) });
+    },
+  });
+}
+
+/**
+ * The model of one discussion; `null` puts it back on its agent's. The row is
+ * patched at once, so the button says the new choice before the server answers.
+ */
+export function useSetChatSessionModel() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: {
+      workspaceId: string;
+      sessionId: string;
+      override: ChatModelOverride | null;
+    }) =>
+      data.override
+        ? api.setChatSessionModel(data.sessionId, {
+            runtime_id: data.override.runtime_id,
+            model: data.override.model,
+            thinking_level: data.override.thinking_level,
+            service_tier: data.override.service_tier,
+          })
+        : api.clearChatSessionModel(data.sessionId),
+    onMutate: async ({ workspaceId, sessionId, override }) => {
+      const key = chatKeys.sessions(workspaceId);
+      await qc.cancelQueries({ queryKey: key });
+      const previous = qc
+        .getQueryData<ChatSession[]>(key)
+        ?.find((s) => s.id === sessionId)?.model_override;
+      qc.setQueryData<ChatSession[]>(key, (old) =>
+        old?.map((s) => (s.id === sessionId ? { ...s, model_override: override } : s)),
+      );
+      // A project's discussion is not in the list: it is cached alone.
+      qc.setQueryData<ChatSession | null>([...key, sessionId], (old) =>
+        old ? { ...old, model_override: override } : old,
+      );
+      return { previous };
+    },
+    onError: (err, { workspaceId, sessionId }, ctx) => {
+      logger.error("setChatSessionModel.error.rollback", { sessionId, err });
+      qc.setQueryData<ChatSession[]>(chatKeys.sessions(workspaceId), (old) =>
+        old?.map((s) => (s.id === sessionId ? { ...s, model_override: ctx?.previous } : s)),
+      );
     },
     onSettled: (_session, _err, { workspaceId }) => {
       qc.invalidateQueries({ queryKey: chatKeys.sessions(workspaceId) });

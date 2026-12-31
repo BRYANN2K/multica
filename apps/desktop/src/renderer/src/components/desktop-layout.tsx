@@ -711,6 +711,8 @@ export function DesktopShell() {
       <WorkspaceSlugProvider slug={slug}>
         <ProjectActivityProvider>
         <ToolSlotProvider>
+        {/* Around the dialogs and the search too: they offer what the window lends. */}
+        <FrameHost framed={framed}>
         <DesktopInboxBridge />
         <PlaceFrame framed={framed}>
           {/* The wrapper alone paints the frame: a second fill under it would
@@ -755,7 +757,6 @@ export function DesktopShell() {
                   {/* Keep one stable tree around MainCanvas/TabContent so
                       toggling v1 <-> classic only swaps surrounding chrome
                       without unmounting the active page or dropping drafts. */}
-                  <FrameHost>
                   <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                     {framed ? <FrameTop /> : isV1Shell ? <DesktopV1TopBar /> : null}
                     <div className={cn("flex min-h-0 min-w-0 flex-1", framed && "px-2")}>
@@ -863,7 +864,6 @@ export function DesktopShell() {
                     </div>
                     {framed && <StatusLine />}
                   </div>
-                  </FrameHost>
                 </PlanBridge>
                 </IssueCodeHost>
                 </ShellRouteDataPrefetch>
@@ -878,6 +878,7 @@ export function DesktopShell() {
           onOpenChange={setDaemonLogsOpen}
         />
         <WindowOverlay />
+        </FrameHost>
         </ToolSlotProvider>
         </ProjectActivityProvider>
       </WorkspaceSlugProvider>

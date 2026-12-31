@@ -6,7 +6,7 @@ import { ActorAvatar } from "../../common/actor-avatar";
 import { useT } from "../../i18n";
 import {
   ConversationStarterList,
-  useFallbackConversationStarters,
+  useNewcomerStarters,
 } from "./conversation-starter-list";
 
 export function EmptyState({
@@ -20,7 +20,7 @@ export function EmptyState({
 }) {
   const { t } = useT("chat");
   const description = agent?.description?.trim();
-  const fallbackStarters = useFallbackConversationStarters();
+  const fallbackStarters = useNewcomerStarters();
   const { starters } = selectConversationStarters(
     agent?.conversation_starters,
     fallbackStarters,

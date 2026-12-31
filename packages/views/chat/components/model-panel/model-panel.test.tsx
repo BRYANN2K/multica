@@ -96,7 +96,7 @@ async function open() {
     </QueryClientProvider>,
   );
   await user.type(screen.getByRole("textbox", { name: "Draft" }), "keep me");
-  await user.click(screen.getByRole("button", { name: "Model and effort: Opus High" }));
+  await user.click(screen.getByRole("button", { name: "Ada's model, everywhere: Opus High" }));
   await screen.findByRole("tablist", { name: enModel.providers });
   return user;
 }

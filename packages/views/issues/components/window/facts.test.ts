@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { CardCriteria, CriterionState } from "@multica/core/issues/proofs";
 import type { Attachment } from "@multica/core/types";
-import { criteriaSegments, formatRunning, latestPicture, segmentState, waitStart } from "./facts";
+import { criteriaSegments, latestPicture, segmentState, waitStart } from "./facts";
 
 const row = (id: string, over: Partial<CriterionState> = {}) =>
   ({ id, text: id, proof: null, verdict: null, ...over }) as CriterionState;
@@ -36,12 +36,6 @@ describe("criteria segments", () => {
 });
 
 describe("card times and picture", () => {
-  it("writes a running clock", () => {
-    expect(formatRunning(215_000)).toBe("3:35");
-    expect(formatRunning(3_729_000)).toBe("1:02:09");
-    expect(formatRunning(-5)).toBe("0:00");
-  });
-
   it("waits since the last activity, else the last update", () => {
     const updated_at = "2026-01-02T00:00:00Z";
     expect(waitStart({ last_activity_at: "2026-01-01T00:00:00Z", updated_at })).toBe(Date.parse("2026-01-01T00:00:00Z"));

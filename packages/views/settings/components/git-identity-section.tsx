@@ -9,6 +9,7 @@ import { useAuthStore } from "@multica/core/auth";
 import { api } from "@multica/core/api";
 import { isDesktopShell, openExternal } from "../../platform";
 import { useT } from "../../i18n";
+import { nothingThatCannotWork } from "../../runtimes/components/offered";
 import { GitHubMark } from "./github-mark";
 import { HostMark, HostStatus } from "./code-host";
 import {
@@ -17,6 +18,7 @@ import {
   SettingsSaveState,
   SettingsSection,
 } from "./settings-layout";
+import { useGitHubLink } from "./simple/use-github-link";
 import { useAutoSave } from "./use-auto-save";
 
 interface GitIdentityDraft {
@@ -35,6 +37,8 @@ export function GitIdentitySection() {
 
   const githubLogin = user?.github_login ?? null;
   const githubNoreply = user?.github_noreply_email ?? null;
+  // A server with no GitHub App has nothing to connect to.
+  const link = useGitHubLink(nothingThatCannotWork() && !githubLogin);
   const savedGitName = user?.git_name ?? "";
   const savedGitEmail = user?.git_email ?? "";
 
@@ -241,7 +245,9 @@ export function GitIdentitySection() {
             <span className="block pl-12">
               {githubLogin
                 ? `@${githubLogin}${githubNoreply ? ` · ${githubNoreply}` : ""}`
-                : t(($) => $.account.git_identity.github_connect_hint)}
+                : link === "off"
+                  ? t(($) => $.sections.github_off)
+                  : t(($) => $.account.git_identity.github_connect_hint)}
             </span>
           }
         >
@@ -268,7 +274,7 @@ export function GitIdentitySection() {
                   : t(($) => $.account.git_identity.github_disconnect)}
               </Button>
             </span>
-          ) : (
+          ) : link !== "on" ? null : (
             <Button
               variant="outline"
               size="sm"

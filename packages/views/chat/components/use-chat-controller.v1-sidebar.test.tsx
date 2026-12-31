@@ -51,6 +51,7 @@ vi.mock("@multica/core/workspace/queries", () => ({
 }));
 
 vi.mock("@multica/core/projects/queries", () => ({
+  projectDetailOptions: () => ({ queryKey: ["project-detail"], queryFn: async () => null }),
   projectListOptions: () => ({
     queryKey: ["workspaces", h.wsId, "projects"],
     queryFn: async () => [],
@@ -91,6 +92,7 @@ vi.mock("@multica/core/chat/queries", async (importOriginal) => {
 
 vi.mock("@multica/core/chat/mutations", () => ({
   useCreateChatSession: () => ({ mutateAsync: h.createChatSession }),
+  useSetChatSessionModel: () => ({ mutateAsync: vi.fn() }),
   useSetChatSessionProject: () => ({ mutate: vi.fn() }),
   useSetChatSessionArchived: () => ({ mutate: vi.fn() }),
   useMarkChatSessionRead: () => ({ mutate: vi.fn() }),
@@ -123,6 +125,7 @@ vi.mock("@multica/core/chat", () => {
 
 vi.mock("@multica/core/api", () => ({
   api: {
+    getChatSession: async () => ({}),
     sendChatMessage: (...args: unknown[]) => h.sendChatMessage(...args),
   },
   dispatchReasonCode: () => null,

@@ -937,6 +937,21 @@ describe("CreateIssueModal", () => {
     expect(screen.getByRole("button", { name: "Upload file" })).not.toHaveAttribute("data-size");
   });
 
+  it("sends one request when the button is pressed again while the dialog is closing", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    renderModal(<CreateIssueModal onClose={onClose} />);
+
+    fireEvent.change(screen.getByPlaceholderText("Issue title"), { target: { value: "Once" } });
+    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    // Still on screen: a closing dialog takes clicks.
+    fireEvent.change(screen.getByPlaceholderText("Issue title"), { target: { value: "Once" } });
+    await user.click(screen.getByRole("button", { name: /Create issue/ }));
+
+    expect(mockCreateIssue).toHaveBeenCalledTimes(1);
+  });
+
   it("shows success feedback with a direct path to the new issue", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();

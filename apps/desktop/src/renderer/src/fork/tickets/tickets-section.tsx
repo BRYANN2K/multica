@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useDebouncedValue } from "@multica/views/common/use-debounced-value";
+import { useColumnFold } from "@multica/core/panel";
 import type { GitHubPullRequest } from "@multica/core/types";
 import { isImeComposing } from "@multica/core/utils";
 import { MoreHorizontal, Plus } from "@multica/ui/icons";
@@ -195,7 +196,7 @@ function ConnectLinear() {
 export function TicketsSection({ issueId }: { issueId: string }) {
   const { t } = useT("workbench");
   const { tickets, suggested, accounts, errors, needsLinear, link, unlink } = useIssueTickets(issueId);
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useColumnFold("tickets");
   const [adding, setAdding] = useState(false);
   const hasContent = tickets.length > 0 || suggested.length > 0 || needsLinear || adding;
   const known = tickets.filter(({ ticket }) => ticket);

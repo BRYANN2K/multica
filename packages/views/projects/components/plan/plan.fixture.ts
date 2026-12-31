@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { agentTaskSnapshotOptions } from "@multica/core/agents";
+import { chatSessionsOptions } from "@multica/core/chat/queries";
 import { githubKeys } from "@multica/core/github/queries";
 import { inboxListOptions } from "@multica/core/inbox/queries";
 import { issueStatusKeys } from "@multica/core/issue-statuses/queries";
@@ -7,6 +8,7 @@ import { issueWorkflowListOptions } from "@multica/core/issue-workflows/queries"
 import { issueKeys, issueTimelineOptions } from "@multica/core/issues/queries";
 import { workspaceWaitingSummariesOptions } from "@multica/core/issues/wakeups";
 import { projectListOptions } from "@multica/core/projects";
+import { issueRunFailuresOptions } from "@multica/core/projects/plan-failures";
 import { runtimeListOptions } from "@multica/core/runtimes/queries";
 import { workspaceKeys } from "@multica/core/workspace/queries";
 import { openIssuesOptions } from "./use-plan";
@@ -67,6 +69,11 @@ export function planData() {
       run("r4", 23, "kit", "completed", 40, { completed_at: ago(14) }),
     ],
     waits: [] as object[],
+    workflow: structuredClone(workflow),
+    failures: null as object[] | null,
+    // What a person step has to read, by task.
+    texts: { c34: "## Why\n\nPeople lose their cart." } as Record<string, string>,
+    chats: [] as object[],
     inbox: [{ id: "n1", type: "agent_question", issue_id: "c33", archived: false, read: false, title: "", details: { comment_id: "q1" }, created_at: ago(60) }] as object[],
     pulls: {
       c31: [{ issue_id: "c31", id: "p1", number: 183, state: "open", title: "", repo_owner: "acme", repo_name: "shop", provider: "github", html_url: "" }],
@@ -93,10 +100,13 @@ export function seedPlan(qc: QueryClient, data: PlanData): void {
   const set = (queryKey: readonly unknown[], value: unknown) => qc.setQueryData(queryKey, value);
   set(openIssuesOptions(WS).queryKey, data.issues);
   set(agentTaskSnapshotOptions(WS).queryKey, data.runs);
+  // Null stands for a server that does not tell the failed runs apart.
+  set(issueRunFailuresOptions(WS).queryKey, { supported: data.failures !== null, tasks: data.failures ?? [] });
+  set(chatSessionsOptions(WS).queryKey, data.chats);
   set(workspaceWaitingSummariesOptions(WS).queryKey, data.waits);
   set(inboxListOptions(WS).queryKey, data.inbox);
   set(githubKeys.pullRequestSummaries(WS), data.pulls);
-  set(issueWorkflowListOptions(WS).queryKey, { workflows: [workflow], total: 1 });
+  set(issueWorkflowListOptions(WS).queryKey, { workflows: [data.workflow], total: 1 });
   set(issueStatusKeys.list(WS), { statuses, categories: ["unstarted", "started", "done", "closed"], total: statuses.length });
   set(projectListOptions(WS).queryKey, { projects: [{ id: "shop", title: "Shop", icon: null, workflow_id: "wf" }], total: 1 });
   set(runtimeListOptions(WS).queryKey, data.runtimes);
@@ -105,7 +115,10 @@ export function seedPlan(qc: QueryClient, data: PlanData): void {
   set(workspaceKeys.members(WS), [{ id: "m", user_id: ME, role: "owner", name: "Me" }]);
   set(workspaceKeys.list(), [{ id: WS, slug: "acme", name: "Acme" }]);
   set([...issueKeys.tableAll(WS), "plan-log", "shop"], { entries: data.activity });
-  for (const { id } of data.issues) set(issueTimelineOptions(id).queryKey, data.timelines[id] ?? []);
+  for (const issue of data.issues) {
+    set(issueKeys.detail(WS, issue.id), { ...issue, description: data.texts[issue.id] ?? "", metadata: {} });
+    set(issueTimelineOptions(issue.id).queryKey, data.timelines[issue.id] ?? []);
+  }
   for (const [id, pulls] of Object.entries(data.pulls)) {
     set(githubKeys.pullRequests(id), { pull_requests: pulls.map((p) => ({ ...p, snapshot_available: true, checks_total: 7, checks_passed: 7, checks_failed: 0, checks_running: 0 })) });
   }

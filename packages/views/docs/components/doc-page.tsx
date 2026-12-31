@@ -200,6 +200,7 @@ function DocTitleInput({
   autoFocus,
   onChange,
   onBlur,
+  onEnter,
 }: {
   value: string;
   placeholder: string;
@@ -207,6 +208,8 @@ function DocTitleInput({
   autoFocus?: boolean;
   onChange: (value: string) => void;
   onBlur?: () => void;
+  /** Enter leaves the title for what comes next. */
+  onEnter?: () => void;
 }) {
   return (
     <div
@@ -225,12 +228,11 @@ function DocTitleInput({
         maxLength={300}
         placeholder={placeholder}
         onKeyDown={(e) => {
-          if (
-            (e.key === "Enter" || e.key === "Escape") &&
-            !isImeComposing(e.nativeEvent)
-          ) {
+          if (isImeComposing(e.nativeEvent)) return;
+          if (e.key === "Enter" || e.key === "Escape") {
             e.preventDefault();
             e.currentTarget.blur();
+            if (e.key === "Enter") onEnter?.();
           }
         }}
         onChange={(e) => onChange(e.target.value.replace(/[\r\n]+/g, " "))}
@@ -464,6 +466,20 @@ function DocEditor({
   const bodyKey = solo ? "solo" : showLiveEditor ? live!.generation : "static";
   const outline = useDocOutline(bodyRef, scrollRef, bodyKey);
   const showOutline = outline.headings.length >= MIN_OUTLINE_HEADINGS;
+
+  // Enter in the title goes on in the text, or as soon as its editor is there.
+  const bodyAwaited = useRef(false);
+  const focusBody = () => {
+    const editor = solo ? soloEditor.current : showLiveEditor ? liveEditor.current : null;
+    if (editor) editor.focus();
+    else bodyAwaited.current = true;
+  };
+  useEffect(() => {
+    if (!showLiveEditor || !bodyAwaited.current) return;
+    bodyAwaited.current = false;
+    // The person may have gone elsewhere meanwhile.
+    if (document.activeElement === document.body) liveEditor.current?.focus();
+  }, [showLiveEditor]);
 
   const reduceMotion = useReducedMotion();
   // Discussions. A link from the inbox names one with ?thread=.
@@ -885,6 +901,7 @@ function DocEditor({
                   solo ? change({ title }) : liveTitle.change(title)
                 }
                 onBlur={solo ? undefined : liveTitle.blur}
+                onEnter={focusBody}
               />
               <div className="mt-3 mb-[var(--detail-section-gap,2rem)] flex items-center gap-2 text-caption text-muted-foreground">
                 <ActorAvatar

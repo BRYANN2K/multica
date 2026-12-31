@@ -19,6 +19,7 @@
     "./common/menu-primitives": "./common/menu-primitives.ts",
     "./common/motion-provider": "./common/motion-provider.tsx",
     "./common/quiet-moment": "./common/quiet-moment.ts",
+    "./common/duration": "./common/duration.ts",
     "./common/format-bytes": "./common/format-bytes.ts",
     "./common/use-debounced-value": "./common/use-debounced-value.ts",
     "./common/use-gradual": "./common/use-gradual.ts",

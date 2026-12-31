@@ -48,7 +48,7 @@ export function PlanSettingsPage() {
     },
   });
   return (
-    <SettingsTab title={t(($) => $.title)} description={t(($) => $.settings.description)} scope="device">
+    <SettingsTab title={t(($) => $.settings.name)} description={t(($) => $.settings.description)} scope="device">
       <SettingsSection>
         <SettingsCard>
           <SettingsRow size="code" anchor="nobody" label={t(($) => $.settings.nobody)} description={t(($) => $.settings.nobody_hint)}>

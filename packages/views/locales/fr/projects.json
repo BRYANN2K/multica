@@ -426,7 +426,7 @@
     "lead_picker_placeholder": "Choisir un agent principal...",
     "lead_swap_hint": "Changer d’agent principal (conserve la discussion)",
     "lead_chooser_title": "Choisissez votre agent principal",
-    "lead_chooser_hint": "Cela ne concerne que votre propre chat. Vous pouvez en changer à tout moment.",
+    "lead_chooser_hint": "Cela ne concerne que votre propre discussion. Vous pouvez en changer à tout moment.",
     "lead_chooser_no_agents": "Vous n’avez pas encore d’agent utilisable ici. Créez-en un ou demandez l’accès à son propriétaire.",
     "lead_chooser_none_in_project": "Les agents que vous pouvez utiliser appartiennent à des personnes qui ne sont pas membres de ce projet. Créez le vôtre ou faites ajouter le propriétaire d’un agent au projet.",
     "lead_chooser_placeholder": "Choisissez un agent principal pour commencer",

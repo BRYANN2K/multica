@@ -1845,10 +1845,36 @@ LIMIT sqlc.arg('row_limit');
 -- lock the session first, which is the chat_session -> agent order every chat
 -- path already takes (LockChatSessionForEnqueue, the session delete).
 WITH enqueue_agent AS MATERIALIZED (
-    SELECT a.id, COALESCE(a.runtime_id, sqlc.narg(runtime_id)::uuid) AS runtime_id
+    SELECT a.id, COALESCE(pin.runtime_id, a.runtime_id, sqlc.narg(runtime_id)::uuid) AS runtime_id,
+           pin.chat_model
     FROM agent a
+    -- The discussion's own model (migration 1109), while it can still apply: the
+    -- same tool, on the agent's runtime or one the agent's owner may use (the
+    -- rule of RuntimeAllowsUser) and whose owner is still a member. Otherwise
+    -- the run takes the agent's model. Keep in step with RerouteWaitingChatRuns.
+    LEFT JOIN LATERAL (
+        SELECT r.id AS runtime_id,
+               jsonb_strip_nulls(jsonb_build_object(
+                   'runtime_id', CASE WHEN r.id IS DISTINCT FROM a.runtime_id THEN r.id END,
+                   'provider', r.provider,
+                   'model', cs.model_override->>'model',
+                   'thinking_level', cs.model_override->>'thinking_level',
+                   'service_tier', cs.model_override->>'service_tier')) AS chat_model
+        FROM chat_session cs
+        JOIN agent_runtime r
+          ON r.id = COALESCE((cs.model_override->>'runtime_id')::uuid, a.runtime_id)
+         AND r.workspace_id = a.workspace_id
+         AND r.provider = cs.model_override->>'provider'
+        WHERE cs.id = sqlc.narg(chat_session_id)::uuid
+          AND cs.model_override->>'agent_id' = a.id::text
+          AND (r.id = a.runtime_id
+               OR (r.owner_id IS NOT NULL AND a.owner_id IS NOT NULL
+                   AND (r.owner_id = a.owner_id OR r.visibility = 'public' OR a.owner_id = ANY(r.shared_with))
+                   AND EXISTS (SELECT 1 FROM member m
+                               WHERE m.workspace_id = r.workspace_id AND m.user_id = r.owner_id AND m.role <> 'guest')))
+    ) pin ON TRUE
     WHERE a.id = sqlc.arg(agent_id)
-      AND lock_task_owner_rows(a.id, NULL, COALESCE(a.runtime_id, sqlc.narg(runtime_id)::uuid))
+      AND lock_task_owner_rows(a.id, NULL, COALESCE(pin.runtime_id, a.runtime_id, sqlc.narg(runtime_id)::uuid))
     FOR KEY SHARE OF a
 )
 INSERT INTO agent_task_queue (
@@ -1872,7 +1898,9 @@ SELECT
     sqlc.narg('fire_at')::timestamptz,
     sqlc.narg('channel_context_revision')::bigint,
     COALESCE(sqlc.narg('id')::uuid, gen_random_uuid()),
-    sqlc.narg('context')::jsonb,
+    CASE WHEN enqueue_agent.chat_model IS NULL THEN sqlc.narg('context')::jsonb
+         ELSE COALESCE(sqlc.narg('context')::jsonb, '{}'::jsonb) || jsonb_build_object('chat_model', enqueue_agent.chat_model)
+    END,
     sqlc.narg('autopilot_run_id')::uuid
 FROM enqueue_agent
 WHERE sqlc.narg(chat_session_id)::uuid IS NULL OR EXISTS (

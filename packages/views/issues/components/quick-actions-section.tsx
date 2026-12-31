@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, Zap } from "@multica/ui/icons";
 import { toast } from "sonner";
+import { useColumnFold } from "@multica/core/panel";
 import { dispatchReasonCode } from "@multica/core/api";
 import { useCurrentWorkspace } from "@multica/core/paths";
 import { quickActionListOptions, useRunQuickAction } from "@multica/core/quick-actions";
@@ -58,7 +59,7 @@ export function QuickActionsSection({ issueId }: { issueId: string }) {
   // sidebar and must degrade to "not rendered" outside a workspace route
   // rather than throwing and taking the whole issue detail down with it.
   const wsId = useCurrentWorkspace()?.id ?? "";
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useColumnFold("quick_actions");
   const [showAll, setShowAll] = useState(false);
   const [blocked, setBlocked] = useState<QuickAction | null>(null);
 

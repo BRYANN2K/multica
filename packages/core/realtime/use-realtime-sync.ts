@@ -201,6 +201,7 @@ import type {
   ChatPendingTask,
   ChatMessagesPage,
   ChatSession,
+  ChatModelOverride,
   ChatSessionCreatedPayload,
   InvitationCreatedPayload,
   Issue,
@@ -454,6 +455,8 @@ type ChatSessionUpdatedPayload = {
   pinned?: boolean;
   status?: "active" | "archived";
   updated_at?: string;
+  /** Present only when the discussion's model changes; null clears it. */
+  model_override?: ChatModelOverride | null;
 };
 
 /**
@@ -478,6 +481,11 @@ export function applyChatSessionUpdatedToCache(
   wsId: string,
   payload: ChatSessionUpdatedPayload,
 ): void {
+  // A project's discussion is cached alone, outside the list: read it again.
+  void qc.invalidateQueries({
+    queryKey: [...chatKeys.sessions(wsId), payload.chat_session_id],
+    exact: true,
+  });
   qc.setQueryData<ChatSession[]>(chatKeys.sessions(wsId), (old) => {
     if (!old) return old;
     const next = old.map((s) =>
@@ -486,6 +494,9 @@ export function applyChatSessionUpdatedToCache(
             ...s,
             title: payload.title ?? s.title,
             ...("project_id" in payload ? { project_id: payload.project_id } : {}),
+            ...("model_override" in payload
+              ? { model_override: payload.model_override }
+              : {}),
             pinned: payload.pinned ?? s.pinned,
             status: payload.status ?? s.status,
             updated_at: payload.updated_at || s.updated_at,

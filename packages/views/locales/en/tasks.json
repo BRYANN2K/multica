@@ -14,7 +14,6 @@
     "question": "A question is waiting for you",
     "running_since": "Running for {{time}}",
     "waiting_since": "Waiting for {{time}}",
-    "less_than_minute": "<1m",
     "checks_ok": "passing",
     "checks_running": "running",
     "hold_merge": "Hold to merge",
@@ -49,20 +48,10 @@
     "steps_other": "{{count}} steps",
     "running": "An agent is working"
   },
-  "create": {
-    "placeholder": "Describe a task, {{agent}} takes care of it",
-    "placeholder_none": "Describe a task",
-    "full_form": "Open the full form",
-    "send": "Create the task",
-    "sent": "{{agent}} is on it",
-    "not_sent": "The task was not sent. Your text is kept.",
-    "retry": "Retry"
-  },
   "task": {
     "never_there": "No recorded visit to this step",
     "move_here": "Move the task here",
     "now": "Now",
-    "talk": "Talk to them",
     "queued": "Waiting to start",
     "back": "Back",
     "write_to": "Write to {{agent}} about this task",
@@ -72,7 +61,21 @@
     "then_with": ", then {{step}} with {{who}}",
     "running_places": "Running for this task",
     "review": "Review #{{number}}",
-    "exchanges": "Exchanges"
+    "exchanges": "Exchanges",
+    "column": "Task details",
+    "column_about": "Properties, links, runs and views of this task",
+    "send_back_to": "Send back to {{step}}",
+    "send_back_menu": "Send back to...",
+    "send_back_reason": "Reason (optional)",
+    "send_back_runs": "{{name}} starts a new run.",
+    "send_back_quiet": "No run starts. A reason stays on the task as a comment.",
+    "send_back": "Send back",
+    "send_back_failed": "The reason was not sent. The task has not moved.",
+    "send_back_not_moved": "The task has not moved. Send it again.",
+    "steps_before_one": "{{count}} earlier step",
+    "steps_before_other": "{{count}} earlier steps",
+    "steps_after_one": "{{count}} later step",
+    "steps_after_other": "{{count}} later steps"
   },
   "lane": {
     "label": "Lane: {{name}}",

@@ -14,7 +14,6 @@
     "question": "Une question vous attend",
     "running_since": "En exécution depuis {{time}}",
     "waiting_since": "En attente depuis {{time}}",
-    "less_than_minute": "<1 min",
     "checks_ok": "verte",
     "checks_running": "en cours",
     "hold_merge": "Maintenir pour fusionner",
@@ -49,20 +48,10 @@
     "steps_other": "{{count}} étapes",
     "running": "Un agent travaille"
   },
-  "create": {
-    "placeholder": "Décrivez une tâche, {{agent}} s'en occupe",
-    "placeholder_none": "Décrivez une tâche",
-    "full_form": "Ouvrir le formulaire complet",
-    "send": "Créer la tâche",
-    "sent": "{{agent}} s'en occupe",
-    "not_sent": "La tâche n’a pas été envoyée. Votre texte est gardé.",
-    "retry": "Réessayer"
-  },
   "task": {
     "never_there": "Aucun passage enregistré ici",
     "move_here": "Déplacer la tâche ici",
     "now": "En ce moment",
-    "talk": "Lui parler",
     "queued": "En attente de démarrage",
     "back": "Retour",
     "write_to": "Écrire à {{agent}} sur cette tâche",
@@ -72,7 +61,21 @@
     "then_with": ", puis {{step}} avec {{who}}",
     "running_places": "En marche pour cette tâche",
     "review": "Relire #{{number}}",
-    "exchanges": "Échanges"
+    "exchanges": "Échanges",
+    "column": "Détails de la tâche",
+    "column_about": "Propriétés, liens, exécutions et vues de cette tâche",
+    "send_back_to": "Renvoyer à {{step}}",
+    "send_back_menu": "Renvoyer à...",
+    "send_back_reason": "Raison (facultative)",
+    "send_back_runs": "{{name}} lance une nouvelle exécution.",
+    "send_back_quiet": "Aucune exécution ne démarre. La raison reste sur la tâche, en commentaire.",
+    "send_back": "Renvoyer",
+    "send_back_failed": "La raison n'est pas partie. La tâche n'a pas bougé.",
+    "send_back_not_moved": "La tâche n'a pas bougé. Renvoyez-la de nouveau.",
+    "steps_before_one": "{{count}} étape avant",
+    "steps_before_other": "{{count}} étapes avant",
+    "steps_after_one": "{{count}} étape après",
+    "steps_after_other": "{{count}} étapes après"
   },
   "lane": {
     "label": "Voie : {{name}}",

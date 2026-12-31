@@ -2,8 +2,9 @@
 
 import { IssueSidebarCollapsible, IssueSidebarSectionHeader } from "../issue-sidebar-section";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { LayoutGrid, Link2 } from "@multica/ui/icons";
+import { useColumnFold } from "@multica/core/panel";
 import type { DeliverableFile } from "@multica/core/attachments/deliverables";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { TooltipHint } from "@multica/ui/components/common/tooltip-hint";
@@ -40,7 +41,7 @@ export function DeliverablesSection({
 }) {
   const { t } = useT("issues");
   const files = useMemo(() => displayDeliverableFiles(groupedFiles), [groupedFiles]);
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useColumnFold("deliverables");
   const { open: openAttachment, modal } = useOpenAttachment();
 
   if (files.length === 0) return null;

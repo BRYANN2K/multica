@@ -17,9 +17,9 @@ interface FrameState {
   besideWidth: Record<string, number>;
   /** The right panel on the home, which starts closed there whatever it is elsewhere. */
   homePanel: boolean;
-  /** The files panel is one for the app: which side holds it, and the other side's choice. */
-  filesAtHome: boolean;
-  otherFiles: boolean;
+  /** The files panel is one for the app: the mode it is showing for, and each mode's choice. */
+  filesAt: string;
+  files: Record<string, boolean>;
   /** The right panel as a sheet, in a narrow window. Not kept. */
   panelSheet: boolean;
 
@@ -29,7 +29,8 @@ interface FrameState {
   setBesideWidth: (scope: string, width: number) => void;
   setPanelSheet: (open: boolean) => void;
   setHomePanel: (open: boolean) => void;
-  swapFiles: (atHome: boolean, open: boolean) => void;
+  /** To another mode: the one left keeps whether the panel was open there. */
+  moveFiles: (to: string, open: boolean) => void;
 }
 
 export const useFrameStore = create<FrameState>()(
@@ -40,8 +41,8 @@ export const useFrameStore = create<FrameState>()(
       beside: {},
       besideWidth: {},
       homePanel: false,
-      filesAtHome: false,
-      otherFiles: false,
+      filesAt: "",
+      files: {},
       panelSheet: false,
 
       rememberPlace: (scope, mode, url) =>
@@ -60,18 +61,18 @@ export const useFrameStore = create<FrameState>()(
       setBesideWidth: (scope, width) => set((state) => ({ besideWidth: { ...state.besideWidth, [scope]: width } })),
       setPanelSheet: (panelSheet) => set({ panelSheet }),
       setHomePanel: (homePanel) => set({ homePanel }),
-      swapFiles: (filesAtHome, otherFiles) => set({ filesAtHome, otherFiles }),
+      moveFiles: (filesAt, open) => set((state) => ({ filesAt, files: { ...state.files, [state.filesAt]: open } })),
     }),
     {
       name: "multica_fork_frame",
-      partialize: ({ places, side, beside, besideWidth, homePanel, filesAtHome, otherFiles }) => ({
+      partialize: ({ places, side, beside, besideWidth, homePanel, filesAt, files }) => ({
         places,
         side,
         beside,
         besideWidth,
         homePanel,
-        filesAtHome,
-        otherFiles,
+        filesAt,
+        files,
       }),
     },
   ),

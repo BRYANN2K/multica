@@ -161,5 +161,12 @@
     "disable_auto_open": "次回から自動で開かない",
     "try_again": "もう一度試す",
     "close": "閉じる"
+  },
+  "duration": {
+    "under_second": "1秒未満",
+    "seconds": "{{value}}秒",
+    "minutes": "{{value}}分",
+    "hours": "{{value}}時間",
+    "days": "{{value}}日"
   }
 }

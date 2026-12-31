@@ -5,6 +5,7 @@ import { Loader2, RotateCcw } from "@multica/ui/icons";
 import { toast } from "sonner";
 import { api, dispatchReasonCode } from "@multica/core/api";
 import type { AgentTask } from "@multica/core/types";
+import { Button } from "@multica/ui/components/ui/button";
 import {
   Tooltip,
   TooltipContent,
@@ -19,7 +20,7 @@ export function canRetryRun(task: AgentTask): boolean {
 
 // Re-runs one specific past run. Shared by the execution log's rows and the
 // Runs dialog so a failed run retries the same way wherever it is listed.
-export function RetryRunButton({ task, issueId }: { task: AgentTask; issueId: string }) {
+export function RetryRunButton({ task, issueId, labelled }: { task: AgentTask; issueId: string; labelled?: boolean }) {
   const { t } = useT("issues");
   const [retrying, setRetrying] = useState(false);
 
@@ -50,6 +51,19 @@ export function RetryRunButton({ task, issueId }: { task: AgentTask; issueId: st
       setRetrying(false);
     }
   };
+
+  if (labelled) {
+    return (
+      <Button variant="outline" size="sm" className="shrink-0 gap-1.5" disabled={retrying} onClick={() => void handleRetry()}>
+        {retrying ? (
+          <Loader2 aria-hidden className="size-3.5 animate-spin motion-reduce:animate-none" />
+        ) : (
+          <RotateCcw aria-hidden className="size-3.5" />
+        )}
+        {t(($) => $.execution_log.retry_task_tooltip)}
+      </Button>
+    );
+  }
 
   return (
     <Tooltip>

@@ -14,7 +14,6 @@
     "question": "有一个问题等你回答",
     "running_since": "已运行 {{time}}",
     "waiting_since": "已等待 {{time}}",
-    "less_than_minute": "<1分钟",
     "checks_ok": "通过",
     "checks_running": "运行中",
     "hold_merge": "按住以合并",
@@ -43,20 +42,10 @@
     "steps_other": "{{count}} 个步骤",
     "running": "智能体工作中"
   },
-  "create": {
-    "placeholder": "描述任务，{{agent}} 会处理",
-    "placeholder_none": "描述任务",
-    "full_form": "打开完整表单",
-    "send": "创建任务",
-    "sent": "{{agent}} 正在处理",
-    "not_sent": "任务未发送，已保留你输入的内容。",
-    "retry": "重试"
-  },
   "task": {
     "never_there": "没有经过此步骤的记录",
     "move_here": "将任务移到此处",
     "now": "当前",
-    "talk": "对话",
     "queued": "等待开始",
     "back": "返回",
     "write_to": "就此任务给 {{agent}} 留言",
@@ -65,7 +54,19 @@
     "then_with": "，然后由{{who}}处理{{step}}",
     "running_places": "此任务正在运行",
     "review": "审查 #{{number}}",
-    "exchanges": "往来记录"
+    "exchanges": "往来记录",
+    "column": "任务详情",
+    "column_about": "此任务的属性、链接、运行和视图",
+    "send_back_to": "退回到{{step}}",
+    "send_back_menu": "退回到...",
+    "send_back_reason": "原因（可选）",
+    "send_back_runs": "{{name}} 将开始一次新的运行。",
+    "send_back_quiet": "不会开始运行。原因会作为评论保留在任务中。",
+    "send_back": "退回",
+    "send_back_failed": "原因未发送，任务没有移动。",
+    "send_back_not_moved": "任务尚未移动。请再发送一次。",
+    "steps_before_other": "前面还有 {{count}} 步",
+    "steps_after_other": "后面还有 {{count}} 步"
   },
   "lane": {
     "label": "泳道：{{name}}",

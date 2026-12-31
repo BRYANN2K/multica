@@ -92,7 +92,7 @@ describe("Chat page look", () => {
     render(wrap(
       <ChatThinkingStream foldKey="t" items={[]} pendingTask={{ task_id: "t", status: "queued" }} availability="online" isStreaming isActivePhase />,
     ));
-    expect(screen.getByText(/^Queued \d+s$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Queued <?\d+s$/)).toBeInTheDocument();
   });
 
   it("AC-C2-7: outside the page the row keeps its mark", () => {

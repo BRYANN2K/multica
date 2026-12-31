@@ -58,11 +58,13 @@ files it **shares** with the original, because those are the ones a merge can br
 | `choices` | Choices as buttons | A question with choices ends with a `choices` block; the server keeps them as the quick actions of the answer. |
 | `chat` | Chat in the window | Numbered choices, one live line per task named, search, `/watch`, quote or turn a selection into a task, and what changed since the last visit (`views/chat/components/extras`). |
 | `runtime-truth` | Models, effort and quota as each CLI says them | Discovery and quota come from the protocol or the CLI, and an unknown quota says why. |
+| `settings` | Ten settings sections | The desktop app shows ten sections instead of one page per feature (`views/settings/components/simple`): each composes the pages of before, old addresses and search lead to the block and line, what cannot work is left out, and a machine update asks first. The web keeps the pages as they were. |
 | `vibe` | Mistral Vibe runtime | A new provider is listed in every provider registry. |
 | `queue` | Review queue | Review opens the pull requests that wait for the person, the one that waited longest first, then those still checked or worked on. Pilot reads more easily and the task page takes the new look. |
 | `lights` | Agent lights | Every agent is a light of its own, with an editor in its settings and a compact model selector. The place wears the lights of the agents at work. |
 | `place` | Place in points | The window stands in a place made of living points, on the home and behind every mode, drawn off the main thread. The home is a hall seen from inside, its door open on the shrine. A setting turns it off; it stays still when the window is hidden or motion is reduced. |
 | `factory` | Factory | The live map of a workflow: watch its tasks move, follow one, edit the steps and draft a new one. The server answers lanes, zones, checks, limits, drafts, live counts and verdicts. |
+| `discussion` | The model of a discussion | A model or effort chosen under the message box belongs to that discussion (migration 1109), is copied onto its runs and handed to the daemon at claim; a run can go to a runtime that is not the agent's. Chat opens on the last discussion, a message or the home's words become a task, and generic starters show only in an empty workspace. A project's own discussion opens in Chat by its link, without appearing in the side list., The model of a discussion | A model or effort chosen under the message box belongs to that discussion (migrations 1109 and 1110), and generic starters show only in an empty workspace. |
 
 ## Shared files
 
@@ -89,6 +91,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/desktop/src/preload/index.d.ts` | annotate, runfiles, workbench, window |
 | `apps/desktop/src/preload/index.ts` | annotate, runfiles, workbench, window |
 | `apps/desktop/src/renderer/src/App.tsx` | tabs, window |
+| `apps/desktop/src/renderer/src/components/daemon-settings-tab.tsx` | settings |
 | `apps/desktop/src/renderer/src/components/desktop-layout-v1.test.tsx` | diffs-pr, workbench, plan, window |
 | `apps/desktop/src/renderer/src/components/desktop-layout.search-workspace.test.tsx` | diffs-pr, workbench, plan |
 | `apps/desktop/src/renderer/src/components/desktop-layout.test.tsx` | diffs-pr, workbench, plan, window |
@@ -103,6 +106,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/desktop/src/renderer/src/main.tsx` | workbench, external |
 | `apps/desktop/src/renderer/src/pages/issue-detail-page.test.tsx` | ux |
 | `apps/desktop/src/renderer/src/pages/issue-detail-page.tsx` | annotate, ux |
+| `apps/desktop/src/renderer/src/pages/project-detail-page.tsx` | window |
 | `apps/desktop/src/renderer/src/platform/issue-view-tabs.tsx` | tabs |
 | `apps/desktop/src/renderer/src/platform/navigation.test.tsx` | tabs |
 | `apps/desktop/src/renderer/src/platform/navigation.tsx` | tabs, window |
@@ -113,11 +117,19 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/desktop/src/renderer/src/stores/issue-tabs.ts` | tabs, window |
 | `apps/desktop/src/renderer/src/stores/tab-store.test.ts` | ux |
 | `apps/desktop/src/renderer/src/stores/tab-store.ts` | annotate, tabs, ux, window |
+| `apps/desktop/src/shared/daemon-types.ts` | settings |
 | `apps/desktop/tsconfig.node.json` | annotate |
 | `apps/desktop/tsconfig.web.json` | annotate |
 | `apps/desktop/vitest.config.ts` | annotate |
 | `apps/docs/components/demos/provider-picker-tools.ts` | runtime-truth, vibe |
 | `apps/docs/content/docs/*` | diffs-pr, annotate, envs, history, runfiles, factory, lights, window |
+| `apps/docs/content/docs/chat.fr.mdx` | discussion |
+| `apps/docs/content/docs/chat.ja.mdx` | discussion |
+| `apps/docs/content/docs/chat.ko.mdx` | discussion |
+| `apps/docs/content/docs/chat.mdx` | discussion |
+| `apps/docs/content/docs/chat.pt-BR.mdx` | discussion |
+| `apps/docs/content/docs/chat.zh-Hant.mdx` | discussion |
+| `apps/docs/content/docs/chat.zh.mdx` | discussion |
 | `apps/mobile/components/chat/chat-message-list.tsx` | chat |
 | `apps/mobile/components/inbox/detail-label.tsx` | stalled |
 | `apps/mobile/components/ui/status-icon.tsx` | factory |
@@ -129,21 +141,27 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/web/features/landing/i18n/ja.ts` | runtime-truth, vibe |
 | `apps/web/features/landing/i18n/ko.ts` | runtime-truth, vibe |
 | `apps/web/features/landing/i18n/zh.ts` | runtime-truth, vibe |
+| `apps/web/app/[workspaceSlug]/(dashboard)/usage/page.tsx` | factory |
 | `package.json` | window |
+| `e2e/perf/agent-recent-work.spec.ts` | window |
 | `packages/core/agents/draft.ts` | lights |
 | `packages/core/agents/index.ts` | fallback |
 | `packages/core/agents/mcp-support.ts` | vibe |
 | `packages/core/agents/stored-draft.ts` | lights |
+| `packages/core/agents/use-workspace-agent-availability.ts` | ux |
 | `packages/core/api/client.test.ts` | diffs-pr, runfiles |
-| `packages/core/api/client.ts` | diffs-pr, annotate, runfiles, external, branch, pulls, window, factory |
-| `packages/core/api/schemas.ts` | diffs-pr, branch, pulls, runtime-truth, factory, window |
+| `packages/core/api/client.ts` | diffs-pr, annotate, runfiles, external, branch, pulls, window, factory, discussion, plan |
+| `packages/core/api/schemas.ts` | diffs-pr, branch, pulls, runtime-truth, factory, window, discussion, plan |
 | `packages/core/appearance/built-in-themes.ts` | look |
 | `packages/core/appearance/index.test.ts` | look |
 | `packages/core/appearance/index.ts` | look |
 | `packages/core/chat/index.ts` | chat |
-| `packages/core/chat/queries.ts` | pulls |
+| `packages/core/chat/mutations.ts` | discussion |
+| `packages/core/chat/queries.ts` | pulls, discussion |
+| `packages/core/config/index.ts` | discussion |
 | `packages/core/diagnostics/diagnostic-context.test.ts` | external |
 | `packages/core/diagnostics/diagnostic-context.ts` | window |
+| `packages/core/drafts/register-all-drafts.ts` | discussion |
 | `packages/core/drafts/reply-annotation.test.ts` | runfiles |
 | `packages/core/drafts/reply-annotation.ts` | runfiles |
 | `packages/core/github/queries.ts` | diffs-pr |
@@ -151,7 +169,10 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/issues/delete-cache.test.ts` | factory |
 | `packages/core/issues/delete-cache.ts` | factory |
 | `packages/core/issues/stores/comment-draft-store.ts` | runfiles |
-| `packages/core/package.json` | runfiles, external, chat, plan, tabs, branch, pulls, window, first, factory, queue |
+| `packages/core/issues/stores/issue-sidebar-sections-persistence.test.ts` | window |
+| `packages/core/issues/stores/issue-sidebar-sections-store.ts` | window |
+| `packages/core/modals/store.ts` | window |
+| `packages/core/package.json` | runfiles, external, chat, plan, tabs, branch, pulls, window, first, factory, queue, discussion |
 | `packages/core/paths/paths.test.ts` | factory |
 | `packages/core/paths/paths.ts` | external, chat, factory, window |
 | `packages/core/paths/route-icons.ts` | annotate, workbench, external, plan, window |
@@ -161,9 +182,10 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/paths/tab-presentation.ts` | diffs-pr, workbench, external, chat, plan |
 | `packages/core/paths/tab-subject.test.ts` | chat, plan |
 | `packages/core/paths/tab-subject.ts` | diffs-pr, workbench, external, chat, plan, window |
+| `packages/core/platform/auth-initializer.tsx` | discussion |
 | `packages/core/platform/core-provider.tsx` | factory |
 | `packages/core/realtime/use-realtime-sync-task-messages.test.tsx` | runfiles |
-| `packages/core/realtime/use-realtime-sync.ts` | runfiles, pulls, window, factory |
+| `packages/core/realtime/use-realtime-sync.ts` | runfiles, pulls, window, factory, discussion |
 | `packages/core/runtimes/display.ts` | vibe |
 | `packages/core/runtimes/rate-limits.ts` | runtime-truth, vibe |
 | `packages/core/shortcuts/definitions.ts` | enter |
@@ -171,21 +193,23 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/shortcuts/store.test.ts` | enter |
 | `packages/core/shortcuts/store.ts` | enter |
 | `packages/core/types/agent.ts` | runtime-truth, vibe, lights |
-| `packages/core/types/chat.ts` | branch, chat, factory, window |
+| `packages/core/types/chat.ts` | branch, chat, factory, window, discussion |
 | `packages/core/types/events.ts` | window |
 | `packages/core/types/github.ts` | diffs-pr |
 | `packages/core/types/inbox.ts` | stalled |
-| `packages/core/types/index.ts` | diffs-pr, branch, factory, lights |
+| `packages/core/types/index.ts` | diffs-pr, branch, factory, lights, discussion |
 | `packages/core/types/issue-status.ts` | factory |
 | `packages/core/types/issue.ts` | factory |
 | `packages/ui/components/common/actor-avatar.tsx` | lights |
 | `packages/ui/components/common/reaction-bar.tsx` | ux |
+| `packages/ui/components/ui/context-menu.tsx` | factory |
 | `packages/ui/docs/motion.md` | look, pulls, model |
 | `packages/ui/docs/motion.zh.md` | look, pulls, model |
 | `packages/ui/icons/drawings/drawings.mjs` | runfiles, workbench, external, factory |
 | `packages/ui/icons/glyphs.ts` | runfiles, workbench, external, factory |
 | `packages/ui/icons/index.ts` | runfiles, factory |
 | `packages/ui/package.json` | look, model, window, first, lights |
+| `packages/views/agents/components/agent-activity-hover-content.tsx` | window |
 | `packages/views/agents/components/agent-advanced-settings.test.tsx` | fallback |
 | `packages/views/agents/components/agent-advanced-settings.tsx` | fallback |
 | `packages/views/agents/components/agent-detail-inspector.tsx` | lights |
@@ -198,25 +222,29 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/agents/components/inspector/thinking-picker.tsx` | runtime-truth |
 | `packages/views/agents/components/inspector/thinking-prop-row.test.tsx` | runtime-truth |
 | `packages/views/agents/components/inspector/thinking-prop-row.tsx` | chat, runtime-truth |
-| `packages/views/agents/components/tabs/activity-tab.tsx` | runfiles |
+| `packages/views/agents/components/tabs/activity-tab.test.ts` | window |
+| `packages/views/agents/components/tabs/activity-tab.tsx` | runfiles, window |
 | `packages/views/agents/components/tabs/runtime-config-tab.tsx` | fallback |
 | `packages/views/agents/create/agent-configuration-panel.tsx` | lights |
 | `packages/views/autopilots/components/autopilot-detail-page.test.tsx` | ux, window |
 | `packages/views/autopilots/components/autopilot-detail-page.tsx` | ux |
-| `packages/views/chat/chat-page.test.tsx` | chat, first |
-| `packages/views/chat/chat-page.tsx` | chat, branch, first, queue |
+| `packages/views/chat/chat-page.test.tsx` | chat, first, discussion |
+| `packages/views/chat/chat-page.tsx` | chat, branch, first, queue, discussion |
 | `packages/views/chat/components/chat-automation-button.test.tsx` | chat |
 | `packages/views/chat/components/chat-automation-button.tsx` | chat |
 | `packages/views/chat/components/chat-column.ts` | chat |
 | `packages/views/chat/components/chat-conversation-body.test.tsx` | ux |
-| `packages/views/chat/components/chat-conversation-body.tsx` | chat, ux, pulls, first |
+| `packages/views/chat/components/chat-conversation-body.tsx` | chat, ux, pulls, first, discussion |
 | `packages/views/chat/components/chat-conversation-integration.test.tsx` | enter |
+| `packages/views/chat/components/chat-empty-state.tsx` | discussion |
+| `packages/views/chat/components/chat-empty-state.test.tsx` | discussion |
 | `packages/views/chat/components/chat-input-upload-unmount.test.tsx` | chat |
-| `packages/views/chat/components/chat-input.test.tsx` | enter |
-| `packages/views/chat/components/chat-input.tsx` | chat, enter, first, model |
+| `packages/views/chat/components/chat-input.test.tsx` | enter, discussion |
+| `packages/views/chat/components/chat-input.tsx` | chat, enter, first, model, discussion |
 | `packages/views/chat/components/chat-message-list.test.tsx` | calls, chat |
-| `packages/views/chat/components/chat-message-list.tsx` | chat, ux, branch, pulls, first |
-| `packages/views/chat/components/chat-session-header.tsx` | chat |
+| `packages/views/chat/components/chat-message-list.tsx` | chat, ux, branch, pulls, first, discussion |
+| `packages/views/chat/components/chat-session-header.tsx` | chat, discussion |
+| `packages/views/chat/components/chat-smoothness.test.tsx` | discussion |
 | `packages/views/chat/components/chat-thinking-stream.test.tsx` | calls |
 | `packages/views/chat/components/chat-thinking-stream.tsx` | calls, chat, first |
 | `packages/views/chat/components/chat-thread-list.tsx` | chat |
@@ -226,16 +254,22 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/chat/components/chat-wakeups.tsx` | chat |
 | `packages/views/chat/components/chat-window-messages.tsx` | ux |
 | `packages/views/chat/components/chat-window.tsx` | branch |
+| `packages/views/chat/components/conversation-starter-list.tsx` | discussion |
 | `packages/views/chat/components/use-chat-annotations.ts` | chat |
-| `packages/views/chat/components/use-chat-controller.test.tsx` | chat |
-| `packages/views/chat/components/use-chat-controller.ts` | chat |
+| `packages/views/chat/components/use-chat-controller.test.tsx` | chat, discussion |
+| `packages/views/chat/components/use-chat-controller.ts` | chat, discussion |
+| `packages/views/chat/components/use-chat-controller.v1-sidebar.test.tsx` | discussion |
+| `packages/views/chat/components/use-chat-controller.workspace.test.tsx` | discussion |
 | `packages/views/chat/components/use-chat-conversation.ts` | ux |
+| `packages/views/chat/components/use-chat-focus-redirect.test.tsx` | model |
+| `packages/views/chat/components/use-chat-focus-redirect.ts` | model |
+| `packages/views/chat/lib/format.ts` | discussion |
 | `packages/views/chat/lib/thinking-steps.test.ts` | calls |
 | `packages/views/chat/lib/thinking-steps.ts` | calls |
 | `packages/views/common/actor-avatar.tsx` | look, lights |
 | `packages/views/common/segmented-toggle.tsx` | window |
 | `packages/views/common/task-transcript/agent-transcript-dialog.test.tsx` | calls, runfiles |
-| `packages/views/common/task-transcript/agent-transcript-dialog.tsx` | calls, runfiles |
+| `packages/views/common/task-transcript/agent-transcript-dialog.tsx` | calls, runfiles, window |
 | `packages/views/common/task-transcript/build-steps.test.ts` | calls |
 | `packages/views/common/task-transcript/build-steps.ts` | calls |
 | `packages/views/common/task-transcript/build-timeline.test.ts` | calls |
@@ -243,10 +277,19 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/common/task-transcript/run-outcome.test.ts` | runfiles |
 | `packages/views/common/task-transcript/run-outcome.ts` | runfiles |
 | `packages/views/common/task-transcript/tool-details-hidden.tsx` | calls |
-| `packages/views/dashboard/components/dashboard-page.tsx` | window |
+| `packages/views/common/task-transcript/transcript-button.test.tsx` | window |
+| `packages/views/common/task-transcript/transcript-button.tsx` | window |
+| `packages/views/common/task-transcript/waterfall.ts` | window |
+| `packages/views/common/use-now.ts` | window |
+| `packages/views/dashboard/components/dashboard-page.tsx` | window, factory |
+| `packages/views/dashboard/components/dashboard-shared.tsx` | factory |
+| `packages/views/dashboard/components/leaderboard.tsx` | factory |
+| `packages/views/dashboard/components/usage-trend-card.tsx` | factory |
+| `packages/views/dashboard/index.ts` | factory |
 | `packages/views/docs/components/doc-history-page.test.tsx` | ux |
 | `packages/views/docs/components/doc-history-page.tsx` | ux |
 | `packages/views/docs/components/doc-not-found.test.tsx` | ux |
+| `packages/views/docs/components/doc-page.test.tsx` | window |
 | `packages/views/docs/components/doc-page.tsx` | ux |
 | `packages/views/docs/components/docs-home-page.tsx` | window |
 | `packages/views/editor/attachment.tsx` | chat |
@@ -272,8 +315,10 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/inbox/components/inbox-view.ts` | plan |
 | `packages/views/inbox/components/v1-inbox-sections.ts` | stalled |
 | `packages/views/issue-views/view-header.tsx` | window |
+| `packages/views/issues/actions/__tests__/issue-actions-menu.test.tsx` | factory |
+| `packages/views/issues/actions/issue-actions-context-menu.tsx` | factory |
 | `packages/views/issues/actions/issue-actions-dropdown.tsx` | annotate |
-| `packages/views/issues/actions/issue-actions-menu-items.tsx` | annotate |
+| `packages/views/issues/actions/issue-actions-menu-items.tsx` | annotate, factory |
 | `packages/views/issues/components/annotation-composer.tsx` | runfiles |
 | `packages/views/issues/components/board-card.tsx` | window, queue |
 | `packages/views/issues/components/board-column.tsx` | ux, window |
@@ -283,23 +328,42 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/issues/components/comment-input.tsx` | annotate, runfiles, window |
 | `packages/views/issues/components/composer-focus.ts` | runfiles |
 | `packages/views/issues/components/create-run-hint.tsx` | queue |
+| `packages/views/issues/components/deliverables/deliverables-section.tsx` | window |
+| `packages/views/issues/components/execution-log-section.test.tsx` | window |
+| `packages/views/issues/components/execution-log-section.tsx` | window |
 | `packages/views/issues/components/find-bar.tsx` | chat |
 | `packages/views/issues/components/index.ts` | external |
-| `packages/views/issues/components/inline-comment-run.test.tsx` | calls |
-| `packages/views/issues/components/inline-comment-run.tsx` | calls |
-| `packages/views/issues/components/issue-agent-header-chip.tsx` | queue |
+| `packages/views/issues/components/inline-comment-run-header-lazy.test.tsx` | window |
+| `packages/views/issues/components/inline-comment-run.focus.test.tsx` | window |
+| `packages/views/issues/components/inline-comment-run.test.tsx` | calls, window |
+| `packages/views/issues/components/inline-comment-run.tsx` | calls, window |
+| `packages/views/issues/components/issue-agent-header-chip.focus.test.tsx` | window |
+| `packages/views/issues/components/issue-agent-header-chip.test.tsx` | window |
+| `packages/views/issues/components/issue-agent-header-chip.tsx` | queue, window |
+| `packages/views/issues/components/issue-apps-section.tsx` | window |
+| `packages/views/issues/components/issue-blockers.tsx` | window |
 | `packages/views/issues/components/issue-detail-route.tsx` | annotate |
+| `packages/views/issues/components/issue-detail.comment-navigation.test.tsx` | window |
+| `packages/views/issues/components/issue-detail.inbox.test.tsx` | window |
 | `packages/views/issues/components/issue-detail.subscriptions.test.tsx` | runfiles |
 | `packages/views/issues/components/issue-detail.test.tsx` | history |
 | `packages/views/issues/components/issue-detail.tsx` | annotate, history, external, ux, window, queue |
 | `packages/views/issues/components/issue-environments-section.test.tsx` | workbench |
-| `packages/views/issues/components/issue-environments-section.tsx` | workbench |
+| `packages/views/issues/components/issue-environments-section.tsx` | workbench, window |
+| `packages/views/issues/components/issue-runs-cumulative-chart.tsx` | window |
+| `packages/views/issues/components/issue-runs-dialog.test.tsx` | window |
+| `packages/views/issues/components/issue-runs-dialog.tsx` | window |
+| `packages/views/issues/components/issue-sidebar-settings.tsx` | window |
 | `packages/views/issues/components/issues-page.test.tsx` | window |
+| `packages/views/issues/components/list-row.tsx` | factory |
+| `packages/views/issues/components/metadata-section.tsx` | window |
 | `packages/views/issues/components/pull-request-list.test.tsx` | diffs-pr, workbench, external |
 | `packages/views/issues/components/pull-request-list.tsx` | diffs-pr, ux |
-| `packages/views/issues/components/pull-requests-section.tsx` | diffs-pr |
+| `packages/views/issues/components/pull-requests-section.tsx` | diffs-pr, window |
+| `packages/views/issues/components/quick-actions-section.tsx` | window |
 | `packages/views/issues/components/reply-annotations.tsx` | runfiles |
 | `packages/views/issues/components/reply-input.tsx` | runfiles |
+| `packages/views/issues/components/retry-run-button.tsx` | window |
 | `packages/views/issues/components/status-icon.test.tsx` | factory |
 | `packages/views/issues/components/status-icon.tsx` | factory |
 | `packages/views/issues/components/task-run-labels.test.ts` | runfiles |
@@ -307,11 +371,14 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/issues/components/thread-minimap.test.tsx` | runfiles |
 | `packages/views/issues/components/thread-minimap.tsx` | runfiles |
 | `packages/views/issues/components/use-comment-annotations.tsx` | chat |
+| `packages/views/issues/components/wakeups-section.test.tsx` | window |
+| `packages/views/issues/components/wakeups-section.tsx` | window |
 | `packages/views/issues/hooks/use-in-page-find.ts` | window |
 | `packages/views/issues/surface/issue-surface.test.tsx` | window |
-| `packages/views/issues/surface/issue-surface.tsx` | window |
+| `packages/views/issues/surface/issue-surface.tsx` | factory, window |
 | `packages/views/issues/utils/scroll-to-timeline-comment.ts` | window |
 | `packages/views/layout-tour/layout-tour.test.tsx` | window |
+| `packages/views/layout/account-menu.tsx` | window |
 | `packages/views/layout/app-rail.test.tsx` | window |
 | `packages/views/layout/breadcrumb-header.tsx` | chat, ux, window |
 | `packages/views/layout/feature-intro.tsx` | window |
@@ -327,67 +394,108 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/layout/sidebar-project-menu.tsx` | window |
 | `packages/views/layout/tab-presentation.test.tsx` | plan, ux |
 | `packages/views/layout/tab-presentation.tsx` | diffs-pr, workbench, ux |
-| `packages/views/layout/v1-settings-sidebar.tsx` | ux, window |
+| `packages/views/layout/v1-settings-sidebar.tsx` | ux, window, settings |
 | `packages/views/layout/v1-sidebar.test.tsx` | plan, window |
 | `packages/views/layout/v1-sidebar.tsx` | external, plan, tabs, window |
 | `packages/views/layout/workspace-presence-prefetch.tsx` | lights |
+| `packages/views/common/use-dialog-return-focus.ts` | window |
 | `packages/views/locales/*/*.json` | diffs-pr, annotate, calls, history, runfiles, stalled, fallback, chat, plan, tabs, ux, runtime-truth, factory, queue, window |
 | `packages/views/locales/en.ts` | workbench, plan, window, first, factory, queue |
+| `packages/views/locales/en/chat.json` | discussion |
+| `packages/views/locales/en/search.json` | window |
 | `packages/views/locales/en/settings.json` | enter, factory, window |
 | `packages/views/locales/es.ts` | workbench, plan, window, first, factory, queue |
+| `packages/views/locales/es/chat.json` | discussion |
 | `packages/views/locales/es/settings.json` | enter, factory |
 | `packages/views/locales/fr.ts` | workbench, plan, window, first, factory, queue |
+| `packages/views/locales/fr/chat.json` | discussion |
 | `packages/views/locales/fr/settings.json` | enter, factory |
 | `packages/views/locales/ja.ts` | workbench, plan, window, first, factory, queue |
+| `packages/views/locales/ja/chat.json` | discussion |
 | `packages/views/locales/ja/settings.json` | enter, factory, window |
 | `packages/views/locales/ko.ts` | workbench, plan, window, first, factory, queue |
+| `packages/views/locales/ko/chat.json` | discussion |
 | `packages/views/locales/ko/settings.json` | enter, factory |
 | `packages/views/locales/pt-BR.ts` | workbench, plan, window, first, factory, queue |
+| `packages/views/locales/pt-BR/chat.json` | discussion |
 | `packages/views/locales/pt-BR/settings.json` | enter, factory |
 | `packages/views/locales/ru.ts` | workbench, plan, window, first, factory, queue |
+| `packages/views/locales/ru/chat.json` | discussion |
 | `packages/views/locales/ru/settings.json` | enter, factory, window |
 | `packages/views/locales/zh-Hans.ts` | workbench, plan, window, first, factory, queue |
+| `packages/views/locales/zh-Hans/chat.json` | discussion |
 | `packages/views/locales/zh-Hans/settings.json` | enter, factory |
 | `packages/views/locales/zh-Hant.ts` | workbench, plan, window, first, factory, queue |
+| `packages/views/locales/zh-Hant/chat.json` | discussion |
 | `packages/views/locales/zh-Hant/settings.json` | enter, factory |
-| `packages/views/modals/create-issue.tsx` | queue |
+| `packages/views/modals/create-issue-dialog.tsx` | window |
+| `packages/views/modals/create-issue.test.tsx` | queue, window |
+| `packages/views/modals/create-issue.tsx` | queue, window |
+| `packages/views/modals/create-project.tsx` | window |
+| `packages/views/modals/issue-picker-modal.tsx` | window |
 | `packages/views/modals/keyboard-shortcuts.test.tsx` | ux |
-| `packages/views/modals/keyboard-shortcuts.tsx` | ux, enter |
+| `packages/views/modals/keyboard-shortcuts.tsx` | ux, enter, window |
+| `packages/views/modals/quick-assignee-bar.tsx` | window |
+| `packages/views/modals/registry.tsx` | window |
 | `packages/views/navigation/types.ts` | tabs |
 | `packages/views/package.json` | runfiles, workbench, external, chat, plan, pulls, window, factory, place, queue |
 | `packages/views/platform/index.ts` | diffs-pr, annotate, runfiles, workbench, external |
-| `packages/views/projects/components/index.ts` | tabs |
+| `packages/views/plugins/plugin-panel-section.tsx` | window |
+| `packages/views/projects/components/index.ts` | tabs, window |
 | `packages/views/projects/components/project-detail.test.tsx` | ux |
 | `packages/views/projects/components/project-detail.tsx` | ux |
+| `packages/views/projects/components/project-lead-picker.tsx` | window |
+| `packages/views/projects/components/project-properties.tsx` | window |
+| `packages/views/projects/components/project-row-actions.tsx` | window |
+| `packages/views/projects/components/project-running-agents-pill.tsx` | window |
 | `packages/views/projects/components/project-workbench-chat-r3.test.tsx` | chat |
 | `packages/views/projects/components/project-workbench-peek-anchor.test.tsx` | window |
 | `packages/views/projects/components/project-workbench.tsx` | plan, window, queue |
+| `packages/views/projects/components/projects-page.tsx` | window |
 | `packages/views/projects/components/workbench-storage.ts` | plan |
+| `packages/views/runtimes/components/machine-cli-section.test.tsx` | settings |
+| `packages/views/runtimes/components/machine-cli-section.tsx` | settings |
 | `packages/views/runtimes/components/provider-logo.tsx` | vibe |
 | `packages/views/runtimes/components/rate-limit-section.tsx` | runtime-truth |
 | `packages/views/runtimes/components/runtime-detail-page.test.tsx` | window |
 | `packages/views/runtimes/components/runtime-detail-visibility.test.tsx` | window |
 | `packages/views/runtimes/components/runtime-machines.ts` | fallback |
 | `packages/views/runtimes/components/runtime-profile-catalog.ts` | vibe |
+| `packages/views/runtimes/components/runtime-profiles-dialog.tsx` | settings |
 | `packages/views/runtimes/components/runtimes-intro.tsx` | window |
 | `packages/views/runtimes/components/runtimes-page.test.tsx` | window |
-| `packages/views/runtimes/components/runtimes-page.tsx` | window |
+| `packages/views/runtimes/components/runtimes-page.tsx` | window, settings |
+| `packages/views/runtimes/components/update-section.test.tsx` | settings |
+| `packages/views/runtimes/components/update-section.tsx` | settings |
 | `packages/views/runtimes/index.ts` | window |
-| `packages/views/search/commands/global-commands.tsx` | tabs |
+| `packages/views/search/commands/context-commands.tsx` | window |
+| `packages/views/search/commands/global-commands.tsx` | tabs, window |
+| `packages/views/search/footer.test.tsx` | window |
 | `packages/views/search/footer.tsx` | ux |
+| `packages/views/search/host-dialogs.tsx` | window |
+| `packages/views/search/pages/other-pages.tsx` | window |
+| `packages/views/search/pages/page-view.tsx` | window |
 | `packages/views/search/root-view.tsx` | external |
+| `packages/views/search/search-command.test.tsx` | window, settings |
+| `packages/views/search/types.ts` | window |
 | `packages/views/search/use-root-model.ts` | external, window |
+| `packages/views/settings/components/account-tab.tsx` | settings |
 | `packages/views/settings/components/appearance-tab.test.tsx` | runfiles, look |
-| `packages/views/settings/components/appearance-tab.tsx` | runfiles, window, first |
+| `packages/views/settings/components/appearance-tab.tsx` | runfiles, window, first, settings |
+| `packages/views/settings/components/code-tab.tsx` | settings |
+| `packages/views/settings/components/git-identity-section.tsx` | settings |
 | `packages/views/settings/components/issue-statuses-tab.test.tsx` | factory |
 | `packages/views/settings/components/issue-statuses-tab.tsx` | factory |
 | `packages/views/settings/components/keyboard-shortcuts-tab.test.tsx` | plan |
 | `packages/views/settings/components/keyboard-shortcuts-tab.tsx` | enter |
 | `packages/views/settings/components/preferences-tab.tsx` | factory |
+| `packages/views/settings/components/quick-chat-agent-row.tsx` | settings |
+| `packages/views/settings/components/settings-layout.tsx` | settings |
 | `packages/views/settings/components/settings-page.test.tsx` | workbench, external |
-| `packages/views/settings/components/settings-page.tsx` | workbench, external, factory |
-| `packages/views/settings/components/use-settings-search-index.ts` | workbench, external |
-| `packages/views/settings/components/use-settings-tabs.ts` | workbench, external |
+| `packages/views/settings/components/settings-page.tsx` | workbench, external, factory, settings |
+| `packages/views/settings/components/use-settings-search-index.ts` | workbench, external, settings |
+| `packages/views/settings/components/use-settings-tabs.ts` | workbench, external, settings |
+| `packages/views/settings/components/workspace-tab.tsx` | settings |
 | `packages/views/settings/index.ts` | workbench, external |
 | `packages/views/test/issue-detail-harness.tsx` | window |
 | `packages/views/workflows/workflow-editor-page.test.tsx` | factory |
@@ -396,7 +504,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `scripts/agent-cli-command-names.txt` | vibe |
 | `scripts/run-frontend-quality.mjs` | window |
 | `scripts/run-frontend-quality.test.mjs` | window |
-| `server/cmd/migrate/main.go` | runfiles, panel |
+| `server/cmd/migrate/main.go` | runfiles, panel, discussion |
 | `server/cmd/migrate/migrate_platform_scan_fixes_test.go` | pulls |
 | `server/cmd/multica/cmd_agent.go` | lights |
 | `server/cmd/multica/cmd_agent_copy.go` | lights |
@@ -410,8 +518,9 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/cmd/server/listeners.go` | panel |
 | `server/cmd/server/listeners_scope_test.go` | panel |
 | `server/cmd/server/private_project_routes_test.go` | runfiles, panel |
-| `server/cmd/server/router.go` | diffs-pr, runfiles, branch, panel, factory |
+| `server/cmd/server/router.go` | diffs-pr, runfiles, branch, panel, factory, discussion, plan |
 | `server/internal/daemon/agents_probe.go` | vibe |
+| `server/internal/daemon/agents_refresh.go` | settings |
 | `server/internal/daemon/client.go` | runfiles, fallback, branch, pickup |
 | `server/internal/daemon/client_test.go` | fallback |
 | `server/internal/daemon/config.go` | vibe |
@@ -438,10 +547,11 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/daemonws/notifier.go` | runfiles |
 | `server/internal/handler/agent.go` | branch, lights |
 | `server/internal/handler/agent_names_test.go` | factory, lights |
-| `server/internal/handler/chat.go` | branch, factory |
+| `server/internal/handler/chat.go` | branch, factory, discussion |
 | `server/internal/handler/chat_wakeup.go` | pulls |
 | `server/internal/handler/comment_reply_actions.go` | factory |
-| `server/internal/handler/daemon.go` | stalled, branch, pickup |
+| `server/internal/handler/config.go` | discussion |
+| `server/internal/handler/daemon.go` | stalled, branch, pickup, discussion |
 | `server/internal/handler/github.go` | diffs-pr |
 | `server/internal/handler/github_local_pr.go` | pulls |
 | `server/internal/handler/github_test.go` | diffs-pr |
@@ -455,12 +565,13 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/handler/issue_workflow.go` | factory |
 | `server/internal/handler/issue_workflow_entry.go` | factory |
 | `server/internal/handler/pr_auto_complete.go` | factory |
+| `server/internal/handler/runtime.go` | discussion |
 | `server/internal/handler/runtime_rate_limit.go` | runtime-truth |
 | `server/internal/handler/runtime_rate_limit_test.go` | runtime-truth |
 | `server/internal/handler/task_transcript_purge.go` | runfiles |
 | `server/internal/handler/workspace.go` | factory, pulls |
 | `server/internal/handler/workspace_delete_manifest_test.go` | runfiles, branch, panel, factory |
-| `server/internal/handler/workspace_revoke.go` | panel |
+| `server/internal/handler/workspace_revoke.go` | panel, discussion |
 | `server/internal/inbox/registry.go` | stalled |
 | `server/internal/inbox/snooze.go` | stalled |
 | `server/internal/issueworkflow/issueworkflow.go` | factory |
@@ -476,8 +587,8 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/service/chat_wakeup_condition.go` | pulls |
 | `server/internal/service/issue.go` | factory |
 | `server/internal/service/issue_wakeup.go` | stalled |
-| `server/internal/service/runtime_teardown.go` | branch |
-| `server/internal/service/task.go` | choices, factory |
+| `server/internal/service/runtime_teardown.go` | branch, discussion |
+| `server/internal/service/task.go` | choices, factory, discussion |
 | `server/pkg/agent/agent.go` | branch, vibe, factory |
 | `server/pkg/agent/antigravity.go` | runtime-truth |
 | `server/pkg/agent/antigravity_catalog_unix_test.go` | runtime-truth |
@@ -502,34 +613,38 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/pkg/agent/thinking.go` | runtime-truth, vibe |
 | `server/pkg/agent/thinking_test.go` | runtime-truth |
 | `server/pkg/agent/warm_pool.go` | factory |
-| `server/pkg/db/generated/agent.sql.go` | lights |
-| `server/pkg/db/generated/chat.sql.go` | factory |
+| `server/pkg/db/generated/account_deletion.sql.go` | discussion |
+| `server/pkg/db/generated/agent.sql.go` | lights, discussion |
+| `server/pkg/db/generated/chat.sql.go` | factory, discussion |
 | `server/pkg/db/generated/comment_delivery_obligation.sql.go` | lights |
 | `server/pkg/db/generated/github.sql.go` | pulls |
 | `server/pkg/db/generated/issue.sql.go` | factory |
 | `server/pkg/db/generated/issue_description_collab.sql.go` | factory |
 | `server/pkg/db/generated/issue_property.sql.go` | factory |
 | `server/pkg/db/generated/issue_workflow.sql.go` | factory |
-| `server/pkg/db/generated/models.go` | runfiles, branch, panel, factory, lights |
+| `server/pkg/db/generated/models.go` | runfiles, branch, panel, factory, lights, discussion |
 | `server/pkg/db/generated/pr_automation.sql.go` | factory |
 | `server/pkg/db/generated/qoder_issue_lifecycle.sql.go` | factory |
-| `server/pkg/db/generated/runtime.sql.go` | lights |
+| `server/pkg/db/generated/runtime.sql.go` | lights, discussion |
 | `server/pkg/db/generated/search_index.sql.go` | factory |
 | `server/pkg/db/generated/storage_cleanup.sql.go` | panel |
 | `server/pkg/db/generated/system_wakeup.sql.go` | factory |
+| `server/pkg/db/generated/task_cleanup.sql.go` | discussion |
 | `server/pkg/db/generated/wakeup.sql.go` | stalled, factory |
 | `server/pkg/db/generated/workspace.sql.go` | branch, panel |
 | `server/pkg/db/generated/workspace_delete.sql.go` | runfiles, branch, panel |
-| `server/pkg/db/queries/agent.sql` | lights |
-| `server/pkg/db/queries/chat.sql` | factory |
+| `server/pkg/db/queries/agent.sql` | lights, discussion |
+| `server/pkg/db/queries/chat.sql` | factory, discussion |
 | `server/pkg/db/queries/github.sql` | pulls |
 | `server/pkg/db/queries/issue.sql` | factory |
 | `server/pkg/db/queries/issue_workflow.sql` | factory |
+| `server/pkg/db/queries/runtime.sql` | discussion |
 | `server/pkg/db/queries/storage_cleanup.sql` | panel |
+| `server/pkg/db/queries/task_cleanup.sql` | discussion |
 | `server/pkg/db/queries/wakeup.sql` | stalled |
 | `server/pkg/db/queries/workspace.sql` | branch, panel |
 | `server/pkg/db/queries/workspace_delete.sql` | runfiles, branch, panel |
 | `server/pkg/protocol/events.go` | runfiles, panel, factory |
-| `server/pkg/protocol/messages.go` | runfiles, fallback, choices, factory |
+| `server/pkg/protocol/messages.go` | runfiles, fallback, choices, factory, discussion |
 | `server/pkg/taskfailure/classify.go` | fallback |
 | `server/pkg/taskfailure/content_filter_test.go` | fallback |

@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 const MINUTE_MS = 60_000;
 
@@ -42,4 +42,16 @@ function getSnapshot() {
 /** Wall clock in ms, re-read once a minute so "just now" ages on its own. */
 export function useMinuteNow(): number {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+}
+
+/** Wall clock in ms, re-read each second while `active`: a duration that runs. */
+export function useSecondNow(active: boolean): number {
+  const [time, setTime] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    setTime(Date.now());
+    const id = setInterval(() => setTime(Date.now()), 1_000);
+    return () => clearInterval(id);
+  }, [active]);
+  return time;
 }

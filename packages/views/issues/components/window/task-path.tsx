@@ -3,19 +3,21 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { workflowStep } from "@multica/core/issue-workflows";
+import { useSendBackStore } from "@multica/core/panel";
 import type { AgentTask, Issue, IssueStatus, TimelineEntry } from "@multica/core/types";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { Button } from "@multica/ui/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@multica/ui/components/ui/popover";
-import { ChevronDown } from "@multica/ui/icons";
+import { ChevronDown, ChevronLeft, ChevronRight } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
-import { formatDuration } from "../../../dashboard/utils";
+import { useDurationFormat } from "../../../common/duration";
 import { useLocale, useT } from "../../../i18n";
 import { useStepHandlerLabel } from "../../../workflows/step-handler";
 import { useStatusLabel } from "../../utils/status-label";
 import { workflowHistory, type Visit } from "../../utils/workflow-history";
 import { laneOf, useTaskWorkflow } from "../task-flow";
-import { formatRunning, runningTask } from "./facts";
+import { runningTask } from "./facts";
+import { SendBackDialog } from "./send-back";
 import { taskPath, type PathStep } from "./task-path-data";
 
 /** How often the times move while nothing runs. */
@@ -54,29 +56,15 @@ export function TaskPath({
   const running = !!runningTask(tasks);
   const now = useTick(running ? 1000 : IDLE_TICK_MS);
   const history = useMemo(() => workflowHistory({ issue, timeline, tasks }, now), [issue, timeline, tasks, now]);
+  const frame = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
-  const shown = !!workflow;
-  // A path wider than the page opens on the step the task is in, not on the first.
-  useEffect(() => {
-    const box = scroller.current;
-    if (!box) return;
-    const center = () => {
-      const here = box.querySelector('[aria-current="step"]');
-      if (!here) return;
-      const at = here.getBoundingClientRect();
-      const view = box.getBoundingClientRect();
-      box.scrollLeft += at.left + at.width / 2 - (view.left + view.width / 2);
-    };
-    center();
-    if (typeof ResizeObserver === "undefined") return;
-    const resized = new ResizeObserver(center);
-    resized.observe(box);
-    return () => resized.disconnect();
-  }, [shown, issue.id, issue.status]);
-  if (!workflow) return null;
+  // Whether the path is wider than its place, and how many steps each edge hides.
+  const [edges, setEdges] = useState({ over: false, before: 0, after: 0 });
+  // A step's width in a path too wide: a whole number of them fills the place.
+  const [cell, setCell] = useState(STEP_MIN_WIDTH);
   // A lane skips steps; one the task has been through stays.
-  const lane = laneOf(workflow, issue)?.key;
-  const onPath = workflow.steps.filter(
+  const lane = workflow ? laneOf(workflow, issue)?.key : undefined;
+  const onPath = (workflow?.steps ?? []).filter(
     (s) => !lane || !s.lane_keys?.length || s.lane_keys.includes(lane) || s.status_key === issue.status || history.visits.some((v) => v.status === s.status_key),
   );
   const { steps, returns } = taskPath(
@@ -85,49 +73,117 @@ export function TaskPath({
     history.visits,
   );
   const count = steps.length;
+  const here = steps.findIndex((step) => step.current);
+  const shown = !!workflow;
+  // A path wider than the page opens on the step the task is in, not on the first.
+  useEffect(() => {
+    const box = scroller.current;
+    const outer = frame.current;
+    if (!box || !outer) return;
+    const fit = () => Math.max(1, Math.floor(box.clientWidth / STEP_MIN_WIDTH));
+    const measure = () => {
+      const view = box.getBoundingClientRect();
+      const places = [...box.querySelectorAll("li")].map((li) => li.getBoundingClientRect());
+      // Read off the frame: the edges themselves take room from the scroller.
+      const over = outer.clientWidth > 0 && outer.clientWidth < places.length * STEP_MIN_WIDTH;
+      const before = places.filter((place) => place.left < view.left - 1).length;
+      const after = places.filter((place) => place.right > view.right + 1).length;
+      setEdges((old) => (old.over === over && old.before === before && old.after === after ? old : { over, before, after }));
+    };
+    const center = () => {
+      if (box.clientWidth > 0) setCell(box.clientWidth / fit());
+      // It starts on a step, so none is cut in two.
+      if (here >= 0) box.scrollLeft = Math.max(0, here - Math.floor((fit() - 1) / 2)) * cell;
+      measure();
+    };
+    center();
+    box.addEventListener("scroll", measure, { passive: true });
+    const resized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(center);
+    resized?.observe(box);
+    resized?.observe(outer);
+    return () => {
+      box.removeEventListener("scroll", measure);
+      resized?.disconnect();
+    };
+  }, [shown, issue.id, count, here, edges.over, cell]);
+  const move = (direction: 1 | -1) => {
+    const box = scroller.current;
+    if (box) box.scrollLeft += direction * cell * Math.max(1, Math.floor(box.clientWidth / cell) - 1);
+  };
+  if (!workflow) return null;
   const at = (index: number) => `${((index + 0.5) / count) * 100}%`;
   const lanes = returns.reduce((most, back) => Math.max(most, back.lane + 1), 0);
   const reached = steps.reduce((last, step, i) => (step.visited || step.current ? i : last), 0);
   // The top padding is the room the live halo grows into: a scroller clips it.
   return (
-    <div ref={scroller} data-slot="task-path" data-find-ignore className="overflow-x-auto pt-4">
-      <div style={{ minWidth: count * STEP_MIN_WIDTH }}>
-        <div className="relative" style={{ height: lanes * LANE_HEIGHT + (lanes > 0 ? ARC_HEIGHT : 0) }}>
-          {returns.map((back) => (
-            <div
-              key={`${back.from}-${back.to}`}
-              className="absolute bottom-0 rounded-t-lg border-x border-t border-destructive"
-              style={{
-                left: at(back.to),
-                width: `${((back.from - back.to) / count) * 100}%`,
-                height: ARC_HEIGHT + back.lane * LANE_HEIGHT,
-              }}
-            >
-              <span className="absolute bottom-full left-1/2 -translate-x-1/2 whitespace-nowrap bg-background px-1 text-caption text-destructive">
-                {t(($) => $.task.sent_back, { count: back.count })}
-              </span>
-              <ChevronDown aria-hidden className="absolute -bottom-1 left-0 size-3 -translate-x-1/2 text-destructive" />
-            </div>
-          ))}
+    <div ref={frame} data-find-ignore className="flex min-w-0 items-end gap-1">
+      {edges.over && (
+        <Edge count={edges.before} side="before" label={t(($) => $.task.steps_before, { count: edges.before })} onClick={() => move(-1)} />
+      )}
+      {onMove && <SendBackDialog issue={issue} />}
+      <div ref={scroller} data-slot="task-path" className="min-w-0 flex-1 overflow-x-auto pt-4 [scrollbar-width:none]">
+        <div style={{ minWidth: count * (edges.over ? cell : STEP_MIN_WIDTH) }}>
+          <div className="relative" style={{ height: lanes * LANE_HEIGHT + (lanes > 0 ? ARC_HEIGHT : 0) }}>
+            {returns.map((back) => (
+              <div
+                key={`${back.from}-${back.to}`}
+                className="absolute bottom-0 rounded-t-lg border-x border-t border-destructive"
+                style={{
+                  left: at(back.to),
+                  width: `${((back.from - back.to) / count) * 100}%`,
+                  height: ARC_HEIGHT + back.lane * LANE_HEIGHT,
+                }}
+              >
+                <span className="absolute bottom-full left-1/2 -translate-x-1/2 whitespace-nowrap bg-background px-1 text-caption text-destructive">
+                  {t(($) => $.task.sent_back, { count: back.count })}
+                </span>
+                <ChevronDown aria-hidden className="absolute -bottom-1 left-0 size-3 -translate-x-1/2 text-destructive" />
+              </div>
+            ))}
+          </div>
+          <ol aria-label={t(($) => $.board.steps_label)} className="relative flex">
+            <span aria-hidden className="absolute top-2 h-0.5 bg-border" style={{ left: at(0), right: `${(0.5 / count) * 100}%` }} />
+            <span aria-hidden className="absolute top-2 h-0.5 bg-info" style={{ left: at(0), width: `${(reached / count) * 100}%` }} />
+            {steps.map((step, index) => (
+              <li key={step.status} className="relative min-w-0 flex-1">
+                <Step
+                  step={step}
+                  running={running}
+                  visits={history.visits}
+                  elapsed={step.current && running ? runElapsed(history.visits, now) : null}
+                  handler={workflowStep(workflow, step.status)}
+                  onMove={onMove}
+                  issueId={issue.id}
+                  earlier={index < here}
+                />
+              </li>
+            ))}
+          </ol>
         </div>
-        <ol aria-label={t(($) => $.board.steps_label)} className="relative flex">
-          <span aria-hidden className="absolute top-2 h-0.5 bg-border" style={{ left: at(0), right: `${(0.5 / count) * 100}%` }} />
-          <span aria-hidden className="absolute top-2 h-0.5 bg-info" style={{ left: at(0), width: `${(reached / count) * 100}%` }} />
-          {steps.map((step) => (
-            <li key={step.status} className="relative min-w-0 flex-1">
-              <Step
-                step={step}
-                running={running}
-                visits={history.visits}
-                elapsed={step.current && running ? runElapsed(history.visits, now) : null}
-                handler={workflowStep(workflow, step.status)}
-                onMove={onMove}
-              />
-            </li>
-          ))}
-        </ol>
       </div>
+      {edges.over && (
+        <Edge count={edges.after} side="after" label={t(($) => $.task.steps_after, { count: edges.after })} onClick={() => move(1)} />
+      )}
     </div>
+  );
+}
+
+/** How many steps the path hides on one side, and the way to them. */
+function Edge({ count, side, label, onClick }: { count: number; side: "before" | "after"; label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      disabled={count === 0}
+      onClick={onClick}
+      // Its room is kept at the end of the way, so the steps do not move under the pointer.
+      className="flex h-14 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-micro tabular-nums text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring disabled:invisible"
+    >
+      {side === "before" && <ChevronLeft aria-hidden className="size-3.5" />}
+      {count}
+      {side === "after" && <ChevronRight aria-hidden className="size-3.5" />}
+    </button>
   );
 }
 
@@ -144,6 +200,8 @@ function Step({
   elapsed,
   handler,
   onMove,
+  issueId,
+  earlier,
 }: {
   step: PathStep;
   running: boolean;
@@ -151,8 +209,13 @@ function Step({
   elapsed: number | null;
   handler: ReturnType<typeof workflowStep>;
   onMove?: (status: IssueStatus) => void;
+  issueId: string;
+  /** Before the current step: going there is sending the task back. */
+  earlier: boolean;
 }) {
+  const { formatDuration } = useDurationFormat();
   const { t } = useT("tasks");
+  const askSendBack = useSendBackStore((s) => s.ask);
   const locale = useLocale();
   const labelOf = useStatusLabel(useWorkspaceId());
   const handlerLabel = useStepHandlerLabel(undefined);
@@ -160,8 +223,8 @@ function Step({
   const [open, setOpen] = useState(false);
   const status = step.status as IssueStatus;
   const name = labelOf(status);
-  const spent = (ms: number | null) => (ms == null ? null : formatDuration(ms / 1000, t(($) => $.board.less_than_minute)));
-  const time = elapsed != null ? formatRunning(elapsed) : spent(step.duration);
+  const spent = (ms: number | null) => (ms == null ? null : formatDuration(ms));
+  const time = elapsed != null ? formatDuration(elapsed) : spent(step.duration);
   const here = visits.filter((visit) => visit.status === step.status);
   const who = handlerLabel(handler ?? undefined);
   const date = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -223,10 +286,11 @@ function Step({
             size="sm"
             onClick={() => {
               setOpen(false);
-              onMove(status);
+              if (earlier) askSendBack(issueId, status);
+              else onMove(status);
             }}
           >
-            {t(($) => $.task.move_here)}
+            {earlier ? t(($) => $.task.send_back_to, { step: name }) : t(($) => $.task.move_here)}
           </Button>
         )}
       </PopoverContent>

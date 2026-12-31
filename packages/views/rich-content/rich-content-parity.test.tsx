@@ -30,13 +30,14 @@ vi.mock("../i18n", async () => {
   const editor = (await import("../locales/en/editor.json")).default;
   const chat = (await import("../locales/en/chat.json")).default;
   const agents = (await import("../locales/en/agents.json")).default;
+  const common = (await import("../locales/en/common.json")).default;
   return {
     useT: (ns?: string) => ({
       t: (
         select: (bundle: Record<string, unknown>) => string,
         opts?: { count?: number },
       ) => {
-        const bundle = ns === "chat" ? chat : ns === "agents" ? agents : editor;
+        const bundle = ns === "chat" ? chat : ns === "agents" ? agents : ns === "common" ? common : editor;
         const resolved = select(bundle as Record<string, unknown>);
         if (resolved !== undefined) return resolved;
         if (opts?.count != null) return `${opts.count} steps`;

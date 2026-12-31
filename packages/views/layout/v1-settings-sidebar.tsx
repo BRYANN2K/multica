@@ -31,6 +31,7 @@ import { useT } from "../i18n";
 import { AppLink, useNavigation } from "../navigation";
 import { HighlightText } from "../search/highlight-text";
 import { resolveSettingsLocation, settingsHref } from "../settings/components/settings-navigation";
+import { useSectionRows } from "../settings/components/simple/use-section-rows";
 import { searchSettings, type SettingsSearchEntry } from "../settings/components/settings-search";
 import { useSettingsSearchIndex } from "../settings/components/use-settings-search-index";
 import { useVisibleSettingsTabs } from "../settings/components/use-settings-tabs";
@@ -132,6 +133,7 @@ export function V1SettingsSidebar({
   const onSettingsRoute = isPathWithin(pathname, p.settings());
   const settingsLocation = onSettingsRoute ? resolveSettingsLocation(searchParams) : null;
   const activeSettingsTab = settingsLocation?.tab ?? null;
+  const { simple, rows } = useSectionRows(visibleTabs);
 
   const tabHref = (tab: string) =>
     onSettingsRoute
@@ -298,7 +300,7 @@ export function V1SettingsSidebar({
       }
     }
 
-    return result;
+    return rows(result);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- tabHref derives from p/onSettingsRoute/searchParams
   }, [
     visibleGroups,
@@ -312,12 +314,14 @@ export function V1SettingsSidebar({
     appsAvailable,
     appsAttention,
     runtimeAlertCount,
+    rows,
     t,
   ]);
 
   const workspaceScopeLabel = workspace?.name || tSettings(($) => $.page.groups.workspace);
   const consolidatedRoutes = useMemo<ConsolidatedRouteSearchMeta[]>(() => {
-    if (isGuest) return [];
+    // In ten sections these places are doors, and search finds the doors.
+    if (isGuest || simple) return [];
     const capabilitiesScope = `${workspaceScopeLabel} › ${t(($) => $.v1.settings_capabilities)}`;
     return [
       {
@@ -353,7 +357,7 @@ export function V1SettingsSidebar({
           ]
         : []),
     ];
-  }, [appsAvailable, isGuest, p, t, workspaceScopeLabel]);
+  }, [appsAvailable, isGuest, p, simple, t, workspaceScopeLabel]);
 
   // The page open is always in view, also when it was reached from elsewhere.
   // Only the menu moves, and only as far as needed.
@@ -516,8 +520,8 @@ export function V1SettingsSidebar({
                 const page = route ? undefined : tabByValue.get(result.tab);
                 const path = route
                   ? route.scopeLabel
-                  : [page?.scopeLabel, result.anchor || result.integration ? page?.label : null]
-                      .filter(Boolean)
+                  : [page?.scopeLabel, simple || result.anchor || result.integration ? page?.label : null]
+                      .filter((part, at, parts) => part && parts.indexOf(part) === at)
                       .join(" › ");
                 return (
                   <li key={`${result.tab}#${result.anchor ?? ""}#${result.integration ?? ""}`}>

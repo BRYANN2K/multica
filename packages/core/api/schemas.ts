@@ -1220,6 +1220,8 @@ export interface AppConfigResponse {
   /** Whether agent create/update persists `conversation_starters`. Older servers
    * silently ignored the unknown field, so absent must be treated as false. */
   agent_conversation_starters_supported?: boolean;
+  /** Whether a discussion keeps its own model. */
+  chat_model_supported?: boolean;
   webhook_payload_conditions_supported?: boolean;
   /** Whether issue create atomically validates and persists `properties`.
    * Older servers silently ignore the field, so absent means unsupported. */
@@ -1652,6 +1654,7 @@ export const AppConfigSchema = z.object({
   feature_flags: FeatureFlagsSchema,
   local_worktree_supported: BooleanWithDefaultSchema(false),
   agent_conversation_starters_supported: BooleanWithDefaultSchema(false),
+  chat_model_supported: BooleanWithDefaultSchema(false),
   webhook_payload_conditions_supported: BooleanWithDefaultSchema(false),
   issue_create_properties_supported: BooleanWithDefaultSchema(false),
   issue_auto_title_supported: BooleanWithDefaultSchema(false),
@@ -1679,6 +1682,7 @@ export const EMPTY_APP_CONFIG: AppConfigResponse = {
   local_worktree_supported: false,
   // Fail closed: old servers returned success while dropping the field.
   agent_conversation_starters_supported: false,
+  chat_model_supported: false,
   webhook_payload_conditions_supported: false,
   // Fail closed: old servers returned success while dropping create properties.
   issue_create_properties_supported: false,
@@ -2991,6 +2995,7 @@ export const AgentActivityBucketListSchema = z.array(z.object({
 }).loose());
 
 export const AgentTaskListSchema = z.array(AgentTaskSchema);
+export const IssueRunFailuresSchema = z.object({ tasks: AgentTaskListSchema });
 
 // Working-agent summary rows power live status chips across issue headers and
 // the project chat running-agents pill. Malformed optional fields (such as a
@@ -3164,12 +3169,22 @@ const ChatBranchSourceSchema = z.object({
   unavailable: z.boolean().optional().catch(undefined),
 }).loose();
 
+const ChatModelOverrideSchema = z.object({
+  agent_id: z.string(),
+  provider: z.string().default(""),
+  runtime_id: z.string().optional(),
+  model: z.string().default(""),
+  thinking_level: z.string().default(""),
+  service_tier: z.string().default(""),
+}).loose();
+
 export const ChatSessionSchema: z.ZodType<ChatSession> = z.object({
   id: z.string(),
   workspace_id: z.string().default(""),
   agent_id: z.string().default(""),
   creator_id: z.string().default(""),
   project_id: z.string().nullable().optional(),
+  model_override: ChatModelOverrideSchema.nullable().optional().catch(undefined),
   title: z.string().default(""),
   status: z.enum(["active", "archived"]).catch("active"),
   has_unread: z.boolean().default(false),

@@ -31,8 +31,8 @@ describe("parseKey", () => {
 });
 
 describe("PageDrivers", () => {
-  const skippy = { agent: "Skippy", run: "run-1" };
-  const other = { agent: "Skippy", run: "run-2" };
+  const nova = { agent: "Nova", run: "run-1" };
+  const other = { agent: "Nova", run: "run-2" };
   const setup = () => {
     const onDriver = vi.fn();
     return { drivers: new PageDrivers(onDriver), onDriver };
@@ -43,18 +43,18 @@ describe("PageDrivers", () => {
   it("knows whose click opens a page, until a person takes it", () => {
     const { drivers } = setup();
     expect(drivers.callerOf("a")).toBeNull();
-    drivers.opened("a", skippy);
-    expect(drivers.callerOf("a")).toEqual(skippy);
+    drivers.opened("a", nova);
+    expect(drivers.callerOf("a")).toEqual(nova);
     drivers.hold("a", true);
     expect(drivers.callerOf("a")).toBeNull();
   });
 
   it("keeps two runs of one agent on their own pages", () => {
     const { drivers } = setup();
-    drivers.opened("a", skippy);
+    drivers.opened("a", nova);
     drivers.opened("b", other);
     vi.advanceTimersByTime(5);
-    drivers.use("a", skippy);
+    drivers.use("a", nova);
     expect(drivers.pageOf("run-1")).toBe("a");
     expect(drivers.pageOf("run-2")).toBe("b");
     expect(drivers.pageOf("run-3")).toBeNull();
@@ -62,30 +62,30 @@ describe("PageDrivers", () => {
 
   it("makes the agent wait while a person has the page", () => {
     const { drivers, onDriver } = setup();
-    drivers.opened("a", skippy);
+    drivers.opened("a", nova);
     drivers.hold("a", true);
-    expect(drivers.use("a", skippy)).toBe(false);
+    expect(drivers.use("a", nova)).toBe(false);
     expect(drivers.isHeld("a")).toBe(true);
     drivers.hold("a", false);
-    expect(drivers.use("a", skippy)).toBe(true);
+    expect(drivers.use("a", nova)).toBe(true);
     expect(onDriver.mock.calls.map(([, driver]) => driver?.held)).toEqual([false, true, false]);
   });
 
   it("never closes a page a person opened or took", () => {
     const { drivers } = setup();
-    drivers.use("theirs", skippy);
+    drivers.use("theirs", nova);
     expect(drivers.mayClose("theirs")).toBe(false);
-    drivers.opened("taken", skippy);
+    drivers.opened("taken", nova);
     drivers.hold("taken", true);
-    drivers.opened("left", skippy);
-    drivers.opened("watched", skippy);
+    drivers.opened("left", nova);
+    drivers.opened("watched", nova);
     vi.advanceTimersByTime(31 * 60_000);
     expect(drivers.sweep("watched")).toEqual(["left"]);
   });
 
   it("lets go of a page the agent stopped using", () => {
     const { drivers, onDriver } = setup();
-    drivers.opened("a", skippy);
+    drivers.opened("a", nova);
     vi.advanceTimersByTime(11 * 60_000);
     expect(drivers.sweep(null)).toEqual([]);
     expect(onDriver).toHaveBeenLastCalledWith("a", null);

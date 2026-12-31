@@ -1,13 +1,21 @@
 // Everything that waits for the person, as one list: what the plan asks, the
-// runs that failed or ran out of quota, the checks that failed, and the notices
-// that ask for an action. One count, the length of this list.
+// runs that failed or ran out of quota, the checks that failed, the questions
+// of their discussions and the notices that ask for an action. One count, the
+// length of this list.
 
 import { failureClassOf } from "@multica/core/dashboard";
 import type { PlanCard } from "@multica/core/projects/plan";
-import type { AgentTask, InboxItem } from "@multica/core/types";
+import type { AgentTask, ChatSession, InboxItem } from "@multica/core/types";
 import { checkState, isRunning, type QueueEntry } from "../../../review-queue/queue-model";
 
-export type DecisionKind = NonNullable<PlanCard["ask"]> | "failed" | "quota" | "checks" | "held" | "notice";
+export type DecisionKind = NonNullable<PlanCard["ask"]> | "failed" | "quota" | "checks" | "held" | "notice" | "chat";
+
+/** The project a decision belongs to: the one of its task, else of its chat. */
+export const decisionProject = (decision: Pick<Decision, "card" | "session">): string | null =>
+  decision.card?.issue.project_id ?? decision.session?.project_id ?? null;
+
+/** What a person is asked at a step of theirs: said with the step's own name. */
+export const PERSON_STEPS: ReadonlySet<DecisionKind> = new Set(["approve", "review", "unblock", "work"]);
 
 export interface Decision {
   key: string;
@@ -20,6 +28,8 @@ export interface Decision {
   /** The pull request whose checks failed. */
   entry: QueueEntry | null;
   notice: InboxItem | null;
+  /** The discussion whose question waits. */
+  session: ChatSession | null;
   agentId: string | null;
   /** Nothing goes on until the person acts. */
   stopped: boolean;
@@ -39,6 +49,19 @@ function lastRun(tasks: readonly AgentTask[] | undefined): AgentTask | null {
     if (task.status !== "cancelled" && (!last || task.created_at > last.created_at)) last = task;
   }
   return last;
+}
+
+/**
+ * The run that failed on a task nobody works on. `failures` is the server's own
+ * answer, which forgets nothing; without it, the snapshot says what it can.
+ */
+function failedRun(issueId: string, tasks: readonly AgentTask[] | undefined, failures: ReadonlyMap<string, AgentTask> | null): AgentTask | null {
+  if (tasks?.some(isRunning)) return null;
+  const last = lastRun(tasks);
+  if (!failures) return last?.status === "failed" ? last : null;
+  const failed = failures.get(issueId) ?? null;
+  // The snapshot can be ahead: a run that ended well since.
+  return failed && !(last?.status === "completed" && last.created_at > failed.created_at) ? failed : null;
 }
 
 /** A failure that waits for an account to have quota again. */
@@ -61,9 +84,16 @@ export interface DecisionInput {
   userId: string | null;
   /** The member who leads a project. */
   leadOf: (projectId: string) => string | null;
+  /** The latest failed run of each open task; null when the server cannot say. */
+  failures?: ReadonlyMap<string, AgentTask> | null;
+  /** A task put aside waits for nothing. */
+  isParked?: (status: string) => boolean;
+  /** The discussions of the person. */
+  chats?: readonly ChatSession[];
 }
 
 export function buildDecisions(input: DecisionInput): Decision[] {
+  const failures = input.failures ?? null;
   const failing = new Map(input.pulls.filter((entry) => !entry.working && checkState(entry.pr).state === "failed").map((entry) => [entry.issueId, entry]));
   const questions = new Map<string, InboxItem>();
   for (const item of input.inbox) {
@@ -89,6 +119,7 @@ export function buildDecisions(input: DecisionInput): Decision[] {
       task: null,
       entry: null,
       notice: item,
+      session: null,
       agentId: card?.issue.assignee_type === "agent" ? card.issue.assignee_id : null,
       stopped: true,
       since: time(item.created_at),
@@ -102,8 +133,8 @@ export function buildDecisions(input: DecisionInput): Decision[] {
     if (notice) return hold(notice);
     const tasks = input.tasksByIssue.get(issue.id);
     const working = tasks?.some(isRunning) ?? false;
-    const last = lastRun(tasks);
-    const failed = !working && last?.status === "failed" ? last : null;
+    const failed = input.isParked?.(issue.status) ? null : failedRun(issue.id, tasks, failures);
+    const last = failed ?? lastRun(tasks);
     const pull = failing.get(issue.id) ?? null;
     let kind = ask;
     if (!kind || !ASKED.has(kind)) {
@@ -118,9 +149,10 @@ export function buildDecisions(input: DecisionInput): Decision[] {
       kind,
       issueId: issue.id,
       card,
-      task: failed ?? last,
+      task: last,
       entry: kind === "checks" ? pull : null,
       notice: null,
+      session: null,
       agentId: agent?.agent_id ?? (issue.assignee_type === "agent" ? issue.assignee_id : null),
       stopped: !working && (kind === "answer" || kind === "failed" || kind === "quota" || kind === "checks" || kind === "unblock"),
       since:
@@ -139,7 +171,15 @@ export function buildDecisions(input: DecisionInput): Decision[] {
     ((issue.creator_type === "member" && issue.creator_id === input.userId) ||
       (issue.assignee_type === "member" && issue.assignee_id === input.userId) ||
       (issue.project_id !== null && input.leadOf(issue.project_id) === input.userId));
-  for (const card of input.cards) if (theirs(card)) add(card, null);
+  // A failure nobody else would be told of: the person started that run, or the
+  // task belongs to no member at all.
+  const orphan = ({ issue }: PlanCard) => {
+    const failed = failures?.get(issue.id);
+    if (!failed) return false;
+    if (failed.attribution?.originator?.id === input.userId) return true;
+    return issue.creator_type !== "member" && issue.assignee_type !== "member" && !(issue.project_id && input.leadOf(issue.project_id));
+  };
+  for (const card of input.cards) if (theirs(card) || orphan(card)) add(card, null);
 
   for (const item of input.inbox) {
     if (item.archived || item.severity !== "action_required") continue;
@@ -161,11 +201,39 @@ export function buildDecisions(input: DecisionInput): Decision[] {
       task: null,
       entry: null,
       notice: item,
+      session: null,
       agentId: item.actor_type === "agent" ? item.actor_id : null,
       stopped: true,
       since: time(item.created_at),
     });
   }
-  // Those that stop an agent first, each part in the order it came.
-  return [...out.filter((d) => d.stopped), ...out.filter((d) => !d.stopped)];
+
+  for (const session of input.chats ?? []) {
+    if (!session.waits_for_you || session.status === "archived") continue;
+    const asked = session.last_message?.created_at ?? session.updated_at;
+    out.push({
+      // The time names the question: the next one is a new decision.
+      key: `chat:${session.id}:${asked}`,
+      kind: "chat",
+      issueId: null,
+      card: null,
+      task: null,
+      entry: null,
+      notice: null,
+      session,
+      agentId: session.agent_id,
+      stopped: true,
+      since: time(asked),
+    });
+  }
+
+  // What is stopped first, failures before the rest and newest first; then
+  // what waits, in the order it came.
+  const broken = (d: Decision) => d.kind === "failed" || d.kind === "quota";
+  const stopped = out.filter((d) => d.stopped);
+  return [
+    ...stopped.filter(broken).sort((a, b) => b.since - a.since),
+    ...stopped.filter((d) => !broken(d)),
+    ...out.filter((d) => !d.stopped),
+  ];
 }

@@ -106,7 +106,9 @@ SET status = CASE WHEN task.status = 'waiting_local_directory' AND EXISTS (
                         AND (occupant.status IN ('queued', 'dispatched')
                           OR (occupant.status = 'deferred' AND occupant.context->>'channel_issue_media_pending' = 'true')))
                    THEN now() ELSE task.fire_at END,
-    runtime_id = COALESCE(enqueue_agent.runtime_id, task.runtime_id),
+    -- A run a discussion sent to a runtime of its own stays there.
+    runtime_id = CASE WHEN task.context->'chat_model'->>'runtime_id' = task.runtime_id::text THEN task.runtime_id
+                      ELSE COALESCE(enqueue_agent.runtime_id, task.runtime_id) END,
     dispatched_at = NULL,
     first_dispatched_at = NULL,
     prepare_lease_expires_at = NULL,
@@ -120,7 +122,9 @@ WHERE task.id = @task_id
   AND task.status IN ('dispatched', 'waiting_local_directory')
   AND task.started_at IS NULL
   AND task.dispatched_at = @dispatched_at
-  AND lock_task_owner_rows(task.agent_id, task.issue_id, COALESCE(enqueue_agent.runtime_id, task.runtime_id))
+  AND lock_task_owner_rows(task.agent_id, task.issue_id,
+        CASE WHEN task.context->'chat_model'->>'runtime_id' = task.runtime_id::text THEN task.runtime_id
+             ELSE COALESCE(enqueue_agent.runtime_id, task.runtime_id) END)
 RETURNING task.*;
 
 -- name: MarkTaskProcessCleanupCheck :exec

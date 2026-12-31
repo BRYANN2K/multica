@@ -17,6 +17,7 @@ import {
 import { useT } from "../../i18n";
 import { canAssignAgent } from "../../issues/components/pickers/assignee-picker";
 import { SettingsInsetBlock, SettingsRow } from "./settings-layout";
+import { useSettingsBlock } from "./simple/block-context";
 
 const LAST_USED_AGENT = "last-used";
 
@@ -24,13 +25,22 @@ const LAST_USED_AGENT = "last-used";
  * The agent Ask Multica starts a new chat with. Unset, a new chat goes to the
  * agent last chatted with. Stored on this device per workspace.
  */
-export function QuickChatAgentRow({ inset = false }: { inset?: boolean } = {}) {
+export function QuickChatAgentRow({
+  inset = false,
+  named,
+}: {
+  inset?: boolean;
+  /** Where the choice stands on its own, as the default agent: its words, and whether it has an effect. */
+  named?: { label: string; description: string; enabled: boolean };
+} = {}) {
   const { t } = useT("settings");
   const workspace = useCurrentWorkspace();
   const wsId = workspace?.id ?? "";
   const workspaceName = workspace?.name ?? t(($) => $.page.workspace_fallback);
   const user = useAuthStore((s) => s.user);
-  const enabled = useChatStore((s) => s.floatingChatEnabled);
+  const floating = useChatStore((s) => s.floatingChatEnabled);
+  const enabled = named ? named.enabled : floating;
+  const block = useSettingsBlock();
   const agentId = useChatStore((s) => s.quickChatAgentId);
   const setAgentId = useChatStore((s) => s.setQuickChatAgentId);
   const { data: agents = [] } = useQuery({ ...agentListOptions(wsId), enabled: !!wsId });
@@ -47,7 +57,7 @@ export function QuickChatAgentRow({ inset = false }: { inset?: boolean } = {}) {
     [agents, user?.id, role, t],
   );
   const value = options.some((option) => option.value === agentId) ? agentId! : LAST_USED_AGENT;
-  const label = t(($) => $.chat.ask_agent_label);
+  const label = named?.label ?? t(($) => $.chat.ask_agent_label);
 
   const selectControl = (
     <Select
@@ -70,6 +80,8 @@ export function QuickChatAgentRow({ inset = false }: { inset?: boolean } = {}) {
       </SelectContent>
     </Select>
   );
+
+  if (inset && block?.hiddenRows?.includes("default-agent")) return null;
 
   if (inset) {
     return (
@@ -96,7 +108,12 @@ export function QuickChatAgentRow({ inset = false }: { inset?: boolean } = {}) {
   }
 
   return (
-    <SettingsRow label={label} description={t(($) => $.chat.ask_agent_hint)} size="select">
+    <SettingsRow
+      label={label}
+      description={named?.description ?? t(($) => $.chat.ask_agent_hint)}
+      anchor={named ? "default-agent" : undefined}
+      size="select"
+    >
       {selectControl}
     </SettingsRow>
   );

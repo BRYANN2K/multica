@@ -23,6 +23,8 @@ import "../projects/draft-store";
 import "../feedback/draft-store";
 import "../agents/manual-draft-store";
 import "../docs/draft-store";
+// The model chosen for a chat not started yet; it needs no chat instance.
+import "../chat/model";
 import { registerDraftCleanup } from "./cleanup-registry";
 
 // Retired: drafts for a running turn now live in the thread's reply draft.

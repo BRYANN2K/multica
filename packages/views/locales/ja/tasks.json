@@ -14,7 +14,6 @@
     "question": "質問への回答を待っています",
     "running_since": "実行時間 {{time}}",
     "waiting_since": "待機時間 {{time}}",
-    "less_than_minute": "<1分",
     "checks_ok": "成功",
     "checks_running": "実行中",
     "hold_merge": "長押しでマージ",
@@ -43,20 +42,10 @@
     "steps_other": "{{count}} ステップ",
     "running": "エージェント作業中"
   },
-  "create": {
-    "placeholder": "タスクを説明すると {{agent}} が対応します",
-    "placeholder_none": "タスクを説明",
-    "full_form": "詳細フォームを開く",
-    "send": "タスクを作成",
-    "sent": "{{agent}} が対応します",
-    "not_sent": "タスクを送信できませんでした。入力内容は保持されています。",
-    "retry": "再試行"
-  },
   "task": {
     "never_there": "このステップを通った記録はありません",
     "move_here": "タスクをここに移動",
     "now": "いま",
-    "talk": "話しかける",
     "queued": "開始待ち",
     "back": "戻る",
     "write_to": "このタスクについて {{agent}} に書く",
@@ -65,7 +54,19 @@
     "then_with": "、次は{{who}}が{{step}}",
     "running_places": "このタスクで実行中",
     "review": "#{{number}} をレビュー",
-    "exchanges": "やりとり"
+    "exchanges": "やりとり",
+    "column": "タスクの詳細",
+    "column_about": "このタスクのプロパティ、リンク、実行、ビュー",
+    "send_back_to": "{{step}} に差し戻す",
+    "send_back_menu": "差し戻し先...",
+    "send_back_reason": "理由（任意）",
+    "send_back_runs": "{{name}} が新しい実行を開始します。",
+    "send_back_quiet": "実行は開始されません。理由はタスクのコメントとして残ります。",
+    "send_back": "差し戻す",
+    "send_back_failed": "理由を送信できませんでした。タスクは移動していません。",
+    "send_back_not_moved": "タスクは移動していません。もう一度差し戻してください。",
+    "steps_before_other": "前に {{count}} ステップ",
+    "steps_after_other": "後に {{count}} ステップ"
   },
   "lane": {
     "label": "レーン: {{name}}",

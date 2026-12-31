@@ -8,6 +8,7 @@ import { TooltipProvider } from "@multica/ui/components/ui/tooltip";
 import type { Attachment, ChatMessage, ChatQuickAction, TaskMessagePayload } from "@multica/core/types";
 import type { ReactElement } from "react";
 import enChat from "../../locales/en/chat.json";
+import enCommon from "../../locales/en/common.json";
 import enAgents from "../../locales/en/agents.json";
 import zhHansAgents from "../../locales/zh-Hans/agents.json";
 import zhHansChat from "../../locales/zh-Hans/chat.json";
@@ -52,7 +53,7 @@ vi.mock("./chat-virtual-list", () => ({
 import { ChatMessageList, extractUserBubbleMedia } from "./chat-message-list";
 import { markSteeredMessageId, resetChatViewMemory } from "./chat-view-memory";
 
-const TEST_RESOURCES = { en: { chat: enChat, agents: enAgents } };
+const TEST_RESOURCES = { en: { common: enCommon, chat: enChat, agents: enAgents } };
 const TASK_ID = "6af44cbe-80ab-4dfe-b07d-bd3cfd588f4d";
 
 function taskMsg(

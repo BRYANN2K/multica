@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { queryOptions, useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { agentTaskSnapshotOptions } from "@multica/core/agents";
 import { useAuthStore } from "@multica/core/auth";
@@ -12,8 +12,9 @@ import { listAllIssues } from "@multica/core/issues/list-all";
 import { issueKeys } from "@multica/core/issues/queries";
 import { projectListOptions } from "@multica/core/projects";
 import { isDecision } from "@multica/core/projects/decisions";
+import { issueRunFailuresOptions } from "@multica/core/projects/plan-failures";
 import { cardOwner, workflowStep, type CardOwner } from "@multica/core/projects/owner";
-import { entryStep, planCard, type PlanCard } from "@multica/core/projects/plan";
+import { entryStep, planCard, startedByMove, type PlanCard } from "@multica/core/projects/plan";
 import { usePlanStore } from "@multica/core/projects/plan-store";
 import type { AgentTask, Issue, IssuePullRequestSummary, IssueWorkflow, IssueWorkflowStep, Project } from "@multica/core/types";
 import { useV1WaitingIssues } from "../../../inbox/components/use-v1-waiting-issues";
@@ -48,11 +49,19 @@ export interface Plan {
   cards: PlanCard[];
   owners: ReadonlyMap<string, CardOwner>;
   tasksByIssue: ReadonlyMap<string, AgentTask[]>;
+  /** The latest failed run of each open task nothing works on; null when the server cannot say. */
+  failures: ReadonlyMap<string, AgentTask> | null;
+  /** Whether a status puts a task aside. */
+  isParked: (status: string) => boolean;
   pullsByIssue: Readonly<Record<string, readonly IssuePullRequestSummary[]>>;
   /** The question to answer on each card, by card. */
   questionByIssue: ReadonlyMap<string, string>;
   projects: readonly Project[];
   workflowOf: (issue: Issue) => IssueWorkflow | null;
+  /** Whether a status stands outside the main path of a workflow. */
+  isAside: (status: string) => boolean;
+  /** Who starts if a person moves the task to `status`; null when nobody does. */
+  startedBy: (issue: Issue, status: string) => { type: "agent" | "squad"; id: string } | null;
   /** Where a card goes when it leaves the backlog. */
   entryOf: (issue: Issue) => IssueWorkflowStep | null;
   missing: PlanPart[];
@@ -91,6 +100,7 @@ export function usePlan(wsId: string, enabled = true): Plan {
   const userId = useAuthStore((s) => s.user?.id ?? null);
   const issues = useQuery(openIssuesOptions(id));
   const runs = useQuery({ ...agentTaskSnapshotOptions(id), enabled: on });
+  const failed = useQuery({ ...issueRunFailuresOptions(id), enabled: on });
   const workflows = useQuery({ ...issueWorkflowListOptions(id), enabled: on });
   const projects = useQuery({ ...projectListOptions(id), enabled: on });
   const inbox = useQuery({ ...inboxListOptions(id), enabled: on });
@@ -112,6 +122,11 @@ export function usePlan(wsId: string, enabled = true): Plan {
     return map;
   }, [runs.data]);
 
+  const failures = useMemo(
+    () => (failed.data?.supported ? new Map(failed.data.tasks.map((task) => [task.issue_id, task])) : null),
+    [failed.data],
+  );
+
   const questionByIssue = useMemo(() => {
     const map = new Map<string, string>();
     for (const item of inbox.data ?? []) {
@@ -129,7 +144,9 @@ export function usePlan(wsId: string, enabled = true): Plan {
         : defaultWorkflow(workflows.data);
   }, [projects.data, workflows.data]);
 
-  const { isParked } = statuses;
+  const { isParked, categoryOf } = statuses;
+  // A step whose status closes the task is no part of the way there.
+  const isAside = useCallback((status: string) => categoryOf(status) === "closed", [categoryOf]);
   const { waitingByIssueId, failed: waitsFailed, isLoading: waitsLoading } = waits;
   const pullsByIssue = pulls.data ?? EMPTY_PULLS;
   // Without all of these, "nobody" would be a guess.
@@ -155,16 +172,18 @@ export function usePlan(wsId: string, enabled = true): Plan {
         userId,
         hasQuestion: questionByIssue.has(issue.id),
         hasPullRequest: (pullsByIssue as Plan["pullsByIssue"])[issue.id]?.some((p) => p.state === "open" || p.state === "draft") ?? false,
+        hasChanges: !!(pullsByIssue as Plan["pullsByIssue"])[issue.id]?.length,
+        isAside,
         isDecision: isDecision(issue, label),
         now,
         nobodyAfter,
       });
     });
     return { cards, owners };
-  }, [issues.data, workflowOf, tasksByIssue, waitingByIssueId, known, isParked, userId, questionByIssue, pullsByIssue, label, now, nobodyAfter]);
+  }, [issues.data, workflowOf, tasksByIssue, waitingByIssueId, known, isParked, isAside, userId, questionByIssue, pullsByIssue, label, now, nobodyAfter]);
 
   const parts: [PlanPart, boolean][] = [
-    ["runs", down(runs)],
+    ["runs", down(runs) || down(failed)],
     ["waits", waitsFailed],
     ["workflows", down(workflows)],
     ["projects", down(projects)],
@@ -176,17 +195,31 @@ export function usePlan(wsId: string, enabled = true): Plan {
     cards,
     owners,
     tasksByIssue,
+    failures,
+    isParked,
     pullsByIssue,
     questionByIssue,
     projects: projects.data ?? EMPTY_PROJECTS,
     workflowOf,
+    isAside,
     entryOf: (issue) => entryStep(workflowOf(issue), isParked),
+    startedBy: (issue, status) => {
+      const project = projects.data?.find((p) => p.id === issue.project_id);
+      return startedByMove({
+        workflow: workflowOf(issue),
+        issue,
+        status,
+        lead: project ? { type: project.lead_type, id: project.lead_id } : null,
+        isParked,
+        closes: (key) => ["done", "closed"].includes(categoryOf(key)),
+      });
+    },
     missing: on ? parts.filter(([, isDown]) => isDown).map(([part]) => part) : [],
-    loading: on && ((isFirstPage(issues.data) && !issues.isError) || pending(issues) || pending(runs) || pending(workflows) || pending(projects) || pending(inbox) || waitsLoading),
+    loading: on && ((isFirstPage(issues.data) && !issues.isError) || pending(issues) || pending(runs) || pending(failed) || pending(workflows) || pending(projects) || pending(inbox) || waitsLoading),
     failed: down(issues),
     silentSince: issues.isError && issues.data !== undefined ? issues.dataUpdatedAt : null,
     retry: () => {
-      for (const q of [issues, runs, workflows, projects, inbox, pulls]) if (q.isError) void q.refetch();
+      for (const q of [issues, runs, failed, workflows, projects, inbox, pulls]) if (q.isError) void q.refetch();
       if (waitsFailed) waits.retry();
     },
     now,

@@ -38,7 +38,6 @@
     "answer": "Responder",
     "read_pull": "Leer el PR #{{number}}",
     "read": "Revisar",
-    "approve": "Aprobar la especificación",
     "unblock": "Desbloquear",
     "work": "Tuya",
     "button_answer": "Responder",
@@ -66,12 +65,14 @@
     "read_built": "Basada en {{pulls}}: léala después."
   },
   "approve": {
-    "title": "¿Aprobar esta especificación?",
-    "lead": "Este comentario se publica en tu nombre en {{card}}:",
-    "text": "Apruebo esta especificación. Puedes empezar.",
+    "title": "¿Aprobar «{{step}}»?",
+    "lead": "Este comentario se publica en tu nombre en {{card}} y la tarea pasa a «{{next}}»:",
+    "text": "Apruebo el paso «{{step}}». Puedes empezar «{{next}}».",
     "cancel": "Cancelar",
     "send": "Publicar",
-    "failed": "No se publicó nada."
+    "send_starts": "Publicar, empieza {{agent}}",
+    "failed": "No se publicó nada.",
+    "not_moved": "El comentario se publicó, pero la tarea no pasó a «{{next}}». {{reason}}"
   },
   "nobody": {
     "title": "Nadie a cargo",
@@ -128,8 +129,8 @@
     "status": "{{card}}: {{status}}"
   },
   "settings": {
-    "open": "Ajustes del plan",
-    "description": "Qué avisa el plan y cuándo.",
+    "open": "Umbrales",
+    "description": "Qué avisa Pilotar y cuándo.",
     "nobody": "Avisar de una tarea sin nadie",
     "nobody_hint": "Minutos sin ejecución, persona ni espera conocida.",
     "auto_restart": "Reiniciar una ejecución que falló",
@@ -139,7 +140,7 @@
     "rows": "Filas visibles al principio",
     "rows_hint": "En cada grupo, antes de «Ver más».",
     "words": "Cómo escriben tus agentes una comprobación",
-    "words_hint": "El plan cuenta los criterios cumplidos en las tablas con estos títulos y palabras. Separa varias palabras con comas.",
+    "words_hint": "Pilotar cuenta los criterios cumplidos en las tablas con estos títulos y palabras. Separa varias palabras con comas.",
     "criterion": "Columna del criterio",
     "verdict": "Columna del veredicto",
     "held": "Cumplido",
@@ -171,9 +172,10 @@
     "decision_label": "Etiqueta de una decisión",
     "decision_label_hint": "Una tarea abierta con esta etiqueta le pide una decisión. La lista bajo el título de las opciones las da.",
     "release_branches": "Ramas de una publicación",
-    "release_branches_hint": "En orden, separadas por comas. El plan las muestra cuando un repositorio tiene al menos dos.",
+    "release_branches_hint": "En orden, separadas por comas. Pilotar las muestra cuando un repositorio tiene al menos dos.",
     "branch_minutes": "Revisar el código",
-    "branch_minutes_hint": "Las ramas y los archivos de las PR por leer. Minutos, mientras el plan está en pantalla."
+    "branch_minutes_hint": "Las ramas y los archivos de las PR por leer. Minutos, mientras Pilotar está en pantalla.",
+    "name": "Umbrales"
   },
   "score": {
     "title": "Resultados",
@@ -181,6 +183,9 @@
     "weeks_other": "{{count}} semanas",
     "refresh": "Volver a leer",
     "reading": "Leyendo el historial de las tareas",
+    "read_of_one": "{{read}} de {{count}} tarea leída",
+    "read_of_many": "{{read}} de {{count}} tareas leídas",
+    "read_of_other": "{{read}} de {{count}} tareas leídas",
     "failed": "No se pudo leer el historial de las tareas.",
     "empty": "Ningún agente trabajó en una tarea en este período.",
     "by_week": "Semana a semana",
@@ -321,6 +326,7 @@
     "trouble": "Reintentando: {{message}}",
     "hide": "Ocultar",
     "send_back": "Devolver",
+    "send_back_starts": "Devolver, empieza {{agent}}",
     "sent_back": "Devuelta",
     "back": {
       "title": "¿Devolverla?",

@@ -204,8 +204,9 @@ func TestDshRuntimeProfileMismatch_ForcingConvergesEachDirection(t *testing.T) {
 // while the test body swaps the result.
 func stubAgentProbe(t *testing.T, initial map[string]AgentEntry) func(map[string]AgentEntry) {
 	t.Helper()
-	orig := probeAgentCLIs
-	t.Cleanup(func() { probeAgentCLIs = orig })
+	orig, origDangling := probeAgentCLIs, findDanglingAgents
+	t.Cleanup(func() { probeAgentCLIs, findDanglingAgents = orig, origDangling })
+	findDanglingAgents = func() map[string]string { return nil }
 	var (
 		mu      sync.Mutex
 		current = initial

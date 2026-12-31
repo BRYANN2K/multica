@@ -28,6 +28,7 @@ import {
   type ChannelIntegration,
 } from "./settings-navigation";
 import { browserNotificationSettingAvailable } from "./browser-notification-setting";
+import { useSimpleSearch } from "./simple/use-simple-search";
 
 type SettingsTranslator = ReturnType<typeof useT<"settings">>["t"];
 
@@ -174,7 +175,7 @@ export function useSettingsSearchIndex(
 
   const commentsOn =
     notificationPreferenceValue(notificationPreferences?.preferences ?? {}, "comments") !== "muted";
-  return useMemo(() => {
+  const index = useMemo(() => {
     const visible = new Set(pages.map((page) => page.value));
     const visibleChannels = visibleChannelsKey
       ? (visibleChannelsKey.split(",") as ChannelIntegration[])
@@ -687,4 +688,5 @@ export function useSettingsSearchIndex(
     voiceInputEnabled,
     workspaceMcpAllowed,
   ]);
+  return useSimpleSearch(index, pages, role);
 }

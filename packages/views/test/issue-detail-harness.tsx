@@ -3,6 +3,7 @@ import { beforeEach, vi, type Mock } from "vitest";
 import { render, type RenderResult } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useWindowStore } from "@multica/core/window";
+import { useColumnStore } from "@multica/core/panel";
 import type { Issue, IssueStatusEntry, TimelineEntry } from "@multica/core/types";
 import { useResolvedExpandStore } from "@multica/core/issues/stores/resolved-expand-store";
 import { useHandoffExpandStore } from "@multica/core/issues/stores/handoff-expand-store";
@@ -15,9 +16,10 @@ import enAgents from "../locales/en/agents.json";
 import enCommon from "../locales/en/common.json";
 import enInbox from "../locales/en/inbox.json";
 import enIssues from "../locales/en/issues.json";
+import enTasks from "../locales/en/tasks.json";
 import { useIssueSidebarSectionsStore } from "@multica/core/issues/stores/issue-sidebar-sections-store";
 
-export const TEST_RESOURCES = { en: { agents: enAgents, common: enCommon, inbox: enInbox, issues: enIssues } };
+export const TEST_RESOURCES = { en: { agents: enAgents, common: enCommon, inbox: enInbox, issues: enIssues, tasks: enTasks } };
 
 const mockViewport = vi.hoisted(() => ({ isMobile: false }));
 const mockSidebarPanel = vi.hoisted(() => ({ collapsed: false }));
@@ -923,6 +925,8 @@ export function resetIssueDetailTestState(): void {
   vi.clearAllMocks();
   // These suites describe the page without the full-window layout.
   useWindowStore.setState({ enabled: false });
+  // What one test folds is remembered: every section starts open.
+  useColumnStore.setState({ folded: {} });
   contentEditorMounts.count = 0;
   readonlyContentRenders.length = 0;
   descriptionSelectionAction.current = undefined;

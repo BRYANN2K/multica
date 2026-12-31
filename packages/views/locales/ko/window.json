@@ -21,12 +21,9 @@
     "new_discussion": "새 대화",
     "with_whom": "누구와 대화할까요?",
     "no_agent": "아직 에이전트가 없습니다",
-    "create_agent": "에이전트 만들기",
     "all_discussions": "모든 대화",
     "archives_other": "보관됨 {{count}}개",
     "others_other": "다른 대화 {{count}}개",
-    "idle_other": "그 외 {{count}}개 대기 중",
-    "show_all": "모두 보기 ({{count}})",
     "thread_actions": "{{title}} 작업",
     "project_chat": "프로젝트 대화",
     "new_project": "새 프로젝트",
@@ -37,7 +34,29 @@
     "elsewhere": "다른 곳",
     "more_agents_other": "에이전트 {{count}}개 더",
     "agents_failed": "에이전트를 불러올 수 없습니다",
-    "retry": "다시 시도"
+    "retry": "다시 시도",
+    "search": "검색",
+    "new_task": "새 작업",
+    "agent_settings": "에이전트 설정",
+    "all_agents": "모든 에이전트",
+    "new_agent": "새 에이전트",
+    "fold": "{{name}} 접기",
+    "unfold": "{{name}} 펼치기",
+    "project_settings": "프로젝트 설정",
+    "new_task_here": "여기에 새 작업",
+    "no_project": "아직 프로젝트가 없습니다",
+    "machine_offline": "{{machine}} 오프라인",
+    "stop_all": "모두 중지",
+    "stop_all_title": "모두 중지할까요?",
+    "stop_all_none": "실행 중인 것이 없습니다.",
+    "cancel": "취소",
+    "wait_for_you_other": "{{count}}개 대기 중",
+    "stop_all_running_other": "진행 중인 실행 {{count}}개를 중지합니다.",
+    "stop_all_queued_other": "시작 대기 중인 {{count}}개를 취소합니다.",
+    "stop_all_confirm_other": "모두 중지 ({{count}})",
+    "stop_all_failed_other": "실행 {{count}}개를 중지하지 못했습니다",
+    "run_ended": "실행 종료",
+    "main_discussion": "기본 대화, 에이전트 이름을 누르면 열림"
   },
   "panel": {
     "label": "오른쪽 패널",
@@ -63,9 +82,6 @@
     "label": "상태",
     "machines_offline_other": "머신 {{count}}대 오프라인",
     "ahead_other": "{{branch}}보다 {{count}}건 앞섬"
-  },
-  "menu": {
-    "sidebar": "전체 사이드바"
   },
   "setting": {
     "title": "전체 창",
@@ -95,7 +111,8 @@
     "close": "{{name}} 닫기",
     "unseen": "새 항목",
     "reopen": "닫은 도구 다시 열기",
-    "back": "페이지로 돌아가기"
+    "back": "페이지로 돌아가기",
+    "opened": "열린 도구"
   },
   "discussions": {
     "tabs": "표시할 대화",
@@ -119,5 +136,12 @@
   },
   "recent": {
     "title": "최근 페이지"
+  },
+  "settings": {
+    "side_list": "사이드 목록",
+    "agents_shown": "사이드 목록의 에이전트",
+    "tasks_shown": "프로젝트 아래 작업",
+    "running_shown": "실행 중인 작업을 프로젝트 아래에도 표시",
+    "show": "{{name}} 표시"
   }
 }

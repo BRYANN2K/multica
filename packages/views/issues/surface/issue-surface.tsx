@@ -63,7 +63,6 @@ import { IssueSurfaceSelectionProvider } from "./selection-context";
 import { ColumnStatusesProvider } from "./column-statuses-context";
 import type { IssueCreateDefaults, IssueSurfaceProps } from "./types";
 import { WindowBoardProvider } from "../components/window/board-context";
-import { WindowQuickCreate } from "../components/window/quick-create-bar";
 import {
   useIssueSurfaceController,
   type SurfaceFactory,
@@ -500,9 +499,6 @@ function IssueSurfaceContent({
             loading and empty states too, so a view switch that briefly shows
             a skeleton keeps the peek open. */}
         {externalPeekHost ? surfaceBody : <IssuePeekHost onPeekOpen={onPeekOpen}>{surfaceBody}</IssuePeekHost>}
-        {canCreate && (scope.type === "workspace" || scope.type === "project") && (
-          <WindowQuickCreate projectId={controller.projectId} />
-        )}
         {shouldShowBatchToolbar && (
           <BatchActionToolbar
             compact={compact}

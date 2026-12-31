@@ -1,7 +1,8 @@
 // The line at the foot of the window: silent when all is well. It says a lost
 // connection, an update, a quota running short, a machine gone, a branch ahead,
 // and each part opens its page. What waits for the person and who is at work are
-// told by the switch and the side list.
+// told by the switch and the side list; so are machines and quotas while the
+// side list is open.
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -14,6 +15,7 @@ import { usePlanStore } from "@multica/core/projects/plan-store";
 import { runtimeListOptions, workspaceRuntimeRateLimitsOptions } from "@multica/core/runtimes/queries";
 import type { AgentRuntime } from "@multica/core/types";
 import { GitBranch, Server } from "@multica/ui/icons";
+import { useSidebar } from "@multica/ui/components/ui/sidebar";
 import { cn } from "@multica/ui/lib/utils";
 import { useT } from "@multica/views/i18n";
 import { RealtimeConnectionStatus, TrialStatus, useOwnOfflineRunsAlert } from "@multica/views/layout";
@@ -139,6 +141,9 @@ function Line({ wsId }: { wsId: string }) {
   const now = useMinute();
   const { data: runtimes } = useQuery({ ...runtimeListOptions(wsId), enabled: !guest });
   const alert = useOwnOfflineRunsAlert(guest ? undefined : wsId);
+  const { isCompact, open } = useSidebar();
+  // The side list's own warning says these already.
+  const said = !isCompact && open;
   return (
     // With nothing to say it is only the margin under the window.
     <footer
@@ -146,7 +151,7 @@ function Line({ wsId }: { wsId: string }) {
       aria-label={t(($) => $.status.label)}
       className="flex h-8 shrink-0 items-center gap-4 overflow-hidden px-4 text-caption text-muted-foreground tabular-nums empty:h-2"
     >
-      {alert ? (
+      {alert && !said ? (
         <Part href={alert.href} className="text-warning">
           {dot("bg-warning")}
           <span className="truncate">{alert.label}</span>
@@ -155,7 +160,7 @@ function Line({ wsId }: { wsId: string }) {
       <RealtimeConnectionStatus />
       <TrialStatus wsId={wsId} />
       <UpdateRailEntry />
-      {guest || !runtimes ? null : (
+      {guest || !runtimes || said ? null : (
         <>
           <Quotas wsId={wsId} runtimes={runtimes} now={now} />
           <Machines runtimes={runtimes} now={now} />

@@ -27,6 +27,13 @@ export interface OpenTerminal {
   startedAt: number | null;
 }
 
+/** One of the window's tools, as the search offers it by name. */
+export interface WindowTool {
+  id: "terminal" | "browser" | "changes" | "files";
+  label: string;
+  run: () => void;
+}
+
 /** What the desktop window lends to the pages. Absent in a web browser. */
 export interface WindowHost {
   place: PanelPlace;
@@ -35,6 +42,7 @@ export interface WindowHost {
   /** How many tools open belong to no project. */
   looseTools?: number;
   stopTerminal: (id: string) => void;
+  tools?: readonly WindowTool[];
 }
 
 const Context = createContext<WindowHost | null>(null);

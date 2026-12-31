@@ -5,6 +5,7 @@ import { UserMinus } from "@multica/ui/icons";
 import { useQuery } from "@tanstack/react-query";
 import { memberListOptions, agentListOptions } from "@multica/core/workspace/queries";
 import { useWorkspaceId } from "@multica/core/hooks";
+import { isImeComposing } from "@multica/core/utils";
 import { useAuthStore } from "@multica/core/auth";
 import { canChangeProjectLead, useProjectAccessManagerId } from "@multica/core/projects/access";
 import { useActorName } from "@multica/core/workspace/hooks";
@@ -71,6 +72,22 @@ export function LeadPicker({ lead, onSelect, renderTrigger, align = "start", dis
             type="text"
             value={leadFilter}
             onChange={(e) => setLeadFilter(e.target.value)}
+            onKeyDown={(e) => {
+              // Enter takes the first match of a search; with nothing typed it takes nothing.
+              if (isImeComposing(e) || e.key !== "Enter") return;
+              e.preventDefault();
+              const first: ProjectLeadChoice = !leadFilter
+                ? null
+                : filteredMembers[0]
+                  ? { type: "member", id: filteredMembers[0].user_id }
+                  : filteredAgents[0]
+                    ? { type: "agent", id: filteredAgents[0].id }
+                    : null;
+              if (!first) return;
+              onSelect(first);
+              setLeadOpen(false);
+              setLeadFilter("");
+            }}
             placeholder={t(($) => $.lead.assign_placeholder)}
             className="w-full bg-transparent text-body placeholder:text-muted-foreground outline-none"
           />

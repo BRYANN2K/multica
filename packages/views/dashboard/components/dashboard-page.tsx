@@ -179,7 +179,14 @@ function useDataFreshness(
  * Cost math runs client-side via the runtimes utils — keeps the dashboard
  * and the runtime page using one pricing table.
  */
-export function DashboardPage() {
+/** Inside another page, which chooses the period and the project. */
+export interface EmbeddedDashboard {
+  days: TimeRange;
+  projectId: string | null;
+  title: string;
+}
+
+export function DashboardPage({ embedded }: { embedded?: EmbeddedDashboard } = {}) {
   const { t, i18n } = useT("usage");
   const wsId = useWorkspaceId();
   const viewTZ = useViewingTimezone();
@@ -191,7 +198,7 @@ export function DashboardPage() {
   const [selectedDays, setSelectedDays] = useState<TimeRange>(30);
   const history = useDashboardHistoryLimit(wsId);
   const ranges = dashboardTimeRanges(useFeatureEnabled(DASHBOARD_HISTORY_365D_FLAG, false));
-  const days = effectiveRange(selectedDays, history.maxDays, ranges);
+  const days = effectiveRange(embedded?.days ?? selectedDays, history.maxDays, ranges);
   // Every dashboard query waits for the limit and is keyed on it.
   const historyLimit = history.ready ? history.maxDays : undefined;
   const billingEnabled = useFeatureEnabled(BILLING_WORKSPACE_SUBSCRIPTIONS_FLAG, false);
@@ -264,10 +271,11 @@ export function DashboardPage() {
   const squadsQuery = useQuery(squadListOptions(wsId));
   const squads = squadsQuery.data ?? EMPTY_SQUADS;
 
-  const projectId = useMemo(() => {
+  const chosenProject = useMemo(() => {
     if (projectValue === ALL_PROJECTS) return null;
     return projects.some((p) => p.id === projectValue) ? projectValue : null;
   }, [projectValue, projects]);
+  const projectId = embedded ? embedded.projectId : chosenProject;
 
   const squadFilterParam = useMemo(() => {
     if (squadValue === ALL_SQUADS) return null;
@@ -640,7 +648,158 @@ export function DashboardPage() {
   );
 
   const allowedDims = dimsForDays(days);
-  const lessThanMinuteLabel = t(($) => $.duration.less_than_minute);
+  const usageBody = (
+    <>
+      {usageLoading ? (
+        <DashboardSkeleton />
+      ) : usageHasNoData ? (
+        <DashboardEmpty />
+      ) : (
+        <>
+          {/* KPI row — same 3-divide-x card grid the runtime usage
+              section uses, expanded to four tiles. */}
+          <div className="grid grid-cols-1 divide-y rounded-lg border bg-card sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+            <KpiCard
+              label={t(($) => $.kpi.cost_label, { days })}
+              value={<CurrencyNumberFlow value={totals.cost} locales={locales} />}
+              hint={
+                selectedSquad
+                  ? t(($) => $.kpi.cost_squad_hint, { name: selectedSquad.name })
+                  : squadCostSummary
+                    ? t(($) => $.kpi.cost_squad_share_hint, {
+                        cost: squadCostSummary.cost,
+                        pct: squadCostSummary.pct,
+                      })
+                    : undefined
+              }
+            />
+            <KpiCard
+              label={t(($) => $.kpi.tokens_label, { days })}
+              value={
+                <CompactNumberFlow
+                  value={
+                    totals.input +
+                    totals.output +
+                    totals.cacheRead +
+                    totals.cacheWrite
+                  }
+                  locales={locales}
+                />
+              }
+              hint={t(($) => $.kpi.tokens_hint, {
+                input: formatTokens(totals.input),
+                output: formatTokens(totals.output),
+              })}
+            />
+            <KpiCard
+              label={t(($) => $.kpi.run_time_label, { days })}
+              value={
+                <DurationNumberFlow
+                  seconds={runTimeTotals.totalSeconds}
+                  locales={locales}
+                />
+              }
+              hint={t(($) => $.kpi.run_time_hint, {
+                tasks: runTimeTotals.taskCount,
+              })}
+            />
+            <KpiCard
+              label={t(($) => $.kpi.tasks_label, { days })}
+              value={
+                <NumberFlow
+                  value={runTimeTotals.taskCount}
+                  locales={locales}
+                  format={{ maximumFractionDigits: 0 }}
+                  aria-label={String(runTimeTotals.taskCount)}
+                />
+              }
+              // Deliberately sourced from `runTimeTotals`, not the
+              // failure rollup: the tile's own value counts started tasks
+              // only, so quoting the failure rollup's larger failure count
+              // here would put two different denominators in one tile. The
+              // Errors tab states its rate with the denominator spelled
+              // out instead.
+              hint={t(($) => $.kpi.tasks_hint, {
+                failed: runTimeTotals.failedCount,
+              })}
+            />
+          </div>
+
+          <UsageTrendCard
+            allowedDims={allowedDims}
+            dailyCost={dailyCost}
+            dailyTokens={dailyTokens}
+            dailyTime={dailyTime}
+            dailyTasks={dailyTasks}
+            weeklyCost={weeklyCost}
+            weeklyTokens={weeklyTokens}
+            weeklyTime={weeklyTime}
+            weeklyTasks={weeklyTasks}
+          />
+
+          <Leaderboard
+            rows={visibleAgentRows}
+            agents={agents}
+            deletedAgentCount={deletedAgentCount}
+            squadRows={squadDashboardRows}
+            squads={squads}
+            groupBy={leaderboardGroupBy}
+            onGroupByChange={
+              squadFilterParam === null && squads.length > 0
+                ? setLeaderboardGroupBy
+                : undefined
+            }
+            selectedSquad={selectedSquad}
+          />
+        </>
+      )}
+    </>
+  );
+  const errorsBody = (
+    <>
+      {errorsLoading ? (
+        <DashboardSkeleton />
+      ) : (
+        <ErrorsTab
+          days={days}
+          allowedDims={allowedDims}
+          totals={failureTotals}
+          classRows={failureClassRows}
+          reasonRows={failureReasonRows}
+          agentRows={agentFailureRows}
+          squadRows={squadFailureRows}
+          dailyErrors={dailyErrors}
+          weeklyErrors={weeklyErrors}
+          agents={agents}
+          squads={squads}
+          allowSquadGrouping={squadFilterParam === null && squads.length > 0}
+          locales={locales}
+        />
+      )}
+    </>
+  );
+
+  if (embedded)
+    return (
+      <section aria-label={embedded.title} className="space-y-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="min-w-0 flex-1 text-title-sm font-semibold">{embedded.title}</h2>
+          {squads.length > 0 ? <SquadFilter squads={squads} squadValue={squadValue} onSquadChange={setSquadValue} /> : null}
+          <IconButton
+            label={t(($) => $.header.refresh)}
+            tooltipSide="bottom"
+            className="text-muted-foreground"
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+          >
+            <RefreshCw className={isRefreshing ? "animate-spin motion-reduce:animate-none" : undefined} />
+          </IconButton>
+        </div>
+        {usageBody}
+        <h3 className="text-body font-medium">{t(($) => $.errors.title)}</h3>
+        {errorsBody}
+      </section>
+    );
 
   return (
     <Tabs
@@ -732,134 +891,11 @@ export function DashboardPage() {
       >
         <div className="mx-auto max-w-6xl p-6">
           <TabsContent value="usage" className="space-y-5">
-            {usageLoading ? (
-              <DashboardSkeleton />
-            ) : usageHasNoData ? (
-              <DashboardEmpty />
-            ) : (
-              <>
-                {/* KPI row — same 3-divide-x card grid the runtime usage
-                    section uses, expanded to four tiles. */}
-                <div className="grid grid-cols-1 divide-y rounded-lg border bg-card sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
-                  <KpiCard
-                    label={t(($) => $.kpi.cost_label, { days })}
-                    value={<CurrencyNumberFlow value={totals.cost} locales={locales} />}
-                    hint={
-                      selectedSquad
-                        ? t(($) => $.kpi.cost_squad_hint, { name: selectedSquad.name })
-                        : squadCostSummary
-                          ? t(($) => $.kpi.cost_squad_share_hint, {
-                              cost: squadCostSummary.cost,
-                              pct: squadCostSummary.pct,
-                            })
-                          : undefined
-                    }
-                  />
-                  <KpiCard
-                    label={t(($) => $.kpi.tokens_label, { days })}
-                    value={
-                      <CompactNumberFlow
-                        value={
-                          totals.input +
-                          totals.output +
-                          totals.cacheRead +
-                          totals.cacheWrite
-                        }
-                        locales={locales}
-                      />
-                    }
-                    hint={t(($) => $.kpi.tokens_hint, {
-                      input: formatTokens(totals.input),
-                      output: formatTokens(totals.output),
-                    })}
-                  />
-                  <KpiCard
-                    label={t(($) => $.kpi.run_time_label, { days })}
-                    value={
-                      <DurationNumberFlow
-                        seconds={runTimeTotals.totalSeconds}
-                        lessThanMinuteLabel={lessThanMinuteLabel}
-                        locales={locales}
-                      />
-                    }
-                    hint={t(($) => $.kpi.run_time_hint, {
-                      tasks: runTimeTotals.taskCount,
-                    })}
-                  />
-                  <KpiCard
-                    label={t(($) => $.kpi.tasks_label, { days })}
-                    value={
-                      <NumberFlow
-                        value={runTimeTotals.taskCount}
-                        locales={locales}
-                        format={{ maximumFractionDigits: 0 }}
-                        aria-label={String(runTimeTotals.taskCount)}
-                      />
-                    }
-                    // Deliberately sourced from `runTimeTotals`, not the
-                    // failure rollup: the tile's own value counts started tasks
-                    // only, so quoting the failure rollup's larger failure count
-                    // here would put two different denominators in one tile. The
-                    // Errors tab states its rate with the denominator spelled
-                    // out instead.
-                    hint={t(($) => $.kpi.tasks_hint, {
-                      failed: runTimeTotals.failedCount,
-                    })}
-                  />
-                </div>
-
-                <UsageTrendCard
-                  allowedDims={allowedDims}
-                  dailyCost={dailyCost}
-                  dailyTokens={dailyTokens}
-                  dailyTime={dailyTime}
-                  dailyTasks={dailyTasks}
-                  weeklyCost={weeklyCost}
-                  weeklyTokens={weeklyTokens}
-                  weeklyTime={weeklyTime}
-                  weeklyTasks={weeklyTasks}
-                  lessThanMinuteLabel={lessThanMinuteLabel}
-                />
-
-                <Leaderboard
-                  rows={visibleAgentRows}
-                  agents={agents}
-                  deletedAgentCount={deletedAgentCount}
-                  lessThanMinuteLabel={lessThanMinuteLabel}
-                  squadRows={squadDashboardRows}
-                  squads={squads}
-                  groupBy={leaderboardGroupBy}
-                  onGroupByChange={
-                    squadFilterParam === null && squads.length > 0
-                      ? setLeaderboardGroupBy
-                      : undefined
-                  }
-                  selectedSquad={selectedSquad}
-                />
-              </>
-            )}
+            {usageBody}
           </TabsContent>
 
           <TabsContent value="errors">
-            {errorsLoading ? (
-              <DashboardSkeleton />
-            ) : (
-              <ErrorsTab
-                days={days}
-                allowedDims={allowedDims}
-                totals={failureTotals}
-                classRows={failureClassRows}
-                reasonRows={failureReasonRows}
-                agentRows={agentFailureRows}
-                squadRows={squadFailureRows}
-                dailyErrors={dailyErrors}
-                weeklyErrors={weeklyErrors}
-                agents={agents}
-                squads={squads}
-                allowSquadGrouping={squadFilterParam === null && squads.length > 0}
-                locales={locales}
-              />
-            )}
+            {errorsBody}
           </TabsContent>
         </div>
       </div>

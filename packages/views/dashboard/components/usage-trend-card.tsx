@@ -12,6 +12,7 @@ import {
   WeeklyTimeChart,
   WeeklyTasksChart,
 } from "../../runtimes/components/charts";
+import { useDurationFormat } from "../../common/duration";
 import { aggregateByWeek } from "../../runtimes/utils";
 import { useT } from "../../i18n";
 import {
@@ -21,7 +22,6 @@ import {
   aggregateDailyTokens,
   aggregateWeeklyTasks,
   aggregateWeeklyTime,
-  formatDuration,
 } from "../utils";
 import { Segmented, type Dim } from "./dashboard-shared";
 import { DimSegmented } from "./dim-segmented";
@@ -47,7 +47,6 @@ export function UsageTrendCard({
   weeklyTokens,
   weeklyTime,
   weeklyTasks,
-  lessThanMinuteLabel,
 }: {
   allowedDims: readonly Dim[];
   dailyCost: ReturnType<typeof aggregateDailyCost>;
@@ -58,9 +57,9 @@ export function UsageTrendCard({
   weeklyTokens: ReturnType<typeof aggregateByWeek>["weeklyTokens"];
   weeklyTime: ReturnType<typeof aggregateWeeklyTime>;
   weeklyTasks: ReturnType<typeof aggregateWeeklyTasks>;
-  lessThanMinuteLabel: string;
 }) {
   const { t } = useT("usage");
+  const { formatDuration } = useDurationFormat();
   const [metric, setMetric] = useState<UsageMetric>("tokens");
   const [dim, setDim] = useState<Dim>("daily");
   // Derived, never reset: when the range narrows to 1d the card simply draws
@@ -145,8 +144,8 @@ export function UsageTrendCard({
           ) : metric === "time" ? (
             <WeeklyTimeChart
               data={weeklyTime}
-              formatY={(s) => formatDuration(s, lessThanMinuteLabel)}
-              formatTooltip={(s) => formatDuration(s, lessThanMinuteLabel)}
+              formatY={(s) => formatDuration(s * 1000)}
+              formatTooltip={(s) => formatDuration(s * 1000)}
             />
           ) : (
             <WeeklyTasksChart data={weeklyTasks} />
@@ -158,8 +157,8 @@ export function UsageTrendCard({
         ) : metric === "time" ? (
           <DailyTimeChart
             data={dailyTime}
-            formatY={(s) => formatDuration(s, lessThanMinuteLabel)}
-            formatTooltip={(s) => formatDuration(s, lessThanMinuteLabel)}
+            formatY={(s) => formatDuration(s * 1000)}
+            formatTooltip={(s) => formatDuration(s * 1000)}
           />
         ) : (
           <DailyTasksChart data={dailyTasks} />

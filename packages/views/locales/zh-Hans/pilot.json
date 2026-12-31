@@ -62,13 +62,6 @@
       "rest": "休息中"
     }
   },
-  "words": {
-    "title": "{{agent}} 的最新回复",
-    "replying": "正在回复...",
-    "quote": "引用",
-    "open": "在对话中查看",
-    "placeholder": "给 {{agent}} 发消息"
-  },
   "heading": "等你处理的事项",
   "count_other": "{{count}} 项待决定",
   "tabs": {
@@ -77,49 +70,44 @@
     "done": "已完成"
   },
   "group": {
-    "stopped": "有智能体停下了",
-    "open": "没有停下的事项",
-    "running": "无需你，进行中"
+    "stopped": "已停下",
+    "waiting": "等你处理，按步骤",
+    "news": "离开后的新动态",
+    "news_named_other": "{{count}} 条提到你"
   },
   "list": {
     "label": "决定"
   },
-  "keys": "按 J 和 K 切换",
+  "keys": "J 和 K 切换，Enter 打开",
   "empty": {
     "title": "没有等你处理的事项",
     "running_other": "{{count}} 个任务无需你即可进行。",
     "idle": "当前没有进行中的任务。"
   },
-  "running": {
-    "row": "{{agent}} 正在处理",
-    "someone": "进行中",
-    "hint": "这里无需决定，会自行推进。"
-  },
   "kind": {
     "answer": "提问",
     "decide": "决定",
     "review": "待审阅",
-    "approve": "待批准的规格",
+    "approve": "待批准",
     "unblock": "受阻",
     "work": "由你处理",
     "failed": "运行失败",
     "quota": "额度用尽",
     "checks": "检查失败",
     "notice": "需要你处理",
-    "held": "已暂停"
+    "held": "已暂停",
+    "chat": "提问"
   },
   "asks": {
     "answer": "{{agent}} 在问你",
     "decide": "{{agent}} 在等你决定",
-    "review": "{{agent}} 请你审阅",
-    "approve": "{{agent}} 请你批准",
-    "unblock": "{{agent}} 受阻",
-    "work": "{{agent}} 交给了你",
     "failed": "{{agent}} 的运行失败了",
     "quota": "{{agent}} 的额度用尽了",
     "checks": "{{agent}} 的成果未通过检查",
     "notice": "{{agent}} 需要你",
-    "held": "{{agent}} 的任务已暂停"
+    "held": "{{agent}} 的任务已暂停",
+    "step": "{{agent}} 在\"{{step}}\"等你",
+    "chat": "{{agent}} 在对话中问你"
   },
   "detail": {
     "stopped_ago": "停于{{ago}}",
@@ -133,7 +121,7 @@
     "retry": "重试",
     "unread_question": "此处无法读取问题，请打开任务。",
     "deleted": "此任务已删除。",
-    "no_spec": "任务没有可批准的正文。请打开任务查看讨论。",
+    "no_spec": "此步骤没有可批准的正文。",
     "quota": "该智能体使用的账户额度已用尽，运行已停止。",
     "run_failed": "运行因错误停止，重新运行前不会继续。",
     "resets": "额度将于 {{time}} 恢复。",
@@ -147,6 +135,39 @@
     "ask_fix": "让 {{agent}} 修复检查",
     "fix_text": "这个拉取请求的检查未通过，请修复。",
     "looked": "{{agent}} 查看了",
-    "advises_looked": "{{agent}} 建议\"{{option}}\"，并查看了"
+    "advises_looked": "{{agent}} 建议\"{{option}}\"，并查看了",
+    "move_on": "移到\"{{step}}\"",
+    "move_on_starts": "移到\"{{step}}\"，{{agent}} 开始",
+    "send_back": "退回\"{{step}}\"",
+    "send_back_starts": "退回\"{{step}}\"，{{agent}} 开始",
+    "open_chat": "打开对话",
+    "why": "停止原因：{{reason}}",
+    "no_reply": "此处无法读取消息。请打开对话。"
+  },
+  "filter": {
+    "label": "项目",
+    "all": "所有项目",
+    "none": "{{project}} 中没有等你处理的事项。"
+  },
+  "closed": "展开分组查看待处理事项。",
+  "news": {
+    "menu": "通知操作",
+    "read_all": "全部标为已读",
+    "archive_read": "归档已读",
+    "open_all": "全部通知",
+    "details": "详情和更多操作",
+    "read": "标为已读",
+    "archive": "归档",
+    "snooze": "稍后提醒",
+    "failed": "无法加载通知。",
+    "names_you": "提到了你"
+  },
+  "history": {
+    "title": "变更记录",
+    "today": "今天",
+    "yesterday": "昨天",
+    "older": "查看更早",
+    "empty": "这里还没有任何变更。",
+    "failed": "部分变更无法读取。"
   }
 }

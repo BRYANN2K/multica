@@ -9,7 +9,13 @@ export {
   type WindowMode,
   type WindowStart,
 } from "./store";
-export { useSideListStore } from "./side-list-store";
+export {
+  DEFAULT_SIDE_AGENTS,
+  DEFAULT_SIDE_TASKS,
+  SIDE_AGENT_LIMITS,
+  SIDE_TASK_LIMITS,
+  useSideListStore,
+} from "./side-list-store";
 export {
   PLACE_SPEED,
   PLACE_STRENGTH,

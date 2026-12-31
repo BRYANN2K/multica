@@ -27,7 +27,7 @@ import {
   type Draft,
   type DraftStep,
 } from "./draft";
-import { StepIconSearch } from "./icon-picker";
+import { StepIconFold } from "./icon-picker";
 import type { FactoryStepModel } from "./model";
 import { FactorySelect } from "./select";
 import { StepGlyph } from "./step-glyph";
@@ -233,17 +233,26 @@ export function StepEditor({ draft, step, model, edit, canEdit, workflowId, work
       )}
 
       <Section label={t(($) => $.editor.look)} note={created ? undefined : t(($) => $.editor.look_note)}>
-        <div className="flex items-center gap-2">
-          <StepGlyph statusKey={key} status={{ ...model.status, icon: look.icon ?? model.status.icon, color }} />
-          <ColorPicker
-            value={color}
-            onChange={(next) => setLook({ color: next })}
-            trigger={
-              <button type="button" disabled={!canEdit || catalog.entryOf(key)?.is_system} aria-label={t(($) => $.editor.look)} className="size-8 rounded-md border border-surface-border disabled:opacity-50" style={{ background: color }} />
-            }
-          />
-        </div>
-        {canEdit && <StepIconSearch value={look.icon ?? model.status.icon ?? ""} color={color} onPick={(icon) => setLook({ icon })} />}
+        {(() => {
+          const glyph = <StepGlyph statusKey={key} status={{ ...model.status, icon: look.icon ?? model.status.icon, color }} />;
+          const swatch = (
+            <ColorPicker
+              value={color}
+              onChange={(next) => setLook({ color: next })}
+              trigger={
+                <button type="button" disabled={!canEdit || catalog.entryOf(key)?.is_system} aria-label={t(($) => $.editor.look)} className="size-8 rounded-md border border-surface-border disabled:opacity-50" style={{ background: color }} />
+              }
+            />
+          );
+          return canEdit ? (
+            <StepIconFold key={key} current={glyph} beside={swatch} value={look.icon ?? model.status.icon ?? ""} color={color} onPick={(icon) => setLook({ icon })} />
+          ) : (
+            <div className="flex items-center gap-2">
+              {glyph}
+              {swatch}
+            </div>
+          );
+        })()}
       </Section>
 
       {canEdit && (

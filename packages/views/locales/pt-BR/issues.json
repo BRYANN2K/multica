@@ -15,14 +15,14 @@
     "waiting_directory": "Aguardando outra execução liberar o diretório de trabalho.",
     "thinking": "Pensando",
     "waiting_response": "Aguardando resposta do agente.",
-    "view_activity": "Ver atividade",
+    "view_activity": "Ver execução",
     "steps_one": "{{count}} etapa",
     "steps_other": "{{count}} etapas",
     "loading": "Carregando atividade...",
     "load_failed": "Não foi possível carregar a atividade.",
     "try_again": "Tentar novamente",
     "empty": "Nenhuma atividade registrada ainda.",
-    "full_log": "Abrir log completo",
+    "full_log": "Abrir execução",
     "message": "Mensagem do agente",
     "error": "Erro",
     "waiting_result": "Aguardando o resultado da ferramenta...",
@@ -704,7 +704,9 @@
     "task_tree_collapse_other": "Recolher {{identifier}} ({{count}} subtarefas)",
     "task_tree_expand_one": "Expandir {{identifier}} ({{count}} subtarefa)",
     "task_tree_expand_other": "Expandir {{identifier}} ({{count}} subtarefas)",
-    "edit_description_text": "Editar descrição"
+    "edit_description_text": "Editar descrição",
+    "section_views": "Visões",
+    "section_step_time": "Tempo por etapa"
   },
   "workflow_history": {
     "title": "Histórico do fluxo de trabalho",
@@ -1187,7 +1189,7 @@
     "is_queued": "{{name}} está na fila",
     "round_badge": "Rodada {{round}}",
     "running_and_queued": "{{running}} em execução · {{queued}} na fila",
-    "full_log_short": "Log completo",
+    "full_log_short": "Ver execução",
     "fallback_name": "Agente",
     "stop_tooltip": "Parar agente",
     "cancel_failed": "Falha ao parar a execução"
@@ -1198,14 +1200,14 @@
     "loading": "Carregando execuções...",
     "load_failed_retry": "Não foi possível carregar as execuções. Tentar novamente",
     "empty": "Nenhuma execução neste escopo.",
-    "section": "Log de execução",
+    "section": "Execuções",
     "cancel_task_tooltip": "Cancelar execução",
     "cancel_task_aria": "Cancelar execução",
-    "retry_task_tooltip": "Repetir execução",
-    "retry_task_aria": "Repetir execução",
-    "retry_failed": "Falha ao repetir a execução",
+    "retry_task_tooltip": "Reiniciar execução",
+    "retry_task_aria": "Reiniciar execução",
+    "retry_failed": "Falha ao reiniciar a execução",
     "retry_blocked": "Não repetida — você não tem permissão para usar este agente",
-    "transcript_tooltip": "Ver transcrição",
+    "transcript_tooltip": "Ver execução",
     "jump_to_run": "Ir para a execução",
     "cancel_failed": "Falha ao cancelar a execução",
     "trigger_retry": "Repetição",
@@ -1245,7 +1247,8 @@
     "more_runs_one": "Mostrar mais {{count}}",
     "more_runs_other": "Mostrar mais {{count}}",
     "queued_count_one": "{{count}} na fila",
-    "queued_count_other": "{{count}} na fila"
+    "queued_count_other": "{{count}} na fila",
+    "open_terminal": "Abrir terminal"
   },
   "runs_timeline": {
     "title": "Execuções",
@@ -1429,7 +1432,11 @@
     "add_blocking": "Bloquear outra tarefa...",
     "delete_issue": "Excluir tarefa",
     "mark_duplicate": "Marcar como duplicada...",
-    "open_in_new_window": "Abrir em nova janela"
+    "open_in_new_window": "Abrir em nova janela",
+    "more": "Mais",
+    "start_run": "Iniciar uma execução",
+    "run_started": "{{identifier}} iniciada",
+    "show_on_map": "Acompanhar no mapa da fábrica"
   },
   "pickers": {
     "custom_property": {

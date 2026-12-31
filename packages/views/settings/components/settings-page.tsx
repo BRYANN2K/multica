@@ -38,6 +38,10 @@ import {
   type SettingsHeaderSlots,
 } from "./settings-layout";
 import { searchSettings } from "./settings-search";
+import { DetailContent } from "./simple/block-content";
+import { SectionPage } from "./simple/section-page";
+import { placeOf, visibleBlocks } from "./simple/sections";
+import { simpleSettings, useSettingsState } from "./simple/use-settings-state";
 import { HighlightText } from "../../search/highlight-text";
 import { useSettingsSearchIndex } from "./use-settings-search-index";
 import {
@@ -162,16 +166,34 @@ export function SettingsPage({
   const wakeupsTarget = wakeupsHref(paths.autopilots());
   const appsMoved = location.tab === "apps";
   const appsTarget = movedAppsHref(paths.apps(), navigation.searchParams, location.section);
+  // In the desktop app the numbers have their own page: no section holds them.
+  const usageMoved = simpleSettings() && location.tab === "usage";
+  const usageTarget = usageMoved ? paths.usage() : null;
   const { replace } = navigation;
   useEffect(() => {
     if (wakeupsMoved) replace(wakeupsTarget);
     else if (appsMoved) replace(appsTarget);
-  }, [wakeupsMoved, wakeupsTarget, appsMoved, appsTarget, replace]);
+    else if (usageTarget) replace(usageTarget);
+  }, [wakeupsMoved, wakeupsTarget, appsMoved, appsTarget, usageTarget, replace]);
   const candidate =
     location.tab === "billing" && !tabByValue.has("billing")
       ? "workspace"
       : location.tab;
-  const active = tabByValue.get(candidate) ?? tabs[0]!;
+  // In the desktop app an address names a section, or a page of before inside one.
+  const simple = simpleSettings();
+  const devicePages = useMemo(() => extraDeviceTabs.map((tab) => tab.value), [extraDeviceTabs]);
+  const state = useSettingsState(devicePages);
+  // The address of the statuses page of before resolves to the workflows page: keep it apart.
+  const named = navigation.searchParams.get("tab") === "issue-statuses" ? "issue-statuses" : location.tab;
+  const place = simple ? placeOf(named, location.section, state) : null;
+  const active = tabByValue.get(place?.section ?? candidate) ?? tabs[0]!;
+  const blocks = place ? visibleBlocks(state).filter((block) => block.section === place.section) : [];
+  const detail =
+    place?.block === "factory" && navigation.searchParams.has("workflow")
+      ? "factory"
+      : place?.block === "channels" && location.integration
+        ? "channels"
+        : null;
   const href = (value: string) =>
     settingsHref(navigation.pathname, navigation.searchParams, value);
 
@@ -211,7 +233,7 @@ export function SettingsPage({
 
   // --- anchors & scroll restoration ----------------------------------------
   const contentRef = useRef<HTMLDivElement>(null);
-  const contentKey = `${active.value}:${location.integration ?? ""}`;
+  const contentKey = `${active.value}:${location.integration ?? ""}${detail ? `:${detail}` : ""}`;
   const restoreScrollRef = useRestoredScrollRef(`settings:${contentKey}`);
   const attachContent = useCallback(
     (el: HTMLDivElement | null) => {
@@ -223,7 +245,8 @@ export function SettingsPage({
   );
   useEffect(() => {
     const anchor = location.section;
-    if (!anchor) return;
+    // A section brings its own lines into view.
+    if (!anchor || simple) return;
     let cancelled = false;
     let flashTimer: ReturnType<typeof setTimeout> | undefined;
     const startedAt = Date.now();
@@ -250,7 +273,7 @@ export function SettingsPage({
       cancelled = true;
       if (flashTimer) clearTimeout(flashTimer);
     };
-  }, [active.value, location.section]);
+  }, [active.value, location.section, simple]);
 
   const navItem = (item: SettingsTabMeta) => {
     const isActive = active.value === item.value;
@@ -297,8 +320,8 @@ export function SettingsPage({
       <ul id="settings-search-results" role="listbox" aria-label={t(($) => $.page.search)}>
         {results.map((result, position) => {
           const page = tabByValue.get(result.tab);
-          const path = [page?.scopeLabel, result.anchor || result.integration ? page?.label : null]
-            .filter(Boolean)
+          const path = [page?.scopeLabel, simple || result.anchor || result.integration ? page?.label : null]
+            .filter((part, at, parts) => part && parts.indexOf(part) === at)
             .join(" › ");
           return (
             <li key={`${result.tab}#${result.anchor ?? ""}#${result.integration ?? ""}`}>
@@ -497,7 +520,7 @@ export function SettingsPage({
       <div
         className="flex min-h-0 min-w-0 flex-1 flex-col bg-page-canvas"
         // A workflow being edited is a map: it takes the whole width.
-        style={{ "--settings-column": active.value === "workflows" && navigation.searchParams.has("workflow") ? "100%" : active.wide ? "60rem" : "47.5rem" } as React.CSSProperties}
+        style={{ "--settings-column": (detail === "factory" || active.value === "workflows") && navigation.searchParams.has("workflow") ? "100%" : active.wide ? "60rem" : "47.5rem" } as React.CSSProperties}
       >
         {/* Slim top chrome: keeps Desktop frameless drag region, collapsed-nav
             trigger, drill-in breadcrumb trails, and a quiet sticky title once
@@ -573,8 +596,20 @@ export function SettingsPage({
                     }}
                   />
                 </SettingsTab>
-              ) : roleLoading && active.scopeKey === "workspace" ? null : (
+              ) : roleLoading && active.scopeKey === "workspace" ? null : !place ? (
                 renderTabContent(active.value, extraDeviceTabs, hostPages)
+              ) : detail ? (
+                <DetailContent blockId={detail} />
+              ) : (
+                <SectionPage
+                  section={place.section}
+                  blocks={blocks}
+                  state={state}
+                  devicePages={extraDeviceTabs}
+                  pageLabel={(page) => tabs.find((tab) => tab.value === page)?.label}
+                  arrival={place.block}
+                  anchor={location.section}
+                />
               )}
             </div>
           </div>

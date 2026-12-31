@@ -54,11 +54,11 @@ function useWorkbenchPages(): readonly HostSettingsPage[] {
       },
       {
         value: "plan",
-        label: tp(($) => $.title),
+        label: tp(($) => $.settings.name),
         icon: ListTree,
         group: "device",
         description: tp(($) => $.settings.description),
-        keywords: words(t(($) => $.settings.words.plan), "Inbox"),
+        keywords: words(t(($) => $.settings.words.plan), tp(($) => $.title), "Inbox"),
         rows: [
           { anchor: "nobody", title: tp(($) => $.settings.nobody) },
           { anchor: "auto-restart", title: tp(($) => $.settings.auto_restart) },

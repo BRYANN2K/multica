@@ -63,13 +63,6 @@
       "rest": "at rest"
     }
   },
-  "words": {
-    "title": "Latest reply from {{agent}}",
-    "replying": "replying...",
-    "quote": "Quote",
-    "open": "In the chat",
-    "placeholder": "Write to {{agent}}"
-  },
   "heading": "What waits for you",
   "count_one": "{{count}} decision",
   "count_other": "{{count}} decisions",
@@ -79,50 +72,46 @@
     "done": "Done"
   },
   "group": {
-    "stopped": "An agent is stopped",
-    "open": "Nothing is stopped",
-    "running": "Running without you"
+    "stopped": "Stopped",
+    "waiting": "Waits for you, by step",
+    "news": "New since you left",
+    "news_named_one": "{{count}} mention of you",
+    "news_named_other": "{{count}} mentions of you"
   },
   "list": {
     "label": "Decisions"
   },
-  "keys": "J and K go to the next one",
+  "keys": "J and K move, Enter opens",
   "empty": {
     "title": "Nothing waits for you",
     "running_one": "{{count}} task is running without you.",
     "running_other": "{{count}} tasks are running without you.",
     "idle": "No task is running."
   },
-  "running": {
-    "row": "{{agent}} is working",
-    "someone": "At work",
-    "hint": "Nothing to decide here. It goes on without you."
-  },
   "kind": {
     "answer": "Question",
     "decide": "Decision",
     "review": "To review",
-    "approve": "Spec to approve",
+    "approve": "To approve",
     "unblock": "Blocked",
     "work": "Yours to do",
     "failed": "Run failed",
     "quota": "Out of quota",
     "checks": "Checks failed",
     "notice": "Needs you",
-    "held": "Held"
+    "held": "Held",
+    "chat": "Question"
   },
   "asks": {
     "answer": "{{agent}} asks you",
     "decide": "{{agent}} waits for your decision",
-    "review": "{{agent}} asks you to review",
-    "approve": "{{agent}} asks you to approve",
-    "unblock": "{{agent}} is blocked",
-    "work": "{{agent}} left it to you",
     "failed": "The run of {{agent}} failed",
     "quota": "{{agent}} is out of quota",
     "checks": "Checks failed on the work of {{agent}}",
     "notice": "{{agent}} needs you",
-    "held": "The task of {{agent}} is held"
+    "held": "The task of {{agent}} is held",
+    "step": "{{agent}} waits for you at “{{step}}”",
+    "chat": "{{agent}} asks you in a chat"
   },
   "detail": {
     "stopped_ago": "Stopped {{ago}}",
@@ -137,7 +126,7 @@
     "retry": "Retry",
     "unread_question": "The question cannot be read here. Open the task.",
     "deleted": "This task was deleted.",
-    "no_spec": "The task has no text to approve. Open it to read the discussion.",
+    "no_spec": "There is no text to approve at this step.",
     "quota": "The account this agent uses has no quota left, so the run stopped.",
     "run_failed": "The run stopped on an error. Nothing more happens until it runs again.",
     "resets": "Quota comes back at {{time}}.",
@@ -151,6 +140,39 @@
     "ask_fix": "Ask {{agent}} to fix the checks",
     "fix_text": "The checks of this pull request fail. Please fix them.",
     "looked": "{{agent}} looked at",
-    "advises_looked": "{{agent}} advises “{{option}}”, and looked at"
+    "advises_looked": "{{agent}} advises “{{option}}”, and looked at",
+    "move_on": "Move to {{step}}",
+    "move_on_starts": "Move to {{step}}, {{agent}} starts",
+    "send_back": "Send back to {{step}}",
+    "send_back_starts": "Send back to {{step}}, {{agent}} starts",
+    "open_chat": "Open the chat",
+    "why": "Why it stopped: {{reason}}",
+    "no_reply": "The message cannot be read here. Open the chat."
+  },
+  "filter": {
+    "label": "Project",
+    "all": "All projects",
+    "none": "Nothing waits for you in {{project}}."
+  },
+  "closed": "Open a group to read what waits.",
+  "news": {
+    "menu": "Notification actions",
+    "read_all": "Mark all as read",
+    "archive_read": "Archive what is read",
+    "open_all": "All notifications",
+    "details": "Details and more actions",
+    "read": "Mark as read",
+    "archive": "Archive",
+    "snooze": "Snooze",
+    "failed": "The notifications could not be loaded.",
+    "names_you": "Mentions you"
+  },
+  "history": {
+    "title": "What changed",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "older": "Show older",
+    "empty": "Nothing has changed here yet.",
+    "failed": "Some changes could not be read."
   }
 }

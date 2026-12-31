@@ -50,6 +50,7 @@ import { HeldRunVerifyButton, useHeldRun } from "../../../run-verification/held-
 import { taskStatusConfig } from "../../config";
 import { cancellationActorLabel, cancelReasonLabel, failureReasonLabel } from "./task-failure";
 import { Sparkline } from "../sparkline";
+import { useDurationFormat } from "../../../common/duration";
 import { useT, useTimeAgo } from "../../../i18n";
 
 // Reveal cached rows in small batches and fetch another page only on demand.
@@ -224,6 +225,7 @@ export function AgentWorkSections({
 /** The 30-day performance numbers for the properties panel. Kept apart from
  * the work sections so metrics never outrank current tasks or failures. */
 export function AgentPerformanceSummary({ agent }: { agent: Agent }) {
+  const { formatDuration } = useDurationFormat();
   const { t } = useT("agents");
   const wsId = useWorkspaceId();
   const { byAgent: activityMap } = useWorkspaceActivityMap(wsId);
@@ -253,7 +255,7 @@ export function AgentPerformanceSummary({ agent }: { agent: Agent }) {
           label={t(($) => $.tab_body.activity.success_label)}
         />
         <Metric
-          value={avgDurationMs > 0 ? formatDurationMs(avgDurationMs) : "—"}
+          value={avgDurationMs > 0 ? formatDurationMs(avgDurationMs, formatDuration) : "—"}
           label={t(($) => $.tab_body.activity.avg_duration_label)}
         />
         <Metric
@@ -774,6 +776,7 @@ const RecentTaskRow = memo(function RecentTaskRow({
   agentName: string;
   onOpenTranscript: (task: AgentTask, items: TimelineItem[], fromKeyboard: boolean) => void;
 }) {
+  const { formatDuration } = useDurationFormat();
   const { t } = useT("agents");
   const timeAgo = useTimeAgo();
   const { cfg, hasIssue, issue, issueLoading, issueHref, title, SourceIcon, sourceLabel, failureLabel, statusLabel } =
@@ -785,7 +788,7 @@ const RecentTaskRow = memo(function RecentTaskRow({
     const dur =
       new Date(task.completed_at).getTime() -
       new Date(task.started_at).getTime();
-    if (dur > 0) durationText = formatDurationMs(dur);
+    if (dur > 0) durationText = formatDurationMs(dur, formatDuration);
   }
 
   return (
@@ -887,17 +890,6 @@ function activeTaskTimeText(task: AgentTask, t: AgentsT, timeAgo: TimeAgoFn): st
  * seconds inside the minute formatter so the column stays visually
  * aligned across rows.
  */
-export function formatDurationMs(ms: number): string {
-  if (ms <= 0) return "—";
-  if (ms < 60_000) {
-    return `${Math.max(1, Math.round(ms / 1000))}s`;
-  }
-  if (ms < 60 * 60_000) {
-    const m = Math.floor(ms / 60_000);
-    const s = Math.round((ms % 60_000) / 1000);
-    return `${m}m ${String(s).padStart(2, "0")}s`;
-  }
-  const h = Math.floor(ms / (60 * 60_000));
-  const m = Math.floor((ms % (60 * 60_000)) / 60_000);
-  return `${h}h ${m}m`;
+export function formatDurationMs(ms: number, formatDuration: (ms: number) => string): string {
+  return ms <= 0 ? "—" : formatDuration(ms);
 }

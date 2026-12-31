@@ -2,18 +2,19 @@
 
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { Square, Terminal } from "@multica/ui/icons";
-import { useMinuteNow } from "../../common/use-now";
-import { formatDuration } from "../../dashboard/utils";
+import { useSecondNow } from "../../common/use-now";
+import { useDurationFormat } from "../../common/duration";
 import { useT } from "../../i18n";
 import { useWindowHost } from "../../window";
 import { BlockFrame, ROW, StateDot, type BlockProps } from "./frame";
 
 /** Terminals left running on this computer, with who holds them. */
 export function TerminalsBlock({ block }: BlockProps) {
+  const { formatDuration } = useDurationFormat();
   const { t } = useT("panel");
   const { t: tWindow } = useT("window");
   const host = useWindowHost();
-  const now = useMinuteNow();
+  const now = useSecondNow(!!host?.terminals.length);
   if (!host || host.terminals.length === 0) return null;
   // About a project, its terminals come first and the others are said to be elsewhere.
   const project = host.place.projectId;
@@ -31,7 +32,7 @@ export function TerminalsBlock({ block }: BlockProps) {
             {terminal.title}
           </button>
           <span className="shrink-0 text-muted-foreground tabular-nums">
-            {terminal.agentName ?? (terminal.startedAt ? formatDuration((now - terminal.startedAt) / 1000, t(($) => $.time.under_minute)) : null)}
+            {terminal.agentName ?? (terminal.startedAt ? formatDuration(now - terminal.startedAt) : null)}
           </span>
           <IconButton size="icon-xs" className="text-destructive" label={t(($) => $.terminals.stop, { name: terminal.title })} onClick={() => host.stopTerminal(terminal.id)}>
             <Square />

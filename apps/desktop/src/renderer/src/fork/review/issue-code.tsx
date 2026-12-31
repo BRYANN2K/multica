@@ -86,7 +86,6 @@ function useSection(issueId: string, identifier: string) {
   const pending = pendingWork(t, work, pulls);
   const merged = pulls.filter(({ pr }) => pr.state === "merged").length;
   return {
-    title: t(($) => $.review.section),
     status:
       pulls.length > 1 ? (
         <span

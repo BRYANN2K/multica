@@ -95,7 +95,8 @@ import {
 } from "./stick-to-bottom";
 import { useScrollToEnd } from "../../layout/page-scroll-keys";
 import { JumpToLiveEndButton, useJumpToLiveEnd } from "./jump-to-live-end";
-import { formatElapsedMs, formatMessageTime } from "../lib/format";
+import { useDurationFormat } from "../../common/duration";
+import { formatMessageTime } from "../lib/format";
 import {
   canonicalAnswerText,
   extractCopyText,
@@ -122,7 +123,7 @@ import { useChoiceOffer } from "./extras/choice-offer";
 import { ChatThinkingStream } from "./chat-thinking-stream";
 import { ChatSoulProvider, useChatSoul } from "./soul/chat-soul";
 import { ChatQuoteContext, QuotedMessageLine, QuoteReplyButton } from "./chat-quote";
-import { BranchButton } from "./chat-branch";
+import { BranchButton } from "./chat-branch"; import { MessageTaskButton } from "./extras/chat-task-from-message";
 import { CollapsibleSlot } from "./collapsible-slot";
 import { InlineChatQueue, type InlineChatQueueProps } from "./chat-inline-queue";
 import { ChatTurnMinimap, type ChatTurnMinimapItem } from "./chat-turn-minimap";
@@ -1272,6 +1273,7 @@ function UserMessageBubble({
         <TooltipContent side="top">{t(($) => $.message_list.copy_action)}</TooltipContent>
       </Tooltip>
       <QuoteReplyButton message={message} className="size-6" />
+      <MessageTaskButton content={message.content} className="size-6" />
       {onResend && (
         <Tooltip>
           <TooltipTrigger
@@ -2027,6 +2029,7 @@ function MessageFooter({
       )}
       {!isPending && <QuoteReplyButton message={message} />}
       {!isPending && <BranchButton message={message} />}
+      {showCopy && <MessageTaskButton content={copyContent} />}
     </div>
   );
 }
@@ -2096,7 +2099,8 @@ function ElapsedCaption({
   className?: string;
 }) {
   const { t } = useT("chat");
-  const elapsed = formatElapsedMs(elapsedMs);
+  const { formatDuration } = useDurationFormat();
+  const elapsed = formatDuration(elapsedMs);
   const text =
     variant === "replied"
       ? t(($) => $.message_list.replied_in, { elapsed })
@@ -2150,6 +2154,7 @@ function FailureBubble({
   retryAction?: FailureRetryAction;
 }) {
   const { t } = useT("chat");
+  const { formatDuration } = useDurationFormat();
   const locale = useLocale();
   const hasLight = useChatSoul() !== null;
   const slug = useWorkspaceSlug();
@@ -2222,7 +2227,7 @@ function FailureBubble({
   const hasTimeline = timeline.length > 0;
   const elapsedLabel =
     !hasTimeline && !hasLight && elapsedMs != null && elapsedMs > 0
-      ? t(($) => $.message_list.elapsed_meta, { elapsed: formatElapsedMs(elapsedMs) })
+      ? t(($) => $.message_list.elapsed_meta, { elapsed: formatDuration(elapsedMs) })
       : "";
   const headerMeta = [elapsedLabel, timeLabel].filter(Boolean).join(" · ");
 

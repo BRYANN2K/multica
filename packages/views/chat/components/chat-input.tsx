@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@multica/core/appearance";
 import { UI_EASE_IN, UI_EASE_OUT, UI_MOTION_DURATION } from "@multica/ui/lib/motion";
 import { ArrowUp, ListEnd, Scan, TriangleAlert, X } from "@multica/ui/icons";
+import { Button } from "@multica/ui/components/ui/button";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import {
   ContextMenu,
@@ -246,6 +247,8 @@ interface ChatInputProps {
   leftAdornment?: ReactNode;
   /** The bot's model and effort, shown beside Send. */
   modelControl?: ReactNode;
+  /** Makes a task of what is typed instead of sending it. */
+  onAsTask?: (text: string, made: () => void) => void;
   /** The model panel opened or folded. */
   onModelPanelOpenChange?: (open: boolean) => void;
   /** Current page and recent entries for chat @ suggestions. */
@@ -338,6 +341,7 @@ export function ChatInput({
   slashSkills,
   leftAdornment,
   modelControl,
+  onAsTask,
   onModelPanelOpenChange,
   contextItems,
   pageContext,
@@ -765,6 +769,7 @@ export function ChatInput({
   const panel = useComposerPanel({
     inline: pageLook,
     inSession: !!resolvedChatSessionId,
+    discussionId: chatSessionId === undefined ? undefined : (resolvedChatSessionId ?? null),
     wrapperRef: composerRef,
     // No position: the caret is where it was left.
     focusText: () => editorRef.current?.focus(),
@@ -1427,6 +1432,24 @@ export function ChatInput({
     disabled: !!disabled || !!noAgent,
   });
 
+  // The words leave the box once the task exists. Closing its window keeps them,
+  // and so does anything typed since.
+  const askAsTask = () => {
+    if (!onAsTask) return;
+    const pending = editorRef.current?.flushPendingUpdate?.();
+    if (pending != null) commitDraft(editorDraftKeyRef.current, pending);
+    const key = draftKey;
+    const workspaceId = getCurrentWsId();
+    const words = useChatStore.getState().inputDrafts[key] ?? "";
+    onAsTask(words, () => {
+      if (getCurrentWsId() !== workspaceId || useChatStore.getState().inputDrafts[key] !== words) return;
+      clearInputDraft(key);
+      if (editorDraftKeyRef.current !== key) return;
+      editorRef.current?.clearContent();
+      setIsEmpty(true);
+    });
+  };
+
   return (
     <ModelPanelHostContext value={panel.host}>
     {annotationSlot?.composer?.render(canSubmitNow ? {
@@ -1793,6 +1816,18 @@ export function ChatInput({
               >
                 <Scan />
               </IconButton>
+            )}
+            {onAsTask && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={!inputDraft.trim()}
+                onClick={askAsTask}
+                className="text-muted-foreground"
+              >
+                {t(($) => $.input.as_task)}
+              </Button>
             )}
             <ContextMenu
               open={sendMenuOpen}

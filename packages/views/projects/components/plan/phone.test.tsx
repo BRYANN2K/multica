@@ -14,6 +14,7 @@ const api = vi.hoisted(() => ({
   getIssue: vi.fn(async (id: string) => ({ id, description: server.description })),
   createComment: vi.fn(async (..._args: unknown[]): Promise<unknown> => ({})),
   setIssueMetadata: vi.fn(async () => ({ metadata: {} })),
+  updateIssue: vi.fn(async () => ({})),
   getBaseUrl: () => "",
 }));
 vi.mock("@multica/core/api", async (original) => ({ ...(await original<object>()), api: new Proxy(api, { get: (o, k) => o[k as keyof typeof o] ?? (async () => { throw new Error(`not read: ${String(k)}`); }) }) }));
@@ -43,7 +44,7 @@ function mount(search = "", change?: (data: ReturnType<typeof planData>) => void
   );
 }
 const go = () => fireEvent.click(screen.getByRole("button", { name: "Give my GO" }));
-const post = () => fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Post it" }));
+const post = () => fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Post it, Kit starts" }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -69,13 +70,15 @@ describe("For you, on a phone", () => {
   it("AC-N4-4: shows the exact comment, posts it once on a double tap, and the card leaves the list", async () => {
     mount("issue=c34");
     go();
-    expect(screen.getByTestId("plan-approve-text").textContent).toBe("@Ada I approve this spec. You can start the build.");
+    expect(screen.getByTestId("plan-approve-text").textContent).toBe("@Kit I approve the step “Go”. You can start “Making”.");
     post();
-    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Post it" }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Post it, Kit starts" }));
     await waitFor(() => expect(api.createComment).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(api.updateIssue).toHaveBeenCalledWith("c34", { status: "making" });
     document.body.innerHTML = "";
     mount("", (data) => {
-      data.timelines.c34 = [{ type: "comment", id: "go", actor_type: "member", actor_id: ME, created_at: ago(0), content: "[@Ada](mention://agent/ada) I approve this spec." }];
+      data.timelines.c34 = [{ type: "comment", id: "go", actor_type: "member", actor_id: ME, created_at: ago(0), content: "[@Kit](mention://agent/kit) I approve the step." }];
     });
     expect([...document.querySelectorAll("[data-phone-ask]")].at(-1)!.getAttribute("data-phone-ask")).toBe("sent");
   });
@@ -114,7 +117,7 @@ describe("For you, on a phone", () => {
     post();
     expect((await screen.findByRole("alert")).textContent).toContain("The spec changed since you opened it.");
     expect(api.createComment).not.toHaveBeenCalled();
-    expect((within(screen.getByRole("alertdialog")).getByRole("button", { name: "Post it" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((within(screen.getByRole("alertdialog")).getByRole("button", { name: "Post it, Kit starts" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("adds a pull request to the next train, after the second tap", async () => {

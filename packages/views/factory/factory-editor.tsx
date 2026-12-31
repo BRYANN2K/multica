@@ -74,7 +74,7 @@ import { FactoryMap, type MapEditing } from "./factory-map";
 import { FactorySettings } from "./factory-settings";
 import { hueOf } from "./format";
 import { applyGift, decodeGift, type Gift } from "./gifts";
-import { mappingPlanFrom } from "./mapping-plan";
+import { mappingPlanFrom, nearestPlan } from "./mapping-plan";
 import { buildModel, type StatusInfo } from "./model";
 import { Palette } from "./palette";
 import { SidePanel } from "./side-panel";
@@ -104,6 +104,8 @@ export interface FactoryEditorProps {
   onDuplicate?: () => void;
   /** Deletes the saved factory and leaves. */
   onDelete?: () => void;
+  /** Names of the steps archived along with it: no other factory lists them. */
+  archivedWithIt?: readonly string[];
 }
 
 export function FactoryEditor({
@@ -119,6 +121,7 @@ export function FactoryEditor({
   onCreated,
   onDuplicate,
   onDelete,
+  archivedWithIt,
 }: FactoryEditorProps) {
   const { t, i18n } = useT("factory");
   const { t: issues } = useT("issues");
@@ -355,7 +358,7 @@ export function FactoryEditor({
       if (creating) onCreated(saved.id);
     } catch (error) {
       const plan = mappingPlanFrom(error);
-      if (plan) setMapping(plan);
+      if (plan) setMapping(nearestPlan(plan, pathOf(editor.published), pathOf(draft).filter((s) => !s.new_status)));
       else if (editor.refuse(error)) setMapping(null);
       else toast.error(clientErrorMessage(error) ?? t(($) => $.edit.publish_failed));
     } finally {
@@ -603,6 +606,11 @@ export function FactoryEditor({
           <AlertDialogHeader>
             <AlertDialogTitle>{confirm === "delete" ? t(($) => $.editor.delete_factory) : t(($) => $.edit.discard_title)}</AlertDialogTitle>
             <AlertDialogDescription>{confirm === "delete" ? draft.name : t(($) => $.edit.discard_description)}</AlertDialogDescription>
+            {confirm === "delete" && !!archivedWithIt?.length && (
+              <p className="max-h-32 overflow-y-auto text-body break-words text-muted-foreground">
+                {t(($) => $.delete.steps, { names: archivedWithIt.join(issues(($) => $.workflows.list_separator)) })}
+              </p>
+            )}
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t(($) => $.edit.cancel)}</AlertDialogCancel>

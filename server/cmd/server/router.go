@@ -2580,6 +2580,7 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 				r.Post("/quick-create", h.QuickCreateIssue)
 				r.Post("/preview-trigger", h.PreviewIssueTrigger)
 				r.Post("/card-facts", h.GetIssueCardFacts)
+				r.Post("/histories", h.ListIssueHistories)
 				r.Post("/batch-update", h.BatchUpdateIssues)
 				r.Post("/batch-delete", h.BatchDeleteIssues)
 				r.Route("/{id}", func(r chi.Router) {
@@ -3102,6 +3103,8 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 			// Workspace-wide agent task snapshot for presence derivation:
 			// every active task + each agent's most recent terminal task.
 			r.Get("/api/agent-task-snapshot", h.ListWorkspaceAgentTaskSnapshot)
+			// The open issues whose latest run failed: the snapshot forgets them.
+			r.Get("/api/issue-run-failures", h.ListWorkspaceIssueRunFailures)
 			r.Get("/api/issue-wakeup-summaries", h.ListWorkspaceWakeupSummaries)
 			r.Get("/api/issue-waiting-summaries", h.ListWorkspaceWaitingSummaries)
 			r.Get("/api/issue-wakeups", h.ListWorkspaceWakeups)
@@ -3131,6 +3134,8 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 					r.Patch("/", h.UpdateChatSession)
 					r.Patch("/pin", h.SetChatSessionPinned)
 					r.Patch("/archive", h.SetChatSessionArchived)
+					r.Put("/model", h.SetChatSessionModel)
+					r.Delete("/model", h.ClearChatSessionModel)
 					r.Delete("/", h.DeleteChatSession)
 					r.Post("/messages", h.SendChatMessage)
 					r.Post("/branch", h.BranchChatSession)

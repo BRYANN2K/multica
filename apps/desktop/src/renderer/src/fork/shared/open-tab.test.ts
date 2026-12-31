@@ -17,13 +17,13 @@ describe("openBrowser", () => {
   });
 
   it("opens an agent's page behind, under its name", () => {
-    openBrowser("http://localhost:3000", "b-2", "Skippy");
+    openBrowser("http://localhost:3000", "b-2", "Nova");
     expect(front().url).toBe("/acme/issues");
-    expect(group().tabs.some((tab) => tab.url === browserUrl("acme", "b-2", "http://localhost:3000", "Skippy"))).toBe(true);
+    expect(group().tabs.some((tab) => tab.url === browserUrl("acme", "b-2", "http://localhost:3000", "Nova"))).toBe(true);
   });
 
   it("brings an agent's page to the front when asked, without a second tab", () => {
-    openBrowser("http://localhost:3000", "b-3", "Skippy");
+    openBrowser("http://localhost:3000", "b-3", "Nova");
     openBrowser("http://localhost:3000/next", "b-3");
     expect(front().url).toContain("/acme/browser/b-3");
     expect(group().tabs).toHaveLength(2);
@@ -63,7 +63,7 @@ describe("openLink", () => {
   });
 
   it("leaves an agent's page to the agent", () => {
-    openBrowser("https://example.com/", "b-9", "Skippy");
+    openBrowser("https://example.com/", "b-9", "Nova");
     openLink({ url: "https://example.com/" });
     expect(pages()).toHaveLength(2);
     expect(front().url).not.toContain("b-9");

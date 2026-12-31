@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import type { AgentTask } from "@multica/core/types";
-import { dayFrom, dayStart, elapsed, hourMarks, ridge, runsOfDay } from "./pilot-day";
+import { dayFrom, dayStart, hourMarks, ridge, runsOfDay } from "./pilot-day";
 
 const at = (time: string) => Date.parse(`2026-03-10T${time}Z`);
 const task = (start: string | null, end: string | null, over: Partial<AgentTask> = {}) =>
@@ -47,9 +47,7 @@ describe("the day", () => {
     expect(values[0]).toBeLessThan(values[1]!);
   });
 
-  it("writes hours and time spent", () => {
+  it("writes hours", () => {
     expect(hourMarks(at("08:00:00"), at("16:00:00"))).toEqual([at("08:00:00"), at("10:00:00"), at("12:00:00"), at("14:00:00")]);
-    expect(elapsed(74_000)).toBe("1:14");
-    expect(elapsed(7_389_000)).toBe("2:03:09");
   });
 });

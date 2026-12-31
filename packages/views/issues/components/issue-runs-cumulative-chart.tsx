@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { cn } from "@multica/ui/lib/utils";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { ActorAvatar } from "../../common/actor-avatar";
-import { formatDuration } from "../../dashboard/utils";
+import { useDurationFormat } from "../../common/duration";
 import { useLocale, useT } from "../../i18n";
 import { formatUsd } from "../../runtimes/utils";
 import {
@@ -25,9 +25,6 @@ import { useStatusLabel, useTriggerText } from "./task-run-labels";
 // answer "which run was expensive", this answers "when did the money go" —
 // the bursts, the quiet stretches between them, and the run that moved the
 // total most.
-
-// `formatDuration` falls back to this label only below one second.
-const UNDER_A_SECOND = "0s";
 
 const PLOT_HEIGHT = 112;
 // How far the pointer can miss a bar and still be on it: a run a few seconds
@@ -409,6 +406,7 @@ function PeakLabel({
 }
 
 function CumulativeRunCard({ run }: { run: TimelineRun }) {
+  const { formatDuration } = useDurationFormat();
   const { t } = useT("issues");
   const { getActorName } = useActorName();
   const trigger = useTriggerText(run.task);
@@ -424,7 +422,7 @@ function CumulativeRunCard({ run }: { run: TimelineRun }) {
   const facts = [
     when,
     run.task.status === "completed" && run.durationMs != null
-      ? formatDuration(run.durationMs / 1000, UNDER_A_SECOND)
+      ? formatDuration(run.durationMs)
       : status,
   ];
   return (
@@ -461,6 +459,7 @@ function IdleHoverCard({
   /** Null when no run reported usage — there is no total to quote. */
   total: number | null;
 }) {
+  const { formatDuration } = useDurationFormat();
   const { t } = useT("issues");
   const locale = useLocale();
   const span = useMemo(() => {
@@ -481,7 +480,7 @@ function IdleHoverCard({
         <span className="truncate text-micro tabular-nums text-muted-foreground">
           {span} ·{" "}
           {t(($) => $.runs_timeline.hover_idle, {
-            duration: formatDuration((toMs - fromMs) / 1000, UNDER_A_SECOND),
+            duration: formatDuration(toMs - fromMs),
           })}
         </span>
       )}

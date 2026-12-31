@@ -21,7 +21,7 @@ const urls = () => visibleTabs(group().tabs).map((tab) => tab.url);
 beforeEach(() => {
   localStorage.clear();
   setHomeLeads(true);
-  useFrameStore.setState({ places: {}, side: {}, beside: {}, homePanel: false, filesAtHome: false, otherFiles: false });
+  useFrameStore.setState({ places: {}, side: {}, beside: {}, homePanel: false, filesAt: "", files: {} });
   useWindowStore.setState({ enabled: true, panelOpen: true });
   usePlaceStore.setState({ phase: "off" });
   useTabStore.setState({ activeWorkspaceSlug: null, byWorkspace: {}, closedTabs: {} });
@@ -82,6 +82,7 @@ describe("home", () => {
   it("takes a new chat asked from another page, and nothing else", () => {
     expect(routeHome("/acme/chat?session=s1")).toBe(false);
     expect(routeHome("/acme/chat")).toBe(false);
+    expect(routeHome("/acme/chat?agent=a1&here=1")).toBe(false);
     expect(routeHome("/acme/chat?new=1")).toBe(true);
     expect(front().url).toBe(HOME);
     expect(routeHome("/acme/chat?agent=a1")).toBe(true);

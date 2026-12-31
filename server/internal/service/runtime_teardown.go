@@ -74,6 +74,9 @@ type RuntimeTeardownResult struct {
 	// their conversations, for the broadcasts and stored-file cleanup that
 	// follow the commit.
 	DeletedChats ChatSessionDeletion
+	// ClearedChatModels are the discussions whose model choice named this
+	// runtime, now back on their agent's model.
+	ClearedChatModels []db.ChatSession
 }
 
 // LockRuntimeDependenciesNoWait is the drain gate retirement and retention GC
@@ -92,6 +95,9 @@ func LockRuntimeDependenciesNoWait(ctx context.Context, qtx *db.Queries, runtime
 		return err
 	}
 	if err := qtx.LockRuntimeRetirementSessions(ctx, runtimeID); err != nil {
+		return err
+	}
+	if err := qtx.LockChatSessionsChoosingRuntimesNoWait(ctx, []pgtype.UUID{runtimeID}); err != nil {
 		return err
 	}
 	pendingElsewhere, err := qtx.LockRuntimeRetirementTasks(ctx, runtimeID)
@@ -155,6 +161,9 @@ func LockRuntimeTeardowns(ctx context.Context, qtx *db.Queries, runtimeIDs []pgt
 	}
 	if err := qtx.LockRuntimeTeardownChatSessions(ctx, runtimeIDs); err != nil {
 		return nil, fmt.Errorf("lock runtime chat sessions: %w", err)
+	}
+	if err := qtx.LockChatSessionsChoosingRuntimes(ctx, runtimeIDs); err != nil {
+		return nil, fmt.Errorf("lock chat sessions choosing the runtimes: %w", err)
 	}
 	if err := qtx.LockRuntimeTeardownAgents(ctx, runtimeIDs); err != nil {
 		return nil, fmt.Errorf("lock runtime agents: %w", err)
@@ -295,6 +304,13 @@ func TeardownRuntime(ctx context.Context, qtx *db.Queries, target RuntimeTeardow
 	}
 	if err := deleteRuntimeSystemAgents(ctx, qtx, runtimeID, &out.DeletedChats); err != nil {
 		return out, fmt.Errorf("clean up system agents: %w", err)
+	}
+	// After the system agents' chats are gone, so only kept ones are told.
+	out.ClearedChatModels, err = qtx.ClearChatModelsOnRuntime(ctx, db.ClearChatModelsOnRuntimeParams{
+		WorkspaceID: target.Runtime.WorkspaceID, RuntimeID: runtimeID,
+	})
+	if err != nil {
+		return out, fmt.Errorf("clear chat model choices: %w", err)
 	}
 	if !opts.DeferAutopilotSettlement && len(out.CancelledTasks) > 0 {
 		if err := SettleAutopilotRunsForTerminalTasks(ctx, qtx, out.CancelledTasks...); err != nil {

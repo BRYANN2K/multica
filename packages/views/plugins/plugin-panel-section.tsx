@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useColumnFold } from "@multica/core/panel";
 import { pluginInstallationsOptions } from "@multica/core/plugins";
 import { useCurrentWorkspace } from "@multica/core/paths";
 import { useFeatureEnabled } from "@multica/core/config";
@@ -22,7 +23,7 @@ import { PluginSurfaceFrame } from "./plugin-surface-frame";
  */
 export function PluginPanelSection({ issueId }: { issueId: string }) {
   const { t } = useT("issues");
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useColumnFold("plugins");
   const platform = isDesktopShell() ? "desktop" : "web";
   const workspace = useCurrentWorkspace();
   const wsId = workspace?.id ?? "";

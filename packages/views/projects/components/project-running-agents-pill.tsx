@@ -23,7 +23,7 @@ import type { AgentTask, Issue, WorkspaceWorkingAgent } from "@multica/core/type
 import { AgentAvatarStack } from "../../agents/components/agent-avatar-stack";
 import { CHAT_COLUMN, CHAT_GUTTER } from "../../chat/components/chat-column";
 import { CollapsibleSlot } from "../../chat/components/collapsible-slot";
-import { formatElapsedSecs } from "../../chat/lib/format";
+import { useDurationFormat } from "../../common/duration";
 import { ActorAvatar } from "../../common/actor-avatar";
 import { useT } from "../../i18n";
 import {
@@ -110,14 +110,6 @@ export function buildRunningAgentIssueEntries(
   return entries;
 }
 
-function formatRunningElapsed(startedAt: string | null, nowMs: number): string | null {
-  if (!startedAt) return null;
-  const startedMs = Date.parse(startedAt);
-  if (Number.isNaN(startedMs)) return null;
-  const elapsedSecs = Math.max(0, Math.floor((nowMs - startedMs) / 1000));
-  return formatElapsedSecs(elapsedSecs);
-}
-
 function RunningAgentIssueRow({
   wsId,
   entry,
@@ -146,7 +138,8 @@ function RunningAgentIssueRow({
 
   const issue = cachedIssue ?? fetchedIssue;
   const displayAgentName = getActorName("agent", entry.agentId) || entry.agentName;
-  const elapsed = formatRunningElapsed(entry.startedAt, nowMs);
+  const { formatSince } = useDurationFormat();
+  const elapsed = formatSince(entry.startedAt, nowMs) || null;
   const href = wsPaths.issueDetail(
     issueRouteRef({ id: entry.issueId, identifier: issue?.identifier }),
   );

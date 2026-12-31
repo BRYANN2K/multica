@@ -1,20 +1,36 @@
 {
   "views": {
     "label": "Vue",
-    "map": "Plan",
+    "map": "Carte",
     "board": "Tableau",
-    "list": "Liste"
+    "list": "Liste",
+    "section": "Vues",
+    "all_tasks": "Toutes les tâches",
+    "saved": "Vues enregistrées",
+    "none_saved": "Aucune vue enregistrée.",
+    "manage": "Toutes les vues",
+    "active": "Filtres actifs",
+    "actions": "Actions sur la vue {{name}}",
+    "close": "Fermer la vue {{name}}",
+    "not_here": "Les filtres autres que le projet s’appliquent au tableau et à la liste.",
+    "show": "Les voir"
   },
   "header": {
     "filter": "Filtrer",
     "all_projects": "Tous les projets",
-    "measures": "Mesures",
+    "measures": "Mesures et coûts",
     "edit": "Modifier l’usine",
     "new_task": "Nouvelle tâche",
     "all_factories": "Toutes les usines",
     "new_factory": "Nouvelle usine",
     "back_to_live": "Retour au direct",
-    "switch": "Choisir une usine"
+    "switch_named": "Usine : {{name}}. Choisir une autre",
+    "filter_project": "Filtre de projet : {{name}}",
+    "project_settings": "Réglages de {{name}}",
+    "no_project": "Aucun projet ne correspond.",
+    "more": "Plus",
+    "edit_short": "Modifier",
+    "other_factory": "{{project}} utilise l’usine {{factory}}."
   },
   "state": {
     "failed": "En échec",
@@ -24,7 +40,7 @@
     "idle": "Au repos"
   },
   "map": {
-    "label": "Plan de {{name}}",
+    "label": "Carte de {{name}}",
     "nobody": "Personne",
     "creator": "Auteur de la tâche",
     "project_lead": "Responsable du projet",
@@ -98,17 +114,11 @@
     "since": "depuis {{time}}",
     "returns_count_one": "{{count}} retour",
     "returns_count_other": "{{count}} retours",
-    "open": "Ouvrir",
     "follow": "Suivre",
     "assign": "Assigner",
     "move": "Déplacer",
-    "start": "Lancer",
     "stop": "Arrêter",
-    "actions": "Actions sur {{id}}",
-    "set_lane": "Voie",
-    "started": "{{id}} est lancée",
     "stopped": "{{id}} est arrêtée",
-    "start_failed": "L’exécution n’a pas pu démarrer",
     "stop_failed": "L’exécution n’a pas pu être arrêtée",
     "move_failed": "La tâche n’a pas pu être déplacée",
     "close": "Fermer",
@@ -190,7 +200,7 @@
     "publish_failed": "L’usine n’a pas pu être publiée",
     "created": "Usine créée",
     "ask_placeholder": "Dites à {{name}} ce qu’il faut changer",
-    "ask_prompt": "Modifiez le workflow « {{factory}} » (id {{id}}) avec la commande multica workflow, en brouillon, sans le publier : ",
+    "ask_prompt": "Modifiez l’usine « {{factory}} » (id {{id}}) avec la commande multica workflow, en brouillon, sans la publier : ",
     "ask_note": "{{name}} modifie le brouillon, jamais l’usine en service.",
     "send": "Envoyer",
     "saved_by": "Brouillon enregistré par {{name}}"
@@ -285,7 +295,7 @@
     "describe": "La décrire à un agent",
     "describe_placeholder": "Ada écrit l’article, je le relis, puis il sort le mardi matin.",
     "describe_hint": "{{name}} prépare le brouillon, vous publiez",
-    "describe_prompt": "Créez un workflow dans cet espace avec la commande multica workflow d’après cette description, sans l’utiliser encore pour un projet : ",
+    "describe_prompt": "Créez une usine dans cet espace avec la commande multica workflow d’après cette description, sans l’utiliser encore pour un projet : ",
     "send": "Envoyer",
     "write": "L’écrire",
     "write_hint": "Une étape par ligne, « Nom : qui ». Une ligne qui commence par # ouvre une zone.",
@@ -340,7 +350,10 @@
     "unsupported_title": "Les mesures demandent un serveur plus récent",
     "unsupported_description": "Mettez le serveur à jour pour voir les durées et les retours par étape.",
     "waits_now_one": "{{count}} en attente",
-    "waits_now_other": "{{count}} en attente"
+    "waits_now_other": "{{count}} en attente",
+    "time_title": "Durée par étape",
+    "cost_title": "Coûts et exécutions",
+    "pick_factory": "Choisissez une usine pour voir la durée de chaque étape."
   },
   "icon_search": "Chercher une icône",
   "icon_none": "Aucune icône ne correspond.",
@@ -409,5 +422,15 @@
     "choose": "Choisir un projet",
     "create": "Créer un projet",
     "not_allowed": "Un administrateur de l’espace ou le responsable du projet le choisit."
-  }
+  },
+  "empty": {
+    "title": "Aucune tâche pour le moment",
+    "description": "Une tâche est un travail précis pour un membre ou un agent. Assignez-la à un agent et elle démarre sur votre environnement."
+  },
+  "delete": {
+    "done": "Usine supprimée",
+    "failed": "L’usine n’a pas pu être supprimée",
+    "steps": "Ces étapes, qu’aucune autre usine n’utilise, sont aussi archivées, sauf si une tâche s’y trouve encore : {{names}}"
+  },
+  "icon_change": "Changer l’icône"
 }

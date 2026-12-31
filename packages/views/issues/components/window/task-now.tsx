@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useTaskMessages } from "@multica/core/chat/queries";
 import type { AgentTask, Attachment } from "@multica/core/types";
 import { useActorName } from "@multica/core/workspace/hooks";
-import { Button } from "@multica/ui/components/ui/button";
 import { ActorAvatar } from "../../../common/actor-avatar";
+import { TranscriptButton } from "../../../common/task-transcript";
 import { buildTimeline, type TimelineItem } from "../../../common/task-transcript/build-timeline";
 import { redactSecrets } from "../../../common/task-transcript/redact";
 import { resolveToolCallEvent, toolCallEventSummary, toolCallText } from "../../../common/task-transcript/tool-call-semantics";
@@ -15,6 +15,7 @@ import { useToolCallLabels } from "../../../common/task-transcript/use-tool-call
 import { useTraceIssueLabels } from "../../../common/task-transcript/use-trace-issue-labels";
 import { useT } from "../../../i18n";
 import { DeliverableThumbnail } from "../deliverables/deliverable-thumbnail";
+import { RunActions } from "../run-actions";
 import { useTriggerText } from "../task-run-labels";
 import { latestPicture, runningTask } from "./facts";
 
@@ -37,10 +38,11 @@ function useLastActions(task: AgentTask) {
     .filter((entry) => entry.text);
 }
 
-function Now({ task, picture, onTalk }: { task: AgentTask; picture: Attachment | null; onTalk?: () => void }) {
+function Now({ task, picture, readOnly }: { task: AgentTask; picture: Attachment | null; readOnly?: boolean }) {
   const { t } = useT("tasks");
   const { getAgentName } = useActorName();
   const what = useTriggerText(task);
+  const [reading, setReading] = useState(false);
   const actions = useLastActions(task);
   const running = task.status === "running";
   const last = actions.at(-1)?.text ?? (running ? what : t(($) => $.task.queued));
@@ -49,7 +51,7 @@ function Now({ task, picture, onTalk }: { task: AgentTask; picture: Attachment |
       aria-label={t(($) => $.task.now)}
       data-slot="task-now"
       data-find-ignore
-      className="relative mt-3 flex min-w-0 items-center gap-2 overflow-hidden rounded-xl border border-surface-border bg-card px-3 py-2"
+      className="relative mt-3 flex min-w-0 flex-wrap items-center gap-2 overflow-hidden rounded-xl border border-surface-border bg-card px-3 py-2"
     >
       {running && (
         <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px overflow-hidden">
@@ -57,18 +59,31 @@ function Now({ task, picture, onTalk }: { task: AgentTask; picture: Attachment |
         </span>
       )}
       <ActorAvatar actorType="agent" actorId={task.agent_id} size="md" showStatusDot enableHoverCard profileLink={false} />
-      <p className="flex min-w-0 flex-1 items-baseline gap-2 text-label">
+      {/* The line is the way into the whole run, read live. */}
+      <button
+        type="button"
+        onClick={() => setReading(true)}
+        disabled={!running}
+        className="flex min-w-48 flex-1 items-baseline gap-2 rounded-sm text-left text-label outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
         <span className="shrink-0 font-medium">{getAgentName(task.agent_id)}</span>
-        {/* The whole run is one press away, in the header. */}
         <span className="min-w-0 truncate text-muted-foreground" title={last}>
           {last}
         </span>
-      </p>
+      </button>
       {picture && <DeliverableThumbnail attachment={picture} showTypeLabel={false} className="h-8 w-12 shrink-0 rounded-md object-cover" />}
-      {onTalk && (
-        <Button variant="ghost" size="sm" onClick={onTalk}>
-          {t(($) => $.task.talk)}
-        </Button>
+      {!readOnly && <RunActions task={task} />}
+      {reading && (
+        <TranscriptButton
+          task={task}
+          agentName={getAgentName(task.agent_id)}
+          isLive={running}
+          renderButton={false}
+          open
+          onOpenChange={(open) => {
+            if (!open) setReading(false);
+          }}
+        />
       )}
     </section>
   );
@@ -78,13 +93,13 @@ function Now({ task, picture, onTalk }: { task: AgentTask; picture: Attachment |
 export function TaskNow({
   tasks,
   attachments,
-  onTalk,
+  readOnly,
 }: {
   tasks: readonly AgentTask[] | undefined;
   attachments: readonly Attachment[] | undefined;
-  onTalk?: () => void;
+  readOnly?: boolean;
 }) {
   const task = runningTask(tasks) ?? tasks?.find((t) => t.status === "queued" || t.status === "dispatched") ?? null;
   if (!task) return null;
-  return <Now key={task.id} task={task} picture={latestPicture(attachments)} onTalk={onTalk} />;
+  return <Now key={task.id} task={task} picture={latestPicture(attachments)} readOnly={readOnly} />;
 }

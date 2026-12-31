@@ -23,6 +23,7 @@ vi.mock("@multica/core/chat", async (original) => {
 });
 vi.mock("../common/actor-avatar", () => ({ ActorAvatar: () => null }));
 
+import { inboxListOptions } from "@multica/core/inbox/queries";
 import { AgentDiscussions } from "./agent-discussions";
 import { SideAgents } from "./side-agents";
 import { SideRunning } from "./side-running";
@@ -30,7 +31,7 @@ import { SideRunning } from "./side-running";
 const offsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight")!;
 beforeAll(() => Object.defineProperty(HTMLElement.prototype, "offsetHeight", { configurable: true, get: () => 2000 }));
 afterAll(() => Object.defineProperty(HTMLElement.prototype, "offsetHeight", offsetHeight));
-beforeEach(() => useSideListStore.setState({ folded: {} }));
+beforeEach(() => useSideListStore.setState({ folded: {}, agentOrder: {}, pinnedAgents: {}, agentLimit: 6 }));
 
 const NOW = new Date().toISOString();
 const agents = Array.from({ length: 16 }, (_, i) => ({
@@ -74,25 +75,83 @@ function mount(node: React.ReactNode, sessions: object[], seed?: (qc: QueryClien
 const agentRows = () => [...document.querySelectorAll<HTMLElement>("[data-bot-row]")].map((el) => el.dataset.botRow);
 
 describe("SideAgents", () => {
-  it("puts an unread discussion first and folds the quiet agents, five then all", () => {
+  it("shows a handful in a fixed order, and unfolds the others", () => {
     mount(<SideAgents wsId="ws" cards={[]} />, [session("s1", { unread_count: 2, has_unread: true })]);
-    expect(agentRows()).toEqual(["a3"]);
+    // The one with something unread is chosen, and stays at its place in the alphabet.
+    expect(agentRows()).toEqual(["a0", "a1", "a2", "a3", "a4", "a5"]);
     expect(screen.getByText("Talk s1")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^All agents\s*16$/ })).toHaveAttribute("href", "/acme/agents");
+    expect(screen.getByRole("link", { name: "New agent" })).toHaveAttribute("href", "/acme/agents/new");
 
-    fireEvent.click(screen.getByRole("button", { name: "15 more at rest" }));
-    expect(agentRows()).toHaveLength(6);
-    fireEvent.click(screen.getByRole("button", { name: "Show all (15)" }));
+    fireEvent.click(screen.getByRole("button", { name: "10 more agents" }));
     expect(agentRows()).toHaveLength(16);
+  });
+
+  it("keeps a pinned agent in sight and moves one with Alt and an arrow", () => {
+    useSideListStore.setState({ pinnedAgents: { a15: true } });
+    mount(<SideAgents wsId="ws" cards={[]} />, []);
+    expect(agentRows()).toEqual(["a0", "a1", "a2", "a3", "a4", "a15"]);
+    const second = document.querySelector<HTMLElement>('[data-bot-row="a1"]')!;
+    fireEvent.keyDown(second, { key: "ArrowUp", altKey: true });
+    expect(agentRows()?.slice(0, 2)).toEqual(["a1", "a0"]);
+    expect(useSideListStore.getState().agentOrder.ws?.slice(0, 2)).toEqual(["a1", "a0"]);
+  });
+
+  it("offers the agent's settings and its pin in the menu of its row", async () => {
+    const nav = mount(<SideAgents wsId="ws" cards={[]} />, []);
+    fireEvent.click(screen.getByRole("button", { name: "Actions for Agent 02" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Agent settings" }));
+    expect(nav.push).toHaveBeenCalledWith("/acme/agents/a2");
+    fireEvent.click(screen.getByRole("button", { name: "Actions for Agent 02" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Pin" }));
+    expect(useSideListStore.getState().pinnedAgents).toEqual({ a2: true });
   });
 
   it("opens a discussion with an agent from the button at the top, and remembers the fold", async () => {
     const nav = mount(<SideAgents wsId="ws" cards={[]} />, []);
     fireEvent.click(screen.getByRole("button", { name: "New discussion" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Agent 07" }));
-    expect(nav.push).toHaveBeenCalledWith("/acme/chat?agent=a7");
+    // Not the home: the discussions keep their list beside it.
+    expect(nav.push).toHaveBeenCalledWith("/acme/chat?agent=a7&here=1");
     fireEvent.click(screen.getByRole("button", { name: "Agents" }));
     expect(useSideListStore.getState().folded).toEqual({ "section:agents": true });
     expect(agentRows()).toEqual([]);
+  });
+});
+
+describe("SideAgents under an agent", () => {
+  const task = (id: string, issue: string) => ({ id, agent_id: "a0", issue_id: issue, status: "running", created_at: NOW });
+  const run = (id: string) => document.querySelector(`[data-side-run="${id}"]`);
+  const working = (qc: QueryClient) =>
+    qc.setQueryData(agentTaskSnapshotOptions("ws").queryKey, [task("t1", "i1"), task("t2", "i2")] as never);
+
+  it("shows each run in progress and opens its conversation, discussion or not", () => {
+    mount(<SideAgents wsId="ws" cards={[]} />, [], working);
+    expect(run("i1")).toHaveAttribute("href", "/acme/chat?run=i1&by=a0");
+    expect(run("i2")).toHaveAttribute("href", "/acme/chat?run=i2&by=a0");
+  });
+
+  it("opens the task when the run waits for an answer: only the task has the question", () => {
+    mount(<SideAgents wsId="ws" cards={[]} />, [], (qc) => {
+      working(qc);
+      qc.setQueryData(inboxListOptions("ws").queryKey, [
+        { id: "n1", type: "agent_question", archived: false, issue_id: "i1", actor_type: "agent", actor_id: "a0", title: "Which one?" },
+      ] as never);
+    });
+    expect(run("i1")).toHaveAttribute("href", "/acme/issues/i1");
+    expect(run("i2")).toHaveAttribute("href", "/acme/chat?run=i2&by=a0");
+  });
+
+  it("keeps the last discussion in sight and unfolds the others in place", () => {
+    mount(<SideAgents wsId="ws" cards={[]} />, [
+      session("old", { agent_id: "a0", last_message: { content: "x", role: "assistant", created_at: "2020-01-01T00:00:00Z" } }),
+      session("new", { agent_id: "a0" }),
+    ]);
+    expect(screen.getByText("Talk new")).toBeInTheDocument();
+    expect(screen.queryByText("Talk old")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "1 other discussion" }));
+    expect(screen.getByText("Talk old")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "1 other discussion" })).toHaveAttribute("aria-expanded", "true");
   });
 });
 

@@ -19,6 +19,7 @@ export type PalettePage =
   | { type: "issue-quick-action"; issue: Issue }
   | { type: "issue-snooze"; issue: Issue }
   | { type: "theme" }
+  | { type: "project-settings" }
   | { type: "project-status"; project: Project }
   | { type: "agent-assign-issue"; agent: Agent }
   | { type: "chat-project"; session: ChatSession; changeProject: (projectId: string | null) => void };
@@ -61,4 +62,5 @@ export interface PaletteCommandGroup {
 export type PaletteHostDialog =
   | { type: "cancel-run"; issueId: string; taskId: string; running: boolean }
   | { type: "batch-delete"; issues: Issue[]; clearSelection: () => void }
-  | { type: "new-autopilot" };
+  | { type: "new-autopilot" }
+  | { type: "stop-all" };

@@ -56,7 +56,8 @@
     "run_mode_queue_reason_skill": "Messages with an explicit skill run in their own turn.",
     "run_mode_queue_reason_unsupported": "Steering is unavailable right now. Your message will start after this run.",
     "send_failed_copy_hint": "Failed to send message — your new draft was kept.",
-    "steer_waiting": "Steer · Waiting to be read"
+    "steer_waiting": "Steer · Waiting to be read",
+    "as_task": "As a task"
   },
   "queue": {
     "title_one": "{{count}} queued message",
@@ -555,7 +556,17 @@
     "effort_start": "Faster",
     "effort_end": "Deeper",
     "effort_clear": "Use CLI setting",
-    "effort_none": "This model sets its own effort"
+    "effort_none": "This model sets its own effort",
+    "here": "Model of this chat",
+    "everywhere": "{{name}}'s model, everywhere",
+    "everywhere_short": "everywhere",
+    "discussion_note": "For this chat only, from its next message. Tasks keep {{name}}'s model.",
+    "discussion_stale": "The choice made here no longer applies: {{name}}'s model is used.",
+    "revert": "Back to the agent's model",
+    "make_agent_model": "Make it the agent's model",
+    "revert_restarts": "Going back to the agent's model starts a new session.",
+    "machine_off": "{{machine}} is offline. Messages wait until it is back.",
+    "machine_wait": "Waiting for {{machine}} to come back"
   },
   "bots": {
     "search": "Search",
@@ -647,7 +658,7 @@
     "covered_failed_other": "{{count}} messages searched, older ones could not be read"
   },
   "selection": {
-    "create_task": "Create task",
+    "create_task": "Make it a task",
     "quote": "Quote",
     "from_chat": "From this chat"
   },

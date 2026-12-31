@@ -1,6 +1,7 @@
 // The open tools of the project on screen: terminals, web pages, files and
 // changes. Pages are never tabs, so this is all there is to open and close.
-// It sits in the header of the page; without one, on a row above the middle.
+// It shows while a tool is in front, in its header or on a row above it; on a
+// page, the buttons at the top right lead back to the open ones.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
@@ -419,7 +420,6 @@ export function ToolStrip() {
     [group?.tabs],
   );
   useForgetGoneProjects(projects);
-  const closed = useTabStore((state) => (slug ? (state.closedTabs[slug]?.length ?? 0) > 0 : false));
   // Held here, so the shortcut also works where no strip shows yet.
   const [picking, setPicking] = useState(false);
   useEffect(() => {
@@ -429,12 +429,20 @@ export function ToolStrip() {
   }, []);
   if (!slug || !group) return null;
   const front = group.tabs.find((tab) => tab.id === group.activeTabId);
-  const toolInFront = !!front && isToolUrl(front.url);
+  if (!front || !isToolUrl(front.url)) {
+    // Cmd+T on a page opens the list of what can be opened, with no row above the page.
+    return picking ? (
+      <div className="relative h-0 shrink-0">
+        <div className="absolute top-0 left-2 size-0 overflow-hidden">
+          <NewTool slug={slug} open={picking} onOpenChange={setPicking} />
+        </div>
+      </div>
+    ) : null;
+  }
   const projectId = group.projectId ?? null;
   const tools = group.tabs.filter((tab) => isToolUrl(tab.url) && (tab.projectId ?? null) === projectId);
   const page = pageSessionOf(group);
-  const back =
-    toolInFront && page ? (
+  const back = page ? (
       <IconButton
         label={t(($) => $.strip.back)}
         tooltipSide="bottom"
@@ -444,15 +452,12 @@ export function ToolStrip() {
       >
         <ArrowLeft className="size-3.5" />
       </IconButton>
-    ) : null;
+  ) : null;
 
   // Less the rule before the tools, and the way back when it shows.
   const inHeader = room - (back ? 48 : 16);
   // A header that cannot show two of them leaves them to a row of their own.
   const two = Math.min(tools.length, 2) * CHIP_ROOM + ADD_ROOM + (tools.length > 2 ? MORE_ROOM : 0);
-  // With no tool to show or bring back, the top bar's own buttons open one: a
-  // second "+" beside the page's own would only be mistaken for it.
-  if (!toolInFront && tools.length === 0 && !picking && !closed) return null;
   if (slot && inHeader >= two) {
     return createPortal(
       <div className="flex min-w-0 items-center gap-1 pl-1">
@@ -463,8 +468,7 @@ export function ToolStrip() {
       slot,
     );
   }
-  // No header to sit in, or no room in it. A page with nothing open keeps its whole height.
-  if (!toolInFront && tools.length === 0 && !picking) return null;
+  // No header to sit in, or no room in it.
   return (
     <div
       ref={rowRef}

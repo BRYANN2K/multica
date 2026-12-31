@@ -19,8 +19,9 @@ export function useSuggestions(kind: PanelPlaceKind): string[] {
   return own ?? SLOTS.map((slot) => t(($) => $.suggest[kind][slot]));
 }
 
-function EditSuggestions({ kind, list }: { kind: PanelPlaceKind; list: string[] }) {
+export function EditSuggestions({ kind }: { kind: PanelPlaceKind }) {
   const { t } = useT("panel");
+  const list = useSuggestions(kind);
   const save = usePanelStore((s) => s.setSuggestions);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<string[]>([]);
@@ -81,10 +82,12 @@ interface AskBarProps {
   onAsk: (text: string) => Promise<void>;
   busy: boolean;
   inputRef: Ref<HTMLInputElement>;
+  /** Inside a column that already frames it, and holds the button that edits the suggestions. */
+  bare?: boolean;
 }
 
 /** Suggestions and the field that asks the main agent for a view. */
-export function AskBar({ kind, agent, text, onText, onAsk, busy, inputRef }: AskBarProps) {
+export function AskBar({ kind, agent, text, onText, onAsk, busy, inputRef, bare }: AskBarProps) {
   const { t } = useT("panel");
   const suggestions = useSuggestions(kind);
   const sending = useRef(false);
@@ -100,7 +103,7 @@ export function AskBar({ kind, agent, text, onText, onAsk, busy, inputRef }: Ask
       .finally(() => (sending.current = false));
   };
   return (
-    <div className="shrink-0 border-t border-surface-border px-4 pt-2 pb-3">
+    <div className={bare ? "shrink-0" : "shrink-0 border-t border-surface-border px-4 pt-2 pb-3"}>
       <div className="mb-2 flex items-start gap-1">
         <div className="flex min-w-0 flex-1 flex-wrap gap-2">
           {suggestions.map((suggestion, index) => (
@@ -109,7 +112,7 @@ export function AskBar({ kind, agent, text, onText, onAsk, busy, inputRef }: Ask
             </Button>
           ))}
         </div>
-        <EditSuggestions kind={kind} list={suggestions} />
+        {!bare && <EditSuggestions kind={kind} />}
       </div>
       {failed && (
         <p role="alert" className="mb-2 text-caption text-destructive">

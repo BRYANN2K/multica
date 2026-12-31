@@ -24,10 +24,13 @@ export interface LocalFactoryDraft {
 interface FactoryUiState {
   layout: Record<string, FactoryLayout>;
   workflow: Record<string, string>;
+  /** The project the factory is filtered on, per workspace; absent for all. */
+  project: Record<string, string>;
   drafts: Record<string, LocalFactoryDraft>;
   days: number;
   setLayout: (wsId: string, layout: FactoryLayout) => void;
   setWorkflow: (wsId: string, workflowId: string) => void;
+  setProject: (wsId: string, projectId: string | null) => void;
   setDraft: (key: string, draft: LocalFactoryDraft | null) => void;
   setDays: (days: number) => void;
 }
@@ -40,10 +43,18 @@ export const useFactoryUiStore = create<FactoryUiState>()(
     (set) => ({
       layout: {},
       workflow: {},
+      project: {},
       drafts: {},
       days: 30,
       setLayout: (wsId, layout) => set((s) => ({ layout: { ...s.layout, [wsId]: layout } })),
       setWorkflow: (wsId, workflowId) => set((s) => ({ workflow: { ...s.workflow, [wsId]: workflowId } })),
+      setProject: (wsId, projectId) =>
+        set((s) => {
+          const project = { ...s.project };
+          if (projectId) project[wsId] = projectId;
+          else delete project[wsId];
+          return { project };
+        }),
       setDraft: (key, draft) =>
         set((s) => {
           const drafts = { ...s.drafts };

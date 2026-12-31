@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Bot, History, MessageSquare, Plus } from "@multica/ui/icons";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { AlertCircle, ArrowLeft, Bot, History, MessageSquare, Plus } from "@multica/ui/icons";
 import { toast } from "sonner";
 import { useOptionalWS } from "@multica/core/realtime";
 import { Button } from "@multica/ui/components/ui/button";
@@ -25,6 +25,7 @@ import { useT } from "../i18n";
 import { useWindowHost } from "../window/window-host";
 import type { ChatMessageEnterTransition } from "./components/chat-message-list";
 import { ChatConversationBody } from "./components/chat-conversation-body";
+import { useReadProjectReply } from "../projects/components/project-chat-activity";
 import { V1ChatFollowupStrip } from "./components/chat-automation-button";
 import { ChatWakeupStrip } from "./components/chat-wakeups";
 import { BotList } from "./components/bot-list/bot-list";
@@ -46,6 +47,14 @@ import { IssuePeekHost } from "../issues/components/issue-peek";
 import { ChatPeekScope } from "./components/chat-peek-scope";
 import { RunView } from "./components/run-view/run-view";
 
+/** The discussion talked in most recently, archived ones aside. */
+function lastTalked(sessions: ChatSession[]): ChatSession | undefined {
+  const at = (s: ChatSession) => new Date(s.last_message?.created_at ?? s.updated_at).getTime() || 0;
+  return sessions
+    .filter((s) => s.status !== "archived")
+    .reduce<ChatSession | undefined>((best, s) => (best && at(best) >= at(s) ? best : s), undefined);
+}
+
 /**
  * Chat tab — the first-class two-pane surface (thread list on the left,
  * conversation on the right), mirroring the Inbox page layout. Shares
@@ -60,6 +69,7 @@ import { RunView } from "./components/run-view/run-view";
 export function ChatPage() {
   const { t } = useT("chat");
   const { t: tIssues } = useT("issues");
+  const { t: tAgents } = useT("agents");
   const {
     pathname,
     searchParams,
@@ -134,10 +144,11 @@ export function ChatPage() {
   }, [c.activeSessionId]);
 
   const v1Enabled = useAppShell()?.v1Enabled ?? false;
-  // Multica 1.0 opens Chat from many places (sidebar, shortcuts, command bar,
-  // desktop menu). They all link to the bare page, which returns to the chat
-  // this window had open last.
-  const resumesLastChat = v1Enabled && !urlSession && !urlAgent && !urlNew && !urlRun && !urlHome;
+  // Chat is opened from many places (sidebar, shortcuts, command bar, desktop
+  // menu). They all link to the bare page, which returns to the chat this
+  // window had open last. At compact widths outside 1.0 the bare page is the list.
+  const resumesLastChat =
+    (v1Enabled || !isCompact) && !urlSession && !urlAgent && !urlNew && !urlRun && !urlHome;
 
   // URL → store: deep link, refresh, notification click, back/forward.
   useEffect(() => {
@@ -196,6 +207,39 @@ export function ChatPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- searchParams is a fresh object per render; urlSession tracks what matters
   }, [isCurrentChatRoute, workspaceSlug, c.activeSessionId, urlSession]);
+
+  // With nothing open to return to, arriving on the bare page opens the
+  // discussion talked in last; with none, the composer is there. A new chat
+  // that was asked for is left alone.
+  const arriving = useRef(true);
+  const seenNewChatRequest = useRef(useChatStore.getState().newChatRequest);
+  useEffect(() => {
+    if (!isSurfaceActive || urlHome) {
+      arriving.current = true;
+      return;
+    }
+    const state = useChatStore.getState();
+    const askedForNew = state.newChatRequest !== seenNewChatRequest.current;
+    seenNewChatRequest.current = state.newChatRequest;
+    if (askedForNew || composingNew || urlSession || urlAgent || urlNew || urlRun) {
+      arriving.current = false;
+      return;
+    }
+    if (!arriving.current || !resumesLastChat || !c.sessionsLoaded) return;
+    arriving.current = false;
+    if (state.activeSessionId) return;
+    const last = lastTalked(c.sessions);
+    if (last) c.setActiveSession(last.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- decided once per arrival, not on list updates
+  }, [isSurfaceActive, resumesLastChat, composingNew, urlSession, urlAgent, urlNew, urlRun, urlHome, c.sessionsLoaded]);
+
+  // Home proposes the default agent of the settings, once per visit; picking
+  // another one there still holds until the person leaves.
+  useEffect(() => {
+    if (!urlHome) return;
+    const { quickChatAgentId, setSelectedAgentId } = useChatStore.getState();
+    if (quickChatAgentId) setSelectedAgentId(quickChatAgentId);
+  }, [urlHome, c.wsId]);
 
   // A new chat has no URL of its own, so at compact widths its history entry
   // repeats the list's URL, marked as pushed from the list. Back closes the
@@ -364,7 +408,11 @@ export function ChatPage() {
   useEffect(() => {
     commandBarHandlersRef.current = { handleArchive, changeProjectContext };
   });
-  const commandBarSession = c.currentSession ?? null;
+  // A project's own discussion, opened by its address: none of the actions of a
+  // discussion of one's own apply to it.
+  const projectChat = c.currentSession?.is_project_main ? c.currentSession : null;
+  const projectPane = useReadProjectReply(c.wsId, projectChat?.id ?? "", isSurfaceActive);
+  const commandBarSession = projectChat ? null : (c.currentSession ?? null);
   useRegisterCommandBarContext(
     useMemo(
       () =>
@@ -423,7 +471,10 @@ export function ChatPage() {
     />
   );
 
-  const noAgentPage = c.noAgent && c.sessions.length === 0;
+  // Agents that could not be read are said so, over a conversation too: its box
+  // would call it archived. It is not "no agent".
+  const agentsUnread = c.agentsFailed && !urlRun;
+  const noAgentPage = c.sessions.length === 0 && (agentsUnread || c.noAgent);
   const [botSearch, setBotSearch] = useState("");
   const listHeader = (
     <PanelHeader
@@ -458,7 +509,19 @@ export function ChatPage() {
   );
 
   const compactConversation = isCompact && (!!c.activeSessionId || composingNew || !!urlRun);
-  const noAgentState = (
+  const noAgentState = agentsUnread ? (
+    <CollectionPageState
+      role="alert"
+      tone="destructive"
+      icon={AlertCircle}
+      title={tAgents(($) => $.page.list_load_failed)}
+      actions={
+        <Button type="button" variant="outline" size="sm" onClick={c.retryAgents}>
+          {tAgents(($) => $.page.try_again)}
+        </Button>
+      }
+    />
+  ) : (
     <CollectionPageState
       icon={Bot}
       title={t(($) => $.page.no_agent_title)}
@@ -530,7 +593,7 @@ export function ChatPage() {
 
   const conversation = (
     <ChatLookContext value="page">
-    <div className={cn("flex flex-1 flex-col min-h-0 @container", CHAT_PAGE_COLUMN)}>
+    <div ref={projectPane as RefObject<HTMLDivElement | null>} className={cn("flex flex-1 flex-col min-h-0 @container", CHAT_PAGE_COLUMN)}>
       {c.currentSession ? (
         <ChatSessionHeader
           leading={headerLeading}
@@ -541,6 +604,7 @@ export function ChatPage() {
           messages={c.messages}
           onArchive={handleArchive}
           working={Boolean(c.conversation.isRunning)}
+          projectName={c.projectName}
         />
       ) : !isCompact && !effectiveListCollapsed && c.activeSessionId ? (
         // Keep the 48px header band reserved while the active session row
@@ -594,13 +658,13 @@ export function ChatPage() {
             )}
           </CollapsibleSlot>
         }
-        inputProjects={c.projects}
+        inputProjects={projectChat ? undefined : c.projects}
         inputProjectId={c.activeProjectId}
         inputProjectContextUnsupported={c.projectContextUnsupported}
-        onInputProjectChange={changeProjectContext}
+        onInputProjectChange={projectChat ? undefined : changeProjectContext}
         inputIsProjectUpdating={c.isProjectUpdating}
         firstScreen={
-          c.currentSession?.branched_from
+          projectChat || c.currentSession?.branched_from
             ? undefined
             : {
                 agents: c.availableAgents,
@@ -660,7 +724,7 @@ export function ChatPage() {
               </Button>
             </div>
           )}
-          {conversationWithPeek}
+          {agentsUnread ? noAgentState : conversationWithPeek}
         </div>
       );
     }
@@ -677,7 +741,9 @@ export function ChatPage() {
   }
 
   // -- Desktop: list column + conversation -----------------------------------
-  const hasTarget = !!c.activeSessionId || composingNew || !!cardRun || (urlHome && !noAgentPage);
+  const hasTarget = !agentsUnread && (!!c.activeSessionId || composingNew || !!cardRun || !noAgentPage);
+  // Nothing to show yet: the last discussion may be about to open.
+  const resuming = resumesLastChat && !c.activeSessionId && !composingNew && c.sessionsLoading;
   const conversationStage = (
     <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
       {effectiveListCollapsed && !c.currentSession && !cardRun ? (
@@ -710,22 +776,12 @@ export function ChatPage() {
           {newChatButton}
         </PageHeader>
       ) : null}
-      {hasTarget ? (
+      {resuming ? (
+        <div className="min-h-0 flex-1" aria-busy="true" />
+      ) : hasTarget ? (
         conversationWithPeek
-      ) : noAgentPage ? (
-        noAgentState
       ) : (
-        <div
-          className={cn(
-            "flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-muted-foreground",
-            activeTransition && !reduceMotion && "animate-chat-enter-fade",
-          )}
-        >
-          <MessageSquare className="h-10 w-10 text-faint-foreground" />
-          <p className="text-body">{t(($) => $.page.select_prompt)}</p>
-          {/* In the window the list sits in a side bar that may be folded away. */}
-          {hosted && newChatButton}
-        </div>
+        noAgentState
       )}
     </div>
   );

@@ -33,6 +33,8 @@ import { useCurrentWorkspace } from "@multica/core/paths";
 import { memberListOptions } from "@multica/core/workspace/queries";
 import { WorkspaceAvatar } from "../../workspace/workspace-avatar";
 import { useT } from "../../i18n";
+import { insidePart, partShown, SettingsBlockContext, useSettingsBlock } from "./simple/block-context";
+import { useSaveMark } from "./simple/save-mark";
 
 export type SettingsSaveStatus = "idle" | "saving" | "saved" | "error";
 
@@ -149,6 +151,7 @@ export function SettingsTab({
   children: ReactNode;
 }) {
   const header = useContext(SettingsHeaderContext);
+  const block = useSettingsBlock();
   const detail = breadcrumb != null && breadcrumb !== false;
   const onDetailChange = header?.onDetailChange;
   useEffect(() => {
@@ -184,6 +187,26 @@ export function SettingsTab({
           <p className="max-w-2xl text-label leading-5 text-muted-foreground">
             {description}
           </p>
+        ) : null}
+        {children}
+      </div>
+    );
+  }
+
+  // A block of a section: the section has the page title.
+  if (block && !detail) {
+    return (
+      <div className="space-y-4">
+        {(description && !block.only) || actions ? (
+          <div className="flex min-w-0 flex-wrap items-end justify-between gap-x-4 gap-y-2 empty:hidden">
+            <div className="min-w-0 flex-1 basis-60 empty:hidden">
+              {/* A page's description speaks of the whole page. */}
+              {description && !block.only ? (
+                <p className="max-w-2xl text-label leading-5 text-muted-foreground">{description}</p>
+              ) : null}
+            </div>
+            {actions ? <div className="ml-auto shrink-0 empty:hidden">{actions}</div> : null}
+          </div>
         ) : null}
         {children}
       </div>
@@ -235,8 +258,12 @@ export function SettingsSection({
   className?: string;
 }) {
   const headingId = useId();
-  return (
+  const block = useSettingsBlock();
+  const { rowProps, mark } = useSaveMark(block);
+  if (!partShown(block, anchor)) return null;
+  const section = (
     <section
+      {...rowProps}
       className={cn("scroll-mt-6 space-y-2.5", className)}
       aria-labelledby={title ? headingId : undefined}
       {...(anchor ? { [SETTINGS_ANCHOR_ATTR]: anchor } : {})}
@@ -248,6 +275,7 @@ export function SettingsSection({
               <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                 <h3 id={headingId} className="text-body font-semibold text-foreground">
                   {title}
+                  {mark}
                 </h3>
                 {scope ? <SettingsScopeBadge scope={scope} /> : null}
               </div>
@@ -264,6 +292,10 @@ export function SettingsSection({
       {children}
     </section>
   );
+  if (!block) return section;
+  const moved = block.move && block.move.anchor === anchor ? block.move.to : null;
+  const inside = <SettingsBlockContext.Provider value={insidePart(block)}>{section}</SettingsBlockContext.Provider>;
+  return moved ? createPortal(inside, moved) : inside;
 }
 
 export function SettingsCard({
@@ -432,8 +464,13 @@ export function SettingsRow({
   /** Target for search results and deep links (`?section=<anchor>`). */
   anchor?: string;
 }) {
+  const block = useSettingsBlock();
+  const { rowProps, mark } = useSaveMark(block);
+  if (anchor && block?.hiddenRows?.includes(anchor)) return null;
   return (
     <div
+      {...rowProps}
+      data-settings-row=""
       {...(anchor ? { [SETTINGS_ANCHOR_ATTR]: anchor } : {})}
       className={cn(
         "flex min-h-14 scroll-mt-6 px-4 py-3 transition-colors duration-200 ease-ui-out motion-reduce:transition-none data-[flash=true]:bg-surface-selected",
@@ -451,11 +488,17 @@ export function SettingsRow({
       )}
     >
       <div className={cn("min-w-0 flex-1", !size && "basis-44")}>
-        <div className="text-label font-medium leading-5 text-foreground">{label}</div>
+        <div className="text-label font-medium leading-5 text-foreground">
+          {label}
+          {mark}
+        </div>
         {description ? (
           <div className="mt-0.5 text-caption leading-4 text-muted-foreground">
             {description}
           </div>
+        ) : null}
+        {anchor && block?.notes?.[anchor] ? (
+          <div className="mt-1 text-caption leading-4 text-foreground">{block.notes[anchor]}</div>
         ) : null}
       </div>
       <div
@@ -643,6 +686,7 @@ export function SettingsViewTabs<T extends string>({
  */
 export function SettingsReadOnlyNotice({ wsId }: { wsId: string }) {
   const { t } = useT("settings");
+  const block = useSettingsBlock();
   const { data: members = [] } = useQuery({
     ...memberListOptions(wsId),
     enabled: !!wsId,
@@ -652,6 +696,7 @@ export function SettingsReadOnlyNotice({ wsId }: { wsId: string }) {
     .map((member) => member.name)
     .filter(Boolean)
     .slice(0, 3);
+  if (block?.only) return null;
   return (
     <SettingsInfoNote
       icon={<Eye aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />}
@@ -681,6 +726,7 @@ export function SettingsSaveState({
   errorLabel: string;
 }) {
   const reduceMotion = useReducedMotion();
+  const block = useSettingsBlock();
 
   const content =
     status === "saving" ? (
@@ -700,7 +746,7 @@ export function SettingsSaveState({
       </>
     ) : null;
 
-  return (
+  const state = (
     <AnimatePresence mode="wait" initial={false}>
       {status !== "idle" && (
         <motion.span
@@ -725,5 +771,10 @@ export function SettingsSaveState({
         </motion.span>
       )}
     </AnimatePresence>
+  );
+  if (!block?.slot?.isConnected) return state;
+  return createPortal(
+    <span className="absolute top-0 left-2 flex h-5 items-center whitespace-nowrap font-normal">{state}</span>,
+    block.slot,
   );
 }

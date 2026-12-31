@@ -50,7 +50,11 @@
     "fold_all_comments": "Recolher todos os comentários",
     "unfold_all_comments": "Expandir todos os comentários",
     "switch_to_classic_layout": "Alternar para o layout clássico",
-    "switch_to_new_layout": "Alternar para o novo layout"
+    "switch_to_new_layout": "Alternar para o novo layout",
+    "new_agent": "Novo agente",
+    "all_agents": "Todos os agentes",
+    "project_settings": "Configurações do projeto",
+    "stop_all": "Parar todas as execuções"
   },
   "issue": {
     "change_status": "Alterar status...",

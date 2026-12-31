@@ -10,10 +10,7 @@ import { useWorkspaceId } from "@multica/core/hooks";
 import { useWorkspacePaths } from "@multica/core/paths";
 import { usePlanStore } from "@multica/core/projects/plan-store";
 import { TIME_KINDS, type Counted, type Period } from "@multica/core/projects/scoreboard";
-import { SegmentedToggle } from "../../../common/segmented-toggle";
 import { useLocale, useT } from "../../../i18n";
-import { IssuePeekHost } from "../../../issues/components/issue-peek";
-import { PageHeader } from "../../../layout/page-header";
 import { AppLink } from "../../../navigation";
 import { CardLink } from "../plan/card-link";
 import { usePlanHost } from "../plan/plan-host";
@@ -21,9 +18,8 @@ import { useTrainRuns } from "../plan/train";
 import { ProjectPromisesSection } from "../promises/promises-section";
 import { ReturnsSection } from "../returns";
 import { CELL, HEAD, Section } from "./section";
-import { useScoreboard, type Scoreboard } from "./use-scoreboard";
+import { useScoreboard, type ResultsRange, type Scoreboard } from "./use-scoreboard";
 
-const WEEKS = [4, 8, 26] as const;
 const HOUR_MS = 3_600_000;
 
 function useNumbers() {
@@ -288,22 +284,14 @@ function MergeTrains() {
 }
 
 /** What the work gives, counted on the cards. None of it is sent to an agent. */
-export function ResultsPage() {
+export function ResultsSections({ days, projectId }: ResultsRange) {
   const { t } = useT("plan");
   const paths = useWorkspacePaths();
-  const weeks = usePlanStore((s) => s.settings.resultWeeks);
-  const change = usePlanStore((s) => s.changeSettings);
-  const { board, failed, fetching, retry, refresh } = useScoreboard(useWorkspaceId());
+  const { ref, progress, board, failed, fetching, retry, refresh } = useScoreboard(useWorkspaceId(), { days, projectId });
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col">
-      <PageHeader>
-        <h1 className="min-w-0 flex-1 truncate text-label font-medium">{t(($) => $.score.title)}</h1>
-        <SegmentedToggle
-          value={String(weeks)}
-          onChange={(count) => change({ resultWeeks: Number(count) })}
-          buttonClassName="h-6 px-2 text-caption whitespace-nowrap"
-          options={WEEKS.map((count) => [String(count), t(($) => $.score.weeks, { count })])}
-        />
+    <section ref={ref} aria-label={t(($) => $.score.title)} className="flex flex-col gap-8">
+      <div className="flex items-center gap-1">
+        <h2 className="min-w-0 flex-1 truncate text-title-sm font-semibold">{t(($) => $.score.title)}</h2>
         <Button size="icon-sm" variant="ghost" aria-label={t(($) => $.score.refresh)} onClick={refresh} disabled={fetching}>
           <RefreshCw className={fetching ? "animate-spin motion-reduce:animate-none" : undefined} />
         </Button>
@@ -316,39 +304,37 @@ export function ResultsPage() {
         >
           <Settings />
         </Button>
-      </PageHeader>
-      <IssuePeekHost>
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {failed ? (
-            <div role="alert" className="flex flex-col items-center gap-2 p-10 text-label text-muted-foreground">
-              {t(($) => $.score.failed)}
-              <Button size="sm" variant="outline" onClick={retry}>
-                {t(($) => $.retry)}
-              </Button>
-            </div>
-          ) : !board ? (
-            <div role="status" className="flex items-center justify-center gap-2 p-10 text-label text-muted-foreground">
-              <Spinner className="size-4" />
-              {t(($) => $.score.reading)}
-            </div>
-          ) : (
-            <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 p-6">
-              {board.weeks.length === 0 ? (
-                <p className="p-4 text-center text-label text-muted-foreground">{t(($) => $.score.empty)}</p>
-              ) : (
-                <Section title={t(($) => $.score.by_week)} hint={t(($) => $.score.by_week_hint)}>
-                  <Weeks board={board} />
-                </Section>
-              )}
-              <ReturnsSection board={board} />
-              <ProjectPromisesSection />
-              <Time board={board} />
-              <Models board={board} />
-              <MergeTrains />
-            </div>
-          )}
+      </div>
+      {failed ? (
+        <div role="alert" className="flex flex-col items-center gap-2 p-10 text-label text-muted-foreground">
+          {t(($) => $.score.failed)}
+          <Button size="sm" variant="outline" onClick={retry}>
+            {t(($) => $.retry)}
+          </Button>
         </div>
-      </IssuePeekHost>
-    </div>
+      ) : !board ? (
+        <div role="status" className="flex items-center justify-center gap-2 p-10 text-label text-muted-foreground">
+          <Spinner className="size-4" />
+          <span className="tabular-nums">
+            {progress ? t(($) => $.score.read_of, { read: progress.read, count: progress.total }) : t(($) => $.score.reading)}
+          </span>
+        </div>
+      ) : (
+        <>
+          {board.weeks.length === 0 ? (
+            <p className="p-4 text-center text-label text-muted-foreground">{t(($) => $.score.empty)}</p>
+          ) : (
+            <Section title={t(($) => $.score.by_week)} hint={t(($) => $.score.by_week_hint)}>
+              <Weeks board={board} />
+            </Section>
+          )}
+          <ReturnsSection board={board} />
+          <ProjectPromisesSection />
+          <Time board={board} />
+          <Models board={board} />
+          <MergeTrains />
+        </>
+      )}
+    </section>
   );
 }

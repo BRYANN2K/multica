@@ -49,7 +49,11 @@
     "fold_all_comments": "すべてのコメントを折りたたむ",
     "unfold_all_comments": "すべてのコメントを展開",
     "switch_to_classic_layout": "クラシックレイアウトに切り替え",
-    "switch_to_new_layout": "新しいレイアウトに切り替え"
+    "switch_to_new_layout": "新しいレイアウトに切り替え",
+    "new_agent": "新しいエージェント",
+    "all_agents": "すべてのエージェント",
+    "project_settings": "プロジェクトの設定",
+    "stop_all": "すべての実行を停止"
   },
   "issue": {
     "change_status": "ステータスを変更...",

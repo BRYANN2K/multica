@@ -166,6 +166,38 @@ export function ProjectStatusPage({ project, query }: { project: Project; query:
   );
 }
 
+/** Which project's settings to open, when the page on screen is about none. */
+export function ProjectSettingsPage({ query }: { query: string }) {
+  const { t } = useT("search");
+  const wsId = useWorkspaceId();
+  const palette = usePalette();
+  const { data: projects = [] } = useQuery(projectListOptions(wsId));
+  const q = query.trim().toLowerCase();
+  const visible = q ? projects.filter((project) => scoreRow(project.title, [], q) > 0) : projects;
+  return (
+    <PaletteGroup heading={t(($) => $.commands.project_settings)}>
+      {visible.map((project) => (
+        <CommandPrimitive.Item
+          data-mc="palette-item"
+          data-type="option"
+          key={project.id}
+          value={`project-settings:${project.id}`}
+          onSelect={() => {
+            palette.close();
+            useModalStore.getState().open("project-settings", { project_id: project.id });
+          }}
+          className={ROW_CLASS}
+        >
+          <ProjectIcon project={project} />
+          <span className="min-w-0 flex-1 truncate">
+            <HighlightText text={project.title} query={query} />
+          </span>
+        </CommandPrimitive.Item>
+      ))}
+    </PaletteGroup>
+  );
+}
+
 /** From an agent page: pick an existing issue and assign it to the agent. */
 export function AgentAssignIssuePage({ agent, query }: { agent: Agent; query: string }) {
   const { t } = useT("search");

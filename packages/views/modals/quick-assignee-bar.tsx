@@ -62,7 +62,10 @@ export function QuickAssigneeBar({
   assigneeId,
   onChange,
   shortcutScope,
+  toggle = false,
 }: {
+  /** Even chips: the chosen one is cleared by choosing it again, with no button of its own. */
+  toggle?: boolean;
   shortcutScope?: React.RefObject<HTMLElement | null>;
   assigneeType?: IssueAssigneeType;
   assigneeId?: string;
@@ -175,15 +178,18 @@ export function QuickAssigneeBar({
   const fade = useScrollFade(strip, 16, "horizontal");
 
   return (
-    <div data-mc="assignee-bar" className="flex min-w-0 items-center gap-2 text-caption">
-      <span className="shrink-0 whitespace-nowrap text-muted-foreground">{t(($) => $.create_issue.assign_to)}</span>
+    <div data-mc="assignee-bar" className={cn("flex min-w-0 items-center text-caption", toggle ? "gap-1" : "gap-2")}>
+      <span className={cn("shrink-0 whitespace-nowrap text-muted-foreground", toggle && "mr-1")}>{t(($) => $.create_issue.assign_to)}</span>
       <div
         ref={strip}
         data-mc="assignee-track"
         style={fade}
         role="group"
         aria-label={t(($) => $.create_issue.frequent_assignees_aria)}
-        className="no-scrollbar flex min-w-0 scroll-px-4 items-center gap-0.5 overflow-x-auto empty:hidden max-sm:flex-1"
+        className={cn(
+          "no-scrollbar flex min-w-0 scroll-px-4 items-center overflow-x-auto empty:hidden max-sm:flex-1",
+          toggle ? "gap-1" : "gap-0.5",
+        )}
       >
         {frequentActors.map((a, i) => (
           <AssigneeChip
@@ -193,6 +199,7 @@ export function QuickAssigneeBar({
             selected={sameActor(a, selected)}
             shortcut={QUICK_SWITCH_SHORTCUTS[i]}
             clearLabel={clearLabel}
+            toggle={toggle}
             onSelect={() => onChange(a.type, a.id)}
             onClear={() => onChange(undefined, undefined)}
           />
@@ -207,6 +214,7 @@ export function QuickAssigneeBar({
               name={getActorName(pinnedActor.type, pinnedActor.id)}
               selected
               clearLabel={clearLabel}
+              toggle={toggle}
               onSelect={() => onChange(pinnedActor.type, pinnedActor.id)}
               onClear={() => onChange(undefined, undefined)}
             />
@@ -250,9 +258,11 @@ function AssigneeChip({
   selected,
   shortcut,
   clearLabel,
+  toggle,
   onSelect,
   onClear,
 }: {
+  toggle: boolean;
   actor: ActorChoice;
   name: string;
   selected: boolean;
@@ -280,17 +290,17 @@ function AssigneeChip({
       )}
     >
       <TooltipHint
-        label={name}
+        label={toggle && selected ? `${name} · ${clearLabel}` : name}
         shortcut={shortcut ? <ShortcutKeycaps shortcut={shortcut} decorative /> : undefined}
       >
         <button
           type="button"
           aria-pressed={selected}
-          onClick={onSelect}
+          onClick={toggle && selected ? onClear : onSelect}
           className={cn(
-            "inline-flex h-full min-w-0 items-center gap-1.5 pl-1 cursor-pointer",
+            "inline-flex h-full min-w-0 items-center gap-1.5 cursor-pointer",
             // Reserve the clear button slot so selecting a chip never moves its neighbors.
-            selected ? "pr-1" : "pr-6",
+            toggle ? "px-1.5" : cn("pl-1", selected ? "pr-1" : "pr-6"),
           )}
         >
           <ActorAvatar
@@ -302,7 +312,7 @@ function AssigneeChip({
           <span className="truncate">{name}</span>
         </button>
       </TooltipHint>
-      {selected && (
+      {selected && !toggle && (
         <TooltipHint label={clearLabel}>
           <button
             type="button"

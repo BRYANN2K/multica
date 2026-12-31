@@ -85,6 +85,15 @@ export function afterBeside(group: Pick<WorkspaceTabGroup, "tabs" | "recentTabId
   return group.recentTabIds.find(other) ?? group.tabs.find((tab) => other(tab.id))?.id ?? null;
 }
 
+/**
+ * The project a list of tasks is filtered on, null when it shows them all;
+ * undefined on a page that is not such a list.
+ */
+export function filterProjectOf(url: string): string | null | undefined {
+  const { page, id, query } = parse(url);
+  return (page === "factory" || page === "issues") && !id ? query.get("project") || null : undefined;
+}
+
 /** The issue a page is about, by the reference its address carries. */
 export function issueRefOf(url: string): string | null {
   const { page, id } = parse(url);

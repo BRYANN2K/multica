@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useColumnStore } from "@multica/core/panel";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nProvider } from "@multica/core/i18n/react";
@@ -197,6 +198,9 @@ async function openRowMenu(row: HTMLElement) {
   fireEvent.click(within(row).getByRole("button", { name: "More actions" }));
   return screen.findByRole("menu");
 }
+
+// A section folded by one test is remembered: start open.
+beforeEach(() => useColumnStore.setState({ folded: {} }));
 
 describe("IssueEnvironmentsSection", () => {
   beforeEach(() => {

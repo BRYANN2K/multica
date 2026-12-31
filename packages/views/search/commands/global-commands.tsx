@@ -5,13 +5,21 @@ import { toast } from "sonner";
 import {
   Archive,
   ArrowLeftRight,
+  Bot,
   CheckCheck,
+  Folder,
   FolderPlus,
+  GitBranch,
+  Globe,
   LayoutTemplate,
   MessageCircleQuestion,
   MessageSquare,
   Palette,
+  Plus,
+  Settings,
+  Square,
   SquarePen,
+  Terminal,
   Zap,
 } from "@multica/ui/icons";
 import { nextContentWidth, useAppearanceStore } from "@multica/core/appearance";
@@ -32,10 +40,21 @@ import {
 import { useAppShell } from "../../layout/app-shell-context";
 import { useNavigation } from "../../navigation";
 import { useT } from "../../i18n";
+import { useInWindow, useWindowHost } from "../../window/window-host";
 import { usePalette } from "../palette-context";
 import type { PaletteCommand } from "../types";
 
-const MEMBER_ONLY_COMMAND_IDS = new Set(["new-issue", "chat-with-agent", "new-project", "new-autopilot"]);
+const MEMBER_ONLY_COMMAND_IDS = new Set([
+  "new-issue",
+  "chat-with-agent",
+  "new-project",
+  "new-autopilot",
+  "new-agent",
+  "all-agents",
+  "project-settings",
+  "stop-all",
+]);
+const TOOL_ICONS = { terminal: Terminal, browser: Globe, changes: GitBranch, files: Folder };
 const noopSubscribe = () => () => {};
 
 function useOptionalFloatingChatEnabled(): boolean {
@@ -54,6 +73,7 @@ export function useGlobalCommands(contexts: readonly CommandBarContext[]): Palet
   const { t } = useT("search");
   const { t: tInbox } = useT("inbox");
   const { t: tSettings } = useT("settings");
+  const { t: tWindow } = useT("window");
   const palette = usePalette();
   const p = useWorkspacePaths();
   const navigation = useNavigation();
@@ -67,12 +87,19 @@ export function useGlobalCommands(contexts: readonly CommandBarContext[]): Palet
   // A guest (MUL-9420) creates nothing and never chats with agents.
   const guest = useIsGuest(workspace?.id);
 
+  const inWindow = useInWindow();
+  const tools = useWindowHost()?.tools;
   const projectContext = contexts.find((c) => c.kind === "project");
-  const projectId = projectContext?.kind === "project" ? projectContext.project.id : navigation.openProjectId;
+  // In the window the factory filtered on a project is that project's page.
+  const filtered = inWindow && navigation.pathname === p.factory() ? navigation.searchParams.get("project") : null;
+  const projectId = projectContext?.kind === "project" ? projectContext.project.id : (filtered ?? navigation.openProjectId);
   const inboxContext = contexts.find((c) => c.kind === "inbox");
   const inbox = inboxContext?.kind === "inbox" ? inboxContext : null;
   const { pathname } = navigation;
   const chatPath = p.chat();
+  // Strings: the paths object is new on every render, the commands must not be.
+  const newAgentPath = inWindow ? p.newAgent() : "";
+  const agentsPath = inWindow ? p.agents() : "";
   // Read the workspace flag & local override directly too because Desktop
   // mounts SearchCommand outside AppShellProvider.
   const shell = useAppShell();
@@ -185,6 +212,48 @@ export function useGlobalCommands(contexts: readonly CommandBarContext[]): Palet
         keywords: ["theme", "appearance", "dark", "light", "system", "mode", "color", "colour", "store", "主题", "深色", "浅色", "配色", "商店"],
         page: { type: "theme" },
       },
+      ...(inWindow
+        ? [
+            {
+              id: "new-agent",
+              label: t(($) => $.commands.new_agent),
+              icon: Plus,
+              keywords: ["create agent", "new", "agent", "add", "新建", "智能体"],
+              run: () => navigation.push(newAgentPath),
+            },
+            {
+              id: "all-agents",
+              label: t(($) => $.commands.all_agents),
+              icon: Bot,
+              keywords: ["agents", "squads", "all", "智能体", "小队"],
+              run: () => navigation.push(agentsPath),
+            },
+            {
+              id: "project-settings",
+              label: t(($) => $.commands.project_settings),
+              icon: Settings,
+              keywords: ["project", "settings", "repository", "项目", "设置"],
+              ...(projectId
+                ? { run: () => useModalStore.getState().open("project-settings", { project_id: projectId }) }
+                : { page: { type: "project-settings" as const } }),
+            },
+            {
+              id: "stop-all",
+              label: t(($) => $.commands.stop_all),
+              icon: Square,
+              // The side list's button says it in other words: found by those too.
+              keywords: ["stop", "cancel", "runs", "kill", "停止", tWindow(($) => $.side.stop_all).toLocaleLowerCase()],
+              run: () => palette.openHostDialog({ type: "stop-all" }),
+            },
+            ...(tools ?? []).map((tool) => ({
+              id: `tool-${tool.id}`,
+              label: tool.label,
+              icon: TOOL_ICONS[tool.id],
+              keywords: [tool.id],
+              run: tool.run,
+            })),
+          ]
+        : []),
       ...(themeStoreEnabled
         ? [
             {
@@ -214,7 +283,7 @@ export function useGlobalCommands(contexts: readonly CommandBarContext[]): Palet
           );
         },
       },
-      ...(canToggleLayout
+      ...(canToggleLayout && !inWindow
         ? [
             {
               id: "toggle-v1-layout",
@@ -259,18 +328,23 @@ export function useGlobalCommands(contexts: readonly CommandBarContext[]): Palet
     createIssueShortcut,
     cyclePageWidthShortcut,
     guest,
+    agentsPath,
     inbox,
+    inWindow,
     markAllRead,
     navigation,
+    newAgentPath,
     palette,
     pathname,
     projectId,
     t,
     tInbox,
     tSettings,
+    tWindow,
     themeStoreEnabled,
     toggleChatShortcut,
     toggleLayout,
+    tools,
     v1Enabled,
   ]);
 }

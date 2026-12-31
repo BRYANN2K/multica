@@ -54,7 +54,8 @@
     "run_mode_queue_reason_skill": "명시적 스킬이 포함된 메시지는 현재 실행이 끝난 뒤 새 턴으로 실행됩니다.",
     "run_mode_queue_reason_unsupported": "지금은 끼어들 수 없습니다. 현재 실행이 끝나면 메시지가 시작됩니다.",
     "send_failed_copy_hint": "전송에 실패했습니다. 작성 중인 새 초안은 유지되었습니다.",
-    "steer_waiting": "끼어들기 · 읽기 대기 중"
+    "steer_waiting": "끼어들기 · 읽기 대기 중",
+    "as_task": "작업으로"
   },
   "queue": {
     "title_other": "대기 중인 메시지 {{count}}개",
@@ -541,7 +542,17 @@
     "effort_start": "더 빠르게",
     "effort_end": "더 깊게",
     "effort_clear": "CLI 설정 사용",
-    "effort_none": "이 모델은 추론 강도를 스스로 정합니다"
+    "effort_none": "이 모델은 추론 강도를 스스로 정합니다",
+    "here": "이 채팅의 모델",
+    "everywhere": "{{name}}의 모델, 모든 곳",
+    "everywhere_short": "모든 곳",
+    "discussion_note": "이 채팅에만 다음 메시지부터 적용됩니다. 작업은 {{name}}의 모델을 유지합니다.",
+    "discussion_stale": "여기서 선택한 값은 더 이상 적용되지 않아 {{name}}의 모델을 사용합니다.",
+    "revert": "에이전트 모델로 되돌리기",
+    "make_agent_model": "에이전트 모델로 지정",
+    "revert_restarts": "에이전트 모델로 되돌리면 새 세션이 시작됩니다.",
+    "machine_off": "{{machine}}이(가) 오프라인입니다. 돌아올 때까지 메시지가 대기합니다.",
+    "machine_wait": "{{machine}}이(가) 돌아오기를 기다리는 중"
   },
   "bots": {
     "search": "검색",

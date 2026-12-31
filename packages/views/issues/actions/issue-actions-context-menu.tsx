@@ -187,8 +187,13 @@ function IssueContextMenuSingleton({
       <ContextMenu open={open} onOpenChange={(v) => onOpenChange(v)}>
         {/* A fixed width keeps the sidebar menu from resizing with the
             header title, which is clamped to two lines instead. */}
+        {/* Beside the pointer, never under it: a menu too tall for the room
+            slides up or down, and stays left or right. An instant second press
+            then lands on no line. */}
         <ContextMenuContent
           anchor={anchor}
+          sideOffset={4}
+          collisionAvoidance={{ side: "flip", align: "shift", fallbackAxisSide: "none" }}
           className={variant === "sidebar" ? "w-62" : "w-auto min-w-56"}
           finalFocus={scope.finalFocus}
         >

@@ -524,7 +524,7 @@ describe("SearchCommand", () => {
       await user.type(input(), "new");
 
       await waitFor(() => expect(input().value).toBe("new"));
-      expect(screen.queryByText((_, el) => el?.textContent === "New issue" && el?.tagName === "SPAN")).toBeNull();
+      expect(screen.queryByText((_, el) => el?.textContent === "New task" && el?.tagName === "SPAN")).toBeNull();
       expect(renderedValues()).not.toContain("hand-to-agent");
     });
 
@@ -681,7 +681,7 @@ describe("SearchCommand", () => {
       await user.type(input(), "new");
 
       expect(await rowText("New project")).toBeInTheDocument();
-      await user.click(await rowText("New issue"));
+      await user.click(await rowText("New task"));
 
       expect(mockOpenModal).toHaveBeenCalledWith("create-issue", null);
       expect(useSearchStore.getState().open).toBe(false);
@@ -1022,7 +1022,7 @@ describe("SearchCommand", () => {
       expect(screen.getByText("Recent")).toBeInTheDocument();
       expect(screen.getByText("First issue")).toBeInTheDocument();
       expect(screen.getByText("Second issue")).toBeInTheDocument();
-      expect(screen.getAllByText("Issue")).toHaveLength(2);
+      expect(screen.getAllByText("Task")).toHaveLength(2);
       expect(screen.queryByText("deleted-issue")).not.toBeInTheDocument();
     });
 
@@ -1279,7 +1279,7 @@ describe("SearchCommand", () => {
     it("leads the empty state with the issue's commands under its own heading", () => {
       renderSearch();
 
-      expect(renderedHeadings()[0]).toContain("Current issue");
+      expect(renderedHeadings()[0]).toContain("Current task");
       expect(renderedHeadings()[0]).toContain("MUL-42");
       expect(renderedValues().slice(0, 4)).toEqual([
         "command:context-issue:issue-status",
@@ -1373,7 +1373,7 @@ describe("SearchCommand", () => {
       const writeSpy = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
       renderSearch();
       await user.type(input(), "copy");
-      await user.click(await rowText("Copy issue link"));
+      await user.click(await rowText("Copy task link"));
 
       await waitFor(() => expect(writeSpy).toHaveBeenCalledWith("https://app.multica//ws-test/issues/MUL-42"));
 
@@ -1636,7 +1636,7 @@ describe("SearchCommand", () => {
     });
   });
 
-  describe("selected issues", () => {
+  describe("selected tasks", () => {
     const issues = [
       makeIssue({ id: "issue-a", identifier: "MUL-1", status: "todo" }),
       makeIssue({ id: "issue-b", identifier: "MUL-2", status: "in_progress" }),
@@ -1652,10 +1652,10 @@ describe("SearchCommand", () => {
       api("batchUpdateIssues").mockResolvedValue({ updated: 3 });
       renderSearch();
 
-      expect(renderedHeadings()[0]).toBe("3 selected issues");
+      expect(renderedHeadings()[0]).toBe("3 selected tasks");
       await user.click(await rowText("Set priority..."));
       expect(screen.getByRole("navigation", { name: "Current menu" })).toHaveTextContent(
-        "3 selected issuesSet priority",
+        "3 selected tasksSet priority",
       );
       await user.click(screen.getByText("Urgent"));
 
@@ -1710,7 +1710,7 @@ describe("SearchCommand", () => {
       await user.type(input(), ">");
 
       expect(renderedValues().some((v) => v.startsWith("command:context-issues:"))).toBe(false);
-      expect(renderedHeadings()).not.toContain("3 selected issues");
+      expect(renderedHeadings()).not.toContain("3 selected tasks");
     });
   });
 
@@ -1798,7 +1798,7 @@ describe("SearchCommand", () => {
       press("p");
 
       expect(await screen.findByRole("navigation", { name: "Current menu" })).toHaveTextContent(
-        "2 selected issuesSet priority",
+        "2 selected tasksSet priority",
       );
     });
 
@@ -1947,8 +1947,8 @@ describe("SearchCommand", () => {
       const values = renderedValues();
       expect(new Set(values).size).toBe(values.length);
       expect(renderedHeadings().slice(0, 2)).toEqual([
-        expect.stringContaining("Current issue"),
-        "3 selected issues",
+        expect.stringContaining("Current task"),
+        "3 selected tasks",
       ]);
 
       const selectionRow = document.querySelector<HTMLElement>(
@@ -1959,7 +1959,7 @@ describe("SearchCommand", () => {
       fireEvent.keyDown(input(), { key: "Enter" });
 
       expect(screen.getByRole("navigation", { name: "Current menu" })).toHaveTextContent(
-        "3 selected issuesSet priority",
+        "3 selected tasksSet priority",
       );
       fireEvent.click(screen.getByText("Urgent"));
       await waitFor(() =>
@@ -2042,7 +2042,7 @@ describe("SearchCommand", () => {
       ...makeIssue({ id: "issue-812", identifier: "MUL-812", title: "Login callback fails" }),
       match_source: "title",
     });
-    const incomplete = "Comments weren't fully searched, so some issues may be missing.";
+    const incomplete = "Comments weren't fully searched, so some tasks may be missing.";
     const retryRow = () => document.querySelector<HTMLElement>('[cmdk-item=""][data-value="retry-search"]');
 
     it("says comments were not fully searched above the matches it found", async () => {
@@ -2677,7 +2677,7 @@ describe("SearchCommand", () => {
       useRecentVisitsStore.getState().recordVisit("ws-test", { type: "doc", id: "doc-visited" });
 
       renderSearch();
-      // Both page:issues ("Issues") and doc:doc-visited ("Issues triage") are
+      // Both page:issues ("Tasks") and doc:doc-visited ("Issues triage") are
       // prefix matches (score 80): the +8 recent-visit boost must stay intra-group
       // so the visited doc cannot leapfrog page:issues.
       await user.type(input(), "issue");
@@ -3089,7 +3089,8 @@ describe("SearchCommand", () => {
       await user.type(input(), "Daemon");
       expect(renderedValues()).toContain("setting:daemon");
       const group = await screen.findByRole("group", { name: "Settings" });
-      expect(within(group).getByText("Settings › This device")).toBeInTheDocument();
+      // On desktop the daemon is a block of the Agents and machines section.
+      expect(within(group).getByText("Settings › Agents and machines")).toBeInTheDocument();
       fireEvent.keyDown(input(), { key: "Enter" });
       expect(mockPush).toHaveBeenCalledWith("/ws-test/settings?tab=daemon");
     });

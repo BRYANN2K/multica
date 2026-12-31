@@ -2,8 +2,9 @@
 
 import { useEffect, useId, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, Loader2, Maximize2, Square } from "@multica/ui/icons";
+import { ChevronRight, Loader2, Maximize2, Square, SquareTerminal } from "@multica/ui/icons";
 import { toast } from "sonner";
+import { useColumnFold } from "@multica/core/panel";
 import { api } from "@multica/core/api";
 import { issueTasksOptions } from "@multica/core/issues/queries";
 import { useExecutionLogStore } from "@multica/core/issues/stores";
@@ -23,14 +24,13 @@ import {
 } from "@multica/ui/components/ui/tooltip";
 import { ActorAvatar } from "../../common/actor-avatar";
 import { AgentAvatarStack } from "../../agents/components/agent-avatar-stack";
-import { formatDuration } from "../../agents/components/agent-activity-hover-content";
+import { useDurationFormat } from "../../common/duration";
 import { TranscriptButton } from "../../common/task-transcript";
 import { cancellationActorLabel, cancelReasonLabel, failureReasonLabel } from "../../agents/components/tabs/task-failure";
 import { IssueSidebarCollapsible, IssueSidebarSectionHeader } from "./issue-sidebar-section";
 import { useT } from "../../i18n";
 import { HeldRunVerifyButton, useHeldRun } from "../../run-verification/held-run";
 import { compareActiveIssueTasks } from "./active-task-order";
-import { formatDuration as formatAgentTime } from "../../dashboard/utils";
 import {
   formatTokens,
   hasTokenFigure,
@@ -40,7 +40,8 @@ import { TerminateTaskConfirmDialog } from "./terminate-task-confirm-dialog";
 import { SwitchQueuedAgentPicker } from "./switch-queued-agent-picker";
 import { IssueRunsDialog } from "./issue-runs-dialog";
 import { buildRunTimeline } from "./issue-run-timeline";
-import { canRetryRun, RetryRunButton } from "./retry-run-button";
+import { RetryRunButton } from "./retry-run-button";
+import { canRestartRun, RunTerminal } from "./run-actions";
 import { TaskStatusIcon } from "./task-status-icon";
 import { useFormatSpend, useStatusLabel, useTriggerText } from "./task-run-labels";
 import { WakeupRunLabel } from "./wakeup-source-chip";
@@ -95,7 +96,7 @@ export function ExecutionLogSection({
   defaultOpen = true,
 }: ExecutionLogSectionProps) {
   const { t } = useT("issues");
-  const [open, setOpen] = useState(defaultOpen);
+  const [open, setOpen] = useColumnFold("execution_log", defaultOpen);
   const [runsOpen, setRunsOpen] = useState(false);
   const includeSubIssues = useExecutionLogStore((s) => s.includeSubIssues);
   const setIncludeSubIssues = useExecutionLogStore((s) => s.setIncludeSubIssues);
@@ -284,6 +285,7 @@ export function ActiveTaskRow({
   /** Turns the trigger into a button that takes the reader to this run's block. */
   onJump?: () => void;
 }) {
+  const { formatSince } = useDurationFormat();
   const { t } = useT("issues");
   const [cancelling, setCancelling] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -303,7 +305,7 @@ export function ActiveTaskRow({
   }, [task.status]);
   const elapsed =
     task.status === "running"
-      ? formatDuration(
+      ? formatSince(
           task.started_at ?? task.dispatched_at ?? task.created_at,
           now,
         )
@@ -383,6 +385,19 @@ export function ActiveTaskRow({
         {task.status === "queued" && (
           <SwitchQueuedAgentPicker task={task} issueId={issueId} variant="icon" />
         )}
+        <RunTerminal task={task}>
+          {(open) => (
+            <Tooltip>
+              <TooltipTrigger
+                render={<button type="button" onClick={open} aria-label={t(($) => $.execution_log.open_terminal)} />}
+                className="flex items-center justify-center rounded-xs p-1 text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
+              >
+                <SquareTerminal className="h-3.5 w-3.5" />
+              </TooltipTrigger>
+              <TooltipContent>{t(($) => $.execution_log.open_terminal)}</TooltipContent>
+            </Tooltip>
+          )}
+        </RunTerminal>
         <Tooltip>
           <TooltipTrigger
             render={
@@ -457,6 +472,7 @@ function QueuedTasksGroup({ tasks, issueId, showIssue }: { tasks: AgentTask[]; i
 // ─── Past row ──────────────────────────────────────────────────────────────
 
 function PastRow({ task, issueId, showIssue = false }: { task: AgentTask; issueId: string; showIssue?: boolean }) {
+  const { formatDuration } = useDurationFormat();
   const { t } = useT("issues");
   const formatSpend = useFormatSpend();
   const { t: tAgents } = useT("agents");
@@ -500,7 +516,7 @@ function PastRow({ task, issueId, showIssue = false }: { task: AgentTask; issueI
     ? [cancellationLabel, failureLabel].filter(Boolean).join(" · ")
     : failureLabel;
   const duration = task.started_at && task.completed_at
-    ? formatAgentTime((new Date(task.completed_at).getTime() - new Date(task.started_at).getTime()) / 1000, "0s")
+    ? formatDuration(new Date(task.completed_at).getTime() - new Date(task.started_at).getTime())
     : null;
   const rowTitle = [
     agentName,
@@ -533,7 +549,7 @@ function PastRow({ task, issueId, showIssue = false }: { task: AgentTask; issueI
           </RowStatus>
           <RowActions>
             <TranscriptButton task={task} agentName="" title={t(($) => $.execution_log.transcript_tooltip)} />
-            {canRetryRun(task) && <RetryRunButton task={task} issueId={issueId} />}
+            {canRestartRun(task) && <RetryRunButton task={task} issueId={issueId} />}
           </RowActions>
         </div>
         {reason && (

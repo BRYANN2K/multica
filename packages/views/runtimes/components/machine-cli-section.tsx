@@ -83,6 +83,7 @@ export function MachineCliSection({
         currentVersion={machine.cliVersion}
         isOnline={updateRuntime?.status === "online"}
         launchedBy={machine.launchedBy}
+        machineRuntimeIds={machine.runtimes.map((runtime) => runtime.id)}
       />
       {larkCLITool && (
         <MachineLarkCLIRow

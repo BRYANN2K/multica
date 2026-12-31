@@ -19,6 +19,7 @@ import {
   Link2,
   LocateFixed,
   Monitor,
+  MoreHorizontal,
   Network,
   Pencil,
   Plus,
@@ -64,6 +65,7 @@ import {
 } from "../../common/menu-primitives";
 import type { UseIssueActionsResult } from "./use-issue-actions";
 import { InboxRestoreMenuItem } from "./inbox-restore";
+import { IssueFactoryMenuItems } from "./issue-actions-factory-items";
 import { IssueSnoozeMenuItem } from "./issue-snooze-menu";
 import { PluginHookMenuItems, PluginModalMenuItems } from "../../plugins";
 import { useLocale, useT } from "../../i18n";
@@ -206,6 +208,28 @@ export function IssueActionsMenuItems({
       }
     });
   };
+
+  // A guest cannot read an issue's runs, so it has no workdir to copy, and its
+  // menu, like the sidebar's, is short already.
+  const tucks = !sidebar && !guest;
+  const newWindow = openInNewWindow && (
+    <P.Item onClick={openInNewWindow}>
+      <AppWindow className="h-3.5 w-3.5" />
+      {t(($) => $.actions.open_in_new_window)}
+    </P.Item>
+  );
+  const pin = (
+    <P.Item onClick={togglePin}>
+      <PinToggleIcon pinned={isPinned} className="size-3.5" />
+      {isPinned ? t(($) => $.actions.unpin_from_sidebar) : t(($) => $.actions.pin_to_sidebar)}
+    </P.Item>
+  );
+  const titleLink = (
+    <P.Item onClick={copyTitleAsLink}>
+      <Type className="h-3.5 w-3.5" />
+      {t(($) => $.actions.copy_title_as_link)}
+    </P.Item>
+  );
 
   return (
     <>
@@ -414,22 +438,14 @@ export function IssueActionsMenuItems({
         <ExternalLink className="h-3.5 w-3.5" />
         {t(($) => $.actions.open_in_new_tab)}
       </P.Item>
-      {openInNewWindow && (
-        <P.Item onClick={openInNewWindow}>
-          <AppWindow className="h-3.5 w-3.5" />
-          {t(($) => $.actions.open_in_new_window)}
-        </P.Item>
-      )}
+      {!tucks && newWindow}
       {openInDesktop && (
         <P.Item onClick={openInDesktop}>
           <Monitor className="h-3.5 w-3.5" />
           {t(($) => $.web.open_in_desktop)}
         </P.Item>
       )}
-      <P.Item onClick={togglePin}>
-        <PinToggleIcon pinned={isPinned} className="size-3.5" />
-        {isPinned ? t(($) => $.actions.unpin_from_sidebar) : t(($) => $.actions.pin_to_sidebar)}
-      </P.Item>
+      {!tucks && pin}
       <IssueSnoozeMenuItem issue={issue} primitives={P} onClose={onClose} />
       {onShowInSidebar && (
         <P.Item onClick={onShowInSidebar}>
@@ -454,22 +470,32 @@ export function IssueActionsMenuItems({
         <Link2 className="h-3.5 w-3.5" />
         {t(($) => $.actions.copy_link)}
       </P.Item>
-      <P.Item onClick={copyTitleAsLink}>
-        <Type className="h-3.5 w-3.5" />
-        {t(($) => $.actions.copy_title_as_link)}
-      </P.Item>
-      {/* A guest cannot read an issue's runs, so it has no workdir to copy. */}
-      {sidebar || guest ? (
+      {!tucks && titleLink}
+      {tucks ? (
+        // The less used lines, so the menu stays short enough to sit beside
+        // the pointer.
+        <P.Sub>
+          <P.SubTrigger>
+            <MoreHorizontal className="h-3.5 w-3.5" />
+            {t(($) => $.actions.more)}
+          </P.SubTrigger>
+          <P.SubContent>
+            <IssueFactoryMenuItems issue={issue} workflowId={workflow?.id} primitives={P} />
+            {newWindow}
+            {pin}
+            {titleLink}
+            <P.Item onClick={handleCopyWorkdirPath}>
+              <FolderOpen className="h-3.5 w-3.5" />
+              {workdirCopyTarget?.source === "durable_project_directory"
+                ? t(($) => $.actions.copy_project_directory_path)
+                : t(($) => $.actions.copy_workdir_path)}
+            </P.Item>
+          </P.SubContent>
+        </P.Sub>
+      ) : (
         <P.Item onClick={copyIdentifier}>
           <Hash className="h-3.5 w-3.5" />
           {t(($) => $.actions.copy_identifier)}
-        </P.Item>
-      ) : (
-        <P.Item onClick={handleCopyWorkdirPath}>
-          <FolderOpen className="h-3.5 w-3.5" />
-          {workdirCopyTarget?.source === "durable_project_directory"
-            ? t(($) => $.actions.copy_project_directory_path)
-            : t(($) => $.actions.copy_workdir_path)}
         </P.Item>
       )}
 

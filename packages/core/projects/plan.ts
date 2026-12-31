@@ -27,6 +27,10 @@ export interface PlanCardInput {
   /** An agent asked the viewer something that is still open. */
   hasQuestion: boolean;
   hasPullRequest: boolean;
+  /** The work has a pull request, open or not. */
+  hasChanges?: boolean;
+  /** Statuses that stand outside every workflow's main path, besides the built-in ones. */
+  isAside?: (status: string) => boolean;
   /** Only a member can settle it, any of them unless it is assigned to one. */
   isDecision?: boolean;
   now: number;
@@ -36,22 +40,106 @@ export interface PlanCardInput {
 
 const runs = (step: IssueWorkflowStep) => step.handler.type === "agent" || step.handler.type === "squad";
 
+/** Built-in statuses a task only reaches when its path broke. */
+const ASIDE: ReadonlySet<string> = new Set(["blocked", "cancelled"]);
+const never = () => false;
+
+/** Whether a step stands outside the main path: an earlier step sends its failures there, or its status says so. */
+function offPath(steps: readonly IssueWorkflowStep[], i: number, aside: (status: string) => boolean): boolean {
+  const key = steps[i]!.status_key;
+  return ASIDE.has(key) || aside(key) || steps.slice(0, i).some((s) => s.back_status_key === key);
+}
+
 /**
  * What a person does at a step of theirs. Statuses and their names belong to
  * the workspace, so only the order of the steps tells:
- * - an earlier step sends here what it could not finish: unblock;
- * - agents take over next, and it comes back to a person later: approve;
+ * - a step off the main path: unblock;
+ * - the first time a person is asked after agents worked, with agents taking
+ *   over next and a person looking again later: approve;
  * - agents worked before it: review.
+ * Steps off the main path take no part in the last two.
  */
-export function stepAsk(workflow: IssueWorkflow | null, status: string): "unblock" | "approve" | "review" | null {
+export function stepAsk(workflow: IssueWorkflow | null, status: string, aside: (status: string) => boolean = never): "unblock" | "approve" | "review" | null {
   const steps = workflow?.steps ?? [];
   const at = steps.findIndex((s) => s.status_key === status);
   if (steps[at]?.handler.type !== "member") return null;
-  const isExit = (i: number) => steps.slice(0, i).some((s) => s.back_status_key === steps[i]!.status_key);
-  if (isExit(at)) return "unblock";
-  const after = steps.filter((s, i) => i > at && s.handler.type !== "none" && !isExit(i));
-  if (after[0] && runs(after[0]) && after.some((s) => s.handler.type === "member")) return "approve";
-  return steps.slice(0, at).some(runs) ? "review" : null;
+  if (offPath(steps, at, aside)) return "unblock";
+  const main = steps.map((s, i) => ({ s, i })).filter(({ i }) => !offPath(steps, i, aside));
+  const before = main.filter(({ i }) => i < at).map(({ s }) => s);
+  if (!before.some(runs)) return null;
+  const seen = before.some((s, i) => s.handler.type === "member" && before.slice(0, i).some(runs));
+  const after = main.filter(({ s, i }) => i > at && s.handler.type !== "none").map(({ s }) => s);
+  const next = stepExits(workflow, status, aside).next;
+  const nextStep = steps.find((s) => s.status_key === next);
+  return !seen && !!nextStep && runs(nextStep) && after.some((s) => s.handler.type === "member") ? "approve" : "review";
+}
+
+/**
+ * Where a person can send a task from a step: on, to the step's next status
+ * (else the one that follows it on the main path), and back, to the one it
+ * returns work to. A step off the path only goes where it says.
+ */
+export function stepExits(
+  workflow: IssueWorkflow | null,
+  status: string,
+  aside: (status: string) => boolean = never,
+): { next: string | null; back: string | null } {
+  const steps = workflow?.steps ?? [];
+  const at = steps.findIndex((s) => s.status_key === status);
+  const step = steps[at];
+  if (!step) return { next: null, back: null };
+  const follows = offPath(steps, at, aside) ? undefined : steps.find((_, i) => i > at && !offPath(steps, i, aside));
+  const next = step.next_status_key || follows?.status_key || null;
+  const back = step.back_status_key || null;
+  return { next: next === status ? null : next, back: back === status ? null : back };
+}
+
+/** The step an approval moves the task to, and who takes it: the agent's or squad's step that comes next. */
+export function approvalTarget(
+  workflow: IssueWorkflow | null,
+  status: string,
+  aside: (status: string) => boolean = never,
+): { status: string; type: "agent" | "squad"; id: string } | null {
+  const next = stepExits(workflow, status, aside).next;
+  const handler = workflow?.steps.find((s) => s.status_key === next)?.handler;
+  if (!next || !handler?.id || (handler.type !== "agent" && handler.type !== "squad")) return null;
+  return { status: next, type: handler.type, id: handler.id };
+}
+
+/**
+ * Who the server starts when a person moves a task to `status`: the agent or
+ * squad that holds that step, else, leaving a parked step for one that nobody
+ * holds, the one that has the task. Nobody on a closing or parked step, or
+ * while the task is blocked.
+ */
+export function startedByMove({
+  workflow,
+  issue,
+  status,
+  lead,
+  isParked,
+  closes,
+}: {
+  workflow: IssueWorkflow | null;
+  issue: Pick<Issue, "status" | "assignee_type" | "assignee_id" | "creator_type" | "creator_id" | "blocked_count">;
+  status: string;
+  /** The lead of the task's project. */
+  lead: { type: string | null; id: string | null } | null;
+  isParked: (status: string) => boolean;
+  closes: (status: string) => boolean;
+}): { type: "agent" | "squad"; id: string } | null {
+  if (closes(status) || isParked(status) || (issue.blocked_count ?? 0) > 0) return null;
+  const handler = workflow?.steps.find((s) => s.status_key === status)?.handler;
+  const named =
+    handler?.type === "agent" || handler?.type === "squad" || handler?.type === "member"
+      ? { type: handler.type, id: handler.id }
+      : handler?.type === "project_lead"
+        ? lead
+        : handler?.type === "creator"
+          ? { type: issue.creator_type, id: issue.creator_id }
+          : null;
+  const who = named?.id ? named : isParked(issue.status) ? { type: issue.assignee_type, id: issue.assignee_id } : null;
+  return who?.id && (who.type === "agent" || who.type === "squad") ? { type: who.type, id: who.id } : null;
 }
 
 /** Where a card starts once it is no longer put aside: the first step that parks nothing. */
@@ -59,11 +147,14 @@ export function entryStep(workflow: IssueWorkflow | null, isParked: (status: str
   return workflow?.steps.find((s) => !isParked(s.status_key)) ?? null;
 }
 
-function askFor(issue: Issue, workflow: IssueWorkflow | null, hasPullRequest: boolean): PlanAsk {
-  return stepAsk(workflow, issue.status) ?? (hasPullRequest ? "review" : "work");
+function askFor(issue: Issue, workflow: IssueWorkflow | null, hasPullRequest: boolean, hasChanges: boolean, aside?: (status: string) => boolean): PlanAsk {
+  const ask = stepAsk(workflow, issue.status, aside);
+  // Once the work produced changes, there is something to look at rather than a proposal to accept.
+  if (ask === "approve" && (hasChanges || hasPullRequest)) return "review";
+  return ask ?? (hasPullRequest ? "review" : "work");
 }
 
-export function planCard({ issue, owner, workflow, userId, hasQuestion, hasPullRequest, isDecision, now, nobodyAfter }: PlanCardInput): PlanCard {
+export function planCard({ issue, owner, workflow, userId, hasQuestion, hasPullRequest, hasChanges, isAside, isDecision, now, nobodyAfter }: PlanCardInput): PlanCard {
   const step = workflowStep(workflow, issue.status);
   const decide = !!isDecision && userId !== null && (issue.assignee_type !== "member" || issue.assignee_id === userId);
   const mine =
@@ -72,7 +163,7 @@ export function planCard({ issue, owner, workflow, userId, hasQuestion, hasPullR
     (userId !== null &&
       ((owner.kind === "person" && owner.memberId === userId) ||
         (owner.kind === "agent" && step?.handler.type === "member" && step.handler.id === userId)));
-  const card = { issue, owner, step, ask: hasQuestion ? ("answer" as const) : decide ? ("decide" as const) : mine ? askFor(issue, workflow, hasPullRequest) : null };
+  const card = { issue, owner, step, ask: hasQuestion ? ("answer" as const) : decide ? ("decide" as const) : mine ? askFor(issue, workflow, hasPullRequest, !!hasChanges, isAside) : null };
   if (mine) return { ...card, group: "you" };
   if (isAbandoned(owner, now, nobodyAfter)) return { ...card, group: "nobody" };
   if (owner.kind === "agent" && owner.started) return { ...card, group: "running" };

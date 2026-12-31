@@ -15,13 +15,13 @@
     "waiting_directory": "等待其他執行釋放工作目錄。",
     "thinking": "思考中",
     "waiting_response": "等待 AI 代理響應。",
-    "view_activity": "檢視執行過程",
+    "view_activity": "查看執行",
     "steps_other": "{{count}} 個步驟",
     "loading": "正在載入執行過程...",
     "load_failed": "無法載入執行過程。",
     "try_again": "重試",
     "empty": "暫無執行記錄。",
-    "full_log": "開啟完整日誌",
+    "full_log": "開啟執行",
     "message": "AI 代理訊息",
     "error": "錯誤",
     "waiting_result": "等待工具返回結果...",
@@ -688,7 +688,9 @@
     "task_tree_loaded_announcement_other": "任務樹已載入，共 {{count}} 個任務",
     "task_tree_collapse_other": "收合 {{identifier}} 的 {{count}} 個子任務",
     "task_tree_expand_other": "展開 {{identifier}} 的 {{count}} 個子任務",
-    "edit_description_text": "編輯描述"
+    "edit_description_text": "編輯描述",
+    "section_views": "檢視",
+    "section_step_time": "各步驟耗時"
   },
   "workflow_history": {
     "title": "工作流程記錄",
@@ -1134,7 +1136,7 @@
     "is_queued": "{{name}} 排隊中",
     "round_badge": "第 {{round}} 輪",
     "running_and_queued": "{{running}} 個執行中 · {{queued}} 個排隊",
-    "full_log_short": "完整日誌",
+    "full_log_short": "查看執行",
     "fallback_name": "AI 代理",
     "stop_tooltip": "停止 AI 代理",
     "cancel_failed": "停止執行失敗"
@@ -1145,14 +1147,14 @@
     "loading": "正在載入執行記錄...",
     "load_failed_retry": "無法載入執行記錄，點擊重試",
     "empty": "此範圍內暫無執行記錄。",
-    "section": "執行日誌",
+    "section": "執行紀錄",
     "cancel_task_tooltip": "取消執行",
     "cancel_task_aria": "取消執行",
-    "retry_task_tooltip": "重試執行",
-    "retry_task_aria": "重試執行",
-    "retry_failed": "重試執行失敗",
+    "retry_task_tooltip": "重新執行",
+    "retry_task_aria": "重新執行",
+    "retry_failed": "重新執行失敗",
     "retry_blocked": "未重試——你沒有該 AI 代理的使用權限",
-    "transcript_tooltip": "檢視記錄",
+    "transcript_tooltip": "查看執行",
     "jump_to_run": "跳到執行",
     "cancel_failed": "取消執行失敗",
     "trigger_retry": "重試",
@@ -1188,7 +1190,8 @@
     "summary_runs_other": "{{count}} 次執行",
     "open_timeline": "開啟時間線",
     "more_runs_other": "顯示其餘 {{count}} 次執行",
-    "queued_count_other": "{{count}} 個排隊中"
+    "queued_count_other": "{{count}} 個排隊中",
+    "open_terminal": "開啟終端機"
   },
   "runs_timeline": {
     "title": "執行記錄",
@@ -1354,7 +1357,11 @@
     "add_blocking": "阻塞其他任務...",
     "delete_issue": "刪除任務",
     "mark_duplicate": "標記為重複...",
-    "open_in_new_window": "在新視窗中開啟"
+    "open_in_new_window": "在新視窗中開啟",
+    "more": "更多",
+    "start_run": "開始執行",
+    "run_started": "{{identifier}} 已開始",
+    "show_on_map": "在工廠地圖上追蹤"
   },
   "pickers": {
     "custom_property": {

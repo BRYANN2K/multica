@@ -17,7 +17,7 @@ const withoutNames = (text: string) => text.replace(/\{\{[^}]*\}\}/g, "");
 const WORDS: [name: string, not: RegExp, except?: RegExp][] = [
   ["tâche, or issue for one of Linear, GitHub or Jira", /\btickets?\b/i],
   // A bank card, a chart and a drawing are cards too.
-  ["tâche", /\bcartes?\b/i, /sans carte|aucune carte|carte de chaleur|cartes tarifs|une même carte/i],
+  ["tâche", /\bcartes?\b/i, /sans carte|aucune carte|carte de chaleur|cartes tarifs|une même carte|^Carte( de \{\{name\}\})?$|la carte de l’usine/i],
   ["exécution", /\bruns?\b/i],
   ["automatisation", /\broutines?\b|\bautopilot/i],
   ["étiquette", /\blibellés?\b/i],

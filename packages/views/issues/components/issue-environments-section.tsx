@@ -19,6 +19,7 @@ import {
   Square,
   WifiOff,
 } from "@multica/ui/icons";
+import { useColumnFold } from "@multica/core/panel";
 import { useAuthStore } from "@multica/core/auth";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useControlIssueEnvironment, type IssueEnvironmentControl } from "@multica/core/issues/environments";
@@ -144,7 +145,7 @@ export function IssueEnvironmentsSection({
   const { t: tw } = useT("workbench");
   const wsId = useWorkspaceId();
   const qc = useQueryClient();
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useColumnFold("environments");
   const [showEnded, setShowEnded] = useState(false);
   const [showPassing, setShowPassing] = useState(false);
   const { useRuns, passing } = useIssueCode();

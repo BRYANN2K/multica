@@ -15,14 +15,14 @@
     "waiting_directory": "Ожидание, пока другой запуск освободит рабочую директорию.",
     "thinking": "Думает",
     "waiting_response": "Ожидание ответа агента.",
-    "view_activity": "Показать активность",
+    "view_activity": "Открыть запуск",
     "steps_one": "{{count}} шаг",
     "steps_other": "{{count}} шага",
     "loading": "Загрузка активности...",
     "load_failed": "Не удалось загрузить активность.",
     "try_again": "Повторить",
     "empty": "Активность пока не зафиксирована.",
-    "full_log": "Открыть полный журнал",
+    "full_log": "Открыть запуск",
     "message": "Сообщение агента",
     "error": "Ошибка",
     "waiting_result": "Ожидание результата инструмента...",
@@ -735,7 +735,9 @@
     "task_tree_expand_few": "Развернуть {{identifier}} ({{count}} подзадачи)",
     "task_tree_expand_many": "Развернуть {{identifier}} ({{count}} подзадач)",
     "task_tree_expand_other": "Развернуть {{identifier}} ({{count}} подзадач)",
-    "edit_description_text": "Изменить описание"
+    "edit_description_text": "Изменить описание",
+    "section_views": "Представления",
+    "section_step_time": "Время по этапам"
   },
   "workflow_history": {
     "title": "История рабочего процесса",
@@ -1292,7 +1294,7 @@
     "is_queued": "{{name}} в очереди",
     "round_badge": "Раунд {{round}}",
     "running_and_queued": "{{running}} в работе · {{queued}} в очереди",
-    "full_log_short": "Лог",
+    "full_log_short": "Открыть запуск",
     "fallback_name": "Агент",
     "stop_tooltip": "Остановить агента",
     "cancel_failed": "Не удалось остановить запуск"
@@ -1303,14 +1305,14 @@
     "loading": "Загрузка запусков...",
     "load_failed_retry": "Не удалось загрузить запуски. Повторить",
     "empty": "В этой области нет запусков.",
-    "section": "Журнал выполнения",
+    "section": "Запуски",
     "cancel_task_tooltip": "Отменить запуск",
     "cancel_task_aria": "Отменить запуск",
-    "retry_task_tooltip": "Повторить запуск",
-    "retry_task_aria": "Повторить запуск",
-    "retry_failed": "Не удалось повторить запуск",
+    "retry_task_tooltip": "Перезапустить",
+    "retry_task_aria": "Перезапустить",
+    "retry_failed": "Не удалось перезапустить",
     "retry_blocked": "Не повторено — у вас нет прав на использование этого агента",
-    "transcript_tooltip": "Просмотреть журнал",
+    "transcript_tooltip": "Открыть запуск",
     "jump_to_run": "Перейти к запуску",
     "cancel_failed": "Не удалось отменить запуск",
     "trigger_retry": "Повтор",
@@ -1358,7 +1360,8 @@
     "more_runs_few": "Показать ещё {{count}}",
     "more_runs_many": "Показать ещё {{count}}",
     "queued_count_few": "В очереди: {{count}}",
-    "queued_count_many": "В очереди: {{count}}"
+    "queued_count_many": "В очереди: {{count}}",
+    "open_terminal": "Открыть терминал"
   },
   "runs_timeline": {
     "title": "Запуски",
@@ -1578,7 +1581,11 @@
     "mark_duplicate": "Отметить как дубликат...",
     "locate_in_sidebar": "Показать на боковой панели",
     "restore_to_inbox": "Вернуть во входящие",
-    "open_in_new_window": "Открыть в новом окне"
+    "open_in_new_window": "Открыть в новом окне",
+    "more": "Ещё",
+    "start_run": "Запустить",
+    "run_started": "{{identifier}} запущена",
+    "show_on_map": "Следить на карте фабрики"
   },
   "pickers": {
     "custom_property": {

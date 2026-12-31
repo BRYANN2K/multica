@@ -301,6 +301,9 @@ import { TaskStatusLine } from "./window/task-status-line";
 import { HoldNotice, useTaskWorkflow } from "./task-flow";
 import { TaskPath } from "./window/task-path";
 import { TaskNow } from "./window/task-now";
+import { SendBackItems } from "./window/send-back";
+import { StepTimeSection, TaskColumnSheet, useColumnSync, useTaskPageColumn, ViewsSection } from "./window/task-column";
+import { useColumnFold } from "@multica/core/panel";
 import { TaskBackButton, TaskPlaces, TaskPullChip } from "./window/task-header";
 import { buildTimelineFindUnits, type TimelineFindUnit } from "../utils/timeline-find-units";
 import { estimateTimelineItemHeights, timelineCharsPerLine } from "../utils/timeline-height-estimates";
@@ -1475,20 +1478,20 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     dismissStorageRefusal: dismissDescStorageRefusal,
   } = useEditorUpload({ inlineStorageNotice: true });
   const isMobile = useIsMobile();
-  // The full-window presentation of the page; beside its right panel, the
-  // page's own column is closed until asked for and remembers that apart.
+  // The full-window presentation of the page. There its sidebar is the window's
+  // one column, opened by the window's button.
   const windowEnabled = useWindowStore((s) => s.enabled);
-  const windowPanelOpen = useWindowStore((s) => s.panelOpen);
   const windowHost = useWindowHost();
   const windowPage = windowEnabled && !isPeek && !isMobile && !inbox;
-  const besidePanel = windowPage && windowPanelOpen && windowHost !== null;
-  const { defaultLayout, onLayoutChanged } = useDefaultLayout({
-    id: besidePanel ? `${layoutId}:beside-panel` : layoutId,
+  const column = useTaskPageColumn(id, windowPage);
+  const { defaultLayout: savedLayout, onLayoutChanged } = useDefaultLayout({
+    id: column.on ? `${layoutId}:column` : layoutId,
   });
-  const desktopSidebarInitialOpen = getAnimatedRightSidebarInitialOpen(
-    !besidePanel && defaultSidebarOpen,
-    defaultLayout,
-  );
+  // A width saved open or shut does not overrule the choice made since.
+  const defaultLayout = column.on && savedLayout && (savedLayout.sidebar ?? 0) > 0 !== column.inline ? undefined : savedLayout;
+  const desktopSidebarInitialOpen = column.on
+    ? column.inline
+    : getAnimatedRightSidebarInitialOpen(defaultSidebarOpen, defaultLayout);
   const {
     open: desktopSidebarOpen,
     defaultOpen: sidebarDefaultOpen,
@@ -1498,14 +1501,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     handleResize: handleDesktopSidebarResize,
   } = useAnimatedRightSidebarState(desktopSidebarInitialOpen);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  // The panel opened or closed under a page on screen: the column takes what it
-  // remembers for that side.
-  const columnBesidePanel = useRef(besidePanel);
-  useLayoutEffect(() => {
-    if (columnBesidePanel.current === besidePanel) return;
-    columnBesidePanel.current = besidePanel;
-    if (desktopSidebarInitialOpen !== desktopSidebarOpen) toggleDesktopSidebar();
-  }, [besidePanel, desktopSidebarInitialOpen, desktopSidebarOpen, toggleDesktopSidebar]);
+  useColumnSync(column, desktopSidebarOpen, toggleDesktopSidebar);
 
   useEffect(() => {
     if (isMobile) {
@@ -1517,7 +1513,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
   // that. `isMobile` is still false in a phone's first render, where the
   // desktop default would count as open, so this reads the breakpoint itself.
   const mobileBreakpoint = useMobileBreakpoint();
-  const sidebarShown = !isPeek && (mobileBreakpoint === false ? desktopSidebarOpen : mobileSidebarOpen);
+  const sidebarShown = !isPeek && (column.over ? column.visible : mobileBreakpoint === false ? desktopSidebarOpen : mobileSidebarOpen);
   const [sidebarLatch, setSidebarLatch] = useState({ id, opened: sidebarShown });
   if (sidebarLatch.id !== id || (sidebarShown && !sidebarLatch.opened)) {
     setSidebarLatch({ id, opened: sidebarShown });
@@ -1590,18 +1586,20 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
   }, [restoringFromPeek]);
   const sidebarOpen = isMobile
     ? mobileSidebarOpen
-    : sidebarYielded
+    : column.over
+      ? column.visible
+      : sidebarYielded
       ? false
       : previewing
         ? !dock.collapsed
         : desktopSidebarOpen;
-  const [propertiesOpen, setPropertiesOpen] = useState(true);
+  const [propertiesOpen, setPropertiesOpen] = useColumnFold("properties");
   const [treeOpen, setTreeOpen] = useState(false);
   useEffect(() => setTreeOpen(false), [id]);
   // An empty section the reader picked from the add row, shown until its form closes.
   const [sidebarReveal, setSidebarReveal] = useState<IssueSidebarAddable | null>(null);
   useEffect(() => setSidebarReveal(null), [id]);
-  const [pullRequestsOpen, setPullRequestsOpen] = useState(true);
+  const [pullRequestsOpen, setPullRequestsOpen] = useColumnFold("pull_requests");
   const githubSettings = useGitHubSettings();
   const pluginsEnabled = useFeatureEnabled(PLUGINS_V1_FLAG, false);
 
@@ -4050,6 +4048,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
   }, [autoOpenCustomProp]);
 
   const toggleDock = dock.toggle;
+  const { over: columnOver, visible: columnVisible, setVisible: showColumn } = column;
   const handleToggleSidebar = useCallback(() => {
     if (outerPeekOpen) {
       outerPeek?.close();
@@ -4066,9 +4065,13 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
       setMobileSidebarOpen((open) => !open);
       return;
     }
+    if (columnOver) {
+      showColumn(!columnVisible);
+      return;
+    }
 
     toggleDesktopSidebar();
-  }, [toggleDesktopSidebar, desktopSidebarOpen, isMobile, outerPeek, outerPeekOpen, previewing, toggleDock]);
+  }, [toggleDesktopSidebar, desktopSidebarOpen, isMobile, outerPeek, outerPeekOpen, previewing, toggleDock, columnOver, columnVisible, showColumn]);
 
   useRightSidebarShortcut(rightSidebarShortcutTargetRef, handleToggleSidebar);
 
@@ -4409,7 +4412,9 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     apps: <IssueAppsSection issueId={id} />,
     // Execution summary owns its query, realtime updates and disclosure.
     execution_log: <ExecutionLogSection key={id} issueId={id} identifier={issue.identifier} issueTitle={issue.title} hasChildren={childIssues.length > 0} />,
+    step_time: windowPage && <StepTimeSection issue={issue} />,
     metadata: <MetadataSection metadata={issue.metadata ?? {}} />,
+    views: windowPage && windowHost && <ViewsSection issueId={id} projectId={issue.project_id} />,
   };
 
   const sidebarContent = !sidebarMounted ? null : landingChromeHeld && (!desktopPage || !sidebarOpen) ? (
@@ -4429,7 +4434,10 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
         (section) =>
           guest
             ? GUEST_SIDEBAR_SECTIONS.has(section)
-            : (section !== "pull_requests" || githubSettings.prSidebar) && (section !== "plugins" || pluginsEnabled),
+            : (section !== "pull_requests" || githubSettings.prSidebar) &&
+            (section !== "plugins" || pluginsEnabled) &&
+            (section !== "step_time" || windowPage) &&
+            (section !== "views" || (windowPage && windowHost !== null)),
       )}
       footer={guest ? undefined : <IssueSidebarFooter issue={issue} />}
     />
@@ -4671,7 +4679,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
   const sidebarOffScreen = !guest && !isPeek && (isMobile || previewing || !sidebarOpen);
   const showInlineMeta = sidebarOffScreen && !sidebarYielded;
   // A phone's Inbox header is full with the notification's own actions.
-  const showHeaderMeta = sidebarOffScreen && !besidePanel && scrolledPastTitle && !(isMobile && inbox);
+  const showHeaderMeta = sidebarOffScreen && scrolledPastTitle && !(isMobile && inbox);
   const MetaActions = inbox ? InboxIssueActions : IssueBarActions;
   const metaActions = (container: IssueBarContainer) => (
     <MetaActions
@@ -4825,10 +4833,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
           actions={
             <>
             {windowPage && !isNarrowDesktopPane && (
-              <TaskPlaces
-                issueId={id}
-                onShow={() => scrollContainerEl?.querySelector("[data-slot=task-links]")?.scrollIntoView({ block: "nearest" })}
-              />
+              <TaskPlaces issueId={id} onShow={() => (column.on ? column.setVisible(true) : handleToggleSidebar())} />
             )}
             {/* What is happening on the issue right now, left of the actions:
                 who else has it open, then which agent is working. Each chip
@@ -4844,7 +4849,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
                     onJump={jumpToCollaborator}
                   />
                 )}
-                <IssueAgentHeaderChip issueId={id} onJumpToRun={jumpToRun} handoffRound={handoffRound} showActions={windowPage} showLog={!isNarrowDesktopPane} />
+                <IssueAgentHeaderChip issueId={id} onJumpToRun={jumpToRun} handoffRound={handoffRound} />
               </div>
             )}
             {windowPage && !isNarrowDesktopPane && <TaskPullChip issueId={id} />}
@@ -4893,7 +4898,12 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
                 onDeletedFallbackPath={onDelete ? undefined : paths.issues()}
                 archivedInboxItemId={archivedInboxItemId}
                 rowMenu={pageMenu.rowMenu}
-                leadingItems={inbox?.menuItems?.()}
+                leadingItems={
+                  <>
+                    {inbox?.menuItems?.()}
+                    {windowPage && !guest && <SendBackItems issue={issue} />}
+                  </>
+                }
                 trigger={
                   <IconButton
                     label={tCommon(($) => $.more_actions)}
@@ -4909,7 +4919,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             )}
             {isPeek ? (
               trailingActions
-            ) : (
+            ) : column.on ? null : (
               <IconButton
                 label={t(($) => $.detail.sidebar_tooltip)}
                 shortcut={<ActionShortcutKeycaps action="toggleRightSidebar" />}
@@ -4989,8 +4999,8 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
               : <IssueTitle issue={issue} className={titleSizeClass} />}
             {/* Reserve the row together with the new column width. Animating
                 its height would move the entire thread on every frame. */}
-            {/* Beside the panel its properties say it, and the status line says the step. */}
-            {showInlineMeta && !besidePanel && (
+            {/* In the window the status line says the step, and the column says the rest. */}
+            {showInlineMeta && !windowPage && (
               <motion.div {...headerFade} data-testid="issue-inline-meta" className="-ml-2 flex flex-wrap items-center gap-0.5 pt-2">
                 {metaActions("inline")}
                 {inbox && breadcrumbProject && (
@@ -5015,7 +5025,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
                   <HoldNotice issueId={issue.id} />
                 </div>
               )}
-              <TaskNow tasks={commentTasks} attachments={issueAttachments} onTalk={guest ? undefined : () => composerFocusFor(id)?.()} />
+              <TaskNow tasks={commentTasks} attachments={issueAttachments} readOnly={guest} />
             </>
           )}
           {parentIssue && !issue.source_context && (
@@ -5434,26 +5444,6 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
               </IssueContextMenuProvider>
             );
           })()}
-
-          {besidePanel && (
-            <div className="mt-10">
-              <DeliverablesSection files={deliverableFiles} onOpenOverview={openOverview} onCopyLink={copyDeliverableLink} />
-            </div>
-          )}
-
-          {/* What the closed sidebar holds and the work needs at hand. */}
-          {windowPage && (
-            <div data-slot="task-links" className="mt-6 flex flex-col gap-4 [&>*:empty]:hidden">
-              {!sidebarOpen && !guest && (
-                <>
-                  <div>{sidebarSections.relations}</div>
-                  <div>{githubSettings.prSidebar && sidebarSections.pull_requests}</div>
-                  <div>{sidebarSections.environments}</div>
-                  <ExecutionLogSection key={id} issueId={id} identifier={issue.identifier} issueTitle={issue.title} hasChildren={childIssues.length > 0} defaultOpen={false} />
-                </>
-              )}
-            </div>
-          )}
 
           <div className={windowPage ? "mt-6" : "my-[var(--detail-section-gap,2rem)] border-t"} />
 
@@ -6019,10 +6009,11 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             className={sidebarOverridden ? "invisible" : undefined}
             contentClassName="px-2 pt-3 pb-4"
           >
-            {sidebarContent}
+            {column.over ? null : sidebarContent}
           </AnimatedRightSidebar>
         </ResizablePanel>
       </ResizablePanelGroup>
+      {column.over && <TaskColumnSheet column={column}>{sidebarContent}</TaskColumnSheet>}
     </div>,
   );
 }

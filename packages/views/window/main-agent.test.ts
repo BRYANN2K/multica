@@ -35,12 +35,12 @@ describe("pickMainAgent", () => {
   it("else the agent of the place: who the issue is assigned to, whom the chat is with", () => {
     expect(pick({ ...all, projects: [], issue }, place("issue", "i1"))).toBe("assigned");
     expect(pick(all, place("chat", "s1"))).toBe("chatting");
-    expect(pick({ ...all, projects: [], issue: { ...issue, assignee_type: "member" } }, place("issue", "i1"))).toBe("head");
+    expect(pick({ ...all, projects: [], issue: { ...issue, assignee_type: "member" } }, place("issue", "i1"))).toBe("chosen");
   });
 
-  it("else the leader of the largest squad, then the quick chat one", () => {
-    expect(pick(all)).toBe("head");
-    expect(pick({ ...all, squads: [] })).toBe("chosen");
+  it("else the default agent the person chose, then the leader of the largest squad", () => {
+    expect(pick(all)).toBe("chosen");
+    expect(pick({ ...all, chosen: null })).toBe("head");
   });
 
   it("else the chat that moved last, pinned ones first, then the first agent", () => {

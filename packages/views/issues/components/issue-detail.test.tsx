@@ -72,7 +72,7 @@ describe("IssueDetail (shared)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Workflow history" }));
     const dialog = await screen.findByRole("dialog", { name: "Workflow history" });
     expect(await within(dialog).findByText("Original release flow")).toBeVisible();
-    expect(within(dialog).getByText("1d")).toBeVisible();
+    expect(within(dialog).getByText("1d 0h")).toBeVisible();
   });
 
   it("keeps cached runs and handoff instructions out of guest workflow history", async () => {

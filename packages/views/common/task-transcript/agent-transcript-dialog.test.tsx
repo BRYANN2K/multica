@@ -516,7 +516,7 @@ describe("AgentTranscriptDialog", () => {
     const slow = screen.getByRole("button", { name: /^Bash.*slow-A/ });
     const fast = screen.getByRole("button", { name: /^Bash.*fast-B/ });
     expect(slow).toHaveTextContent("10s");
-    expect(fast).toHaveTextContent("2.0s");
+    expect(fast).toHaveTextContent("2s");
     fireEvent.click(slow);
     expect(screen.getByText("A finished", { selector: "pre" })).toBeInTheDocument();
     expect(screen.queryByText("B finished", { selector: "pre" })).not.toBeInTheDocument();
@@ -783,8 +783,9 @@ describe("AgentTranscriptDialog", () => {
       },
     ]);
 
-    expect(screen.getByRole("button", { name: /^Bash.*README\.md/ })).toHaveTextContent("<0.1s");
-    expect(screen.queryByText("0.0s")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Bash.*README\.md/ })).toHaveTextContent("<1s");
+    // The time axis starts at "0s"; the call itself never claims it.
+    expect(screen.getByRole("button", { name: /^Bash.*README\.md/ })).not.toHaveTextContent(/(^|\D)0s/);
   });
 
   it("does not claim a duration for legacy calls whose batched timestamps are identical", () => {
@@ -813,7 +814,7 @@ describe("AgentTranscriptDialog", () => {
     expect(screen.getByText("Exact duration is unavailable.")).toHaveClass("sr-only");
     fireEvent.click(row);
     expect(screen.getAllByText("Exact duration is unavailable.")).toHaveLength(2);
-    expect(screen.queryByText("0.0s")).not.toBeInTheDocument();
+    expect(row).not.toHaveTextContent(/(^|\D)0s/);
   });
 
   it("keeps a screenshot out of the list and renders it as an image", () => {

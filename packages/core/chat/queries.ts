@@ -101,6 +101,30 @@ export function chatSessionsOptions(wsId: string) {
   });
 }
 
+/** A project's own discussion, which the list leaves out: read alone, null for
+ *  any other. Under the list's key, so what refreshes the list refreshes it. */
+export function chatProjectSessionOptions(wsId: string, sessionId: string) {
+  return queryOptions({
+    queryKey: [...chatKeys.sessions(wsId), sessionId] as const,
+    queryFn: async () => {
+      const session = await api.getChatSession(sessionId, { workspaceId: wsId });
+      return session.is_project_main ? session : null;
+    },
+    enabled: !!sessionId,
+    retry: false,
+    staleTime: Infinity,
+  });
+}
+
+/** Whether the workspace holds any task yet, asked with a page of one. */
+export function chatWorkspaceHasTasksOptions(wsId: string) {
+  return queryOptions({
+    queryKey: [...chatKeys.all(wsId), "has-tasks"] as const,
+    queryFn: async () => (await api.listIssues({ limit: 1, workspace_id: wsId })).total > 0,
+    staleTime: 60_000,
+  });
+}
+
 /** Last-activity timestamp used to rank the IM list (newest first). */
 function sessionActivityTime(s: ChatSession): number {
   return new Date(s.last_message?.created_at ?? s.updated_at).getTime();

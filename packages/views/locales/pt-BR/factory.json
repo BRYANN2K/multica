@@ -3,18 +3,34 @@
     "label": "Visualização",
     "map": "Mapa",
     "board": "Quadro",
-    "list": "Lista"
+    "list": "Lista",
+    "section": "Visualizações",
+    "all_tasks": "Todas as tarefas",
+    "saved": "Visualizações salvas",
+    "none_saved": "Nenhuma visualização salva ainda.",
+    "manage": "Todas as visualizações",
+    "active": "Filtros ativos",
+    "actions": "Ações da visualização {{name}}",
+    "close": "Fechar a visualização {{name}}",
+    "not_here": "Os filtros além do projeto valem para o quadro e a lista.",
+    "show": "Ver"
   },
   "header": {
     "filter": "Filtrar",
     "all_projects": "Todos os projetos",
-    "measures": "Medidas",
+    "measures": "Medidas e custo",
     "edit": "Editar a fábrica",
     "new_task": "Nova tarefa",
     "all_factories": "Todas as fábricas",
     "new_factory": "Nova fábrica",
     "back_to_live": "Voltar ao vivo",
-    "switch": "Escolher uma fábrica"
+    "switch_named": "Fábrica: {{name}}. Escolher outra",
+    "filter_project": "Filtro de projeto: {{name}}",
+    "project_settings": "Configurações de {{name}}",
+    "no_project": "Nenhum projeto corresponde.",
+    "more": "Mais",
+    "edit_short": "Editar",
+    "other_factory": "{{project}} usa a fábrica {{factory}}."
   },
   "state": {
     "failed": "Com falha",
@@ -98,17 +114,11 @@
     "since": "há {{time}}",
     "returns_count_one": "{{count}} retorno",
     "returns_count_other": "{{count}} retornos",
-    "open": "Abrir",
     "follow": "Acompanhar",
     "assign": "Atribuir",
     "move": "Mover",
-    "start": "Iniciar",
     "stop": "Parar",
-    "actions": "Ações em {{id}}",
-    "set_lane": "Raia",
-    "started": "{{id}} foi iniciada",
     "stopped": "{{id}} foi parada",
-    "start_failed": "A execução não pôde começar",
     "stop_failed": "Não foi possível parar a execução",
     "move_failed": "Não foi possível mover a tarefa",
     "close": "Fechar",
@@ -190,7 +200,7 @@
     "publish_failed": "Não foi possível publicar a fábrica",
     "created": "Fábrica criada",
     "ask_placeholder": "Diga a {{name}} o que mudar",
-    "ask_prompt": "Altere o fluxo \"{{factory}}\" (id {{id}}) com o comando multica workflow, como rascunho, sem publicar: ",
+    "ask_prompt": "Altere a fábrica \"{{factory}}\" (id {{id}}) com o comando multica workflow, como rascunho, sem publicar: ",
     "ask_note": "{{name}} altera o rascunho, nunca a fábrica em uso.",
     "send": "Enviar",
     "saved_by": "Rascunho salvo por {{name}}"
@@ -285,7 +295,7 @@
     "describe": "Descreva para um agente",
     "describe_placeholder": "Ada escreve o artigo, eu reviso e ele sai na terça de manhã.",
     "describe_hint": "{{name}} faz o rascunho, você publica",
-    "describe_prompt": "Crie um fluxo de trabalho neste espaço com o comando multica workflow a partir desta descrição, sem usá-lo ainda em um projeto: ",
+    "describe_prompt": "Crie uma fábrica neste espaço com o comando multica workflow a partir desta descrição, sem usá-la ainda em um projeto: ",
     "send": "Enviar",
     "write": "Escreva",
     "write_hint": "Uma etapa por linha, \"Nome : quem\". Uma linha que começa com # abre uma zona.",
@@ -340,7 +350,10 @@
     "unsupported_title": "As medidas precisam de um servidor mais novo",
     "unsupported_description": "Atualize o servidor para ver tempo e retornos por etapa.",
     "waits_now_one": "{{count}} aguardando agora",
-    "waits_now_other": "{{count}} aguardando agora"
+    "waits_now_other": "{{count}} aguardando agora",
+    "time_title": "Tempo por etapa",
+    "cost_title": "Custo e execuções",
+    "pick_factory": "Escolha uma fábrica para ver o tempo de cada etapa."
   },
   "icon_search": "Buscar ícones",
   "icon_none": "Nenhum ícone corresponde.",
@@ -409,5 +422,15 @@
     "choose": "Escolher um projeto",
     "create": "Criar um projeto",
     "not_allowed": "Um administrador do espaço ou o responsável pelo projeto escolhe."
-  }
+  },
+  "empty": {
+    "title": "Nenhuma tarefa ainda",
+    "description": "Uma tarefa é um trabalho específico para um membro ou um agente. Atribua-a a um agente e ela começa no seu ambiente."
+  },
+  "delete": {
+    "done": "Fábrica excluída",
+    "failed": "Não foi possível excluir a fábrica",
+    "steps": "Estas etapas, não usadas por nenhuma outra fábrica, também serão arquivadas, a menos que ainda haja tarefas nelas: {{names}}"
+  },
+  "icon_change": "Mudar o ícone"
 }

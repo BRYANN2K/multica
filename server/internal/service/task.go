@@ -4382,8 +4382,16 @@ func (s *TaskService) claimTask(ctx context.Context, agentID, runtimeID pgtype.U
 		// the remaining queued rows: teardown and revocation cancel them, and
 		// UpdateAgent re-stamps them to the new runtime.
 		if runtimeID.Valid && agent.RuntimeID != runtimeID {
-			outcome = "runtime_mismatch"
-			return nil
+			// Unless a discussion sent one of its runs to this runtime.
+			pinned, err := qtx.HasPinnedChatTask(ctx, db.HasPinnedChatTaskParams{AgentID: agentID, RuntimeID: runtimeID})
+			if err != nil {
+				outcome = "error_claim"
+				return fmt.Errorf("check pinned chat run: %w", err)
+			}
+			if !pinned {
+				outcome = "runtime_mismatch"
+				return nil
+			}
 		}
 
 		t0 = time.Now()
@@ -8859,6 +8867,7 @@ func (s *TaskService) NotifyTaskEnqueued(ctx context.Context, task db.AgentTaskQ
 func (s *TaskService) NotifyTaskFinished(task db.AgentTaskQueue) {
 	s.forgetTaskReclaim(task)
 	s.notifyRuntimeMayHaveWork(task.RuntimeID, "")
+	s.wakeDiscussion(task)
 	s.notifySubIssueRunsEnded(task)
 }
 
@@ -8885,6 +8894,7 @@ func (s *TaskService) notifyTasksFinished(tasks []db.AgentTaskQueue) {
 			continue
 		}
 		s.forgetTaskReclaim(task)
+		s.wakeDiscussion(task)
 		runtimeKey := util.UUIDToString(task.RuntimeID)
 		if _, ok := seen[runtimeKey]; ok {
 			continue

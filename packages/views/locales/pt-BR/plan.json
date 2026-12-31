@@ -38,7 +38,6 @@
     "answer": "Responder",
     "read_pull": "Ler o PR #{{number}}",
     "read": "Revisar",
-    "approve": "Aprovar a especificação",
     "unblock": "Desbloquear",
     "work": "Seu",
     "button_answer": "Responder",
@@ -66,12 +65,14 @@
     "read_built": "Feita sobre {{pulls}}: leia depois."
   },
   "approve": {
-    "title": "Aprovar esta especificação?",
-    "lead": "Este comentário é publicado em seu nome em {{card}}:",
-    "text": "Aprovo esta especificação. Pode começar.",
+    "title": "Aprovar “{{step}}”?",
+    "lead": "Este comentário é publicado em seu nome em {{card}}, e a tarefa passa para “{{next}}”:",
+    "text": "Aprovo a etapa “{{step}}”. Pode começar “{{next}}”.",
     "cancel": "Cancelar",
     "send": "Publicar",
-    "failed": "Nada foi publicado."
+    "send_starts": "Publicar, {{agent}} começa",
+    "failed": "Nada foi publicado.",
+    "not_moved": "O comentário foi publicado, mas a tarefa não passou para “{{next}}”. {{reason}}"
   },
   "nobody": {
     "title": "Ninguém cuidando",
@@ -128,8 +129,8 @@
     "status": "{{card}}: {{status}}"
   },
   "settings": {
-    "open": "Configurações do plano",
-    "description": "O que o plano avisa, e quando.",
+    "open": "Limites",
+    "description": "O que Pilotar avisa, e quando.",
     "nobody": "Avisar sobre uma tarefa sem ninguém",
     "nobody_hint": "Minutos sem execução, pessoa nem espera conhecida.",
     "auto_restart": "Reiniciar uma execução que falhou",
@@ -139,7 +140,7 @@
     "rows": "Linhas mostradas primeiro",
     "rows_hint": "Em cada grupo, antes de \"Ver mais\".",
     "words": "Como seus agentes escrevem uma verificação",
-    "words_hint": "O plano conta os critérios atendidos nas tabelas com estes títulos e palavras. Separe várias palavras com vírgulas.",
+    "words_hint": "Pilotar conta os critérios atendidos nas tabelas com estes títulos e palavras. Separe várias palavras com vírgulas.",
     "criterion": "Coluna do critério",
     "verdict": "Coluna do veredito",
     "held": "Atendido",
@@ -171,9 +172,10 @@
     "decision_label": "Etiqueta de uma decisão",
     "decision_label_hint": "Uma tarefa aberta com esta etiqueta pede uma decisão. A lista sob o título das opções as mostra.",
     "release_branches": "Branches de uma publicação",
-    "release_branches_hint": "Em ordem, separados por vírgulas. O plano os mostra quando um repositório tem ao menos dois.",
+    "release_branches_hint": "Em ordem, separados por vírgulas. Pilotar os mostra quando um repositório tem ao menos dois.",
     "branch_minutes": "Reler o código",
-    "branch_minutes_hint": "Os branches e os arquivos das PRs a ler. Minutos, enquanto o plano está na tela."
+    "branch_minutes_hint": "Os branches e os arquivos das PRs a ler. Minutos, enquanto Pilotar está na tela.",
+    "name": "Limites"
   },
   "score": {
     "title": "Resultados",
@@ -181,6 +183,9 @@
     "weeks_other": "{{count}} semanas",
     "refresh": "Ler de novo",
     "reading": "Lendo o histórico das tarefas",
+    "read_of_one": "{{read}} de {{count}} tarefa lida",
+    "read_of_many": "{{read}} de {{count}} tarefas lidas",
+    "read_of_other": "{{read}} de {{count}} tarefas lidas",
     "failed": "Não foi possível ler o histórico das tarefas.",
     "empty": "Nenhum agente trabalhou em uma tarefa neste período.",
     "by_week": "Semana a semana",
@@ -321,6 +326,7 @@
     "trouble": "Tentando de novo: {{message}}",
     "hide": "Ocultar",
     "send_back": "Devolver",
+    "send_back_starts": "Devolver, {{agent}} começa",
     "sent_back": "Devolvido",
     "back": {
       "title": "Devolver?",

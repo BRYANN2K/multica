@@ -8,7 +8,6 @@ import { issueTasksOptions } from "@multica/core/issues/queries";
 import type { AgentTask } from "@multica/core/types";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { ActorAvatar as ActorAvatarBase } from "@multica/ui/components/common/actor-avatar";
-import { IconButton } from "@multica/ui/components/common/icon-button";
 import {
   Popover,
   PopoverContent,
@@ -26,13 +25,16 @@ import {
   Loader2,
   ScrollText,
   Square,
+  SquareTerminal,
 } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { AgentAvatarStack } from "../../agents/components/agent-avatar-stack";
+import { useDurationFormat } from "../../common/duration";
 import { TranscriptButton } from "../../common/task-transcript";
 import { useT } from "../../i18n";
 import { groupExecutionTasksByActor, type GroupedExecutionActor } from "../surface/execution-actors";
 import { compareActiveIssueTasks } from "./active-task-order";
+import { RunTerminal, useHasRunTerminal } from "./run-actions";
 import { SwitchQueuedAgentPicker } from "./switch-queued-agent-picker";
 import { useStatusLabel } from "./task-run-labels";
 import { TerminateTaskConfirmDialog } from "./terminate-task-confirm-dialog";
@@ -54,29 +56,11 @@ import { TerminateTaskConfirmDialog } from "./terminate-task-confirm-dialog";
 //   - single run         → avatar, name, status (+ round), elapsed clock, Jump / Full log / Switch / Stop
 //   - multi-agent/squad  → grouped by squad/agent, each row showing status, elapsed clock, and actions
 
-/** Formats wall-clock elapsed time as `m:ss` (or `h:mm:ss` past one hour). */
-export function formatCompactClock(fromIso: string | null | undefined, nowMs: number): string {
-  if (!fromIso) return "";
-  const start = Date.parse(fromIso);
-  if (!Number.isFinite(start)) return "";
-  const totalSeconds = Math.max(0, Math.floor((nowMs - start) / 1000));
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = String(totalSeconds % 60).padStart(2, "0");
-  return hours > 0
-    ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}`
-    : `${minutes}:${seconds}`;
-}
-
 interface IssueAgentHeaderChipProps {
   issueId: string;
   onJumpToRun?: (taskId: string) => void;
   /** Squad handoff round of the agent the issue was last handed to. */
   handoffRound?: { agentId: string; round: number } | null;
-  /** Shows the log and Stop of the one run beside the chip. */
-  showActions?: boolean;
-  /** Off where the header has no room: the log stays one click away in the chip. */
-  showLog?: boolean;
 }
 
 /** Crisp indeterminate ring rendered inside `Spinner`'s compositor-rotated wrapper. */
@@ -140,8 +124,6 @@ export const IssueAgentHeaderChip = memo(function IssueAgentHeaderChip({
   issueId,
   onJumpToRun,
   handoffRound,
-  showActions,
-  showLog = true,
 }: IssueAgentHeaderChipProps) {
   const { t } = useT("issues");
   // Same query options as ExecutionLogSection so both observe one cache entry.
@@ -194,8 +176,6 @@ export const IssueAgentHeaderChip = memo(function IssueAgentHeaderChip({
   };
 
   const hasActive = running.length > 0 || queued.length > 0;
-  // One run: its log and Stop stand beside the chip, without opening it.
-  const only = showActions && running.length + queued.length === 1 ? (running[0] ?? queued[0])! : null;
 
   return (
     <>
@@ -212,30 +192,6 @@ export const IssueAgentHeaderChip = memo(function IssueAgentHeaderChip({
             setOpenedTranscript(open ? { task, fromKeyboard } : null);
           }}
         />
-      ) : null}
-
-      {only ? (
-        <>
-          {showLog ? (
-            <IconButton
-              label={t(($) => $.execution_log.transcript_tooltip)}
-              tooltipSide="bottom"
-              className="text-muted-foreground"
-              onClick={(event) => setOpenedTranscript({ task: only, fromKeyboard: event.detail === 0 })}
-            >
-              <ScrollText />
-            </IconButton>
-          ) : null}
-          <IconButton
-            label={t(($) => $.inline_run.stop)}
-            tooltipSide="bottom"
-            className="text-destructive"
-            disabled={cancellingIds.has(only.id)}
-            onClick={() => setConfirmCancelTask(only)}
-          >
-            <Square className="fill-current" />
-          </IconButton>
-        </>
       ) : null}
 
       {openedTranscriptTask ? (
@@ -298,6 +254,7 @@ function ActiveChip({
   onRequestCancel,
   onTranscriptOpenChange,
 }: ActiveChipProps) {
+  const { formatSince } = useDurationFormat();
   const { t } = useT("issues");
   const { getActorName, hasActor } = useActorName();
   const isKnownSquad = useMemo(
@@ -325,7 +282,7 @@ function ActiveChip({
 
   const now = useLiveNow(anyRunning);
   const singleClock = isSingleRunning
-    ? formatCompactClock(
+    ? formatSince(
         singleTask.started_at ?? singleTask.dispatched_at ?? singleTask.created_at,
         now,
       )
@@ -491,6 +448,7 @@ function SingleRunPanel({
   const { t } = useT("issues");
   const { getActorName, getActorInitials, getActorAvatarUrl } = useActorName();
   const statusLabel = useStatusLabel(task.status);
+  const hasTerminal = useHasRunTerminal(task);
   const isRunning = task.status === "running";
   const isQueued = task.status === "queued";
   const showTranscript =
@@ -541,9 +499,22 @@ function SingleRunPanel({
         <StatusGlyph mode={isRunning ? "working" : "queued"} />
       </div>
 
-      {/* Actions — Jump, Full log, Switch (queued), Stop (with confirmation) */}
-      <div className="mt-3 flex items-center gap-1.5 border-t border-border/60 pt-3">
-        {onJump && (
+      {/* Actions — Terminal, Jump, Log, Switch (queued), Stop (with confirmation) */}
+      <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-3">
+        <RunTerminal task={task}>
+          {(open) => (
+            <button
+              type="button"
+              onClick={open}
+              className="inline-flex h-7 w-full items-center justify-center gap-1.5 rounded-lg bg-muted/70 px-2 text-caption font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+            >
+              <SquareTerminal aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
+              <span className="truncate">{t(($) => $.execution_log.open_terminal)}</span>
+            </button>
+          )}
+        </RunTerminal>
+        {/* With a terminal to open, the run is one press away: no room for both. */}
+        {onJump && !hasTerminal && (
           <button
             type="button"
             onClick={onJump}
@@ -726,6 +697,7 @@ function MultiRunRow({
   onOpenTranscript: (fromKeyboard: boolean) => void;
   onRequestCancel: () => void;
 }) {
+  const { formatSince } = useDurationFormat();
   const { t } = useT("issues");
   const { getActorName, getActorInitials, getActorAvatarUrl } = useActorName();
   const isRunning = task.status === "running";
@@ -735,7 +707,7 @@ function MultiRunRow({
   const name = getActorName("agent", task.agent_id);
   const statusLabel = useStatusLabel(task.status);
   const clock = isRunning
-    ? formatCompactClock(
+    ? formatSince(
         task.started_at ?? task.dispatched_at ?? task.created_at,
         now,
       )
@@ -770,6 +742,25 @@ function MultiRunRow({
       </div>
 
       <div className="flex shrink-0 items-center gap-1">
+        <RunTerminal task={task}>
+          {(open) => (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <button
+                    type="button"
+                    onClick={open}
+                    aria-label={t(($) => $.execution_log.open_terminal)}
+                    className="inline-flex size-6 items-center justify-center rounded-md bg-muted/60 text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                  >
+                    <SquareTerminal aria-hidden="true" className="size-3" />
+                  </button>
+                }
+              />
+              <TooltipContent>{t(($) => $.execution_log.open_terminal)}</TooltipContent>
+            </Tooltip>
+          )}
+        </RunTerminal>
         {onJump && (
           <Tooltip>
             <TooltipTrigger

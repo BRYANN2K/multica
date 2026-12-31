@@ -24,6 +24,7 @@ export function UnreadBadge({ count }: { count: number }) {
 /** One thread of a bot: a chat that is not its main one. */
 export function ThreadRow({
   session,
+  name,
   isCurrent,
   answering,
   waiting,
@@ -39,6 +40,8 @@ export function ThreadRow({
   onCancelPrompt,
 }: {
   session: ChatSession;
+  /** Said instead of the chat's own title: a bot's main chat goes by the same name here and on its page. */
+  name?: string;
   isCurrent: boolean;
   answering: boolean;
   /** The bot promised to come back to this chat. */
@@ -56,7 +59,7 @@ export function ThreadRow({
   onCancelPrompt: () => void;
 }) {
   const { t } = useT("chat");
-  const title = session.title?.trim() || t(($) => $.window.untitled);
+  const title = name ?? (session.title?.trim() || t(($) => $.window.untitled));
 
   if (prompt === "rename") {
     return (

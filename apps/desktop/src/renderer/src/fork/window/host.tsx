@@ -8,13 +8,16 @@ import { paths, useCurrentWorkspace } from "@multica/core/paths";
 import { chatSessionsOptions } from "@multica/core/chat/queries";
 import { agentListOptions } from "@multica/core/workspace/queries";
 import type { Agent } from "@multica/core/types";
-import { WindowHostProvider, type OpenTerminal, type WindowHost, type WindowTarget } from "@multica/views/window";
+import { useT } from "@multica/views/i18n";
+import { WindowHostProvider, type OpenTerminal, type WindowHost, type WindowTarget, type WindowTool } from "@multica/views/window";
 import { splitTabUrl, useActiveGroup, useActiveTabUrl, useTabStore } from "@/stores/tab-store";
 import { isToolUrl, toolSessionsOf } from "@/stores/window-tabs";
-import { openDiffs, openFile, openLink, openReview, openTerminal } from "../shared/open-tab";
+import { openBrowser, openDiffs, openFile, openLink, openReview, openTerminal } from "../shared/open-tab";
+import { useWorkbenchStore } from "../shared/workbench-store";
 import { openTerminals, stopTerminal, watchTerminals } from "../terminal/terminal-registry";
-import { putBeside, useFramed } from "./frame";
-import { issueRefOf, placeOf } from "./model";
+import { putBeside } from "./frame";
+import { filterProjectOf, issueRefOf, placeOf } from "./model";
+import { NEW_TOOL_EVENT } from "./tool-strip";
 
 function front(): { slug: string; activeId: string } | null {
   const { activeWorkspaceSlug: slug, byWorkspace } = useTabStore.getState();
@@ -109,10 +112,9 @@ function useRunningTerminals(agents: Agent[]): OpenTerminal[] {
 
 const NO_AGENTS: Agent[] = [];
 
-function useHost(): WindowHost {
+function useHost(framed: boolean): WindowHost {
   const wsId = useCurrentWorkspace()?.id ?? "";
   const client = useQueryClient();
-  const framed = useFramed();
   const url = useActiveTabUrl() ?? "/";
   const group = useActiveGroup();
   const looseTools = group ? toolSessionsOf(group).filter((tab) => !tab.projectId).length : 0;
@@ -129,8 +131,20 @@ function useHost(): WindowHost {
     ? (tool.projectId ?? null)
     : issueRefOf(url)
       ? (issue?.project_id ?? null)
-      : (sessions?.find((session) => session.id === sessionId)?.project_id ?? null);
+      : (filterProjectOf(url) ?? sessions?.find((session) => session.id === sessionId)?.project_id ?? null);
   const place = useMemo(() => placeOf(url, project, canonicalId), [url, project, canonicalId]);
+
+  const { t } = useT("workbench");
+  // The names the top bar's buttons carry, for the search.
+  const tools = useMemo<WindowTool[]>(
+    () => [
+      { id: "terminal", label: t(($) => $.tab.terminal), run: () => window.dispatchEvent(new Event(NEW_TOOL_EVENT)) },
+      { id: "browser", label: t(($) => $.tab.browser), run: () => openBrowser() },
+      { id: "changes", label: t(($) => $.tab.diffs), run: openDiffs },
+      { id: "files", label: t(($) => $.tab.files), run: () => useWorkbenchStore.getState().togglePanel() },
+    ],
+    [t],
+  );
 
   return useMemo<WindowHost>(
     () => ({
@@ -139,15 +153,15 @@ function useHost(): WindowHost {
       terminals,
       stopTerminal,
       looseTools,
+      tools,
     }),
-    [place, terminals, wsId, client, framed, looseTools],
+    [place, terminals, wsId, client, framed, looseTools, tools],
   );
 }
 
 /** Around the shell. Outside the full window the pages get no host, as on the web. */
-export function FrameHost({ children }: { children: ReactNode }) {
-  const framed = useFramed();
-  const host = useHost();
+export function FrameHost({ framed, children }: { framed: boolean; children: ReactNode }) {
+  const host = useHost(framed);
   // One tree in both layouts, so that switching remounts nothing.
   return <WindowHostProvider host={framed ? host : null}>{children}</WindowHostProvider>;
 }

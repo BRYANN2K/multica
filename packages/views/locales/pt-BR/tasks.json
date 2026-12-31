@@ -14,7 +14,6 @@
     "question": "Há uma pergunta esperando você",
     "running_since": "Em execução há {{time}}",
     "waiting_since": "Aguardando há {{time}}",
-    "less_than_minute": "<1min",
     "checks_ok": "aprovadas",
     "checks_running": "em execução",
     "hold_merge": "Segure para mesclar",
@@ -49,20 +48,10 @@
     "steps_other": "{{count}} etapas",
     "running": "Um agente está trabalhando"
   },
-  "create": {
-    "placeholder": "Descreva uma tarefa, {{agent}} cuida dela",
-    "placeholder_none": "Descreva uma tarefa",
-    "full_form": "Abrir o formulário completo",
-    "send": "Criar a tarefa",
-    "sent": "{{agent}} está cuidando disso",
-    "not_sent": "A tarefa não foi enviada. Seu texto está guardado.",
-    "retry": "Tentar de novo"
-  },
   "task": {
     "never_there": "Nenhuma passagem registrada aqui",
     "move_here": "Mover a tarefa para cá",
     "now": "Agora",
-    "talk": "Falar",
     "queued": "Aguardando início",
     "back": "Voltar",
     "write_to": "Escreva para {{agent}} sobre esta tarefa",
@@ -72,7 +61,21 @@
     "then_with": ", depois {{step}} com {{who}}",
     "running_places": "Em execução nesta tarefa",
     "review": "Revisar #{{number}}",
-    "exchanges": "Conversas"
+    "exchanges": "Conversas",
+    "column": "Detalhes da tarefa",
+    "column_about": "Propriedades, links, execuções e visões desta tarefa",
+    "send_back_to": "Devolver para {{step}}",
+    "send_back_menu": "Devolver para...",
+    "send_back_reason": "Motivo (opcional)",
+    "send_back_runs": "{{name}} inicia uma nova execução.",
+    "send_back_quiet": "Nenhuma execução é iniciada. O motivo fica na tarefa como comentário.",
+    "send_back": "Devolver",
+    "send_back_failed": "O motivo não foi enviado. A tarefa não se moveu.",
+    "send_back_not_moved": "A tarefa não foi movida. Envie novamente.",
+    "steps_before_one": "{{count}} etapa anterior",
+    "steps_before_other": "{{count}} etapas anteriores",
+    "steps_after_one": "{{count}} etapa posterior",
+    "steps_after_other": "{{count}} etapas posteriores"
   },
   "lane": {
     "label": "Raia: {{name}}",

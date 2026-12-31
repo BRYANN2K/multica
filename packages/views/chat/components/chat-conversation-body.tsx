@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
+import { useModalStore } from "@multica/core/modals";
 import { AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
@@ -23,6 +24,7 @@ import { ChatFind } from "./extras/chat-find";
 import type { ChoiceOffer } from "./extras/choice-offer";
 import { ChatSinceVisit } from "./extras/chat-since-visit";
 import { ChatMessagesContext, ChatStageContext, type ChatStage } from "./extras/chat-stage-context";
+import { issueDraftFromPrompt } from "./extras/selection-text";
 import { ChatTasksProvider } from "./extras/chat-task-cards";
 import { useChatLook } from "./chat-look";
 import { ChatInput } from "./chat-input";
@@ -38,6 +40,8 @@ import { CollapsibleSlot } from "./collapsible-slot";
 import type { InlineChatQueueProps } from "./chat-inline-queue";
 import { NoAgentBanner } from "./no-agent-banner";
 import { OfflineBanner } from "./offline-banner";
+import { MachineOffBanner } from "./model-panel/machine-off-banner";
+import { useMachineOff } from "./model-panel/use-machine-off";
 import { RuntimeRequiredBanner } from "./runtime-required-banner";
 import type { TaskStatusPillStageOverrides } from "./chat-stage";
 import {
@@ -385,13 +389,19 @@ export function ChatConversationBody({
     ],
   );
 
-  const statusBanner = (
-    <ChatStatusBanner
-      kind={statusBannerKind}
-      agentId={agent?.id}
-      agentName={agent?.name}
-    />
-  );
+  // A discussion may run on another machine than its agent: that one being off is what holds a message.
+  const machineOff = useMachineOff(agent ?? null, sessionId ?? null);
+  const machineLabels = machineOff ? { waiting: t(($) => $.model_menu.machine_wait, { machine: machineOff.machine }) } : undefined;
+  const statusBanner =
+    machineOff && (!statusBannerKind || statusBannerKind === "offline" || statusBannerKind === "unstable") ? (
+      <MachineOffBanner machine={machineOff.machine} onRevert={machineOff.revert} />
+    ) : (
+      <ChatStatusBanner
+        kind={statusBannerKind}
+        agentId={agent?.id}
+        agentName={agent?.name}
+      />
+    );
 
   const focusRequest = pendingFocusRequest(
     conversation.focusInputRequest + extraFocusRequest,
@@ -427,6 +437,17 @@ export function ChatConversationBody({
     projectUpdating: inputIsProjectUpdating,
   });
   const sayInChat = useCallback((text: string) => void handleSend(text), [handleSend]);
+  const askAsTask = useCallback(
+    (text: string, made: () => void) =>
+      useModalStore.getState().open("create-issue", {
+        ...issueDraftFromPrompt(text),
+        on_created: made,
+        ...(inputProjectId ? { project_id: inputProjectId } : {}),
+        source: "home",
+        isolated_draft: true,
+      }),
+    [inputProjectId],
+  );
   const page = useChatLook() === "page";
   const [typed, setTyped] = useState<number | null>(null);
   const offerRef = useRef<ChoiceOffer | null>(null);
@@ -476,7 +497,7 @@ export function ChatConversationBody({
                 hideWakeupCards={hideWakeupCards}
                 hideActiveWakeupCards={hideActiveWakeupCards}
                 listHeader={listHeader}
-                kickoffStatusLabels={kickoffStatusLabels}
+                kickoffStatusLabels={machineLabels ?? kickoffStatusLabels}
                 queue={inlineQueue}
                 onResendMessage={handleResendMessage}
                 agentId={agent?.id}
@@ -515,7 +536,7 @@ export function ChatConversationBody({
             hideWakeupCards={hideWakeupCards}
             hideActiveWakeupCards={hideActiveWakeupCards}
             listHeader={listHeader}
-            statusPillLabelOverrides={isKickoffTurn ? kickoffStatusLabels : undefined}
+            statusPillLabelOverrides={machineLabels ?? (isKickoffTurn ? kickoffStatusLabels : undefined)}
             queue={inlineQueue}
             onResendMessage={handleResendMessage}
             agentId={agent?.id}
@@ -550,7 +571,7 @@ export function ChatConversationBody({
           <ChatSinceVisit key={`visit:${sessionId}`} sessionId={sessionId} messages={messages} settled={!isFetchingMessages} active={isActive} />
         )}
 
-        <CollapsibleSlot slotKey={statusBannerSlotKey} visible={statusBannerKind !== null}>
+        <CollapsibleSlot slotKey={statusBannerSlotKey} visible={statusBannerKind !== null || machineOff !== null}>
           {statusBanner}
         </CollapsibleSlot>
 
@@ -605,6 +626,7 @@ export function ChatConversationBody({
             slashSkills={conversation.slashSkills}
             leftAdornment={inputLeftAdornment}
             modelControl={agent && !conversation.isAgentArchived ? <ChatModelButton agent={agent} /> : null}
+            onAsTask={first.phase === "first" ? askAsTask : undefined}
             contextItems={inputContextItems}
             pageContext={inputPageContext}
             projects={inputProjects}

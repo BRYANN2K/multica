@@ -39,13 +39,15 @@ interface CatalogProps {
   /** A block an agent writes is asked for, not added empty. */
   onRequest: (label: string) => void;
   onNewView: () => void;
+  /** Types the page around already shows. */
+  hidden?: ReadonlySet<string>;
 }
 
-export function CatalogDialog({ open, onOpenChange, blocks, agent, onAdd, onRequest, onNewView }: CatalogProps) {
+export function CatalogDialog({ open, onOpenChange, blocks, agent, onAdd, onRequest, onNewView, hidden }: CatalogProps) {
   const { t } = useT("panel");
   const [search, setSearch] = useState("");
   const wanted = search.trim().toLocaleLowerCase();
-  const found = BLOCK_TYPES.filter((type) => `${t(($) => $.block[type])} ${t(($) => $.about[type])}`.toLocaleLowerCase().includes(wanted));
+  const found = BLOCK_TYPES.filter((type) => !hidden?.has(type) && `${t(($) => $.block[type])} ${t(($) => $.about[type])}`.toLocaleLowerCase().includes(wanted));
   const used = new Set(blocks.map((block) => block.type));
   const full = blocks.length >= VIEW_LIMITS.blocks;
   return (

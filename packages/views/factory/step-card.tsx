@@ -8,15 +8,15 @@ import { ChevronRight, Layers, Plus } from "@multica/ui/icons";
 import { ActorAvatar } from "../common/actor-avatar";
 import { AppLink } from "../navigation";
 import { useT } from "../i18n";
-import { countText, durationText } from "./format";
+import { countText } from "./format";
 import { HeapView } from "./heap-view";
 import type { LayoutNode } from "./layout";
 import type { FactoryModel, FactoryStepModel } from "./model";
 import { StepGlyph } from "./step-glyph";
 
-/** What a card shows besides its step: live, measured, edited or followed. */
+/** What a card shows besides its step: live, edited or followed. */
 export interface CardContext {
-  mode: "live" | "edit" | "measures" | "follow";
+  mode: "live" | "edit" | "follow";
   locale: string;
   me: string | null;
   hueOfAgent: (agentId: string) => number;
@@ -25,14 +25,6 @@ export interface CardContext {
   onOpen: (key: string) => void;
   onFollow: (task: FactoryTask) => void;
   onToggleZone: (blockId: string) => void;
-}
-
-export interface MeasureInfo {
-  seconds: number | null;
-  /** 0 to 1, against the slowest step. */
-  share: number;
-  note: string;
-  flag: "wait" | "returns" | null;
 }
 
 export interface FollowInfo {
@@ -151,7 +143,6 @@ export interface StepCardProps {
   lanes: boolean;
   live?: FactoryStepLive;
   context: CardContext;
-  measure?: MeasureInfo;
   follow?: FollowInfo;
   selected: boolean;
   dimmed?: boolean;
@@ -168,7 +159,6 @@ export const StepCard = memo(function StepCard({
   lanes,
   live,
   context,
-  measure,
   follow,
   selected,
   dimmed,
@@ -197,10 +187,8 @@ export const StepCard = memo(function StepCard({
         follow?.state === "now" && "border-info ring-1 ring-info",
         follow && (follow.state === "later" || follow.state === "skipped") && "opacity-50",
         follow?.alert && "border-destructive",
-        !follow && context.mode !== "measures" && failed && "border-destructive/70",
-        !follow && context.mode !== "measures" && !failed && waitsMine && "border-warning/80",
-        measure?.flag === "wait" && "border-warning",
-        measure?.flag === "returns" && "border-destructive",
+        !follow && failed && "border-destructive/70",
+        !follow && !failed && waitsMine && "border-warning/80",
         gone && "border-dashed border-destructive/60",
         changed && "border-dashed border-foreground/60",
         selected && "border-ring ring-1 ring-ring",
@@ -240,10 +228,6 @@ export const StepCard = memo(function StepCard({
             <div className="flex min-w-0 items-center gap-1.5 text-caption leading-4 text-muted-foreground">
               {follow ? (
                 <span className={cn("truncate", follow.alert && "text-destructive")}>{follow.line}</span>
-              ) : measure?.flag ? (
-                <span className={cn("truncate", measure.flag === "wait" ? "text-warning" : "text-destructive")}>
-                  {measure.flag === "wait" ? t(($) => $.measures.longest_wait) : t(($) => $.measures.most_returns)}
-                </span>
               ) : step.status.missing ? (
                 <span className="truncate text-destructive">{t(($) => $.map.status_gone)}</span>
               ) : (
@@ -261,19 +245,7 @@ export const StepCard = memo(function StepCard({
         </div>
         {!compact && (
           <div className="flex min-h-6 min-w-0 items-center">
-            {context.mode === "measures" && measure ? (
-              <div className="flex w-full min-w-0 flex-col gap-1">
-                <div className="flex min-w-0 items-baseline justify-between gap-2">
-                  <span className="shrink-0 text-caption font-semibold whitespace-nowrap tabular-nums" title={measure.seconds === null ? t(($) => $.measures.no_data) : undefined}>
-                    {durationText(measure.seconds, context.locale) || "–"}
-                  </span>
-                  <span className="truncate text-micro text-muted-foreground">{measure.note}</span>
-                </div>
-                <span aria-hidden className="h-0.5 w-full overflow-hidden rounded-full bg-muted">
-                  <span className={cn("block h-full origin-left", measure.flag === "wait" ? "bg-warning" : "bg-info")} style={{ transform: `scaleX(${measure.share})` }} />
-                </span>
-              </div>
-            ) : context.mode !== "follow" && live && live.total > 0 ? (
+            {context.mode !== "follow" && live && live.total > 0 ? (
               <Tasks step={step} live={live} width={node.w - 20} context={context} />
             ) : context.mode !== "follow" ? (
               <span className="truncate text-caption text-muted-foreground">{firstLine(step.step.instructions)}</span>

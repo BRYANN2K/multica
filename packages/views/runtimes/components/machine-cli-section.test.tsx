@@ -100,6 +100,7 @@ describe("MachineCliSection", () => {
       currentVersion: "0.3.17",
       isOnline: true,
       launchedBy: "desktop",
+      machineRuntimeIds: expect.any(Array),
     });
   });
 
@@ -130,6 +131,7 @@ describe("MachineCliSection", () => {
       currentVersion: "0.3.17",
       isOnline: false,
       launchedBy: null,
+      machineRuntimeIds: expect.any(Array),
     });
   });
 
@@ -160,6 +162,7 @@ describe("MachineCliSection", () => {
       currentVersion: "0.3.17",
       isOnline: true,
       launchedBy: null,
+      machineRuntimeIds: expect.any(Array),
     });
   });
 
@@ -186,6 +189,7 @@ describe("MachineCliSection", () => {
       currentVersion: "0.3.17",
       isOnline: false,
       launchedBy: null,
+      machineRuntimeIds: expect.any(Array),
     });
   });
 
@@ -214,6 +218,7 @@ describe("MachineCliSection", () => {
       currentVersion: "0.3.17",
       isOnline: false,
       launchedBy: "desktop",
+      machineRuntimeIds: expect.any(Array),
     });
   });
 });

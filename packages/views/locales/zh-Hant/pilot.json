@@ -62,13 +62,6 @@
       "rest": "休息中"
     }
   },
-  "words": {
-    "title": "{{agent}} 的最新回覆",
-    "replying": "正在回覆…",
-    "quote": "引用",
-    "open": "在對話中查看",
-    "placeholder": "傳訊息給 {{agent}}"
-  },
   "heading": "等你處理的事項",
   "count_other": "{{count}} 項待決定",
   "tabs": {
@@ -77,49 +70,44 @@
     "done": "已完成"
   },
   "group": {
-    "stopped": "有代理停下了",
-    "open": "沒有停下的事項",
-    "running": "無需你，進行中"
+    "stopped": "已停下",
+    "waiting": "等你處理，依步驟",
+    "news": "離開後的新動態",
+    "news_named_other": "{{count}} 則提到你"
   },
   "list": {
     "label": "決定"
   },
-  "keys": "按 J 和 K 切換",
+  "keys": "J 和 K 切換，Enter 開啟",
   "empty": {
     "title": "沒有等你處理的事項",
     "running_other": "{{count}} 個任務無需你即可進行。",
     "idle": "目前沒有進行中的任務。"
   },
-  "running": {
-    "row": "{{agent}} 正在處理",
-    "someone": "進行中",
-    "hint": "這裡無需決定，會自行推進。"
-  },
   "kind": {
     "answer": "提問",
     "decide": "決定",
     "review": "待審閱",
-    "approve": "待核准的規格",
+    "approve": "待核准",
     "unblock": "受阻",
     "work": "由你處理",
     "failed": "執行失敗",
     "quota": "額度用盡",
     "checks": "檢查失敗",
     "notice": "需要你處理",
-    "held": "已暫停"
+    "held": "已暫停",
+    "chat": "提問"
   },
   "asks": {
     "answer": "{{agent}} 在問你",
     "decide": "{{agent}} 在等你決定",
-    "review": "{{agent}} 請你審閱",
-    "approve": "{{agent}} 請你核准",
-    "unblock": "{{agent}} 受阻",
-    "work": "{{agent}} 交給了你",
     "failed": "{{agent}} 的執行失敗了",
     "quota": "{{agent}} 的額度用盡了",
     "checks": "{{agent}} 的成果未通過檢查",
     "notice": "{{agent}} 需要你",
-    "held": "{{agent}} 的任務已暫停"
+    "held": "{{agent}} 的任務已暫停",
+    "step": "{{agent}} 在「{{step}}」等你",
+    "chat": "{{agent}} 在對話中問你"
   },
   "detail": {
     "stopped_ago": "停於{{ago}}",
@@ -133,7 +121,7 @@
     "retry": "重試",
     "unread_question": "此處無法讀取問題，請開啟任務。",
     "deleted": "此任務已刪除。",
-    "no_spec": "任務沒有可核准的內文。請開啟任務查看討論。",
+    "no_spec": "此步驟沒有可核准的內文。",
     "quota": "此代理使用的帳戶額度已用盡，執行已停止。",
     "run_failed": "執行因錯誤停止，重新執行前不會繼續。",
     "resets": "額度將於 {{time}} 恢復。",
@@ -147,6 +135,39 @@
     "ask_fix": "請 {{agent}} 修復檢查",
     "fix_text": "這個拉取請求的檢查未通過，請修復。",
     "looked": "{{agent}} 查看了",
-    "advises_looked": "{{agent}} 建議「{{option}}」，並查看了"
+    "advises_looked": "{{agent}} 建議「{{option}}」，並查看了",
+    "move_on": "移到「{{step}}」",
+    "move_on_starts": "移到「{{step}}」，{{agent}} 開始",
+    "send_back": "退回「{{step}}」",
+    "send_back_starts": "退回「{{step}}」，{{agent}} 開始",
+    "open_chat": "開啟對話",
+    "why": "停止原因：{{reason}}",
+    "no_reply": "此處無法讀取訊息。請開啟對話。"
+  },
+  "filter": {
+    "label": "專案",
+    "all": "所有專案",
+    "none": "{{project}} 中沒有等你處理的事項。"
+  },
+  "closed": "展開群組查看待處理事項。",
+  "news": {
+    "menu": "通知操作",
+    "read_all": "全部標為已讀",
+    "archive_read": "封存已讀",
+    "open_all": "全部通知",
+    "details": "詳情與更多操作",
+    "read": "標為已讀",
+    "archive": "封存",
+    "snooze": "稍後提醒",
+    "failed": "無法載入通知。",
+    "names_you": "提到了你"
+  },
+  "history": {
+    "title": "變更紀錄",
+    "today": "今天",
+    "yesterday": "昨天",
+    "older": "查看更早",
+    "empty": "這裡尚無任何變更。",
+    "failed": "部分變更無法讀取。"
   }
 }
