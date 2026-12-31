@@ -44,6 +44,11 @@
   background-color: transparent;
 }
 
+/* A page with a second column is for reading: the place stays quiet under it. */
+:root:root:not([data-backdrop]) [data-place-matter] [data-slot="main-canvas"]:has([data-slot="window-settings-nav"], [data-slot="list-column"]) {
+  background-color: color-mix(in oklab, var(--page-canvas) 92%, transparent);
+}
+
 /* Plain fills inside the pane go clear too, or they would hide the place. */
 @layer utilities {
   :where(:root:not([data-backdrop]) [data-place-matter] [data-slot="main-canvas"])

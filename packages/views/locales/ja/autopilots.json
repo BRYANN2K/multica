@@ -623,7 +623,7 @@
   },
   "automation": {
     "tabs": {
-      "routines": "ルーティン",
+      "routines": "オートメーション",
       "followups": "フォロー"
     },
     "carriers": {
@@ -641,7 +641,7 @@
       "customize": "個別に設定"
     },
     "routines": {
-      "new_routine": "新規ルーティン",
+      "new_routine": "新規オートメーション",
       "active": "有効",
       "webhook": "Webhook イベントで実行",
       "api": "API 呼び出しで実行",
@@ -653,10 +653,10 @@
       "checkin_started": "巡回を開始しました",
       "checkin_owner_only": "巡回を管理できるのはプロジェクトチャットの作成者のみです",
       "checkin_needs_lead": "先にプロジェクトの担当エージェントを設定してください",
-      "read_only": "このルーティンを編集する権限がありません",
-      "load_error": "ルーティンを読み込めません",
-      "loading": "ルーティンを読み込み中...",
-      "no_matches": "一致するルーティンはありません"
+      "read_only": "このオートメーションを編集する権限がありません",
+      "load_error": "オートメーションを読み込めません",
+      "loading": "オートメーションを読み込み中...",
+      "no_matches": "一致するオートメーションはありません"
     },
     "followups": {
       "scopes": {
@@ -692,15 +692,15 @@
       "loading": "デフォルトルールを読み込み中..."
     },
     "popover": {
-      "title": "フォローとルーティン",
+      "title": "フォローとオートメーション",
       "all_automation": "すべての自動化",
       "next_run": "次回 {{time}}",
       "followups_empty": "このチャットにフォローはありません。",
-      "routines_empty": "このエージェントにルーティンはまだありません。"
+      "routines_empty": "このエージェントにオートメーションはまだありません。"
     },
     "silence": {
       "quiet_title": "デフォルトの静止時間",
-      "quiet_description": "この時間帯に予定されたルーティンは、終了時刻まで延期されます。ルーティンごとに個別設定もできます。",
+      "quiet_description": "この時間帯に予定されたオートメーションは、終了時刻まで延期されます。オートメーションごとに個別設定もできます。",
       "save_error": "ワークスペースの自動化設定を保存できません"
     }
   }

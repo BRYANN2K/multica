@@ -12,6 +12,7 @@ import { useSetChatSessionArchived, useUpdateChatSession } from "@multica/core/c
 import { myChatWakeupsOptions, sortChatSessions } from "@multica/core/chat/queries";
 import { inboxListOptions } from "@multica/core/inbox/queries";
 import { useWorkspacePaths } from "@multica/core/paths";
+import { agentListOptions } from "@multica/core/workspace/queries";
 import type { PlanCard } from "@multica/core/projects/plan";
 import type { Agent, ChatSession } from "@multica/core/types";
 import { useSideListStore } from "@multica/core/window";
@@ -73,6 +74,7 @@ export function SideAgents({ wsId, cards }: { wsId: string; cards: readonly Plan
   const { available, sessions } = useMainAgent(wsId);
   const { list, pendingTasks } = useBotList(wsId, available, sessions);
   const presence = useWorkspacePresenceMap(wsId);
+  const agentsRead = useQuery(agentListOptions(wsId));
   const { data: inbox } = useQuery(inboxListOptions(wsId));
   const { data: wakeups } = useQuery(myChatWakeupsOptions(wsId));
   const onScreen = useOnScreen();
@@ -413,7 +415,15 @@ export function SideAgents({ wsId, cards }: { wsId: string; cards: readonly Plan
       {!closed && (
         <div onKeyDown={onKeyDown}>
           {list.bots.length === 0 ? (
-            presence.loading ? (
+            agentsRead.isError && !agentsRead.data ? (
+              // Not "no agent": nothing is known of them.
+              <div role="alert" className="px-2 py-1 text-caption text-muted-foreground">
+                {t(($) => $.side.agents_failed)}
+                <button type="button" onClick={() => void agentsRead.refetch()} className={cn("ml-2 rounded-sm font-medium text-foreground underline", SIDE_FOCUS)}>
+                  {t(($) => $.side.retry)}
+                </button>
+              </div>
+            ) : presence.loading ? (
               <div aria-busy className="flex flex-col gap-2 px-2 py-1">
                 {[0, 1, 2].map((i) => (
                   <Skeleton key={i} className="h-8 w-full" />

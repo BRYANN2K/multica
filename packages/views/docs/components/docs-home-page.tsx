@@ -187,6 +187,26 @@ export function DocsHomePage({
         }
       />
     );
+  } else if (docsTreeVisible && !folderId && !!tree.data) {
+    // The tree beside already lists every document: the middle does not repeat it.
+    body = (
+      <CollectionPageState
+        icon={FileText}
+        title={t(($) => $.page.pick.title)}
+        actions={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={creatingDoc}
+            onClick={() => void newDoc(null)}
+          >
+            <Plus aria-hidden="true" />
+            {t(($) => $.actions.new_doc)}
+          </Button>
+        }
+      />
+    );
   }
 
   return (

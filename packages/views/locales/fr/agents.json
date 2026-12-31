@@ -308,7 +308,7 @@
     "title": "Créer un agent",
     "squad_title": "Créer un agent pour ce squad",
     "duplicate_title": "Dupliquer {{name}}",
-    "step_ai": "Construire par la conversation",
+    "step_ai": "Construire par la discussion",
     "modes": {
       "ai": {
         "title": "Construire avec l'IA"
@@ -343,10 +343,10 @@
       "start_failed": "Impossible de démarrer l'Agent Builder.",
       "send_failed": "Impossible d'envoyer votre message.",
       "stop_failed": "Impossible d'arrêter la génération en cours.",
-      "switch_runtime_failed": "Impossible de changer de runtime. La conversation se poursuit sur le précédent.",
+      "switch_runtime_failed": "Impossible de changer de runtime. La discussion se poursuit sur le précédent.",
       "switch_runtime_pending": "Arrêtez la réponse en cours pour changer de runtime.",
-      "switch_runtime_success": "Runtime changé. Votre brouillon est conservé et la conversation se poursuit sur le nouveau runtime avec une session de modèle neuve.",
-      "conversation_tab": "Conversation",
+      "switch_runtime_success": "Runtime changé. Votre brouillon est conservé et la discussion se poursuit sur le nouveau runtime avec une session de modèle neuve.",
+      "conversation_tab": "Discussion",
       "chat_title": "Agent Builder",
       "runtime_online": "Runtime en ligne",
       "runtime_offline": "Runtime hors ligne",
@@ -374,7 +374,7 @@
       "title": "Brouillons",
       "untitled": "Brouillon sans titre",
       "discard": "Abandonner",
-      "discard_confirm": "La conversation et sa configuration sont définitivement supprimées.",
+      "discard_confirm": "La discussion et sa configuration sont définitivement supprimées.",
       "discard_title": "Abandonner ce brouillon ?",
       "discard_cancel": "Continuer à modifier",
       "pick_hint": "Choisissez-en un pour continuer.",
@@ -395,7 +395,7 @@
     "runtime_label": "Runtime",
     "runtime_loading": "Chargement du runtime…",
     "runtime_missing": "Ce runtime n'est plus disponible.",
-    "cloud_fields_note": "Les Skills, le MCP et les amorces de conversation ne sont disponibles que sur les runtimes locaux et distants.",
+    "cloud_fields_note": "Les Skills, le MCP et les amorces de discussion ne sont disponibles que sur les runtimes locaux et distants.",
     "done": {
       "loading": "Finalisation…",
       "title": "{{name}} est prêt",
@@ -496,7 +496,7 @@
     }
   },
   "conversation_starters": {
-    "label": "Amorces de conversation",
+    "label": "Amorces de discussion",
     "hint": "Proposées dans une nouvelle discussion avec cet agent. En choisir une remplit le champ de saisie sans envoyer le message.",
     "add": "Ajouter une suggestion",
     "item_label": "Texte de la suggestion {{number}}",

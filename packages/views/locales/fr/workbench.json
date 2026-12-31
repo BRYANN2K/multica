@@ -544,8 +544,8 @@
   },
   "agent": {
     "name": "Agent",
-    "chat_with": "Conversation avec {{agent}}",
-    "chat": "Conversation avec l’agent",
+    "chat_with": "Discussion avec {{agent}}",
+    "chat": "Discussion avec l’agent",
     "hand_to": "Confier à un agent",
     "hand_placeholder": "Laisser un agent piloter",
     "let": "Laisser {{agent}} piloter",

@@ -82,7 +82,7 @@ function show(desktop = true) {
         <WorkspaceSlugProvider slug="acme">
           <NavigationProvider value={{ push: vi.fn(), replace: vi.fn(), back: vi.fn(), pathname: "/acme/results", searchParams: new URLSearchParams(), getShareableUrl: (url: string) => url } as never}>
             <PlanHostProvider value={desktop ? { promises: host } : {}}>
-              <PromiseKeeper />
+              <PromiseKeeper after={0} />
               <ProjectPromisesSection />
             </PlanHostProvider>
           </NavigationProvider>

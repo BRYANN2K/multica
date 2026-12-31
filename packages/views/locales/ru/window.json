@@ -50,7 +50,9 @@
     "more_agents_one": "Ещё {{count}} агент",
     "more_agents_other": "Ещё {{count}} агента",
     "more_agents_few": "Ещё {{count}} агента",
-    "more_agents_many": "Ещё {{count}} агентов"
+    "more_agents_many": "Ещё {{count}} агентов",
+    "agents_failed": "Не удалось загрузить агентов",
+    "retry": "Повторить"
   },
   "panel": {
     "label": "Правая панель",

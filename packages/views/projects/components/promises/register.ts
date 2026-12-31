@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { queryOptions, useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { api } from "@multica/core/api";
 import { docKeys, isDocNotFound, isDocRevisionConflict } from "@multica/core/docs";
 import { projectListOptions } from "@multica/core/projects";
 import { usePlanStore } from "@multica/core/projects/plan-store";
+import { useGradual } from "../../../common/use-gradual";
 import {
   isRegisterOf,
   newRegister,
@@ -122,17 +123,26 @@ export interface ProjectPromises {
 
 const NO_PROJECTS: Project[] = [];
 
-/** The registers of the workspace. Those that could not be read are missing, and `failed` says so. */
-export function useRegisters(wsId: string, enabled = true) {
+/**
+ * The registers of the workspace. Those that could not be read are missing, and
+ * `failed` says so. `after` is for a watch no screen waits for: each project is
+ * a search, so they then start late and go a few at a time.
+ */
+export function useRegisters(wsId: string, enabled = true, after = 0) {
   const { data: projects = NO_PROJECTS } = useQuery({ ...projectListOptions(wsId), enabled: enabled && !!wsId });
+  const [finished, setFinished] = useState(0);
+  const gradual = useGradual(finished, after);
+  const limit = after > 0 ? gradual : projects.length;
   const read = useQueries({
-    queries: projects.map(({ id }) => ({ ...registerOptions(wsId, id), enabled: enabled && !!wsId })),
+    queries: projects.map(({ id }, i) => ({ ...registerOptions(wsId, id), enabled: enabled && !!wsId && i < limit })),
     combine: (results) => ({
+      finished: results.filter(({ isPending }) => !isPending).length,
       registers: results.map(({ data }) => data),
       ready: results.every(({ isPending }) => !isPending),
       failed: results.some(({ isError, data }) => isError && data === undefined),
     }),
   });
+  if (read.finished !== finished) setFinished(read.finished);
   const all = useMemo(
     () => projects.flatMap((project, i): ProjectPromises[] => (read.registers[i] ? [{ project, register: read.registers[i] }] : [])),
     [projects, read.registers],

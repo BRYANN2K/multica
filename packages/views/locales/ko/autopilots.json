@@ -623,7 +623,7 @@
   },
   "automation": {
     "tabs": {
-      "routines": "루틴",
+      "routines": "자동화",
       "followups": "후속 확인"
     },
     "carriers": {
@@ -641,7 +641,7 @@
       "customize": "직접 설정"
     },
     "routines": {
-      "new_routine": "새 루틴",
+      "new_routine": "새 자동화",
       "active": "활성",
       "webhook": "웹훅 이벤트로 실행",
       "api": "API 호출로 실행",
@@ -653,10 +653,10 @@
       "checkin_started": "점검을 시작했습니다",
       "checkin_owner_only": "프로젝트 채팅을 만든 사람만 점검을 관리할 수 있습니다",
       "checkin_needs_lead": "먼저 프로젝트의 담당 에이전트를 지정하세요",
-      "read_only": "이 루틴을 편집할 권한이 없습니다",
-      "load_error": "루틴을 불러올 수 없습니다",
-      "loading": "루틴을 불러오는 중...",
-      "no_matches": "일치하는 루틴이 없습니다"
+      "read_only": "이 자동화를 편집할 권한이 없습니다",
+      "load_error": "자동화를 불러올 수 없습니다",
+      "loading": "자동화를 불러오는 중...",
+      "no_matches": "일치하는 자동화가 없습니다"
     },
     "followups": {
       "scopes": {
@@ -692,15 +692,15 @@
       "loading": "기본 규칙을 불러오는 중..."
     },
     "popover": {
-      "title": "후속 확인과 루틴",
+      "title": "후속 확인과 자동화",
       "all_automation": "모든 자동화",
       "next_run": "다음 {{time}}",
       "followups_empty": "이 채팅에는 후속 확인이 없습니다.",
-      "routines_empty": "이 에이전트에는 아직 루틴이 없습니다."
+      "routines_empty": "이 에이전트에는 아직 자동화가 없습니다."
     },
     "silence": {
       "quiet_title": "기본 방해 금지 시간",
-      "quiet_description": "이 시간대에 예약된 루틴은 종료 시각까지 미뤄집니다. 루틴마다 따로 설정할 수 있습니다.",
+      "quiet_description": "이 시간대에 예약된 자동화는 종료 시각까지 미뤄집니다. 자동화마다 따로 설정할 수 있습니다.",
       "save_error": "워크스페이스 자동화 설정을 저장할 수 없습니다"
     }
   }
