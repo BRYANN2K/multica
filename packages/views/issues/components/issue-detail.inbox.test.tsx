@@ -712,8 +712,8 @@ describe("IssueDetail (inbox and activity)", () => {
     expect(container.querySelector(`[data-run-comment-id="${taskId}"]`)).toBe(agentBlock);
     expect(userBlock.querySelector("[data-run-id]")).toBeNull();
 
-    fireEvent.click(within(agentBlock as HTMLElement).getByRole("button", { name: /View activity/ }));
-    await within(agentBlock as HTMLElement).findByRole("button", { name: "Open full log" });
+    fireEvent.click(within(agentBlock as HTMLElement).getByRole("button", { name: /View run/ }));
+    await within(agentBlock as HTMLElement).findByRole("button", { name: "Open run" });
 
     const reply: TimelineEntry = {
       ...mockTimeline[1]!, id: "run-reply", parent_id: root.id, source_task_id: taskId,
@@ -727,7 +727,7 @@ describe("IssueDetail (inbox and activity)", () => {
     });
     const body = await screen.findByText(reply.content!);
     const replyRow = container.querySelector("#comment-run-reply")!;
-    await waitFor(() => expect(within(replyRow as HTMLElement).getByRole("button", { name: "Open full log" })).toBeInTheDocument());
+    await waitFor(() => expect(within(replyRow as HTMLElement).getByRole("button", { name: "Open run" })).toBeInTheDocument());
     expect(within(replyRow as HTMLElement).queryByText("Completed")).not.toBeInTheDocument();
     const run = replyRow.querySelector(`[data-run-id="${taskId}"]`)!;
     expect(run.querySelector('[data-slot="card"]')).toBeNull();
@@ -736,15 +736,15 @@ describe("IssueDetail (inbox and activity)", () => {
     expect(replyRow.contains(body)).toBe(true);
     expect(container.querySelector(`[data-run-comment-id="${taskId}"]`)).toBeNull();
     expect(userBlock.querySelector("[data-run-id]")).toBeNull();
-    expect(within(replyRow as HTMLElement).queryByRole("button", { name: /View activity/ })).not.toBeInTheDocument();
+    expect(within(replyRow as HTMLElement).queryByRole("button", { name: /View run/ })).not.toBeInTheDocument();
     expect(within(run as HTMLElement).queryByRole("button", { name: "Stop" })).not.toBeInTheDocument();
-    const logButton = within(run as HTMLElement).getByRole("button", { name: "Open full log" });
+    const logButton = within(run as HTMLElement).getByRole("button", { name: "Open run" });
     expect(logButton.closest("[data-comment-block]")?.querySelector("[data-run-summary-row]")).toBeNull();
     mockApiObj.listTasksByIssue.mockResolvedValue([completed]);
     act(() => client.setQueryData(issueKeys.tasks("issue-1"), [completed]));
     await waitFor(() => expect(within(run as HTMLElement).queryByRole("button", { name: "Stop" })).not.toBeInTheDocument());
-    expect(within(run as HTMLElement).getByRole("button", { name: "Open full log" })).toBe(logButton);
-    fireEvent.click(within(run as HTMLElement).getByRole("button", { name: "Open full log" }));
+    expect(within(run as HTMLElement).getByRole("button", { name: "Open run" })).toBe(logButton);
+    fireEvent.click(within(run as HTMLElement).getByRole("button", { name: "Open run" }));
     await screen.findByRole("dialog");
     expect(mockApiObj.listTaskMessages).toHaveBeenCalledWith(taskId);
   });
@@ -775,8 +775,8 @@ describe("IssueDetail (inbox and activity)", () => {
     await screen.findByText(late.content!);
     const earlyRow = container.querySelector("#comment-run-early") as HTMLElement;
     const lateRow = container.querySelector("#comment-run-late") as HTMLElement;
-    await waitFor(() => expect(within(lateRow).getByRole("button", { name: "Open full log" })).toBeInTheDocument());
-    const earlyLog = within(earlyRow).getByRole("button", { name: "Open full log" });
+    await waitFor(() => expect(within(lateRow).getByRole("button", { name: "Open run" })).toBeInTheDocument());
+    const earlyLog = within(earlyRow).getByRole("button", { name: "Open run" });
     expect(container.querySelectorAll(`[data-run-id="${taskId}"]`)).toHaveLength(1);
     expect(lateRow.querySelector(`[data-run-id="${taskId}"]`)).not.toBeNull();
     expect(mockApiObj.listTaskMessages).not.toHaveBeenCalledWith(taskId);
@@ -906,13 +906,13 @@ describe("IssueDetail (inbox and activity)", () => {
     }
     expect(replyBlock.querySelector(`[data-run-id="${task.id}"]`)).not.toBeNull();
     expect(container.querySelectorAll(`[data-run-id="${task.id}"]`)).toHaveLength(1);
-    const headerLog = within(replyBlock as HTMLElement).getByRole("button", { name: "Open full log" });
+    const headerLog = within(replyBlock as HTMLElement).getByRole("button", { name: "Open run" });
     expect(replyBlock.querySelector("[data-run-summary-row]")).toBeNull();
     expect(within(replyBlock as HTMLElement).queryByRole("button", { name: "Stop" })).not.toBeInTheDocument();
     mockApiObj.listTasksByIssue.mockResolvedValue([completed]);
     act(() => queryClient.setQueryData(issueKeys.tasks("issue-1"), [completed]));
     await waitFor(() => expect(within(replyBlock as HTMLElement).queryByRole("button", { name: "Stop" })).not.toBeInTheDocument());
-    expect(within(replyBlock as HTMLElement).getByRole("button", { name: "Open full log" })).toBe(headerLog);
+    expect(within(replyBlock as HTMLElement).getByRole("button", { name: "Open run" })).toBe(headerLog);
   });
 
   it("keeps each queued run after its request and moves it in place to its reply's time", async () => {
@@ -938,7 +938,7 @@ describe("IssueDetail (inbox and activity)", () => {
     expect(threadRow(secondRow!).previousElementSibling).toBe(threadRow(slots[0]!));
     expect(threadRow(secondRow!).nextElementSibling).toBe(threadRow(slots[1]!));
     expect(threadRow(thirdRow!).nextElementSibling).toBe(threadRow(slots[2]!));
-    fireEvent.click(within(slots[0] as HTMLElement).getByRole("button", { name: /View activity/ }));
+    fireEvent.click(within(slots[0] as HTMLElement).getByRole("button", { name: /View run/ }));
     await within(slots[0] as HTMLElement).findByText("No activity recorded yet.");
     for (const index of [0, 1]) {
       const reply: TimelineEntry = { ...mockTimeline[1]!, id: `answer-${index}`, parent_id: index === 0 ? null : root.id,
@@ -957,8 +957,8 @@ describe("IssueDetail (inbox and activity)", () => {
       expect(slots[index]!.textContent).toContain(reply.content);
       expect(container.querySelectorAll(`[data-run-id="${tasks[index]!.id}"]`)).toHaveLength(1);
     }
-    expect(within(slots[0] as HTMLElement).getByRole("button", { name: "Open full log" })).toBeInTheDocument();
-    expect(within(slots[0] as HTMLElement).queryByRole("button", { name: /View activity/ })).not.toBeInTheDocument();
+    expect(within(slots[0] as HTMLElement).getByRole("button", { name: "Open run" })).toBeInTheDocument();
+    expect(within(slots[0] as HTMLElement).queryByRole("button", { name: /View run/ })).not.toBeInTheDocument();
     // Answers land at their own time, after the requests; the queued run
     // stays with its request.
     expect(threadRow(thirdRow!).nextElementSibling).toBe(threadRow(slots[2]!));
@@ -1042,7 +1042,7 @@ describe("IssueDetail (inbox and activity)", () => {
     const agentBlock = container.querySelector(`[data-run-comment-id="${task.id}"]`)!;
     expect(userReply.contains(agentBlock)).toBe(false);
     expect(threadRow(userReply).nextElementSibling).toBe(threadRow(agentBlock));
-    expect(within(agentBlock as HTMLElement).getByRole("button", { name: "Retry run" })).toBeInTheDocument();
+    expect(within(agentBlock as HTMLElement).getByRole("button", { name: "Restart run" })).toBeInTheDocument();
     expect(container.querySelectorAll(`[data-run-id="${task.id}"]`)).toHaveLength(1);
   });
 
@@ -1130,7 +1130,7 @@ describe("IssueDetail (inbox and activity)", () => {
       // Once in the timeline. The sidebar's execution log lists the latest
       // runs with their own row actions, which is a separate surface.
       const timelineRetries = screen
-        .getAllByRole("button", { name: "Retry run" })
+        .getAllByRole("button", { name: "Restart run" })
         .filter((button) => !button.closest(".\\@container\\/execution-log"));
       expect(timelineRetries).toHaveLength(1);
     };
@@ -1147,7 +1147,7 @@ describe("IssueDetail (inbox and activity)", () => {
       const slot = container.querySelector("#comment-failure-notice") as HTMLElement;
       expect(slot.getAttribute("data-run-comment-id")).toBe(task.id);
       expectStatedOnce(slot);
-      fireEvent.click(within(slot).getByRole("button", { name: "Retry run" }));
+      fireEvent.click(within(slot).getByRole("button", { name: "Restart run" }));
       await waitFor(() => expect(mockApiObj.rerunIssue).toHaveBeenCalledWith("issue-1", task.id));
     });
 
@@ -1244,7 +1244,7 @@ describe("IssueDetail (inbox and activity)", () => {
 
     renderIssueDetail();
 
-    const executionLog = await screen.findByText("Execution log");
+    const executionLog = await screen.findByText("Runs");
     const footer = await screen.findByTestId("issue-sidebar-footer");
     expect(footer).toHaveTextContent(/^Created by Test User · Jan 1[45]$/);
     expect(screen.queryByText("Details")).not.toBeInTheDocument();
@@ -1369,7 +1369,7 @@ describe("IssueDetail (inbox and activity)", () => {
     renderIssueDetail();
 
     await screen.findByText("API Error: 500 Internal server error");
-    fireEvent.click(screen.getByRole("button", { name: "Retry run" }));
+    fireEvent.click(screen.getByRole("button", { name: "Restart run" }));
 
     await waitFor(() => {
       expect(mockApiObj.rerunIssue).toHaveBeenCalledWith("issue-1", "task-failed");
@@ -1395,7 +1395,7 @@ describe("IssueDetail (inbox and activity)", () => {
     renderIssueDetail();
 
     await screen.findByText("Sub-issue MUL-123 is done.");
-    expect(screen.queryByRole("button", { name: "Retry run" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Restart run" })).not.toBeInTheDocument();
   });
 
   it("does not show retry for successful agent task comments", async () => {
@@ -1418,7 +1418,7 @@ describe("IssueDetail (inbox and activity)", () => {
     renderIssueDetail();
 
     await screen.findByText("Finished the requested work.");
-    expect(screen.queryByRole("button", { name: "Retry run" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Restart run" })).not.toBeInTheDocument();
   });
 
   it("does not show retry for agent system comments without a source task", async () => {
@@ -1440,7 +1440,7 @@ describe("IssueDetail (inbox and activity)", () => {
     renderIssueDetail();
 
     await screen.findByText("System coordination update.");
-    expect(screen.queryByRole("button", { name: "Retry run" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Restart run" })).not.toBeInTheDocument();
   });
 
   describe("an issue an agent created for a member (#7995)", () => {

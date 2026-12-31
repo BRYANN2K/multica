@@ -139,7 +139,6 @@ vi.mock("@tanstack/react-query", async () => {
 });
 
 import {
-  formatCompactClock,
   IssueAgentHeaderChip,
 } from "./issue-agent-header-chip";
 
@@ -222,17 +221,6 @@ beforeEach(() => {
   cancelTask.mockResolvedValue(makeTask({ status: "cancelled" }));
 });
 
-describe("formatCompactClock", () => {
-  it("formats m:ss and h:mm:ss durations cleanly", () => {
-    const base = Date.parse("2026-06-08T08:00:00Z");
-    expect(formatCompactClock("2026-06-08T08:00:00Z", base + 5_000)).toBe("0:05");
-    expect(formatCompactClock("2026-06-08T08:00:00Z", base + 84_000)).toBe("1:24");
-    expect(formatCompactClock("2026-06-08T08:00:00Z", base + 3_665_000)).toBe("1:01:05");
-    expect(formatCompactClock("2026-06-08T08:00:00Z", base - 5_000)).toBe("0:00");
-    expect(formatCompactClock(null, base)).toBe("");
-  });
-});
-
 describe("IssueAgentHeaderChip", () => {
   it("lists pending threads oldest first after the running task in the multi-run panel", () => {
     mockState.tasks = [
@@ -270,7 +258,7 @@ describe("IssueAgentHeaderChip", () => {
     // Neither collapsed nor expanded surfaces intermediate steps or trigger excerpts.
     expect(screen.queryByText(/secret-step\.ts/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Trigger summary text/)).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "View transcript" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "View run" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Stop" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /pause/i })).not.toBeInTheDocument();
 
@@ -385,7 +373,7 @@ describe("IssueAgentHeaderChip", () => {
     const { rerender } = renderChip({ qc });
     expect(listTaskMessages).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "View transcript" }));
+    fireEvent.click(screen.getByRole("button", { name: "View run" }));
 
     await waitFor(() => {
       expect(screen.getByRole("dialog")).toBeInTheDocument();
@@ -415,7 +403,7 @@ describe("IssueAgentHeaderChip", () => {
 
     const { rerender } = renderChip({ qc });
 
-    fireEvent.click(screen.getByRole("button", { name: "View transcript" }));
+    fireEvent.click(screen.getByRole("button", { name: "View run" }));
 
     await waitFor(() => {
       expect(listTaskMessages).toHaveBeenCalledTimes(1);

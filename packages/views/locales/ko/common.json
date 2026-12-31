@@ -161,5 +161,12 @@
     "disable_auto_open": "자동으로 열지 않기",
     "try_again": "다시 시도",
     "close": "닫기"
+  },
+  "duration": {
+    "under_second": "1초 미만",
+    "seconds": "{{value}}초",
+    "minutes": "{{value}}분",
+    "hours": "{{value}}시간",
+    "days": "{{value}}일"
   }
 }

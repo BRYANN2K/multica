@@ -361,7 +361,6 @@
     "unsent_commits_other": "{{branch}}、プルリクエストのないコミット {{count}} 件",
     "branch_in": "{{folder}} の {{branch}}",
     "files_read": "{{total}} ファイル中 {{read}} 件既読",
-    "section": "変更",
     "merged_of": "{{merged}}/{{total}} マージ済み",
     "merged_of_long": "プルリクエスト {{total}} 件中 {{merged}} 件マージ済み",
     "open": "レビュー",

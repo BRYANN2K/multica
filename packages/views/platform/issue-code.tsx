@@ -3,7 +3,6 @@ import type { GitHubPullRequest, IssueEnvironment } from "@multica/core/types";
 
 /** What the host adds to the pull requests section of an issue. */
 export interface IssueCodeSection {
-  title: ReactNode;
   /** After the title. */
   status: ReactNode;
   actions: ReactNode;

@@ -69,7 +69,7 @@ describe("InlineCommentRun header lazy loading", () => {
       </QueryClientProvider>,
     );
 
-    expect(screen.getByRole("button", { name: "Open full log" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open run" })).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(useQuery).not.toHaveBeenCalled();
     expect(useTaskMessages).not.toHaveBeenCalled();
@@ -79,7 +79,7 @@ describe("InlineCommentRun header lazy loading", () => {
     expect(useRunAnimationVisibility).not.toHaveBeenCalled();
     expect(useRunDisclosureMotion).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Open full log" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open run" }));
 
     expect(screen.getByRole("dialog")).toHaveTextContent("Full transcript");
     expect(useTaskMessages).toHaveBeenCalledWith(task, false, true);

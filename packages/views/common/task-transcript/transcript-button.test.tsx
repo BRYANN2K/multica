@@ -143,7 +143,7 @@ describe("TranscriptButton", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "View transcript" }));
+    fireEvent.click(screen.getByRole("button", { name: "View run" }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
     act(() => {
@@ -166,7 +166,7 @@ describe("TranscriptButton", () => {
 
     renderWith(qc, <TranscriptButton task={baseTask} agentName="Codex" isLive />);
 
-    fireEvent.click(screen.getByRole("button", { name: "View transcript" }));
+    fireEvent.click(screen.getByRole("button", { name: "View run" }));
     await waitFor(() =>
       expect(screen.getAllByTestId("event")).toHaveLength(1),
     );
@@ -194,7 +194,7 @@ describe("TranscriptButton", () => {
 
     renderWith(qc, <TranscriptButton task={baseTask} agentName="Codex" isLive />);
 
-    fireEvent.click(screen.getByRole("button", { name: "View transcript" }));
+    fireEvent.click(screen.getByRole("button", { name: "View run" }));
 
     await waitFor(() =>
       expect(listTaskMessages).toHaveBeenCalledWith(LIVE_TASK_ID),
@@ -206,7 +206,7 @@ describe("TranscriptButton", () => {
     listTaskMessages.mockResolvedValue([msg(1, "Bash")]);
 
     renderWith(qc, <TranscriptButton task={baseTask} agentName="Codex" isLive />);
-    fireEvent.click(screen.getByRole("button", { name: "View transcript" }));
+    fireEvent.click(screen.getByRole("button", { name: "View run" }));
     await waitFor(() => expect(screen.getAllByTestId("event")).toHaveLength(1));
     expect(subscription.taskId).toBe(LIVE_TASK_ID);
 
@@ -223,7 +223,7 @@ describe("TranscriptButton", () => {
       qc,
       <TranscriptButton task={{ ...baseTask, issue_id: "" }} agentName="Codex" isLive />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "View transcript" }));
+    fireEvent.click(screen.getByRole("button", { name: "View run" }));
     await waitFor(() => expect(listTaskMessages).toHaveBeenCalledTimes(1));
     expect(subscription.taskId).toBeNull();
   });
@@ -240,7 +240,7 @@ describe("TranscriptButton", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "View transcript" }));
+    fireEvent.click(screen.getByRole("button", { name: "View run" }));
     await waitFor(() =>
       expect(screen.getAllByTestId("event")).toHaveLength(1),
     );
@@ -268,7 +268,7 @@ describe("TranscriptButton", () => {
       <TranscriptButton task={baseTask} agentName="Codex" isLive />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "View transcript" }));
+    fireEvent.click(screen.getByRole("button", { name: "View run" }));
     await waitFor(() =>
       expect(screen.getAllByTestId("event")).toHaveLength(1),
     );
@@ -313,12 +313,12 @@ describe("TranscriptButton hosted terminal dialog", () => {
       agentName="Demo agent"
       onOpenTranscript={onOpenTranscript}
     />);
-    fireEvent.click(screen.getByRole("button", { name: "View transcript" }), { detail: 0 });
+    fireEvent.click(screen.getByRole("button", { name: "View run" }), { detail: 0 });
     await waitFor(() => expect(onOpenTranscript).toHaveBeenCalledTimes(1));
     expect(onOpenTranscript.mock.calls[0]?.[0]).toHaveLength(1);
     expect(onOpenTranscript.mock.calls[0]?.[1]).toBe(true);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "View transcript" }), { detail: 1 });
+    fireEvent.click(screen.getByRole("button", { name: "View run" }), { detail: 1 });
     expect(onOpenTranscript).toHaveBeenCalledTimes(2);
     expect(onOpenTranscript.mock.calls[1]?.[1]).toBe(false);
     expect(listTaskMessages).toHaveBeenCalledTimes(1);
@@ -334,7 +334,7 @@ describe("TranscriptButton hosted terminal dialog", () => {
     const qc = newClient();
     renderWith(qc, <TranscriptButton task={baseTask} agentName="Codex" isLive />);
 
-    fireEvent.click(screen.getByRole("button", { name: "View transcript" }));
+    fireEvent.click(screen.getByRole("button", { name: "View run" }));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
     });

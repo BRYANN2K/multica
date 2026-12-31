@@ -385,7 +385,6 @@
     "unsent_commits_other": "{{branch}}, {{count}} коммита без пул-реквеста",
     "branch_in": "{{branch}} в {{folder}}",
     "files_read": "прочитано файлов: {{read}} из {{total}}",
-    "section": "Изменения",
     "merged_of": "слито {{merged}}/{{total}}",
     "merged_of_long": "слито пул-реквестов: {{merged}} из {{total}}",
     "open": "Просмотреть",

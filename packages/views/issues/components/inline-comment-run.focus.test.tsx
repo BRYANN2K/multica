@@ -56,7 +56,7 @@ function renderHeaderRun() {
   renderWithI18n(wrap(
     <InlineCommentRun run={{ task: completed, commentId: "comment", hasReply: true }} presentation="header" />,
   ));
-  return screen.getByRole("button", { name: "Open full log" });
+  return screen.getByRole("button", { name: "Open run" });
 }
 
 describe("InlineCommentRun full log focus", () => {

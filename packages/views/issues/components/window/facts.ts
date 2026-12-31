@@ -41,15 +41,6 @@ export function waitStart(issue: Pick<Issue, "last_activity_at" | "updated_at">)
   return Date.parse(issue.last_activity_at ?? issue.updated_at);
 }
 
-/** `3:35`, then `1:02:09`: the clock of a run that goes on. */
-export function formatRunning(ms: number): string {
-  const total = Math.max(0, Math.floor(ms / 1000));
-  const hours = Math.floor(total / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-  const seconds = String(total % 60).padStart(2, "0");
-  return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}` : `${minutes}:${seconds}`;
-}
-
 /** The newest image among a card's files. */
 export function latestPicture(attachments: readonly Attachment[] | undefined): Attachment | null {
   let latest: Attachment | null = null;

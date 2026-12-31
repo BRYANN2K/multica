@@ -55,6 +55,6 @@ describe("Russian plural rendering", () => {
     expect(i18n.t(($) => $.terminate_dialog.body, { ns: "issues" })).toBe("Запуск будет отменён, и его нельзя будет возобновить.");
     expect(i18n.t(($) => $.terminate_dialog.confirm, { ns: "issues" })).toBe("Остановить запуск");
     expect(i18n.t(($) => $.row_actions.cancel_all_tasks, { ns: "agents" })).toBe("Отменить все запуски");
-    expect(i18n.t(($) => $.execution_log.retry_task_tooltip, { ns: "issues" })).toBe("Повторить запуск");
+    expect(i18n.t(($) => $.execution_log.retry_task_tooltip, { ns: "issues" })).toBe("Перезапустить");
   });
 });

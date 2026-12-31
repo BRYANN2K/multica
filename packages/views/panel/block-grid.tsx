@@ -20,10 +20,12 @@ import { isPinned, moveBlock, removeBlock, resizeBlock, togglePin } from "./view
 interface GridProps {
   blocks: PanelBlock[];
   onChange: (blocks: PanelBlock[]) => void;
+  /** Block types not drawn here, because the page already says them. They stay in the view. */
+  hidden?: ReadonlySet<string>;
 }
 
 /** The blocks of a view, two half ones to a line, one alone taking it whole. Every change to it is a new list of blocks. */
-export function BlockGrid({ blocks, onChange }: GridProps) {
+export function BlockGrid({ blocks, onChange, hidden }: GridProps) {
   const { t } = useT("panel");
   const fetching = useIsFetching() > 0;
   // Which blocks drew something: the others take no place and are not announced.
@@ -130,6 +132,7 @@ export function BlockGrid({ blocks, onChange }: GridProps) {
       <SortableContext items={ids} strategy={rectSortingStrategy}>
         <div className="peer flex flex-wrap items-stretch gap-2">
           {blocks.map((block) => {
+            if (hidden?.has(block.type)) return null;
             const Block = isBlockType(block.type) ? BLOCKS[block.type].component : UnknownBlock;
             return (
               <BlockSlotProvider key={block.id} value={slot(block)}>

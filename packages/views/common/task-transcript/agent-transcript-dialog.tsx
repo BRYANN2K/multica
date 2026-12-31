@@ -85,6 +85,8 @@ import { useIsMobile } from "@multica/ui/hooks/use-mobile";
 import { ActorAvatar } from "../actor-avatar";
 import { PanelDisclosure } from "../../layout/panel-nav";
 import { AttributionBadge } from "../../issues/components/attribution-badge";
+import { RunActions } from "../../issues/components/run-actions";
+import { useDurationFormat } from "../duration";
 import { plainTriggerSummary, useFormatSpend } from "../../issues/components/task-run-labels";
 import { cancellationActorLabel, cancelReasonLabel, failureReasonLabel } from "../../agents/components/tabs/task-failure";
 import { RichContent } from "../../rich-content";
@@ -143,7 +145,6 @@ import {
   computeGroupSpan,
   computeStepSpans,
   findSlowestCall,
-  formatLaneTotal,
   formatWaterfallTick,
   waterfallBarPosition,
   type WaterfallBarSpan,
@@ -232,28 +233,13 @@ const PURGEABLE_STATUSES = new Set(["completed", "failed", "cancelled"]);
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
-function formatDuration(start: string, end: string): string {
-  const ms = new Date(end).getTime() - new Date(start).getTime();
-  return formatElapsedMs(ms);
+function formatBetween(start: string, end: string, formatDuration: (ms: number) => string): string {
+  return formatDuration(Math.max(0, new Date(end).getTime() - new Date(start).getTime()));
 }
 
-function formatElapsedMs(ms: number): string {
-  const seconds = Math.max(0, Math.floor(ms / 1000));
-  if (seconds < 60) return `${seconds}s`;
-  const minutes = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  return `${minutes}m ${secs}s`;
-}
-
-/** A step's own duration, in the compact form the right column carries. */
-function formatStepDuration(ms: number): string {
-  if (ms <= 0) return "—";
-  if (ms < 100) return "<0.1s";
-  if (ms < 1000) return `${(ms / 1000).toFixed(1)}s`;
-  if (ms < 60_000) return `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)}s`;
-  const minutes = Math.floor(ms / 60_000);
-  const seconds = Math.round((ms % 60_000) / 1000);
-  return `${minutes}m ${String(seconds).padStart(2, "0")}s`;
+/** A step's own duration; a dash for a step that took no measurable time. */
+function formatStepDuration(ms: number, formatDuration: (ms: number) => string): string {
+  return ms <= 0 ? "—" : formatDuration(ms);
 }
 
 /** Characters in the narrowest offset, "+00:00". */
@@ -453,6 +439,7 @@ export function AgentTranscriptDialog({
   contentState,
   onTranscriptPurged,
 }: AgentTranscriptDialogProps) {
+  const { formatDuration, words: durationWords } = useDurationFormat();
   const { t } = useT("agents");
   const { t: tIssues } = useT("issues");
   const formatSpend = useFormatSpend();
@@ -1515,13 +1502,13 @@ export function AgentTranscriptDialog({
 
   const liveElapsed =
     isLive && (task.started_at || task.dispatched_at)
-      ? formatElapsedMs(liveNowMs - new Date(task.started_at ?? task.dispatched_at!).getTime())
+      ? formatDuration(liveNowMs - new Date(task.started_at ?? task.dispatched_at!).getTime())
       : null;
 
   const duration =
     task.started_at && task.completed_at
-      ? formatDuration(task.started_at, task.completed_at)
-      : liveElapsed ?? (waterfallWindow ? formatLaneTotal(waterfallWindow.totalMs) : null);
+      ? formatBetween(task.started_at, task.completed_at, formatDuration)
+      : liveElapsed ?? (waterfallWindow ? formatDuration(waterfallWindow.totalMs) : null);
 
   const copyTranscriptLabel = copied
     ? t(($) => $.transcript.copied)
@@ -1658,9 +1645,9 @@ export function AgentTranscriptDialog({
       [t(($) => $.transcript.tool_kind_misc), toolKinds.other],
     ]
       .filter(([, ms]) => (ms as number) > 0)
-      .map(([name, ms]) => `${name} ${formatLaneTotal(ms as number)}`);
+      .map(([name, ms]) => `${name} ${formatDuration(ms as number)}`);
     return parts.length > 0 ? parts.join(" · ") : undefined;
-  }, [toolKinds, t]);
+  }, [toolKinds, t, formatDuration]);
 
   const reasonLabel =
     task.status === "failed"
@@ -1740,6 +1727,8 @@ export function AgentTranscriptDialog({
           </div>
 
           {statusBadge}
+
+          <RunActions task={task} onLeave={() => onOpenChange(false)} />
 
           <div className="flex shrink-0 items-center gap-0.5">
             <ContextReceiptButton taskId={task.id} open={open} />
@@ -1929,8 +1918,8 @@ export function AgentTranscriptDialog({
                   title={toolKindsTitle}
                 >
                   {t(($) => $.transcript.stat_model_tool, {
-                    model: formatLaneTotal(lanes.modelMs),
-                    tools: formatLaneTotal(lanes.toolMs),
+                    model: formatDuration(lanes.modelMs),
+                    tools: formatDuration(lanes.toolMs),
                   })}
                 </span>
               )}
@@ -1999,7 +1988,7 @@ export function AgentTranscriptDialog({
                     {slowestLabel}
                   </span>
                   <span className="shrink-0 text-caption font-medium tabular-nums text-muted-foreground">
-                    {formatStepDuration(slowestMatch.step.durationMs!)}
+                    {formatStepDuration(slowestMatch.step.durationMs!, formatDuration)}
                   </span>
                   <ArrowUpRight
                     aria-hidden
@@ -2349,7 +2338,7 @@ export function AgentTranscriptDialog({
                             isLast ? "-translate-x-full pr-1" : "pl-1.5",
                           )}
                         >
-                          {formatWaterfallTick(tick)}
+                          {formatWaterfallTick(tick, durationWords)}
                         </span>
                       </span>
                     );
@@ -2646,10 +2635,11 @@ function StepDuration({
   unknownLabel: string;
   className?: string;
 }) {
+  const { formatDuration } = useDurationFormat();
   const unknown = ms <= 0;
   return (
     <span className={className} title={unknown ? unknownLabel : undefined}>
-      <span aria-hidden={unknown || undefined}>{formatStepDuration(ms)}</span>
+      <span aria-hidden={unknown || undefined}>{formatStepDuration(ms, formatDuration)}</span>
       {unknown && <span className="sr-only">{unknownLabel}</span>}
     </span>
   );

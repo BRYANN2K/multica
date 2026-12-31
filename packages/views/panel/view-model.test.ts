@@ -4,7 +4,7 @@ import type { PanelPlace, PanelView } from "@multica/core/panel";
 import { tasksNamed } from "./blocks/tasks";
 import { timeByStep } from "./blocks/time";
 import { linkedIssues } from "./blocks/linked";
-import { addBlock, answerTo, blocksOf, freeTitle, moveBlock, newsOf, panelTabs, parseRecipe, recipeOf, selectedTab, togglePin } from "./view-model";
+import { addBlock, answerTo, blocksOf, columnTabs, freeTitle, moveBlock, newsOf, panelTabs, parseRecipe, recipeOf, selectedTab, togglePin } from "./view-model";
 import { DEFAULT_BLOCKS } from "./view-defaults";
 
 const view = (patch: Partial<PanelView>): PanelView => ({
@@ -52,6 +52,22 @@ describe("tabs", () => {
   it("keeps the choice when a place does not offer it", () => {
     expect(selectedTab("overview", panelTabs([], issue)).key).toBe("overview");
     expect(selectedTab("place", panelTabs([], overview)).key).toBe("overview");
+  });
+});
+
+describe("tabs in the column of a task", () => {
+  it("keeps the person's own views and drops the usual ones the column already says", () => {
+    const views = [view({ id: "everywhere" })];
+    expect(columnTabs(panelTabs(views, issue)).map((t) => t.key)).toEqual(["everywhere"]);
+  });
+
+  it("keeps a place's view once it holds something the column does not say, or is a free page", () => {
+    const said = view({ id: "said", slot: "issue", blocks: [block("properties"), block("runs")] as PanelView["blocks"] });
+    const more = view({ id: "more", slot: "issue", blocks: [block("properties"), block("text")] as PanelView["blocks"] });
+    const page = view({ id: "page", slot: "issue", kind: "page", blocks: [] });
+    expect(columnTabs(panelTabs([said], issue))).toEqual([]);
+    expect(columnTabs(panelTabs([more], issue)).map((t) => t.view?.id)).toEqual(["more"]);
+    expect(columnTabs(panelTabs([page], issue)).map((t) => t.view?.id)).toEqual(["page"]);
   });
 });
 

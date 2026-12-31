@@ -25,7 +25,7 @@ import { DeferredTooltip } from "../../common/deferred-tooltip";
 import { TranscriptButton } from "../../common/task-transcript";
 import { cancellationActorLabel, cancelReasonLabel, failureReasonLabel } from "../../agents/components/tabs/task-failure";
 import { Segmented } from "../../dashboard/components/dashboard-shared";
-import { formatDuration } from "../../dashboard/utils";
+import { useDurationFormat } from "../../common/duration";
 import { useLocale, useT } from "../../i18n";
 import {
   collectUnmappedModels,
@@ -46,7 +46,8 @@ import {
   type TimelineRun,
 } from "./issue-run-timeline";
 import { RunCumulativeChart } from "./issue-runs-cumulative-chart";
-import { canRetryRun, RetryRunButton } from "./retry-run-button";
+import { RetryRunButton } from "./retry-run-button";
+import { canRestartRun } from "./run-actions";
 import { RunTriggerLabel } from "./run-trigger-label";
 import { useFormatSpend, useStatusLabel, useTriggerText } from "./task-run-labels";
 
@@ -249,10 +250,8 @@ function Stat({
   );
 }
 
-// `formatDuration` falls back to this label only below one second.
-const UNDER_A_SECOND = "0s";
-
 function RunStats({ timeline }: { timeline: RunTimeline }) {
+  const { formatDuration } = useDurationFormat();
   const { t } = useT("issues");
   const formatSpend = useFormatSpend();
   const percent = usePercent();
@@ -297,11 +296,11 @@ function RunStats({ timeline }: { timeline: RunTimeline }) {
       </Stat>
       <Stat label={t(($) => $.runs_timeline.stat_agent_time)}>
         <span className="text-title-sm font-medium">
-          {formatDuration(timeline.agentMs / 1000, UNDER_A_SECOND)}
+          {formatDuration(timeline.agentMs)}
         </span>
         <span className="ml-1.5 text-caption text-muted-foreground">
           · {t(($) => $.runs_timeline.elapsed_note, {
-            duration: formatDuration(timeline.elapsedMs / 1000, UNDER_A_SECOND),
+            duration: formatDuration(timeline.elapsedMs),
           })}
         </span>
       </Stat>
@@ -641,6 +640,7 @@ function formatTick(v: number): string {
 }
 
 function RunHoverCard({ run, parts }: { run: TimelineRun; parts: boolean }) {
+  const { formatDuration } = useDurationFormat();
   const { t } = useT("issues");
   const formatSpend = useFormatSpend();
   const partLabel = useCostPartLabel();
@@ -659,7 +659,7 @@ function RunHoverCard({ run, parts }: { run: TimelineRun; parts: boolean }) {
     run.task.issue_identifier,
     when,
     run.task.status === "completed" && run.durationMs != null
-      ? formatDuration(run.durationMs / 1000, UNDER_A_SECOND)
+      ? formatDuration(run.durationMs)
       : status,
   ];
   return (
@@ -797,6 +797,7 @@ const COL = {
 } as const;
 
 function RunDayList({ timeline, issueId, showIssue }: { timeline: RunTimeline; issueId: string; showIssue: boolean }) {
+  const { formatDuration } = useDurationFormat();
   const { t } = useT("issues");
   const formatSpend = useFormatSpend();
   const locale = useLocale();
@@ -845,7 +846,7 @@ function RunDayList({ timeline, issueId, showIssue }: { timeline: RunTimeline; i
               <span className="ml-auto tabular-nums">
                 {[
                   t(($) => $.runs_timeline.day_runs, { count: group.runs.length }),
-                  group.agentMs > 0 ? formatDuration(group.agentMs / 1000, UNDER_A_SECOND) : null,
+                  group.agentMs > 0 ? formatDuration(group.agentMs) : null,
                   priced && hasTokenFigure(group)
                     ? t(($) => $.runs_timeline.tokens_count, { tokens: formatTokens(group.tokens) })
                     : null,
@@ -885,6 +886,7 @@ function useStatusReason(task: AgentTask): string | null {
 }
 
 function RunListRow({ run, issueId, showIssue, costWidth }: { run: TimelineRun; issueId: string; showIssue: boolean; costWidth: string }) {
+  const { formatDuration } = useDurationFormat();
   const { t } = useT("issues");
   const formatSpend = useFormatSpend();
   const locale = useLocale();
@@ -974,7 +976,7 @@ function RunListRow({ run, issueId, showIssue, costWidth }: { run: TimelineRun; 
           ) : (
             <>
               <span className="tabular-nums text-muted-foreground">
-                {run.durationMs != null ? formatDuration(run.durationMs / 1000, UNDER_A_SECOND) : "—"}
+                {run.durationMs != null ? formatDuration(run.durationMs) : "—"}
               </span>
               <span className="sr-only">{statusLabel}</span>
             </>
@@ -1003,7 +1005,7 @@ function RunListRow({ run, issueId, showIssue, costWidth }: { run: TimelineRun; 
             isLive={task.status === "running"}
             title={t(($) => $.execution_log.transcript_tooltip)}
           />
-          {canRetryRun(task) && <RetryRunButton task={task} issueId={issueId} />}
+          {canRestartRun(task) && <RetryRunButton task={task} issueId={issueId} />}
         </span>
         <span className={cn(COL.toggle, "flex justify-end")}>
           <DeferredTooltip

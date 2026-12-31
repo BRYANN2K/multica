@@ -8,7 +8,7 @@ import { Button } from "@multica/ui/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@multica/ui/components/ui/collapsible";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@multica/ui/components/ui/dialog";
 import { useLocale, useT } from "../../i18n";
-import { formatDuration } from "../../dashboard/utils";
+import { useDurationFormat } from "../../common/duration";
 import { formatTokens, hasTokenFigure, summarizeTaskUsage } from "../../runtimes/utils";
 import { workflowHistory, type HistoryInput, type Visit } from "../utils/workflow-history";
 import { formatActivity, statusLabel } from "./activity-text";
@@ -52,6 +52,7 @@ export function WorkflowHistoryDialog(props: Props) {
 }
 
 function HistoryBody({ issue, timeline, inventory, tasks, ...actions }: Props) {
+  const { formatDuration } = useDurationFormat();
   const { t } = useT("issues");
   const locale = useLocale();
   const [limit, setLimit] = useState(PAGE_SIZE);
@@ -63,7 +64,7 @@ function HistoryBody({ issue, timeline, inventory, tasks, ...actions }: Props) {
   const history = useMemo(() => workflowHistory({ issue, timeline, inventory, tasks }, now),
     [issue, timeline, inventory, tasks, now]);
   const unknown = t(($) => $.workflow_history.unknown);
-  const duration = (ms: number | null) => ms == null ? unknown : ms === 0 ? "0s" : formatDuration(ms / 1000, "<1s");
+  const duration = (ms: number | null) => ms == null ? unknown : formatDuration(ms);
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
   const clock = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   const metrics = [
@@ -199,6 +200,7 @@ function Evidence({ clock, events, actor, versions, actorName, onComment, onRun 
 }
 
 function Run({ event, name, onRun }: { event: Extract<Event, { kind: "run" }>; name: string; onRun: Props["onRun"] }) {
+  const { formatDuration } = useDurationFormat();
   const { t } = useT("issues");
   const { task, retryOf, duration } = event;
   const status = useStatusLabel(task.status);
@@ -212,7 +214,7 @@ function Run({ event, name, onRun }: { event: Extract<Event, { kind: "run" }>; n
       {retryOf && <span>{t(($) => $.workflow_history.retry, { id: "#" + retryOf.slice(-6) })}</span>}
       <span className={task.status === "failed" ? "text-destructive" : undefined}>{status}</span>
       <span className="text-muted-foreground tabular-nums">
-        {duration == null ? t(($) => $.workflow_history.unknown) : formatDuration(duration / 1000, "<1s")}
+        {duration == null ? t(($) => $.workflow_history.unknown) : formatDuration(duration)}
         {usage && hasTokenFigure(usage) && " · " + t(($) => $.runs_timeline.tokens_count, { tokens: formatTokens(usage.tokens) })}
         {usage && " · " + formatSpend(usage)}
       </span>

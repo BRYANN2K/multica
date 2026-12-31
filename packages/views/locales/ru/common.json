@@ -161,5 +161,12 @@
     "disable_auto_open": "Не открывать автоматически",
     "try_again": "Попробовать снова",
     "close": "Закрыть"
+  },
+  "duration": {
+    "under_second": "<1 с",
+    "seconds": "{{value}} с",
+    "minutes": "{{value}} мин",
+    "hours": "{{value}} ч",
+    "days": "{{value}} д"
   }
 }

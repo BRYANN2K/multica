@@ -61,7 +61,7 @@ async function openActiveWorkPopover() {
   const chip = await screen.findByRole("button", { name: /working/i });
   chip.focus();
   await user.keyboard("{Enter}");
-  return { user, trigger: await screen.findByRole("button", { name: "View transcript" }) };
+  return { user, trigger: await screen.findByRole("button", { name: "View run" }) };
 }
 
 // One Esc closes the full-log dialog while keeping the underlying popover open,

@@ -13,12 +13,12 @@ import { cn } from "@multica/ui/lib/utils";
 import { CardControl } from "../../../common/card-control";
 import { useT } from "../../../i18n";
 import { useNavigation } from "../../../navigation";
-import { formatDuration } from "../../../dashboard/utils";
+import { useDurationFormat } from "../../../common/duration";
 import { usePlanHost } from "../../../projects/components/plan/plan-host";
 import { useIssuePeekActions } from "../../surface/peek-context";
 import { DeliverableThumbnail } from "../deliverables/deliverable-thumbnail";
 import { useWindowBoard } from "./board-context";
-import { formatRunning, latestPicture, runningTask, runStart, waitStart } from "./facts";
+import { latestPicture, runningTask, runStart, waitStart } from "./facts";
 import { inSight } from "./in-sight";
 import { CardMerge } from "./merge-action";
 import { useOnScreen } from "./use-on-screen";
@@ -30,13 +30,14 @@ export function windowCardClass(card: PlanCard | undefined): string {
 }
 
 function RunningClock({ task }: { task: AgentTask }) {
+  const { formatSince } = useDurationFormat();
   const { t } = useT("tasks");
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
-  const time = formatRunning(now - runStart(task));
+  const time = formatSince(runStart(task), now);
   return (
     <span className="shrink-0 text-caption tabular-nums text-muted-foreground">
       <span className="sr-only">{t(($) => $.board.running_since, { time })}</span>
@@ -46,14 +47,14 @@ function RunningClock({ task }: { task: AgentTask }) {
 }
 
 export function WindowCardClock({ issue }: { issue: Issue }) {
+  const { formatDuration } = useDurationFormat();
   const { t } = useT("tasks");
   const board = useWindowBoard();
   if (!board) return null;
   const task = runningTask(board.plan.tasksByIssue.get(issue.id));
   if (task) return <RunningClock task={task} />;
   if (!board.cardById.get(issue.id)?.ask) return null;
-  const minutes = Math.floor(Math.max(0, board.plan.now - waitStart(issue)) / 60_000);
-  const time = formatDuration(minutes * 60, t(($) => $.board.less_than_minute));
+  const time = formatDuration(Math.max(0, board.plan.now - waitStart(issue)));
   return (
     <span className="shrink-0 text-caption tabular-nums text-warning">
       <span className="sr-only">{t(($) => $.board.waiting_since, { time })}</span>

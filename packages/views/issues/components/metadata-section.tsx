@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, X } from "@multica/ui/icons";
 import { toast } from "sonner";
+import { useColumnFold } from "@multica/core/panel";
 import type { IssueMetadata } from "@multica/core/types";
 import { CopyCheckIcon } from "@multica/ui/components/common/copy-check-icon";
 import { IconButton } from "@multica/ui/components/common/icon-button";
@@ -14,7 +15,7 @@ import { IssueSidebarCollapsible, IssueSidebarSectionHeader } from "./issue-side
 
 export function MetadataSection({ metadata }: { metadata: IssueMetadata }) {
   const { t } = useT("issues");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useColumnFold("metadata", false);
   const [expanded, setExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);

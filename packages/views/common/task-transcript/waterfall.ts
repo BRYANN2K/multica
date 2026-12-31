@@ -5,6 +5,7 @@ import {
   type TraceGroupRow,
   type TraceStep,
 } from "./build-steps";
+import type { DurationUnit, DurationWords } from "../duration";
 
 export interface WaterfallWindow {
   /** Epoch ms for the left edge of the axis. */
@@ -197,16 +198,16 @@ export function findSlowestCall(steps: readonly TraceStep[]): SlowestCallMatch |
   return slowest ? { step: slowest, timedCount } : null;
 }
 
+const ENGLISH: DurationWords = (unit, value) => `${value}${unit[0]}`;
+
 /** Format an axis tick offset in compact units (`0s`, `30s`, `1m`, `1m 30s`, `2h`). */
-export function formatWaterfallTick(ms: number): string {
+export function formatWaterfallTick(ms: number, words: DurationWords = ENGLISH): string {
   const totalSeconds = Math.round(ms / 1000);
-  if (totalSeconds < 60) return `${totalSeconds}s`;
+  const join = (major: string, minor: DurationUnit, value: number) => (value === 0 ? major : `${major} ${words(minor, `${value}`)}`);
+  if (totalSeconds < 60) return words("seconds", `${totalSeconds}`);
   const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  if (minutes < 60) return seconds === 0 ? `${minutes}m` : `${minutes}m ${seconds}s`;
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  return rest === 0 ? `${hours}h` : `${hours}h ${rest}m`;
+  if (minutes < 60) return join(words("minutes", `${minutes}`), "seconds", totalSeconds % 60);
+  return join(words("hours", `${Math.floor(minutes / 60)}`), "minutes", minutes % 60);
 }
 
 /** Format a model/tool aggregate total (`42s`, `1m 15s`, `2h 04m`). */
