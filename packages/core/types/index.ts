@@ -9,6 +9,8 @@ export type {
   IssueStatusCategory,
   IssueStatusEntry,
   IssueStatusIcon,
+  IssueStatusShape,
+  IssueStatusSymbol,
   ListIssueStatusesResponse,
   CreateIssueStatusRequest,
   UpdateIssueStatusRequest,
@@ -223,6 +225,8 @@ export {
 export type {
   ChatBranchSource,
   ChatSession,
+  ChatSessionPage,
+  ChatSessionPageFilters,
   ChatLastMessage,
   ChatPinnedAgent,
   ChatMessage,

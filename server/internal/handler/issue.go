@@ -99,12 +99,18 @@ type IssueResponse struct {
 	// Stage groups sub-issues under the same parent into ordered barrier
 	// groups (null = unstaged). See service/issue_wakeup_system.go for how a
 	// closed stage wakes the parent's assignee.
-	Stage     *int32  `json:"stage"`
-	StartDate *string `json:"start_date"`
-	DueDate   *string `json:"due_date"`
-	CreatedAt string  `json:"created_at"`
-	UpdatedAt string  `json:"updated_at"`
-	Revision  int64   `json:"revision"`
+	Stage *int32 `json:"stage"`
+	// LaneKey is the lane of the issue's workflow it follows; null means it
+	// was not sorted and takes the default lane.
+	LaneKey *string `json:"lane_key"`
+	// WorkflowID is set only when the issue follows another workflow than its
+	// project's: a sub-issue of a step that names a child workflow.
+	WorkflowID *string `json:"workflow_id"`
+	StartDate  *string `json:"start_date"`
+	DueDate    *string `json:"due_date"`
+	CreatedAt  string  `json:"created_at"`
+	UpdatedAt  string  `json:"updated_at"`
+	Revision   int64   `json:"revision"`
 	// DescriptionRevision counts changes to the description alone. A whole
 	// rewrite sends it back as description_base_revision so it is merged
 	// with what others changed since. Omitted by list endpoints.
@@ -615,6 +621,8 @@ func issueToResponse(i db.Issue, issuePrefix string) IssueResponse {
 		ProjectID:           uuidToPtr(i.ProjectID),
 		Position:            i.Position,
 		Stage:               int4ToPtr(i.Stage),
+		LaneKey:             textToPtr(i.LaneKey),
+		WorkflowID:          uuidToPtr(i.WorkflowID),
 		StartDate:           dateToPtr(i.StartDate),
 		DueDate:             dateToPtr(i.DueDate),
 		CreatedAt:           timestampToString(i.CreatedAt),
@@ -657,6 +665,8 @@ func issueListRowToResponse(i db.ListIssuesRow, issuePrefix string) IssueRespons
 		ProjectID:          uuidToPtr(i.ProjectID),
 		Position:           i.Position,
 		Stage:              int4ToPtr(i.Stage),
+		LaneKey:            textToPtr(i.LaneKey),
+		WorkflowID:         uuidToPtr(i.WorkflowID),
 		StartDate:          dateToPtr(i.StartDate),
 		DueDate:            dateToPtr(i.DueDate),
 		CreatedAt:          timestampToString(i.CreatedAt),
@@ -3852,14 +3862,25 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 	if !h.requireAssigneeCanAccessProject(w, r, wsUUID, assigneeType, assigneeID, workflowProjectID) {
 		return
 	}
-	createWorkflow, createWorkflowProject, err := issueworkflow.ForProject(r.Context(), h.Queries, wsUUID, workflowProjectID)
+	// A sub-issue of a step that names a child workflow follows that one.
+	var childWorkflow pgtype.UUID
+	if parentIssueID.Valid {
+		if parent, err := h.Queries.GetIssueInWorkspace(r.Context(), db.GetIssueInWorkspaceParams{ID: parentIssueID, WorkspaceID: wsUUID}); err == nil {
+			if childWorkflow, err = issueworkflow.ChildWorkflow(r.Context(), h.Queries, parent); err != nil {
+				slog.Error("create issue: resolve sub-issue workflow", append(logger.RequestAttrs(r), "error", err)...)
+				writeError(w, http.StatusInternalServerError, "failed to resolve project workflow")
+				return
+			}
+		}
+	}
+	createWorkflow, createWorkflowProject, err := issueworkflow.ForIssue(r.Context(), h.Queries, wsUUID, workflowProjectID, childWorkflow)
 	if err != nil {
 		slog.Error("create issue: resolve project workflow", append(logger.RequestAttrs(r), "error", err)...)
 		writeError(w, http.StatusInternalServerError, "failed to resolve project workflow")
 		return
 	}
 	// Outside any project the issue takes the Default's statuses. (MUL-8250)
-	if !workflowProjectID.Valid {
+	if !workflowProjectID.Valid && createWorkflow == nil {
 		outside, err := issueworkflow.OutsideProject(r.Context(), h.Queries, wsUUID)
 		if err != nil {
 			slog.Error("create issue: resolve default workflow", append(logger.RequestAttrs(r), "error", err)...)
@@ -5042,6 +5063,9 @@ func (h *Handler) UpdateIssue(w http.ResponseWriter, r *http.Request) {
 	if handoff != nil {
 		h.followHandoffStep(r.Context(), prevIssue, issue)
 	}
+	if handoff != nil && handoff.hold != nil {
+		h.recordWorkflowHold(r.Context(), issue, *handoff.hold)
+	}
 	if issueRunTriggeredAgent(resp.RunOutcome) {
 		h.archiveActorInboxOnAgentTrigger(r.Context(), workspaceID, uuidToString(issue.ID), actorType, actorID, issue.UpdatedAt)
 	}
@@ -5945,6 +5969,9 @@ func (h *Handler) BatchUpdateIssues(w http.ResponseWriter, r *http.Request) {
 		if hasFieldUpdate {
 			resp := issueToResponse(issue, prefix)
 			h.advanceRunStep(r.Context(), callerRun, prevIssue, issue)
+			if handoff != nil && handoff.hold != nil {
+				h.recordWorkflowHold(r.Context(), issue, *handoff.hold)
+			}
 
 			fillBatch(&resp)
 			assigneeChanged := (req.Updates.AssigneeType != nil || req.Updates.AssigneeID != nil || handoff != nil) &&

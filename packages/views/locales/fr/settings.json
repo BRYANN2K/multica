@@ -211,6 +211,10 @@
       "short_hint": "Masquer les relais intermédiaires"
     },
     "chat_agents_title": "Chat et agents",
+    "prewarm": "Démarrer les agents pendant que vous écrivez",
+    "prewarm_description": "Quand vous commencez un message dans une discussion, sa machine démarre l'agent à l'avance. Rien n'est envoyé au modèle : aucun quota n'est consommé. Fonctionne avec Claude et Codex après une première réponse dans la discussion.",
+    "prewarm_delay": "L'arrêter après",
+    "prewarm_delay_minutes": "{{minutes}} min",
     "issues_section_title": "Tâches",
     "reset_fields": "Réinitialiser",
     "issue_fields_short_hint": "Les autres restent dans le menu ⋯",

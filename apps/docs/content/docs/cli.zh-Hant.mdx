@@ -266,6 +266,17 @@ multica issue wakeup runs MUL-123 <wakeup-id>
 
 在終端裡以成員身份建立時需要 `--agent-id`；AI 代理在自己的執行中建立時預設喚醒它自己。
 
+### 通道與判定
+
+把 issue 放到某條[工作流程通道](/workflows#lanes-gates-limits)上，並記錄或檢視每條驗收標準的檢查結果：
+
+```bash
+multica issue lane MUL-123 short
+multica issue lane MUL-123 --clear
+multica issue verdict set MUL-123 --criterion "匯出保留重音符號" --result fail --note "é 被寫成 ?"
+multica issue verdict list MUL-123
+```
+
 ## 搜尋目前的對話 [#chat-history]
 
 AI 代理只能在聊天執行期間讀取目前的對話，包括 Multica 內的私人聊天。`chat history` 列出最近的訊息。在 Slack 中，它會列出頂層訊息，用 `chat thread [id]` 即可展開一個討論串。

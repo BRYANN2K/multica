@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { IssueStatusEntry } from "@multica/core/types";
-import { ISSUE_STATUS_ICONS } from "@multica/core/types/issue-status";
+import { ISSUE_STATUS_SHAPES } from "@multica/core/types/issue-status";
 import en from "../../locales/en/settings.json";
 import { IssueStatusesTab } from "./issue-statuses-tab";
 import { ApiError } from "@multica/core/api/client";
@@ -178,7 +178,7 @@ describe("IssueStatusesTab", () => {
       expect(defaultChoice).toHaveTextContent(en.issue_statuses.editor.icon_shapes.default);
       expect(defaultChoice.querySelector("svg")).toBeNull();
       expect(defaultChoice).toHaveAttribute("aria-pressed", "true");
-      const shapes = ISSUE_STATUS_ICONS.map((icon) => {
+      const shapes = ISSUE_STATUS_SHAPES.map((icon) => {
         const button = within(picker).getByRole("button", { name: en.issue_statuses.editor.icon_shapes[icon] });
         expect(button).toHaveAttribute("aria-pressed", "false");
         return button.querySelector("svg")!.innerHTML;

@@ -343,7 +343,8 @@ func (s *IssueService) createOnce(ctx context.Context, p IssueCreateParams, opts
 	// other creators (channels, captured comments) inside it too. Resolved
 	// before the custom-status guard below so that guard checks the status
 	// actually written.
-	if def, err := s.createWorkflow(ctx, qtx, p); err != nil {
+	def, childWorkflow, err := s.createWorkflow(ctx, qtx, p)
+	if err != nil {
 		return IssueCreateResult{}, err
 	} else if def != nil && def.Limits() && !def.Has(p.Status) {
 		p.Status = issueworkflow.StartStatus
@@ -524,6 +525,13 @@ func (s *IssueService) createOnce(ctx context.Context, p IssueCreateParams, opts
 		// whether to heal and retry, and the transport reports a board-integrity
 		// problem instead of a generic create failure.
 		return IssueCreateResult{}, classifyIssueNumberCollision(fmt.Errorf("create issue: %w", err), issueNumber)
+	}
+	if childWorkflow.Valid {
+		if issue, err = qtx.SetIssueWorkflowOverride(ctx, db.SetIssueWorkflowOverrideParams{
+			ID: issue.ID, WorkspaceID: issue.WorkspaceID, WorkflowID: childWorkflow,
+		}); err != nil {
+			return IssueCreateResult{}, fmt.Errorf("set sub-issue workflow: %w", err)
+		}
 	}
 
 	for _, blockerID := range p.BlockedBy {
@@ -960,23 +968,34 @@ func classifyOrigin(issue db.Issue, opts IssueCreateOpts) (source, taskID, autop
 }
 
 // createWorkflow resolves the workflow whose statuses a new issue may take:
-// its own project's, its parent's project's when it names none, or the
-// stored Default when neither has a project.
-func (s *IssueService) createWorkflow(ctx context.Context, qtx *db.Queries, p IssueCreateParams) (*issueworkflow.Definition, error) {
+// the one the parent's step names for its sub-issues, else its own project's,
+// its parent's project's when it names none, or the stored Default when
+// neither has a project. child is set in the first case.
+func (s *IssueService) createWorkflow(ctx context.Context, qtx *db.Queries, p IssueCreateParams) (def *issueworkflow.Definition, child pgtype.UUID, err error) {
 	projectID := p.ProjectID
-	if !projectID.Valid && p.ParentIssueID.Valid {
+	if p.ParentIssueID.Valid {
 		parent, err := qtx.GetIssueInWorkspace(ctx, db.GetIssueInWorkspaceParams{ID: p.ParentIssueID, WorkspaceID: p.WorkspaceID})
 		if err != nil {
 			// The parent check below reports a missing parent.
-			return nil, nil
+			return nil, child, nil
 		}
-		projectID = parent.ProjectID
+		if !projectID.Valid {
+			projectID = parent.ProjectID
+		}
+		if child, err = issueworkflow.ChildWorkflow(ctx, qtx, parent); err != nil {
+			return nil, child, err
+		}
+	}
+	if child.Valid {
+		def, _, err = issueworkflow.ForIssue(ctx, qtx, p.WorkspaceID, projectID, child)
+		return def, child, err
 	}
 	if !projectID.Valid {
-		return issueworkflow.OutsideProject(ctx, qtx, p.WorkspaceID)
+		def, err = issueworkflow.OutsideProject(ctx, qtx, p.WorkspaceID)
+		return def, child, err
 	}
-	def, _, err := issueworkflow.ForProject(ctx, qtx, p.WorkspaceID, projectID)
-	return def, err
+	def, _, err = issueworkflow.ForProject(ctx, qtx, p.WorkspaceID, projectID)
+	return def, child, err
 }
 
 func (s *IssueService) maybeEnqueueOnAssign(ctx context.Context, issue db.Issue, creatorType, actorID string, agentRunFireAt time.Time) pgtype.UUID {

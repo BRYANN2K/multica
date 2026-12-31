@@ -211,6 +211,10 @@
       "short_hint": "Ocultar repasses intermediários"
     },
     "chat_agents_title": "Chat e agentes",
+    "prewarm": "Iniciar os agentes enquanto você escreve",
+    "prewarm_description": "Quando você começa uma mensagem em uma conversa, a máquina dela inicia o agente com antecedência. Nada é enviado ao modelo, então nenhuma cota é consumida. Funciona com Claude e Codex depois que a conversa teve uma resposta.",
+    "prewarm_delay": "Parar depois de",
+    "prewarm_delay_minutes": "{{minutes}} min",
     "issues_section_title": "Tarefas",
     "reset_fields": "Restaurar padrão",
     "issue_fields_short_hint": "Os demais ficam no menu ⋯",

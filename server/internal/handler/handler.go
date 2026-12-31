@@ -307,7 +307,10 @@ type Handler struct {
 	// for run file change body relays. Same fallback rules as
 	// DaemonPendingWork.
 	DaemonFileChangesRequested DaemonFileChangesRequestedNotifier
-	DaemonTaskSupplement       DaemonTaskSupplementNotifier
+	// DaemonPrewarm asks a daemon to start an agent ahead of a message. Same
+	// fallback rules as DaemonPendingWork.
+	DaemonPrewarm        DaemonPrewarmNotifier
+	DaemonTaskSupplement DaemonTaskSupplementNotifier
 	// TaskSupplementClaimGate answers idle supplement polls without a
 	// database read (MUL-10995). Nil (no Redis) sends every poll to the
 	// database.
@@ -680,6 +683,7 @@ func New(queries *db.Queries, txStarter txStarter, hub *realtime.Hub, bus *event
 	}
 	h.PRRefresh = ghsnapshot.NewManager(ghClient, queries, txStarter, h.broadcastPRSnapshotApplied)
 	taskSvc.PRSnapshotsEnabled = h.PRRefresh.Enabled()
+	h.subscribeWorkflowGate()
 
 	return h
 }
@@ -1383,6 +1387,7 @@ func issueFromWorkspaceWithoutDescriptionRow(r db.GetIssueInWorkspaceWithoutDesc
 		FirstExecutedAt: r.FirstExecutedAt, StartDate: r.StartDate, Metadata: r.Metadata,
 		Stage: r.Stage, Properties: r.Properties, Revision: r.Revision, LastActivityAt: r.LastActivityAt,
 		TriageState: r.TriageState, DuplicateOfIssueID: r.DuplicateOfIssueID,
+		LaneKey: r.LaneKey, WorkflowID: r.WorkflowID,
 		RequesterUserID: r.RequesterUserID, DescriptionRevision: r.DescriptionRevision,
 	}
 }
@@ -1400,6 +1405,7 @@ func issueFromByNumberWithoutDescriptionRow(r db.GetIssueByNumberWithoutDescript
 		FirstExecutedAt: r.FirstExecutedAt, StartDate: r.StartDate, Metadata: r.Metadata,
 		Stage: r.Stage, Properties: r.Properties, Revision: r.Revision, LastActivityAt: r.LastActivityAt,
 		TriageState: r.TriageState, DuplicateOfIssueID: r.DuplicateOfIssueID,
+		LaneKey: r.LaneKey, WorkflowID: r.WorkflowID,
 		RequesterUserID: r.RequesterUserID, DescriptionRevision: r.DescriptionRevision,
 	}
 }

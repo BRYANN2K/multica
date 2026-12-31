@@ -145,6 +145,8 @@ func fullyPopulatedIssue(t *testing.T) db.Issue {
 		ProjectID:      parseUUID("66666666-6666-6666-6666-666666666666"),
 		Position:       1024.5,
 		Stage:          pgtype.Int4{Int32: 2, Valid: true},
+		LaneKey:        pgtype.Text{String: "short", Valid: true},
+		WorkflowID:     parseUUID("88888888-8888-8888-8888-888888888888"),
 		StartDate:      pgtype.Date{Time: utcDate(2026, time.January, 1), Valid: true},
 		DueDate:        pgtype.Date{Time: utcDate(2026, time.February, 1), Valid: true},
 		CreatedAt:      pgtype.Timestamptz{Time: utcDate(2026, time.January, 1), Valid: true},

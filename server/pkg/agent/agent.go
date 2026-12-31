@@ -257,6 +257,10 @@ type ExecOptions struct {
 	// the pool evicts the stale warm process and spawns fresh so the provider
 	// loads the updated instructions.
 	WarmPoolBriefHash string
+	// prepareOnly and warmIdleTTL are set by Prepare alone: launch the
+	// session's process, stop before any prompt and park it.
+	prepareOnly bool
+	warmIdleTTL time.Duration
 	// piMcpExtensionPath is set by piBackend.Execute after it writes the
 	// temporary MCP extension. The daemon does not fill it.
 	piMcpExtensionPath string

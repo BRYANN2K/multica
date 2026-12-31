@@ -2306,10 +2306,13 @@ SELECT cs.id, cs.workspace_id, cs.agent_id, cs.creator_id, cs.title, cs.session_
        COALESCE(lm.role, '') AS last_message_role,
        lm.created_at AS last_message_at,
        lm.failure_reason AS last_message_failure_reason,
-       COALESCE(lm.message_kind, '') AS last_message_kind
+       COALESCE(lm.message_kind, '') AS last_message_kind,
+       -- The latest message offers answers to a question the agent asked, and
+       -- nothing was written after it.
+       (cs.status <> 'archived' AND COALESCE(lm.role = 'assistant' AND lm.quick_actions @> '[{"choice": true}]'::jsonb, false))::boolean AS waits_for_you
 FROM chat_session cs
 LEFT JOIN LATERAL (
-  SELECT content, role, created_at, failure_reason, message_kind
+  SELECT content, role, created_at, failure_reason, message_kind, quick_actions
     FROM chat_message m
    WHERE m.chat_session_id = cs.id
      AND m.message_kind != 'channel_command'
@@ -2363,6 +2366,7 @@ type ListAllChatSessionsByCreatorRow struct {
 	LastMessageAt            pgtype.Timestamptz `json:"last_message_at"`
 	LastMessageFailureReason pgtype.Text        `json:"last_message_failure_reason"`
 	LastMessageKind          string             `json:"last_message_kind"`
+	WaitsForYou              bool               `json:"waits_for_you"`
 }
 
 // Unlike ListChatSessionsByCreator this returns archived sessions too (for the
@@ -2412,6 +2416,7 @@ func (q *Queries) ListAllChatSessionsByCreator(ctx context.Context, arg ListAllC
 			&i.LastMessageAt,
 			&i.LastMessageFailureReason,
 			&i.LastMessageKind,
+			&i.WaitsForYou,
 		); err != nil {
 			return nil, err
 		}
@@ -3344,10 +3349,13 @@ SELECT cs.id, cs.workspace_id, cs.agent_id, cs.creator_id, cs.title, cs.session_
        COALESCE(lm.role, '') AS last_message_role,
        lm.created_at AS last_message_at,
        lm.failure_reason AS last_message_failure_reason,
-       COALESCE(lm.message_kind, '') AS last_message_kind
+       COALESCE(lm.message_kind, '') AS last_message_kind,
+       -- The latest message offers answers to a question the agent asked, and
+       -- nothing was written after it.
+       (COALESCE(lm.role = 'assistant' AND lm.quick_actions @> '[{"choice": true}]'::jsonb, false))::boolean AS waits_for_you
 FROM chat_session cs
 LEFT JOIN LATERAL (
-  SELECT content, role, created_at, failure_reason, message_kind
+  SELECT content, role, created_at, failure_reason, message_kind, quick_actions
     FROM chat_message m
    WHERE m.chat_session_id = cs.id
      AND m.message_kind != 'channel_command'
@@ -3401,6 +3409,7 @@ type ListChatSessionsByCreatorRow struct {
 	LastMessageAt            pgtype.Timestamptz `json:"last_message_at"`
 	LastMessageFailureReason pgtype.Text        `json:"last_message_failure_reason"`
 	LastMessageKind          string             `json:"last_message_kind"`
+	WaitsForYou              bool               `json:"waits_for_you"`
 }
 
 // IM-style list: each active session with its unread *count* (assistant
@@ -3446,6 +3455,7 @@ func (q *Queries) ListChatSessionsByCreator(ctx context.Context, arg ListChatSes
 			&i.LastMessageAt,
 			&i.LastMessageFailureReason,
 			&i.LastMessageKind,
+			&i.WaitsForYou,
 		); err != nil {
 			return nil, err
 		}

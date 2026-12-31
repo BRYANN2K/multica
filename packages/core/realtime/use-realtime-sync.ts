@@ -43,6 +43,8 @@ import { labelKeys } from "../labels/queries";
 import { propertyKeys } from "../properties/queries";
 import { issueStatusKeys } from "../issue-statuses/queries";
 import { issueWorkflowKeys } from "../issue-workflows/queries";
+import { factoryKeys } from "../factory/queries";
+import { refreshFactoryOnEvent } from "../factory/realtime";
 import { issueViewKeys } from "../issue-views/queries";
 import { issueViewPrefKeys } from "../issue-views/preferences";
 import {
@@ -872,6 +874,7 @@ function invalidateWorkspaceScopedQueries(qc: QueryClient): void {
       // archived, or to keep painting its old name.
       { queryKey: issueStatusKeys.all(wsId) },
       { queryKey: issueWorkflowKeys.all(wsId) },
+      { queryKey: factoryKeys.all(wsId) },
       { queryKey: issueViewKeys.all(wsId) },
       { queryKey: issueViewPrefKeys.all(wsId) },
       { queryKey: docKeys.all(wsId) },
@@ -1461,6 +1464,7 @@ export function useRealtimeSync(
       if (currentWsId && showsUnnamedAgent(qc, currentWsId, msg.type, msg.payload)) {
         markForCoalescedRefresh(qc, currentWsId, [{ queryKey: workspaceKeys.agentNames(currentWsId) }]);
       }
+      if (currentWsId) refreshFactoryOnEvent(qc, currentWsId, msg.type, msg.payload);
       if (specificEvents.has(msg.type)) return;
       const prefix = msg.type.split(":")[0] ?? "";
       if (prefix === "task") {

@@ -275,6 +275,17 @@ multica issue wakeup runs MUL-123 <wakeup-id>
 
 터미널에서 멤버로 만들 때는 `--agent-id`가 필요합니다. 에이전트가 자기 실행 안에서 만들면 기본적으로 자기 자신을 깨웁니다.
 
+### 레인과 판정
+
+이슈를 [워크플로 레인](/workflows#lanes-gates-limits)에 배치하고, 인수 조건별 확인 결과를 기록하거나 조회합니다.
+
+```bash
+multica issue lane MUL-123 short
+multica issue lane MUL-123 --clear
+multica issue verdict set MUL-123 --criterion "내보내기에서 악센트가 유지된다" --result fail --note "é가 ?로 출력됨"
+multica issue verdict list MUL-123
+```
+
 ## 현재 채팅 검색 [#chat-history]
 
 에이전트는 채팅에서 실행 중일 때 해당 대화만 읽을 수 있습니다. Multica의 일대일 채팅도 포함됩니다. `chat history`로 최근 메시지를 확인합니다. Slack에서는 최상위 메시지가 표시되며 `chat thread [id]`로 스레드를 열 수 있습니다.

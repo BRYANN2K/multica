@@ -603,6 +603,7 @@ type Daemon struct {
 	repoCache              repoCacheBackend
 	skillCache             *SkillBundleCache
 	warmPool               *agent.WarmSessionPool
+	prewarm                prewarmer
 	sessionMCPProxyMu      sync.Mutex
 	sessionMCPProxy        *daemonSessionMCPProxy
 	larkProxyMu            sync.Mutex
@@ -9633,6 +9634,11 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 	if task.WorkspaceID == "" {
 		return TaskResult{}, fmt.Errorf("refusing to spawn agent: task has no workspace_id (task_id=%s)", task.ID)
 	}
+	if task.ChatSessionID != "" {
+		// A process being started ahead for this conversation is waited for,
+		// so that this turn takes it rather than launching a second one.
+		defer d.prewarm.beginTurn(ctx, task.ChatSessionID)()
+	}
 
 	prepareTimeout := d.effectiveTaskPrepareTimeout()
 	prepareCtx, cancelPrepare := context.WithTimeoutCause(ctx, prepareTimeout, errTaskPrepareTimeout)
@@ -11891,6 +11897,13 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 			d.contextLedger().Delete(provider, initialPriorSessionID)
 		}
 		d.contextLedger().Record(provider, result.SessionID, curContextSnap)
+		if task.ChatSessionID != "" && taskWarmPool != nil && !env.LocalDirectory {
+			var mcp func(bool) (*agent.SessionMCPBinding, error)
+			if execOpts.PrepareSessionMCP != nil {
+				mcp = prewarmSessionMCP(sessionProxy, provider, buildSessionMCPConfig)
+			}
+			d.prewarm.remember(task.ChatSessionID, provider, backend, execOpts, result.SessionID, mcp)
+		}
 	} else {
 		// Any failed, cancelled, timed-out, poisoned, compacted, or rollout-missing
 		// turn may have delivered partial context changes or dropped earlier

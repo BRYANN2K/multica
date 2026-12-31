@@ -801,6 +801,14 @@ func (h *Hub) DeliverDaemonRuntime(scopeID string, frame []byte, eventID string)
 		} else if !deduped {
 			M.WakeupDeliveredMiss.Add(1)
 		}
+	case protocol.EventDaemonPrewarm:
+		var payload protocol.PrewarmPayload
+		if err := json.Unmarshal(msg.Payload, &payload); err != nil || payload.RuntimeID == "" {
+			slog.Debug("daemon websocket relay: invalid prewarm payload", "error", err, "scope_id", scopeID, "event_id", eventID)
+			M.WakeupDeliveredMiss.Add(1)
+			return
+		}
+		h.notifyFrame(payload.RuntimeID, frame, eventID)
 	case protocol.EventDaemonRuntimeProfilesChanged:
 		var payload protocol.RuntimeProfilesChangedPayload
 		if err := json.Unmarshal(msg.Payload, &payload); err != nil || payload.WorkspaceID == "" {

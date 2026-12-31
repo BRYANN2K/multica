@@ -820,3 +820,12 @@ type DaemonHeartbeatPendingLocalSkillImport struct {
 	ID       string `json:"id"`
 	SkillKey string `json:"skill_key"`
 }
+
+// PrewarmPayload is the body of EventDaemonPrewarm.
+type PrewarmPayload struct {
+	RuntimeID     string `json:"runtime_id"`
+	ChatSessionID string `json:"chat_session_id"`
+	// IdleSeconds is how long the process may wait for the message before the
+	// daemon stops it.
+	IdleSeconds int `json:"idle_seconds"`
+}

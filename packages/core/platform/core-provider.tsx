@@ -6,6 +6,7 @@ import { installFreezeWatchdog } from "../diagnostics/freeze-watchdog";
 import { setApiInstance, setSchemaLogger } from "../api";
 import { createAuthStore, registerAuthStore } from "../auth";
 import { createChatStore, registerChatStore } from "../chat";
+import { watchDraftsForPrewarm } from "../chat/prewarm";
 import {
   I18nProvider,
   LocaleAdapterProvider,
@@ -124,6 +125,7 @@ function initCore({
 
   chatStore = createChatStore({ storage });
   registerChatStore(chatStore);
+  watchDraftsForPrewarm(chatStore);
 
   if (!cookieAuth) {
     sessionRenewal = createSessionRenewal({

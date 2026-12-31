@@ -275,6 +275,17 @@ multica issue wakeup runs MUL-123 <wakeup-id>
 
 在终端里以成员身份创建时需要 `--agent-id`；智能体在自己的运行中创建时默认唤醒它自己。
 
+### 通道与判定
+
+把 issue 放到某条[工作流通道](/workflows#lanes-gates-limits)上，并记录或查看每条验收标准的检查结果：
+
+```bash
+multica issue lane MUL-123 short
+multica issue lane MUL-123 --clear
+multica issue verdict set MUL-123 --criterion "导出保留重音符号" --result fail --note "é 被写成 ?"
+multica issue verdict list MUL-123
+```
+
 ## 搜索当前对话 [#chat-history]
 
 智能体只能在聊天运行中读取当前对话，包括 Multica 内的私聊。`chat history` 列出最近的消息。在 Slack 中，它列出顶层消息，用 `chat thread [id]` 可展开一个讨论串。

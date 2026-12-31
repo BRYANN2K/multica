@@ -55,7 +55,21 @@ API accepts, e.g.:
     {"status_key": "done"}
   ]
 
-Todo, done and cancelled are added when missing.`,
+Todo, done and cancelled are added when missing.
+
+Each step also takes "zone_key", "lane_keys" (the lanes that go through the
+step; empty means all), "gate" ("checks": the status follows the checks of the
+pull request), "max_returns" and "child_workflow_id" (the workflow its
+sub-issues follow). A field you leave out keeps its stored value.
+
+--factory-file takes a JSON object with the lanes, zones and default lane:
+
+  {
+    "lanes": [{"key": "full", "name": "Full"},
+              {"key": "short", "name": "Short", "rule": "Small fixes"}],
+    "zones": [{"key": "build", "name": "Build"}],
+    "default_lane_key": "full"
+  }`,
 	RunE: runWorkflowCreate,
 }
 
@@ -66,7 +80,10 @@ var workflowUpdateCmd = &cobra.Command{
 
 --steps-file replaces all steps (same JSON shape as "workflow create"). When
 the new steps drop a status that issues still use, map each dropped status
-with --map old=new. Use --dry-run to print the migration plan without writing.`,
+with --map old=new. Use --dry-run to print the migration plan without writing.
+
+--factory-file replaces the lanes, zones and default lane it names (same JSON
+shape as "workflow create").`,
 	Args: exactArgs(1),
 	RunE: runWorkflowUpdate,
 }
@@ -146,6 +163,7 @@ func init() {
 	workflowCreateCmd.Flags().String("name", "", "Workflow name (required)")
 	workflowCreateCmd.Flags().String("description", "", "Workflow description")
 	workflowCreateCmd.Flags().String("steps-file", "", "Path to a JSON array of steps")
+	workflowCreateCmd.Flags().String("factory-file", "", "Path to a JSON object with lanes, zones and default_lane_key")
 	workflowCreateCmd.Flags().String("output", "json", "Output format: table or json")
 
 	workflowUpdateCmd.Flags().String("name", "", "New name")
@@ -153,6 +171,7 @@ func init() {
 	workflowUpdateCmd.Flags().String("steps-file", "", "Path to a JSON array of steps; replaces all steps")
 	workflowUpdateCmd.Flags().StringArray("map", nil, "Move issues off a dropped status: old=new (repeatable)")
 	workflowUpdateCmd.Flags().Bool("dry-run", false, "Print the migration plan without writing")
+	workflowUpdateCmd.Flags().String("factory-file", "", "Path to a JSON object with lanes, zones and default_lane_key")
 	workflowUpdateCmd.Flags().String("output", "json", "Output format: table or json")
 
 	workflowDeleteCmd.Flags().String("output", "table", "Output format: table or json")
@@ -464,6 +483,11 @@ func runWorkflowCreate(cmd *cobra.Command, _ []string) error {
 		}
 		body["steps"] = steps
 	}
+	if path, _ := cmd.Flags().GetString("factory-file"); path != "" {
+		if err := readFactoryFile(path, body); err != nil {
+			return err
+		}
+	}
 
 	client, err := newAPIClient(cmd)
 	if err != nil {
@@ -500,8 +524,13 @@ func runWorkflowUpdate(cmd *cobra.Command, args []string) error {
 		}
 		body["steps"] = steps
 	}
+	if path, _ := cmd.Flags().GetString("factory-file"); path != "" {
+		if err := readFactoryFile(path, body); err != nil {
+			return err
+		}
+	}
 	if len(body) == 0 {
-		return fmt.Errorf("nothing to update; provide --name, --description, and/or --steps-file")
+		return fmt.Errorf("nothing to update; provide --name, --description, --steps-file, and/or --factory-file")
 	}
 	pairs, _ := cmd.Flags().GetStringArray("map")
 	mapping, err := parseStatusMapping(pairs)

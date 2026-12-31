@@ -163,6 +163,7 @@ type Step struct {
 	// reading the step's instructions: the step names no next or send-back
 	// status, and nothing defaults to the next column (MUL-11131).
 	RouteByInstructions bool `json:"route_by_instructions,omitempty"`
+	StepFactory
 }
 
 // Definition is a decoded workflow.
@@ -171,6 +172,13 @@ type Definition struct {
 	Name      string
 	IsDefault bool
 	Steps     []Step
+	Factory
+
+	// Set only on the view ForLane returns.
+	Lane       string
+	LaneSorted bool
+	skipped    map[string]bool
+	full       []Step
 }
 
 // HandsOff reports whether entering the step reassigns the issue.
@@ -206,7 +214,9 @@ func Decode(row db.IssueWorkflow) (Definition, error) {
 	if err != nil {
 		return Definition{}, err
 	}
-	return Definition{ID: row.ID, Name: row.Name, IsDefault: row.IsDefault, Steps: steps}, nil
+	def := Definition{ID: row.ID, Name: row.Name, IsDefault: row.IsDefault, Steps: steps}
+	ApplyStoredFactory(&def, row.Factory)
+	return def, nil
 }
 
 // DecodeSteps parses a stored steps array, normalizing a missing handler to
