@@ -14,8 +14,8 @@
   "scene_setting_hint": "페이지 뒤에는 점으로 된 바닥을, 첫 메시지 뒤에는 신전을 그립니다. 끄면 단색 배경이 됩니다.",
   "strength": "강도",
   "speed": "속도",
-  "souls_setting": "채팅의 에이전트 빛",
-  "souls_setting_hint": "각 에이전트를 이름으로 만든 빛으로 표시합니다. 끄면 원래 사진으로 돌아갑니다.",
+  "souls_setting": "에이전트 빛",
+  "souls_setting_hint": "각 에이전트를 고유한 빛으로 표시합니다. 끄면 사진이 다시 표시됩니다.",
   "placeholder": "아이디어, 작업, 질문",
   "decisions_other": "결정 {{count}}건이 기다리고 있습니다",
   "resume": "이어서 하기: {{title}}"

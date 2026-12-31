@@ -17,5 +17,6 @@
   "new_session": "This discussion will continue in a new session.",
   "count": "{{formatted}} characters",
   "put_back": "Put back in the text",
-  "put_back_failed": "Couldn't put the text back"
+  "put_back_failed": "Couldn't put the text back",
+  "speed": "Speed"
 }

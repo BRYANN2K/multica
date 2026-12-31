@@ -240,7 +240,7 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
         aria-describedby={noteId}
         // Both choices are at hand from there: up and down, left and right.
         initialFocus={() => panel.current?.target() ?? true}
-        className="max-h-[min(36rem,var(--available-height))] w-92 gap-0 overflow-y-auto p-0"
+        className="max-h-[min(26.25rem,var(--available-height))] w-[34rem] max-w-(--available-width) gap-0 overflow-y-auto p-0"
       >
         {content}
       </PopoverContent>

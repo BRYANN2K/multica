@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState, useSyncExternalStore, type ComponentProps } from "react";
+import { QueryClientContext } from "@tanstack/react-query";
 import { ActorAvatar as ActorAvatarBase } from "@multica/ui/components/common/actor-avatar";
-import { AVATAR_SIZE_PX, type AvatarSize } from "@multica/ui/lib/avatar-size";
+import { AVATAR_SIZE_PX, DEFAULT_AVATAR_SIZE, type AvatarSize } from "@multica/ui/lib/avatar-size";
+import { cn } from "@multica/ui/lib/utils";
 import {
   HoverCard,
   HoverCardTrigger,
@@ -14,6 +16,9 @@ import { useAgentPresenceDetail } from "@multica/core/agents";
 import { useCurrentWorkspace, useWorkspacePaths } from "@multica/core/paths";
 import { useCurrentMember } from "@multica/core/permissions";
 import { BotRing } from "./bot-ring";
+import { useAgentSoul, useAgentSoulState, type AgentSoul } from "./soul-agent";
+import { SoulOrb, WORKING, type SoulActivity } from "./soul-orb";
+import { soulStill, soulThemeVersion, subscribeSoulTheme } from "./soul-still";
 import { AgentProfileCard } from "../agents/components/agent-profile-card";
 import { AgentLivePeekCard } from "../agents/components/agent-live-peek-card";
 import { MemberProfileCard } from "../members/member-profile-card";
@@ -81,6 +86,11 @@ interface ActorAvatarProps {
    * since guests cannot open actor directory pages.
    */
   profileLink?: boolean;
+  /**
+   * What the agent's light shows. Left out, a light of 32 px and more, or one
+   * with a status dot, shows the agent's state; a smaller one stays at rest.
+   */
+  activity?: SoulActivity;
 }
 
 const FOCUSABLE_ANCESTOR_SELECTOR =
@@ -100,6 +110,7 @@ export function ActorAvatar({
   showStatusDot,
   hoverCardVariant = "profile",
   profileLink,
+  activity,
 }: ActorAvatarProps) {
   const {
     getActorName,
@@ -118,18 +129,29 @@ export function ActorAvatar({
       : avatarUrl?.startsWith("/")
         ? resolvePublicFileUrl(avatarUrl)
         : avatarUrl;
-  const avatar = (
-    <ActorAvatarBase
-      name={resolvedName}
-      initials={getActorInitials(actorType, actorId, resolvedName)}
-      avatarUrl={resolvedAvatarUrl}
-      isAgent={actorType === "agent"}
-      isSystem={actorType === "system"}
-      isSquad={actorType === "squad"}
-      size={size}
-      className={className}
-    />
-  );
+  const base: ComponentProps<typeof ActorAvatarBase> = {
+    name: resolvedName,
+    initials: getActorInitials(actorType, actorId, resolvedName),
+    avatarUrl: resolvedAvatarUrl,
+    isAgent: actorType === "agent",
+    isSystem: actorType === "system",
+    isSquad: actorType === "squad",
+    size,
+    className,
+  };
+  const client = useContext(QueryClientContext);
+  const avatar =
+    actorType === "agent" && client && ws?.id ? (
+      <AgentAvatar
+        wsId={ws.id}
+        agentId={actorId}
+        activity={activity}
+        follow={!!showStatusDot || AVATAR_SIZE_PX[size ?? DEFAULT_AVATAR_SIZE] >= LIVE_FROM}
+        base={base}
+      />
+    ) : (
+      <ActorAvatarBase {...base} />
+    );
 
   // Optional presence overlay. Only meaningful for agents — members have no
   // presence backbone. Wrapping unconditionally with relative inline-flex
@@ -188,6 +210,67 @@ export function ActorAvatar({
     return <SquadAvatarHoverCard squadId={actorId}>{content}</SquadAvatarHoverCard>;
   }
   return content;
+}
+
+/** From this diameter a light may move; under it, it is a still picture. */
+const LIVE_FROM = 32;
+/** Says nothing while the agents load, so a picture never flashes before a light. */
+const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+interface AgentAvatarProps {
+  wsId: string;
+  agentId: string;
+  activity?: SoulActivity;
+  base: ComponentProps<typeof ActorAvatarBase>;
+}
+
+function AgentAvatar({ follow, ...props }: AgentAvatarProps & { follow: boolean }) {
+  const soul = useAgentSoul(props.wsId, props.agentId);
+  return follow && props.activity === undefined && soul.light ? (
+    <FollowingAvatar {...props} soul={soul} />
+  ) : (
+    <AgentPicture {...props} soul={soul} />
+  );
+}
+
+function FollowingAvatar(props: AgentAvatarProps & { soul: AgentSoul }) {
+  const activity = useAgentSoulState(props.wsId, props.soul.agent);
+  return <AgentPicture {...props} activity={activity} />;
+}
+
+/** The agent's light, or its picture when that is what is asked for. */
+function AgentPicture({ soul, activity = "rest", base }: AgentAvatarProps & { soul: AgentSoul }) {
+  useSyncExternalStore(subscribeSoulTheme, soulThemeVersion, () => 0);
+  const px = AVATAR_SIZE_PX[base.size ?? DEFAULT_AVATAR_SIZE];
+  if (!soul.light) {
+    return <ActorAvatarBase {...base} avatarUrl={!soul.agent && soul.loading ? BLANK : base.avatarUrl} />;
+  }
+  if (px >= LIVE_FROM && WORKING.has(activity)) {
+    const diameter = `var(--avatar-slot-size, ${px}px)`;
+    return (
+      <span
+        role="img"
+        aria-label={base.name}
+        data-slot="avatar"
+        data-mc="avatar"
+        data-type="agent"
+        className={cn("inline-flex shrink-0 overflow-hidden", base.className, "rounded-avatar")}
+        style={{ width: diameter, height: diameter }}
+      >
+        <SoulOrb
+          name={soul.light.letters}
+          seed={soul.light.seed}
+          weave={soul.light.weave}
+          hue={soul.light.hue}
+          effort={null}
+          activity={activity}
+          size={px}
+          className="!size-full"
+        />
+      </span>
+    );
+  }
+  return <ActorAvatarBase {...base} avatarUrl={soulStill(soul.light, px, activity) ?? base.avatarUrl} />;
 }
 
 /**

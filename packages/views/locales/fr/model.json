@@ -17,5 +17,6 @@
   "new_session": "Cette discussion continuera dans une nouvelle session.",
   "count": "{{formatted}} caractères",
   "put_back": "Remettre dans le texte",
-  "put_back_failed": "Impossible de remettre le texte"
+  "put_back_failed": "Impossible de remettre le texte",
+  "speed": "Vitesse"
 }

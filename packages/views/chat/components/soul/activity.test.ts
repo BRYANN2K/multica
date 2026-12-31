@@ -35,7 +35,7 @@ describe("soulActivityOf", () => {
   });
 
   it("waits when the agent is offline or the run is held", () => {
-    expect(soulActivityOf({ phase: "working", status: "queued", availability: "offline" })).toBe("waiting");
+    expect(soulActivityOf({ phase: "working", status: "queued", availability: "offline" })).toBe("offline");
     expect(soulActivityOf({ phase: "working", status: "running", held: true })).toBe("waiting");
   });
 

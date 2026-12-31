@@ -23,6 +23,7 @@ import { cn } from "@multica/ui/lib/utils";
 import { ActorAvatar } from "../../common/actor-avatar";
 import { PaidFeatureNotice, PaidFeatureUpgradeBadge } from "../../billing";
 import { AvatarUploadControl } from "../../common/avatar-upload-control";
+import { SoulLightEditor } from "../../common/soul-light-editor";
 import { useT } from "../../i18n";
 import {
   SettingsCard,
@@ -123,11 +124,11 @@ export function AgentConfigurationPanel({
         title={t(($) => $.creation_studio.sections.identity)}
       >
         <SettingsCard>
-          <DraftFieldRow
-            compact={compact}
-            label={t(($) => $.create_dialog.avatar.change_aria)}
-          >
-            <div className={cn(!compact && "sm:flex sm:justify-end")}>
+          <SoulLightEditor
+            name={draft.name.trim()}
+            value={draft.light ?? null}
+            onChange={(light) => set("light", light)}
+            picture={
               <AvatarUploadControl
                 variant="agent"
                 value={draft.avatarUrl ?? draft.defaultAvatarUrl ?? null}
@@ -137,8 +138,8 @@ export function AgentConfigurationPanel({
                 onEmojiSelected={(value) => set("avatarUrl", value)}
                 onClear={draft.avatarUrl ? () => set("avatarUrl", null) : undefined}
               />
-            </div>
-          </DraftFieldRow>
+            }
+          />
           <AgentNameField
             compact={compact}
             name={draft.name}

@@ -43,6 +43,8 @@ export function EffortSlider({
   action,
   handleRef,
   onChange,
+  onPreview,
+  compact = false,
 }: {
   /** The id of the model on stage. */
   model: string;
@@ -58,6 +60,10 @@ export function EffortSlider({
   action?: ReactNode;
   handleRef?: Ref<EffortSliderHandle>;
   onChange: (value: string) => void;
+  /** Where the effort on screen stands, 0 to 1, also while the handle moves. Null when unset. */
+  onPreview?: (at: number | null) => void;
+  /** A beam of 88 px for a panel with little height. */
+  compact?: boolean;
 }) {
   const reduceMotion = useReducedMotion();
   const last = levels.length - 1;
@@ -75,6 +81,12 @@ export function EffortSlider({
   const handleX = useTransform(position, (p) => `${p * 100}%`);
   const trackRef = useRef<HTMLDivElement>(null);
   const lit = index >= 0;
+  const previewRef = useRef(onPreview);
+  useEffect(() => {
+    previewRef.current = onPreview;
+  });
+  const preview = lit && last > 0 ? index / last : null;
+  useEffect(() => previewRef.current?.(preview), [preview]);
 
   const settle = useCallback(
     (to: number) => {
@@ -149,7 +161,7 @@ export function EffortSlider({
   const current = levels[index];
   return (
     <div data-slot="effort" data-lit={lit || undefined} className="relative">
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start gap-3 px-4 pt-3">
+      <div className={cn("pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start gap-3 px-4", compact ? "pt-0.5" : "pt-3")}>
         {title}
         <span className="relative ml-auto flex h-6 max-w-1/2 shrink-0 items-center overflow-hidden text-body font-medium text-foreground">
           <AnimatePresence initial={false} mode="popLayout">
@@ -175,7 +187,10 @@ export function EffortSlider({
         aria-valuemax={last}
         aria-valuenow={stop}
         aria-valuetext={current?.label ?? unsetLabel}
-        className="group/effort relative cursor-grab touch-none pt-9 pb-2 outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:cursor-grabbing"
+        className={cn(
+          "group/effort relative cursor-grab touch-none outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:cursor-grabbing",
+          compact ? "pt-6 pb-1" : "pt-9 pb-2",
+        )}
         onKeyDown={(e) => {
           const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
           const next =
@@ -213,9 +228,9 @@ export function EffortSlider({
         onPointerUp={() => release(false)}
         onPointerCancel={() => release(true)}
       >
-        <ConstructCanvas model={model} position={position} swell={swell} wave={wave} lit={lit} inset={STAGE_INSET} className="h-40" />
+        <ConstructCanvas model={model} position={position} swell={swell} wave={wave} lit={lit} inset={STAGE_INSET} className={compact ? "h-22" : "h-40"} />
         <div ref={trackRef} style={{ insetInline: STAGE_INSET }} className="pointer-events-none absolute inset-y-0">
-          <motion.div aria-hidden style={{ x: handleX }} className="absolute inset-x-0 top-11 bottom-9">
+          <motion.div aria-hidden style={{ x: handleX }} className={cn("absolute inset-x-0", compact ? "top-8 bottom-6" : "top-11 bottom-9")}>
             <span
               className={cn(
                 "absolute inset-y-0 left-0 w-px -translate-x-1/2 bg-linear-to-b from-transparent to-foreground/70 transition-opacity duration-150 motion-reduce:transition-none",
@@ -230,7 +245,7 @@ export function EffortSlider({
               )}
             />
           </motion.div>
-          <div aria-hidden className="absolute inset-x-0 bottom-9 h-px bg-foreground/12">
+          <div aria-hidden className={cn("absolute inset-x-0 h-px bg-foreground/12", compact ? "bottom-6" : "bottom-9")}>
             {levels.map((level, i) => (
               <span
                 key={level.value}
@@ -243,7 +258,7 @@ export function EffortSlider({
             ))}
           </div>
         </div>
-        <div aria-hidden className="flex justify-between px-4 pt-4 text-micro text-muted-foreground">
+        <div aria-hidden className={cn("flex justify-between px-4 text-micro text-muted-foreground", compact ? "pt-2" : "pt-4")}>
           <span>{startLabel}</span>
           <span>{endLabel}</span>
         </div>

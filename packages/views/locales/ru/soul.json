@@ -10,8 +10,34 @@
     "editing": "Редактирует",
     "browsing": "Смотрит в интернете",
     "done": "Готово",
-    "failed": "Ошибка"
+    "failed": "Ошибка",
+    "asking": "Ждёт вашего ответа",
+    "offline": "Не в сети",
+    "asleep": "Спит",
+    "quota": "Квота исчерпана"
   },
   "head_label": "{{agent}}, {{activity}}",
-  "head_label_action": "{{agent}}, {{activity}}: {{action}}"
+  "head_label_action": "{{agent}}, {{activity}}: {{action}}",
+  "editor": {
+    "title": "Свечение",
+    "use_light": "Свечение",
+    "use_picture": "Картинка",
+    "picture_hint": "Выберите картинку. Свечение останется сохранённым.",
+    "preview_label": "Свечение агента {{name}}",
+    "sizes_label": "Свечение в тех размерах, в которых оно показывается",
+    "random": "Случайно",
+    "reset": "Вернуть по имени",
+    "undo": "Отменить",
+    "letters": "Буквы",
+    "letters_hint": "До 24. Если пусто, форму задаёт имя.",
+    "seed": "Зерно",
+    "color": "Цвет",
+    "threads": "Нити",
+    "threads_name": "По имени",
+    "threads_rings": "Кольца",
+    "threads_ribs": "Рёбра",
+    "threads_thread": "Одна нить",
+    "threads_braid": "Коса",
+    "threads_mesh": "Сетка"
+  }
 }

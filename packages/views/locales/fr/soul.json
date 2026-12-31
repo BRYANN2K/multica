@@ -10,8 +10,34 @@
     "editing": "Modification",
     "browsing": "Navigation sur le web",
     "done": "Terminé",
-    "failed": "Échec"
+    "failed": "Échec",
+    "asking": "Attend votre réponse",
+    "offline": "Hors ligne",
+    "asleep": "En veille",
+    "quota": "Quota épuisé"
   },
   "head_label": "{{agent}}, {{activity}}",
-  "head_label_action": "{{agent}}, {{activity}} : {{action}}"
+  "head_label_action": "{{agent}}, {{activity}} : {{action}}",
+  "editor": {
+    "title": "Lumière",
+    "use_light": "Lumière",
+    "use_picture": "Image",
+    "picture_hint": "Choisissez une image. La lumière reste enregistrée.",
+    "preview_label": "Lumière de {{name}}",
+    "sizes_label": "La lumière aux tailles où elle apparaît",
+    "random": "Au hasard",
+    "reset": "Revenir au nom",
+    "undo": "Annuler",
+    "letters": "Lettres",
+    "letters_hint": "24 au plus. Vide, le nom fait la forme.",
+    "seed": "Graine",
+    "color": "Teinte",
+    "threads": "Fils",
+    "threads_name": "Selon le nom",
+    "threads_rings": "Anneaux",
+    "threads_ribs": "Côtes",
+    "threads_thread": "Un seul fil",
+    "threads_braid": "Tresse",
+    "threads_mesh": "Maille"
+  }
 }

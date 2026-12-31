@@ -10,8 +10,34 @@
     "editing": "編集中",
     "browsing": "Web を閲覧中",
     "done": "完了",
-    "failed": "失敗"
+    "failed": "失敗",
+    "asking": "回答を待っています",
+    "offline": "オフライン",
+    "asleep": "スリープ中",
+    "quota": "利用枠切れ"
   },
   "head_label": "{{agent}}、{{activity}}",
-  "head_label_action": "{{agent}}、{{activity}}：{{action}}"
+  "head_label_action": "{{agent}}、{{activity}}：{{action}}",
+  "editor": {
+    "title": "ライト",
+    "use_light": "ライト",
+    "use_picture": "画像",
+    "picture_hint": "画像を選んでください。ライトは保存されたままです。",
+    "preview_label": "{{name}}のライト",
+    "sizes_label": "表示される各サイズのライト",
+    "random": "ランダム",
+    "reset": "名前から作り直す",
+    "undo": "元に戻す",
+    "letters": "文字",
+    "letters_hint": "24文字まで。空欄の場合は名前が形を決めます。",
+    "seed": "シード",
+    "color": "色",
+    "threads": "糸",
+    "threads_name": "名前に合わせる",
+    "threads_rings": "リング",
+    "threads_ribs": "リブ",
+    "threads_thread": "一本の糸",
+    "threads_braid": "組みひも",
+    "threads_mesh": "網目"
+  }
 }
