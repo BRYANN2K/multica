@@ -2892,5 +2892,78 @@
       "skill_labels": "Étiquettes de skills",
       "properties": "Propriétés"
     }
+  },
+  "sections": {
+    "title": {
+      "you": "Vous",
+      "appearance": "Apparence",
+      "notifications": "Notifications",
+      "shortcuts": "Raccourcis",
+      "workspace": "Espace de travail",
+      "tasks": "Tâches",
+      "connections": "Connexions",
+      "agents": "Agents et machines",
+      "tools": "Outils",
+      "advanced": "Avancé"
+    },
+    "block": {
+      "thresholds": "Seuils",
+      "step_library": "Statuts des tâches",
+      "classic": "Disposition",
+      "danger": "Quitter ou supprimer l’espace de travail",
+      "repos": "Dépôts par projet"
+    },
+    "door": {
+      "squads": "Squads",
+      "guests": "Invités",
+      "factory": "Étapes de l’usine",
+      "machines": "Machines",
+      "skills": "Skills",
+      "apps": "Apps",
+      "factory_hint": "Les étapes d’une tâche et qui s’en charge, dans l’éditeur de l’usine",
+      "squads_hint": "Des groupes d’agents menés par un responsable",
+      "squads_count_one": "{{count}} groupe d’agents mené par un responsable",
+      "squads_count_other": "{{count}} groupes d’agents menés par un responsable",
+      "guests_hint": "Des personnes limitées aux projets que vous partagez",
+      "guests_count_one": "{{count}} personne limitée aux projets partagés",
+      "guests_count_other": "{{count}} personnes limitées aux projets partagés",
+      "machines_hint": "Les ordinateurs qui exécutent vos agents",
+      "machines_count_one": "{{count}} machine",
+      "machines_count_other": "{{count}} machines",
+      "machines_offline_one": "{{count}} hors ligne",
+      "machines_offline_other": "{{count}} hors ligne",
+      "machines_line": "{{machines}}, {{offline}}",
+      "skills_hint": "Des consignes que vos agents réutilisent",
+      "skills_count_one": "{{count}} skill que vos agents réutilisent",
+      "skills_count_other": "{{count}} skills que vos agents réutilisent",
+      "apps_hint": "Les services que vos agents peuvent utiliser pour vous"
+    },
+    "repos": {
+      "filter": "Filtrer les projets",
+      "none": "Aucun dépôt",
+      "empty": "Aucun projet",
+      "failed": "Impossible de charger les dépôts",
+      "retry": "Réessayer",
+      "more_one": "Afficher {{count}} de plus",
+      "more_other": "Afficher {{count}} de plus"
+    },
+    "default_agent": {
+      "label": "Agent par défaut",
+      "hint": "Utilisé quand vous ne nommez aucun agent"
+    },
+    "thresholds_note": "Changer l’étiquette d’une décision en crée une seconde ; l’ancienne reste sur ses tâches. Pour n’en garder qu’une, renommez-la d’abord dans Tâches, parmi les étiquettes, puis saisissez le même nom ici.",
+    "hint": {
+      "thresholds": "Quand le plan signale, relance et compte",
+      "step_library": "Les statuts parmi lesquels les étapes de l’usine choisissent",
+      "classic": "La fenêtre de l’app, ou l’ancienne interface",
+      "danger": "Des actions qui ne s’annulent pas",
+      "chat_runs": "Ce qu’une exécution montre dans la discussion",
+      "pull_requests": "Fusionner, suivre et réparer depuis la discussion",
+      "security": "Les secrets repérés dans les textes, et leur sort",
+      "developer_access": "Jetons d’API, connexion MCP et journaux",
+      "storage": "La place prise sur cet ordinateur, et quoi supprimer",
+      "updates": "La version de l’app et sa façon de se mettre à jour"
+    },
+    "github_off": "GitHub n’est pas configuré sur ce serveur."
   }
 }

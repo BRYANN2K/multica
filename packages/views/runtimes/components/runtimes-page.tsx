@@ -92,6 +92,7 @@ import { ConnectRemoteDialog } from "./connect-remote-dialog";
 import { ProviderLogo } from "./provider-logo";
 import { RuntimeList, buildWorkloadIndex } from "./runtime-list";
 import { RuntimesIntro } from "./runtimes-intro";
+import { nothingThatCannotWork } from "./offered";
 import {
   isPendingCustomRuntime,
   pendingRuntimeFromProfile,
@@ -265,7 +266,12 @@ export function RuntimesPage({
   const listLoading = isAuthLoading || runtimesLoading || profilesLoading || !!identityLoading;
 
   const isDesktop = hasLocalMachine === true;
-  const qoder = qoderConnection ?? null;
+  // The desktop app only lists what can work here.
+  const simple = nothingThatCannotWork();
+  const qoder =
+    qoderConnection && (!simple || qoderConnection.available || qoderConnection.configured)
+      ? qoderConnection
+      : null;
   const qoderHref = paths.runtimeDetail(QODER_RUNTIME_LOCATOR);
   // Qoder's runtime registers like a machine, but it is listed once, as a
   // cloud service — never as a machine, even when this server cannot run
@@ -299,7 +305,7 @@ export function RuntimesPage({
     qoder !== null &&
     (statusFilter === "all" ||
       (qoderConfigured && matchesStatus(qoderIsOnline(qoder))));
-  const visibleComingSoon = statusFilter === "all" ? COMING_SOON_SERVICES : [];
+  const visibleComingSoon = statusFilter === "all" && !simple ? COMING_SOON_SERVICES : [];
   const showThisComputerRow =
     !filtering && !isDesktop && machineList.length === 0;
   const showAddMachineRow = !filtering && machineList.length === 0;
@@ -344,6 +350,7 @@ export function RuntimesPage({
     qoder,
     onAddMachine: () => setShowConnectDialog(true),
     onQoder: openQoder,
+    comingSoon: simple ? [] : COMING_SOON_SERVICES,
   };
 
   const columns = useMemo<CollectionColumn<RuntimeRow>[]>(
@@ -471,7 +478,7 @@ export function RuntimesPage({
           count: configuredCloudCount,
           rows: cloudRows,
         },
-      ];
+      ].filter((group) => !simple || group.rows.length > 0 || group.key !== "cloud");
   const rowHref = (row: RuntimeRow) =>
     row.kind === "machine"
       ? paths.runtimeDetail(row.machine.id)
@@ -551,7 +558,8 @@ export function RuntimesPage({
             }
           />
           <div className="flex flex-col gap-6 px-6 pt-6 pb-16 empty:hidden">
-            {rowsReady &&
+            {!simple &&
+              rowsReady &&
               !agentsLoading &&
               !chatSessionsLoading &&
               memberNeedsMikaSetup(agents, chatSessions) &&
@@ -591,6 +599,7 @@ function AddRuntimeMenu({
   qoder,
   onAddMachine,
   onQoder,
+  comingSoon,
   trigger,
   align = "end",
 }: {
@@ -599,6 +608,7 @@ function AddRuntimeMenu({
   qoder: QoderConnection | null;
   onAddMachine: () => void;
   onQoder: () => void;
+  comingSoon: readonly (typeof COMING_SOON_SERVICES)[number][];
   trigger?: ReactElement;
   align?: "start" | "end";
 }) {
@@ -640,9 +650,11 @@ function AddRuntimeMenu({
             onClick={onAddMachine}
           />
         </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>{t(($) => $.page.add_menu.cloud_services)}</DropdownMenuLabel>
+        {qoder || comingSoon.length ? <DropdownMenuSeparator /> : null}
+        <DropdownMenuGroup className="empty:hidden">
+          {qoder || comingSoon.length ? (
+            <DropdownMenuLabel>{t(($) => $.page.add_menu.cloud_services)}</DropdownMenuLabel>
+          ) : null}
           {qoder && (
             <AddMenuItem
               icon={<ProviderLogo provider="qoder_cloud" className="size-4" />}
@@ -660,7 +672,7 @@ function AddRuntimeMenu({
               onClick={onQoder}
             />
           )}
-          {COMING_SOON_SERVICES.map((service) => (
+          {comingSoon.map((service) => (
             <AddMenuItem
               key={service.provider}
               icon={<ProviderLogo provider={service.provider} className="size-4" />}

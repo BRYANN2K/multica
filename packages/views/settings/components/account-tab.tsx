@@ -213,7 +213,7 @@ export function AccountTab() {
 
       <TwoFactorSection />
 
-      <SettingsSection title={t(($) => $.workspace.danger_zone)}>
+      <SettingsSection anchor="danger" title={t(($) => $.workspace.danger_zone)}>
         <SettingsCard>
           <SettingsRow
             anchor="delete-account"

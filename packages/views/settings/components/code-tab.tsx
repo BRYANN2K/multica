@@ -36,6 +36,7 @@ import { useComposioAvailable } from "../../common/use-composio-available";
 import { AppLink } from "../../navigation";
 import { useT } from "../../i18n";
 import { openExternal } from "../../platform";
+import { nothingThatCannotWork } from "../../runtimes/components/offered";
 import {
   SettingsCard,
   SettingsInfoNote,
@@ -85,6 +86,11 @@ export function CodeTab() {
   const configured = installationData?.configured ?? false;
   const canManageGitHub = installationData?.can_manage === true;
   const connected = installations.length > 0;
+  // In the desktop app a connection the server cannot make is not offered: one line says so.
+  const offered = !nothingThatCannotWork() || configured;
+  const unset = nothingThatCannotWork() && !!installationData && !configured && !connected;
+  // Nor, before the server has answered, is anyone told to ask an administrator.
+  const unread = nothingThatCannotWork() && !installationData;
 
   const flags = deriveGitHubSettings(workspace);
   const [savingKey, setSavingKey] = useState<GitHubSettingsKey | "agent_git_identity_mode" | null>(null);
@@ -168,7 +174,12 @@ export function CodeTab() {
   const pausedNote = !flags.enabled ? (
     <span className="block">{t(($) => $.github.master_description_off)}</span>
   ) : null;
-  const githubDetail = connected ? pausedNote : !canManageGitHub ? (
+  const githubDetail = unset ? (
+    <>
+      {t(($) => $.sections.github_off)}
+      {pausedNote}
+    </>
+  ) : connected || unread ? pausedNote : !canManageGitHub ? (
     <>
       {t(($) => $.github.contact_admin_to_connect)}
       {pausedNote}
@@ -235,19 +246,21 @@ export function CodeTab() {
           >
             {canManageGitHub ? (
               <span className="flex items-center gap-1">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleConnect}
-                  disabled={connecting || !configured}
-                  aria-busy={connecting || undefined}
-                >
-                  {connecting
-                    ? t(($) => $.github.connect_opening)
-                    : connected
-                      ? t(($) => $.github.add_account)
-                      : t(($) => $.github.connect_github)}
-                </Button>
+                {offered ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleConnect}
+                    disabled={connecting || !configured}
+                    aria-busy={connecting || undefined}
+                  >
+                    {connecting
+                      ? t(($) => $.github.connect_opening)
+                      : connected
+                        ? t(($) => $.github.add_account)
+                        : t(($) => $.github.connect_github)}
+                  </Button>
+                ) : null}
                 {/* Always expose Pause/Resume GitHub features for workspace
                     admins — even with zero installations or without an App
                     configured — so local gh PR sync/polling can be paused too.

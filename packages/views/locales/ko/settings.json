@@ -2869,5 +2869,72 @@
       "skill_labels": "스킬 라벨",
       "properties": "속성"
     }
+  },
+  "sections": {
+    "title": {
+      "you": "나",
+      "appearance": "모양",
+      "notifications": "알림",
+      "shortcuts": "단축키",
+      "workspace": "워크스페이스",
+      "tasks": "작업",
+      "connections": "연결",
+      "agents": "에이전트와 머신",
+      "tools": "도구",
+      "advanced": "고급"
+    },
+    "block": {
+      "thresholds": "기준값",
+      "step_library": "작업 상태",
+      "classic": "레이아웃",
+      "danger": "워크스페이스 나가기 및 삭제",
+      "repos": "프로젝트별 저장소"
+    },
+    "door": {
+      "squads": "스쿼드",
+      "guests": "게스트",
+      "factory": "팩토리 단계",
+      "machines": "머신",
+      "skills": "스킬",
+      "apps": "앱",
+      "factory_hint": "작업 단계와 담당자는 팩토리 편집기에서 정합니다",
+      "squads_hint": "리더가 있는 에이전트 그룹",
+      "squads_count_other": "리더가 있는 에이전트 그룹 {{count}}개",
+      "guests_hint": "공유한 프로젝트만 사용할 수 있는 사람",
+      "guests_count_other": "공유 프로젝트만 사용할 수 있는 사람 {{count}}명",
+      "machines_hint": "에이전트를 실행하는 컴퓨터",
+      "machines_count_other": "머신 {{count}}대",
+      "machines_offline_other": "오프라인 {{count}}대",
+      "machines_line": "{{machines}}, {{offline}}",
+      "skills_hint": "에이전트가 다시 쓰는 지침",
+      "skills_count_other": "에이전트가 다시 쓰는 스킬 {{count}}개",
+      "apps_hint": "에이전트가 대신 사용할 수 있는 서비스"
+    },
+    "repos": {
+      "filter": "프로젝트 필터",
+      "none": "저장소 없음",
+      "empty": "프로젝트 없음",
+      "failed": "저장소를 불러오지 못했습니다",
+      "retry": "다시 시도",
+      "more_other": "{{count}}개 더 보기"
+    },
+    "default_agent": {
+      "label": "기본 에이전트",
+      "hint": "에이전트를 지정하지 않으면 사용됩니다"
+    },
+    "thresholds_note": "결정 라벨을 바꾸면 두 번째 라벨이 만들어지고 기존 라벨은 해당 작업에 남습니다. 하나만 두려면 먼저 작업의 라벨에서 이름을 바꾼 다음 여기에 같은 이름을 입력하세요.",
+    "hint": {
+      "thresholds": "플랜이 알리고, 다시 시도하고, 세는 시점",
+      "step_library": "팩토리 단계에서 고를 수 있는 상태",
+      "classic": "앱 창 또는 기존 화면",
+      "danger": "되돌릴 수 없는 작업",
+      "chat_runs": "채팅에 표시할 실행 내용",
+      "pull_requests": "채팅에서 병합, 확인, 복구",
+      "security": "텍스트에서 발견한 비밀 정보와 처리 방식",
+      "developer_access": "API 토큰, MCP 연결, 로그",
+      "storage": "이 컴퓨터에서 사용 중인 공간과 삭제할 항목",
+      "updates": "앱 버전과 업데이트 방식"
+    },
+    "github_off": "이 서버에는 GitHub가 설정되어 있지 않습니다."
   }
 }

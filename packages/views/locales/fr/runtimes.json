@@ -356,6 +356,18 @@
       "completed": "Mise à jour terminée. Le daemon redémarre...",
       "failed": "Échec de la mise à jour",
       "timeout": "Délai dépassé"
+    },
+    "confirm": {
+      "title": "Mettre à jour cette machine ?",
+      "reading": "Recherche des exécutions en cours...",
+      "unread": "Impossible de lire les exécutions en cours. Aucune n’est arrêtée : la mise à jour attend leur fin.",
+      "idle": "Aucune exécution n’est en cours dessus. La mise à jour commence maintenant.",
+      "runs_one": "{{count}} exécution est en cours. Elle n’est pas arrêtée : la mise à jour attend sa fin.",
+      "runs_other": "{{count}} exécutions sont en cours. Aucune n’est arrêtée : la mise à jour attend leur fin.",
+      "more_one": "Et {{count}} autre",
+      "more_other": "Et {{count}} autres",
+      "unknown_agent": "Agent",
+      "no_task": "Exécution sans tâche"
     }
   },
   "charts": {

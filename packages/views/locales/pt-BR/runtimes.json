@@ -356,6 +356,18 @@
       "completed": "Atualização concluída. O daemon está reiniciando...",
       "failed": "Falha na atualização",
       "timeout": "Tempo esgotado"
+    },
+    "confirm": {
+      "title": "Atualizar esta máquina?",
+      "reading": "Procurando execuções em andamento...",
+      "unread": "Não foi possível ler as execuções em andamento. Nenhuma é interrompida: a atualização espera que terminem.",
+      "idle": "Não há execução em andamento nela. A atualização começa agora.",
+      "runs_one": "{{count}} execução está em andamento. Ela não é interrompida: a atualização espera que termine.",
+      "runs_other": "{{count}} execuções estão em andamento. Nenhuma é interrompida: a atualização espera que terminem.",
+      "more_one": "E mais {{count}}",
+      "more_other": "E mais {{count}}",
+      "unknown_agent": "Agente",
+      "no_task": "Execução sem tarefa"
     }
   },
   "charts": {

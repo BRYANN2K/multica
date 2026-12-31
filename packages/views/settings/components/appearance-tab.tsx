@@ -97,6 +97,7 @@ import { openExternal } from "../../platform/open-external";
 import { themeFolderAPI } from "../../platform/theme-folder";
 import { useThemeInstallDialog } from "../../common/theme-install-dialog";
 import { FullWindowRow } from "./full-window-row";
+import { nothingThatCannotWork } from "../../runtimes/components/offered";
 import { WindowStartRow } from "./window-start-row";
 import { WindowGroundRow } from "./window-ground-row";
 import { ChatLookRows } from "./chat-look-rows";
@@ -621,16 +622,18 @@ function OwnThemeRow({ theme }: { theme: Theme }) {
       anchor="theme-import"
     >
       <div className="flex items-center gap-2">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="text-muted-foreground"
-          onClick={() => openExternal(themeGuideUrl(locale))}
-          aria-label={t(($) => $.appearance.tools.guide)}
-          title={t(($) => $.appearance.tools.guide)}
-        >
-          <BookOpen />
-        </Button>
+        {nothingThatCannotWork() ? null : (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="text-muted-foreground"
+            onClick={() => openExternal(themeGuideUrl(locale))}
+            aria-label={t(($) => $.appearance.tools.guide)}
+            title={t(($) => $.appearance.tools.guide)}
+          >
+            <BookOpen />
+          </Button>
+        )}
         {folder ? (
           <Button
             variant="ghost"

@@ -2869,5 +2869,72 @@
       "skill_labels": "スキルラベル",
       "properties": "プロパティ"
     }
+  },
+  "sections": {
+    "title": {
+      "you": "あなた",
+      "appearance": "外観",
+      "notifications": "通知",
+      "shortcuts": "ショートカット",
+      "workspace": "ワークスペース",
+      "tasks": "タスク",
+      "connections": "接続",
+      "agents": "エージェントとマシン",
+      "tools": "ツール",
+      "advanced": "詳細設定"
+    },
+    "block": {
+      "thresholds": "しきい値",
+      "step_library": "タスクのステータス",
+      "classic": "レイアウト",
+      "danger": "ワークスペースの退出と削除",
+      "repos": "プロジェクトごとのリポジトリ"
+    },
+    "door": {
+      "squads": "スクワッド",
+      "guests": "ゲスト",
+      "factory": "ファクトリーの工程",
+      "machines": "マシン",
+      "skills": "スキル",
+      "apps": "アプリ",
+      "factory_hint": "タスクの工程と担当はファクトリーエディターで設定します",
+      "squads_hint": "リーダーがいるエージェントのグループ",
+      "squads_count_other": "リーダーがいるエージェントのグループ {{count}} 件",
+      "guests_hint": "共有したプロジェクトだけを使えるメンバー",
+      "guests_count_other": "共有プロジェクトだけを使えるメンバー {{count}} 人",
+      "machines_hint": "エージェントを実行するコンピューター",
+      "machines_count_other": "マシン {{count}} 台",
+      "machines_offline_other": "オフライン {{count}} 台",
+      "machines_line": "{{machines}}、{{offline}}",
+      "skills_hint": "エージェントが繰り返し使う指示",
+      "skills_count_other": "エージェントが再利用するスキル {{count}} 件",
+      "apps_hint": "エージェントがあなたに代わって使えるサービス"
+    },
+    "repos": {
+      "filter": "プロジェクトを絞り込む",
+      "none": "リポジトリなし",
+      "empty": "プロジェクトなし",
+      "failed": "リポジトリを読み込めませんでした",
+      "retry": "再試行",
+      "more_other": "さらに {{count}} 件を表示"
+    },
+    "default_agent": {
+      "label": "既定のエージェント",
+      "hint": "エージェントを指定しないときに使われます"
+    },
+    "thresholds_note": "判断ラベルを変更すると 2 つ目のラベルが作られ、古いラベルはそのタスクに残ります。1 つだけにするには、先に「タスク」のラベルで名前を変更してから、ここに同じ名前を入力してください。",
+    "hint": {
+      "thresholds": "プランが知らせる、再試行する、数えるタイミング",
+      "step_library": "ファクトリーの工程で選べるステータス",
+      "classic": "アプリのウィンドウ、または従来の画面",
+      "danger": "元に戻せない操作",
+      "chat_runs": "実行についてチャットに表示する内容",
+      "pull_requests": "チャットからのマージ、監視、修復",
+      "security": "テキスト内で見つかった機密情報とその扱い",
+      "developer_access": "API トークン、MCP 接続、ログ",
+      "storage": "このコンピューターの使用容量と削除する項目",
+      "updates": "アプリのバージョンと更新方法"
+    },
+    "github_off": "このサーバーでは GitHub が設定されていません。"
   }
 }

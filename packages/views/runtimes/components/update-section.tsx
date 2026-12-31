@@ -12,6 +12,7 @@ import { Button } from "@multica/ui/components/ui/button";
 import { api, ApiError } from "@multica/core/api";
 import type { RuntimeUpdate, RuntimeUpdateStatus } from "@multica/core/types";
 import { useT } from "../../i18n";
+import { UpdateConfirm } from "./update-confirm";
 
 const GITHUB_RELEASES_URL =
   "https://api.github.com/repos/multica-ai/multica/releases/latest";
@@ -129,6 +130,8 @@ interface UpdateSectionProps {
    * is disabled — upgrading would be clobbered on the next launch anyway.
    */
   launchedBy?: string | null;
+  /** Every runtime of the machine: their runs are named before it updates. */
+  machineRuntimeIds?: readonly string[];
 }
 
 export function UpdateSection({
@@ -136,7 +139,9 @@ export function UpdateSection({
   currentVersion,
   isOnline,
   launchedBy,
+  machineRuntimeIds,
 }: UpdateSectionProps) {
+  const [asking, setAsking] = useState(false);
   const { t } = useT("runtimes");
   const isManaged = launchedBy === "desktop";
   const [latestVersion, setLatestVersion] = useState<string | null>(null);
@@ -328,7 +333,7 @@ export function UpdateSection({
               <Button
                 variant="outline"
                 size="xs"
-                onClick={handleUpdate}
+                onClick={() => setAsking(true)}
                 disabled={submitting}
               >
                 <ArrowUpCircle className="h-3 w-3" />
@@ -382,7 +387,7 @@ export function UpdateSection({
               variant="ghost"
               size="xs"
               className="mt-1"
-              onClick={handleUpdate}
+              onClick={() => setAsking(true)}
             >
               {t(($) => $.update.retry)}
             </Button>
@@ -406,6 +411,14 @@ export function UpdateSection({
           }
         </p>
       )}
+
+      {asking && runtimeId ? (
+        <UpdateConfirm
+          runtimeIds={machineRuntimeIds ?? [runtimeId]}
+          onConfirm={handleUpdate}
+          onClose={() => setAsking(false)}
+        />
+      ) : null}
     </div>
   );
 }

@@ -58,6 +58,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `choices` | Choices as buttons | A question with choices ends with a `choices` block; the server keeps them as the quick actions of the answer. |
 | `chat` | Chat in the window | Numbered choices, one live line per task named, search, `/watch`, quote or turn a selection into a task, and what changed since the last visit (`views/chat/components/extras`). |
 | `runtime-truth` | Models, effort and quota as each CLI says them | Discovery and quota come from the protocol or the CLI, and an unknown quota says why. |
+| `settings` | Ten settings sections | The desktop app shows ten sections instead of one page per feature (`views/settings/components/simple`): each composes the pages of before, old addresses and search lead to the block and line, what cannot work is left out, and a machine update asks first. The web keeps the pages as they were. |
 | `vibe` | Mistral Vibe runtime | A new provider is listed in every provider registry. |
 | `queue` | Review queue | Review opens the pull requests that wait for the person, the one that waited longest first, then those still checked or worked on. Pilot reads more easily and the task page takes the new look. |
 | `lights` | Agent lights | Every agent is a light of its own, with an editor in its settings and a compact model selector. The place wears the lights of the agents at work. |
@@ -379,7 +380,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/layout/sidebar-project-menu.tsx` | window |
 | `packages/views/layout/tab-presentation.test.tsx` | plan, ux |
 | `packages/views/layout/tab-presentation.tsx` | diffs-pr, workbench, ux |
-| `packages/views/layout/v1-settings-sidebar.tsx` | ux, window |
+| `packages/views/layout/v1-settings-sidebar.tsx` | ux, window, settings |
 | `packages/views/layout/v1-sidebar.test.tsx` | plan, window |
 | `packages/views/layout/v1-sidebar.tsx` | external, plan, tabs, window |
 | `packages/views/layout/workspace-presence-prefetch.tsx` | lights |
@@ -435,15 +436,20 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/projects/components/project-workbench.tsx` | plan, window, queue |
 | `packages/views/projects/components/projects-page.tsx` | window |
 | `packages/views/projects/components/workbench-storage.ts` | plan |
+| `packages/views/runtimes/components/machine-cli-section.test.tsx` | settings |
+| `packages/views/runtimes/components/machine-cli-section.tsx` | settings |
 | `packages/views/runtimes/components/provider-logo.tsx` | vibe |
 | `packages/views/runtimes/components/rate-limit-section.tsx` | runtime-truth |
 | `packages/views/runtimes/components/runtime-detail-page.test.tsx` | window |
 | `packages/views/runtimes/components/runtime-detail-visibility.test.tsx` | window |
 | `packages/views/runtimes/components/runtime-machines.ts` | fallback |
 | `packages/views/runtimes/components/runtime-profile-catalog.ts` | vibe |
+| `packages/views/runtimes/components/runtime-profiles-dialog.tsx` | settings |
 | `packages/views/runtimes/components/runtimes-intro.tsx` | window |
 | `packages/views/runtimes/components/runtimes-page.test.tsx` | window |
-| `packages/views/runtimes/components/runtimes-page.tsx` | window |
+| `packages/views/runtimes/components/runtimes-page.tsx` | window, settings |
+| `packages/views/runtimes/components/update-section.test.tsx` | settings |
+| `packages/views/runtimes/components/update-section.tsx` | settings |
 | `packages/views/runtimes/index.ts` | window |
 | `packages/views/search/commands/context-commands.tsx` | window |
 | `packages/views/search/commands/global-commands.tsx` | tabs, window |
@@ -453,20 +459,26 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/search/pages/other-pages.tsx` | window |
 | `packages/views/search/pages/page-view.tsx` | window |
 | `packages/views/search/root-view.tsx` | external |
-| `packages/views/search/search-command.test.tsx` | window |
+| `packages/views/search/search-command.test.tsx` | window, settings |
 | `packages/views/search/types.ts` | window |
 | `packages/views/search/use-root-model.ts` | external, window |
+| `packages/views/settings/components/account-tab.tsx` | settings |
 | `packages/views/settings/components/appearance-tab.test.tsx` | runfiles, look |
-| `packages/views/settings/components/appearance-tab.tsx` | runfiles, window, first |
+| `packages/views/settings/components/appearance-tab.tsx` | runfiles, window, first, settings |
+| `packages/views/settings/components/code-tab.tsx` | settings |
+| `packages/views/settings/components/git-identity-section.tsx` | settings |
 | `packages/views/settings/components/issue-statuses-tab.test.tsx` | factory |
 | `packages/views/settings/components/issue-statuses-tab.tsx` | factory |
 | `packages/views/settings/components/keyboard-shortcuts-tab.test.tsx` | plan |
 | `packages/views/settings/components/keyboard-shortcuts-tab.tsx` | enter |
 | `packages/views/settings/components/preferences-tab.tsx` | factory |
+| `packages/views/settings/components/quick-chat-agent-row.tsx` | settings |
+| `packages/views/settings/components/settings-layout.tsx` | settings |
 | `packages/views/settings/components/settings-page.test.tsx` | workbench, external |
-| `packages/views/settings/components/settings-page.tsx` | workbench, external, factory |
-| `packages/views/settings/components/use-settings-search-index.ts` | workbench, external |
-| `packages/views/settings/components/use-settings-tabs.ts` | workbench, external |
+| `packages/views/settings/components/settings-page.tsx` | workbench, external, factory, settings |
+| `packages/views/settings/components/use-settings-search-index.ts` | workbench, external, settings |
+| `packages/views/settings/components/use-settings-tabs.ts` | workbench, external, settings |
+| `packages/views/settings/components/workspace-tab.tsx` | settings |
 | `packages/views/settings/index.ts` | workbench, external |
 | `packages/views/test/issue-detail-harness.tsx` | window |
 | `packages/views/workflows/workflow-editor-page.test.tsx` | factory |

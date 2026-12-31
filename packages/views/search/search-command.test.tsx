@@ -3089,7 +3089,8 @@ describe("SearchCommand", () => {
       await user.type(input(), "Daemon");
       expect(renderedValues()).toContain("setting:daemon");
       const group = await screen.findByRole("group", { name: "Settings" });
-      expect(within(group).getByText("Settings › This device")).toBeInTheDocument();
+      // On desktop the daemon is a block of the Agents and machines section.
+      expect(within(group).getByText("Settings › Agents and machines")).toBeInTheDocument();
       fireEvent.keyDown(input(), { key: "Enter" });
       expect(mockPush).toHaveBeenCalledWith("/ws-test/settings?tab=daemon");
     });

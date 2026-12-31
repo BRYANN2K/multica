@@ -2869,5 +2869,72 @@
       "skill_labels": "Skill 标签",
       "properties": "自定义属性"
     }
+  },
+  "sections": {
+    "title": {
+      "you": "你",
+      "appearance": "外观",
+      "notifications": "通知",
+      "shortcuts": "快捷键",
+      "workspace": "工作区",
+      "tasks": "任务",
+      "connections": "连接",
+      "agents": "智能体与机器",
+      "tools": "工具",
+      "advanced": "高级"
+    },
+    "block": {
+      "thresholds": "阈值",
+      "step_library": "任务状态",
+      "classic": "布局",
+      "danger": "退出或删除工作区",
+      "repos": "按项目查看仓库"
+    },
+    "door": {
+      "squads": "小队",
+      "guests": "访客",
+      "factory": "工厂步骤",
+      "machines": "机器",
+      "skills": "Skills",
+      "apps": "应用",
+      "factory_hint": "在工厂编辑器中设置任务步骤及负责者",
+      "squads_hint": "有负责人的智能体小组",
+      "squads_count_other": "{{count}} 个有负责人的智能体小组",
+      "guests_hint": "只能访问共享项目的人员",
+      "guests_count_other": "{{count}} 位只能访问共享项目的人员",
+      "machines_hint": "运行智能体的电脑",
+      "machines_count_other": "{{count}} 台机器",
+      "machines_offline_other": "{{count}} 台离线",
+      "machines_line": "{{machines}}，{{offline}}",
+      "skills_hint": "智能体可重复使用的指令",
+      "skills_count_other": "{{count}} 个供智能体复用的 skill",
+      "apps_hint": "智能体可以代您使用的服务"
+    },
+    "repos": {
+      "filter": "筛选项目",
+      "none": "没有仓库",
+      "empty": "没有项目",
+      "failed": "无法加载仓库",
+      "retry": "重试",
+      "more_other": "再显示 {{count}} 个"
+    },
+    "default_agent": {
+      "label": "默认智能体",
+      "hint": "未指定智能体时使用"
+    },
+    "thresholds_note": "更改决策标签会新建第二个标签，旧标签仍保留在原有任务上。若只想保留一个，请先在\"任务\"的标签中重命名，再在此处填写相同的名称。",
+    "hint": {
+      "thresholds": "计划何时提醒、重试和计数",
+      "step_library": "工厂步骤可选用的状态",
+      "classic": "应用窗口或经典界面",
+      "danger": "无法撤销的操作",
+      "chat_runs": "聊天中显示的运行内容",
+      "pull_requests": "在聊天中合并、跟踪和修复",
+      "security": "在文本中发现的密钥及其处理方式",
+      "developer_access": "API 令牌、MCP 连接和日志",
+      "storage": "本机占用的空间及可删除的内容",
+      "updates": "应用版本及更新方式"
+    },
+    "github_off": "此服务器未配置 GitHub。"
   }
 }
