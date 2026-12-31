@@ -7,6 +7,7 @@ import { Dialog, DialogContent } from "@multica/ui/components/ui/dialog";
 import { useCreateModeStore } from "@multica/core/issues/stores/create-mode-store";
 import { useVisualViewportKeyboard } from "../chat/components/use-visual-viewport-keyboard";
 import { useDialogReturnFocus } from "../common/use-dialog-return-focus";
+import { useWindowLook } from "./use-window-look";
 import { CreateIssuePanel, createIssueDialogContentClass } from "./create-issue";
 import { sourceContextPreviewOptions } from "@multica/core/issues/queries";
 import { useIssueDraftStore } from "@multica/core/issues/stores/draft-store";
@@ -224,8 +225,11 @@ function CreateIssueDialogBody({
     ...sourceContextData,
   };
 
+  // Room for where the task goes and who starts it.
+  const windowLook = useWindowLook();
   const className = cn(
     createIssueDialogContentClass(isExpanded),
+    windowLook && !isExpanded && "sm:!h-[36rem] sm:!max-h-[calc(100%-2rem)]",
     sourceContextExpanded && "sm:!h-5/6",
   );
 

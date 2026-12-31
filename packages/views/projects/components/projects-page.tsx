@@ -43,6 +43,7 @@ import { useWorkspaceId } from "@multica/core/hooks";
 import { useIsGuest } from "@multica/core/permissions";
 import { useWorkspacePaths } from "@multica/core/paths";
 import { useAppShell } from "../../layout/app-shell-context";
+import { useInWindow } from "../../window/window-host";
 import { useAuthStore } from "@multica/core/auth";
 import { useActorName } from "@multica/core/workspace/hooks";
 import {
@@ -352,7 +353,10 @@ export function ProjectsPage() {
   const clearFilters = persisted(useProjectViewStore((s) => s.clearFilters));
   const setLayout = persisted(useProjectViewStore((s) => s.setLayout));
   const setGroupBy = persisted(useProjectViewStore((s) => s.setGroupBy));
-  const isTable = layout === "table";
+  // In the full window "All projects" is the table alone: a project's board is
+  // the factory, and keeping one in the side list is in its row menu.
+  const inWindow = useInWindow();
+  const isTable = inWindow || layout === "table";
   const formatRelativeDate = useFormatRelativeDate();
   const updateProject = useUpdateProject();
 
@@ -769,7 +773,7 @@ export function ProjectsPage() {
               <span className="tabular-nums">{formatRelativeDate(project.created_at)}</span>
             ),
           },
-      ...(v1Enabled && !guest && scope !== "archived"
+      ...(v1Enabled && !inWindow && !guest && scope !== "archived"
         ? [
             {
               key: "sidebar",
@@ -783,7 +787,7 @@ export function ProjectsPage() {
           ]
         : []),
     ],
-    [t, formatRelativeDate, scope, restore, v1Enabled, guest, pinnedProjectIds],
+    [t, formatRelativeDate, scope, restore, v1Enabled, inWindow, guest, pinnedProjectIds],
   );
 
   const sort: CollectionSort = {
@@ -945,7 +949,7 @@ export function ProjectsPage() {
                 ],
                 onChange: (value) => setGroupBy(value as ProjectGroupBy),
               }}
-              extra={
+              extra={inWindow ? undefined : (
                 <div
                   role="group"
                   aria-label={t(($) => $.toolbar.view)}
@@ -977,12 +981,13 @@ export function ProjectsPage() {
                     );
                   })}
                 </div>
-              }
+              )}
             />
-            <CollectionCreateButton
+            {/* A guest may not add one: the server refuses it. */}
+            {!guest && <CollectionCreateButton
               label={t(($) => $.page.new_project)}
               onClick={openCreateProject}
-            />
+            />}
           </>
         }
       />

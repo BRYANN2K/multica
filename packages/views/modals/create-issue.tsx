@@ -141,6 +141,10 @@ import { SourceContextPreviewCard, useSourceContextFailureMessage } from "./sour
 import { CopyParentFields } from "./copy-parent-fields";
 import { PanelDisclosure } from "../layout/panel-nav";
 import { useDialogReturnFocus } from "../common/use-dialog-return-focus";
+import { TaskPlan } from "./task-plan";
+import { projectSeed, type Origin } from "./task-plan-model";
+import { useTaskScreen } from "./use-task-screen";
+import { useWindowLook } from "./use-window-look";
 
 /**
  * Names who a new issue will be handed to when its project's workflow starts
@@ -374,6 +378,19 @@ export function CreateIssuePanel({
   });
 
   const userId = useAuthStore((s) => s.user?.id);
+  // The full window says where the task goes and who starts it (task-plan.tsx).
+  const windowLook = useWindowLook() && !tab;
+  const screen = useTaskScreen(data);
+  const [seeded] = useState(() => (windowLook ? projectSeed(data, draft, screen) : null));
+  const [statusOrigin, setStatusOrigin] = useState<Origin | null>(() =>
+    data?.status ? (data.source === "again" ? "again" : "column") : draft.status === "todo" ? "default" : "draft",
+  );
+  const [remembered, setRemembered] = useState(
+    () =>
+      !!draft.assigneeId &&
+      !draft.assigneePick &&
+      !["assignee_type", "assignee_id", "agent_id", "squad_id"].some((key) => data && key in data),
+  );
   const recordAssigneePick = useRecordAssigneePick();
   // The draft's pending hand pick that the request in flight submits.
   const submittedPickRef = useRef<IssueCreateDraft["assigneePick"]>(undefined);
@@ -387,6 +404,7 @@ export function CreateIssuePanel({
   const [propertyErrorId, setPropertyErrorId] = useState<string | null>(null);
   const [unavailablePropertyRemoved, setUnavailablePropertyRemoved] = useState(false);
   const [projectId, setProjectId] = useState<string | undefined>(() => {
+    if (seeded) return seeded.projectId;
     if (data && "project_id" in data) {
       return (data.project_id as string | null) ?? undefined;
     }
@@ -412,8 +430,8 @@ export function CreateIssuePanel({
   }>({ open: false, source: "parent" });
   const relationAnchor = relation.source === "chip" ? parentChipRef : moreRef;
   const relationLabel = relation.source === "child"
-    ? t(($) => $.create_issue.add_subissue_picker.title)
-    : t(($) => $.create_issue.set_parent_picker.title);
+    ? windowLook ? t(($) => $.new_task.add_subtask_title) : t(($) => $.create_issue.add_subissue_picker.title)
+    : windowLook ? t(($) => $.new_task.set_parent_title) : t(($) => $.create_issue.set_parent_picker.title);
   const closeRelation = () => {
     // The next render can wrap the toolbar. Pin only the exit, so the open
     // picker still tracks its button on scroll and resize.
@@ -478,6 +496,7 @@ export function CreateIssuePanel({
     setDraft({ title: v });
   };
   const updateStatus = (v: IssueStatus) => {
+    setStatusOrigin(null);
     setStatus(v);
     setDraft({ status: v });
   };
@@ -487,6 +506,7 @@ export function CreateIssuePanel({
   };
   const updateAssignee = (type?: IssueAssigneeType, id?: string) => {
     const changed = type !== assigneeType || id !== assigneeId;
+    setRemembered(false);
     setAssigneeType(type);
     setAssigneeId(id);
     setDraft({
@@ -549,10 +569,10 @@ export function CreateIssuePanel({
   // Inline pill reveal per toolbar field: visible via Settings → Preferences →
   // Issue creation, holding a non-default value, or opened from the ⋯ overflow.
   const showField = {
-    status: visibleFields.includes("status") || status !== "todo" || fieldPickerOpen === "status",
+    status: !windowLook && (visibleFields.includes("status") || status !== "todo" || fieldPickerOpen === "status"),
     priority: visibleFields.includes("priority") || priority !== "none" || fieldPickerOpen === "priority",
     labels: visibleFields.includes("labels") || labelIds.length > 0 || fieldPickerOpen === "labels",
-    project: visibleFields.includes("project") || projectId != null || fieldPickerOpen === "project",
+    project: !windowLook && (visibleFields.includes("project") || projectId != null || fieldPickerOpen === "project"),
     due_date: visibleFields.includes("due_date") || dueDate !== null || dueDatePickerOpen,
     start_date: visibleFields.includes("start_date") || startDate !== null || startDatePickerOpen,
   };
@@ -705,11 +725,13 @@ export function CreateIssuePanel({
           if (failed > 0) {
             toast.error(
               failed === childIssues.length
-                ? t(($) => $.create_issue.toast_link_subissues_all_failed)
-                : t(($) => $.create_issue.toast_link_subissues_partial, {
-                    failed,
-                    total: childIssues.length,
-                  }),
+                ? windowLook ? t(($) => $.new_task.subtasks_failed) : t(($) => $.create_issue.toast_link_subissues_all_failed)
+                : windowLook
+                  ? t(($) => $.new_task.subtasks_partial, { failed, total: childIssues.length })
+                  : t(($) => $.create_issue.toast_link_subissues_partial, {
+                      failed,
+                      total: childIssues.length,
+                    }),
             );
           }
         }
@@ -753,10 +775,12 @@ export function CreateIssuePanel({
             (!!issue.project_id && !createWorkflow) ||
             (!!createWorkflow && stepHandsOff(workflowStep(createWorkflow, "todo")));
           const createdTitle = createdParkedWithAgent
-            ? t(($) => $.create_issue.toast_created_parked, { status: createdStatusLabel })
+            ? windowLook
+              ? t(($) => $.new_task.created_parked, { status: createdStatusLabel })
+              : t(($) => $.create_issue.toast_created_parked, { status: createdStatusLabel })
             : createdSuppressed
-              ? t(($) => $.create_issue.toast_created_suppressed)
-              : t(($) => $.create_issue.toast_created);
+              ? windowLook ? t(($) => $.new_task.created_suppressed) : t(($) => $.create_issue.toast_created_suppressed)
+              : windowLook ? t(($) => $.new_task.created) : t(($) => $.create_issue.toast_created);
           const createdDescription = (
             <span className="flex items-center gap-1.5">
               <StatusIcon
@@ -772,11 +796,26 @@ export function CreateIssuePanel({
             </span>
           );
           const viewAction = {
-            label: t(($) => $.create_issue.view_issue),
+            label: windowLook ? t(($) => $.new_task.open) : t(($) => $.create_issue.view_issue),
             onClick: () => {
               router.push(p.issueDetail(issueRouteRef(issue)));
             },
           };
+          // Another one with the same choices; not needed while the dialog stays open.
+          const againAction =
+            windowLook && !keepOpen
+              ? {
+                  label: t(($) => $.new_task.again),
+                  onClick: () =>
+                    useModalStore.getState().open("create-issue", {
+                      source: "again",
+                      project_id: projectId ?? null,
+                      status,
+                      priority,
+                      ...(assigneeId ? { assignee_type: assigneeType, assignee_id: assigneeId } : {}),
+                    }),
+                }
+              : undefined;
 
           if (createdParkedWithAgent) {
             toast.warning(createdTitle, {
@@ -814,12 +853,14 @@ export function CreateIssuePanel({
               description: createdDescription,
               duration: 7000,
               action: viewAction,
+              cancel: againAction,
             });
           } else {
             toast.success(createdTitle, {
               description: createdDescription,
-              duration: 5000,
+              duration: windowLook ? 8000 : 5000,
               action: viewAction,
+              cancel: againAction,
             });
           }
         }
@@ -902,11 +943,11 @@ export function CreateIssuePanel({
             { endpoint: "POST /api/workspaces/:wsId/issues (active_duplicate_issue)" },
           );
           if (dup) {
-            toast.warning(t(($) => $.create_issue.toast_duplicate_title), {
+            toast.warning(windowLook ? t(($) => $.new_task.duplicate) : t(($) => $.create_issue.toast_duplicate_title), {
               description: `${dup.issue.identifier} – ${dup.issue.title}`,
               duration: 5000,
               action: {
-                label: t(($) => $.create_issue.toast_duplicate_view),
+                label: windowLook ? t(($) => $.new_task.open) : t(($) => $.create_issue.toast_duplicate_view),
                 onClick: () => {
                   router.push(p.issueDetail(issueRouteRef(dup.issue)));
                 },
@@ -921,7 +962,7 @@ export function CreateIssuePanel({
         toast.error(
           !bare && err instanceof Error && err.message
             ? err.message
-            : t(($) => $.create_issue.toast_failed),
+            : windowLook ? t(($) => $.new_task.failed) : t(($) => $.create_issue.toast_failed),
         );
         return false;
       }
@@ -996,7 +1037,7 @@ export function CreateIssuePanel({
     ? issueAutoTitleLlmEnabled
       ? t(($) => $.create_issue.title_placeholder_auto)
       : t(($) => $.create_issue.title_placeholder_auto_fallback)
-    : t(($) => $.create_issue.title_placeholder);
+    : windowLook ? t(($) => $.new_task.title_placeholder) : t(($) => $.create_issue.title_placeholder);
 
   const createButton = (
     <Button
@@ -1016,8 +1057,8 @@ export function CreateIssuePanel({
     >
       <span className={cn("inline-flex items-center gap-[var(--button-gap-sm)]", submitBusy && "invisible")}>
         {isParkedWithAgent
-          ? t(($) => $.create_issue.submit_parked)
-          : t(($) => $.create_issue.submit)}
+          ? windowLook ? t(($) => $.new_task.submit_parked) : t(($) => $.create_issue.submit_parked)
+          : windowLook ? t(($) => $.new_task.submit) : t(($) => $.create_issue.submit)}
         {sendShortcut ? (
           <ShortcutKeycaps
             shortcut={sendShortcut}
@@ -1056,7 +1097,7 @@ export function CreateIssuePanel({
 
   const header = !tab && (
     <>
-      <DialogTitle className="sr-only">{t(($) => $.create_issue.sr_dialog)}</DialogTitle>
+      <DialogTitle className="sr-only">{windowLook ? t(($) => $.new_task.title) : t(($) => $.create_issue.sr_dialog)}</DialogTitle>
 
       {/* Header */}
       <div
@@ -1068,7 +1109,7 @@ export function CreateIssuePanel({
         <div className="flex items-center gap-1.5 text-caption">
           <span className="text-muted-foreground">{workspaceName}</span>
           <ChevronRight className="size-3 text-faint-foreground" />
-          <span className="font-medium">{t(($) => $.create_issue.dialog_breadcrumb)}</span>
+          <span className="font-medium">{windowLook ? t(($) => $.new_task.title) : t(($) => $.create_issue.dialog_breadcrumb)}</span>
         </div>
         <div className="ml-auto flex min-w-0 items-center gap-1">
           {copyParent}
@@ -1171,7 +1212,7 @@ export function CreateIssuePanel({
         onFocusCapture={voice.onFocusCapture}
         className={tab
           ? "relative flex min-h-24 max-h-[38vh] overflow-y-auto px-4 py-4"
-          : "relative flex flex-1 min-h-0 overflow-y-auto px-4 max-sm:mb-2 max-sm:pb-3 max-sm:min-h-16"}
+          : cn("relative flex flex-1 min-h-0 overflow-y-auto px-4 max-sm:mb-2 max-sm:pb-3 max-sm:min-h-16", windowLook && "min-h-16")}
       >
         <ContentEditor
           ref={descEditorRef}
@@ -1411,12 +1452,13 @@ export function CreateIssuePanel({
               data-testid="manual-sub-issue-chip"
               className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-caption text-muted-foreground"
             >
-              {t(($) => $.create_issue.subissue_of, {
-                identifier:
-                  parentIssue?.identifier ??
-                  (data?.parent_issue_identifier as string | undefined) ??
-                  "",
-              })}
+              {windowLook
+                ? t(($) => $.new_task.subtask_of, {
+                    identifier: parentIssue?.identifier ?? (data?.parent_issue_identifier as string | undefined) ?? "",
+                  })
+                : t(($) => $.create_issue.subissue_of, {
+                    identifier: parentIssue?.identifier ?? (data?.parent_issue_identifier as string | undefined) ?? "",
+                  })}
             </span>
           ) : parentIssueId && parentIssue ? (
             <div className="inline-flex items-center rounded-md border text-caption transition-colors hover:bg-accent/60">
@@ -1430,7 +1472,9 @@ export function CreateIssuePanel({
               >
                 <ArrowUp className="size-3 text-muted-foreground" />
                 <span>
-                  {t(($) => $.create_issue.subissue_of, { identifier: parentIssue.identifier })}
+                  {windowLook
+                    ? t(($) => $.new_task.subtask_of, { identifier: parentIssue.identifier })
+                    : t(($) => $.create_issue.subissue_of, { identifier: parentIssue.identifier })}
                 </span>
               </button>
               <TooltipHint label={t(($) => $.create_issue.remove_parent_aria)}>
@@ -1453,18 +1497,28 @@ export function CreateIssuePanel({
             >
               <div className="flex items-center gap-1.5 py-1 pl-2">
                 <ArrowDown className="size-3 text-muted-foreground" />
-                <span>{t(($) => $.create_issue.subissue_chip, { identifier: c.identifier })}</span>
+                <span>
+                  {windowLook
+                    ? t(($) => $.new_task.subtask_chip, { identifier: c.identifier })
+                    : t(($) => $.create_issue.subissue_chip, { identifier: c.identifier })}
+                </span>
               </div>
               <TooltipHint
-                label={t(($) => $.create_issue.remove_subissue_aria, { identifier: c.identifier })}
+                label={
+                  windowLook
+                    ? t(($) => $.new_task.remove_subtask, { identifier: c.identifier })
+                    : t(($) => $.create_issue.remove_subissue_aria, { identifier: c.identifier })
+                }
               >
                 <button
                   type="button"
                   onClick={() => updateChildren(childIssues.filter((x) => x.id !== c.id))}
                   className="p-1 pr-2 text-muted-foreground hover:text-foreground cursor-pointer"
-                  aria-label={t(($) => $.create_issue.remove_subissue_aria, {
-                    identifier: c.identifier,
-                  })}
+                  aria-label={
+                    windowLook
+                      ? t(($) => $.new_task.remove_subtask, { identifier: c.identifier })
+                      : t(($) => $.create_issue.remove_subissue_aria, { identifier: c.identifier })
+                  }
                 >
                   <XIcon className="size-3" />
                 </button>
@@ -1492,7 +1546,7 @@ export function CreateIssuePanel({
             className="w-auto"
             finalFocus={relation.open ? false : undefined}
           >
-            {!showField.status && (
+            {!showField.status && !windowLook && (
               <DropdownMenuItem onClick={() => setFieldPickerOpen("status")}>
                 <StatusIcon
                   status={status}
@@ -1516,7 +1570,7 @@ export function CreateIssuePanel({
                 {t(($) => $.create_issue.set_labels)}
               </DropdownMenuItem>
             )}
-            {!showField.project && (
+            {!showField.project && !windowLook && (
               <DropdownMenuItem onClick={() => setFieldPickerOpen("project")}>
                 <FolderKanban className="h-3.5 w-3.5" />
                 {t(($) => $.create_issue.set_project)}
@@ -1539,12 +1593,12 @@ export function CreateIssuePanel({
                 <ArrowUp className="h-3.5 w-3.5" />
                 {parentIssueId && parentIssue
                   ? t(($) => $.create_issue.parent_with_id, { identifier: parentIssue.identifier })
-                  : t(($) => $.create_issue.set_parent)}
+                  : windowLook ? t(($) => $.new_task.set_parent) : t(($) => $.create_issue.set_parent)}
               </DropdownMenuItem>
             )}
             <DropdownMenuItem onClick={() => setRelation({ open: true, source: "child" })}>
               <ArrowDown className="h-3.5 w-3.5" />
-              {t(($) => $.create_issue.add_subissue)}
+              {windowLook ? t(($) => $.new_task.add_subtask) : t(($) => $.create_issue.add_subissue)}
             </DropdownMenuItem>
             {workspaceProperties.length > 0 && (
               <DropdownMenuSub>
@@ -1633,6 +1687,7 @@ export function CreateIssuePanel({
             open={relation.open}
             onOpenChange={closeRelation}
             inlineLabel={relationLabel}
+            noResultsLabel={windowLook ? t(($) => $.new_task.no_task_found) : undefined}
             excludeIds={[
               ...childIssues.map((c) => c.id),
               ...(parentIssueId ? [parentIssueId] : []),
@@ -1692,10 +1747,30 @@ export function CreateIssuePanel({
     return (
       <>
         {header}
-        {assignees}
+        {windowLook ? null : assignees}
         {titleField}
         {description}
-        {hints}
+        {windowLook ? (
+          <TaskPlan
+            projectId={projectId}
+            projectOrigin={seeded?.origin ?? null}
+            onProjectChange={updateProject}
+            onProjectSeed={setProjectId}
+            status={status}
+            statusOrigin={statusOrigin}
+            onStatusChange={updateStatus}
+            assigneeType={assigneeType}
+            assigneeId={assigneeId}
+            assigneeOrigin={remembered ? "last" : null}
+            onAssigneeChange={updateAssignee}
+            onDropRemembered={() => {
+              setRemembered(false);
+              setAssigneeType(undefined);
+              setAssigneeId(undefined);
+            }}
+            screenFactoryId={screen.factoryId}
+          />
+        ) : hints}
         {properties}
         {pickers}
         {footer}

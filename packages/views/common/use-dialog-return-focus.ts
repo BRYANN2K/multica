@@ -32,7 +32,10 @@ export function useDialogReturnFocus(
 
   if (open && !prevOpenRef.current) {
     openPathnameRef.current = pathname;
-    const active = typeof document !== "undefined" ? document.activeElement : null;
+    const focused = typeof document !== "undefined" ? document.activeElement : null;
+    // A menu item is gone with its menu: the menu's button is what to come back to.
+    const menuButton = focused?.closest('[role="menu"]')?.getAttribute("aria-labelledby");
+    const active = (menuButton && document.getElementById(menuButton)) || focused;
     const restorable =
       active instanceof HTMLElement &&
       active !== document.body &&
