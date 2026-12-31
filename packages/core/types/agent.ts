@@ -1,6 +1,8 @@
 import type { ChatSession } from "./chat";
 import type { Label } from "./label";
 
+import type { AgentLight } from "./agent-light";
+
 export type AgentStatus = "idle" | "working" | "blocked" | "error" | "offline";
 
 export type AgentRuntimeMode = "local" | "cloud";
@@ -610,7 +612,13 @@ export interface MikaBootstrapResponse extends Agent {
  * An agent the caller may not open but meets in content they can read
  * (`GET /api/agent-names`): what it takes to show who it is, and no more.
  */
-export type AgentName = Pick<Agent, "id" | "name" | "avatar_url">;
+export type AgentName = Pick<Agent, "id" | "name" | "avatar_url" | "light">;
+
+/**
+ * An agent's light as stored, with the owner's choice to show the uploaded
+ * picture in its place. The light is kept meanwhile.
+ */
+export type StoredAgentLight = AgentLight & { picture?: boolean };
 
 /**
  * An agent as the agent list returns it: everything that names, places or
@@ -747,6 +755,11 @@ export interface Agent {
    */
   service_tier?: string;
   owner_id: string | null;
+  /**
+   * The light the agent shows instead of a picture. Null or absent (older
+   * servers): made from the name. Read it through `lightOf`.
+   */
+  light?: StoredAgentLight | null;
   skills: AgentSkillRef[];
   /** Runtime-local skills this agent must not inherit. Older servers omit it. */
   disabled_runtime_skills?: DisabledRuntimeSkill[];
@@ -829,6 +842,7 @@ export interface CreateAgentRequest {
   instructions?: string;
   conversation_starters?: AgentConversationStarter[];
   avatar_url?: string;
+  light?: StoredAgentLight | null;
   runtime_id: string;
   runtime_config?: Record<string, unknown>;
   custom_env?: Record<string, string>;
@@ -878,6 +892,7 @@ export type AgentPermissionScope = "private" | "workspace" | "members";
  */
 export interface StoredAgentDraft {
   default_avatar_url?: string;
+  light?: StoredAgentLight | null;
   qoder_agent_id?: string;
   name: string;
   description: string;
@@ -931,6 +946,8 @@ export interface UpdateAgentRequest {
   tool_details_visibility?: AgentToolDetailsVisibility;
   conversation_starters?: AgentConversationStarter[];
   avatar_url?: string;
+  /** Replaces the whole light; `null` puts it back on the name's. */
+  light?: StoredAgentLight | null;
   runtime_id?: string;
   runtime_config?: Record<string, unknown>;
   /**

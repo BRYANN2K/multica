@@ -6,7 +6,7 @@ import { DRAFT_NEW_SESSION } from "@multica/core/chat";
 import { useChatLookStore } from "@multica/core/chat/look-store";
 import { taskMessagesOptions } from "@multica/core/chat/queries";
 import type { Project } from "@multica/core/types";
-import { usePlaceStore } from "@multica/core/window";
+import { divePlace, usePlaceStore } from "@multica/core/window";
 import { useT } from "../../../i18n";
 import type { ChatConversationStageInput } from "../use-chat-conversation";
 import { FirstBackdrop } from "./first-backdrop";
@@ -88,6 +88,8 @@ export function useFirstLayer({
 
   const send = async (run: () => Promise<boolean>): Promise<boolean> => {
     if (phase !== "first") return run();
+    // Ahead of the screen's own work: the place is already moving while it lasts.
+    divePlace();
     start();
     try {
       const accepted = await run();

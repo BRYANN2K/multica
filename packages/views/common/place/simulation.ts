@@ -7,7 +7,8 @@
 
 import type { PlaceBeat, PlaceHome, PlaceOrder, PlaceSpot } from "@multica/core/window";
 import { LightBody } from "./body";
-import { hueOfName, lightRgb, type Rgb } from "./colors";
+import { letterHashOf } from "../soul-shape";
+import { lightRgb, type Rgb } from "./colors";
 
 /** From the first press of send until the discussion stands. */
 export const DIVE_MS = 1700;
@@ -16,6 +17,8 @@ export const THROUGH = 0.68;
 /** The window opens and closes again over a little longer than the dive. */
 export const OPEN_MS = DIVE_MS * 1.12;
 const ARRIVE_SECONDS = 2.4;
+/** How fast the window shuts on a dive given up. */
+const SHUT_SECONDS = 0.25;
 const BEATS_KEPT = 4;
 /** Two waves closer than this read as one. */
 const BEAT_GAP = 0.25;
@@ -114,7 +117,7 @@ export function openness(elapsed: number): number {
 
 const laneOf = (lane: PlaceBeat["lane"]): number => {
   if (typeof lane === "number") return lane;
-  const seed = lane ? hueOfName(lane) : Math.floor(Math.random() * LANES.length);
+  const seed = lane ? letterHashOf(lane) : Math.floor(Math.random() * LANES.length);
   return LANES[seed % LANES.length]!;
 };
 
@@ -158,11 +161,15 @@ export class Simulation {
   private sinceBeat = BEAT_GAP;
 
   /** Milliseconds into the dive, null outside one. */
-  private dive: number | null = null;
+  private elapsed: number | null = null;
   /** The screen being left: kept to the end even if it unmounts. */
   private leavingHome: PlaceHome | null = null;
   /** The dive is over and its screen has not gone yet. */
   private gone = false;
+  /** The dive started before the screen said it was leaving. */
+  private ahead = false;
+  /** How far the window still stands open on a dive given up. */
+  private shut = 0;
   private spot: PlaceSpot | null = null;
   private shrineShown = false;
 
@@ -176,26 +183,26 @@ export class Simulation {
 
   /** The screen the place draws: the one being left while it is, none once gone. */
   private get home(): PlaceHome | null {
-    if (this.dive !== null) return this.input.home ?? this.leavingHome;
+    if (this.elapsed !== null) return this.input.home ?? this.leavingHome;
     return this.gone ? null : this.input.home;
   }
 
   get diving(): boolean {
-    return this.dive !== null;
+    return this.elapsed !== null;
   }
 
   /** How far the window is open onto the place. */
   get open(): number {
-    return this.dive === null ? 0 : openness(this.dive);
+    return this.elapsed === null ? this.shut : openness(this.elapsed);
   }
 
   /** Something quick is happening: every frame counts. */
   get fast(): boolean {
-    return this.dive !== null || this.arrival < 1 || this.body.morphing || (this.near > 0.01 && this.near < 0.99);
+    return this.elapsed !== null || this.shut > 0 || this.arrival < 1 || this.body.morphing || (this.near > 0.01 && this.near < 0.99);
   }
 
   get currentOrder(): PlaceOrder {
-    if (this.dive !== null) return this.dive >= DIVE_MS * THROUGH ? "chat" : "home";
+    if (this.elapsed !== null) return this.elapsed >= DIVE_MS * THROUGH ? "chat" : "home";
     if (this.gone) return "chat";
     return this.home ? "home" : this.input.order;
   }
@@ -207,12 +214,13 @@ export class Simulation {
     const next = input.home;
 
     if (next?.leaving) {
-      if (this.dive === null && !this.gone && !was.home?.leaving) this.startDive(next);
-      else if (this.dive !== null) this.leavingHome = next;
-    } else {
+      this.ahead = false;
+      if (this.elapsed === null && !this.gone && !was.home?.leaving) this.startDive(next);
+      else if (this.elapsed !== null) this.leavingHome = next;
+    } else if (!this.ahead) {
       // Refused, or another screen came: back to where it was.
-      if (next && (this.dive !== null || this.gone)) {
-        this.dive = null;
+      if (next && (this.elapsed !== null || this.gone)) {
+        this.elapsed = null;
         this.gone = false;
         this.go = this.land = 0;
         this.assembled = this.lit = 0;
@@ -227,11 +235,11 @@ export class Simulation {
       return;
     }
 
-    const morphs = this.body.set(home.soul, this.still);
+    const morphs = this.body.set(home.light, this.still);
     if (morphs) this.pulse(0.45);
 
     const shrine = input.shrine;
-    if (shrine && !this.shrineShown && this.dive === null) this.arrive();
+    if (shrine && !this.shrineShown && this.elapsed === null) this.arrive();
     this.shrineShown = shrine;
 
     if (before && !home.leaving) {
@@ -253,14 +261,35 @@ export class Simulation {
   }
 
   private startDive(home: PlaceHome): void {
-    if (this.still) {
+    // Still, or on a page too slow for it, the screen only fades.
+    if (this.still || home.quick) {
       this.gone = true;
       return;
     }
-    this.dive = 0;
+    this.elapsed = 0;
+    this.shut = 0;
     this.leavingHome = home;
     this.spot = null;
     this.pulse(1);
+  }
+
+  /** Starts the dive on the press of send, ahead of the screen saying so. */
+  takeOff(): void {
+    const home = this.input.home;
+    if (!home || this.still || home.quick || this.elapsed !== null || this.gone) return;
+    this.startDive(home);
+    this.ahead = true;
+  }
+
+  /** Gives a dive up: the window shuts from where it is and the screen fades. */
+  skip(): void {
+    if (this.elapsed === null) return;
+    this.shut = this.open;
+    this.elapsed = null;
+    this.gone = true;
+    this.ahead = false;
+    this.leavingHome = null;
+    this.go = this.land = 0;
   }
 
   /** Where the pointer stands over the place, -1 to 1 each way. */
@@ -275,7 +304,7 @@ export class Simulation {
 
   /** Whether the dive is where the light leaves for its place. */
   get wantsLanding(): boolean {
-    return this.dive !== null && this.dive >= DIVE_MS * THROUGH;
+    return this.elapsed !== null && this.elapsed >= DIVE_MS * THROUGH;
   }
 
   beat(beat: PlaceBeat): void {
@@ -303,12 +332,15 @@ export class Simulation {
     const toward = (value: number, target: number, rate: number) =>
       still ? target : value + (target - value) * Math.min(1, dt * rate);
 
-    if (this.dive !== null) {
-      this.dive += Math.max(0, seconds) * 1000;
-      this.go = clamp(this.dive / (DIVE_MS * THROUGH));
-      this.land = clamp((this.dive - DIVE_MS * THROUGH) / (DIVE_MS * (1 - THROUGH)));
-      if (this.dive >= OPEN_MS) {
-        this.dive = null;
+    this.shut = Math.max(0, this.shut - dt / SHUT_SECONDS);
+    if (this.elapsed !== null) {
+      this.elapsed += Math.max(0, seconds) * 1000;
+      this.go = clamp(this.elapsed / (DIVE_MS * THROUGH));
+      this.land = clamp((this.elapsed - DIVE_MS * THROUGH) / (DIVE_MS * (1 - THROUGH)));
+      if (this.elapsed >= OPEN_MS) {
+        this.elapsed = null;
+        // Ahead still: the screen never said it left, so it stays.
+        this.ahead = false;
         this.gone = Boolean(input.home?.leaving);
         this.leavingHome = null;
         this.go = this.land = 0;
@@ -362,7 +394,7 @@ export class Simulation {
     this.error = Math.max(0, this.error - dt / 0.6);
 
     if (home) {
-      const target = lightRgb(home.hue ?? hueOfName(home.soul), input.paper);
+      const target = lightRgb(home.light.hue, input.paper);
       this.hue = this.hue && !still ? (this.hue.map((v, i) => v + (target[i]! - v) * Math.min(1, dt * 5)) as Rgb) : target;
     }
     this.body.step(dt);

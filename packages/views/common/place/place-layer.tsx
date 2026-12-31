@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useReducedMotion } from "@multica/core/appearance";
 import { useChatLookStore } from "@multica/core/chat/look-store";
-import { onPlaceBeat, usePlaceSettings, usePlaceStore, PLACE_SPEED, type PlaceHome, type PlaceOrder } from "@multica/core/window";
+import { onPlaceBeat, onPlaceDive, skipPlaceDive, usePlaceSettings, usePlaceStore, PLACE_SPEED, type PlaceHome, type PlaceOrder } from "@multica/core/window";
 import { cn } from "@multica/ui/lib/utils";
 import { mountPlace, type Place, type PlaceInput } from "./engine";
 
@@ -41,6 +41,7 @@ function Surface({
   });
 
   useEffect(() => onPlaceBeat((beat) => place.current?.beat(beat)), []);
+  useEffect(() => onPlaceDive((go) => place.current?.dive(go)), []);
 
   useEffect(() => {
     const element = ref.current!;
@@ -54,6 +55,10 @@ function Surface({
         self: element,
         still,
         onLive: (live) => usePlaceStore.getState().setLive(live),
+        onSlow: () => {
+          usePlaceStore.setState({ lagged: true });
+          skipPlaceDive();
+        },
       });
     });
     return () => {

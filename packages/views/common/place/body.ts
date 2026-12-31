@@ -1,11 +1,13 @@
-import { SOUL_POINTS, soulShape } from "../soul-shape";
+import type { PlaceLight } from "@multica/core/window";
+import { SOUL_POINTS, soulShape, soulShapeKey } from "../soul-shape";
 import { createRandom } from "./points";
 
 const MORPH_SECONDS = 0.75;
 
 /**
  * The body of light of the agent in the middle. It is the body the agent has
- * everywhere (`soulShape`), turning into the next one when the agent changes.
+ * everywhere (the one `SoulOrb` draws), turning into the next one when the
+ * agent, or its light, changes.
  */
 export class LightBody {
   /** x, y, z and the point's own seed, ready to upload. */
@@ -13,7 +15,7 @@ export class LightBody {
   /** The points moved since they were last taken. */
   moved = true;
 
-  private name = "";
+  private shape = "";
   private morph = 1;
   private to: Float32Array | null = null;
   private readonly from = new Float32Array(SOUL_POINTS * 3);
@@ -33,9 +35,10 @@ export class LightBody {
   }
 
   /** Returns true when the body began to change into another. */
-  set(name: string, still: boolean): boolean {
-    if (name === this.name) return false;
-    const next = soulShape(name);
+  set({ letters, seed, weave }: PlaceLight, still: boolean): boolean {
+    const shape = soulShapeKey(letters, seed, weave ?? undefined);
+    if (shape === this.shape) return false;
+    const next = soulShape(letters, seed, weave ?? undefined);
     const first = this.to === null;
     if (first || still) {
       this.now.set(next);
@@ -46,7 +49,7 @@ export class LightBody {
       this.morph = 0;
     }
     this.to = next;
-    this.name = name;
+    this.shape = shape;
     this.write();
     return !first && !still;
   }

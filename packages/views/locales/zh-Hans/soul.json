@@ -10,8 +10,34 @@
     "editing": "编辑中",
     "browsing": "浏览网页中",
     "done": "已完成",
-    "failed": "失败"
+    "failed": "失败",
+    "asking": "等待您的回复",
+    "offline": "离线",
+    "asleep": "休眠中",
+    "quota": "额度用尽"
   },
   "head_label": "{{agent}}，{{activity}}",
-  "head_label_action": "{{agent}}，{{activity}}：{{action}}"
+  "head_label_action": "{{agent}}，{{activity}}：{{action}}",
+  "editor": {
+    "title": "光体",
+    "use_light": "光体",
+    "use_picture": "图片",
+    "picture_hint": "请选择图片。光体设置会保留。",
+    "preview_label": "{{name}}的光体",
+    "sizes_label": "光体在各显示尺寸下的样子",
+    "random": "随机",
+    "reset": "恢复为按名称生成",
+    "undo": "撤销",
+    "letters": "字母",
+    "letters_hint": "最多 24 个。留空时由名称决定形状。",
+    "seed": "种子",
+    "color": "颜色",
+    "threads": "丝线",
+    "threads_name": "按名称",
+    "threads_rings": "环",
+    "threads_ribs": "肋",
+    "threads_thread": "单线",
+    "threads_braid": "编织",
+    "threads_mesh": "网格"
+  }
 }

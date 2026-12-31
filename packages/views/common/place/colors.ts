@@ -22,12 +22,3 @@ export function oklchRgb(lightness: number, chroma: number, hue: number): Rgb {
 
 /** The color a light of this hue takes, on a dark page or as ink on paper. */
 export const lightRgb = (hue: number, paper: boolean): Rgb => (paper ? oklchRgb(0.74, 0.21, hue) : oklchRgb(0.77, 0.185, hue));
-
-/** A hue made from a name: the same name always the same color. */
-export function hueOfName(name: string): number {
-  let hash = 2166136261;
-  for (const char of name.normalize("NFKD").toLowerCase()) {
-    hash = Math.imul(hash ^ (char.codePointAt(0) ?? 0), 16777619) >>> 0;
-  }
-  return hash % 360;
-}

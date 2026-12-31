@@ -31,12 +31,20 @@ export interface PlaceSpot {
   r: number;
 }
 
+/** An agent's light, resolved (`lightOf`): what shapes its body, and its color. */
+export interface PlaceLight {
+  letters: string;
+  seed: number;
+  /** Null: the letters pick how the threads are laid. */
+  weave: number | null;
+  /** Degrees of the oklch wheel. */
+  hue: number;
+}
+
 /** What the first-message screen tells the place about itself. */
 export interface PlaceHome {
-  /** From `soulNameOf`: the body of light in the middle. */
-  soul: string;
-  /** The color of the light, in oklch degrees. Absent: from the name. */
-  hue?: number;
+  /** The light in the middle. */
+  light: PlaceLight;
   /** 0 to 1, null when the model has no levels. */
   effort: number | null;
   picking: boolean;
@@ -49,6 +57,8 @@ export interface PlaceHome {
   /** The room the column leaves free, in pixels from the left edge of the place. */
   room?: { left: number; right: number };
   land?: () => PlaceSpot | null;
+  /** The last dive was too slow here: leaving only fades. */
+  quick?: boolean;
 }
 
 interface PlaceState {
@@ -67,6 +77,12 @@ interface PlaceState {
   /** True while the place is drawn and moving: only then is there a crossing to wait for. */
   live: boolean;
   setLive: (live: boolean) => void;
+  /** When the message in the air was sent (`performance.now()`), 0 outside one. */
+  divedAt: number;
+  /** The last send held the page too long for a smooth crossing. */
+  slow: boolean;
+  /** A dive's frames came too far apart: this machine only fades from then on. */
+  lagged: boolean;
 }
 
 export const usePlaceStore = create<PlaceState>()((set) => ({
@@ -80,6 +96,9 @@ export const usePlaceStore = create<PlaceState>()((set) => ({
   setHome: (home) => set({ home }),
   live: false,
   setLive: (live) => set({ live }),
+  divedAt: 0,
+  slow: false,
+  lagged: false,
 }));
 
 export const setPlaceOrder = (order: PlaceOrder): void => usePlaceStore.getState().setOrder(order);
@@ -94,6 +113,33 @@ export function beatPlace(beat: PlaceBeat): void {
 export function onPlaceBeat(listener: (beat: PlaceBeat) => void): () => void {
   listeners.add(listener);
   return () => void listeners.delete(listener);
+}
+
+const dives = new Set<(go: boolean) => void>();
+
+/**
+ * The first message is being sent: the place moves at once, before the screen
+ * has had time to change.
+ */
+export function divePlace(): void {
+  usePlaceStore.setState({ divedAt: performance.now() });
+  if (placeCrosses()) for (const listener of dives) listener(true);
+}
+
+/** Whether leaving crosses the place, or only fades because it did not get through here. */
+export function placeCrosses(): boolean {
+  const { slow, lagged } = usePlaceStore.getState();
+  return !slow && !lagged;
+}
+
+/** The page is too slow for the crossing under way: it is given up. */
+export function skipPlaceDive(): void {
+  for (const listener of dives) listener(false);
+}
+
+export function onPlaceDive(listener: (go: boolean) => void): () => void {
+  dives.add(listener);
+  return () => void dives.delete(listener);
 }
 
 /** In percent. 50 is the speed the place was drawn for. */

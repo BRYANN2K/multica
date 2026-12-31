@@ -7,12 +7,12 @@ import { useWorkspaceSlug } from "@multica/core/paths";
 import { runtimeListOptions } from "@multica/core/runtimes";
 import type { Agent } from "@multica/core/types";
 import { agentListOptions, workspaceListOptions } from "@multica/core/workspace/queries";
+import { lightOf, showsPicture, type ResolvedLight } from "../../../common/soul-light";
 import { soulNameOf } from "../../../common/soul-shape";
 
 export interface ChatSoul {
   agent: Agent;
-  /** What makes the body: the agent's name, told apart from a namesake. */
-  name: string;
+  light: ResolvedLight;
 }
 
 const ChatSoulContext = createContext<ChatSoul | null>(null);
@@ -29,8 +29,9 @@ export function ChatSoulProvider({ agentId, children }: { agentId?: string | nul
   const wsId = workspaces?.find((workspace) => workspace.slug === slug)?.id ?? "";
   const { data: agents } = useQuery({ ...agentListOptions(wsId), enabled: on && Boolean(wsId) });
   const { data: runtimes } = useQuery({ ...runtimeListOptions(wsId), enabled: on && Boolean(wsId) });
-  const agent = on ? agents?.find((candidate) => candidate.id === agentId) : undefined;
+  const found = on ? agents?.find((candidate) => candidate.id === agentId) : undefined;
+  const agent = found && !showsPicture(found) ? found : undefined;
   const name = agent ? soulNameOf(agent, agents!, runtimes ?? []) : "";
-  const soul = useMemo(() => (agent ? { agent, name } : null), [agent, name]);
+  const soul = useMemo(() => (agent ? { agent, light: lightOf(agent, name) } : null), [agent, name]);
   return <ChatSoulContext value={soul}>{children}</ChatSoulContext>;
 }

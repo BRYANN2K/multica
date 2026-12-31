@@ -4,7 +4,7 @@ import type { PlaceHome } from "@multica/core/window";
 import { DIVE_MS, openness, OPEN_MS, Simulation, THROUGH, type SimInput } from "./simulation";
 
 const home: PlaceHome = {
-  soul: "Ada",
+  light: { letters: "Ada", seed: 0, weave: null, hue: 210 },
   effort: 0.6,
   picking: false,
   awake: false,
@@ -107,6 +107,61 @@ describe("phases", () => {
     expect(simulation.diving).toBe(false);
     expect(simulation.currentOrder).toBe("tasks");
     expect(simulation.frame().shrine).toBe(false);
+  });
+});
+
+describe("ahead of the screen", () => {
+  it("dives on the press of send and keeps going when the screen follows", () => {
+    const simulation = make();
+    run(simulation, 6);
+    simulation.takeOff();
+    expect(simulation.diving).toBe(true);
+    simulation.step(0.2);
+    // The screen has not said it is leaving yet: this is not a refusal.
+    simulation.update(input({ home: { ...home, awake: true } }));
+    expect(simulation.diving).toBe(true);
+    simulation.update(input({ home: { ...home, leaving: true } }));
+    simulation.step(0.2);
+    expect(simulation.open).toBeGreaterThan(0.5);
+    // Once it has, taking it back is a refusal.
+    simulation.update(input());
+    expect(simulation.diving).toBe(false);
+  });
+
+  it("gives a dive up from where it is", () => {
+    const simulation = make();
+    run(simulation, 6);
+    simulation.takeOff();
+    simulation.step(0.2);
+    const open = simulation.open;
+    simulation.skip();
+    expect(simulation.diving).toBe(false);
+    expect(simulation.open).toBe(open);
+    simulation.step(0.1);
+    expect(simulation.open).toBeLessThan(open);
+    run(simulation, 1);
+    expect(simulation.open).toBe(0);
+    expect(simulation.currentOrder).toBe("chat");
+  });
+
+  it("only fades where the last crossing was too slow", () => {
+    const simulation = make();
+    run(simulation, 6);
+    simulation.update(input({ home: { ...home, leaving: true, quick: true } }));
+    expect(simulation.diving).toBe(false);
+    expect(simulation.open).toBe(0);
+    expect(simulation.currentOrder).toBe("chat");
+  });
+});
+
+describe("the light", () => {
+  it("changes its body for another light, not for the same one", () => {
+    const simulation = make();
+    run(simulation, 6);
+    simulation.update(input({ home: { ...home, light: { ...home.light, hue: 20 } } }));
+    expect(simulation.body.morphing).toBe(false);
+    simulation.update(input({ home: { ...home, light: { ...home.light, seed: 4 } } }));
+    expect(simulation.body.morphing).toBe(true);
   });
 });
 

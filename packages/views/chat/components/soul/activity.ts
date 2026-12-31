@@ -35,9 +35,10 @@ export function soulActivityOf({
   if (held) return "waiting";
   const { stageKey, toolKey } = pickStageKeys(status, messages, availability);
   if (toolKey) return TOOL_ACTIVITY[toolKey];
+  if (stageKey === "offline") return "offline";
   if (stageKey === "thinking") return "thinking";
   if (stageKey === "typing") return "writing";
-  // Offline, reconnecting, retrying, queued, starting, another task's folder.
+  // Reconnecting, retrying, queued, starting, another task's folder.
   return "waiting";
 }
 
