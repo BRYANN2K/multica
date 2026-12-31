@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/multica-ai/multica/server/internal/issuestatus"
 	"github.com/multica-ai/multica/server/internal/issueworkflow"
@@ -21,9 +22,9 @@ import (
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 )
 
-// The live view of workflows: where every task stands. One query reads the
-// state of the tasks in scope; counting and paging happen here, and the
-// details of only the tasks shown are read after.
+// The live view of workflows: where every task stands. The database works out
+// the state of the tasks in scope, then counts or pages them, and the details
+// of only the tasks shown are read after.
 
 // Task states, in the order they need eyes.
 const (
@@ -102,25 +103,27 @@ type taskScope struct {
 	projectIDs    []pgtype.UUID
 	withNoProject bool
 	// Optional filters.
-	ids      []pgtype.UUID
-	project  pgtype.UUID
-	status   string
-	search   string
+	ids     []pgtype.UUID
+	project pgtype.UUID
+	status  string
+	search  string
+	// agent keeps the tasks assigned to it or with a run of its in progress.
+	agent pgtype.UUID
+	// lane keeps the tasks that take it; see laneFilter.
+	lane     *laneFilter
 	terminal []string
 	// personSteps are statuses whose step waits for a person.
 	personSteps []string
 }
 
-// readTaskStates reads the state of every task in scope. State, first match:
-// failed (the last run failed and nothing happened since), waits (an open
-// question, an approval, a hold, or a person's step), working, queued, idle.
-// A finished or cancelled task is idle.
-func (h *Handler) readTaskStates(ctx context.Context, scope taskScope) ([]taskStateRow, error) {
-	args := []any{scope.workspaceID, scope.terminal, scope.personSteps}
-	arg := func(v any) string {
-		args = append(args, v)
-		return "$" + strconv.Itoa(len(args))
-	}
+// taskStatesQuery opens a query with "states", a row per task in scope and its
+// state. State, first match: failed (the last run failed and nothing happened
+// since), waits (an open question, an approval, a hold, or a person's step),
+// working, queued, idle. A finished or cancelled task is idle. Callers add
+// their own parameters to args.
+func taskStatesQuery(scope taskScope) (query string, args *sqlArgs) {
+	args = &sqlArgs{scope.workspaceID, scope.terminal, scope.personSteps}
+	arg := args.add
 	where := []string{"i.workspace_id = $1", "i.triage_state IS NULL"}
 	if hidden := scope.hidden.Param(); hidden != nil {
 		where = append(where, "NOT (COALESCE(i.project_id, '00000000-0000-0000-0000-000000000000'::uuid) = ANY("+arg(hidden)+"::uuid[]))")
@@ -143,6 +146,19 @@ func (h *Handler) readTaskStates(ctx context.Context, scope taskScope) ([]taskSt
 	if scope.status != "" {
 		where = append(where, "i.status = "+arg(scope.status)+"::text")
 	}
+	if scope.agent.Valid {
+		agent := arg(scope.agent)
+		where = append(where, "((i.assignee_type = 'agent' AND i.assignee_id = "+agent+"::uuid) OR EXISTS ("+
+			"SELECT 1 FROM agent_task_queue r WHERE r.issue_id = i.id AND r.agent_id = "+agent+"::uuid"+
+			" AND r.status IN ('queued', 'deferred', 'dispatched', 'running', 'waiting_local_directory')))")
+	}
+	if scope.lane != nil {
+		clause := "i.lane_key = " + arg(scope.lane.key) + "::text"
+		if scope.lane.others != nil {
+			clause = "(" + clause + " OR i.lane_key IS NULL OR NOT (i.lane_key = ANY(" + arg(scope.lane.others) + "::text[])))"
+		}
+		where = append(where, clause)
+	}
 	if scope.search != "" {
 		pattern := arg("%" + escapeLike(strings.ToLower(scope.search)) + "%")
 		clause := "LOWER(i.title) LIKE " + pattern
@@ -152,7 +168,7 @@ func (h *Handler) readTaskStates(ctx context.Context, scope taskScope) ([]taskSt
 		where = append(where, clause)
 	}
 
-	query := `
+	query = `
 WITH scope AS MATERIALIZED (
     SELECT i.id, i.project_id, i.workflow_id, i.status, i.status_changed_at
     FROM issue i
@@ -176,42 +192,247 @@ asked AS (
     UNION
     SELECT w.issue_id FROM issue_workflow_state w
     WHERE w.workspace_id = $1 AND w.hold_reason <> ''
-)
-SELECT s.id, s.project_id, s.workflow_id, s.status, s.status_changed_at, active.running_agent_id,
-       CASE
-           WHEN s.status = ANY($2::text[]) THEN 'idle'
-           WHEN last.status = 'failed' AND last.completed_at >= s.status_changed_at THEN 'failed'
-           WHEN asked.issue_id IS NOT NULL OR s.status = ANY($3::text[]) THEN 'waits'
-           WHEN active.working THEN 'working'
-           WHEN active.issue_id IS NOT NULL THEN 'queued'
-           ELSE 'idle'
-       END AS state
-FROM scope s
-LEFT JOIN active ON active.issue_id = s.id
-LEFT JOIN asked ON asked.issue_id = s.id
-LEFT JOIN LATERAL (
-    SELECT q.status, q.completed_at FROM agent_task_queue q
-    WHERE q.issue_id = s.id
-    ORDER BY q.created_at DESC, q.id DESC
-    LIMIT 1
-) last ON NOT (s.status = ANY($2::text[]))`
+),
+states AS MATERIALIZED (
+    SELECT s.id, s.project_id, s.workflow_id, s.status, s.status_changed_at, active.running_agent_id,
+           CASE
+               WHEN s.status = ANY($2::text[]) THEN 'idle'
+               WHEN last.status = 'failed' AND last.completed_at >= s.status_changed_at THEN 'failed'
+               WHEN asked.issue_id IS NOT NULL OR s.status = ANY($3::text[]) THEN 'waits'
+               WHEN active.working THEN 'working'
+               WHEN active.issue_id IS NOT NULL THEN 'queued'
+               ELSE 'idle'
+           END AS state
+    FROM scope s
+    LEFT JOIN active ON active.issue_id = s.id
+    LEFT JOIN asked ON asked.issue_id = s.id
+    LEFT JOIN LATERAL (
+        SELECT q.status, q.completed_at FROM agent_task_queue q
+        WHERE q.issue_id = s.id AND NOT (s.status = ANY($2::text[]))
+        ORDER BY q.created_at DESC, q.id DESC
+        LIMIT 1
+    ) last ON true
+)`
+	return query, args
+}
 
-	rows, err := h.DB.Query(ctx, query, args...)
+// sqlArgs are the parameters of a query built in pieces.
+type sqlArgs []any
+
+// add appends a parameter and returns its placeholder.
+func (a *sqlArgs) add(v any) string {
+	*a = append(*a, v)
+	return "$" + strconv.Itoa(len(*a))
+}
+
+// readFactory runs the reads of the factory screens with Postgres's JIT off:
+// the planner prices these queries high enough to compile them, which takes
+// longer than running them.
+func (h *Handler) readFactory(ctx context.Context, read func(pgx.Tx) error) error {
+	tx, err := h.TxStarter.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, "SET LOCAL jit = off"); err != nil {
+		return err
+	}
+	return read(tx)
+}
+
+// queryRows runs one factory read and scans its rows.
+func (h *Handler) queryRows(ctx context.Context, query string, args []any, scan func(pgx.Rows) error) error {
+	return h.readFactory(ctx, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, query, args...)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			if err := scan(rows); err != nil {
+				return err
+			}
+		}
+		return rows.Err()
+	})
+}
+
+// scanTaskState reads the seven columns of a "states" row, after lead.
+func scanTaskState(rows pgx.Rows, row *taskStateRow, lead ...any) error {
+	var entered pgtype.Timestamptz
+	var state pgtype.Text
+	var status pgtype.Text
+	if err := rows.Scan(append(lead, &row.ID, &row.ProjectID, &row.WorkflowID, &status, &entered, &row.RunningAgent, &state)...); err != nil {
+		return err
+	}
+	row.Status, row.State, row.EnteredAt = status.String, state.String, entered.Time
+	return nil
+}
+
+const taskStateColumns = "id, project_id, workflow_id, status, status_changed_at, running_agent_id, state"
+
+// readTaskStates reads the state of every task in scope, for callers that name
+// the tasks they ask about.
+func (h *Handler) readTaskStates(ctx context.Context, scope taskScope) ([]taskStateRow, error) {
+	query, args := taskStatesQuery(scope)
+	out := []taskStateRow{}
+	err := h.queryRows(ctx, query+"\nSELECT "+taskStateColumns+" FROM states", *args, func(rows pgx.Rows) error {
+		var row taskStateRow
+		if err := scanTaskState(rows, &row); err != nil {
+			return err
+		}
+		out = append(out, row)
+		return nil
+	})
 	if err != nil {
 		return nil, fmt.Errorf("read task states: %w", err)
 	}
-	defer rows.Close()
-	out := []taskStateRow{}
-	for rows.Next() {
-		var row taskStateRow
-		var entered pgtype.Timestamptz
-		if err := rows.Scan(&row.ID, &row.ProjectID, &row.WorkflowID, &row.Status, &entered, &row.RunningAgent, &row.State); err != nil {
-			return nil, fmt.Errorf("scan task state: %w", err)
+	return out, nil
+}
+
+// taskGroup counts the tasks of one project, workflow, status and state.
+type taskGroup struct {
+	row   taskStateRow
+	count int
+}
+
+// countTaskStates counts the tasks in scope without reading them one by one.
+func (h *Handler) countTaskStates(ctx context.Context, scope taskScope) ([]taskGroup, error) {
+	query, args := taskStatesQuery(scope)
+	out := []taskGroup{}
+	err := h.queryRows(ctx, query+`
+SELECT project_id, workflow_id, status, state, COUNT(*)::int FROM states
+GROUP BY project_id, workflow_id, status, state`, *args, func(rows pgx.Rows) error {
+		var g taskGroup
+		if err := rows.Scan(&g.row.ProjectID, &g.row.WorkflowID, &g.row.Status, &g.row.State, &g.count); err != nil {
+			return err
 		}
-		row.EnteredAt = entered.Time
-		out = append(out, row)
+		out = append(out, g)
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("count task states: %w", err)
 	}
-	return out, rows.Err()
+	return out, nil
+}
+
+// liveTasks is what the live view of one workflow needs: a count per status and
+// state, the tasks to show on each status, and every task in scope.
+type liveTasks struct {
+	counts []liveCount
+	shown  []taskStateRow
+	ids    []pgtype.UUID
+}
+
+type liveCount struct {
+	status, state string
+	count         int
+	agents        []pgtype.UUID
+}
+
+func (h *Handler) readLiveTasks(ctx context.Context, scope taskScope, perStep int) (liveTasks, error) {
+	query, args := taskStatesQuery(scope)
+	rank := "array_position(" + args.add(taskStates) + "::text[], state)"
+	keep := args.add(perStep)
+	out := liveTasks{}
+	err := h.queryRows(ctx, query+`,
+ranked AS (
+    SELECT states.*, row_number() OVER (PARTITION BY status ORDER BY `+rank+`, status_changed_at, id) AS place
+    FROM states
+)
+SELECT NULL::uuid[], 0, NULL::uuid[], `+taskStateColumns+` FROM ranked WHERE place <= `+keep+`::int
+UNION ALL
+SELECT array_agg(id), COUNT(*)::int,
+       array_agg(DISTINCT running_agent_id) FILTER (WHERE running_agent_id IS NOT NULL),
+       NULL, NULL, NULL, status, NULL, NULL, state
+FROM states
+GROUP BY status, state`, *args, func(rows pgx.Rows) error {
+		var ids, agents []pgtype.UUID
+		var count int
+		var row taskStateRow
+		if err := scanTaskState(rows, &row, &ids, &count, &agents); err != nil {
+			return err
+		}
+		if !row.ID.Valid {
+			out.counts = append(out.counts, liveCount{status: row.Status, state: row.State, count: count, agents: agents})
+			out.ids = append(out.ids, ids...)
+			return nil
+		}
+		out.shown = append(out.shown, row)
+		return nil
+	})
+	if err != nil {
+		return liveTasks{}, fmt.Errorf("read live tasks: %w", err)
+	}
+	return out, nil
+}
+
+// pageTaskStates reads the page of tasks in scope that follows the cursor, in
+// the order of compareTaskRows, the cursor of the next one (empty on the last)
+// and how many tasks there are in all.
+func (h *Handler) pageTaskStates(ctx context.Context, scope taskScope, state string, after *taskStateRow, limit int) ([]taskStateRow, string, int, error) {
+	query, args := taskStatesQuery(scope)
+	rank := "array_position(" + args.add(taskStates) + "::text[], state)"
+	filter := ""
+	if state != "" {
+		filter = " WHERE state = " + args.add(state) + "::text"
+	}
+	follows := ""
+	if after != nil {
+		follows = " WHERE (rank, status_changed_at, id) > (" +
+			args.add(taskStateRank(after.State)+1) + "::int, " + args.add(after.EnteredAt) + "::timestamptz, " + args.add(after.ID) + "::uuid)"
+	}
+	// One more than the page, to know whether another follows.
+	size := args.add(limit + 1)
+	page, total := []taskStateRow{}, 0
+	err := h.queryRows(ctx, query+`,
+picked AS MATERIALIZED (
+    SELECT states.*, `+rank+` AS rank FROM states`+filter+`
+)
+SELECT total.n, page.id, page.project_id, page.workflow_id, page.status, page.status_changed_at, page.running_agent_id, page.state
+FROM (SELECT COUNT(*)::int AS n FROM picked) total
+LEFT JOIN LATERAL (
+    SELECT rank, `+taskStateColumns+` FROM picked`+follows+`
+    ORDER BY rank, status_changed_at, id LIMIT `+size+`::int
+) page ON true
+ORDER BY page.rank, page.status_changed_at, page.id`, *args, func(rows pgx.Rows) error {
+		var row taskStateRow
+		if err := scanTaskState(rows, &row, &total); err != nil {
+			return err
+		}
+		if row.ID.Valid {
+			page = append(page, row)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, "", 0, fmt.Errorf("page task states: %w", err)
+	}
+	if len(page) <= limit {
+		return page, "", total, nil
+	}
+	page = page[:limit]
+	return page, encodeTaskCursor(page[limit-1]), total, nil
+}
+
+// laneFilter selects the tasks that take one lane. A task nobody sorted, or
+// sorted into a lane since removed, takes the default one, so the default
+// lane's filter also keeps every task outside the workflow's lanes.
+type laneFilter struct {
+	key string
+	// others are all the workflow's lane keys, set for the default lane only.
+	others []string
+}
+
+func laneFilterFor(def issueworkflow.Definition, key string) *laneFilter {
+	filter := &laneFilter{key: key}
+	if lane, ok := def.LaneOf(""); ok && lane.Key == key {
+		filter.others = []string{}
+		for _, l := range def.Lanes {
+			filter.others = append(filter.others, l.Key)
+		}
+	}
+	return filter
 }
 
 // identifierNumber reads the number of "ABC-12", "#12" or "12".
@@ -453,51 +674,44 @@ func (h *Handler) readStepStats(ctx context.Context, wsUUID pgtype.UUID, ids []p
 	if len(ids) == 0 {
 		return stats, nil
 	}
-	rows, err := h.DB.Query(ctx, `
-SELECT status_key, from_status_key, COUNT(*)::int
-FROM issue_step_passage
-WHERE workspace_id = $1 AND entered_at >= $2 AND issue_id = ANY($3::uuid[])
-GROUP BY status_key, from_status_key`, wsUUID, since, ids)
+	// Counts and medians from one read of the passages.
+	err := h.queryRows(ctx, `
+WITH stays AS MATERIALIZED (
+    SELECT status_key, from_status_key, EXTRACT(EPOCH FROM left_at - entered_at)::float8 AS seconds
+    FROM issue_step_passage
+    WHERE workspace_id = $1 AND entered_at >= $2 AND issue_id = ANY($3::uuid[])
+)
+SELECT status_key, from_status_key, COUNT(*)::int, NULL::float8 FROM stays
+GROUP BY status_key, from_status_key
+UNION ALL
+SELECT status_key, NULL, 0, percentile_cont(0.5) WITHIN GROUP (ORDER BY seconds) FROM stays
+WHERE seconds IS NOT NULL
+GROUP BY status_key
+HAVING COUNT(*) >= $4`, []any{wsUUID, since, ids, minPassagesForMedian}, func(rows pgx.Rows) error {
+		var status string
+		var from pgtype.Text
+		var n int
+		var median pgtype.Float8
+		if err := rows.Scan(&status, &from, &n, &median); err != nil {
+			return err
+		}
+		s := at(status)
+		if median.Valid {
+			s.median = &median.Float64
+			return nil
+		}
+		s.passages += n
+		fromAt, fromListed := order[from.String]
+		to, listed := order[status]
+		if fromListed && listed && isReturn(from.String, fromAt, to) {
+			s.returns += n
+		}
+		return nil
+	})
 	if err != nil {
 		return nil, fmt.Errorf("read passages: %w", err)
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var status, from string
-		var n int
-		if err := rows.Scan(&status, &from, &n); err != nil {
-			return nil, err
-		}
-		s := at(status)
-		s.passages += n
-		fromAt, fromListed := order[from]
-		to, listed := order[status]
-		if fromListed && listed && isReturn(from, fromAt, to) {
-			s.returns += n
-		}
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	medians, err := h.DB.Query(ctx, `
-SELECT status_key, percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM left_at - entered_at))::float8
-FROM issue_step_passage
-WHERE workspace_id = $1 AND entered_at >= $2 AND left_at IS NOT NULL AND issue_id = ANY($3::uuid[])
-GROUP BY status_key
-HAVING COUNT(*) >= $4`, wsUUID, since, ids, minPassagesForMedian)
-	if err != nil {
-		return nil, fmt.Errorf("read step medians: %w", err)
-	}
-	defer medians.Close()
-	for medians.Next() {
-		var status string
-		var median float64
-		if err := medians.Scan(&status, &median); err != nil {
-			return nil, err
-		}
-		at(status).median = &median
-	}
-	return stats, medians.Err()
+	return stats, nil
 }
 
 func emptyByState() map[string]int {
@@ -532,12 +746,14 @@ func (h *Handler) GetFactoryLive(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to read the workflow's tasks")
 	}
 	ctx := r.Context()
-	tasks, err := h.readTaskStates(ctx, scope)
+	tasks, err := h.readLiveTasks(ctx, scope, perStep)
 	if err != nil {
 		fail(err)
 		return
 	}
-	slices.SortFunc(tasks, compareTaskRows)
+	// The union keeps no order.
+	shown := tasks.shown
+	slices.SortFunc(shown, compareTaskRows)
 
 	order := def.Order()
 	steps := make([]factoryStepLiveResponse, len(def.Steps))
@@ -545,30 +761,23 @@ func (h *Handler) GetFactoryLive(w http.ResponseWriter, r *http.Request) {
 		steps[i] = factoryStepLiveResponse{StatusKey: s.StatusKey, ByState: emptyByState(), AgentIDs: []string{}}
 	}
 	lost := 0
-	shown := []taskStateRow{}
-	ids := make([]pgtype.UUID, 0, len(tasks))
-	kept := make([]int, len(steps))
-	for _, t := range tasks {
-		ids = append(ids, t.ID)
-		i, listed := order[t.Status]
+	for _, c := range tasks.counts {
+		i, listed := order[c.status]
 		if !listed {
-			lost++
+			lost += c.count
 			continue
 		}
-		steps[i].Total++
-		steps[i].ByState[t.State]++
-		if t.RunningAgent.Valid {
-			if agent := uuidToString(t.RunningAgent); !slices.Contains(steps[i].AgentIDs, agent) {
+		steps[i].Total += c.count
+		steps[i].ByState[c.state] += c.count
+		for _, id := range c.agents {
+			if agent := uuidToString(id); !slices.Contains(steps[i].AgentIDs, agent) {
 				steps[i].AgentIDs = append(steps[i].AgentIDs, agent)
 			}
 		}
-		if kept[i] < perStep {
-			kept[i]++
-			shown = append(shown, t)
-		}
 	}
+	shown = slices.DeleteFunc(shown, func(t taskStateRow) bool { _, listed := order[t.Status]; return !listed })
 	since := time.Now().Add(-time.Duration(days) * 24 * time.Hour)
-	stats, err := h.readStepStats(ctx, fc.workspaceID, ids, since, order)
+	stats, err := h.readStepStats(ctx, fc.workspaceID, tasks.ids, since, order)
 	if err != nil {
 		fail(err)
 		return
@@ -622,25 +831,6 @@ func decodeTaskCursor(cursor string) (taskStateRow, bool) {
 	return taskStateRow{ID: id, State: taskStates[rank], EnteredAt: time.Unix(0, nanos)}, true
 }
 
-// pageTaskRows is the page of sorted rows that follows the cursor, and the
-// cursor of the next one, empty on the last.
-func pageTaskRows(rows []taskStateRow, after *taskStateRow, limit int) ([]taskStateRow, string) {
-	start := 0
-	if after != nil {
-		at, found := slices.BinarySearchFunc(rows, *after, compareTaskRows)
-		if found {
-			at++
-		}
-		start = at
-	}
-	end := min(start+limit, len(rows))
-	page := rows[start:end]
-	if end == len(rows) || len(page) == 0 {
-		return page, ""
-	}
-	return page, encodeTaskCursor(page[len(page)-1])
-}
-
 // ListFactoryTasks is GET /api/issue-workflows/{id}/tasks.
 func (h *Handler) ListFactoryTasks(w http.ResponseWriter, r *http.Request) {
 	fc, ok := h.loadFactoryContext(w, r)
@@ -675,21 +865,24 @@ func (h *Handler) ListFactoryTasks(w http.ResponseWriter, r *http.Request) {
 	scope.project = project
 	scope.status = query.Get("status_key")
 	scope.search = strings.TrimSpace(query.Get("q"))
+	if raw := query.Get("agent_id"); raw != "" {
+		if scope.agent, ok = parseUUIDOrBadRequest(w, raw, "agent_id"); !ok {
+			return
+		}
+	}
+	if lane := query.Get("lane_key"); lane != "" {
+		scope.lane = laneFilterFor(def, lane)
+	}
 
 	fail := func(err error) {
 		slog.Warn("ListFactoryTasks failed", append(logger.RequestAttrs(r), "error", err)...)
 		writeError(w, http.StatusInternalServerError, "failed to list the workflow's tasks")
 	}
-	tasks, err := h.readTaskStates(r.Context(), scope)
+	page, next, total, err := h.pageTaskStates(r.Context(), scope, state, after, limit)
 	if err != nil {
 		fail(err)
 		return
 	}
-	if state != "" {
-		tasks = slices.DeleteFunc(tasks, func(t taskStateRow) bool { return t.State != state })
-	}
-	slices.SortFunc(tasks, compareTaskRows)
-	page, next := pageTaskRows(tasks, after, limit)
 	cards, err := h.factoryTasks(r.Context(), fc.workspaceID, page, def)
 	if err != nil {
 		fail(err)
@@ -699,7 +892,7 @@ func (h *Handler) ListFactoryTasks(w http.ResponseWriter, r *http.Request) {
 	if next != "" {
 		nextCursor = &next
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"tasks": cards, "total": len(tasks), "next_cursor": nextCursor})
+	writeJSON(w, http.StatusOK, map[string]any{"tasks": cards, "total": total, "next_cursor": nextCursor})
 }
 
 type factorySummaryStep struct {
@@ -733,7 +926,7 @@ func (h *Handler) ListFactorySummaries(w http.ResponseWriter, r *http.Request) {
 		}
 		summaries[at] = factorySummaryResponse{WorkflowID: judged.id, Steps: steps}
 	}
-	tasks, err := h.readTaskStates(r.Context(), taskScope{
+	groups, err := h.countTaskStates(r.Context(), taskScope{
 		workspaceID: fc.workspaceID, hidden: fc.hidden, terminal: fc.terminal, personSteps: []string{},
 	})
 	if err != nil {
@@ -741,26 +934,26 @@ func (h *Handler) ListFactorySummaries(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to read the workflows' tasks")
 		return
 	}
-	for _, t := range tasks {
-		at, state, open := judge.task(t)
+	for _, g := range groups {
+		at, state, open := judge.task(g.row)
 		if at < 0 {
 			continue
 		}
 		s := &summaries[at]
 		if open {
-			s.Open++
+			s.Open += g.count
 		}
 		switch state {
 		case taskStateWaits:
-			s.Waits++
+			s.Waits += g.count
 		case taskStateFailed:
-			s.Failed++
+			s.Failed += g.count
 		case taskStateWorking:
-			s.Working++
+			s.Working += g.count
 		}
-		if i, listed := judge.workflows[at].order[t.Status]; listed {
-			s.Steps[i].Total++
-			s.Steps[i].ByState[state]++
+		if i, listed := judge.workflows[at].order[g.row.Status]; listed {
+			s.Steps[i].Total += g.count
+			s.Steps[i].ByState[state] += g.count
 		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"workflows": summaries})

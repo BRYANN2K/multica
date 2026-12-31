@@ -615,12 +615,6 @@ export interface MikaBootstrapResponse extends Agent {
 export type AgentName = Pick<Agent, "id" | "name" | "avatar_url" | "light">;
 
 /**
- * An agent's light as stored, with the owner's choice to show the uploaded
- * picture in its place. The light is kept meanwhile.
- */
-export type StoredAgentLight = AgentLight & { picture?: boolean };
-
-/**
  * An agent as the agent list returns it: everything that names, places or
  * picks one. Its prompt and the descriptions of its skills are not part of the
  * list; `AgentDetail` (`GET /api/agents/:id`) carries them.
@@ -759,7 +753,7 @@ export interface Agent {
    * The light the agent shows instead of a picture. Null or absent (older
    * servers): made from the name. Read it through `lightOf`.
    */
-  light?: StoredAgentLight | null;
+  light?: AgentLight | null;
   skills: AgentSkillRef[];
   /** Runtime-local skills this agent must not inherit. Older servers omit it. */
   disabled_runtime_skills?: DisabledRuntimeSkill[];
@@ -842,7 +836,7 @@ export interface CreateAgentRequest {
   instructions?: string;
   conversation_starters?: AgentConversationStarter[];
   avatar_url?: string;
-  light?: StoredAgentLight | null;
+  light?: AgentLight | null;
   runtime_id: string;
   runtime_config?: Record<string, unknown>;
   custom_env?: Record<string, string>;
@@ -892,7 +886,7 @@ export type AgentPermissionScope = "private" | "workspace" | "members";
  */
 export interface StoredAgentDraft {
   default_avatar_url?: string;
-  light?: StoredAgentLight | null;
+  light?: AgentLight | null;
   qoder_agent_id?: string;
   name: string;
   description: string;
@@ -947,7 +941,7 @@ export interface UpdateAgentRequest {
   conversation_starters?: AgentConversationStarter[];
   avatar_url?: string;
   /** Replaces the whole light; `null` puts it back on the name's. */
-  light?: StoredAgentLight | null;
+  light?: AgentLight | null;
   runtime_id?: string;
   runtime_config?: Record<string, unknown>;
   /**

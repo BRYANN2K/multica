@@ -4,6 +4,11 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"slices"
+	"strings"
+	"sync"
 	"testing"
 
 	"github.com/multica-ai/multica/server/internal/issueworkflow"
@@ -231,7 +236,7 @@ func TestFactoryDraftPublishAndDiscard(t *testing.T) {
 		return withURLParam(workflowRequest(method, "/api/issue-workflows/"+created.ID+suffix, body), "id", created.ID)
 	}
 	doc := FactoryDraftDocument{
-		Name: "Factory: draft, published", Steps: created.Steps,
+		Name: "Factory: draft, published", Steps: draftStepsForTest(created.Steps),
 		Lanes: created.Lanes, Zones: created.Zones, DefaultLaneKey: "bug",
 	}
 
@@ -251,6 +256,8 @@ func TestFactoryDraftPublishAndDiscard(t *testing.T) {
 	testutil.Call(t, testHandler.PublishIssueWorkflowDraft, draft("POST", "/draft/publish", map[string]any{})).
 		Want(http.StatusConflict)
 
+	// The draft above was published, so this one starts from that version.
+	doc.BaseVersion = published.Version
 	testutil.Call(t, testHandler.SaveIssueWorkflowDraft, draft("PUT", "/draft", doc)).Want(http.StatusOK)
 	var discarded IssueWorkflowResponse
 	testutil.Call(t, testHandler.DiscardIssueWorkflowDraft, draft("DELETE", "/draft", nil)).Want(http.StatusOK).JSON(&discarded)
@@ -345,6 +352,22 @@ func TestFactoryLiveTasksAndCounts(t *testing.T) {
 	get(testHandler.ListFactoryTasks, "&project_id="+projectID+"&q=QUEUED", &page)
 	if page.Total != 1 || page.Tasks[0].ID != queued {
 		t.Errorf("search = %+v", page)
+	}
+	// The agent's failed run is over, so only the queued one is its task.
+	get(testHandler.ListFactoryTasks, "&project_id="+projectID+"&agent_id="+agentID, &page)
+	if page.Total != 1 || page.Tasks[0].ID != queued {
+		t.Errorf("agent filter = %+v", page)
+	}
+	testutil.Call(t, testHandler.SetIssueLane, factoryIssueRequest("PUT", queued, "/lane", map[string]any{"lane_key": "bug"})).
+		Want(http.StatusOK)
+	get(testHandler.ListFactoryTasks, "&project_id="+projectID+"&lane_key=bug", &page)
+	if page.Total != 1 || page.Tasks[0].ID != queued {
+		t.Errorf("lane filter = %+v", page)
+	}
+	// Tasks nobody sorted take the default lane.
+	get(testHandler.ListFactoryTasks, "&project_id="+projectID+"&lane_key=feature", &page)
+	if page.Total != 2 {
+		t.Errorf("default lane filter = %+v", page)
 	}
 
 	var summaries struct {
@@ -452,5 +475,277 @@ func TestChatSessionPagesAndPrewarm(t *testing.T) {
 	testutil.Call(t, testHandler.PrewarmChatSession, withURLParam(req, "sessionId", quiet)).Want(http.StatusAccepted)
 	if recorder.sessionID != quiet || recorder.idleSeconds != prewarmIdleMaxSeconds {
 		t.Errorf("prewarm = %+v", recorder)
+	}
+}
+
+func draftStepsForTest(steps []IssueWorkflowStepPayload) []FactoryDraftStep {
+	out := make([]FactoryDraftStep, len(steps))
+	for i, s := range steps {
+		out[i] = FactoryDraftStep{IssueWorkflowStepPayload: s}
+	}
+	return out
+}
+
+// draftWriter sends draft and workflow writes for one workflow.
+type draftWriter struct {
+	t  *testing.T
+	id string
+}
+
+func (d draftWriter) request(method, suffix string, body any) *http.Request {
+	path, query, _ := strings.Cut("/api/issue-workflows/"+d.id+suffix, "?")
+	if query != "" {
+		query = "&" + query
+	}
+	return withURLParam(newRequest(method, path+"?workspace_id="+testWorkspaceID+query, body), "id", d.id)
+}
+
+func (d draftWriter) save(doc FactoryDraftDocument, stamp string) *testutil.Response {
+	return testutil.Call(d.t, testHandler.SaveIssueWorkflowDraft, d.request("PUT", "/draft", struct {
+		FactoryDraftDocument
+		BaseDraftVersion string `json:"base_draft_version"`
+	}{doc, stamp}))
+}
+
+func wantConflict(t *testing.T, response *testutil.Response, code string) {
+	t.Helper()
+	var body struct {
+		Code string `json:"code"`
+	}
+	response.Want(http.StatusConflict).JSON(&body)
+	if body.Code != code {
+		t.Errorf("conflict code = %q, want %q", body.Code, code)
+	}
+}
+
+// race runs the two writes at once and returns their status codes, ordered.
+func race(handler http.HandlerFunc, first, second *http.Request) []int {
+	codes := make([]int, 2)
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i, req := range []*http.Request{first, second} {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			w := httptest.NewRecorder()
+			handler(w, req)
+			codes[i] = w.Code
+		}()
+	}
+	close(start)
+	wg.Wait()
+	slices.Sort(codes)
+	return codes
+}
+
+func TestFactoryTwoWritersNeverLoseAnEdit(t *testing.T) {
+	if testHandler == nil {
+		t.Skip("handler test fixture not initialized (no DB?)")
+	}
+	created, _ := createFactoryWorkflowForTest(t, "Factory: two writers", factoryStepsForTest())
+	w := draftWriter{t, created.ID}
+	doc := func(name string) FactoryDraftDocument {
+		return FactoryDraftDocument{
+			Name: name, Steps: draftStepsForTest(created.Steps), Lanes: created.Lanes, Zones: created.Zones,
+			BaseVersion: created.Version,
+		}
+	}
+
+	// Both start with no draft: only one first save lands.
+	both := func(name, stamp string) *http.Request {
+		return w.request("PUT", "/draft", struct {
+			FactoryDraftDocument
+			BaseDraftVersion string `json:"base_draft_version"`
+		}{doc(name), stamp})
+	}
+	if got := race(testHandler.SaveIssueWorkflowDraft, both("Factory: A", ""), both("Factory: B", "")); !slices.Equal(got, []int{200, 409}) {
+		t.Fatalf("two first saves = %v, want one 200 and one 409", got)
+	}
+	var current IssueWorkflowResponse
+	testutil.Call(t, testHandler.GetIssueWorkflow, w.request("GET", "", nil)).Want(http.StatusOK).JSON(&current)
+	stale := current.Draft.UpdatedAt
+	var saved IssueWorkflowResponse
+	w.save(doc("Factory: second edit"), stale).Want(http.StatusOK).JSON(&saved)
+	wantConflict(t, w.save(doc("Factory: stale edit"), stale), "workflow_draft_changed")
+	wantConflict(t, testutil.Call(t, testHandler.DiscardIssueWorkflowDraft,
+		w.request("DELETE", "/draft?base_draft_version="+url.QueryEscape(stale), nil)), "workflow_draft_changed")
+	wantConflict(t, testutil.Call(t, testHandler.PublishIssueWorkflowDraft,
+		w.request("POST", "/draft/publish", map[string]any{"draft_version": stale})), "workflow_draft_changed")
+	// A client that sends no stamp still saves over its own draft.
+	testutil.Call(t, testHandler.SaveIssueWorkflowDraft, w.request("PUT", "/draft", doc("Factory: second edit"))).
+		Want(http.StatusOK).JSON(&saved)
+
+	// Two people publish the same draft: one does.
+	publish := func() *http.Request {
+		return w.request("POST", "/draft/publish", map[string]any{"draft_version": saved.Draft.UpdatedAt})
+	}
+	if got := race(testHandler.PublishIssueWorkflowDraft, publish(), publish()); !slices.Equal(got, []int{200, 409}) {
+		t.Fatalf("two publishes = %v, want one 200 and one 409", got)
+	}
+
+	// Everything written from the version before the publish is now stale.
+	wantConflict(t, w.save(doc("Factory: late draft"), ""), "workflow_changed")
+	patch := func(name, version string) *http.Request {
+		return w.request("PATCH", "", map[string]any{"name": name, "base_version": version})
+	}
+	wantConflict(t, testutil.Call(t, testHandler.UpdateIssueWorkflow, patch("Factory: late save", created.Version)), "workflow_changed")
+	var published IssueWorkflowResponse
+	testutil.Call(t, testHandler.GetIssueWorkflow, w.request("GET", "", nil)).Want(http.StatusOK).JSON(&published)
+	if published.Name != "Factory: second edit" || published.Version == created.Version {
+		t.Fatalf("published = %q %q", published.Name, published.Version)
+	}
+	if got := race(testHandler.UpdateIssueWorkflow, patch("Factory: C", published.Version), patch("Factory: D", published.Version)); !slices.Equal(got, []int{200, 409}) {
+		t.Fatalf("two saves = %v, want one 200 and one 409", got)
+	}
+
+	// A draft made before a direct save cannot be published over it.
+	testutil.Call(t, testHandler.GetIssueWorkflow, w.request("GET", "", nil)).Want(http.StatusOK).JSON(&current)
+	next := doc("Factory: from the old version")
+	next.BaseVersion = current.Version
+	w.save(next, "").Want(http.StatusOK)
+	testutil.Call(t, testHandler.UpdateIssueWorkflow, w.request("PATCH", "", map[string]any{"description": "changed"})).
+		Want(http.StatusOK)
+	wantConflict(t, testutil.Call(t, testHandler.PublishIssueWorkflowDraft,
+		w.request("POST", "/draft/publish", map[string]any{})), "workflow_changed")
+}
+
+func TestFactoryTaskMovesBeforePublish(t *testing.T) {
+	if testHandler == nil {
+		t.Skip("handler test fixture not initialized (no DB?)")
+	}
+	created, projectID := createFactoryWorkflowForTest(t, "Factory: moving task", factoryStepsForTest())
+	issueID := createFactoryIssueForTest(t, projectID, "on the move", "in_progress", nil)
+	w := draftWriter{t, created.ID}
+	steps := []IssueWorkflowStepPayload{}
+	for _, s := range created.Steps {
+		if s.StatusKey != "in_review" {
+			steps = append(steps, s)
+		}
+	}
+	w.save(FactoryDraftDocument{
+		Name: created.Name, Steps: draftStepsForTest(steps), Lanes: created.Lanes, Zones: created.Zones,
+		BaseVersion: created.Version,
+	}, "").Want(http.StatusOK)
+
+	// Nothing sits on the removed status when the plan is read; then one does.
+	testutil.Call(t, testHandler.PublishIssueWorkflowDraft, w.request("POST", "/draft/publish", map[string]any{"dry_run": true})).
+		Want(http.StatusOK)
+	updateIssueForTest(t, issueID, map[string]any{"status": "in_review"}).Want(http.StatusOK)
+	wantConflict(t, testutil.Call(t, testHandler.PublishIssueWorkflowDraft,
+		w.request("POST", "/draft/publish", map[string]any{})), "workflow_status_mapping_required")
+	testutil.Call(t, testHandler.PublishIssueWorkflowDraft, w.request("POST", "/draft/publish",
+		map[string]any{"status_mapping": map[string]string{"in_review": "in_progress"}})).Want(http.StatusOK)
+	if got := issueStatusForTest(t, issueID); got != "in_progress" {
+		t.Errorf("status = %q, want in_progress", got)
+	}
+}
+
+func TestFactoryRemovedLaneAndZone(t *testing.T) {
+	if testHandler == nil {
+		t.Skip("handler test fixture not initialized (no DB?)")
+	}
+	ctx := context.Background()
+	created, projectID := createFactoryWorkflowForTest(t, "Factory: removed lane", factoryStepsForTest())
+	issueID := createFactoryIssueForTest(t, projectID, "sorted", "in_progress", nil)
+	testutil.Call(t, testHandler.SetIssueLane, factoryIssueRequest("PUT", issueID, "/lane", map[string]any{"lane_key": "bug"})).
+		Want(http.StatusOK)
+
+	var updated IssueWorkflowResponse
+	w := draftWriter{t, created.ID}
+	testutil.Call(t, testHandler.UpdateIssueWorkflow, w.request("PATCH", "", map[string]any{
+		"steps": statusSteps("backlog", "in_progress", "in_review", "blocked"),
+		"lanes": []map[string]any{{"key": "feature", "name": "Feature"}},
+		"zones": []map[string]any{},
+	})).Want(http.StatusOK).JSON(&updated)
+	if len(updated.Lanes) != 1 || len(updated.Zones) != 0 || factoryStepByKey(t, updated, "in_review").ZoneKey != "" {
+		t.Fatalf("updated = lanes %v zones %v", updated.Lanes, updated.Zones)
+	}
+
+	// The task's lane is gone: it takes the default one, which goes to review.
+	issue, err := testHandler.Queries.GetIssue(ctx, parseUUID(issueID))
+	if err != nil {
+		t.Fatalf("GetIssue: %v", err)
+	}
+	def, _, err := testHandler.workflowDefinition(ctx, issue)
+	if err != nil || def == nil {
+		t.Fatalf("workflowDefinition: %v", err)
+	}
+	view := def.ForLane(issue.LaneKey.String, issue.Status)
+	if got := view.BoardNext(issue.Status, func(key string) string { return key }); got != "in_review" {
+		t.Errorf("next = %q, want in_review", got)
+	}
+	var page struct {
+		Total int `json:"total"`
+	}
+	testutil.Call(t, testHandler.ListFactoryTasks, w.request("GET", "/tasks?lane_key=feature", nil)).
+		Want(http.StatusOK).JSON(&page)
+	if page.Total != 1 {
+		t.Errorf("default lane total = %d, want 1", page.Total)
+	}
+}
+
+func TestFactoryNoReturnsLimit(t *testing.T) {
+	if testHandler == nil {
+		t.Skip("handler test fixture not initialized (no DB?)")
+	}
+	ctx := context.Background()
+	steps := factoryStepsForTest()
+	steps[1]["max_returns"] = 0
+	_, projectID := createFactoryWorkflowForTest(t, "Factory: no limit", steps)
+	issueID := createFactoryIssueForTest(t, projectID, "round and round", "in_progress", nil)
+	for range 4 {
+		updateIssueForTest(t, issueID, map[string]any{"status": "in_review"}).Want(http.StatusOK)
+		issue, err := testHandler.Queries.GetIssue(ctx, parseUUID(issueID))
+		if err != nil {
+			t.Fatalf("GetIssue: %v", err)
+		}
+		if _, moved, err := testHandler.moveByWorkflow(ctx, issue, "in_progress", "workflow_test"); err != nil || !moved {
+			t.Fatalf("moveByWorkflow: moved %v, err %v", moved, err)
+		}
+	}
+	if n := dbfx.Count(t, `SELECT count(*) FROM issue_workflow_state WHERE issue_id = $1 AND hold_reason <> ''`, issueID); n != 0 {
+		t.Errorf("held %d times with no limit", n)
+	}
+}
+
+func TestFactoryDraftCreatesNewStatusesAtPublish(t *testing.T) {
+	if testHandler == nil {
+		t.Skip("handler test fixture not initialized (no DB?)")
+	}
+	const name = "Factory QA pass"
+	created, _ := createFactoryWorkflowForTest(t, "Factory: new status", factoryStepsForTest())
+	// Cleanups run last first: the status goes after the workflow that names it.
+	dbfx.Cleanup(t, `DELETE FROM issue_status WHERE workspace_id = $1 AND name = $2`, testWorkspaceID, name)
+	w := draftWriter{t, created.ID}
+
+	steps := draftStepsForTest(created.Steps)
+	at := slices.IndexFunc(steps, func(s FactoryDraftStep) bool { return s.StatusKey == "in_review" })
+	steps[at].Gate = issueworkflow.GateChecks
+	steps[at].NextStatusKey = "new:1"
+	steps = slices.Insert(steps, at+1, FactoryDraftStep{
+		IssueWorkflowStepPayload: IssueWorkflowStepPayload{StatusKey: "new:1", Handler: IssueWorkflowHandlerPayload{Type: "none"}},
+		NewStatus:                &NewWorkflowStatus{Name: name, Category: "started", Color: "#3b82f6", Icon: "bug"},
+	})
+	var saved IssueWorkflowResponse
+	w.save(FactoryDraftDocument{
+		Name: created.Name, Steps: steps, Lanes: created.Lanes, Zones: created.Zones, BaseVersion: created.Version,
+	}, "").Want(http.StatusOK).JSON(&saved)
+	if saved.Draft == nil || saved.Draft.Steps[at+1].NewStatus == nil || saved.Draft.Steps[at+1].NewStatus.Icon != "bug" {
+		t.Fatalf("draft = %+v", saved.Draft)
+	}
+	count := `SELECT count(*) FROM issue_status WHERE workspace_id = $1 AND name = $2`
+	if n := dbfx.Count(t, count, testWorkspaceID, name); n != 0 {
+		t.Fatalf("saving a draft created %d statuses", n)
+	}
+
+	var published IssueWorkflowResponse
+	testutil.Call(t, testHandler.PublishIssueWorkflowDraft, w.request("POST", "/draft/publish", map[string]any{})).
+		Want(http.StatusOK).JSON(&published)
+	var key string
+	dbfx.QueryRow(t, `SELECT key FROM issue_status WHERE workspace_id = $1 AND name = $2`, testWorkspaceID, name).Scan(&key)
+	factoryStepByKey(t, published, key)
+	if got := factoryStepByKey(t, published, "in_review").NextStatusKey; got != key {
+		t.Errorf("next of review = %q, want %q", got, key)
 	}
 }

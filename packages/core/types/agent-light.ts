@@ -12,4 +12,6 @@ export interface AgentLight {
   weave?: number;
   /** Color, in degrees of the oklch wheel, 0 to 359. Absent: from the letters. */
   hue?: number;
+  /** The owner shows the uploaded picture instead; the light is kept meanwhile. */
+  picture?: boolean;
 }

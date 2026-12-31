@@ -20,8 +20,10 @@ export type Conflict = { kind: "published" } | { kind: "draft"; userId: string; 
 
 const SERVER_DELAY = 800;
 
-/** A draft as the server keeps it: it cannot hold statuses that do not exist yet. */
-const storable = (draft: Draft) => !draft.status_edits && draft.steps.every((s) => !s.new_status);
+/** A draft as the server keeps it: it cannot hold edits of existing statuses. */
+const storable = (draft: Draft) => !draft.status_edits;
+
+const versionOf = (workflow: FactoryWorkflow | null) => workflow?.version ?? workflow?.updated_at ?? "";
 
 export function useDraftEditor({
   workflow,
@@ -43,7 +45,8 @@ export function useDraftEditor({
   const save = useSaveFactoryDraft();
   const discard = useDiscardFactoryDraft();
 
-  const published = useMemo(() => (workflow ? draftOf(workflow) : seed), [workflow?.updated_at, workflow?.id, seed]); // eslint-disable-line react-hooks/exhaustive-deps
+  const version = versionOf(workflow);
+  const published = useMemo(() => (workflow ? draftOf(workflow) : seed), [version, workflow?.id, seed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Read once: what this device or the server had when editing started.
   const [start] = useState(() => {
@@ -51,7 +54,11 @@ export function useDraftEditor({
     const server = workflow?.draft ? draftOf(workflow.draft) : null;
     const mine = canEdit ? local : undefined;
     const present = mine ? (mine.draft as Draft) : (server ?? published);
-    return { present, base: mine?.base ?? workflow?.updated_at ?? "", restored: !!mine || !!server };
+    // The server draft this editor starts knowing. Someone else's, hidden behind
+    // a local copy, has not been seen: saving over it must ask first.
+    const theirs = !!mine && workflow?.draft?.updated_by !== me;
+    const seen = theirs ? "" : (workflow?.draft?.updated_at ?? "");
+    return { present, base: mine?.base ?? versionOf(workflow), seen, restored: !!mine || !!server };
   });
 
   const [history, setHistory] = useState<History>(() => startHistory(start.present));
@@ -65,7 +72,9 @@ export function useDraftEditor({
   const touched = useRef(false);
   const serverUnsupported = useRef(false);
   /** Server drafts this editor wrote or has seen, so they do not read as a conflict. */
-  const seenDraft = useRef(workflow?.draft?.updated_at ?? "");
+  const seenDraft = useRef(start.seen);
+  /** The server refused a save: something newer is there. */
+  const [refused, setRefused] = useState(false);
   const writingUntil = useRef(0);
 
   const edit = useCallback((next: Draft | ((now: Draft) => Draft), tag: string | null = null) => {
@@ -83,11 +92,10 @@ export function useDraftEditor({
 
   // A publish elsewhere, with nothing of our own on top: simply follow it.
   useEffect(() => {
-    const stamp = workflow?.updated_at ?? "";
-    if (stamp === base || touched.current || dirty) return;
+    if (version === base || touched.current || dirty) return;
     setHistory(startHistory(published));
-    setBase(stamp);
-  }, [workflow?.updated_at, base, dirty, published]);
+    setBase(version);
+  }, [version, base, dirty, published]);
 
   const workflowId = workflow?.id;
   const saveServer = save.mutate;
@@ -101,7 +109,7 @@ export function useDraftEditor({
       setSaveState("idle");
       if (workflowId && hasServerDraft.current) {
         hasServerDraft.current = false;
-        dropServer({ workflowId });
+        dropServer({ workflowId, stamp: seenDraft });
       }
       return;
     }
@@ -116,10 +124,14 @@ export function useDraftEditor({
       writingUntil.current = Date.now() + 5000;
       hasServerDraft.current = true;
       saveServer(
-        { workflowId, ...stored },
+        { workflowId, stamp: seenDraft, base_version: base, ...stored },
         {
-          onSuccess: () => setSaveState("saved"),
+          onSuccess: () => {
+            setRefused(false);
+            setSaveState("saved");
+          },
           onError: (error) => {
+            if (error instanceof ApiError && error.status === 409) setRefused(true);
             const missing = error instanceof ApiError && (error.status === 404 || error.status === 405);
             if (missing) serverUnsupported.current = true;
             setSaveState(missing ? "local" : "failed");
@@ -132,14 +144,15 @@ export function useDraftEditor({
 
   const conflict: Conflict = useMemo(() => {
     if (!workflow || !canEdit) return null;
-    if (base && workflow.updated_at !== base && dirty) return { kind: "published" };
+    if (base && versionOf(workflow) !== base && dirty) return { kind: "published" };
     const other = workflow.draft;
-    if (other && other.updated_by && other.updated_by !== me && other.updated_at > seenDraft.current) {
+    if (other?.updated_by) {
       const theirs = draftOf(other);
-      if (changes(theirs, draft).length > 0) return { kind: "draft", userId: other.updated_by, draft: theirs };
+      const unseen = other.updated_by !== me && other.updated_at > seenDraft.current && changes(theirs, draft).length > 0;
+      if (refused || unseen) return { kind: "draft", userId: other.updated_by, draft: theirs };
     }
     return null;
-  }, [workflow, canEdit, base, dirty, me, draft]);
+  }, [workflow, canEdit, base, dirty, me, draft, refused]);
 
   const takeTheirs = useCallback(() => {
     if (!workflow) return;
@@ -148,7 +161,8 @@ export function useDraftEditor({
     touched.current = conflict?.kind === "draft";
     if (conflict?.kind === "published") setLocal(key, null);
     setHistory((h) => push(h, next));
-    setBase(workflow.updated_at);
+    setBase(versionOf(workflow));
+    setRefused(false);
     setSaveState("idle");
   }, [workflow, conflict, published, setLocal, key]);
 
@@ -156,7 +170,8 @@ export function useDraftEditor({
     if (!workflow) return;
     seenDraft.current = workflow.draft?.updated_at ?? "";
     touched.current = true;
-    setBase(workflow.updated_at);
+    setBase(versionOf(workflow));
+    setRefused(false);
     // A new object, so the draft is written again over theirs.
     setHistory((h) => ({ ...h, present: { ...h.present } }));
   }, [workflow]);
@@ -166,13 +181,14 @@ export function useDraftEditor({
     touched.current = false;
     setLocal(key, null);
     setHistory(startHistory(published));
-    setBase(workflow?.updated_at ?? "");
+    setBase(version);
+    setRefused(false);
     setSaveState("idle");
     if (workflowId && hasServerDraft.current) {
       hasServerDraft.current = false;
-      await discard.mutateAsync({ workflowId }).catch(() => undefined);
+      await discard.mutateAsync({ workflowId, stamp: seenDraft }).catch(() => undefined);
     }
-  }, [setLocal, key, published, workflow?.updated_at, workflowId, discard]);
+  }, [setLocal, key, published, version, workflowId, discard]);
 
   /** After publishing: nothing is left to keep. */
   const published_ = useCallback(async () => {
@@ -181,11 +197,13 @@ export function useDraftEditor({
     setSaveState("idle");
     if (workflowId && hasServerDraft.current) {
       hasServerDraft.current = false;
-      await discard.mutateAsync({ workflowId }).catch(() => undefined);
+      await discard.mutateAsync({ workflowId, stamp: seenDraft }).catch(() => undefined);
     }
   }, [setLocal, key, workflowId, discard]);
 
   return {
+    /** The workflow version the edits start from. */
+    base,
     draft,
     published,
     changes: changeList,

@@ -6,7 +6,7 @@ import { issueWorkflowKeys } from "../issue-workflows/queries";
 import type { FactoryWorkflow } from "../types/factory";
 import type { IssueWorkflow, ListIssueWorkflowsResponse } from "../types";
 import { factoryKeys } from "./queries";
-import type { FactoryDraftInput, IssueVerdictInput } from "./types";
+import type { DraftStamp, FactoryDraftInput, IssueVerdictInput } from "./types";
 
 /** Writes the saved workflow into the list, so the editor repaints at once. */
 function useStoreWorkflow() {
@@ -23,14 +23,21 @@ function useStoreWorkflow() {
   };
 }
 
-/** Saves edits without putting them in use. */
+/**
+ * Saves edits without putting them in use. `stamp` is read when the request
+ * leaves and written when it lands, so queued saves of one editor follow each
+ * other while anyone else's draft refuses them.
+ */
 export function useSaveFactoryDraft() {
   const qc = useQueryClient();
   const wsId = useWorkspaceId();
   const store = useStoreWorkflow();
   return useMutation({
-    mutationFn: ({ workflowId, ...draft }: { workflowId: string } & FactoryDraftInput) =>
-      api.saveFactoryDraft(workflowId, draft),
+    mutationFn: async ({ workflowId, stamp, ...draft }: { workflowId: string; stamp?: DraftStamp } & FactoryDraftInput) => {
+      const saved = await api.saveFactoryDraft(workflowId, draft, stamp?.current);
+      if (stamp) stamp.current = saved.draft?.updated_at ?? stamp.current;
+      return saved;
+    },
     // Saves of one editor land in the order they were made.
     scope: { id: "factory-draft" },
     onSuccess: store,
@@ -49,8 +56,14 @@ export function usePublishFactoryDraft() {
   const wsId = useWorkspaceId();
   const store = useStoreWorkflow();
   return useMutation({
-    mutationFn: ({ workflowId, status_mapping }: { workflowId: string; status_mapping?: Record<string, string> }) =>
-      api.publishFactoryDraft(workflowId, { status_mapping }),
+    mutationFn: ({
+      workflowId,
+      ...data
+    }: {
+      workflowId: string;
+      status_mapping?: Record<string, string>;
+      draft_version?: string;
+    }) => api.publishFactoryDraft(workflowId, data),
     scope: { id: "factory-draft" },
     onSuccess: store,
     onSettled: () => {
@@ -66,7 +79,8 @@ export function useDiscardFactoryDraft() {
   const wsId = useWorkspaceId();
   const store = useStoreWorkflow();
   return useMutation({
-    mutationFn: ({ workflowId }: { workflowId: string }) => api.discardFactoryDraft(workflowId),
+    mutationFn: ({ workflowId, stamp }: { workflowId: string; stamp?: DraftStamp }) =>
+      api.discardFactoryDraft(workflowId, stamp?.current),
     scope: { id: "factory-draft" },
     onSuccess: store,
     onError: () => {
@@ -81,6 +95,22 @@ export function useSetIssueLane() {
   return useMutation({
     mutationFn: ({ issueId, laneKey }: { issueId: string; laneKey: string | null }) =>
       api.setIssueLane(issueId, laneKey),
+    onSettled: (_data, _error, { issueId }) => {
+      void qc.invalidateQueries({ queryKey: issueKeys.detail(wsId, issueId) });
+      void qc.invalidateQueries({ queryKey: factoryKeys.all(wsId) });
+    },
+  });
+}
+
+/**
+ * Lets a task held by its returns limit go again. Rejects with `issue_not_held`
+ * when someone already did.
+ */
+export function useReleaseIssueHold() {
+  const qc = useQueryClient();
+  const wsId = useWorkspaceId();
+  return useMutation({
+    mutationFn: ({ issueId }: { issueId: string }) => api.releaseIssueHold(issueId),
     onSettled: (_data, _error, { issueId }) => {
       void qc.invalidateQueries({ queryKey: issueKeys.detail(wsId, issueId) });
       void qc.invalidateQueries({ queryKey: factoryKeys.all(wsId) });

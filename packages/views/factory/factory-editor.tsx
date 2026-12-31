@@ -281,14 +281,18 @@ export function FactoryEditor({
         const entry = catalog.entryOf(key);
         if (entry) await updateStatus.mutateAsync({ id: entry.id, ...(look as { color?: string; icon?: never }) });
       }
-      const write = { ...writeOf(draft, { isDefault }), ...(statusMapping ? { status_mapping: statusMapping } : {}) };
+      const write = {
+        ...writeOf(draft, { isDefault }),
+        ...(statusMapping ? { status_mapping: statusMapping } : {}),
+        ...(workflow ? { base_version: editor.base } : {}),
+      };
       const saved = (
         workflow ? await update.mutateAsync({ id: workflow.id, ...write }) : await create.mutateAsync({ ...write, name: draft.name.trim() })
       ) as FactoryWorkflow;
       if (needsSecondSave(draft)) {
         const listed = await qc.fetchQuery({ ...issueStatusListOptions(wsId), staleTime: 0 });
         const next = withCreatedKeys(draft, saved, (key) => (listed as unknown as { statuses?: { key: string; name: string }[] }).statuses?.find((s) => s.key === key)?.name ?? "");
-        await update.mutateAsync({ id: saved.id, ...writeOf(next, { isDefault }) });
+        await update.mutateAsync({ id: saved.id, ...writeOf(next, { isDefault }), base_version: saved.version });
       }
       setMapping(null);
       await editor.afterPublish();

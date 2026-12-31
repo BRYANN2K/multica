@@ -6652,6 +6652,8 @@ export class ApiClient {
     workflowId: string,
     filters: {
       statusKey?: string;
+      agentId?: string;
+      laneKey?: string;
       state?: FactoryTaskState;
       projectId?: string | null;
       q?: string;
@@ -6662,6 +6664,8 @@ export class ApiClient {
   ): Promise<FactoryTaskPage & { supported: boolean }> {
     const query = new URLSearchParams();
     if (filters.statusKey) query.set("status_key", filters.statusKey);
+    if (filters.agentId) query.set("agent_id", filters.agentId);
+    if (filters.laneKey) query.set("lane_key", filters.laneKey);
     if (filters.state) query.set("state", filters.state);
     if (filters.projectId) query.set("project_id", filters.projectId);
     if (filters.q) query.set("q", filters.q);
@@ -6745,10 +6749,19 @@ export class ApiClient {
     await this.fetch(`/api/issues/${issueId}/workflow-hold/release`, { method: "POST" });
   }
 
-  async saveFactoryDraft(workflowId: string, draft: FactoryDraftInput): Promise<FactoryWorkflow> {
+  /**
+   * Saves the draft over the one stamped `baseDraftVersion` (none: ""). A draft
+   * written since answers 409 `workflow_draft_changed`, a workflow published
+   * since 409 `workflow_changed`.
+   */
+  async saveFactoryDraft(
+    workflowId: string,
+    draft: FactoryDraftInput,
+    baseDraftVersion?: string,
+  ): Promise<FactoryWorkflow> {
     const raw = await this.fetch<unknown>(`/api/issue-workflows/${workflowId}/draft`, {
       method: "PUT",
-      body: JSON.stringify(draft),
+      body: JSON.stringify({ ...draft, base_draft_version: baseDraftVersion }),
     });
     return parseWithFallback(raw, IssueWorkflowSchema, EMPTY_ISSUE_WORKFLOW, {
       endpoint: "PUT /api/issue-workflows/{id}/draft",
@@ -6761,11 +6774,11 @@ export class ApiClient {
    */
   async publishFactoryDraft(
     workflowId: string,
-    data: { status_mapping?: Record<string, string> } = {},
+    data: { status_mapping?: Record<string, string>; draft_version?: string } = {},
   ): Promise<FactoryWorkflow> {
     const raw = await this.fetch<unknown>(`/api/issue-workflows/${workflowId}/draft/publish`, {
       method: "POST",
-      body: JSON.stringify({ status_mapping: data.status_mapping }),
+      body: JSON.stringify({ status_mapping: data.status_mapping, draft_version: data.draft_version }),
     });
     return parseWithFallback(raw, IssueWorkflowSchema, EMPTY_ISSUE_WORKFLOW, {
       endpoint: "POST /api/issue-workflows/{id}/draft/publish",
@@ -6784,8 +6797,11 @@ export class ApiClient {
     });
   }
 
-  async discardFactoryDraft(workflowId: string): Promise<FactoryWorkflow> {
-    const raw = await this.fetch<unknown>(`/api/issue-workflows/${workflowId}/draft`, { method: "DELETE" });
+  /** With `baseDraftVersion`, a draft written since is kept: 409. */
+  async discardFactoryDraft(workflowId: string, baseDraftVersion?: string): Promise<FactoryWorkflow> {
+    const query =
+      baseDraftVersion === undefined ? "" : `?${new URLSearchParams({ base_draft_version: baseDraftVersion })}`;
+    const raw = await this.fetch<unknown>(`/api/issue-workflows/${workflowId}/draft${query}`, { method: "DELETE" });
     return parseWithFallback(raw, IssueWorkflowSchema, EMPTY_ISSUE_WORKFLOW, {
       endpoint: "DELETE /api/issue-workflows/{id}/draft",
     }) as FactoryWorkflow;

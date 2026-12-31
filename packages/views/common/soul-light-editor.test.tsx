@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { StoredAgentLight } from "@multica/core/types";
+import type { AgentLight } from "@multica/core/types";
 import { renderWithI18n } from "../test/i18n";
 import { SoulLightEditor } from "./soul-light-editor";
 
 const changed = vi.fn();
 
-function Editor({ start = null }: { start?: StoredAgentLight | null }) {
+function Editor({ start = null }: { start?: AgentLight | null }) {
   const [value, setValue] = useState(start);
   return (
     <SoulLightEditor

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect } from "react";
-import type { Agent, StoredAgentLight } from "@multica/core/types";
+import type { Agent, AgentLight } from "@multica/core/types";
 import { AvatarUploadControl } from "../../common/avatar-upload-control";
 import { useSoulName } from "../../common/soul-agent";
 import { SoulLightEditor } from "../../common/soul-light-editor";
@@ -12,7 +12,7 @@ import { useEditedValue } from "../../settings/components/use-edited-value";
 import { useServerValue } from "../../settings/components/use-server-value";
 import { useT } from "../../i18n";
 
-const sameLight = (left: StoredAgentLight | null, right: StoredAgentLight | null) => lightKey(left) === lightKey(right);
+const sameLight = (left: AgentLight | null, right: AgentLight | null) => lightKey(left) === lightKey(right);
 
 /** The light of an agent in its settings, saved like the other fields. */
 export function AgentLightSetting({
@@ -29,7 +29,7 @@ export function AgentLightSetting({
   const server = useServerValue(agent.light ?? null, sameLight);
   const field = useEditedValue(server.value, agent.id, { isEqual: sameLight, saving: server.saving });
   const save = useCallback(
-    async (next: StoredAgentLight | null) => {
+    async (next: AgentLight | null) => {
       const sent = next && storedLight({ ...next, letters: next.letters?.trim() });
       const saving = server.begin(sent);
       try {
