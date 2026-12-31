@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { Agent } from "@multica/core/types";
 import { ImageReplyContext } from "../../editor/image-reply";
 import { ChatConversationBody } from "./chat-conversation-body";
+import { I18nProvider } from "@multica/core/i18n/react";
+import enChat from "../../locales/en/chat.json";
 import type { ChatConversation } from "./use-chat-conversation";
 
 const captured = vi.hoisted(() => ({
@@ -16,7 +18,13 @@ const captured = vi.hoisted(() => ({
 vi.mock("@multica/core/chat/mutations", () => ({
   useRegenerateChatQuickActions: () => ({ mutateAsync: vi.fn() }),
   useRetryChatWakeup: () => ({ mutateAsync: vi.fn() }),
+  useSetChatSessionModel: () => ({ mutateAsync: storeModel }),
 }));
+const storeModel = vi.hoisted(() => vi.fn(async () => {}));
+const chosen = vi.hoisted(() => ({ current: { override: null as null | { runtime_id: string }, runtimes: [] as { id: string; name: string; status: string }[] } }));
+vi.mock("./model-panel/use-discussion-model", () => ({ useDiscussionModel: () => chosen.current }));
+vi.mock("@multica/core/hooks", () => ({ useWorkspaceId: () => "ws-1" }));
+vi.mock("./model-panel/choices", () => ({ machineLabels: () => new Map([["laptop", "Laptop"]]) }));
 vi.mock("@multica/core/chat/use-quick-actions-pending-timeout", () => ({
   useQuickActionsPendingTimeout: () => {},
 }));
@@ -157,13 +165,15 @@ function renderStage(
 ) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <QueryClientProvider client={qc}>
-      <ChatConversationBody
-        conversation={conversation}
-        emptyState={<div data-testid="empty-state" />}
-        {...props}
-      />
-    </QueryClientProvider>,
+    <I18nProvider locale="en" resources={{ en: { chat: enChat } }}>
+      <QueryClientProvider client={qc}>
+        <ChatConversationBody
+          conversation={conversation}
+          emptyState={<div data-testid="empty-state" />}
+          {...props}
+        />
+      </QueryClientProvider>
+    </I18nProvider>,
   );
 }
 
@@ -178,6 +188,16 @@ describe("ChatConversationBody", () => {
     expect(screen.queryByTestId("empty-state")).not.toBeInTheDocument();
     screen.getByRole("alert").querySelector("button")!.click();
     expect(refetchMessages).toHaveBeenCalledOnce();
+  });
+
+  it("says at the box that the chosen machine is off, with the way back", () => {
+    chosen.current = { override: { runtime_id: "laptop" }, runtimes: [{ id: "laptop", name: "Claude", status: "offline" }] };
+    renderStage(makeConversation({ sessionId: "sess-1" }));
+    expect(screen.getByText("Laptop is offline. Messages wait until it is back.")).toBeInTheDocument();
+    expect(captured.chatMessageListProps?.statusPillLabelOverrides).toEqual({ waiting: "Waiting for Laptop to come back" });
+    screen.getByRole("button", { name: enChat.model_menu.revert }).click();
+    expect(storeModel).toHaveBeenCalledWith(expect.objectContaining({ sessionId: "sess-1", override: null }));
+    chosen.current = { override: null, runtimes: [] };
   });
 
   it("provides ImageReplyContext, annotations, and MUL-11727 queue props to the shared stage", () => {

@@ -74,7 +74,9 @@
   "group": {
     "stopped": "Stopped",
     "waiting": "Waits for you, by step",
-    "news": "New since you left"
+    "news": "New since you left",
+    "news_named_one": "{{count}} mention of you",
+    "news_named_other": "{{count}} mentions of you"
   },
   "list": {
     "label": "Decisions"
@@ -162,7 +164,8 @@
     "read": "Mark as read",
     "archive": "Archive",
     "snooze": "Snooze",
-    "failed": "The notifications could not be loaded."
+    "failed": "The notifications could not be loaded.",
+    "names_you": "Mentions you"
   },
   "history": {
     "title": "What changed",

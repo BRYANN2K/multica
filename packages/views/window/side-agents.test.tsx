@@ -111,7 +111,8 @@ describe("SideAgents", () => {
     const nav = mount(<SideAgents wsId="ws" cards={[]} />, []);
     fireEvent.click(screen.getByRole("button", { name: "New discussion" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Agent 07" }));
-    expect(nav.push).toHaveBeenCalledWith("/acme/chat?agent=a7");
+    // Not the home: the discussions keep their list beside it.
+    expect(nav.push).toHaveBeenCalledWith("/acme/chat?agent=a7&here=1");
     fireEvent.click(screen.getByRole("button", { name: "Agents" }));
     expect(useSideListStore.getState().folded).toEqual({ "section:agents": true });
     expect(agentRows()).toEqual([]);

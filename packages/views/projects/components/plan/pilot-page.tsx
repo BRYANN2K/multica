@@ -65,7 +65,8 @@ export function PilotPage() {
 
   return (
     <div className="@container/pilot flex min-h-0 flex-1 flex-col">
-      <PilotHeader tab={tab} count={loading ? null : list.length}>
+      {/* The plan counts its own cards, which is not the number of decisions: one count a page. */}
+      <PilotHeader tab={tab} count={loading || plan.failed || tab === "all" ? null : list.length}>
         {tab === "todo" && !loading && (project || waitingIn.size > 1) && choices.length > 0 && (
           <ProjectFilter projects={choices} value={project} onChange={(next) => keep(wsId, { project: next })} />
         )}

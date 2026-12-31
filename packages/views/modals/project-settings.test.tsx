@@ -82,6 +82,13 @@ vi.mock("../projects/components/project-activity", () => ({ ProjectActivityFeed:
 vi.mock("../projects/components/project-row-actions", () => ({ ProjectMenu: () => null }));
 vi.mock("../projects/components/project-icon", () => ({ ProjectIcon: () => null }));
 vi.mock("../workflows/project-workflow-sheet", () => ({ ProjectWorkflowSheet: () => null }));
+vi.mock("../projects/components/project-workbench-lead-picker", () => ({
+  ProjectLeadChooser: ({ onSelect }: { onSelect: (id: string) => void }) => (
+    <button type="button" onClick={() => onSelect("a1")}>
+      pick Ada
+    </button>
+  ),
+}));
 
 const store = vi.hoisted(() => {
   const value = { status: "idle" };
@@ -187,12 +194,17 @@ describe("ProjectSettingsDialog", () => {
     expect(mocks.push).toHaveBeenCalledWith("/acme/chat?session=c1");
   });
 
-  it("leads to the choice of the agent when no discussion has begun", async () => {
+  it("chooses the agent here, starts the discussion and opens it in Chat", async () => {
     state.projects = [project()];
+    mocks.update.mockResolvedValue(project({ lead_agent_id: "a1", chat_session_id: "c9" }));
     const user = userEvent.setup();
-    open();
+    const { onClose } = open();
     await user.click(await screen.findByRole("button", { name: "Choose an agent" }));
-    expect(mocks.push).toHaveBeenCalledWith("/acme/projects/p1?tab=chat");
+    expect(mocks.push).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "pick Ada" }));
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/acme/chat?session=c9"));
+    expect(mocks.update.mock.calls[0]![0]).toEqual({ id: "p1", lead_agent_id: "a1", trigger_lead_kickoff: true });
+    expect(onClose).toHaveBeenCalled();
   });
 
   it.each([

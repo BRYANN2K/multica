@@ -109,6 +109,23 @@ describe("Pilot", () => {
     expect(within(read()).getByRole("heading", { level: 2 })).toHaveTextContent("Which names go first in the menu?");
   });
 
+  it("shows no number when the plan could not be read", async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderWithI18n(
+      <QueryClientProvider client={qc}>
+        <WorkspaceSlugProvider slug="acme">
+          <NavigationProvider value={{ push: vi.fn(), replace: vi.fn(), back: vi.fn(), pathname: "/acme/inbox", searchParams: new URLSearchParams(), hash: "", getShareableUrl: (path: string) => path } as never}>
+            <WindowHostProvider host={desktop}>
+              <PlanOrInbox inbox={<p>the inbox</p>} />
+            </WindowHostProvider>
+          </NavigationProvider>
+        </WorkspaceSlugProvider>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(screen.queryByText(/decisions?$/)).not.toBeInTheDocument();
+  });
+
   it("goes to the next one with J and back with K, without deciding", async () => {
     mount();
     const total = count();
@@ -141,6 +158,12 @@ describe("Pilot", () => {
     await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(count()).toBe(total - 1));
     expect(read().textContent).not.toContain("EX-31");
+  });
+
+  it("leaves the plan to its own counts, not a second number beside them", () => {
+    mount({ search: "?plan=all" });
+    expect(screen.getByTestId("plan-counts")).toBeInTheDocument();
+    expect(screen.queryByText(/^\d+ decisions?$/)).not.toBeInTheDocument();
   });
 
   it("counts a failed run as a decision, and runs it again", async () => {

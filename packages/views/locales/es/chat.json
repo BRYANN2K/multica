@@ -564,7 +564,9 @@
     "discussion_stale": "La elección hecha aquí ya no se aplica: se usa el modelo de {{name}}.",
     "revert": "Volver al modelo del agente",
     "make_agent_model": "Usarlo como modelo del agente",
-    "revert_restarts": "Volver al modelo del agente inicia una sesión nueva."
+    "revert_restarts": "Volver al modelo del agente inicia una sesión nueva.",
+    "machine_off": "{{machine}} está sin conexión. Los mensajes esperan a que vuelva.",
+    "machine_wait": "Esperando a que vuelva {{machine}}"
   },
   "bots": {
     "search": "Buscar",

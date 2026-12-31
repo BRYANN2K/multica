@@ -39,6 +39,12 @@ describe("projectSeed", () => {
     });
   });
 
+  it("leaves the project to the factory it was opened from, not to an untouched draft", () => {
+    const left = { title: "", description: "", projectId: "p1" };
+    expect(projectSeed({ source: "factory", workflow_id: "w1" }, left, {})).toEqual({ projectId: undefined, origin: null });
+    expect(projectSeed({ source: "factory", workflow_id: "w1" }, { ...left, title: "Typed" }, {})).toEqual({ projectId: "p1", origin: "draft" });
+  });
+
   it("keeps a chosen absence of project when asked for another one", () => {
     expect(projectSeed({ project_id: null, source: "again" }, empty, { projectId: "p2" })).toEqual({
       projectId: undefined,

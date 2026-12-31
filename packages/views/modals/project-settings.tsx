@@ -30,6 +30,7 @@ import { ProjectIcon } from "../projects/components/project-icon";
 import { ProjectIdentity } from "../projects/components/project-identity";
 import { ProjectPropertiesPanel } from "../projects/components/project-properties";
 import { ProjectResourcesSection } from "../projects/components/project-resources-section";
+import { ProjectLeadChooser } from "../projects/components/project-workbench-lead-picker";
 import { ProjectMenu } from "../projects/components/project-row-actions";
 import { ProjectWorkflowSheet } from "../workflows/project-workflow-sheet";
 
@@ -284,6 +285,20 @@ function Discussion({ project, guest, onClose }: { project: Project; guest: bool
   const { data: workspaces = [] } = useQuery(workspaceListOptions());
   const { getActorName } = useActorName();
   const enabled = isProjectWorkbenchEnabled(workspaces.find((w) => w.id === wsId));
+  const [choosing, setChoosing] = useState(false);
+  const start = useUpdateProject(project.id);
+  // Choosing who leads starts the discussion: it then reads in Chat like any other.
+  const startWith = (agentId: string) => {
+    if (start.isPending) return;
+    start.mutateAsync({ id: project.id, lead_agent_id: agentId, trigger_lead_kickoff: true }).then(
+      (updated) => {
+        onClose();
+        const session = updated?.chat_session_id;
+        router.push(session ? paths.chatSession(session) : `${paths.projectDetail(project.id)}?tab=chat`);
+      },
+      (error: unknown) => toast.error(clientErrorMessage(error) ?? t(($) => $.project_settings.save_failed)),
+    );
+  };
   const started = !!project.lead_agent_id && !!project.chat_session_id;
   const mine = !project.chat_session_owner_id || project.chat_session_owner_id === userId;
   if (!enabled || guest || !mine || (!started && project.archived_at)) return null;
@@ -302,14 +317,20 @@ function Discussion({ project, guest, onClose }: { project: Project; guest: bool
       <Button
         variant="outline"
         size="xs"
+        aria-expanded={started ? undefined : choosing}
         onClick={() => {
+          if (!started) return setChoosing((was) => !was);
           onClose();
-          // One that has begun reads like any other; choosing who leads it stays on the project.
-          router.push(started ? paths.chatSession(project.chat_session_id!) : `${paths.projectDetail(project.id)}?tab=chat`);
+          router.push(paths.chatSession(project.chat_session_id!));
         }}
       >
         {started ? t(($) => $.project_settings.discussion_open) : t(($) => $.project_settings.discussion_choose)}
       </Button>
+      {!started && choosing && (
+        <div className="basis-full">
+          <ProjectLeadChooser project={project} onSelect={startWith} disabled={start.isPending} />
+        </div>
+      )}
     </section>
   );
 }

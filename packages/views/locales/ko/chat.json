@@ -550,7 +550,9 @@
     "discussion_stale": "여기서 선택한 값은 더 이상 적용되지 않아 {{name}}의 모델을 사용합니다.",
     "revert": "에이전트 모델로 되돌리기",
     "make_agent_model": "에이전트 모델로 지정",
-    "revert_restarts": "에이전트 모델로 되돌리면 새 세션이 시작됩니다."
+    "revert_restarts": "에이전트 모델로 되돌리면 새 세션이 시작됩니다.",
+    "machine_off": "{{machine}}이(가) 오프라인입니다. 돌아올 때까지 메시지가 대기합니다.",
+    "machine_wait": "{{machine}}이(가) 돌아오기를 기다리는 중"
   },
   "bots": {
     "search": "검색",

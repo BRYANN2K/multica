@@ -58,4 +58,18 @@ describe("what is new", () => {
   it("leaves out what is snoozed", () => {
     expect(newsRows([item("a", "i5", { snoozed_until: "2999-01-01T00:00:00Z" } as Partial<InboxItem>)], waiting)).toEqual([]);
   });
+
+  it("puts first what names the person, and marks it", () => {
+    const news = newsRows(
+      [
+        item("a", "i5", { created_at: "2026-01-03T00:00:00Z" }),
+        item("b", "i6", { created_at: "2026-01-02T00:00:00Z" }),
+        // Older than the comment on the same task: it is still the one that names them.
+        item("c", "i7", { type: "mentioned", created_at: "2026-01-01T00:00:00Z" }),
+        item("d", "i7", { created_at: "2026-01-04T00:00:00Z" }),
+      ],
+      [],
+    );
+    expect(news.map((row) => [row.item.id, row.count, !!row.named])).toEqual([["c", 2, true], ["a", 1, false], ["b", 1, false]]);
+  });
 });

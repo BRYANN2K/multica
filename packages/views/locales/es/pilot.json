@@ -74,7 +74,9 @@
   "group": {
     "stopped": "Detenido",
     "waiting": "Te espera, por paso",
-    "news": "Novedades desde que te fuiste"
+    "news": "Novedades desde que te fuiste",
+    "news_named_one": "{{count}} mención tuya",
+    "news_named_other": "{{count}} menciones tuyas"
   },
   "list": {
     "label": "Decisiones"
@@ -162,7 +164,8 @@
     "read": "Marcar como leído",
     "archive": "Archivar",
     "snooze": "Posponer",
-    "failed": "No se pudieron cargar las notificaciones."
+    "failed": "No se pudieron cargar las notificaciones.",
+    "names_you": "Te menciona"
   },
   "history": {
     "title": "Qué cambió",

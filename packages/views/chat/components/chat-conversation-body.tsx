@@ -40,6 +40,8 @@ import { CollapsibleSlot } from "./collapsible-slot";
 import type { InlineChatQueueProps } from "./chat-inline-queue";
 import { NoAgentBanner } from "./no-agent-banner";
 import { OfflineBanner } from "./offline-banner";
+import { MachineOffBanner } from "./model-panel/machine-off-banner";
+import { useMachineOff } from "./model-panel/use-machine-off";
 import { RuntimeRequiredBanner } from "./runtime-required-banner";
 import type { TaskStatusPillStageOverrides } from "./chat-stage";
 import {
@@ -387,13 +389,19 @@ export function ChatConversationBody({
     ],
   );
 
-  const statusBanner = (
-    <ChatStatusBanner
-      kind={statusBannerKind}
-      agentId={agent?.id}
-      agentName={agent?.name}
-    />
-  );
+  // A discussion may run on another machine than its agent: that one being off is what holds a message.
+  const machineOff = useMachineOff(agent ?? null, sessionId ?? null);
+  const machineLabels = machineOff ? { waiting: t(($) => $.model_menu.machine_wait, { machine: machineOff.machine }) } : undefined;
+  const statusBanner =
+    machineOff && (!statusBannerKind || statusBannerKind === "offline" || statusBannerKind === "unstable") ? (
+      <MachineOffBanner machine={machineOff.machine} onRevert={machineOff.revert} />
+    ) : (
+      <ChatStatusBanner
+        kind={statusBannerKind}
+        agentId={agent?.id}
+        agentName={agent?.name}
+      />
+    );
 
   const focusRequest = pendingFocusRequest(
     conversation.focusInputRequest + extraFocusRequest,
@@ -489,7 +497,7 @@ export function ChatConversationBody({
                 hideWakeupCards={hideWakeupCards}
                 hideActiveWakeupCards={hideActiveWakeupCards}
                 listHeader={listHeader}
-                kickoffStatusLabels={kickoffStatusLabels}
+                kickoffStatusLabels={machineLabels ?? kickoffStatusLabels}
                 queue={inlineQueue}
                 onResendMessage={handleResendMessage}
                 agentId={agent?.id}
@@ -528,7 +536,7 @@ export function ChatConversationBody({
             hideWakeupCards={hideWakeupCards}
             hideActiveWakeupCards={hideActiveWakeupCards}
             listHeader={listHeader}
-            statusPillLabelOverrides={isKickoffTurn ? kickoffStatusLabels : undefined}
+            statusPillLabelOverrides={machineLabels ?? (isKickoffTurn ? kickoffStatusLabels : undefined)}
             queue={inlineQueue}
             onResendMessage={handleResendMessage}
             agentId={agent?.id}
@@ -563,7 +571,7 @@ export function ChatConversationBody({
           <ChatSinceVisit key={`visit:${sessionId}`} sessionId={sessionId} messages={messages} settled={!isFetchingMessages} active={isActive} />
         )}
 
-        <CollapsibleSlot slotKey={statusBannerSlotKey} visible={statusBannerKind !== null}>
+        <CollapsibleSlot slotKey={statusBannerSlotKey} visible={statusBannerKind !== null || machineOff !== null}>
           {statusBanner}
         </CollapsibleSlot>
 

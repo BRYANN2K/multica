@@ -189,4 +189,22 @@ describe("useChatFocusRedirect", () => {
       markerOverlay.remove();
     }
   });
+
+  it("leaves Escape to the model menu open inside the box", () => {
+    const onStop = vi.fn();
+    const { getByTestId } = render(<Harness handle={makeHandle()} canStop onStop={onStop} />);
+    const trigger = document.createElement("button");
+    trigger.setAttribute("data-slot", "chat-model");
+    trigger.setAttribute("aria-expanded", "true");
+    document.body.appendChild(trigger);
+    try {
+      fireEvent.keyDown(getByTestId("message-area"), { key: "Escape" });
+      expect(onStop).not.toHaveBeenCalled();
+      trigger.setAttribute("aria-expanded", "false");
+      fireEvent.keyDown(getByTestId("message-area"), { key: "Escape" });
+      expect(onStop).toHaveBeenCalledTimes(1);
+    } finally {
+      trigger.remove();
+    }
+  });
 });

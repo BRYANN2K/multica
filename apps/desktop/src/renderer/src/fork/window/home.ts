@@ -31,7 +31,8 @@ export function routeHome(path: string): boolean {
   const { pathname, suffix } = splitTabUrl(path);
   if (pathname !== `/${useTabStore.getState().activeWorkspaceSlug}/chat`) return false;
   const params = new URLSearchParams(suffix.split("#")[0]);
-  if (params.get("session") || params.get("run")) return false;
+  // `here`: asked from the discussions' own list, which stays beside the new one.
+  if (params.get("session") || params.get("run") || params.get("here")) return false;
   const agent = params.get("agent");
   if (!agent && params.get("new") !== "1" && params.get("home") !== "1") return false;
   goHome(agent);

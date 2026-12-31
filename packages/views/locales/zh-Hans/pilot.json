@@ -72,7 +72,8 @@
   "group": {
     "stopped": "已停下",
     "waiting": "等你处理，按步骤",
-    "news": "离开后的新动态"
+    "news": "离开后的新动态",
+    "news_named_other": "{{count}} 条提到你"
   },
   "list": {
     "label": "决定"
@@ -158,7 +159,8 @@
     "read": "标为已读",
     "archive": "归档",
     "snooze": "稍后提醒",
-    "failed": "无法加载通知。"
+    "failed": "无法加载通知。",
+    "names_you": "提到了你"
   },
   "history": {
     "title": "变更记录",

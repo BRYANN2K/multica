@@ -66,6 +66,8 @@ export function projectSeed(
   const typed = draft.title.trim() !== "" || draft.description.trim() !== "";
   if (typed && draft.projectId) return { projectId: draft.projectId, origin: "draft" };
   if (screen.projectId) return { projectId: screen.projectId, origin: "screen" };
+  // Opened from a factory with no project: the dialog takes one of that factory's and says so.
+  if (source === "factory" && data && "workflow_id" in data) return { projectId: undefined, origin: null };
   return { projectId: draft.projectId, origin: draft.projectId ? "draft" : null };
 }
 

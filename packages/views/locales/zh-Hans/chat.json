@@ -550,7 +550,9 @@
     "discussion_stale": "这里的选择已失效，现使用 {{name}} 的模型。",
     "revert": "恢复智能体的模型",
     "make_agent_model": "设为智能体的模型",
-    "revert_restarts": "恢复智能体的模型将开始新会话。"
+    "revert_restarts": "恢复智能体的模型将开始新会话。",
+    "machine_off": "{{machine}} 已离线。消息会等它恢复。",
+    "machine_wait": "正在等待 {{machine}} 恢复"
   },
   "bots": {
     "search": "搜索",

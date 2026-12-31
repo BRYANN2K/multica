@@ -72,7 +72,8 @@
   "group": {
     "stopped": "已停下",
     "waiting": "等你處理，依步驟",
-    "news": "離開後的新動態"
+    "news": "離開後的新動態",
+    "news_named_other": "{{count}} 則提到你"
   },
   "list": {
     "label": "決定"
@@ -158,7 +159,8 @@
     "read": "標為已讀",
     "archive": "封存",
     "snooze": "稍後提醒",
-    "failed": "無法載入通知。"
+    "failed": "無法載入通知。",
+    "names_you": "提到了你"
   },
   "history": {
     "title": "變更紀錄",

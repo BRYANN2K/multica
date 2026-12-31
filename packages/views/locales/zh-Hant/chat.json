@@ -550,7 +550,9 @@
     "discussion_stale": "這裡的選擇已失效，現使用 {{name}} 的模型。",
     "revert": "恢復代理的模型",
     "make_agent_model": "設為代理的模型",
-    "revert_restarts": "恢復代理的模型會開始新工作階段。"
+    "revert_restarts": "恢復代理的模型會開始新工作階段。",
+    "machine_off": "{{machine}} 已離線。訊息會等它恢復。",
+    "machine_wait": "正在等待 {{machine}} 恢復"
   },
   "bots": {
     "search": "搜尋",

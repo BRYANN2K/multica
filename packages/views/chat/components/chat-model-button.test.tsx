@@ -217,7 +217,8 @@ describe("ChatModelButton", () => {
     unmount();
     allowed.current = true;
     mount({}, "offline");
-    expect(screen.getByText("opus")).toBeInTheDocument();
+    // The list was read above: the computer being off shows the name, not the id.
+    expect(screen.getByText("Opus 5.6")).toBeInTheDocument();
     expect(screen.queryByRole("button")).toBeNull();
   });
 });

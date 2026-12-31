@@ -564,7 +564,9 @@
     "discussion_stale": "The choice made here no longer applies: {{name}}'s model is used.",
     "revert": "Back to the agent's model",
     "make_agent_model": "Make it the agent's model",
-    "revert_restarts": "Going back to the agent's model starts a new session."
+    "revert_restarts": "Going back to the agent's model starts a new session.",
+    "machine_off": "{{machine}} is offline. Messages wait until it is back.",
+    "machine_wait": "Waiting for {{machine}} to come back"
   },
   "bots": {
     "search": "Search",

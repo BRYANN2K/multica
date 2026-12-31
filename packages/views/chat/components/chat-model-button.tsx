@@ -28,6 +28,7 @@ import { useT } from "../../i18n";
 import { ModelPanel, type ModelPanelHandle } from "./model-panel/model-panel";
 import { useModelPanelHost } from "./model-panel/panel-host";
 import { Unfold } from "./model-panel/unfold";
+import { modelName, rememberModelNames } from "./model-panel/recent-models";
 import { useDiscussionModel } from "./model-panel/use-discussion-model";
 
 /**
@@ -172,11 +173,14 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
 
   const provider = runtime?.provider ?? "";
   const models = catalog.data?.models ?? [];
+  useEffect(() => rememberModelNames(provider, catalog.data?.models ?? []), [provider, catalog.data]);
   const entry = pickModelEntry(models, shown.model, provider);
   const levels = entry?.thinking?.supported_levels ?? [];
   const level = shown.thinking_level ?? "";
   const modelLabel =
     findModelCapabilityEntry(models, shown.model, provider)?.label ||
+    // A machine that is off serves no list: the name it gave before.
+    modelName(provider, shown.model ?? "") ||
     shown.model ||
     tAgents(($) => $.pickers.model_default);
   const levelLabel = levels.find((l) => l.value === level)?.label ?? level;
