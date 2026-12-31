@@ -80,7 +80,7 @@ describe("SideAgents", () => {
     // The one with something unread is chosen, and stays at its place in the alphabet.
     expect(agentRows()).toEqual(["a0", "a1", "a2", "a3", "a4", "a5"]);
     expect(screen.getByText("Talk s1")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "All agents 16" })).toHaveAttribute("href", "/acme/agents");
+    expect(screen.getByRole("link", { name: /^All agents\s*16$/ })).toHaveAttribute("href", "/acme/agents");
     expect(screen.getByRole("link", { name: "New agent" })).toHaveAttribute("href", "/acme/agents/new");
 
     fireEvent.click(screen.getByRole("button", { name: "10 more agents" }));

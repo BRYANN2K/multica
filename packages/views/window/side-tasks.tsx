@@ -341,7 +341,7 @@ export function SideTasks({ wsId, plan, guest }: { wsId: string; plan: Plan; gue
       >
         {t(($) => $.side.all_projects)}
         {/* Fewer may be in view than there are. */}
-        {order.projects.length > 0 && <span className="ml-1 tabular-nums">{order.projects.length}</span>}
+        {order.projects.length > 0 && <span className="whitespace-pre tabular-nums">{` ${order.projects.length}`}</span>}
       </AppLink>
     </section>
   );

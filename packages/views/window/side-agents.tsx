@@ -727,7 +727,7 @@ export function SideAgents({ wsId, cards }: { wsId: string; cards: readonly Plan
             <AppLink href={paths.agents()} className={cn("flex h-7 items-center rounded-md px-2 hover:bg-surface-hover hover:text-foreground", SIDE_FOCUS)}>
               {t(($) => $.side.all_agents)}
               {/* Fewer may be in view than there are. */}
-              {entries.length > 0 && <span className="ml-1 tabular-nums">{entries.length}</span>}
+              {entries.length > 0 && <span className="whitespace-pre tabular-nums">{` ${entries.length}`}</span>}
             </AppLink>
             <span aria-hidden>·</span>
             <AppLink href={paths.newAgent()} className={cn("flex h-7 items-center rounded-md px-2 hover:bg-surface-hover hover:text-foreground", SIDE_FOCUS)}>
