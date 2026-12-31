@@ -430,9 +430,10 @@ export function ChatConversationBody({
   });
   const sayInChat = useCallback((text: string) => void handleSend(text), [handleSend]);
   const askAsTask = useCallback(
-    (text: string) =>
+    (text: string, made: () => void) =>
       useModalStore.getState().open("create-issue", {
         ...issueDraftFromPrompt(text),
+        on_created: made,
         ...(inputProjectId ? { project_id: inputProjectId } : {}),
         source: "home",
         isolated_draft: true,

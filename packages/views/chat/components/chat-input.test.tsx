@@ -427,6 +427,24 @@ it("exposes the editor area and the add menu separately from submit", () => {
   expect(editor).not.toContainElement(add);
 });
 
+it("empties the box once the task made from it exists, and not before", () => {
+  const onAsTask = vi.fn();
+  renderInput({ onAsTask });
+  const cleared = editorState.cleared;
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "Export the orders" } });
+  fireEvent.click(screen.getByRole("button", { name: enChat.input.as_task }));
+
+  expect(onAsTask).toHaveBeenCalledWith("Export the orders", expect.any(Function));
+  // The window can be closed: the words are still there.
+  expect(editorState.cleared).toBe(cleared);
+  expect(Object.values(useChatStore.getState().inputDrafts)).toContain("Export the orders");
+
+  act(() => onAsTask.mock.calls[0]![1]());
+  expect(editorState.cleared).toBe(cleared + 1);
+  expect(Object.values(useChatStore.getState().inputDrafts)).not.toContain("Export the orders");
+  expect(screen.getByRole("button", { name: enChat.input.as_task })).toBeDisabled();
+});
+
 it("keeps the `/` menu off while handing the caller's skills to the `$` picker", () => {
   const skills = [{ id: "s1", name: "review-patch", description: "" }];
   renderInput({ slashSkills: skills });

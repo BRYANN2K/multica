@@ -63,7 +63,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `lights` | Agent lights | Every agent is a light of its own, with an editor in its settings and a compact model selector. The place wears the lights of the agents at work. |
 | `place` | Place in points | The window stands in a place made of living points, on the home and behind every mode, drawn off the main thread. The home is a hall seen from inside, its door open on the shrine. A setting turns it off; it stays still when the window is hidden or motion is reduced. |
 | `factory` | Factory | The live map of a workflow: watch its tasks move, follow one, edit the steps and draft a new one. The server answers lanes, zones, checks, limits, drafts, live counts and verdicts. |
-| `discussion` | The model of a discussion | A model or effort chosen under the message box belongs to that discussion (migration 1109), is copied onto its runs and handed to the daemon at claim; a run can go to a runtime that is not the agent's. Chat opens on the last discussion, a message or the home's words become a task, and generic starters show only in an empty workspace. |
+| `discussion` | The model of a discussion | A model or effort chosen under the message box belongs to that discussion (migration 1109), is copied onto its runs and handed to the daemon at claim; a run can go to a runtime that is not the agent's. Chat opens on the last discussion, a message or the home's words become a task, and generic starters show only in an empty workspace. A project's own discussion opens in Chat by its link, without appearing in the side list. |
 
 ## Shared files
 
@@ -154,6 +154,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/config/index.ts` | discussion |
 | `packages/core/diagnostics/diagnostic-context.test.ts` | external |
 | `packages/core/diagnostics/diagnostic-context.ts` | window |
+| `packages/core/drafts/register-all-drafts.ts` | discussion |
 | `packages/core/drafts/reply-annotation.test.ts` | runfiles |
 | `packages/core/drafts/reply-annotation.ts` | runfiles |
 | `packages/core/github/queries.ts` | diffs-pr |
@@ -225,11 +226,11 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/chat/components/chat-empty-state.tsx` | discussion |
 | `packages/views/chat/components/chat-empty-state.test.tsx` | discussion |
 | `packages/views/chat/components/chat-input-upload-unmount.test.tsx` | chat |
-| `packages/views/chat/components/chat-input.test.tsx` | enter |
+| `packages/views/chat/components/chat-input.test.tsx` | enter, discussion |
 | `packages/views/chat/components/chat-input.tsx` | chat, enter, first, model, discussion |
 | `packages/views/chat/components/chat-message-list.test.tsx` | calls, chat |
 | `packages/views/chat/components/chat-message-list.tsx` | chat, ux, branch, pulls, first, discussion |
-| `packages/views/chat/components/chat-session-header.tsx` | chat |
+| `packages/views/chat/components/chat-session-header.tsx` | chat, discussion |
 | `packages/views/chat/components/chat-thinking-stream.test.tsx` | calls |
 | `packages/views/chat/components/chat-thinking-stream.tsx` | calls, chat, first |
 | `packages/views/chat/components/chat-thread-list.tsx` | chat |
@@ -244,6 +245,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/chat/components/use-chat-controller.test.tsx` | chat, discussion |
 | `packages/views/chat/components/use-chat-controller.ts` | chat, discussion |
 | `packages/views/chat/components/use-chat-controller.v1-sidebar.test.tsx` | discussion |
+| `packages/views/chat/components/use-chat-controller.workspace.test.tsx` | discussion |
 | `packages/views/chat/components/use-chat-conversation.ts` | ux |
 | `packages/views/chat/lib/thinking-steps.test.ts` | calls |
 | `packages/views/chat/lib/thinking-steps.ts` | calls |

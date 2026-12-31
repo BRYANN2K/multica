@@ -481,6 +481,11 @@ export function applyChatSessionUpdatedToCache(
   wsId: string,
   payload: ChatSessionUpdatedPayload,
 ): void {
+  // A project's discussion is cached alone, outside the list: read it again.
+  void qc.invalidateQueries({
+    queryKey: [...chatKeys.sessions(wsId), payload.chat_session_id],
+    exact: true,
+  });
   qc.setQueryData<ChatSession[]>(chatKeys.sessions(wsId), (old) => {
     if (!old) return old;
     const next = old.map((s) =>

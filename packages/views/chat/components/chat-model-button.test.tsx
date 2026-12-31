@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useDraftChatModel } from "@multica/core/chat/model";
-import { chatSessionsOptions } from "@multica/core/chat/queries";
+import { chatProjectSessionOptions, chatSessionsOptions } from "@multica/core/chat/queries";
 import { configStore } from "@multica/core/config";
 import { I18nProvider } from "@multica/core/i18n/react";
 import { runtimeListOptions, runtimeModelsOptions } from "@multica/core/runtimes";
@@ -129,6 +129,16 @@ describe("ChatModelButton in a discussion", () => {
 
     await waitFor(() => expect(clearChatSessionModel).toHaveBeenCalledWith("s1"));
     expect(updateAgent).not.toHaveBeenCalled();
+  });
+
+  it("reads the model of a project's own discussion, which the list leaves out", () => {
+    const qc = mountDiscussion("own");
+    act(() => {
+      qc.setQueryData(chatProjectSessionOptions("ws", "own").queryKey, { id: "own", model_override: HAIKU } as never);
+    });
+    return waitFor(() =>
+      expect(screen.getByRole("button", { name: "Model of this chat: Haiku 5.5" })).toBeInTheDocument(),
+    );
   });
 
   it("writes the agent only when asked to", async () => {

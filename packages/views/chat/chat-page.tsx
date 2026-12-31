@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { ArrowLeft, Bot, History, MessageSquare, Plus } from "@multica/ui/icons";
 import { toast } from "sonner";
 import { useOptionalWS } from "@multica/core/realtime";
@@ -25,6 +25,7 @@ import { useT } from "../i18n";
 import { useWindowHost } from "../window/window-host";
 import type { ChatMessageEnterTransition } from "./components/chat-message-list";
 import { ChatConversationBody } from "./components/chat-conversation-body";
+import { useReadProjectReply } from "../projects/components/project-chat-activity";
 import { V1ChatFollowupStrip } from "./components/chat-automation-button";
 import { ChatWakeupStrip } from "./components/chat-wakeups";
 import { BotList } from "./components/bot-list/bot-list";
@@ -406,7 +407,11 @@ export function ChatPage() {
   useEffect(() => {
     commandBarHandlersRef.current = { handleArchive, changeProjectContext };
   });
-  const commandBarSession = c.currentSession ?? null;
+  // A project's own discussion, opened by its address: none of the actions of a
+  // discussion of one's own apply to it.
+  const projectChat = c.currentSession?.is_project_main ? c.currentSession : null;
+  const projectPane = useReadProjectReply(c.wsId, projectChat?.id ?? "", isSurfaceActive);
+  const commandBarSession = projectChat ? null : (c.currentSession ?? null);
   useRegisterCommandBarContext(
     useMemo(
       () =>
@@ -572,7 +577,7 @@ export function ChatPage() {
 
   const conversation = (
     <ChatLookContext value="page">
-    <div className={cn("flex flex-1 flex-col min-h-0 @container", CHAT_PAGE_COLUMN)}>
+    <div ref={projectPane as RefObject<HTMLDivElement | null>} className={cn("flex flex-1 flex-col min-h-0 @container", CHAT_PAGE_COLUMN)}>
       {c.currentSession ? (
         <ChatSessionHeader
           leading={headerLeading}
@@ -583,6 +588,7 @@ export function ChatPage() {
           messages={c.messages}
           onArchive={handleArchive}
           working={Boolean(c.conversation.isRunning)}
+          projectName={c.projectName}
         />
       ) : !isCompact && !effectiveListCollapsed && c.activeSessionId ? (
         // Keep the 48px header band reserved while the active session row
@@ -636,13 +642,13 @@ export function ChatPage() {
             )}
           </CollapsibleSlot>
         }
-        inputProjects={c.projects}
+        inputProjects={projectChat ? undefined : c.projects}
         inputProjectId={c.activeProjectId}
         inputProjectContextUnsupported={c.projectContextUnsupported}
-        onInputProjectChange={changeProjectContext}
+        onInputProjectChange={projectChat ? undefined : changeProjectContext}
         inputIsProjectUpdating={c.isProjectUpdating}
         firstScreen={
-          c.currentSession?.branched_from
+          projectChat || c.currentSession?.branched_from
             ? undefined
             : {
                 agents: c.availableAgents,

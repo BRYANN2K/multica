@@ -37,7 +37,7 @@ import { BotRing, type BotRingState } from "../../common/bot-ring";
 import { useAppShell } from "../../layout/app-shell-context";
 import { BreadcrumbHeader } from "../../layout/breadcrumb-header";
 import { V1AgentSidebarMenuItem } from "../../layout/v1-agent-sidebar-toggle";
-import { useNavigation } from "../../navigation";
+import { AppLink, useNavigation } from "../../navigation";
 import { useT } from "../../i18n";
 import { TooltipHint } from "@multica/ui/components/common/tooltip-hint";
 import { ActionShortcutKeycaps } from "../../common/shortcut-keycaps";
@@ -65,6 +65,7 @@ export function ChatSessionHeader({
   onArchive,
   leading,
   working = false,
+  projectName,
 }: {
   session: ChatSession;
   agent: Agent | null;
@@ -83,6 +84,8 @@ export function ChatSessionHeader({
   leading?: ReactNode;
   /** The agent is on a turn of this chat right now. */
   working?: boolean;
+  /** The project this discussion belongs to, when it is a project's own. */
+  projectName?: string | null;
 }) {
   const { t } = useT("chat");
   const { t: tCommon } = useT("common");
@@ -98,6 +101,9 @@ export function ChatSessionHeader({
   const ring = agentRing(working, messages.at(-1));
 
   const isArchived = session.status === "archived";
+  // A project's discussion goes by the project and lives and dies with it: it
+  // is not renamed, archived or deleted from here.
+  const ofProject = session.is_project_main && !!session.project_id;
 
   const [editing, setEditing] = useState(false);
   const [titleMenuOpen, setTitleMenuOpen] = useState(false);
@@ -229,7 +235,14 @@ export function ChatSessionHeader({
     </>
   );
 
-  const leaf = editing ? (
+  const leaf = ofProject ? (
+    <AppLink
+      href={wsPaths.projectDetail(session.project_id!)}
+      className="min-w-0 truncate rounded-sm px-1 py-0.5 text-body font-medium text-foreground transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring motion-reduce:transition-none"
+    >
+      {projectName || title}
+    </AppLink>
+  ) : editing ? (
     <input
       ref={inputRef}
       value={draft}
@@ -365,22 +378,24 @@ export function ChatSessionHeader({
           ) : (
             <ChatWakeupHeaderButton sessionId={session.id} wakeups={wakeups} />
           )}
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <IconButton
-                  label={tCommon(($) => $.more_actions)}
-                  tooltipSide="bottom"
-                  className="text-muted-foreground"
-                />
-              }
-            >
-              <MoreHorizontal className="h-4 w-4" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-auto">
-              {sessionMenuItems}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {!ofProject && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <IconButton
+                    label={tCommon(($) => $.more_actions)}
+                    tooltipSide="bottom"
+                    className="text-muted-foreground"
+                  />
+                }
+              >
+                <MoreHorizontal className="h-4 w-4" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-auto">
+                {sessionMenuItems}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
           <ChatSidebarToggle />
           </div>
         }

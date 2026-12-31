@@ -8,10 +8,12 @@ import { getCurrentWsId } from "@multica/core/platform";
 import { api } from "@multica/core/api";
 import { useConfigStore } from "@multica/core/config";
 import { agentListOptions, memberListOptions } from "@multica/core/workspace/queries";
-import { projectListOptions } from "@multica/core/projects/queries";
+import { projectDetailOptions, projectListOptions } from "@multica/core/projects/queries";
+import { isProjectRefused } from "@multica/core/projects/retry";
 import { canAssignAgent } from "../../issues/components/pickers/assignee-picker";
 import { useWorkspaceAgentAvailability } from "@multica/core/agents";
 import {
+  chatProjectSessionOptions,
   chatSessionsOptions,
   chatKeys,
   sortChatSessions,
@@ -42,7 +44,7 @@ import {
 import { useAppShell } from "../../layout/app-shell-context";
 import { createLogger } from "@multica/core/logger";
 import type { AgentPresenceDetail } from "@multica/core/agents";
-import type { Agent, ChatPendingTask, ChatSession, Squad } from "@multica/core/types";
+import type { Agent, ChatPendingTask, ChatQueuedTask, ChatSession, Squad } from "@multica/core/types";
 
 const uiLogger = createLogger("chat.ui");
 const EMPTY_SQUADS: Squad[] = [];
@@ -117,6 +119,12 @@ export function planProjectContextChange(input: {
   }
   return { kind: "setDraftProject", projectId: input.targetProjectId };
 }
+
+/** A project's discussion also queues turns nobody typed (kickoff, check-ins,
+ *  wake-ups): the queue shows, and can clear, only what the person wrote. The
+ *  project workbench holds the same rule. */
+const isPersonQueuedTask = (task: ChatQueuedTask) =>
+  Boolean(task.message_id && !task.wakeup_id && (!task.message_kind || task.message_kind === "message"));
 
 /** Stores on a new discussion the model chosen before it existed. If that
  *  fails the discussion is dropped and the send stops: the message never leaves
@@ -200,9 +208,27 @@ export function useChatWorkspaceController(opts?: {
     projectListOptions(wsId),
   );
 
-  const currentSession = activeSessionId
+  const listedSession = activeSessionId
     ? sessions.find((s) => s.id === activeSessionId)
-    : null;
+    : undefined;
+  // A project's own discussion is left out of the list: read it alone.
+  const unlistedId = sessionsLoaded && activeSessionId && !listedSession ? activeSessionId : "";
+  const unlisted = useQuery(chatProjectSessionOptions(wsId, unlistedId));
+  const projectSession =
+    unlistedId && !isProjectRefused(unlisted.error) ? (unlisted.data ?? null) : null;
+  const currentSession = listedSession ?? projectSession;
+  const projectId = projectSession?.project_id ?? "";
+  const { data: ownProject } = useQuery({
+    ...projectDetailOptions(wsId, projectId),
+    enabled: !!projectId,
+  });
+  // Its project put away, or its lead changed: the history stays, nothing more is sent.
+  const projectClosed =
+    !!projectSession &&
+    !!ownProject &&
+    (!!ownProject.archived_at ||
+      ownProject.chat_session_id !== projectSession.id ||
+      ownProject.lead_agent_id !== projectSession.agent_id);
   const isSessionArchived = currentSession?.status === "archived";
   const candidateProjectId = currentSession
     ? currentSession.project_id ?? null
@@ -276,6 +302,17 @@ export function useChatWorkspaceController(opts?: {
     ) {
       return activeSessionId;
     }
+    // A project's discussion is not listed: it is never replaced by a new one
+    // because the answer is still on its way.
+    if (activeSessionId) {
+      const own = await qc
+        .ensureQueryData(chatProjectSessionOptions(wsId, activeSessionId))
+        .catch((err: unknown) => {
+          if (isProjectRefused(err)) return null;
+          throw err;
+        });
+      if (own) return activeSessionId;
+    }
     if (!activeAgent) return null;
     if (sessionPromiseRef.current?.wsId === wsId) return sessionPromiseRef.current.promise;
 
@@ -318,16 +355,20 @@ export function useChatWorkspaceController(opts?: {
   }, [sessions]);
 
   // Self-heal a dangling `activeSessionId` once the sessions list settles.
+  const unlistedAnswered =
+    unlisted.isFetched && (!unlisted.isError || isProjectRefused(unlisted.error));
   useEffect(() => {
     if (getCurrentWsId() !== wsId) return;
     if (!activeSessionId || !sessionsLoaded) return;
     if (sessions.some((s) => s.id === activeSessionId)) return;
     if (hasInFlightPendingTask(qc, activeSessionId)) return;
+    // One never listed here may be a project's own discussion: ask first.
+    if (!listedRef.current.has(activeSessionId) && (!unlistedAnswered || projectSession)) return;
     uiLogger.info("clearing dangling activeSessionId", { sessionId: activeSessionId });
     // One that was listed was removed here or elsewhere, which says it itself.
     if (!listedRef.current.has(activeSessionId)) onSessionGoneRef.current?.(activeSessionId);
     setActiveSession(null);
-  }, [wsId, activeSessionId, sessionsLoaded, sessions, qc, setActiveSession]);
+  }, [wsId, activeSessionId, sessionsLoaded, sessions, qc, setActiveSession, unlistedAnswered, projectSession]);
 
   const onSendAccepted = useCallback(
     ({
@@ -401,7 +442,8 @@ export function useChatWorkspaceController(opts?: {
     slashSkillAgent,
     memberRole,
     isActive,
-    isReadOnly: isSessionArchived,
+    isReadOnly: isSessionArchived || projectClosed,
+    filterQueuedTask: projectSession ? isPersonQueuedTask : undefined,
     noAgent,
     ensureSession,
     onSendAccepted,
@@ -592,6 +634,8 @@ export function useChatWorkspaceController(opts?: {
       setSessionProject.isPending || (!!activeSessionId && !currentSession),
     currentSession,
     isSessionArchived,
+    /** The project whose own discussion is open, else null. */
+    projectName: projectSession ? (ownProject?.title ?? null) : null,
     isAgentArchived: conversation.isAgentArchived,
     isAgentAccessRevoked: conversation.isAgentAccessRevoked,
     isAgentRuntimeBound: conversation.isAgentRuntimeBound,
