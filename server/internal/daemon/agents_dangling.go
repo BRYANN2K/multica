@@ -13,6 +13,9 @@ var providerOfCommand = map[string]string{
 	"qodercli": "qoder", "vibe-acp": "vibe",
 }
 
+// findDanglingAgents is replaced in tests, which must not see this computer.
+var findDanglingAgents = danglingAgentLinks
+
 // danglingAgentLinks finds agent commands that were installed and whose files
 // are gone: a link is still on the PATH and leads nowhere, as after a tool
 // folder was cleaned away. LookPath reads that as "never installed", so the

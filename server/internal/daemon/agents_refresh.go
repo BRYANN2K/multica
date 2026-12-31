@@ -327,7 +327,7 @@ func (d *Daemon) skippedAgentsSnapshot() map[string]string {
 func (d *Daemon) refreshAgentAvailability() []string {
 	current := d.agents()
 	probed := probeAgentCLIs()
-	d.setDanglingAgents(danglingAgentLinks())
+	d.setDanglingAgents(findDanglingAgents())
 
 	var gained []string
 	for name := range probed {
