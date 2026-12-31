@@ -54,3 +54,19 @@ func TestDeriveFromFilenameKeepsFencePrefixedNames(t *testing.T) {
 		}
 	}
 }
+
+// Attached files go into the message ahead of the words. Their markup was the
+// title ("!filenotes.txt").
+func TestDeriveSkipsAttachedFiles(t *testing.T) {
+	tests := []struct{ input, want string }{
+		{"!file[notes.txt](/api/attachments/a/download)\n\n![shot.png](/api/attachments/b/download)Where is it kept?", "Where is it kept?"},
+		{"See ![shot.png](/api/attachments/b/download) here", "See here"},
+		// A message of only files is named after the first.
+		{"!file[notes.txt](/api/attachments/a/download)", "notes.txt"},
+	}
+	for _, tc := range tests {
+		if got := Derive(tc.input); got != tc.want {
+			t.Errorf("Derive(%q) = %q, want %q", tc.input, got, tc.want)
+		}
+	}
+}

@@ -316,7 +316,7 @@
   },
   "offline_banner": {
     "fallback_name": "AI 代理",
-    "unstable": "{{name}} 的連線不穩定——回覆可能延遲。",
+    "unstable": "{{name}} 的連線不穩定，回覆可能延遲。",
     "offline": "{{name}} 離線——你的訊息將在它上線後傳送。"
   },
   "status_pill": {
@@ -532,6 +532,7 @@
   },
   "model_menu": {
     "label": "模型與推理強度",
+    "current": "{{label}}：{{value}}",
     "note": "將套用於 {{name}} 之後的所有執行，包括聊天和任務。",
     "effort": "推理強度",
     "effort_default": "CLI 設定",

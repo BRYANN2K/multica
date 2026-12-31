@@ -9,6 +9,7 @@ import {
   Trash2,
   Upload,
   Users,
+  AlertCircle,
 } from "@multica/ui/icons";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -64,6 +65,7 @@ import {
   CollectionCreateButton,
   CollectionFilterButton,
   CollectionNoMatches,
+  CollectionPageState,
   CollectionPageHeader,
   CollectionResetButton,
   CollectionScopeItems,
@@ -433,7 +435,7 @@ export function SquadsPage() {
   const v1Enabled = Boolean(shell?.v1Enabled);
   const starsEnabled = V1_SIDEBAR_AGENTS_ENABLED && v1Enabled && !guest;
 
-  const { data: squads = [], isLoading } = useQuery({
+  const { data: squads = [], isLoading, isError, refetch } = useQuery({
     ...squadListOptions(wsId),
     enabled: !!wsId,
   });
@@ -706,7 +708,20 @@ export function SquadsPage() {
         }
       />
 
-      {!isLoading && squads.length === 0 ? (
+      {isError && squads.length === 0 ? (
+        // Not the first-squad screen: there may be many the server did not send.
+        <CollectionPageState
+          role="alert"
+          tone="destructive"
+          icon={AlertCircle}
+          title={t(($) => $.page.list_load_failed)}
+          actions={
+            <Button type="button" variant="outline" size="sm" onClick={() => void refetch()}>
+              {t(($) => $.page.try_again)}
+            </Button>
+          }
+        />
+      ) : !isLoading && squads.length === 0 ? (
         <SquadsIntro onCreate={openCreateSquad} onImport={openImportSquad} />
       ) : (
         <CollectionList

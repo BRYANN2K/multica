@@ -87,6 +87,10 @@ export function ChatPage() {
   const c = useChatController({
     isActive: isSurfaceActive,
     onSessionCreated: pinFirstChat,
+    // A link to a deleted discussion says so, not the bare "pick one" screen.
+    onSessionGone: (id) => {
+      if (id === urlSession) toast(t(($) => $.page.deleted_elsewhere), { id: `gone-${id}` });
+    },
   });
   const prefetchSession = useChatSessionPrefetch({
     wsId: c.wsId,

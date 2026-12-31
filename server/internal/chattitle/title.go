@@ -12,8 +12,10 @@ var (
 	fencePrefix   = regexp.MustCompile("^(?:`{3,}|~{3,})")
 	inlineFence   = regexp.MustCompile("```.*?```")
 	markdownMarks = regexp.MustCompile("[#*`>~_]")
-	markdownLink  = regexp.MustCompile(`!?\[([^\]]*)\]\([^)]*\)`)
+	markdownLink  = regexp.MustCompile(`(?:!file|!)?\[([^\]]*)\]\([^)]*\)`)
 	titleSpace    = regexp.MustCompile(`[[:space:]]+`)
+	// An attached file or image, as composers write it into the message.
+	attachmentEmbed = regexp.MustCompile(`!(?:file)?\[[^\]]*\]\([^)]*\)`)
 	// A line of nothing but mention links, such as the page a message was
 	// sent from, which clients put ahead of what the user wrote.
 	mentionsOnly = regexp.MustCompile(`^(?:\[(?:\\.|[^\]\\])*\]\(mention://[^)]*\)\s*)+$`)
@@ -22,7 +24,7 @@ var (
 // Derive is the single deterministic title policy for a Chat's first message,
 // shared by first-party clients (which create sessions untitled) and channels:
 // first non-empty line outside fenced code, preferring lines with text beyond
-// mentions. The title omits Markdown, collapses whitespace, and is capped at
+// mentions and attached files. The title omits Markdown, collapses whitespace, and is capped at
 // 30 code points with a single ellipsis.
 func Derive(body string) string {
 	return derive(body, true)
@@ -58,8 +60,9 @@ func derive(body string, skipBlockFences bool) string {
 		if line == "" {
 			line = candidate
 		}
-		if !mentionsOnly.MatchString(trimmed) {
-			line = candidate
+		words := strings.TrimSpace(attachmentEmbed.ReplaceAllString(trimmed, ""))
+		if words != "" && !mentionsOnly.MatchString(words) {
+			line = words
 			break
 		}
 	}

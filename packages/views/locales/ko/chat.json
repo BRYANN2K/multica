@@ -532,6 +532,7 @@
   },
   "model_menu": {
     "label": "모델 및 추론 강도",
+    "current": "{{label}}: {{value}}",
     "note": "{{name}}의 다음 실행 전체(채팅과 작업)에 적용됩니다.",
     "effort": "추론 강도",
     "effort_default": "CLI 설정",

@@ -1,5 +1,7 @@
 {
   "page": {
+    "list_load_failed": "Impossible de charger les squads",
+    "try_again": "Réessayer",
     "title": "Squads",
     "new_button": "Nouveau squad",
     "empty_no_match": "Aucun squad ne correspond à vos filtres.",
