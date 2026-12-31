@@ -231,7 +231,8 @@
     "duplicate": "複製",
     "used_by_other": "{{count}} 個專案正在使用",
     "unused": "還沒有專案使用它",
-    "used_default": "所有未指定其他工廠的專案都在使用"
+    "used_default": "所有未指定其他工廠的專案都在使用",
+    "returns_hint": "只會擋下智能體和檢查。成員隨時可以移動任務。"
   },
   "changes": {
     "title": "變更內容",

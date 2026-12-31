@@ -124,7 +124,7 @@ func (h *Handler) recordWorkflowHold(ctx context.Context, issue db.Issue, hold w
 		return
 	}
 	resolver := issuestatus.NewResolver(issue.WorkspaceID)
-	step := resolver.Name(ctx, h.Queries, issue.Status)
+	step := resolver.Words(ctx, h.Queries, issue.Status)
 	h.noteTriggerFailure(ctx, issue, fmt.Sprintf(
 		"This task came back to %q %d times; the step allows %d. No run starts: it waits for a person, who can let it go again.",
 		step, hold.returns, hold.maxReturns), pgtype.UUID{})

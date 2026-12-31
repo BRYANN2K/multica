@@ -18,6 +18,7 @@ import { ActorAvatar } from "../common/actor-avatar";
 import { useStartChatWithDraft } from "../chat/use-start-chat-with-draft";
 import { AssigneePicker } from "../issues/components/pickers/assignee-picker";
 import { StatusPicker } from "../issues/components/pickers/status-picker";
+import { HoldNotice } from "../issues/components/task-flow";
 import { AppLink } from "../navigation";
 import { useT } from "../i18n";
 import { durationText, sinceSeconds } from "./format";
@@ -147,6 +148,8 @@ export function TaskFollow({
           {since && <span className="shrink-0 text-caption text-muted-foreground tabular-nums">{since}</span>}
         </div>
 
+        <HoldNotice issueId={issue.id} />
+
         {(children.data?.length ?? 0) > 0 && (
           <section className="space-y-1.5">
             <h3 className="flex justify-between gap-2 text-caption font-semibold">
@@ -199,7 +202,7 @@ export function TaskFollow({
         {!!maxReturns && (
           <section className="space-y-1">
             <h3 className="text-caption font-semibold">{t(($) => $.follow.limits)}</h3>
-            <Meter value={returns} max={maxReturns} label={step?.backKey ? t(($) => $.follow.limit_returns, { step: names.statusOf(step.backKey).name }) : t(($) => $.editor.returns_value, { count: maxReturns })} />
+            <Meter value={returns} max={maxReturns} label={t(($) => $.follow.limit_returns, { step: names.statusOf(step?.backKey ?? issue.status).name })} />
             <p className="text-caption text-muted-foreground">{t(($) => $.follow.limit_note)}</p>
           </section>
         )}

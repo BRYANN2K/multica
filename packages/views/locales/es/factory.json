@@ -246,7 +246,8 @@
     "used_by_one": "La usa {{count}} proyecto",
     "used_by_other": "La usan {{count}} proyectos",
     "unused": "Ningún proyecto la usa todavía",
-    "used_default": "La usan todos los proyectos que no indican otra"
+    "used_default": "La usan todos los proyectos que no indican otra",
+    "returns_hint": "Solo se detiene a los agentes y a las comprobaciones. Una persona siempre puede mover la tarea."
   },
   "changes": {
     "title": "Qué cambia",

@@ -5,7 +5,7 @@
  * list. Where it is (factory, step, task, editing) lives in the address.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useStore } from "zustand";
 import { toast } from "sonner";
@@ -113,9 +113,16 @@ export function FactoryPage({ projectId }: { projectId?: string }) {
     },
     [setLayoutStored, wsId, surface, url, layout, projectId, wanted, workflow?.id],
   );
-  // Choosing board or list in the surface's own menu moves the switch with it.
+  // A board or list named in the address opens as that one, whatever was open last.
   useEffect(() => {
-    if (layout === "map" || viewing) return;
+    if (!viewing && (asked === "board" || asked === "list")) surface.getState().setViewMode(asked);
+  }, [asked, surface, viewing]);
+  // Choosing board or list in the surface's own menu moves the switch with it.
+  const seen = useRef({ surface, mode });
+  useEffect(() => {
+    const chosen = seen.current.surface === surface && seen.current.mode !== mode;
+    seen.current = { surface, mode };
+    if (layout === "map" || viewing || !chosen) return;
     const now = mode === "list" ? "list" : "board";
     if (now !== layout) {
       setLayoutStored(wsId, now);

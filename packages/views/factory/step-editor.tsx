@@ -180,6 +180,7 @@ export function StepEditor({ draft, step, model, edit, canEdit, workflowId, work
                   .map((n) => ({ value: String(n), label: t(($) => $.editor.returns_value, { count: n }) })),
               ]}
             />
+            {!!step.max_returns && <p className="text-caption text-muted-foreground">{t(($) => $.editor.returns_hint)}</p>}
           </Section>
 
           {childOptions.length > 0 && (

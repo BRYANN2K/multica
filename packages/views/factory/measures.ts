@@ -48,7 +48,8 @@ export function measuresOf(model: Pick<FactoryModel, "path">, live: FactoryLive 
     steps: new Map(steps.map((s) => [s.key, s])),
     total: timed.length ? timed.reduce((sum, s) => sum + s.seconds!, 0) : null,
     waiting: timed.filter((s) => s.person).reduce((sum, s) => sum + s.seconds!, 0),
-    longestWait: top(steps.filter((s) => s.person), (s) => s.seconds ?? 0),
+    // Under a second reads as "0 s", which is no wait to point at.
+    longestWait: top(steps.filter((s) => s.person), (s) => Math.floor(s.seconds ?? 0)),
     mostReturns: top(steps, (s) => (s.passages ? s.returns / s.passages : 0)),
   };
 }
