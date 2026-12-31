@@ -2580,6 +2580,8 @@ func (h *Handler) ClaimTasksByRuntime(w http.ResponseWriter, r *http.Request) {
 		// away. Absent (older daemon, or nothing lost) → no immediate
 		// recovery; the 90s stale reclaim still applies.
 		HeldTaskIDs *[]string `json:"held_task_ids"`
+		// WokenTaskIDs: see protocol.ClaimWokenTaskIDsField.
+		WokenTaskIDs []string `json:"woken_task_ids"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
@@ -2841,6 +2843,7 @@ func (h *Handler) ClaimTasksByRuntime(w http.ResponseWriter, r *http.Request) {
 		}
 		response["force_rechecked_runtime_ids"] = forceRechecked
 	}
+	h.reportUnclaimedWokenTasks(r.Context(), response, req.WokenTaskIDs, authorized, out)
 	// Only opted-in daemons understand this additive response metadata. Query
 	// after the claim so a future fire_at can shorten the long healthy-WS safety
 	// poll; a task that crossed fire_at during this request yields a bounded

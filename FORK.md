@@ -53,6 +53,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `look` | Calm look | Depth, softer greys and page titles that stand out, as an option of the Default theme. A ring around the picture of an agent says its state. |
 | `ux` | Reading and errors | Headers and composers stay in view, page keys work without a click, a failed load is said, one word for one thing. |
 | `window` | Full window | The frame, the side list, the Pilot page, the board and the task page as one window, with the night, the desktop or nothing behind it. One setting goes back to the classic layout. The full window opens on a home, the Chat page with nothing sent: the place of the first message then stands behind the whole window, the frame wearing its colors, and sending uncovers the app again. A setting opens on the last page instead. |
+| `pickup` | Immediate pickup | A woken task that a claim leaves behind is asked for again within seconds, and both logs say why. |
 | `panel` | Right panel views | A person, or the agent working for them, keeps views beside the work. They are stored per person, can be undone, and are written with `multica panel`. |
 | `choices` | Choices as buttons | A question with choices ends with a `choices` block; the server keeps them as the quick actions of the answer. |
 | `chat` | Chat in the window | Numbered choices, one live line per task named, search, `/watch`, quote or turn a selection into a task, and what changed since the last visit (`views/chat/components/extras`). |
@@ -345,10 +346,10 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/cmd/server/private_project_routes_test.go` | runfiles, panel |
 | `server/cmd/server/router.go` | diffs-pr, runfiles, branch, panel |
 | `server/internal/daemon/agents_probe.go` | vibe |
-| `server/internal/daemon/client.go` | runfiles, fallback, branch |
+| `server/internal/daemon/client.go` | runfiles, fallback, branch, pickup |
 | `server/internal/daemon/client_test.go` | fallback |
 | `server/internal/daemon/config.go` | vibe |
-| `server/internal/daemon/daemon.go` | runfiles, fallback, branch, runtime-truth, vibe |
+| `server/internal/daemon/daemon.go` | runfiles, fallback, branch, runtime-truth, vibe, pickup |
 | `server/internal/daemon/execenv/context.go` | vibe |
 | `server/internal/daemon/execenv/execenv.go` | fallback |
 | `server/internal/daemon/execenv/runtime_config.go` | vibe |
@@ -364,12 +365,13 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/daemon/rate_limits_test.go` | fallback |
 | `server/internal/daemon/terminal_report_queue.go` | branch |
 | `server/internal/daemon/types.go` | fallback, branch |
-| `server/internal/daemon/wakeup.go` | runfiles |
+| `server/internal/daemon/wakeup.go` | runfiles, pickup |
+| `server/internal/daemon/wsrpc.go` | pickup |
 | `server/internal/daemonws/hub.go` | runfiles |
 | `server/internal/daemonws/notifier.go` | runfiles |
 | `server/internal/handler/agent.go` | branch |
 | `server/internal/handler/chat.go` | branch |
-| `server/internal/handler/daemon.go` | stalled, branch |
+| `server/internal/handler/daemon.go` | stalled, branch, pickup |
 | `server/internal/handler/github.go` | diffs-pr |
 | `server/internal/handler/github_test.go` | diffs-pr |
 | `server/internal/handler/handler.go` | runfiles |
