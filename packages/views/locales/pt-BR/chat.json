@@ -56,7 +56,8 @@
     "run_mode_queue_reason_skill": "Mensagens com uma skill explícita executam em um novo turno.",
     "run_mode_queue_reason_unsupported": "Não é possível direcionar agora. A mensagem será processada após esta execução.",
     "send_failed_copy_hint": "Falha ao enviar — mantivemos seu novo rascunho.",
-    "steer_waiting": "Guiar · Aguardando leitura"
+    "steer_waiting": "Guiar · Aguardando leitura",
+    "as_task": "Como tarefa"
   },
   "queue": {
     "title_one": "{{count}} mensagem na fila",
@@ -555,7 +556,15 @@
     "effort_start": "Mais rápido",
     "effort_end": "Mais profundo",
     "effort_clear": "Usar a configuração da CLI",
-    "effort_none": "Este modelo define o próprio esforço"
+    "effort_none": "Este modelo define o próprio esforço",
+    "here": "Modelo deste chat",
+    "everywhere": "Modelo de {{name}}, em todo lugar",
+    "everywhere_short": "em todo lugar",
+    "discussion_note": "Só para este chat, a partir da próxima mensagem. As tarefas mantêm o modelo de {{name}}.",
+    "discussion_stale": "A escolha feita aqui não se aplica mais: o modelo de {{name}} é usado.",
+    "revert": "Voltar ao modelo do agente",
+    "make_agent_model": "Tornar o modelo do agente",
+    "revert_restarts": "Voltar ao modelo do agente inicia uma nova sessão."
   },
   "bots": {
     "search": "Buscar",

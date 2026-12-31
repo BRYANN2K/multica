@@ -111,6 +111,7 @@
     "./chat/queries": "./chat/queries.ts",
     "./chat/run-view-store": "./chat/run-view-store.ts",
     "./chat/mutations": "./chat/mutations.ts",
+    "./chat/model": "./chat/model.ts",
     "./chat/branch": "./chat/branch.ts",
     "./chat/look-store": "./chat/look-store.ts",
     "./chat/pull-requests": "./chat/pull-requests.ts",

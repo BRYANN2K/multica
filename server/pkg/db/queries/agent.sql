@@ -856,7 +856,9 @@ INSERT INTO agent_task_queue (
     channel_context_revision, handoff_note, workflow_step, id
 )
 SELECT
-    p.agent_id, COALESCE(a.runtime_id, p.runtime_id), p.issue_id, p.chat_session_id, p.autopilot_run_id,
+    p.agent_id,
+    CASE WHEN p.context->'chat_model'->>'runtime_id' = p.runtime_id::text THEN p.runtime_id ELSE COALESCE(a.runtime_id, p.runtime_id) END,
+    p.issue_id, p.chat_session_id, p.autopilot_run_id,
     p.doc_id, p.doc_thread_id, p.doc_comment_id,
     CASE WHEN sqlc.narg(fire_at)::timestamptz IS NOT NULL THEN 'deferred' ELSE 'queued' END,
     CASE WHEN p.chat_session_id IS NOT NULL THEN GREATEST(p.priority, 3) ELSE p.priority END,
@@ -1050,7 +1052,7 @@ SELECT
     END,
     CASE WHEN p.failure_reason IS NOT DISTINCT FROM 'codex_semantic_inactivity'
               OR COALESCE((p.context->>'isolated_session')::boolean, FALSE)
-              OR COALESCE(a.runtime_id, p.runtime_id) IS DISTINCT FROM p.runtime_id THEN NULL
+              OR CASE WHEN p.context->'chat_model'->>'runtime_id' = p.runtime_id::text THEN p.runtime_id ELSE COALESCE(a.runtime_id, p.runtime_id) END IS DISTINCT FROM p.runtime_id THEN NULL
          ELSE p.session_id END,
     p.work_dir,
     p.attempt + 1, COALESCE(sqlc.narg(max_attempts)::int, p.max_attempts), p.id,
@@ -1077,7 +1079,8 @@ SELECT
 FROM agent_task_queue p
 LEFT JOIN agent a ON a.id = p.agent_id
 WHERE p.id = $1
-  AND CASE WHEN lock_task_owner_rows(p.agent_id, p.issue_id, COALESCE(a.runtime_id, p.runtime_id))
+  AND CASE WHEN lock_task_owner_rows(p.agent_id, p.issue_id,
+        CASE WHEN p.context->'chat_model'->>'runtime_id' = p.runtime_id::text THEN p.runtime_id ELSE COALESCE(a.runtime_id, p.runtime_id) END)
       THEN (p.trigger_comment_id IS NULL OR EXISTS (
                 SELECT 1 FROM comment WHERE comment.id = p.trigger_comment_id FOR KEY SHARE
             ))
@@ -1188,6 +1191,7 @@ reassigned AS (
     WHERE agent_id = @agent_id
       AND status IN ('queued', 'deferred')
       AND runtime_id IS DISTINCT FROM @new_runtime_id
+      AND context->'chat_model'->>'runtime_id' IS DISTINCT FROM runtime_id::text
       AND (SELECT ok FROM fence)
     RETURNING id
 )
@@ -1436,7 +1440,7 @@ WHERE id = (
           JOIN agent_runtime r ON r.id = atq.runtime_id
           WHERE a.id = atq.agent_id
             -- A task's persisted runtime is not authority after an agent rebind.
-            AND a.runtime_id = atq.runtime_id
+            AND (a.runtime_id = atq.runtime_id OR atq.context->'chat_model'->>'runtime_id' = atq.runtime_id::text)
             -- Queued private-runtime rows are claimable so the handler can
             -- settle an owner mismatch through the existing FailTask path
             -- before daemon delivery. Public runtimes remain shareable across
@@ -1496,7 +1500,11 @@ WHERE id = (
           SELECT 1 FROM agent_task_queue ahead
           WHERE ahead.chat_session_id = atq.chat_session_id
             AND ahead.agent_id = atq.agent_id
-            AND ahead.runtime_id = atq.runtime_id
+            -- A discussion may move to another runtime from one message to the
+            -- next; its order holds across them.
+            AND (ahead.runtime_id = atq.runtime_id
+                 OR ahead.context->'chat_model'->>'runtime_id' IS NOT NULL
+                 OR atq.context->'chat_model'->>'runtime_id' IS NOT NULL)
             AND ahead.status = 'queued'
             AND (-ahead.priority, ahead.created_at, ahead.id) < (-atq.priority, atq.created_at, atq.id)
       )
@@ -1583,7 +1591,7 @@ WITH enqueue_agent AS MATERIALIZED (
 )
 UPDATE agent_task_queue AS task
 SET status = 'queued',
-    runtime_id = COALESCE(enqueue_agent.runtime_id, task.runtime_id),
+    runtime_id = CASE WHEN task.context->'chat_model'->>'runtime_id' = task.runtime_id::text THEN task.runtime_id ELSE COALESCE(enqueue_agent.runtime_id, task.runtime_id) END,
     dispatched_at = NULL,
     first_dispatched_at = NULL,
     prepare_lease_expires_at = NULL,
@@ -1595,7 +1603,8 @@ WHERE task.id = @task_id
   AND task.status = 'dispatched'
   AND task.started_at IS NULL
   AND task.dispatched_at = @dispatched_at
-  AND lock_task_owner_rows(task.agent_id, task.issue_id, COALESCE(enqueue_agent.runtime_id, task.runtime_id))
+  AND lock_task_owner_rows(task.agent_id, task.issue_id,
+        CASE WHEN task.context->'chat_model'->>'runtime_id' = task.runtime_id::text THEN task.runtime_id ELSE COALESCE(enqueue_agent.runtime_id, task.runtime_id) END)
 RETURNING task.*;
 
 -- name: ReclaimStaleDispatchedTaskForRuntime :one
@@ -1626,7 +1635,7 @@ WHERE id = (
           FROM agent a
           JOIN agent_runtime r ON r.id = atq.runtime_id
           WHERE a.id = atq.agent_id
-            AND a.runtime_id = atq.runtime_id
+            AND (a.runtime_id = atq.runtime_id OR atq.context->'chat_model'->>'runtime_id' = atq.runtime_id::text)
             AND (
                 r.visibility = 'public'
                 OR (
@@ -1677,7 +1686,7 @@ WITH candidates AS MATERIALIZED (
           FROM agent a
           JOIN agent_runtime r ON r.id = atq.runtime_id
           WHERE a.id = atq.agent_id
-            AND a.runtime_id = atq.runtime_id
+            AND (a.runtime_id = atq.runtime_id OR atq.context->'chat_model'->>'runtime_id' = atq.runtime_id::text)
             AND (
                 r.visibility = 'public'
                 OR (
@@ -1728,7 +1737,7 @@ WITH candidates AS MATERIALIZED (
           FROM agent a
           JOIN agent_runtime r ON r.id = atq.runtime_id
           WHERE a.id = atq.agent_id
-            AND a.runtime_id = atq.runtime_id
+            AND (a.runtime_id = atq.runtime_id OR atq.context->'chat_model'->>'runtime_id' = atq.runtime_id::text)
             AND (
                 r.visibility = 'public'
                 OR (
@@ -3352,7 +3361,11 @@ LEFT JOIN LATERAL (
           SELECT 1 FROM agent_task_queue ahead
           WHERE ahead.chat_session_id = atq.chat_session_id
             AND ahead.agent_id = atq.agent_id
-            AND ahead.runtime_id = atq.runtime_id
+            -- A discussion may move to another runtime from one message to the
+            -- next; its order holds across them.
+            AND (ahead.runtime_id = atq.runtime_id
+                 OR ahead.context->'chat_model'->>'runtime_id' IS NOT NULL
+                 OR atq.context->'chat_model'->>'runtime_id' IS NOT NULL)
             AND ahead.status = 'queued'
             AND (-ahead.priority, ahead.created_at, ahead.id) < (-atq.priority, atq.created_at, atq.id)
       )

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useImperativeHandle, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type Ref } from "react";
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Loader2 } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
@@ -48,6 +48,8 @@ export function ModelPanel({
   saving,
   inSession,
   noteId,
+  note,
+  actions,
   autoFocus = false,
   openedAt,
   onSave,
@@ -61,6 +63,10 @@ export function ModelPanel({
   saving: boolean;
   inSession: boolean;
   noteId: string;
+  /** Says what a choice changes; without it, the agent itself. */
+  note?: string;
+  /** Under the note: what to do with a choice already made. */
+  actions?: ReactNode;
   autoFocus?: boolean;
   /** Where the pointer was when it asked for the panel. */
   openedAt?: { x: number; y: number };
@@ -399,9 +405,10 @@ export function ModelPanel({
         )}
       </Tabs>
       <p id={noteId} className="shrink-0 border-t border-surface-border px-4 py-2 text-caption text-muted-foreground">
-        {tChat(($) => $.model_menu.note, { name: agent.name })}
+        {note ?? tChat(($) => $.model_menu.note, { name: agent.name })}
         {inSession && runtime && !mine && ` ${t(($) => $.new_session)}`}
       </p>
+      {actions && <div className="flex shrink-0 flex-wrap gap-2 px-4 pb-2">{actions}</div>}
     </div>
   );
 }

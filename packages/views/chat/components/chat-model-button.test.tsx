@@ -1,6 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useDraftChatModel } from "@multica/core/chat/model";
+import { chatSessionsOptions } from "@multica/core/chat/queries";
+import { configStore } from "@multica/core/config";
 import { I18nProvider } from "@multica/core/i18n/react";
 import { runtimeListOptions, runtimeModelsOptions } from "@multica/core/runtimes";
 import type { Agent } from "@multica/core/types";
@@ -9,10 +12,12 @@ import enChat from "../../locales/en/chat.json";
 import enCommon from "../../locales/en/common.json";
 
 const updateAgent = vi.hoisted(() => vi.fn());
+const setChatSessionModel = vi.hoisted(() => vi.fn());
+const clearChatSessionModel = vi.hoisted(() => vi.fn());
 const allowed = vi.hoisted(() => ({ current: true }));
 vi.mock("@multica/core/api", async (original) => ({
   ...(await original<typeof import("@multica/core/api")>()),
-  api: { updateAgent },
+  api: { updateAgent, setChatSessionModel, clearChatSessionModel },
 }));
 vi.mock("@multica/core/hooks", async (original) => ({
   ...(await original<typeof import("@multica/core/hooks")>()),
@@ -27,6 +32,7 @@ vi.mock("@multica/core/permissions", () => ({
 vi.mock("../../billing", () => ({ usePaidFeatureErrorMessage: () => (_: unknown, m: string) => m }));
 
 import { ChatModelButton } from "./chat-model-button";
+import { ModelPanelHostContext, type ModelPanelHost } from "./model-panel/panel-host";
 
 const agent = {
   id: "bot",
@@ -60,6 +66,99 @@ function mount(over: Partial<Agent> = {}, status = "online") {
   );
 }
 
+const host = (discussionId: string | null): ModelPanelHost => ({
+  slot: null,
+  inline: false,
+  inSession: !!discussionId,
+  discussionId,
+  contains: () => false,
+  focusText: () => {},
+  setPhase: () => {},
+  whenSent: () => () => {},
+});
+
+/** The button under the box of a discussion, its sessions already read. */
+function mountDiscussion(discussionId: string | null, kept?: object) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  qc.setQueryData(runtimeListOptions("ws").queryKey, [
+    { id: "rt", name: "Claude (studio)", provider: "claude", status: "online", owner_id: "me", visibility: "private" },
+  ] as never);
+  qc.setQueryData(runtimeModelsOptions("rt").queryKey, catalog as never);
+  qc.setQueryData(chatSessionsOptions("ws").queryKey, [{ id: "s1", model_override: kept ?? null }] as never);
+  render(
+    <QueryClientProvider client={qc}>
+      <I18nProvider locale="en" resources={{ en: { chat: enChat, agents: enAgents, common: enCommon } }}>
+        <ModelPanelHostContext value={host(discussionId)}>
+          <ChatModelButton agent={agent} />
+        </ModelPanelHostContext>
+      </I18nProvider>
+    </QueryClientProvider>,
+  );
+  return qc;
+}
+
+const HAIKU = { agent_id: "bot", provider: "claude", model: "haiku", thinking_level: "", service_tier: "" };
+const SENT = { runtime_id: undefined, model: "haiku", thinking_level: "", service_tier: "" };
+
+describe("ChatModelButton in a discussion", () => {
+  beforeEach(() => {
+    cleanup();
+    updateAgent.mockReset().mockImplementation(async (_id, data) => ({ ...agent, ...data }));
+    setChatSessionModel.mockReset().mockResolvedValue({});
+    clearChatSessionModel.mockReset().mockResolvedValue({});
+    allowed.current = true;
+    configStore.getState().setChatModelSupported(true);
+    useDraftChatModel.setState({ draft: null });
+  });
+  afterEach(() => configStore.getState().setChatModelSupported(false));
+
+  it("chooses for this discussion and leaves the agent alone", async () => {
+    mountDiscussion("s1");
+    fireEvent.click(screen.getByRole("button", { name: "Model and effort: Opus 5.6 High" }));
+    expect(await screen.findByText(/For this chat only/)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Haiku 5.5" }));
+
+    await waitFor(() => expect(setChatSessionModel).toHaveBeenCalledWith("s1", SENT));
+    expect(updateAgent).not.toHaveBeenCalled();
+  });
+
+  it("shows the discussion's own model and goes back to the agent's", async () => {
+    mountDiscussion("s1", HAIKU);
+    fireEvent.click(screen.getByRole("button", { name: "Model of this chat: Haiku 5.5" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Back to the agent's model" }));
+
+    await waitFor(() => expect(clearChatSessionModel).toHaveBeenCalledWith("s1"));
+    expect(updateAgent).not.toHaveBeenCalled();
+  });
+
+  it("writes the agent only when asked to", async () => {
+    mountDiscussion("s1", HAIKU);
+    fireEvent.click(screen.getByRole("button", { name: /Haiku 5.5/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Make it the agent's model" }));
+
+    await waitFor(() =>
+      expect(updateAgent).toHaveBeenCalledWith("bot", { model: "haiku", thinking_level: "", service_tier: "" }),
+    );
+    await waitFor(() => expect(clearChatSessionModel).toHaveBeenCalledWith("s1"));
+  });
+
+  it("keeps the choice until the first message makes the discussion", async () => {
+    mountDiscussion(null);
+    fireEvent.click(screen.getByRole("button", { name: /Opus 5.6/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Haiku 5.5" }));
+
+    await waitFor(() => expect(useDraftChatModel.getState().draft).toEqual(HAIKU));
+    expect(setChatSessionModel).not.toHaveBeenCalled();
+    expect(updateAgent).not.toHaveBeenCalled();
+  });
+
+  it("on a server without it, changes the agent and says so", () => {
+    act(() => configStore.getState().setChatModelSupported(false));
+    mountDiscussion("s1", HAIKU);
+    expect(screen.getByRole("button", { name: "Skippy's model, everywhere: Opus 5.6 High" })).toBeInTheDocument();
+  });
+});
+
 const NOTE = "Applies to all of Skippy's next runs, chats and tasks.";
 
 describe("ChatModelButton", () => {
@@ -70,7 +169,7 @@ describe("ChatModelButton", () => {
 
   it("AC-C3-13: says the change reaches every next run before anything is saved", async () => {
     mount();
-    fireEvent.click(screen.getByRole("button", { name: "Model and effort: Opus 5.6 High" }));
+    fireEvent.click(screen.getByRole("button", { name: "Skippy's model, everywhere: Opus 5.6 High" }));
     expect(await screen.findByText(NOTE)).toBeVisible();
     expect(updateAgent).not.toHaveBeenCalled();
 

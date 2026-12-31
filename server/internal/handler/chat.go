@@ -245,22 +245,23 @@ func (h *Handler) ListChatSessions(w http.ResponseWriter, r *http.Request) {
 				continue
 			}
 			resp = append(resp, ChatSessionResponse{
-				ID:          uuidToString(s.ID),
-				WorkspaceID: uuidToString(s.WorkspaceID),
-				AgentID:     uuidToString(s.AgentID),
-				CreatorID:   uuidToString(s.CreatorID),
-				ProjectID:   uuidToPtr(s.ProjectID),
-				Title:       s.Title,
-				Status:      s.Status,
-				HasUnread:   s.UnreadCount > 0,
-				UnreadCount: int(s.UnreadCount),
-				LastMessage: buildChatLastMessage(s.LastMessageAt, s.LastMessageContent, s.LastMessageRole, s.LastMessageFailureReason, s.LastMessageKind),
-				Pinned:      s.PinnedAt.Valid,
-				pinnedAt:    s.PinnedAt.Time,
-				activityAt:  chatActivityAt(s.LastMessageAt, s.UpdatedAt),
-				WaitsForYou: s.WaitsForYou,
-				CreatedAt:   timestampToString(s.CreatedAt),
-				UpdatedAt:   timestampToString(s.UpdatedAt),
+				ID:            uuidToString(s.ID),
+				WorkspaceID:   uuidToString(s.WorkspaceID),
+				AgentID:       uuidToString(s.AgentID),
+				CreatorID:     uuidToString(s.CreatorID),
+				ProjectID:     uuidToPtr(s.ProjectID),
+				Title:         s.Title,
+				Status:        s.Status,
+				HasUnread:     s.UnreadCount > 0,
+				UnreadCount:   int(s.UnreadCount),
+				LastMessage:   buildChatLastMessage(s.LastMessageAt, s.LastMessageContent, s.LastMessageRole, s.LastMessageFailureReason, s.LastMessageKind),
+				Pinned:        s.PinnedAt.Valid,
+				pinnedAt:      s.PinnedAt.Time,
+				ModelOverride: chatModelOverridePtr(s.ModelOverride),
+				activityAt:    chatActivityAt(s.LastMessageAt, s.UpdatedAt),
+				WaitsForYou:   s.WaitsForYou,
+				CreatedAt:     timestampToString(s.CreatedAt),
+				UpdatedAt:     timestampToString(s.UpdatedAt),
 			})
 		}
 	} else {
@@ -289,22 +290,23 @@ func (h *Handler) ListChatSessions(w http.ResponseWriter, r *http.Request) {
 				continue
 			}
 			resp = append(resp, ChatSessionResponse{
-				ID:          uuidToString(s.ID),
-				WorkspaceID: uuidToString(s.WorkspaceID),
-				AgentID:     uuidToString(s.AgentID),
-				CreatorID:   uuidToString(s.CreatorID),
-				ProjectID:   uuidToPtr(s.ProjectID),
-				Title:       s.Title,
-				Status:      s.Status,
-				HasUnread:   s.UnreadCount > 0,
-				UnreadCount: int(s.UnreadCount),
-				LastMessage: buildChatLastMessage(s.LastMessageAt, s.LastMessageContent, s.LastMessageRole, s.LastMessageFailureReason, s.LastMessageKind),
-				Pinned:      s.PinnedAt.Valid,
-				pinnedAt:    s.PinnedAt.Time,
-				activityAt:  chatActivityAt(s.LastMessageAt, s.UpdatedAt),
-				WaitsForYou: s.WaitsForYou,
-				CreatedAt:   timestampToString(s.CreatedAt),
-				UpdatedAt:   timestampToString(s.UpdatedAt),
+				ID:            uuidToString(s.ID),
+				WorkspaceID:   uuidToString(s.WorkspaceID),
+				AgentID:       uuidToString(s.AgentID),
+				CreatorID:     uuidToString(s.CreatorID),
+				ProjectID:     uuidToPtr(s.ProjectID),
+				Title:         s.Title,
+				Status:        s.Status,
+				HasUnread:     s.UnreadCount > 0,
+				UnreadCount:   int(s.UnreadCount),
+				LastMessage:   buildChatLastMessage(s.LastMessageAt, s.LastMessageContent, s.LastMessageRole, s.LastMessageFailureReason, s.LastMessageKind),
+				Pinned:        s.PinnedAt.Valid,
+				pinnedAt:      s.PinnedAt.Time,
+				ModelOverride: chatModelOverridePtr(s.ModelOverride),
+				activityAt:    chatActivityAt(s.LastMessageAt, s.UpdatedAt),
+				WaitsForYou:   s.WaitsForYou,
+				CreatedAt:     timestampToString(s.CreatedAt),
+				UpdatedAt:     timestampToString(s.UpdatedAt),
 			})
 		}
 	}
@@ -2596,6 +2598,9 @@ type ChatSessionResponse struct {
 	// IsProjectMain marks the canonical 1:1 Lead Agent chat attached to a
 	// Project workbench (MUL-11612).
 	IsProjectMain bool `json:"is_project_main,omitempty"`
+	// ModelOverride is the model this discussion chose for itself; absent means
+	// it follows its agent.
+	ModelOverride *ChatModelOverride `json:"model_override,omitempty"`
 	// ChannelSource is present only for Chats created from an external channel.
 	// IsCurrentChannelRoute distinguishes the active route generation from an
 	// older Chat that remains readable and writable in Multica.
@@ -2776,6 +2781,7 @@ func chatSessionToResponse(s db.ChatSession) ChatSessionResponse {
 		Status:        s.Status,
 		Pinned:        s.PinnedAt.Valid,
 		IsProjectMain: s.IsProjectMain,
+		ModelOverride: chatModelOverridePtr(s.ModelOverride),
 		CreatedAt:     timestampToString(s.CreatedAt),
 		UpdatedAt:     timestampToString(s.UpdatedAt),
 	}

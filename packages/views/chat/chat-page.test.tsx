@@ -4,7 +4,6 @@ import { StrictMode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { useAppearanceStore } from "@multica/core/appearance";
 import type { Agent } from "@multica/core/types";
 import { I18nProvider } from "@multica/core/i18n/react";
 import { SidebarProvider } from "@multica/ui/components/ui/sidebar";
@@ -115,7 +114,7 @@ vi.mock("./components/bot-list/bot-list", () => ({
   ),
 }));
 const mockSessions = vi.hoisted(() => ({
-  current: [] as { id: string; agent_id: string }[],
+  current: [] as { id: string; agent_id: string; updated_at?: string; status?: string }[],
 }));
 const mockCurrentSession = vi.hoisted(() => ({
   current: null as { id: string; agent_id: string } | null,
@@ -324,6 +323,8 @@ vi.mock("./components/use-chat-controller", async () => {
         availableAgents: availableAgentsRef.current,
         agentsSettled: agentsSettledRef.current,
         sessions: mockSessions.current,
+        sessionsLoaded: true,
+        sessionsLoading: false,
         projects: [],
         activeSessionId,
         selectedAgentId: null,
@@ -875,7 +876,8 @@ describe("ChatPage ?agent= deep link", () => {
     expect(mockStartNewChat).not.toHaveBeenCalled();
     expect(mockToastError).toHaveBeenCalledWith(NO_ACCESS_MSG);
     expect(replace).toHaveBeenCalledWith("/acme/chat");
-    expect(screen.queryByText("chat-input")).not.toBeInTheDocument();
+    // Never an empty page: the ordinary composer is there once the link is dropped.
+    expect(screen.getByText("chat-input")).toBeInTheDocument();
     rerender();
     expect(mockToastError).toHaveBeenCalledTimes(1);
   });
@@ -910,8 +912,6 @@ describe("ChatPage ?agent= deep link", () => {
 });
 
 describe("ChatPage responsive layout", () => {
-  const SELECT_PROMPT = "Pick a conversation, or start a new one with +";
-
   it.each([DESKTOP, FOLD_INNER_PORTRAIT])(
     "gives the new-chat welcome area the remaining space above the composer at %spx",
     (width) => {
@@ -926,11 +926,33 @@ describe("ChatPage responsive layout", () => {
     },
   );
 
-  it("offers the new chat beside the prompt in the window, whose list may be folded away", () => {
+  it("shows the composer, never an empty pane, when there is no discussion yet", () => {
     renderPage("", { hosted: true });
 
-    const prompt = screen.getByText(SELECT_PROMPT);
-    expect(prompt.parentElement).toContainElement(screen.getByRole("button", { name: "new-chat-button" }));
+    expect(screen.getByText("chat-input")).toBeInTheDocument();
+  });
+
+  it.each([DESKTOP, FOLD_INNER_LANDSCAPE])(
+    "opens the discussion talked in last on a bare link at %spx",
+    (width) => {
+      layout.width = width;
+      mockSessions.current = [
+        { id: "older", agent_id: "agent-1", updated_at: "2026-01-01T00:00:00Z" },
+        { id: "latest", agent_id: "agent-1", updated_at: "2026-01-03T00:00:00Z" },
+        { id: "archived", agent_id: "agent-1", updated_at: "2026-01-04T00:00:00Z", status: "archived" },
+      ];
+      renderPage("");
+
+      expect(mockSetActiveSession).toHaveBeenCalledTimes(1);
+      expect(mockSetActiveSession).toHaveBeenCalledWith("latest");
+    },
+  );
+
+  it("leaves a new chat that was asked for alone", () => {
+    mockSessions.current = [{ id: "latest", agent_id: "agent-1", updated_at: "2026-01-03T00:00:00Z" }];
+    renderPage("new=1");
+
+    expect(mockSetActiveSession).not.toHaveBeenCalledWith("latest");
   });
 
   it("folds to a single column on a foldable's inner screen held upright", () => {
@@ -942,7 +964,7 @@ describe("ChatPage responsive layout", () => {
     expect(
       screen.getByRole("button", { name: "select-thread" }),
     ).toBeInTheDocument();
-    expect(screen.queryByText(SELECT_PROMPT)).not.toBeInTheDocument();
+    expect(screen.queryByText("chat-input")).not.toBeInTheDocument();
   });
 
   it("gives the open conversation the whole upright inner screen", () => {
@@ -1023,7 +1045,7 @@ describe("ChatPage archive and session transitions", () => {
     expect(list).toHaveAttribute("data-enter-transition", "prev");
   });
 
-  it("fades in the neutral select prompt when archiving the only thread on desktop", () => {
+  it("leaves the composer when the only thread is archived", () => {
     mockHasMessages.current = true;
     storeRef.current = { activeSessionId: "session-only" };
     mockArchiveOutcome.current = {
@@ -1035,37 +1057,7 @@ describe("ChatPage archive and session transitions", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "archive-active-thread" }));
 
-    const prompt = screen.getByText("Pick a conversation, or start a new one with +");
-    expect(prompt.parentElement?.className).toContain("animate-chat-enter-fade");
-  });
-
-  describe("under reduced motion", () => {
-    function archiveOnlyThread() {
-      mockHasMessages.current = true;
-      storeRef.current = { activeSessionId: "session-only" };
-      mockArchiveOutcome.current = { moved: true, targetSessionId: null, direction: null };
-      renderPage("session=session-only");
-      fireEvent.click(screen.getByRole("button", { name: "archive-active-thread" }));
-      return screen.getByText("Pick a conversation, or start a new one with +").parentElement!;
-    }
-    afterEach(() => {
-      useAppearanceStore.getState().reset();
-      vi.unstubAllGlobals();
-    });
-
-    it("shows the select prompt at once with the Appearance Reduce motion switch", () => {
-      useAppearanceStore.getState().set({ reduceMotion: true });
-      expect(archiveOnlyThread().className).not.toMatch(/animate-chat-enter/);
-    });
-
-    it("shows the select prompt at once with the system reduced-motion setting", () => {
-      vi.stubGlobal("matchMedia", vi.fn((query: string) => ({
-        matches: query === "(prefers-reduced-motion: reduce)",
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-      })));
-      expect(archiveOnlyThread().className).not.toMatch(/animate-chat-enter/);
-    });
+    expect(screen.getByText("chat-input")).toBeInTheDocument();
   });
 
   it("applies a gentle fade when selecting another thread directly", () => {
@@ -1145,11 +1137,11 @@ describe("ChatPage across multica_v1", () => {
     expect(replace).toHaveBeenCalledWith("/acme/chat?session=session-1");
   });
 
-  it("waits for a choice when a bare link has no chat to return to", () => {
+  it("shows the composer when a bare link has no chat to return to", () => {
     const { replace } = renderInShell(true);
     expect(storeRef.current.activeSessionId).toBeNull();
     expect(replace).not.toHaveBeenCalled();
-    expect(screen.queryByText("chat-input")).toBeNull();
+    expect(screen.getByText("chat-input")).toBeInTheDocument();
   });
 
   it.each(["agent=agent-1", "new=1"])("starts fresh on ?%s despite a last open chat", (search) => {
@@ -1158,6 +1150,17 @@ describe("ChatPage across multica_v1", () => {
     expect(storeRef.current.activeSessionId).toBeNull();
     expect(replace).not.toHaveBeenCalledWith("/acme/chat?session=session-1");
     expect(screen.getByText("chat-input")).toBeInTheDocument();
+  });
+
+  it("proposes the default agent of the settings on the home", () => {
+    const setSelectedAgentId = vi.fn();
+    storeRef.current = {
+      activeSessionId: null,
+      quickChatAgentId: "agent-default",
+      setSelectedAgentId,
+    } as typeof storeRef.current;
+    renderInShell(true, "home=1");
+    expect(setSelectedAgentId).toHaveBeenCalledWith("agent-default");
   });
 
   it("keeps ?home=1 as an empty chat, without returning to the last one", () => {
@@ -1185,10 +1188,10 @@ describe("ChatPage across multica_v1", () => {
     expect(screen.getByText("chat-input")).toBe(composer);
   });
 
-  it("keeps the bare link's empty selection in the classic layout", () => {
+  it("returns a bare link to the last open chat in the wide classic layout too", () => {
     storeRef.current = { activeSessionId: "session-1" };
     renderInShell(false);
-    expect(storeRef.current.activeSessionId).toBeNull();
+    expect(storeRef.current.activeSessionId).toBe("session-1");
   });
 
   it("shows the thread list by default", () => {

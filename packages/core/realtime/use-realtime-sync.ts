@@ -201,6 +201,7 @@ import type {
   ChatPendingTask,
   ChatMessagesPage,
   ChatSession,
+  ChatModelOverride,
   ChatSessionCreatedPayload,
   InvitationCreatedPayload,
   Issue,
@@ -454,6 +455,8 @@ type ChatSessionUpdatedPayload = {
   pinned?: boolean;
   status?: "active" | "archived";
   updated_at?: string;
+  /** Present only when the discussion's model changes; null clears it. */
+  model_override?: ChatModelOverride | null;
 };
 
 /**
@@ -486,6 +489,9 @@ export function applyChatSessionUpdatedToCache(
             ...s,
             title: payload.title ?? s.title,
             ...("project_id" in payload ? { project_id: payload.project_id } : {}),
+            ...("model_override" in payload
+              ? { model_override: payload.model_override }
+              : {}),
             pinned: payload.pinned ?? s.pinned,
             status: payload.status ?? s.status,
             updated_at: payload.updated_at || s.updated_at,

@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@multica/core/appearance";
 import { UI_EASE_IN, UI_EASE_OUT, UI_MOTION_DURATION } from "@multica/ui/lib/motion";
 import { ArrowUp, ListEnd, Scan, TriangleAlert, X } from "@multica/ui/icons";
+import { Button } from "@multica/ui/components/ui/button";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import {
   ContextMenu,
@@ -246,6 +247,8 @@ interface ChatInputProps {
   leftAdornment?: ReactNode;
   /** The bot's model and effort, shown beside Send. */
   modelControl?: ReactNode;
+  /** Makes a task of what is typed instead of sending it. */
+  onAsTask?: (text: string) => void;
   /** The model panel opened or folded. */
   onModelPanelOpenChange?: (open: boolean) => void;
   /** Current page and recent entries for chat @ suggestions. */
@@ -338,6 +341,7 @@ export function ChatInput({
   slashSkills,
   leftAdornment,
   modelControl,
+  onAsTask,
   onModelPanelOpenChange,
   contextItems,
   pageContext,
@@ -765,6 +769,7 @@ export function ChatInput({
   const panel = useComposerPanel({
     inline: pageLook,
     inSession: !!resolvedChatSessionId,
+    discussionId: chatSessionId === undefined ? undefined : (resolvedChatSessionId ?? null),
     wrapperRef: composerRef,
     // No position: the caret is where it was left.
     focusText: () => editorRef.current?.focus(),
@@ -1793,6 +1798,18 @@ export function ChatInput({
               >
                 <Scan />
               </IconButton>
+            )}
+            {onAsTask && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={!inputDraft.trim()}
+                onClick={() => onAsTask(inputDraft)}
+                className="text-muted-foreground"
+              >
+                {t(($) => $.input.as_task)}
+              </Button>
             )}
             <ContextMenu
               open={sendMenuOpen}

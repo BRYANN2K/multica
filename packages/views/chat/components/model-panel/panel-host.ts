@@ -11,6 +11,9 @@ export interface ModelPanelHost {
   inline: boolean;
   /** The box belongs to a discussion: another runtime starts its session over. */
   inSession: boolean;
+  /** The discussion whose model is chosen here: its id, null before its first
+   *  message, undefined when the box is no discussion's. */
+  discussionId?: string | null;
   contains: (node: Node) => boolean;
   focusText: () => void;
   setPhase: (phase: PanelPhase) => void;
@@ -44,9 +47,10 @@ function measure(wrapper: HTMLElement | null): Frozen {
 }
 
 /** The message box's side of the model panel. */
-export function useComposerPanel({ inline, inSession, wrapperRef, focusText, onOpenChange }: {
+export function useComposerPanel({ inline, inSession, discussionId, wrapperRef, focusText, onOpenChange }: {
   inline: boolean;
   inSession: boolean;
+  discussionId?: string | null;
   wrapperRef: RefObject<HTMLDivElement | null>;
   focusText: () => void;
   onOpenChange?: (open: boolean) => void;
@@ -84,8 +88,8 @@ export function useComposerPanel({ inline, inSession, wrapperRef, focusText, onO
   const sent = useCallback(() => waiting.current.forEach((then) => then()), []);
 
   const host = useMemo<ModelPanelHost>(
-    () => ({ slot, inline, inSession, contains, focusText: focus, setPhase, whenSent }),
-    [slot, inline, inSession, contains, focus, setPhase, whenSent],
+    () => ({ slot, inline, inSession, discussionId, contains, focusText: focus, setPhase, whenSent }),
+    [slot, inline, inSession, discussionId, contains, focus, setPhase, whenSent],
   );
 
   const wrapperStyle: CSSProperties | undefined = frozen?.height

@@ -54,7 +54,8 @@
     "run_mode_queue_reason_skill": "明示的なスキルを含むメッセージは現在の実行の後に新しいターンで実行されます。",
     "run_mode_queue_reason_unsupported": "今は割り込めないため、この実行が完了した後に開始します。",
     "send_failed_copy_hint": "送信に失敗しました。入力中の下書きは保持されています。",
-    "steer_waiting": "割り込み · 読み取り待ち"
+    "steer_waiting": "割り込み · 読み取り待ち",
+    "as_task": "タスクとして"
   },
   "queue": {
     "title_other": "キュー内のメッセージ {{count}} 件",
@@ -541,7 +542,15 @@
     "effort_start": "速い",
     "effort_end": "深い",
     "effort_clear": "CLI の設定に戻す",
-    "effort_none": "このモデルは思考量を自分で決めます"
+    "effort_none": "このモデルは思考量を自分で決めます",
+    "here": "このチャットのモデル",
+    "everywhere": "{{name}} のモデル（すべての場所）",
+    "everywhere_short": "すべて",
+    "discussion_note": "このチャットだけに、次のメッセージから適用されます。タスクは {{name}} のモデルのままです。",
+    "discussion_stale": "ここで選んだ内容は使えなくなったため、{{name}} のモデルを使用します。",
+    "revert": "エージェントのモデルに戻す",
+    "make_agent_model": "エージェントのモデルにする",
+    "revert_restarts": "エージェントのモデルに戻すと、新しいセッションが始まります。"
   },
   "bots": {
     "search": "検索",

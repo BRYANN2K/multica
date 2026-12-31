@@ -56,7 +56,8 @@
     "run_mode_queue_reason_skill": "Los mensajes con una skill explícita se ejecutan en su propio turno.",
     "run_mode_queue_reason_unsupported": "Ahora no puedes intervenir. El mensaje se procesará al finalizar esta ejecución.",
     "send_failed_copy_hint": "Error al enviar — conservamos tu nuevo borrador.",
-    "steer_waiting": "Guiar · Esperando lectura"
+    "steer_waiting": "Guiar · Esperando lectura",
+    "as_task": "Como tarea"
   },
   "queue": {
     "title_one": "{{count}} mensaje en cola",
@@ -555,7 +556,15 @@
     "effort_start": "Más rápido",
     "effort_end": "Más profundo",
     "effort_clear": "Usar el ajuste de la CLI",
-    "effort_none": "Este modelo ajusta su propio esfuerzo"
+    "effort_none": "Este modelo ajusta su propio esfuerzo",
+    "here": "Modelo de este chat",
+    "everywhere": "Modelo de {{name}}, en todas partes",
+    "everywhere_short": "en todas partes",
+    "discussion_note": "Solo para este chat, desde su próximo mensaje. Las tareas conservan el modelo de {{name}}.",
+    "discussion_stale": "La elección hecha aquí ya no se aplica: se usa el modelo de {{name}}.",
+    "revert": "Volver al modelo del agente",
+    "make_agent_model": "Usarlo como modelo del agente",
+    "revert_restarts": "Volver al modelo del agente inicia una sesión nueva."
   },
   "bots": {
     "search": "Buscar",

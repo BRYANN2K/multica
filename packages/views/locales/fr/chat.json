@@ -56,7 +56,8 @@
     "run_mode_queue_reason_skill": "Les messages incluant une skill explicite s’exécutent dans un nouveau tour.",
     "run_mode_queue_reason_unsupported": "Le guidage est indisponible pour le moment. Le message sera traité après cette exécution.",
     "send_failed_copy_hint": "Échec de l’envoi — votre nouveau brouillon a été conservé.",
-    "steer_waiting": "Guider · En attente de lecture"
+    "steer_waiting": "Guider · En attente de lecture",
+    "as_task": "Comme tâche"
   },
   "queue": {
     "title_one": "{{count}} message en file d'attente",
@@ -555,7 +556,15 @@
     "effort_start": "Plus rapide",
     "effort_end": "Plus poussé",
     "effort_clear": "Revenir au réglage du CLI",
-    "effort_none": "Ce modèle règle lui-même son effort"
+    "effort_none": "Ce modèle règle lui-même son effort",
+    "here": "Modèle de cette discussion",
+    "everywhere": "Modèle de {{name}}, partout",
+    "everywhere_short": "partout",
+    "discussion_note": "Pour cette discussion seulement, dès son prochain message. Les tâches gardent le modèle de l’agent {{name}}.",
+    "discussion_stale": "Le choix fait ici ne s’applique plus : le modèle de l’agent {{name}} est utilisé.",
+    "revert": "Revenir au modèle de l’agent",
+    "make_agent_model": "En faire le modèle de l’agent",
+    "revert_restarts": "Revenir au modèle de l’agent ouvrira une nouvelle session."
   },
   "bots": {
     "search": "Rechercher",
@@ -647,7 +656,7 @@
     "covered_failed_other": "{{count}} messages lus, les plus anciens n’ont pas pu l’être"
   },
   "selection": {
-    "create_task": "Créer une tâche",
+    "create_task": "En faire une tâche",
     "quote": "Citer",
     "from_chat": "Depuis cette discussion"
   },

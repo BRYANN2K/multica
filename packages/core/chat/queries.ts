@@ -101,6 +101,15 @@ export function chatSessionsOptions(wsId: string) {
   });
 }
 
+/** Whether the workspace holds any task yet, asked with a page of one. */
+export function chatWorkspaceHasTasksOptions(wsId: string) {
+  return queryOptions({
+    queryKey: [...chatKeys.all(wsId), "has-tasks"] as const,
+    queryFn: async () => (await api.listIssues({ limit: 1, workspace_id: wsId })).total > 0,
+    staleTime: 60_000,
+  });
+}
+
 /** Last-activity timestamp used to rank the IM list (newest first). */
 function sessionActivityTime(s: ChatSession): number {
   return new Date(s.last_message?.created_at ?? s.updated_at).getTime();
