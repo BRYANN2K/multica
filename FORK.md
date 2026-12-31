@@ -103,6 +103,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/desktop/src/renderer/src/main.tsx` | workbench, external |
 | `apps/desktop/src/renderer/src/pages/issue-detail-page.test.tsx` | ux |
 | `apps/desktop/src/renderer/src/pages/issue-detail-page.tsx` | annotate, ux |
+| `apps/desktop/src/renderer/src/pages/project-detail-page.tsx` | window |
 | `apps/desktop/src/renderer/src/platform/issue-view-tabs.tsx` | tabs |
 | `apps/desktop/src/renderer/src/platform/navigation.test.tsx` | tabs |
 | `apps/desktop/src/renderer/src/platform/navigation.tsx` | tabs, window |
@@ -331,6 +332,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/layout/v1-sidebar.test.tsx` | plan, window |
 | `packages/views/layout/v1-sidebar.tsx` | external, plan, tabs, window |
 | `packages/views/layout/workspace-presence-prefetch.tsx` | lights |
+| `packages/views/common/use-dialog-return-focus.ts` | window |
 | `packages/views/locales/*/*.json` | diffs-pr, annotate, calls, history, runfiles, stalled, fallback, chat, plan, tabs, ux, runtime-truth, factory, queue, window |
 | `packages/views/locales/en.ts` | workbench, plan, window, first, factory, queue |
 | `packages/views/locales/en/settings.json` | enter, factory, window |
@@ -350,18 +352,26 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/locales/zh-Hans/settings.json` | enter, factory |
 | `packages/views/locales/zh-Hant.ts` | workbench, plan, window, first, factory, queue |
 | `packages/views/locales/zh-Hant/settings.json` | enter, factory |
-| `packages/views/modals/create-issue.tsx` | queue |
+| `packages/views/modals/create-issue-dialog.tsx` | window |
+| `packages/views/modals/create-issue.tsx` | queue, window |
+| `packages/views/modals/create-project.tsx` | window |
+| `packages/views/modals/issue-picker-modal.tsx` | window |
 | `packages/views/modals/keyboard-shortcuts.test.tsx` | ux |
 | `packages/views/modals/keyboard-shortcuts.tsx` | ux, enter |
+| `packages/views/modals/quick-assignee-bar.tsx` | window |
 | `packages/views/navigation/types.ts` | tabs |
 | `packages/views/package.json` | runfiles, workbench, external, chat, plan, pulls, window, factory, place, queue |
 | `packages/views/platform/index.ts` | diffs-pr, annotate, runfiles, workbench, external |
-| `packages/views/projects/components/index.ts` | tabs |
+| `packages/views/projects/components/index.ts` | tabs, window |
 | `packages/views/projects/components/project-detail.test.tsx` | ux |
 | `packages/views/projects/components/project-detail.tsx` | ux |
+| `packages/views/projects/components/project-lead-picker.tsx` | window |
+| `packages/views/projects/components/project-properties.tsx` | window |
+| `packages/views/projects/components/project-row-actions.tsx` | window |
 | `packages/views/projects/components/project-workbench-chat-r3.test.tsx` | chat |
 | `packages/views/projects/components/project-workbench-peek-anchor.test.tsx` | window |
 | `packages/views/projects/components/project-workbench.tsx` | plan, window, queue |
+| `packages/views/projects/components/projects-page.tsx` | window |
 | `packages/views/projects/components/workbench-storage.ts` | plan |
 | `packages/views/runtimes/components/provider-logo.tsx` | vibe |
 | `packages/views/runtimes/components/rate-limit-section.tsx` | runtime-truth |

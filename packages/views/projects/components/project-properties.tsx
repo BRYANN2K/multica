@@ -33,6 +33,7 @@ export function ProjectPropertiesPanel({
   onStatusChange,
   onOpenWorkflow,
   readOnly = false,
+  guestNote = true,
 }: {
   project: Project;
   onUpdate: (data: UpdateProjectRequest) => void;
@@ -40,6 +41,8 @@ export function ProjectPropertiesPanel({
   onOpenWorkflow: () => void;
   /** Shows each property as it is, with nothing to open (a guest's view). */
   readOnly?: boolean;
+  /** Off when it is read only for another reason than a guest's view. */
+  guestNote?: boolean;
 }) {
   const { t } = useT("projects");
   const { t: tIssues } = useT("issues");
@@ -151,7 +154,7 @@ export function ProjectPropertiesPanel({
             )}
           </ObjectProperty>
         )}
-        {readOnly && (
+        {readOnly && guestNote && (
           <p className="pt-2 text-caption text-muted-foreground">{t(($) => $.detail.guest_readonly_note)}</p>
         )}
       </ObjectPanelSection>

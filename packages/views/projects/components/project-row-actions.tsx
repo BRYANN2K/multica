@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Archive, ArchiveRestore, ExternalLink, Link2, Monitor, Pencil, Star, Trash2, Type } from "@multica/ui/icons";
+import { Archive, ArchiveRestore, ExternalLink, Link2, Monitor, Pencil, Settings2, Star, Trash2, Type } from "@multica/ui/icons";
 import { PinToggleIcon } from "@multica/ui/components/common/toggle-icons";
 import { copyText, copyTextAndHtml } from "@multica/ui/lib/clipboard";
 import { IconButton } from "@multica/ui/components/common/icon-button";
@@ -44,6 +44,7 @@ import { CollectionRowMenu } from "../../layout/collection-list";
 import { titleLinkPayload } from "../../common/title-link";
 import { useArchiveProjects, useRestoreProjects } from "./project-archive";
 import { getProjectFoldersExtension } from "../../extensions";
+import { useWindowLook } from "../../modals/use-window-look";
 
 export function DeleteProjectsDialog({
   rows,
@@ -202,7 +203,10 @@ export function ProjectRowActions({
   trailing,
   triggerHidden,
   finalFocus,
+  inSettings,
 }: {
+  /** The menu of the settings dialog itself. */
+  inSettings?: boolean;
   project: Project;
   pinned: boolean;
   canDelete: boolean;
@@ -228,6 +232,9 @@ export function ProjectRowActions({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const { requestArchive, dialog: archiveDialog } = useArchiveProjects();
   const restore = useRestoreProjects();
+  // In the full window a project is a filter with settings, not a page to open apart.
+  const windowLook = useWindowLook();
+  const { t: tModals } = useT("modals");
 
   const togglePin = () => {
     if (pinned) deletePin.mutate({ itemType: "project", itemId: project.id });
@@ -264,7 +271,14 @@ export function ProjectRowActions({
             <DropdownMenuSeparator />
           </>
         )}
-        <DropdownMenuItem
+        {windowLook && !inSettings && (
+          <DropdownMenuItem onClick={() => useModalStore.getState().open("project-settings", { project_id: project.id })}>
+            <Settings2 className="size-3.5" />
+            {tModals(($) => $.project_settings.title)}
+          </DropdownMenuItem>
+        )}
+        {/* A guest may not change a project: the server refuses these. */}
+        {!guest && <DropdownMenuItem
           onClick={() =>
             useModalStore
               .getState()
@@ -273,8 +287,8 @@ export function ProjectRowActions({
         >
           <Pencil className="size-3.5" />
           {t(($) => $.page.rename)}
-        </DropdownMenuItem>
-        <DropdownMenuItem
+        </DropdownMenuItem>}
+        {!windowLook && <DropdownMenuItem
           onClick={() =>
             intentNavigate(
               wsPaths.projectDetail(project.id),
@@ -285,8 +299,8 @@ export function ProjectRowActions({
         >
           <ExternalLink className="size-3.5" />
           {tCommon(($) => $.navigation.open_in_new_tab)}
-        </DropdownMenuItem>
-        {openInDesktop && (
+        </DropdownMenuItem>}
+        {!windowLook && openInDesktop && (
           <DropdownMenuItem
             onClick={() => openInDesktop(wsPaths.projectDetail(project.id))}
           >
@@ -294,7 +308,7 @@ export function ProjectRowActions({
             {tCommon(($) => $.navigation.open_in_desktop)}
           </DropdownMenuItem>
         )}
-        {ProjectFolderItems && <ProjectFolderItems project={project} />}
+        {ProjectFolderItems && !guest && <ProjectFolderItems project={project} />}
         <DropdownMenuSeparator />
         {showV1SidebarToggle ? (
           <V1ProjectSidebarToggle project={project} pinned={pinned} variant="menu" />
@@ -311,8 +325,8 @@ export function ProjectRowActions({
           <Type className="size-3.5" />
           {t(($) => $.detail.copy_title_as_link)}
         </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        {project.archived_at ? (
+        {!guest && <DropdownMenuSeparator />}
+        {guest ? null : project.archived_at ? (
           <DropdownMenuItem onClick={() => restore(project)}>
             <ArchiveRestore className="size-3.5" />
             {t(($) => $.page.restore)}
@@ -356,7 +370,9 @@ export function ProjectMenu({
   trailing,
   triggerHidden,
   finalFocus,
+  inSettings,
 }: {
+  inSettings?: boolean;
   project: Project;
   leading?: ReactNode;
   trailing?: ReactNode;
@@ -383,6 +399,7 @@ export function ProjectMenu({
       trailing={trailing}
       triggerHidden={triggerHidden}
       finalFocus={finalFocus}
+      inSettings={inSettings}
     />
   );
 }

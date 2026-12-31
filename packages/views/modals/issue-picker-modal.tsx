@@ -113,6 +113,7 @@ export function IssuePickerCommand({
   open,
   onOpenChange,
   inlineLabel,
+  noResultsLabel,
   excludeIds,
   onSelect,
   suggestions,
@@ -122,6 +123,7 @@ export function IssuePickerCommand({
   isSelectable,
 }: Omit<IssuePickerModalProps, "title" | "description" | "onOpenChangeComplete"> & {
   inlineLabel?: string;
+  noResultsLabel?: string;
 }) {
   const { t: searchText } = useT("search");
   const { t: layoutText } = useT("layout");
@@ -415,7 +417,7 @@ export function IssuePickerCommand({
               <div role="status" className="flex items-center justify-center gap-2">
                 {resultsState.failed
                   ? searchText(($) => $.search_status.failed)
-                  : t(($) => $.issue_picker.no_results)}
+                  : (noResultsLabel ?? t(($) => $.issue_picker.no_results))}
                 <Button
                   type="button"
                   size="xs"

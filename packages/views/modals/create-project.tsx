@@ -73,6 +73,7 @@ import {
 } from "../projects/components/labels";
 import { ProjectStartDatePicker } from "../projects/components/project-start-date-picker";
 import { ProjectDueDatePicker } from "../projects/components/project-due-date-picker";
+import { useWindowLook } from "./use-window-look";
 import { LeadPicker, type ProjectLeadChoice } from "../projects/components/project-lead-picker";
 import { ProjectLeadValue } from "../projects/components/project-lead-value";
 import { ProjectAccessDraftPicker } from "../projects/components/project-access";
@@ -469,6 +470,15 @@ export function CreateProjectModal({
   // created first and get its Lead Agent on its own page.
   const leadAgentMissing =
     !selectedLeadOption && (leadAgentsPending || retryLeadAgents !== null || workbenchAgents.length > 0);
+  // The full window asks for one lead. When it is an agent that can hold the
+  // project discussion, the same choice gives it that discussion.
+  const singleLead = useWindowLook() && workbenchEnabled;
+  const discussionAgentId = !singleLead
+    ? (selectedLeadOption?.agent.id ?? null)
+    : leadType === "agent" && workbenchAgents.some((item) => item.agent.id === leadId)
+      ? (leadId ?? null)
+      : null;
+  const leadWaits = singleLead ? leadType === "agent" && leadAgentsPending : leadAgentMissing;
 
   // The workbench dialog's optional settings. One joins the row once it has a
   // value or was opened from ⋯, and then stays, so the row never closes up
@@ -512,7 +522,7 @@ export function CreateProjectModal({
     // Checked here as well as on the button: TitleEditor's onSubmit calls this
     // directly, so a disabled button alone leaves the keyboard path open.
     if (!titleRef.current.trim() || submitting) return;
-    if (workbenchEnabled && (leadAgentMissing || leadAgentPopoverOpen)) return;
+    if (workbenchEnabled && (leadWaits || leadAgentPopoverOpen)) return;
     if (sourceMode === "repos" && hasRejectedRepoRef) return;
     // `sourceMode` decides which side's stash gets persisted — the other
     // side is silently dropped, so repos picked then abandoned for local
@@ -560,15 +570,15 @@ export function CreateProjectModal({
         start_date: startDate || undefined,
         due_date: dueDate || undefined,
         ...(workflowId ? { workflow_id: workflowId } : {}),
-        ...(workbenchEnabled && selectedLeadOption
-          ? { lead_agent_id: selectedLeadOption.agent.id, trigger_lead_kickoff: true }
+        ...(workbenchEnabled && discussionAgentId
+          ? { lead_agent_id: discussionAgentId, trigger_lead_kickoff: true }
           : {}),
         // Server attaches these in the same transaction as the project.
         resources,
         ...(visibility === "private" ? { visibility, member_ids: memberIds } : {}),
       });
       if (folderId && folders.canFile) folders.moveProject(project.id, folderId);
-      if (workbenchEnabled && selectedLeadOption) recordRecentLeadAgentId(wsId, selectedLeadOption.agent.id);
+      if (workbenchEnabled && discussionAgentId) recordRecentLeadAgentId(wsId, discussionAgentId);
       clearDraft();
       onClose();
       toast.success(t(($) => $.create_project.toast_created));
@@ -1333,6 +1343,13 @@ export function CreateProjectModal({
             </AnimatedHeight>
 
             {/* The creator's own Lead Agent, apart from what the project shares */}
+            {singleLead ? (
+              <p aria-live="polite" className="min-h-4 text-caption text-muted-foreground">
+                {discussionAgentId && leadId
+                  ? t(($) => $.project_settings.lead_discussion, { name: getActorName("agent", leadId) })
+                  : null}
+              </p>
+            ) : (
             <div className="min-h-24 space-y-2" data-testid="create-project-lead-agent-section">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
@@ -1508,6 +1525,7 @@ export function CreateProjectModal({
                 </>
               )}
             </div>
+            )}
               </div>
 
               {/* Clean Footer — Cancel + Create project */}
@@ -1521,7 +1539,7 @@ export function CreateProjectModal({
                   onClick={handleSubmit}
                   disabled={
                     !hasTitle ||
-                    leadAgentMissing ||
+                    leadWaits ||
                     submitting ||
                     (sourceMode === "repos" && hasRejectedRepoRef)
                   }

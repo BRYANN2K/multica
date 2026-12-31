@@ -4,6 +4,7 @@ export { ProjectPicker } from "./project-picker";
 export { ProjectChip } from "./project-chip";
 export { ProjectMentionCard } from "./project-mention-card";
 export { LocalDirectoryHint } from "./local-directory-hint";
+export { ProjectWindowDoor } from "./project-window-door";
 export { ProjectSwitcher, ProjectChoiceIcon, useProjectChoices } from "./project-switcher";
 export {
   PROJECTS_FEATURE_INTRO_DELAY_MS,

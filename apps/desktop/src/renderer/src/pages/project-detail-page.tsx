@@ -1,5 +1,5 @@
 import { useParams } from "react-router-dom";
-import { ProjectDetail } from "@multica/views/projects/components";
+import { ProjectDetail, ProjectWindowDoor } from "@multica/views/projects/components";
 import { IssueViewUrlSync } from "@/platform/issue-view-tabs";
 
 export function ProjectDetailPage() {
@@ -7,8 +7,10 @@ export function ProjectDetailPage() {
 
   if (!id) return null;
   return (
-    <IssueViewUrlSync scope={{ scope_type: "project", scope_id: id }}>
-      <ProjectDetail projectId={id} />
-    </IssueViewUrlSync>
+    <ProjectWindowDoor key={id} projectId={id}>
+      <IssueViewUrlSync scope={{ scope_type: "project", scope_id: id }}>
+        <ProjectDetail projectId={id} />
+      </IssueViewUrlSync>
+    </ProjectWindowDoor>
   );
 }
