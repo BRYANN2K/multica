@@ -413,7 +413,7 @@ export function SideAgents({ wsId, cards }: { wsId: string; cards: readonly Plan
     return tPilot(($) => $.side.agent.ready);
   };
 
-  const renderThread = (session: ChatSession) => {
+  const renderThread = (session: ChatSession, name?: string) => {
     const taskId = taskBySession.get(session.id);
     const kind = prompt?.sessionId === session.id ? prompt.kind : null;
     const current = session.id === onScreen.sessionId;
@@ -423,6 +423,7 @@ export function SideAgents({ wsId, cards }: { wsId: string; cards: readonly Plan
       <div key={session.id} data-line className="group/thread relative">
         <ThreadRow
           session={session}
+          name={name}
           isCurrent={current}
           answering={!!taskId}
           waiting={promised.has(session.id)}
@@ -448,7 +449,7 @@ export function SideAgents({ wsId, cards }: { wsId: string; cards: readonly Plan
           <button
             type="button"
             aria-haspopup="menu"
-            aria-label={t(($) => $.side.thread_actions, { title: session.title?.trim() || tChat(($) => $.window.untitled) })}
+            aria-label={t(($) => $.side.thread_actions, { title: name ?? (session.title?.trim() || tChat(($) => $.window.untitled)) })}
             onClick={(event) => {
               const at = event.currentTarget.getBoundingClientRect();
               openMenu({ x: at.left, y: at.bottom });
@@ -508,7 +509,7 @@ export function SideAgents({ wsId, cards }: { wsId: string; cards: readonly Plan
       ...threads.map((session) =>
         session === main ? (
           <div key={session.id} title={t(($) => $.side.main_discussion)}>
-            {renderThread(session)}
+            {renderThread(session, tChat(($) => $.header.main_chat))}
           </div>
         ) : (
           renderThread(session)
@@ -580,7 +581,7 @@ export function SideAgents({ wsId, cards }: { wsId: string; cards: readonly Plan
             </div>
             {open && others.length > 0 && (
               <>
-                {sortChatSessions(others).slice(0, UNFOLDED_THREADS).map(renderThread)}
+                {sortChatSessions(others).slice(0, UNFOLDED_THREADS).map((session) => renderThread(session))}
                 {others.length > UNFOLDED_THREADS && (
                   <button type="button" data-line onClick={() => push(discussionsPath(paths.chat(), agent.id))} className={cn(SMALL_ROW, "gap-2", SIDE_FOCUS)}>
                     <List aria-hidden className="size-3.5 shrink-0" />

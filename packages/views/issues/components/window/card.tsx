@@ -136,7 +136,7 @@ export function WindowCardAction({ issue }: { issue: Issue }) {
           ? t(($) => $.board.read)
           : t(($) => $.board.open);
   return (
-    <CardControl className="relative z-10 flex shrink-0 has-[p]:basis-full">
+    <CardControl className="relative z-10 -my-1 flex shrink-0 has-[p]:my-0 has-[p]:basis-full">
       <span ref={ref} aria-hidden />
       {train && openReview && seen && candidate && repo ? (
         <CardMerge

@@ -7,6 +7,7 @@ import { docTreeOptions } from "@multica/core/docs";
 import { useV1SidebarPrefs } from "@multica/core/navigation";
 import { useWorkspacePaths } from "@multica/core/paths";
 import { TooltipHint } from "@multica/ui/components/common/tooltip-hint";
+import { cn } from "@multica/ui/lib/utils";
 import { FileText, Zap, type IconComponent } from "@multica/ui/icons";
 import { HostNavBadge, useHostNav } from "../extensions";
 import { useT } from "../i18n";
@@ -17,16 +18,15 @@ function Door({ href, icon: Icon, label, badge }: { href: string; icon: IconComp
   const { pathname } = useNavigation();
   return (
     <TooltipHint label={label} side="top">
-      <AppLink href={href} aria-label={label} aria-current={pathname === href ? "page" : undefined} className={SIDE_ICON_BUTTON}>
-        <span className="relative flex">
-          <Icon aria-hidden className="size-4" />
-          {badge && (
-            // On the icon's corner, growing outwards: a wider number stays attached.
-            <span className="pointer-events-none absolute -top-1.5 left-2.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-popover px-1 ring-1 ring-border empty:hidden *:leading-none">
-              {badge}
-            </span>
-          )}
-        </span>
+      <AppLink
+        href={href}
+        aria-label={label}
+        aria-current={pathname === href ? "page" : undefined}
+        // The number sits beside its icon and widens the button: on a corner, two digits covered the next one.
+        className={cn(SIDE_ICON_BUTTON, badge && "w-auto min-w-7 gap-1 px-1.5")}
+      >
+        <Icon aria-hidden className="size-4 shrink-0" />
+        {badge && <span className="flex text-micro tabular-nums empty:hidden">{badge}</span>}
       </AppLink>
     </TooltipHint>
   );
