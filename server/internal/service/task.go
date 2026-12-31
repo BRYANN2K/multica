@@ -4523,14 +4523,6 @@ func (s *TaskService) claimTask(ctx context.Context, agentID, runtimeID pgtype.U
 // the statement again (MUL-12282). Each pooled connection now plans it once;
 // either plan reads the queue one agent and runtime at a time.
 func (s *TaskService) listClaimCandidates(ctx context.Context, runtimeIDs []pgtype.UUID) ([]db.ListClaimCandidateAgentsRow, error) {
-	candidates, err := s.listAgentClaimCandidates(ctx, runtimeIDs)
-	if err != nil {
-		return nil, err
-	}
-	return s.pinnedClaimCandidates(ctx, runtimeIDs, candidates)
-}
-
-func (s *TaskService) listAgentClaimCandidates(ctx context.Context, runtimeIDs []pgtype.UUID) ([]db.ListClaimCandidateAgentsRow, error) {
 	if s.TxStarter == nil {
 		return s.Queries.ListClaimCandidateAgents(ctx, runtimeIDs)
 	}
@@ -8875,6 +8867,7 @@ func (s *TaskService) NotifyTaskEnqueued(ctx context.Context, task db.AgentTaskQ
 func (s *TaskService) NotifyTaskFinished(task db.AgentTaskQueue) {
 	s.forgetTaskReclaim(task)
 	s.notifyRuntimeMayHaveWork(task.RuntimeID, "")
+	s.wakeDiscussion(task)
 	s.notifySubIssueRunsEnded(task)
 }
 
@@ -8901,6 +8894,7 @@ func (s *TaskService) notifyTasksFinished(tasks []db.AgentTaskQueue) {
 			continue
 		}
 		s.forgetTaskReclaim(task)
+		s.wakeDiscussion(task)
 		runtimeKey := util.UUIDToString(task.RuntimeID)
 		if _, ok := seen[runtimeKey]; ok {
 			continue

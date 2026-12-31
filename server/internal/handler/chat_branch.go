@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/multica-ai/multica/server/internal/service"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 	"github.com/multica-ai/multica/server/pkg/dbid"
 	"github.com/multica-ai/multica/server/pkg/protocol"
@@ -97,8 +98,23 @@ func (h *Handler) BranchChatSession(w http.ResponseWriter, r *http.Request) {
 	if !h.requireChatProjectVisible(w, r, workspaceID, source.ProjectID, agent.ID) {
 		return
 	}
+	// An answer from a runtime the discussion chose continues there only for
+	// someone who may use it.
+	if point.RuntimeID != agent.RuntimeID {
+		member, found := h.workspaceMember(w, r, workspaceID)
+		if !found {
+			return
+		}
+		runtime, err := h.Queries.GetAgentRuntimeForWorkspace(r.Context(), db.GetAgentRuntimeForWorkspaceParams{
+			ID: point.RuntimeID, WorkspaceID: source.WorkspaceID,
+		})
+		if err != nil || !h.canUseRuntimeForAgent(r, member, runtime) {
+			writeError(w, http.StatusConflict, "this answer cannot be continued in a new chat")
+			return
+		}
+	}
 
-	session, err := h.createChatBranch(r.Context(), source, messageID, title, parseUUID(userID), point)
+	session, err := h.createChatBranch(r.Context(), source, messageID, title, parseUUID(userID), point, branchChatModel(source, agent, point))
 	if errors.Is(err, pgx.ErrNoRows) {
 		writeError(w, http.StatusNotFound, "workspace or project not found")
 		return
@@ -125,7 +141,7 @@ func (h *Handler) BranchChatSession(w http.ResponseWriter, r *http.Request) {
 }
 
 // createChatBranch takes the locks of CreateChatSession, in the same order.
-func (h *Handler) createChatBranch(ctx context.Context, source db.ChatSession, messageID pgtype.UUID, title string, creatorID pgtype.UUID, point db.GetChatBranchPointRow) (db.ChatSession, error) {
+func (h *Handler) createChatBranch(ctx context.Context, source db.ChatSession, messageID pgtype.UUID, title string, creatorID pgtype.UUID, point db.GetChatBranchPointRow, modelOverride []byte) (db.ChatSession, error) {
 	var none db.ChatSession
 	tx, err := h.TxStarter.Begin(ctx)
 	if err != nil {
@@ -176,7 +192,45 @@ func (h *Handler) createChatBranch(ctx context.Context, source db.ChatSession, m
 	}); err != nil {
 		return none, err
 	}
+	if len(modelOverride) > 0 {
+		session, err = qtx.SetChatSessionModel(ctx, db.SetChatSessionModelParams{ID: session.ID, ModelOverride: modelOverride})
+		if err != nil {
+			return none, err
+		}
+	}
 	return session, tx.Commit(ctx)
+}
+
+// branchChatModel is the model choice a branch starts with: the one of the chat
+// it comes from when that sends to the runtime holding the session, else the
+// one the answer ran with, so that the branch can continue it.
+func branchChatModel(source db.ChatSession, agent db.Agent, point db.GetChatBranchPointRow) []byte {
+	var current ChatModelOverride
+	if json.Unmarshal(source.ModelOverride, &current) == nil && current.AgentID == uuidToString(agent.ID) {
+		target := current.RuntimeID
+		if target == "" {
+			target = uuidToString(agent.RuntimeID)
+		}
+		if target == uuidToString(point.RuntimeID) {
+			return source.ModelOverride
+		}
+	}
+	ran, ok := service.TaskChatModel(point.Context)
+	if !ok || ran.Provider == "" {
+		return nil
+	}
+	choice := ChatModelOverride{
+		AgentID: uuidToString(agent.ID), Provider: ran.Provider,
+		Model: ran.Model, ThinkingLevel: ran.ThinkingLevel, ServiceTier: ran.ServiceTier,
+	}
+	if point.RuntimeID != agent.RuntimeID {
+		choice.RuntimeID = uuidToString(point.RuntimeID)
+	}
+	raw, err := json.Marshal(choice)
+	if err != nil {
+		return nil
+	}
+	return raw
 }
 
 // chatPriorSessionFork reports whether the session a claim is about to resume

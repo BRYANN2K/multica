@@ -1407,6 +1407,7 @@ func (h *Handler) PublishRuntimeTeardown(ctx context.Context, res service.Runtim
 		h.ConnectedApps.RequestsCancelled(ctx, res.DeletedChats.CancelledAppRequests...)
 	}
 	h.deleteS3Objects(ctx, res.DeletedChats.AttachmentURLs)
+	h.publishChatModels(wsID, actorType, actorID, res.ClearedChatModels)
 	for _, a := range res.UnboundAgents {
 		// agent:status is the generic "this agent changed" broadcast the agent
 		// update path already uses; subscribers refresh the row and see

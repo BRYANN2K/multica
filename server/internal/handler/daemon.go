@@ -1379,6 +1379,10 @@ func (h *Handler) mergeLegacyRuntime(ctx context.Context, newRuntimeID, oldRunti
 	if err := qtx.LockWorkspaceForRuntimeMerge(ctx, runtimeIDs); err != nil {
 		return fmt.Errorf("lock workspace: %w", err)
 	}
+	// Sessions before runtimes, as an enqueue takes them.
+	if err := qtx.LockChatSessionsChoosingRuntimes(ctx, []pgtype.UUID{oldRuntimeID}); err != nil {
+		return fmt.Errorf("lock chat sessions choosing the runtime: %w", err)
+	}
 	locked, err := qtx.LockRuntimesForMerge(ctx, runtimeIDs)
 	if err != nil {
 		return fmt.Errorf("lock runtimes: %w", err)
@@ -1441,6 +1445,12 @@ func (h *Handler) mergeLegacyRuntime(ctx context.Context, newRuntimeID, oldRunti
 	}); err != nil {
 		return fmt.Errorf("copy machine policy: %w", err)
 	}
+	repointed, err := qtx.RepointChatModelRuntime(ctx, db.RepointChatModelRuntimeParams{
+		NewRuntimeID: newRuntimeID, OldRuntimeID: oldRuntimeID,
+	})
+	if err != nil {
+		return fmt.Errorf("repoint chat model choices: %w", err)
+	}
 	if err := service.DeleteAgentRuntime(ctx, qtx, oldRuntimeID); err != nil {
 		return fmt.Errorf("delete old runtime: %w", err)
 	}
@@ -1448,6 +1458,7 @@ func (h *Handler) mergeLegacyRuntime(ctx context.Context, newRuntimeID, oldRunti
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("commit merge: %w", err)
 	}
+	h.publishChatModels(uuidToString(locked[0].WorkspaceID), "member", uuidToString(callerOwnerID), repointed)
 	h.NotifyRuntimeGone(uuidToString(oldRuntimeID))
 
 	slog.Info("legacy runtime merged",
@@ -4639,7 +4650,7 @@ func (h *Handler) buildClaimedTaskResponse(r *http.Request, task *db.AgentTaskQu
 				}
 				resp.PriorSessionID, resp.PriorSessionFork = cs.SessionID.String, fork
 			}
-			if cs.WorkDir.Valid && cs.AgentID == task.AgentID {
+			if cs.WorkDir.Valid && cs.AgentID == task.AgentID && h.sendsChatWorkDir(r.Context(), *task, runtime, cs.RuntimeID) {
 				resp.PriorWorkDir = cs.WorkDir.String
 			}
 		}
@@ -4685,6 +4696,13 @@ func (h *Handler) buildClaimedTaskResponse(r *http.Request, task *db.AgentTaskQu
 		// Input ownership is the claim's fail-closed boundary. Resume-history
 		// reads belong after it: a task that cannot load its input is preserved
 		// for redelivery and must not spend two more queries before returning.
+		// Where the session this run would continue was recorded, for the
+		// discussion's model: the chat's pointer, or for a channel generation
+		// and a chat with no pointer, the run that left one.
+		left := cs
+		if task.ChannelContextRevision.Valid {
+			left.SessionID, left.RuntimeID = pgtype.Text{}, pgtype.UUID{}
+		}
 		if !forceFresh {
 			contextRevision := pgtype.Int8{}
 			if task.ChannelContextRevision.Valid {
@@ -4708,10 +4726,13 @@ func (h *Handler) buildClaimedTaskResponse(r *http.Request, task *db.AgentTaskQu
 				switch {
 				case err == nil && prior.SessionID.Valid:
 					h.Metrics.RecordChatClaimSessionFallbackHit()
+					if !left.SessionID.Valid {
+						left.SessionID, left.RuntimeID, left.AgentID = prior.SessionID, prior.RuntimeID, task.AgentID
+					}
 					if resp.PriorSessionID == "" && prior.RuntimeID == task.RuntimeID {
 						resp.PriorSessionID = prior.SessionID.String
 					}
-					if prior.WorkDir.Valid && resp.PriorWorkDir == "" {
+					if prior.WorkDir.Valid && resp.PriorWorkDir == "" && h.sendsChatWorkDir(r.Context(), *task, runtime, prior.RuntimeID) {
 						resp.PriorWorkDir = prior.WorkDir.String
 					}
 				case errors.Is(err, pgx.ErrNoRows):
@@ -4745,7 +4766,7 @@ func (h *Handler) buildClaimedTaskResponse(r *http.Request, task *db.AgentTaskQu
 			applyFreshSessionRetryWorkdir(*task, &resp, requestHasClientCapability(r, protocol.DaemonCapabilityCheckoutKeepsWorkV1))
 		}
 
-		h.dropResumeAcrossModels(r.Context(), *task, cs, runtime.Provider, &resp)
+		h.dropResumeAcrossModels(r.Context(), *task, left, runtime.Provider, &resp)
 
 		allMessageIDs := make([]pgtype.UUID, 0, len(unanswered))
 		for _, m := range unanswered {

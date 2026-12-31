@@ -1850,11 +1850,13 @@ WITH enqueue_agent AS MATERIALIZED (
     FROM agent a
     -- The discussion's own model (migration 1109), while it can still apply: the
     -- same tool, on the agent's runtime or one the agent's owner may use (the
-    -- rule of RuntimeAllowsUser). Otherwise the run takes the agent's model.
+    -- rule of RuntimeAllowsUser) and whose owner is still a member. Otherwise
+    -- the run takes the agent's model. Keep in step with RerouteWaitingChatRuns.
     LEFT JOIN LATERAL (
         SELECT r.id AS runtime_id,
                jsonb_strip_nulls(jsonb_build_object(
                    'runtime_id', CASE WHEN r.id IS DISTINCT FROM a.runtime_id THEN r.id END,
+                   'provider', r.provider,
                    'model', cs.model_override->>'model',
                    'thinking_level', cs.model_override->>'thinking_level',
                    'service_tier', cs.model_override->>'service_tier')) AS chat_model
@@ -1867,7 +1869,9 @@ WITH enqueue_agent AS MATERIALIZED (
           AND cs.model_override->>'agent_id' = a.id::text
           AND (r.id = a.runtime_id
                OR (r.owner_id IS NOT NULL AND a.owner_id IS NOT NULL
-                   AND (r.owner_id = a.owner_id OR r.visibility = 'public' OR a.owner_id = ANY(r.shared_with))))
+                   AND (r.owner_id = a.owner_id OR r.visibility = 'public' OR a.owner_id = ANY(r.shared_with))
+                   AND EXISTS (SELECT 1 FROM member m
+                               WHERE m.workspace_id = r.workspace_id AND m.user_id = r.owner_id AND m.role <> 'guest')))
     ) pin ON TRUE
     WHERE a.id = sqlc.arg(agent_id)
       AND lock_task_owner_rows(a.id, NULL, COALESCE(pin.runtime_id, a.runtime_id, sqlc.narg(runtime_id)::uuid))
