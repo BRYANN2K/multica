@@ -297,7 +297,7 @@ import { useWindowStore } from "@multica/core/window";
 import { useWindowHost } from "../../window/window-host";
 import { scrollToTimelineComment } from "../utils/scroll-to-timeline-comment";
 import { TaskStatusLine } from "./window/task-status-line";
-import { HoldNotice } from "./task-flow";
+import { HoldNotice, useTaskWorkflow } from "./task-flow";
 import { TaskPath } from "./window/task-path";
 import { TaskNow } from "./window/task-now";
 import { TaskBackButton, TaskPlaces, TaskPullChip } from "./window/task-header";
@@ -4261,7 +4261,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
               />
             </PropRow>
           )}
-          <IssueWorkflowPropRow projectId={issue.project_id} status={issue.status} label={t(($) => $.workflows.project.label)} />
+          <IssueWorkflowPropRow issue={issue} label={t(($) => $.workflows.project.label)} />
 
           {/* Optional props — rendered only when set on the issue OR added
               via "+ Add" in this session. Row order follows the
@@ -6085,18 +6085,13 @@ function IssueDetailActionsDropdown({
   return <IssueActionsDropdown {...props} onShowInSidebar={locateInSidebar ? (showInSidebar ?? undefined) : undefined} />;
 }
 
-/** The workflow the issue follows through its project (MUL-7420). */
-function IssueWorkflowPropRow({
-  projectId,
-  status,
-  label,
-}: {
-  projectId: string | null;
-  status: string;
-  label: string;
-}) {
+/** The workflow the issue follows: its own, else its project's (MUL-7420). */
+function IssueWorkflowPropRow({ issue, label }: { issue: Issue; label: string }) {
+  const { project_id: projectId, status } = issue;
   const wsId = useWorkspaceId();
-  const workflow = useProjectWorkflow(wsId, projectId);
+  const followed = useTaskWorkflow(issue);
+  const own = issue.workflow_id ? followed : null;
+  const workflow = useProjectWorkflow(wsId, projectId) ?? own;
   const workflows = useQuery(issueWorkflowListOptions(wsId));
   const projects = useQuery({ ...projectListOptions(wsId), enabled: !!projectId });
   if (!workflow) {
@@ -6109,7 +6104,7 @@ function IssueWorkflowPropRow({
   }
   return (
     <PropRow label={label}>
-      <IssueFlowCard projectId={projectId} currentStatus={status} />
+      <IssueFlowCard projectId={projectId} currentStatus={status} own={own} />
     </PropRow>
   );
 }

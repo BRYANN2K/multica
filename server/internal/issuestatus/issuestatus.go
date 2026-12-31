@@ -828,6 +828,16 @@ func (r *Resolver) Name(ctx context.Context, q Querier, status string) string {
 	return r.names[status]
 }
 
+// Words names a status inside a sentence the server writes itself: the custom
+// name, else the key in plain words. Name is "" for a built-in, which clients
+// translate, so a sentence built from it would name nothing.
+func (r *Resolver) Words(ctx context.Context, q Querier, status string) string {
+	if name := r.Name(ctx, q, status); name != "" {
+		return name
+	}
+	return strings.ReplaceAll(status, "_", " ")
+}
+
 // Description returns a CUSTOM status's catalog description, or "" for a
 // built-in — the same rule as Name — and for a key the catalog does not hold.
 func (r *Resolver) Description(ctx context.Context, q Querier, status string) string {

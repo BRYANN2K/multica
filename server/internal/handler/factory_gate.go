@@ -165,7 +165,7 @@ func (h *Handler) runWorkflowGate(ctx context.Context, workspaceID, issueID pgty
 			target = current.BackStatusKey
 		}
 		h.noteTriggerFailure(ctx, issue, failedChecksComment(prs,
-			resolver.Name(ctx, h.Queries, issue.Status), target, resolver.Name(ctx, h.Queries, target)), pgtype.UUID{})
+			resolver.Words(ctx, h.Queries, issue.Status), target, resolver.Words(ctx, h.Queries, target)), pgtype.UUID{})
 		// The comment moved the task's revision on, which would refuse the move
 		// below. Read it again, and let a move made meanwhile win.
 		current, err := h.Queries.GetIssueInWorkspace(ctx, db.GetIssueInWorkspaceParams{ID: issueID, WorkspaceID: workspaceID})
