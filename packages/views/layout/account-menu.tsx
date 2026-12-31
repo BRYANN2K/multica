@@ -54,6 +54,7 @@ import { useLanguageSwitch } from "../common/use-language-switch";
 import { useT } from "../i18n";
 import { AppLink } from "../navigation";
 import { isDesktopShell } from "../platform/local-directory";
+import { useInWindow } from "../window/window-host";
 import { ThemeSwatch, useAppliedMode, useColorThemes, useThemeLabel } from "../settings/components/theme-swatch";
 import { useAppShell } from "./app-shell-context";
 import { DISCORD_URL, DiscordIcon } from "./discord";
@@ -113,10 +114,12 @@ export function AccountMenu({
   const language = useLanguageSwitch();
   const reducedMotion = useReducedMotion();
   const shell = useAppShell();
+  // The full window keeps the person's own entries: no upstream help, no other layout.
+  const inWindow = useInWindow();
   const sidebar = useSidebarSafe();
   const togglePreferClassic = useV1LayoutOverrideStore((s) => s.togglePreferClassic);
   const userId = user?.id ?? null;
-  const canToggleLayout = Boolean(shell?.workspaceV1 && userId);
+  const canToggleLayout = Boolean(shell?.workspaceV1 && userId) && !inWindow;
   const v1Enabled = shell?.v1Enabled ?? false;
   const tourAvailable = useLayoutTourStore((s) => s.available);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -320,7 +323,7 @@ export function AccountMenu({
               </DropdownMenuItem>
             ) : null}
           </DropdownMenuGroup>
-          <DropdownMenuSeparator />
+          {(!inWindow || arriving) && <DropdownMenuSeparator />}
           <DropdownMenuGroup className="relative">
             {arriving && (
               <LanguageScene
@@ -329,31 +332,35 @@ export function AccountMenu({
                 onFinish={() => setDestination(null)}
               />
             )}
-            <ExternalItem
-              href={`${DOCS_URL}${docsLocalePrefix(i18n.language)}`}
-              icon={<BookOpen />}
-              label={t(($) => $.help.docs)}
-            />
-            {/* The classic rail keeps What's new in its Help menu. */}
-            {v1Enabled && whatsNew.available && (
-              <DropdownMenuItem onClick={whatsNew.show}>
-                <Megaphone />
-                <span>{t(($) => $.whats_new.trigger)}</span>
-                {whatsNew.newestUnread && (
-                  <span className="ml-auto text-caption font-medium text-brand tabular-nums">
-                    {`v${whatsNew.newestUnread}`}
-                  </span>
+            {!inWindow && (
+              <>
+                <ExternalItem
+                  href={`${DOCS_URL}${docsLocalePrefix(i18n.language)}`}
+                  icon={<BookOpen />}
+                  label={t(($) => $.help.docs)}
+                />
+                {/* The classic rail keeps What's new in its Help menu. */}
+                {v1Enabled && whatsNew.available && (
+                  <DropdownMenuItem onClick={whatsNew.show}>
+                    <Megaphone />
+                    <span>{t(($) => $.whats_new.trigger)}</span>
+                    {whatsNew.newestUnread && (
+                      <span className="ml-auto text-caption font-medium text-brand tabular-nums">
+                        {`v${whatsNew.newestUnread}`}
+                      </span>
+                    )}
+                  </DropdownMenuItem>
                 )}
-              </DropdownMenuItem>
-            )}
-            <ExternalItem href={CHANGELOG_URL} icon={<History />} label={t(($) => $.help.changelog)} />
-            <ExternalItem href={DISCORD_URL} icon={<DiscordIcon />} label={t(($) => $.help.discord)} />
-            {!isDesktopShell() && (
-              <ExternalItem
-                href={DOWNLOAD_URL}
-                icon={<Download />}
-                label={t(($) => $.help.download_desktop)}
-              />
+                <ExternalItem href={CHANGELOG_URL} icon={<History />} label={t(($) => $.help.changelog)} />
+                <ExternalItem href={DISCORD_URL} icon={<DiscordIcon />} label={t(($) => $.help.discord)} />
+                {!isDesktopShell() && (
+                  <ExternalItem
+                    href={DOWNLOAD_URL}
+                    icon={<Download />}
+                    label={t(($) => $.help.download_desktop)}
+                  />
+                )}
+              </>
             )}
           </DropdownMenuGroup>
           <DropdownMenuSeparator />

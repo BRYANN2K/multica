@@ -21,12 +21,9 @@
     "new_discussion": "新しいチャット",
     "with_whom": "誰と話しますか？",
     "no_agent": "エージェントはまだいません",
-    "create_agent": "エージェントを作成",
     "all_discussions": "すべてのチャット",
     "archives_other": "アーカイブ {{count}} 件",
     "others_other": "ほかのチャット {{count}} 件",
-    "idle_other": "ほか {{count}} 件が待機中",
-    "show_all": "すべて表示（{{count}}）",
     "thread_actions": "{{title}} の操作",
     "project_chat": "プロジェクトのチャット",
     "new_project": "新しいプロジェクト",
@@ -37,7 +34,29 @@
     "elsewhere": "その他",
     "more_agents_other": "ほか{{count}}件のエージェント",
     "agents_failed": "エージェントを読み込めません",
-    "retry": "再試行"
+    "retry": "再試行",
+    "search": "検索",
+    "new_task": "新しいタスク",
+    "agent_settings": "エージェントの設定",
+    "all_agents": "すべてのエージェント",
+    "new_agent": "新しいエージェント",
+    "fold": "{{name}} を折りたたむ",
+    "unfold": "{{name}} を展開",
+    "project_settings": "プロジェクトの設定",
+    "new_task_here": "ここにタスクを作成",
+    "no_project": "プロジェクトはまだありません",
+    "machine_offline": "{{machine}} はオフラインです",
+    "stop_all": "すべて停止",
+    "stop_all_title": "すべて停止しますか？",
+    "stop_all_none": "実行中のものはありません。",
+    "cancel": "キャンセル",
+    "wait_for_you_other": "{{count}} 件が対応待ち",
+    "stop_all_running_other": "実行中の {{count}} 件を停止します。",
+    "stop_all_queued_other": "開始待ちの {{count}} 件を取り消します。",
+    "stop_all_confirm_other": "すべて停止（{{count}}）",
+    "stop_all_failed_other": "{{count}} 件の実行を停止できませんでした",
+    "run_ended": "実行が終了しました",
+    "main_discussion": "メインの会話（エージェント名で開きます）"
   },
   "panel": {
     "label": "右パネル",
@@ -63,9 +82,6 @@
     "label": "ステータス",
     "machines_offline_other": "{{count}} 台のマシンがオフライン",
     "ahead_other": "{{branch}} より {{count}} 件先行"
-  },
-  "menu": {
-    "sidebar": "すべてのサイドバー"
   },
   "setting": {
     "title": "フルウィンドウ",
@@ -95,7 +111,8 @@
     "close": "{{name}} を閉じる",
     "unseen": "新着",
     "reopen": "閉じたツールを開き直す",
-    "back": "ページに戻る"
+    "back": "ページに戻る",
+    "opened": "開いているツール"
   },
   "discussions": {
     "tabs": "表示するチャット",
@@ -119,5 +136,11 @@
   },
   "recent": {
     "title": "最近のページ"
+  },
+  "settings": {
+    "agents_shown": "サイドリストに表示するエージェント",
+    "tasks_shown": "プロジェクトの下に表示するタスク",
+    "running_shown": "実行中のタスクをプロジェクトの下にも表示",
+    "show": "{{name}} を表示"
   }
 }

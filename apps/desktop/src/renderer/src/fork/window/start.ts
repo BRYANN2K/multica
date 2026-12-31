@@ -8,7 +8,7 @@ import { useWindowStore } from "@multica/core/window";
 import { setHomeLeads } from "@/stores/home-url";
 import { adoptComposeDraft } from "@/stores/issue-tabs";
 import { useTabStore } from "@/stores/tab-store";
-import { useHomeFiles, useOnHome } from "./frame";
+import { useModeFiles } from "./frame";
 import { goHome } from "./home";
 
 // Kept for as long as the window: reloading the page is not a new start.
@@ -30,8 +30,7 @@ function coldStart(): boolean {
 }
 
 export function useHomeFrame(slug: string | null, framed: boolean): void {
-  const onHome = useOnHome();
-  useHomeFiles(framed && onHome);
+  useModeFiles(framed);
 
   useLayoutEffect(() => {
     setHomeLeads(framed);

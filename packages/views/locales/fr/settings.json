@@ -661,7 +661,8 @@
         "navigation": "Navigation",
         "general": "Général",
         "list": "Listes et tableaux",
-        "editor": "Éditeur"
+        "editor": "Éditeur",
+        "window": "Fenêtre"
       },
       "rows": {
         "list_move": "Descendre / monter",
@@ -674,7 +675,10 @@
         "list_clear": "Effacer la sélection",
         "editor_leave": "Quitter le champ",
         "page_scroll": "Défiler d'un écran",
-        "page_ends": "Début / fin de la page"
+        "page_ends": "Début / fin de la page",
+        "window_modes": "Aller à l’accueil ou à un mode",
+        "window_new_tool": "Ouvrir un outil : terminal, navigateur, fichiers, modifications",
+        "window_close_tool": "Fermer l’outil"
       }
     },
     "fixed_conflicts": {

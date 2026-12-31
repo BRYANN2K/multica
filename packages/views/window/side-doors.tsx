@@ -16,14 +16,17 @@ import { SIDE_ICON_BUTTON } from "./side-styles";
 function Door({ href, icon: Icon, label, badge }: { href: string; icon: IconComponent; label: string; badge?: ReactNode }) {
   const { pathname } = useNavigation();
   return (
-    <TooltipHint label={label} side="bottom">
+    <TooltipHint label={label} side="top">
       <AppLink href={href} aria-label={label} aria-current={pathname === href ? "page" : undefined} className={SIDE_ICON_BUTTON}>
-        <Icon aria-hidden className="size-4" />
-        {badge && (
-          <span className="pointer-events-none absolute -top-1 -right-1 flex min-w-4 justify-center rounded-full bg-popover px-1 ring-1 ring-border empty:hidden">
-            {badge}
-          </span>
-        )}
+        <span className="relative flex">
+          <Icon aria-hidden className="size-4" />
+          {badge && (
+            // On the icon's corner, growing outwards: a wider number stays attached.
+            <span className="pointer-events-none absolute -top-1.5 left-2.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-popover px-1 ring-1 ring-border empty:hidden *:leading-none">
+              {badge}
+            </span>
+          )}
+        </span>
       </AppLink>
     </TooltipHint>
   );

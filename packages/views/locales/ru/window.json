@@ -21,7 +21,6 @@
     "new_discussion": "Новое обсуждение",
     "with_whom": "С кем?",
     "no_agent": "Агентов пока нет",
-    "create_agent": "Создать агента",
     "all_discussions": "Все обсуждения",
     "archives_one": "{{count}} в архиве",
     "archives_few": "{{count}} в архиве",
@@ -31,11 +30,6 @@
     "others_few": "Ещё {{count}} обсуждения",
     "others_many": "Ещё {{count}} обсуждений",
     "others_other": "Ещё {{count}} обсуждения",
-    "idle_one": "Ещё {{count}} отдыхает",
-    "idle_few": "Ещё {{count}} отдыхают",
-    "idle_many": "Ещё {{count}} отдыхают",
-    "idle_other": "Ещё {{count}} отдыхают",
-    "show_all": "Показать все ({{count}})",
     "thread_actions": "Действия: {{title}}",
     "project_chat": "Обсуждение проекта",
     "new_project": "Новый проект",
@@ -52,7 +46,44 @@
     "more_agents_few": "Ещё {{count}} агента",
     "more_agents_many": "Ещё {{count}} агентов",
     "agents_failed": "Не удалось загрузить агентов",
-    "retry": "Повторить"
+    "retry": "Повторить",
+    "search": "Поиск",
+    "new_task": "Новая задача",
+    "agent_settings": "Настройки агента",
+    "all_agents": "Все агенты",
+    "new_agent": "Новый агент",
+    "fold": "Свернуть {{name}}",
+    "unfold": "Развернуть {{name}}",
+    "project_settings": "Настройки проекта",
+    "new_task_here": "Новая задача здесь",
+    "no_project": "Пока нет проектов",
+    "machine_offline": "{{machine}} не в сети",
+    "stop_all": "Остановить всё",
+    "stop_all_title": "Остановить всё?",
+    "stop_all_none": "Ничего не выполняется.",
+    "cancel": "Отмена",
+    "wait_for_you_one": "{{count}} ждёт вас",
+    "wait_for_you_few": "{{count}} ждут вас",
+    "wait_for_you_many": "{{count}} ждут вас",
+    "wait_for_you_other": "{{count}} ждут вас",
+    "stop_all_running_one": "Будет остановлен {{count}} идущий запуск.",
+    "stop_all_running_few": "Будут остановлены {{count}} идущих запуска.",
+    "stop_all_running_many": "Будут остановлены {{count}} идущих запусков.",
+    "stop_all_running_other": "Будут остановлены {{count}} идущих запуска.",
+    "stop_all_queued_one": "Будет отменён {{count}} ожидающий запуск.",
+    "stop_all_queued_few": "Будут отменены {{count}} ожидающих запуска.",
+    "stop_all_queued_many": "Будут отменены {{count}} ожидающих запусков.",
+    "stop_all_queued_other": "Будут отменены {{count}} ожидающих запуска.",
+    "stop_all_confirm_one": "Остановить всё ({{count}})",
+    "stop_all_confirm_few": "Остановить всё ({{count}})",
+    "stop_all_confirm_many": "Остановить всё ({{count}})",
+    "stop_all_confirm_other": "Остановить всё ({{count}})",
+    "stop_all_failed_one": "Не удалось остановить {{count}} запуск",
+    "stop_all_failed_few": "Не удалось остановить {{count}} запуска",
+    "stop_all_failed_many": "Не удалось остановить {{count}} запусков",
+    "stop_all_failed_other": "Не удалось остановить {{count}} запуска",
+    "run_ended": "Запуск завершён",
+    "main_discussion": "Основное обсуждение: открывается по имени агента"
   },
   "panel": {
     "label": "Правая панель",
@@ -85,9 +116,6 @@
     "ahead_many": "на {{count}} впереди {{branch}}",
     "ahead_other": "на {{count}} впереди {{branch}}"
   },
-  "menu": {
-    "sidebar": "Вся боковая панель"
-  },
   "setting": {
     "title": "Полное окно",
     "description": "Верхняя панель с четырьмя режимами работы, вкладки, боковой список, правая панель и строка состояния."
@@ -116,7 +144,8 @@
     "close": "Закрыть {{name}}",
     "unseen": "Новое",
     "reopen": "Открыть закрытый инструмент",
-    "back": "Вернуться на страницу"
+    "back": "Вернуться на страницу",
+    "opened": "Открытые инструменты"
   },
   "discussions": {
     "tabs": "Какие обсуждения",
@@ -143,5 +172,11 @@
   },
   "recent": {
     "title": "Недавние страницы"
+  },
+  "settings": {
+    "agents_shown": "Агентов в боковом списке",
+    "tasks_shown": "Задач под проектом",
+    "running_shown": "Выполняемые задачи также под проектом",
+    "show": "Показывать: {{name}}"
   }
 }

@@ -52,7 +52,11 @@
     "fold_all_comments": "Свернуть все комментарии",
     "unfold_all_comments": "Развернуть все комментарии",
     "switch_to_classic_layout": "Переключиться на классический вид",
-    "switch_to_new_layout": "Переключиться на новый вид"
+    "switch_to_new_layout": "Переключиться на новый вид",
+    "new_agent": "Новый агент",
+    "all_agents": "Все агенты",
+    "project_settings": "Настройки проекта",
+    "stop_all": "Остановить все запуски"
   },
   "issue": {
     "change_status": "Изменить статус...",

@@ -49,7 +49,11 @@
     "fold_all_comments": "收起全部評論",
     "unfold_all_comments": "展開全部評論",
     "switch_to_classic_layout": "切回舊版版面",
-    "switch_to_new_layout": "切回新版版面"
+    "switch_to_new_layout": "切回新版版面",
+    "new_agent": "新增智能體",
+    "all_agents": "所有智能體",
+    "project_settings": "專案設定",
+    "stop_all": "停止所有執行"
   },
   "issue": {
     "change_status": "變更狀態...",

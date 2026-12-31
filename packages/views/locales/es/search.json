@@ -38,7 +38,11 @@
     "cycle_page_width": "Cambiar ancho de página",
     "send_feedback": "Enviar comentarios",
     "switch_to_classic_layout": "Cambiar al diseño clásico",
-    "switch_to_new_layout": "Cambiar al nuevo diseño"
+    "switch_to_new_layout": "Cambiar al nuevo diseño",
+    "new_agent": "Nuevo agente",
+    "all_agents": "Todos los agentes",
+    "project_settings": "Ajustes del proyecto",
+    "stop_all": "Detener todas las ejecuciones"
   },
   "toast": {
     "link_copied": "Enlace copiado",

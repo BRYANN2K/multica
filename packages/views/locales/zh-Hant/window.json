@@ -21,12 +21,9 @@
     "new_discussion": "新對話",
     "with_whom": "和誰對話？",
     "no_agent": "還沒有智能體",
-    "create_agent": "建立智能體",
     "all_discussions": "全部對話",
     "archives_other": "已封存 {{count}} 個",
     "others_other": "其他 {{count}} 個對話",
-    "idle_other": "另有 {{count}} 個閒置",
-    "show_all": "顯示全部（{{count}}）",
     "thread_actions": "{{title}} 的操作",
     "project_chat": "專案對話",
     "new_project": "新增專案",
@@ -37,7 +34,29 @@
     "elsewhere": "其他位置",
     "more_agents_other": "另有 {{count}} 個智慧體",
     "agents_failed": "無法載入智慧體",
-    "retry": "重試"
+    "retry": "重試",
+    "search": "搜尋",
+    "new_task": "新增任務",
+    "agent_settings": "智能體設定",
+    "all_agents": "所有智能體",
+    "new_agent": "新增智能體",
+    "fold": "收合 {{name}}",
+    "unfold": "展開 {{name}}",
+    "project_settings": "專案設定",
+    "new_task_here": "在此新增任務",
+    "no_project": "尚無專案",
+    "machine_offline": "{{machine}} 已離線",
+    "stop_all": "全部停止",
+    "stop_all_title": "要全部停止嗎？",
+    "stop_all_none": "沒有進行中的執行。",
+    "cancel": "取消",
+    "wait_for_you_other": "{{count}} 項等您處理",
+    "stop_all_running_other": "將停止 {{count}} 個進行中的執行。",
+    "stop_all_queued_other": "將取消 {{count}} 個等待開始的執行。",
+    "stop_all_confirm_other": "全部停止（{{count}}）",
+    "stop_all_failed_other": "{{count}} 個執行無法停止",
+    "run_ended": "執行已結束",
+    "main_discussion": "主要對話，點按智慧體名稱開啟"
   },
   "panel": {
     "label": "右側面板",
@@ -63,9 +82,6 @@
     "label": "狀態",
     "machines_offline_other": "{{count}} 台機器離線",
     "ahead_other": "領先 {{branch}} {{count}} 項"
-  },
-  "menu": {
-    "sidebar": "完整側邊欄"
   },
   "setting": {
     "title": "全視窗版面",
@@ -95,7 +111,8 @@
     "close": "關閉 {{name}}",
     "unseen": "新",
     "reopen": "重新開啟已關閉的工具",
-    "back": "返回頁面"
+    "back": "返回頁面",
+    "opened": "已開啟的工具"
   },
   "discussions": {
     "tabs": "對話範圍",
@@ -119,5 +136,11 @@
   },
   "recent": {
     "title": "最近的頁面"
+  },
+  "settings": {
+    "agents_shown": "側邊清單中的智能體數",
+    "tasks_shown": "專案下的任務數",
+    "running_shown": "在專案下也顯示執行中的任務",
+    "show": "顯示{{name}}"
   }
 }

@@ -655,7 +655,8 @@
         "navigation": "ナビゲーション",
         "general": "一般",
         "list": "リストとボード",
-        "editor": "エディター"
+        "editor": "エディター",
+        "window": "ウィンドウ"
       },
       "rows": {
         "list_move": "下 / 上へ移動",
@@ -668,7 +669,10 @@
         "list_clear": "選択を解除",
         "editor_leave": "入力欄から出る",
         "page_scroll": "1 画面スクロール",
-        "page_ends": "ページの先頭 / 末尾"
+        "page_ends": "ページの先頭 / 末尾",
+        "window_modes": "モードを切り替える",
+        "window_new_tool": "ツールを開く：ターミナル、ブラウザ、ファイル、変更",
+        "window_close_tool": "ツールを閉じる"
       }
     },
     "fixed_conflicts": {

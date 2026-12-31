@@ -661,7 +661,8 @@
         "navigation": "Navigation",
         "general": "General",
         "list": "Lists and boards",
-        "editor": "Editor"
+        "editor": "Editor",
+        "window": "Window"
       },
       "rows": {
         "list_move": "Move down / up",
@@ -674,7 +675,10 @@
         "list_clear": "Clear selection",
         "editor_leave": "Leave the field",
         "page_scroll": "Scroll one screen",
-        "page_ends": "Start / end of the page"
+        "page_ends": "Start / end of the page",
+        "window_modes": "Go to Home, Pilot, Factory, Chat or Review",
+        "window_new_tool": "Open a tool: terminal, browser, files, changes",
+        "window_close_tool": "Close the tool"
       }
     },
     "fixed_conflicts": {

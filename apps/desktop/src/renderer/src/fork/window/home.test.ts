@@ -21,7 +21,7 @@ const urls = () => visibleTabs(group().tabs).map((tab) => tab.url);
 beforeEach(() => {
   localStorage.clear();
   setHomeLeads(true);
-  useFrameStore.setState({ places: {}, side: {}, beside: {}, homePanel: false, filesAtHome: false, otherFiles: false });
+  useFrameStore.setState({ places: {}, side: {}, beside: {}, homePanel: false, filesAt: "", files: {} });
   useWindowStore.setState({ enabled: true, panelOpen: true });
   usePlaceStore.setState({ phase: "off" });
   useTabStore.setState({ activeWorkspaceSlug: null, byWorkspace: {}, closedTabs: {} });

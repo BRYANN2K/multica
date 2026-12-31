@@ -357,6 +357,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/issues/surface/issue-surface.tsx` | window |
 | `packages/views/issues/utils/scroll-to-timeline-comment.ts` | window |
 | `packages/views/layout-tour/layout-tour.test.tsx` | window |
+| `packages/views/layout/account-menu.tsx` | window |
 | `packages/views/layout/app-rail.test.tsx` | window |
 | `packages/views/layout/breadcrumb-header.tsx` | chat, ux, window |
 | `packages/views/layout/feature-intro.tsx` | window |
@@ -380,6 +381,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/locales/*/*.json` | diffs-pr, annotate, calls, history, runfiles, stalled, fallback, chat, plan, tabs, ux, runtime-truth, factory, queue, window |
 | `packages/views/locales/en.ts` | workbench, plan, window, first, factory, queue |
 | `packages/views/locales/en/chat.json` | discussion |
+| `packages/views/locales/en/search.json` | window |
 | `packages/views/locales/en/settings.json` | enter, factory, window |
 | `packages/views/locales/es.ts` | workbench, plan, window, first, factory, queue |
 | `packages/views/locales/es/chat.json` | discussion |
@@ -410,7 +412,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/modals/create-project.tsx` | window |
 | `packages/views/modals/issue-picker-modal.tsx` | window |
 | `packages/views/modals/keyboard-shortcuts.test.tsx` | ux |
-| `packages/views/modals/keyboard-shortcuts.tsx` | ux, enter |
+| `packages/views/modals/keyboard-shortcuts.tsx` | ux, enter, window |
 | `packages/views/modals/quick-assignee-bar.tsx` | window |
 | `packages/views/navigation/types.ts` | tabs |
 | `packages/views/package.json` | runfiles, workbench, external, chat, plan, pulls, window, factory, place, queue |
@@ -437,9 +439,16 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/runtimes/components/runtimes-page.test.tsx` | window |
 | `packages/views/runtimes/components/runtimes-page.tsx` | window |
 | `packages/views/runtimes/index.ts` | window |
-| `packages/views/search/commands/global-commands.tsx` | tabs |
+| `packages/views/search/commands/context-commands.tsx` | window |
+| `packages/views/search/commands/global-commands.tsx` | tabs, window |
+| `packages/views/search/footer.test.tsx` | window |
 | `packages/views/search/footer.tsx` | ux |
+| `packages/views/search/host-dialogs.tsx` | window |
+| `packages/views/search/pages/other-pages.tsx` | window |
+| `packages/views/search/pages/page-view.tsx` | window |
 | `packages/views/search/root-view.tsx` | external |
+| `packages/views/search/search-command.test.tsx` | window |
+| `packages/views/search/types.ts` | window |
 | `packages/views/search/use-root-model.ts` | external, window |
 | `packages/views/settings/components/appearance-tab.test.tsx` | runfiles, look |
 | `packages/views/settings/components/appearance-tab.tsx` | runfiles, window, first |

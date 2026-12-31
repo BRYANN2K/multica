@@ -17,6 +17,7 @@ import { ActorAvatar } from "../common/actor-avatar";
 import { useT } from "../i18n";
 import { AppLink } from "../navigation";
 import { SIDE_FOCUS } from "./side-styles";
+import { StopAllDialog } from "./stop-all-dialog";
 
 export function SideRunning({
   wsId,
@@ -35,6 +36,7 @@ export function SideRunning({
   const paths = useWorkspacePaths();
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [stopAll, setStopAll] = useState(false);
   const snapshot = agentTaskSnapshotOptions(wsId);
   const { data } = useQuery(snapshot);
   const running = (data ?? []).filter((task) => task.status === "running");
@@ -43,17 +45,21 @@ export function SideRunning({
     onError: () => toast.error(t(($) => $.side.stop_failed)),
     onSettled: () => client.invalidateQueries({ queryKey: snapshot.queryKey }),
   });
-  if (running.length === 0) return null;
+  // The dialog outlives the last run it was opened for.
+  const dialog = <StopAllDialog wsId={wsId} open={stopAll} onOpenChange={setStopAll} />;
+  if (running.length === 0) return stopAll ? dialog : null;
 
   return (
+    <>
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger className={cn("flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-caption text-muted-foreground hover:bg-surface-hover hover:text-foreground", SIDE_FOCUS)}>
         <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-success" />
         {t(($) => $.side.at_work, { count: running.length })}
       </PopoverTrigger>
-      <PopoverContent align="start" className="max-h-80 w-80 gap-0 overflow-y-auto p-1">
+      <PopoverContent align="start" className="max-h-80 w-80 gap-0 p-1">
         <h3 className="px-2 py-1 text-caption font-semibold text-muted-foreground">{t(($) => $.side.running)}</h3>
-        <ul>
+        {/* Only the runs scroll: stopping them all is always at hand. */}
+        <ul className="min-h-0 overflow-y-auto">
           {running.map((task) => {
             const card = task.issue_id ? cards.find((candidate) => candidate.issueId === task.issue_id) : undefined;
             const session = task.chat_session_id ? sessions.find((candidate) => candidate.id === task.chat_session_id) : undefined;
@@ -95,7 +101,20 @@ export function SideRunning({
             );
           })}
         </ul>
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(false);
+            setStopAll(true);
+          }}
+          className={cn("mt-1 flex h-8 w-full shrink-0 items-center gap-2 rounded-md border-t border-border px-2 text-body text-destructive hover:bg-destructive/10", SIDE_FOCUS)}
+        >
+          <Square aria-hidden className="size-3 fill-current" />
+          {t(($) => $.side.stop_all)}
+        </button>
       </PopoverContent>
     </Popover>
+    {dialog}
+    </>
   );
 }

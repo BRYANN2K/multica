@@ -49,7 +49,11 @@
     "fold_all_comments": "모든 댓글 접기",
     "unfold_all_comments": "모든 댓글 펼치기",
     "switch_to_classic_layout": "클래식 레이아웃으로 전환",
-    "switch_to_new_layout": "새 레이아웃으로 전환"
+    "switch_to_new_layout": "새 레이아웃으로 전환",
+    "new_agent": "새 에이전트",
+    "all_agents": "모든 에이전트",
+    "project_settings": "프로젝트 설정",
+    "stop_all": "모든 실행 중지"
   },
   "issue": {
     "change_status": "상태 변경...",
