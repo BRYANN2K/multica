@@ -1,15 +1,12 @@
 "use client";
 
-import { useState, type Ref } from "react";
+import type { Ref } from "react";
 import { Gauge, RotateCcw } from "@multica/ui/icons";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import type { RuntimeModelThinkingLevel, RuntimeRateLimits } from "@multica/core/types";
 import { tightestRateLimitWindow } from "@multica/core/runtimes/rate-limits";
 import { EffortSlider, type EffortSliderHandle } from "../../../common/effort-slider";
 import { SegmentedToggle } from "../../../common/segmented-toggle";
-import type { ResolvedLight } from "../../../common/soul-light";
-import { SoulOrb } from "../../../common/soul-orb";
-import { StillConstruct } from "../../../common/still-construct";
 import { useT } from "../../../i18n";
 import { useMinuteTick, useRateLimitText, useWindowViews } from "../../../runtimes/components/rate-limit-section";
 
@@ -39,7 +36,6 @@ export interface SpeedOption {
 export function ModelStage({
   model,
   name,
-  light,
   levels,
   level,
   restingLevel,
@@ -55,8 +51,6 @@ export function ModelStage({
   /** The id whose body is drawn. */
   model: string;
   name: string;
-  /** The agent's light; null when pictures are shown instead. */
-  light: ResolvedLight | null;
   levels: RuntimeModelThinkingLevel[];
   level: string;
   restingLevel?: string;
@@ -75,82 +69,69 @@ export function ModelStage({
   const { t } = useT("chat");
   const { t: tModel } = useT("model");
   const title = <span className="flex h-6 min-w-0 flex-1 items-center truncate text-body font-medium">{name}</span>;
-  const [shownEffort, setShownEffort] = useState<number | null>(null);
-  const effort = levels.length > 1 ? shownEffort : null;
   return (
     <div
       data-slot="model-stage"
-      className="flex min-w-0 flex-col justify-center"
+      className="grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[1fr_auto_1fr] before:content-['']"
       onKeyDownCapture={onTouch}
       onPointerDownCapture={onTouch}
     >
-      {light && (
-        // The light grows and takes color with the effort.
-        <div aria-hidden data-slot="model-light" className="hidden min-h-0 justify-center @[28rem]:flex">
-          <SoulOrb
-            name={light.letters}
-            seed={light.seed}
-            weave={light.weave}
-            effort={effort}
-            size={96}
-          />
-        </div>
-      )}
-      {levels.length > 1 ? (
-        <EffortSlider
-          compact
-          handleRef={effortRef}
-          model={model}
-          title={title}
-          levels={levels}
-          value={level}
-          restingLevel={restingLevel}
-          label={t(($) => $.model_menu.effort)}
-          unsetLabel={t(($) => $.model_menu.effort_default)}
-          startLabel={t(($) => $.model_menu.effort_start)}
-          endLabel={t(($) => $.model_menu.effort_end)}
-          action={
-            level && clearable ? (
-              <IconButton
-                variant="ghost"
-                size="icon-xs"
-                className="-mr-1 text-muted-foreground"
-                label={t(($) => $.model_menu.effort_clear)}
-                onClick={() => onLevel("")}
-              >
-                <RotateCcw aria-hidden />
-              </IconButton>
-            ) : undefined
-          }
-          onChange={onLevel}
-          onPreview={setShownEffort}
-        />
-      ) : (
-        <div className="relative pt-6 pb-1">
-          <div className="absolute inset-x-0 top-0 z-10 flex px-4">{title}</div>
-          <StillConstruct model={model} className="h-22" />
-          <p className="px-4 pt-2 text-micro text-muted-foreground">{t(($) => $.model_menu.effort_none)}</p>
-        </div>
-      )}
-      {speeds.length > 1 && (
-        <div data-model-speed className="flex min-w-0 items-center gap-2 overflow-x-auto px-4 pt-2 [scrollbar-width:none]">
-          <Gauge aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-          <span className="sr-only">{tModel(($) => $.speed)}</span>
-          <SegmentedToggle
-            value={speed}
-            equalWidth={false}
-            buttonClassName="px-2 py-1 text-caption focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
-            options={speeds.map((option) => [
-              option.id,
-              <span key={option.id} title={option.description}>
-                {option.name}
-              </span>,
-            ] as const)}
-            onChange={onSpeed}
-          />
-        </div>
-      )}
-      {limits && <QuotaLine limits={limits} />}
+      <EffortSlider
+        compact
+        handleRef={effortRef}
+        model={model}
+        title={title}
+        levels={levels}
+        value={level}
+        restingLevel={restingLevel}
+        label={t(($) => $.model_menu.effort)}
+        unsetLabel={t(($) => $.model_menu.effort_default)}
+        startLabel={t(($) => $.model_menu.effort_start)}
+        endLabel={t(($) => $.model_menu.effort_end)}
+        action={
+          levels.length > 1 && level && clearable ? (
+            <IconButton
+              variant="ghost"
+              size="icon-xs"
+              className="-mr-1 text-muted-foreground"
+              label={t(($) => $.model_menu.effort_clear)}
+              onClick={() => onLevel("")}
+            >
+              <RotateCcw aria-hidden />
+            </IconButton>
+          ) : undefined
+        }
+        noneLabel={t(($) => $.model_menu.effort_none)}
+        onChange={onLevel}
+      />
+      {/* What follows takes the room left under the beam: it never moves it. */}
+      <div>
+        {speeds.length > 1 && (
+          <div
+            data-model-speed
+            className="flex min-w-0 items-center gap-2 overflow-x-auto px-4 pt-2 [scrollbar-width:none]"
+          >
+            <Gauge aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+            <span className="sr-only">{tModel(($) => $.speed)}</span>
+            <SegmentedToggle
+              value={speed}
+              equalWidth={false}
+              buttonClassName="px-2 py-1 text-caption focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+              options={speeds.map(
+                (option) =>
+                  [
+                    option.id,
+                    <span key={option.id} title={option.description}>
+                      {option.name}
+                    </span>,
+                  ] as const,
+              )}
+              onChange={onSpeed}
+            />
+          </div>
+        )}
+        {limits && <QuotaLine limits={limits} />}
+      </div>
     </div>
   );
 }

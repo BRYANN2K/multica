@@ -94,4 +94,18 @@ describe("EffortSlider", () => {
     expect(slider).toHaveAttribute("aria-valuenow", "1");
     expect(container.querySelector("[data-lit]")).toBeNull();
   });
+
+  it("keeps the same body when the next model has no effort to set, and when one has again", () => {
+    const { container, rerender } = mount();
+    const props = { title: "Next", value: "", label: "Effort", unsetLabel: "CLI setting", startLabel: "Faster", endLabel: "Deeper", noneLabel: "Sets its own", onChange: vi.fn() };
+    const body = container.querySelector("canvas");
+    rerender(<EffortSlider {...props} model="swe" levels={[]} />);
+    expect(container.querySelector("canvas")).toBe(body);
+    expect(screen.queryByRole("slider")).toBeNull();
+    expect(screen.getByText("Sets its own")).toHaveAttribute("aria-hidden", "false");
+    expect(screen.queryByText("CLI setting")).toBeNull();
+    rerender(<EffortSlider {...props} model="opus" levels={levels} value="low" />);
+    expect(container.querySelector("canvas")).toBe(body);
+    expect(screen.getByRole("slider", { name: "Effort" })).toHaveAttribute("aria-valuetext", "Low");
+  });
 });

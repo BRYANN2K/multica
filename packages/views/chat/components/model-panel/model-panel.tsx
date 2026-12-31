@@ -21,7 +21,6 @@ import { pickModelEntry } from "../../../agents/components/inspector/thinking-pr
 import { SegmentedToggle } from "../../../common/segmented-toggle";
 import type { EffortSliderHandle } from "../../../common/effort-slider";
 import { useT } from "../../../i18n";
-import { useAgentSoul } from "../../../common/soul-agent";
 import { ProviderLogo } from "../../../runtimes/components/provider-logo";
 import { buildPickUpdate, carriedLevel, groupProviders, machineLabels, type ProviderGroup } from "./choices";
 import { ModelList, SEARCH_FROM } from "./model-list";
@@ -72,7 +71,6 @@ export function ModelPanel({
   const { t: tChat } = useT("chat");
   const { t: tAgents } = useT("agents");
   const wsId = useWorkspaceId();
-  const soul = useAgentSoul(wsId, agent.id);
 
   const current = runtimes.find((r) => r.id === agent.runtime_id);
   const groups = useMemo(() => groupProviders(runtimes), [runtimes]);
@@ -380,7 +378,6 @@ export function ModelPanel({
                 <ModelStage
                   model={model}
                   name={entry?.label ?? ((mine && agent.model) || tAgents(($) => $.pickers.model_default))}
-                  light={soul.light}
                   speeds={speeds}
                   speed={speed}
                   onSpeed={setSpeed}
