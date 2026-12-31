@@ -266,7 +266,7 @@
     "models": "Modèles",
     "access": "Accès",
     "section_navigation_aria": "Section de l'agent",
-    "activity": "Activité",
+    "activity": "Exécutions",
     "tasks": "Exécutions",
     "instructions": "Instructions",
     "skills": "Skills",
@@ -795,7 +795,7 @@
       "triggered_by": "Déclenché par",
       "open_issue_aria": "Ouvrir la tâche",
       "open_issue_tooltip": "Ouvrir la tâche",
-      "transcript_tooltip": "Voir la transcription",
+      "transcript_tooltip": "Voir l'exécution",
       "cancel_task_aria": "Annuler l'exécution",
       "cancel_task_tooltip": "Annuler l'exécution",
       "cancelling_tooltip": "Annulation…",
@@ -883,7 +883,7 @@
     "failed_indicator": "En échec"
   },
   "transcript": {
-    "dialog_title": "Transcription d'exécution de l'agent",
+    "dialog_title": "Exécution",
     "status_running": "En cours",
     "status_completed": "Terminée",
     "status_failed": "En échec",

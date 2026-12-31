@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useColumnStore } from "@multica/core/panel";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import type { IssueWakeup } from "@multica/core/types";
@@ -104,6 +105,9 @@ beforeEach(() => {
     filter_task_id: null,
   };
 });
+// A section folded by one test is remembered: start open.
+beforeEach(() => useColumnStore.setState({ folded: {} }));
+
 describe("Wakeups sidebar", () => {
   it("keeps the header to the add action without a settings-only menu", () => {
     renderWithI18n(<WakeupsSection issueId="issue" />);

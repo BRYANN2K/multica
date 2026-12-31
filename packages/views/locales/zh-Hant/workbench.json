@@ -361,7 +361,6 @@
     "unsent_commits_other": "{{branch}}，{{count}} 個提交不在此處的拉取請求中",
     "branch_in": "{{folder}} 中的 {{branch}}",
     "files_read": "已讀 {{read}}/{{total}} 個檔案",
-    "section": "變更",
     "merged_of": "已合併 {{merged}}/{{total}}",
     "merged_of_long": "{{total}} 個拉取請求中已合併 {{merged}} 個",
     "open": "審閱",

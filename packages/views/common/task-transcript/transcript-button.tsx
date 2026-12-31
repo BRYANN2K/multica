@@ -83,7 +83,7 @@ export function TranscriptButton({
   items: providedItems,
   isLive = false,
   className,
-  title = "View transcript",
+  title = "View run",
   renderButton = true,
   open: controlledOpen,
   onOpenChange: controlledOnOpenChange,

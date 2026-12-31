@@ -42,6 +42,35 @@ export function selectedTab(choice: string, tabs: readonly PanelTab[]): PanelTab
   return tabs.find((tab) => tab.key === choice) ?? tabs[0]!;
 }
 
+/** What the task's column already says in sections of its own. */
+export const COLUMN_SHOWS: ReadonlySet<string> = new Set([
+  "properties",
+  "pull_requests",
+  "try",
+  "runs",
+  "linked",
+  "relations",
+  "deliverables",
+  "wakeups",
+  "time",
+]);
+
+/** What Pilot and the factory already show: left out of the usual views beside them. */
+export const PAGE_SHOWS: ReadonlySet<string> = new Set(["counts", "nobody", "train", "release", "agents"]);
+
+/**
+ * The views of a task's column: the ones asked for, and the task's usual view
+ * once it holds something the column does not already say. The workspace's own
+ * view is read from the column of other pages.
+ */
+export function columnTabs(tabs: readonly PanelTab[]): PanelTab[] {
+  return tabs.filter(
+    (tab) =>
+      tab.slot === null ||
+      (tab.slot !== "overview" && !!tab.view && (tab.view.kind === "page" || tab.view.blocks.some((block) => !COLUMN_SHOWS.has(block.type)))),
+  );
+}
+
 export function blocksOf(tab: PanelTab): PanelBlock[] {
   return tab.view ? tab.view.blocks : tab.slot ? DEFAULT_BLOCKS[tab.slot] : [];
 }

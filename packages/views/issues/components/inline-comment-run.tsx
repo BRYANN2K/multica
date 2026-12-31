@@ -33,7 +33,7 @@ import { commentHighlightQuietRowClass } from "./comment-highlight";
 import { runOutputKey } from "../utils/timeline-row-content";
 import { ReadonlyContent } from "../../editor";
 import { useLocale, useT, useTimeAgo } from "../../i18n";
-import { formatDuration } from "../../agents/components/agent-activity-hover-content";
+import { useDurationFormat } from "../../common/duration";
 import { failureNeedsAction, isCancelledOutcome, runOutcomeLabel } from "../../agents/components/tabs/task-failure";
 import { TerminateTaskConfirmDialog } from "./terminate-task-confirm-dialog";
 import { HeldRunVerifyButton, useHeldRun } from "../../run-verification/held-run";
@@ -98,6 +98,7 @@ export const REPLY_PENDING_CALL_NOTICE_MS = 60_000;
  * finished while the run stays Running with no visible reason.
  */
 function ReplyRunPendingCall({ task }: { task: AgentTask }) {
+  const { formatSince } = useDurationFormat();
   const { t } = useT("issues");
   const toolCallLabels = useToolCallLabels();
   const [now, setNow] = useState(Date.now);
@@ -130,7 +131,7 @@ function ReplyRunPendingCall({ task }: { task: AgentTask }) {
   return <div className="flex min-h-7 min-w-0 items-center gap-2 py-1 text-label text-muted-foreground" data-reply-pending-call={task.id}>
     <Spinner aria-hidden className="size-3.5 text-info [animation-duration:900ms] motion-reduce:animate-none" />
     <span role="status" className="min-w-0 flex-1 truncate" title={text}>{text}</span>
-    <span className="shrink-0 whitespace-nowrap tabular-nums">{formatDuration(pending.startedAt!, now)}</span>
+    <span className="shrink-0 whitespace-nowrap tabular-nums">{formatSince(pending.startedAt, now)}</span>
     <RunStopControl task={task} />
   </div>;
 }
@@ -235,6 +236,7 @@ function HeaderTranscriptDialog({ run, logFromKeyboard, onOpenChange }: {
 }
 
 function InlineCommentRunBody({ run, className, viewState, showIdentity = false, presentation = "inline", replyTo, replacesFailureNotice = false, highlighted = false }: InlineCommentRunProps) {
+  const { formatDuration } = useDurationFormat();
   const { task, hasReply } = run;
   const { t } = useT("issues");
   const { t: tAgents } = useT("agents");
@@ -281,7 +283,7 @@ function InlineCommentRunBody({ run, className, viewState, showIdentity = false,
   const start = task.started_at ?? task.dispatched_at ?? task.created_at;
   const end = active ? now : task.completed_at ? Date.parse(task.completed_at) : undefined;
   const elapsed = end !== undefined && Number.isFinite(Date.parse(start)) && Number.isFinite(end)
-    ? formatDuration(start, end) : "";
+    ? formatDuration(Math.max(0, end - Date.parse(start))) : "";
   const output = !hasReply ? commentRunOutput(task) : null;
   const latest = steps.findLast((step) => step.kind !== "notice" && (step.kind !== "text" || step.item.content?.trim()));
   const pendingCall = lastPendingCall(steps);

@@ -369,7 +369,6 @@
     "unsent_commits_other": "{{branch}}, {{count}} commits not in a pull request here",
     "branch_in": "{{branch}} in {{folder}}",
     "files_read": "{{read}} of {{total}} files read",
-    "section": "Changes",
     "merged_of": "{{merged}}/{{total}} merged",
     "merged_of_long": "{{merged}} of {{total}} pull requests merged",
     "open": "Review",

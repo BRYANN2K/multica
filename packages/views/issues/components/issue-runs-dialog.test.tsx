@@ -111,7 +111,7 @@ describe("IssueRunsDialog", () => {
     expect(stat("Spent")).toHaveTextContent("$30.00");
     expect(stat("Tokens")).toHaveTextContent("1.2M");
     expect(stat("Output")).toHaveTextContent("1.2M");
-    expect(stat("Agent time")).toHaveTextContent("45m· 23h 30m elapsed");
+    expect(stat("Agent time")).toHaveTextContent("45m 00s· 23h 30m elapsed");
     expect(screen.getByText(/1 failed/)).toBeInTheDocument();
     expect(
       screen.getByRole("img", { name: "Run activity: $30.00 across 2 runs" }),
@@ -136,7 +136,7 @@ describe("IssueRunsDialog", () => {
     const today = screen.getByRole("region", { name: "Today" });
     const yesterday = screen.getByRole("region", { name: "Yesterday" });
     expect(within(today).getByText("Newer run")).toBeInTheDocument();
-    expect(within(today).getByText("1 run · 30m · 1M tokens · $25.00")).toBeInTheDocument();
+    expect(within(today).getByText("1 run · 30m 00s · 1M tokens · $25.00")).toBeInTheDocument();
     expect(within(yesterday).getByText("Older run")).toBeInTheDocument();
     expect(
       today.compareDocumentPosition(yesterday) & Node.DOCUMENT_POSITION_FOLLOWING,

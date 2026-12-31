@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { usePanelStore, type PanelPlace, type PanelView } from "@multica/core/panel";
 import { WorkspaceSlugProvider } from "@multica/core/paths";
@@ -46,7 +47,7 @@ const view = (patch: Partial<PanelView>): PanelView => ({
 });
 const note = { id: "note", type: "note", size: "full" as const, config: { text: "Ship on Friday" } };
 
-function mount(place: PanelPlace, tickets: UsePanelTickets | null = null) {
+function mount(place: PanelPlace, tickets: UsePanelTickets | null = null, column?: ComponentProps<typeof RightPanel>["column"]) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const nav = { push: vi.fn(), replace: vi.fn(), back: vi.fn(), pathname: "/acme/issues", searchParams: new URLSearchParams(), hash: "", getShareableUrl: (p: string) => p, openInNewTab: vi.fn() };
   const tree = (at: PanelPlace) => (
@@ -54,7 +55,7 @@ function mount(place: PanelPlace, tickets: UsePanelTickets | null = null) {
       <WorkspaceSlugProvider slug="acme">
         <NavigationProvider value={nav as never}>
           <PanelTicketsProvider value={tickets}>
-            <RightPanel place={at} />
+            <RightPanel place={at} column={column} />
           </PanelTicketsProvider>
         </NavigationProvider>
       </WorkspaceSlugProvider>
@@ -156,3 +157,15 @@ it("shows a linked issue with the title and state its tracker gives", async () =
   expect(await screen.findByRole("button", { name: /ENG-4.*Keep the cart.*In Review/ })).toBeInTheDocument();
 });
 
+it("hands its buttons to the column that frames it", async () => {
+  mount({ kind: "issue", id: "i1", projectId: null }, null, ({ tools, body }) => (
+    <>
+      <div data-testid="header">{tools}</div>
+      {body}
+    </>
+  ));
+  const header = await screen.findByTestId("header");
+  await waitFor(() => expect(within(header).getByRole("button", { name: "Add a block" })).toBeInTheDocument());
+  expect(within(header).getByRole("button", { name: "Edit suggestions" })).toBeInTheDocument();
+  expect(screen.getAllByRole("button", { name: "Edit suggestions" })).toHaveLength(1);
+});

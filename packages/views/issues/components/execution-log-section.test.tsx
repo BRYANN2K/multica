@@ -2,6 +2,7 @@
 
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useColumnStore } from "@multica/core/panel";
 import type { AgentTask } from "@multica/core/types";
 import { renderWithI18n } from "../../test/i18n";
 
@@ -71,6 +72,8 @@ function makeTask(overrides: Partial<AgentTask> = {}): AgentTask {
 }
 
 beforeEach(() => {
+  // A section folded by one test is remembered: start open.
+  useColumnStore.setState({ folded: {} });
   cleanup();
   vi.clearAllMocks();
   signInForTest({ userId: "user-1" });
@@ -114,7 +117,7 @@ describe("subtree execution log", () => {
     expect(screen.getByText("Grandchild run")).toBeInTheDocument();
     expect(screen.getByText("MUL-2")).toHaveAttribute("title", "Child");
     expect(screen.getByText("MUL-3")).toBeInTheDocument();
-    const header = screen.getByText("Execution log").closest("div")!;
+    const header = screen.getByText("Runs").closest("div")!;
     expect(within(header).queryByText("1 active")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Open timeline" }));
     const dialog = screen.getByRole("dialog");
@@ -139,10 +142,10 @@ describe("subtree execution log", () => {
     expect(within(screen.getByRole("dialog")).getByRole("checkbox", { name: "Include sub-issues" })).toBeChecked();
     expect(within(screen.getByRole("dialog")).getByText("Grandchild run")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    fireEvent.click(screen.getByRole("button", { name: "Execution log" }));
+    fireEvent.click(screen.getByRole("button", { name: "Runs" }));
     expect(within(header).getByText("1 active")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Execution log 3" })).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(screen.getByRole("button", { name: "Execution log 3" }));
+    expect(screen.getByRole("button", { name: "Runs 3" })).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(screen.getByRole("button", { name: "Runs 3" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Include sub-issues" }));
     expect(screen.getByTestId("execution-log-spend")).toHaveTextContent("$1.00");
     expect(screen.queryByText("Grandchild run")).not.toBeInTheDocument();
@@ -210,10 +213,10 @@ describe("subtree execution log", () => {
     expect(within(active).getAllByText(/^Descendant /)).toHaveLength(8);
     expect(within(active).getByText("MUL-9")).toBeInTheDocument();
     expect(active).toHaveClass("max-h-48", "overflow-y-auto");
-    const disclosure = screen.getByRole("button", { name: "Execution log" });
+    const disclosure = screen.getByRole("button", { name: "Runs" });
     fireEvent.click(disclosure);
     expect(disclosure).toHaveAttribute("aria-expanded", "false");
-    expect(disclosure).toHaveAccessibleName("Execution log 9");
+    expect(disclosure).toHaveAccessibleName("Runs 9");
     expect(screen.queryByRole("checkbox", { name: "Include sub-issues" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Open timeline" }));
     const dialog = screen.getByRole("dialog");
@@ -283,7 +286,7 @@ describe("subtree execution log", () => {
     const client = new ApiClient("https://api.example.test");
     setApiInstance(client);
     const retry = vi.spyOn(client, "rerunIssue").mockResolvedValue({} as never);
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Retry run" })); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Restart run" })); });
     expect(retry).toHaveBeenCalledWith("child-issue", "child");
   });
 
@@ -359,7 +362,7 @@ describe("ActiveTaskRow", () => {
     expect(screen.queryByText(/events?/i)).not.toBeInTheDocument();
     expect(screen.getByText("Started from comment")).toBeInTheDocument();
     expect(screen.getByText("Includes 3 comments")).toBeInTheDocument();
-    expect(screen.getByText("View transcript")).toBeInTheDocument();
+    expect(screen.getByText("View run")).toBeInTheDocument();
     expect(mockState.taskMessagesOptions).not.toHaveBeenCalled();
   });
 
@@ -370,7 +373,7 @@ describe("ActiveTaskRow", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Verify" }));
     expect(useModalStore.getState()).toMatchObject({ modal: "held-runs", data: { taskIds: ["task-1"] } });
-    expect(screen.queryByText("View transcript")).not.toBeInTheDocument();
+    expect(screen.queryByText("View run")).not.toBeInTheDocument();
 
     rerender(<ActiveTaskRow task={makeTask({ ...held, needs_verification_from: "user-2" })} issueId="issue-1" />);
     expect(screen.queryByRole("button", { name: "Verify" })).not.toBeInTheDocument();
@@ -671,7 +674,7 @@ describe("execution log header geometry", () => {
   });
 
   function headerOf(): HTMLElement {
-    const label = screen.getByText("Execution log");
+    const label = screen.getByText("Runs");
     const header = label.closest("div");
     if (!header) throw new Error("header row not found");
     return header;
@@ -690,7 +693,7 @@ describe("execution log header geometry", () => {
         expect(cls).not.toMatch(/^(sm|md|lg|xl|2xl):/);
       }
     }
-    expect(screen.getByRole("button", { name: "Execution log" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "Runs" })).toHaveAttribute("aria-expanded", "true");
   });
 
   it("puts the spend in the header, open or collapsed, and the count only once collapsed", () => {
@@ -698,21 +701,21 @@ describe("execution log header geometry", () => {
     expect(within(headerOf()).getByTestId("execution-log-spend")).toHaveTextContent("$2.00");
     expect(within(headerOf()).getByTestId("execution-log-spend")).toHaveAttribute("title", "Spent");
     expect(screen.queryByText("Spent", { selector: "dt" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Execution log" }));
-    expect(screen.getByRole("button", { name: "Execution log 1" })).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(screen.getByRole("button", { name: "Runs" }));
+    expect(screen.getByRole("button", { name: "Runs 1" })).toHaveAttribute("aria-expanded", "false");
     expect(within(headerOf()).getByTestId("execution-log-spend")).toHaveTextContent("$2.00");
   });
 
   it("says a run is active in the header only while collapsed", () => {
     renderSection([makeTask({ status: "running", trigger_summary: "Live run" })]);
     expect(within(headerOf()).queryByText("1 active")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Execution log" }));
+    fireEvent.click(screen.getByRole("button", { name: "Runs" }));
     expect(within(headerOf()).getByText("1 active")).toBeInTheDocument();
   });
 
   it("keeps the count without inventing zero cost when no usage was reported", () => {
     renderSection([makeTask({ status: "completed", completed_at: "2026-06-08T08:04:00Z" })]);
-    fireEvent.click(screen.getByRole("button", { name: "Execution log" }));
+    fireEvent.click(screen.getByRole("button", { name: "Runs" }));
     expect(within(headerOf()).getByText("1")).toBeVisible();
     expect(screen.queryByText("$0.00")).not.toBeInTheDocument();
   });
@@ -818,7 +821,7 @@ describe("execution log past runs", () => {
     }));
     renderSection(tasks);
     expect(screen.getByTestId("execution-log-spend")).toHaveTextContent("$70.00");
-    expect(screen.getByRole("button", { name: "Execution log 35" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "Runs 35" })).toHaveAttribute("aria-expanded", "true");
     expect(screen.getAllByText(/^Past run \d+$/)).toHaveLength(3);
     expect(screen.queryByText("Latest")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Open timeline · Show 32 more" }));

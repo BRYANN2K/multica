@@ -1,12 +1,17 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { formatDurationMs } from "./activity-tab";
+import en from "../../../locales/en/common.json";
+import { formatDuration } from "../../../common/duration";
+import { formatDurationMs as format } from "./activity-tab";
+
+const formatDurationMs = (ms: number) =>
+  format(ms, (value) => formatDuration(value, (unit, n) => en.duration[unit].replace("{{value}}", n)));
 
 describe("formatDurationMs", () => {
   it("renders sub-minute durations in seconds", () => {
-    expect(formatDurationMs(800)).toBe("1s"); // floor avoidance
+    expect(formatDurationMs(800)).toBe("<1s");
     expect(formatDurationMs(12_000)).toBe("12s");
-    expect(formatDurationMs(59_500)).toBe("60s");
+    expect(formatDurationMs(59_500)).toBe("59s");
   });
 
   it("renders sub-hour durations as 'm SS' with padded seconds", () => {

@@ -161,5 +161,12 @@
     "disable_auto_open": "Ne plus ouvrir automatiquement",
     "try_again": "Réessayer",
     "close": "Fermer"
+  },
+  "duration": {
+    "under_second": "<1 s",
+    "seconds": "{{value}} s",
+    "minutes": "{{value}} min",
+    "hours": "{{value}} h",
+    "days": "{{value}} j"
   }
 }

@@ -81,7 +81,7 @@ describe("InlineCommentRun", () => {
       { task_id: id, issue_id: "issue", seq: 1, type: "tool_use", tool, input: { query: "release checklist" } },
     ]);
     setup(task());
-    fireEvent.click(screen.getByRole("button", { name: /View activity/ }));
+    fireEvent.click(screen.getByRole("button", { name: /View run/ }));
     const labels = await screen.findAllByText("MCP · company-knowledge-base / search_documents_with_filters · release checklist");
     const label = labels.find((element) => element.closest("summary"))!;
     label.style.overflowX = "hidden";
@@ -106,7 +106,7 @@ describe("InlineCommentRun", () => {
       { task_id: id, issue_id: "issue", seq: 2, type: "tool_result", tool, output: "done" },
     ]);
     setup(task());
-    fireEvent.click(screen.getByRole("button", { name: (name) => name.startsWith("View activity") }));
+    fireEvent.click(screen.getByRole("button", { name: (name) => name.startsWith("View run") }));
     const labels = await screen.findAllByText("MCP · company-knowledge-base / search_documents_with_filters · release checklist");
     const summary = labels.find((element) => element.closest("summary"))!.closest("summary")!;
 
@@ -133,7 +133,7 @@ describe("InlineCommentRun", () => {
       content: "Leave desktop alone.", deliveredAt: "2026-09-07T00:00:10Z",
     }]);
     await screen.findByText("Only touching web now.");
-    fireEvent.click(screen.getByRole("button", { name: /View activity/ }));
+    fireEvent.click(screen.getByRole("button", { name: /View run/ }));
     const steer = await screen.findByText("Message added by Reviewer");
     const row = steer.closest("[data-steer-comment]")!;
     expect(row).toHaveTextContent("Leave desktop alone.");
@@ -158,7 +158,7 @@ describe("InlineCommentRun", () => {
     vi.mocked(api.listTaskMessages).mockResolvedValue([message]);
     const { client } = setup(task());
     await screen.findByText("Checking the PR");
-    fireEvent.click(screen.getByRole("button", { name: /View activity/ }));
+    fireEvent.click(screen.getByRole("button", { name: /View run/ }));
     const preview = screen.getAllByText("Checking the PR").find((node) => node.closest("summary"))!;
     expect(screen.queryByTestId("step-body")).not.toBeInTheDocument();
     act(() => client.setQueryData(chatKeys.taskMessages(id), [
@@ -178,7 +178,7 @@ describe("InlineCommentRun", () => {
     setup(task());
     expect(await screen.findByText("Checking navigation.")).toBeInTheDocument();
     expect(screen.queryByText(/MCP server docs/)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /View activity/ }));
+    fireEvent.click(screen.getByRole("button", { name: /View run/ }));
     expect((await screen.findByText(/MCP server docs/)).closest("summary")).not.toBeNull();
   });
 
@@ -190,7 +190,7 @@ describe("InlineCommentRun", () => {
         output: "sentinel-withheld-output", details_hidden: true },
     ]);
     setup(task());
-    fireEvent.click(screen.getByRole("button", { name: /View activity/ }));
+    fireEvent.click(screen.getByRole("button", { name: /View run/ }));
     const hidden = await screen.findByText("Hidden");
     const summary = hidden.closest("summary")!;
     expect(summary).toHaveTextContent("Bash");
@@ -213,7 +213,7 @@ describe("InlineCommentRun", () => {
     );
     setup(task());
     await screen.findByText(".../db/migrations.go");
-    fireEvent.click(screen.getByRole("button", { name: /View activity/ }));
+    fireEvent.click(screen.getByRole("button", { name: /View run/ }));
     const preview = screen.getByText("read_file · .../db/queries.sql");
     const summary = preview.closest("summary")!;
     expect(summary).toHaveTextContent("4 steps");
@@ -232,7 +232,7 @@ describe("InlineCommentRun", () => {
     ]);
     setup(task());
     await screen.findByText("Checking logs");
-    fireEvent.click(screen.getByRole("button", { name: /View activity/ }));
+    fireEvent.click(screen.getByRole("button", { name: /View run/ }));
     expect(screen.getByText("Checking [REDACTED GITHUB TOKEN]").closest("summary")).not.toBeNull();
     expect(screen.getByText("Agent message").closest("summary")).not.toBeNull();
     expect(document.body.innerHTML).not.toContain(secret);
@@ -252,7 +252,7 @@ describe("InlineCommentRun", () => {
     ]));
     await waitFor(() => expect(header).toHaveTextContent("Checking the runtime logs."));
     expect(header.firstChild).toBe(textNode);
-    fireEvent.click(screen.getByRole("button", { name: /View activity/ }));
+    fireEvent.click(screen.getByRole("button", { name: /View run/ }));
     const preview = screen.getAllByText("Checking the runtime logs.").find((node) => node.closest("summary"))!;
     const details = preview.closest("details")!;
     expect(details).not.toHaveAttribute("open");
@@ -269,7 +269,7 @@ describe("InlineCommentRun", () => {
     ]);
     setup(task());
     await screen.findByText(/REDACTED/);
-    fireEvent.click(screen.getByRole("button", { name: /View activity/ }));
+    fireEvent.click(screen.getByRole("button", { name: /View run/ }));
     const preview = screen.getAllByText(/REDACTED/).find((node) => node.closest("summary"))!;
     expect(preview.textContent).toContain("REDACTED");
     expect(document.body.innerHTML).not.toContain("ghp_");
@@ -282,7 +282,7 @@ describe("InlineCommentRun", () => {
     ]);
     setup(task());
     await screen.findByText("Thinking");
-    fireEvent.click(screen.getByRole("button", { name: /View activity/ }));
+    fireEvent.click(screen.getByRole("button", { name: /View run/ }));
     expect(screen.getAllByText("Thinking").some((node) => node.closest("summary"))).toBe(true);
   });
 
@@ -291,9 +291,9 @@ describe("InlineCommentRun", () => {
     vi.mocked(api.listTaskMessages).mockImplementation(() => new Promise((done) => { resolve = done; }));
     setup(task({ status: "completed", completed_at: "2026-09-07T00:01:23Z" }), true, "header");
     expect(screen.queryByText("Completed")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /View activity/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /View run/ })).not.toBeInTheDocument();
     expect(api.listTaskMessages).not.toHaveBeenCalled();
-    const trigger = screen.getByRole("button", { name: "Open full log" });
+    const trigger = screen.getByRole("button", { name: "Open run" });
     expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
     fireEvent.click(trigger);
     expect(screen.getByRole("dialog")).toHaveTextContent("Loading activity");
@@ -306,28 +306,28 @@ describe("InlineCommentRun", () => {
     vi.mocked(api.listTaskMessages).mockResolvedValue(messages);
     const current = task();
     const { rerender } = setup(current, true, "header");
-    expect(screen.queryByRole("button", { name: /View activity/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /View run/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Stop" })).not.toBeInTheDocument();
-    const trigger = screen.getByRole("button", { name: "Open full log" });
+    const trigger = screen.getByRole("button", { name: "Open run" });
     const icon = trigger.querySelector("svg");
     expect(icon).not.toHaveClass("animate-spin");
     fireEvent.click(trigger);
     await screen.findByText("Full transcript");
     expect(screen.getByRole("dialog")).toHaveAttribute("data-live", "true");
     rerender({ ...current, status: "completed", completed_at: "2026-09-07T00:01:23Z" });
-    expect(screen.getByRole("button", { name: "Open full log" })).toBe(trigger);
+    expect(screen.getByRole("button", { name: "Open run" })).toBe(trigger);
     expect(screen.getByRole("dialog")).toHaveTextContent("Full transcript");
     expect(screen.getByRole("dialog")).toHaveAttribute("data-live", "false");
     expect(trigger.querySelector("svg")).toBe(icon);
     expect(screen.queryByRole("button", { name: "Stop" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /View activity/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /View run/ })).not.toBeInTheDocument();
   });
 
   it("lets a completed header log recover when its initial fetch fails", async () => {
     vi.mocked(api.listTaskMessages).mockRejectedValueOnce(new Error("offline"));
     setup(task({ status: "completed" }), true, "header");
-    fireEvent.click(screen.getByRole("button", { name: "Open full log" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open run" }));
     await screen.findByRole("alert");
     vi.mocked(api.listTaskMessages).mockResolvedValue(messages);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -343,7 +343,7 @@ describe("InlineCommentRun", () => {
     ]);
     setup(task({ issue_id: issueId }));
     await screen.findByText("multica issue get DEV-17 --output json");
-    fireEvent.click(screen.getByRole("button", { name: /View activity/ }));
+    fireEvent.click(screen.getByRole("button", { name: /View run/ }));
     expect(screen.getAllByText("multica issue get DEV-17 --output json")).toHaveLength(2);
     expect(api.getIssue).toHaveBeenCalledTimes(1);
   });
@@ -351,46 +351,46 @@ describe("InlineCommentRun", () => {
   it.each(["completed", "queued"] as const)("keeps the same focused disclosure button for a %s run", async (status) => {
     vi.mocked(api.listTaskMessages).mockResolvedValue(messages);
     setup(task({ status }));
-    const before = screen.getByRole("button", { name: /View activity/ });
+    const before = screen.getByRole("button", { name: /View run/ });
     before.focus();
     fireEvent.click(before, { detail: 0 });
-    const expanded = screen.getByRole("button", { name: /View activity/ });
+    const expanded = screen.getByRole("button", { name: /View run/ });
     expect(expanded).toBe(before);
     expect(expanded).toHaveFocus();
     expect(expanded).toHaveAttribute("aria-expanded", "true");
     await screen.findByText("pnpm test");
     fireEvent.click(expanded, { detail: 0 });
-    expect(screen.getByRole("button", { name: /View activity/ })).toHaveFocus();
-    expect(screen.getByRole("button", { name: /View activity/ })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: /View run/ })).toHaveFocus();
+    expect(screen.getByRole("button", { name: /View run/ })).toHaveAttribute("aria-expanded", "false");
   });
   it("loads an ended run's log once however often it is reopened", async () => {
     vi.mocked(api.listTaskMessages).mockResolvedValue(messages);
     setup(task({ status: "completed", completed_at: "2026-09-07T00:01:23Z" }));
     expect(api.listTaskMessages).not.toHaveBeenCalled();
-    const toggle = screen.getByRole("button", { name: /View activity/ });
+    const toggle = screen.getByRole("button", { name: /View run/ });
     fireEvent.click(toggle);
     await screen.findByText("Checking navigation.");
     fireEvent.click(toggle);
     fireEvent.click(toggle);
-    fireEvent.click(screen.getByRole("button", { name: "Open full log" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open run" }));
     await act(async () => {});
     expect(api.listTaskMessages).toHaveBeenCalledTimes(1);
   });
   it.each(["running", "completed", "failed"] as const)("opens the full log from the %s run row without expanding it", async (status) => {
     vi.mocked(api.listTaskMessages).mockResolvedValue(messages);
     setup(task({ status, completed_at: status === "running" ? null : "2026-09-07T00:01:23Z" }));
-    const trigger = screen.getByRole("button", { name: "Open full log" });
+    const trigger = screen.getByRole("button", { name: "Open run" });
     expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
     fireEvent.click(trigger);
     await waitFor(() => expect(screen.getByRole("dialog")).toHaveTextContent("Full transcript"));
-    expect(screen.getByRole("button", { name: /View activity/ })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: /View run/ })).toHaveAttribute("aria-expanded", "false");
   });
 
   it.each(["queued", "dispatched", "waiting_local_directory"] as const)("offers no full log before a %s run starts", (status) => {
     vi.mocked(api.listTaskMessages).mockResolvedValue([]);
     setup(task({ status }));
-    fireEvent.click(screen.getByRole("button", { name: /View activity/ }));
-    expect(screen.queryByRole("button", { name: "Open full log" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /View run/ }));
+    expect(screen.queryByRole("button", { name: "Open run" })).not.toBeInTheDocument();
   });
 
   it("shows real activity, expands in place, follows WS data and retains the open transcript at completion", async () => {
@@ -407,7 +407,7 @@ describe("InlineCommentRun", () => {
       "motion-reduce:animate-none",
     );
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    const toggle = screen.getByRole("button", { name: /View activity/ });
+    const toggle = screen.getByRole("button", { name: /View run/ });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
@@ -417,9 +417,9 @@ describe("InlineCommentRun", () => {
     vi.mocked(api.listTaskMessages).mockResolvedValue([...messages, tail]);
     rerender({ ...current, status: "completed", completed_at: "2026-09-07T00:01:23Z" }, true);
     await screen.findByText("Completed");
-    expect(screen.getByRole("button", { name: /View activity/ })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: /View run/ })).toHaveAttribute("aria-expanded", "true");
     expect(screen.queryByRole("button", { name: "Stop" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Open full log" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open run" }));
     expect(screen.getByRole("dialog")).toHaveTextContent("Full transcript");
   });
 
@@ -514,7 +514,7 @@ describe("InlineCommentRun", () => {
       expect(screen.getByText("Waiting for an available agent.")).toBeInTheDocument();
       expect(api.listTaskMessages).not.toHaveBeenCalled();
       vi.mocked(api.listTaskMessages).mockResolvedValue([]);
-      fireEvent.click(screen.getByRole("button", { name: /View activity/ }));
+      fireEvent.click(screen.getByRole("button", { name: /View run/ }));
       await screen.findByText("No activity recorded yet.");
       expect(screen.queryByText("Waiting for the agent to respond.")).not.toBeInTheDocument();
     }
@@ -527,7 +527,7 @@ describe("InlineCommentRun", () => {
   it("keeps a failed transcript fetch recoverable inside the comment", async () => {
     vi.mocked(api.listTaskMessages).mockRejectedValueOnce(new Error("offline"));
     setup(task({ status: "failed" }));
-    fireEvent.click(screen.getByRole("button", { name: /View activity/ }));
+    fireEvent.click(screen.getByRole("button", { name: /View run/ }));
     await screen.findByRole("alert");
     vi.mocked(api.listTaskMessages).mockResolvedValue(messages);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -540,7 +540,7 @@ describe("InlineCommentRun", () => {
     const label = screen.getByText("Cancelled by the system");
     expect(screen.queryByText("Failed")).not.toBeInTheDocument();
     expect(screen.queryByText("task cancelled by server")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Retry run" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Restart run" })).toBeInTheDocument();
     await userEvent.hover(label);
     expect(await screen.findByText("task cancelled by server")).toBeInTheDocument();
   });
@@ -559,9 +559,9 @@ describe("InlineCommentRun", () => {
       <InlineCommentRun run={{ task: failed, commentId: "comment", hasReply: true }} replacesFailureNotice={replacesFailureNotice} />
     </QueryClientProvider>;
     const { rerender } = renderWithI18n(view(false));
-    expect(screen.queryByRole("button", { name: "Retry run" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Restart run" })).not.toBeInTheDocument();
     rerender(view(true));
-    expect(screen.getByRole("button", { name: "Retry run" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Restart run" })).toBeInTheDocument();
   });
 
   it("shows who cancelled the run and keeps legacy rows readable", () => {
@@ -630,7 +630,7 @@ describe("InlineCommentRun", () => {
       expect(status()).not.toHaveAttribute("tabindex");
 
       await user.tab();
-      expect(screen.getByRole("button", { name: /View activity/ })).toHaveFocus();
+      expect(screen.getByRole("button", { name: /View run/ })).toHaveFocus();
 
       rerender({ ...current, status: "completed", completed_at: "2026-09-07T00:01:23Z" }, true);
       await screen.findByText("Completed");
@@ -640,7 +640,7 @@ describe("InlineCommentRun", () => {
       await user.tab();
       expect(status()).toHaveFocus();
       await user.tab();
-      expect(screen.getByRole("button", { name: /View activity/ })).toHaveFocus();
+      expect(screen.getByRole("button", { name: /View run/ })).toHaveFocus();
     });
   });
 });
@@ -719,6 +719,6 @@ it.each(["inline", "header"] as const)("passes steering replies to the %s full l
     id: "reply-1", actorType: "user", actorId: "user-1",
     content: "Check the boundary case.", deliveredAt: "2026-09-07T00:00:10Z",
   }]);
-  fireEvent.click(screen.getByRole("button", { name: "Open full log" }));
+  fireEvent.click(screen.getByRole("button", { name: "Open run" }));
   expect(await screen.findByRole("dialog")).toHaveTextContent("Check the boundary case.");
 });

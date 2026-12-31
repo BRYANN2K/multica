@@ -149,7 +149,7 @@ for (const compact of [false, true]) {
     const state = await setup(page, baseURL!);
     await page.goto(`/perf/agents/${agentId}`);
     const recent = page.locator("section").filter({ has: page.getByRole("heading", { name: "Recent work", exact: true, includeHidden: true }) });
-    const rows = recent.getByRole("button", { name: "View transcript", exact: true });
+    const rows = recent.getByRole("button", { name: "View run", exact: true });
     await expect(recent.getByText("Synthetic work 0001", { exact: true })).toBeVisible();
     expect(state.pages).toEqual(["first"]);
     expect(await rows.count()).toBeLessThanOrEqual(10);
@@ -174,7 +174,7 @@ for (const compact of [false, true]) {
       for (let frame = 0; frame <= 90; frame++) {
         owner.scrollTop = end * frame / 90;
         await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-        max = Math.max(max, section.querySelectorAll('button[aria-label="View transcript"]').length);
+        max = Math.max(max, section.querySelectorAll('button[aria-label="View run"]').length);
       }
       return max;
     });

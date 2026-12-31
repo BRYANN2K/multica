@@ -15,6 +15,7 @@ import {
   useTriggerIssueWakeup,
   issueTasksOptions,
 } from "@multica/core/issues";
+import { useColumnFold } from "@multica/core/panel";
 import type { AgentTask, IssueWakeup, WakeupCondition } from "@multica/core/types";
 import { useCurrentWorkspace } from "@multica/core/paths";
 import {
@@ -378,7 +379,7 @@ export function WakeupsSection({
 }) {
   const { t } = useT("issues");
   const workspaceId = useCurrentWorkspace()?.id ?? "";
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useColumnFold("wakeups");
   const [historyOpen, setHistoryOpen] = useState(false);
   const {
     data = [],

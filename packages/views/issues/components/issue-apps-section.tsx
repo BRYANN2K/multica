@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useColumnFold } from "@multica/core/panel";
 import type { AppAccountScope, IssueAppCall } from "@multica/core/types";
 import { ComposioToolkitLogo } from "../../common/composio-toolkit-logo";
 import { useT } from "../../i18n";
@@ -25,7 +26,7 @@ const NOTABLE = ["pending", "blocked", "rejected", "error", "rate_limited", "quo
  */
 export function IssueAppsSection({ issueId }: { issueId: string }) {
   const { t } = useT("issues");
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useColumnFold("apps");
   const { calls, appName } = useIssueAppCalls(issueId);
   const groups = useMemo(() => {
     const byApp = new Map<string, AppGroup>();

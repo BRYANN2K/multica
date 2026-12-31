@@ -139,6 +139,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/web/features/landing/i18n/ko.ts` | runtime-truth, vibe |
 | `apps/web/features/landing/i18n/zh.ts` | runtime-truth, vibe |
 | `package.json` | window |
+| `e2e/perf/agent-recent-work.spec.ts` | window |
 | `packages/core/agents/draft.ts` | lights |
 | `packages/core/agents/index.ts` | fallback |
 | `packages/core/agents/mcp-support.ts` | vibe |
@@ -162,6 +163,8 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/issues/delete-cache.test.ts` | factory |
 | `packages/core/issues/delete-cache.ts` | factory |
 | `packages/core/issues/stores/comment-draft-store.ts` | runfiles |
+| `packages/core/issues/stores/issue-sidebar-sections-persistence.test.ts` | window |
+| `packages/core/issues/stores/issue-sidebar-sections-store.ts` | window |
 | `packages/core/package.json` | runfiles, external, chat, plan, tabs, branch, pulls, window, first, factory, queue, discussion |
 | `packages/core/paths/paths.test.ts` | factory |
 | `packages/core/paths/paths.ts` | external, chat, factory, window |
@@ -198,6 +201,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/ui/icons/glyphs.ts` | runfiles, workbench, external, factory |
 | `packages/ui/icons/index.ts` | runfiles, factory |
 | `packages/ui/package.json` | look, model, window, first, lights |
+| `packages/views/agents/components/agent-activity-hover-content.tsx` | window |
 | `packages/views/agents/components/agent-advanced-settings.test.tsx` | fallback |
 | `packages/views/agents/components/agent-advanced-settings.tsx` | fallback |
 | `packages/views/agents/components/agent-detail-inspector.tsx` | lights |
@@ -210,7 +214,8 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/agents/components/inspector/thinking-picker.tsx` | runtime-truth |
 | `packages/views/agents/components/inspector/thinking-prop-row.test.tsx` | runtime-truth |
 | `packages/views/agents/components/inspector/thinking-prop-row.tsx` | chat, runtime-truth |
-| `packages/views/agents/components/tabs/activity-tab.tsx` | runfiles |
+| `packages/views/agents/components/tabs/activity-tab.test.ts` | window |
+| `packages/views/agents/components/tabs/activity-tab.tsx` | runfiles, window |
 | `packages/views/agents/components/tabs/runtime-config-tab.tsx` | fallback |
 | `packages/views/agents/create/agent-configuration-panel.tsx` | lights |
 | `packages/views/autopilots/components/autopilot-detail-page.test.tsx` | ux, window |
@@ -251,7 +256,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/common/actor-avatar.tsx` | look, lights |
 | `packages/views/common/segmented-toggle.tsx` | window |
 | `packages/views/common/task-transcript/agent-transcript-dialog.test.tsx` | calls, runfiles |
-| `packages/views/common/task-transcript/agent-transcript-dialog.tsx` | calls, runfiles |
+| `packages/views/common/task-transcript/agent-transcript-dialog.tsx` | calls, runfiles, window |
 | `packages/views/common/task-transcript/build-steps.test.ts` | calls |
 | `packages/views/common/task-transcript/build-steps.ts` | calls |
 | `packages/views/common/task-transcript/build-timeline.test.ts` | calls |
@@ -259,6 +264,10 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/common/task-transcript/run-outcome.test.ts` | runfiles |
 | `packages/views/common/task-transcript/run-outcome.ts` | runfiles |
 | `packages/views/common/task-transcript/tool-details-hidden.tsx` | calls |
+| `packages/views/common/task-transcript/transcript-button.test.tsx` | window |
+| `packages/views/common/task-transcript/transcript-button.tsx` | window |
+| `packages/views/common/task-transcript/waterfall.ts` | window |
+| `packages/views/common/use-now.ts` | window |
 | `packages/views/dashboard/components/dashboard-page.tsx` | window |
 | `packages/views/docs/components/doc-history-page.test.tsx` | ux |
 | `packages/views/docs/components/doc-history-page.tsx` | ux |
@@ -299,23 +308,41 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/issues/components/comment-input.tsx` | annotate, runfiles, window |
 | `packages/views/issues/components/composer-focus.ts` | runfiles |
 | `packages/views/issues/components/create-run-hint.tsx` | queue |
+| `packages/views/issues/components/deliverables/deliverables-section.tsx` | window |
+| `packages/views/issues/components/execution-log-section.test.tsx` | window |
+| `packages/views/issues/components/execution-log-section.tsx` | window |
 | `packages/views/issues/components/find-bar.tsx` | chat |
 | `packages/views/issues/components/index.ts` | external |
-| `packages/views/issues/components/inline-comment-run.test.tsx` | calls |
-| `packages/views/issues/components/inline-comment-run.tsx` | calls |
-| `packages/views/issues/components/issue-agent-header-chip.tsx` | queue |
+| `packages/views/issues/components/inline-comment-run-header-lazy.test.tsx` | window |
+| `packages/views/issues/components/inline-comment-run.focus.test.tsx` | window |
+| `packages/views/issues/components/inline-comment-run.test.tsx` | calls, window |
+| `packages/views/issues/components/inline-comment-run.tsx` | calls, window |
+| `packages/views/issues/components/issue-agent-header-chip.focus.test.tsx` | window |
+| `packages/views/issues/components/issue-agent-header-chip.test.tsx` | window |
+| `packages/views/issues/components/issue-agent-header-chip.tsx` | queue, window |
+| `packages/views/issues/components/issue-apps-section.tsx` | window |
+| `packages/views/issues/components/issue-blockers.tsx` | window |
 | `packages/views/issues/components/issue-detail-route.tsx` | annotate |
+| `packages/views/issues/components/issue-detail.comment-navigation.test.tsx` | window |
+| `packages/views/issues/components/issue-detail.inbox.test.tsx` | window |
 | `packages/views/issues/components/issue-detail.subscriptions.test.tsx` | runfiles |
 | `packages/views/issues/components/issue-detail.test.tsx` | history |
 | `packages/views/issues/components/issue-detail.tsx` | annotate, history, external, ux, window, queue |
 | `packages/views/issues/components/issue-environments-section.test.tsx` | workbench |
-| `packages/views/issues/components/issue-environments-section.tsx` | workbench |
+| `packages/views/issues/components/issue-environments-section.tsx` | workbench, window |
+| `packages/views/issues/components/issue-runs-cumulative-chart.tsx` | window |
+| `packages/views/issues/components/issue-runs-dialog.test.tsx` | window |
+| `packages/views/issues/components/issue-runs-dialog.tsx` | window |
+| `packages/views/issues/components/issue-sidebar-settings.tsx` | window |
 | `packages/views/issues/components/issues-page.test.tsx` | window |
+| `packages/views/issues/components/metadata-section.tsx` | window |
 | `packages/views/issues/components/pull-request-list.test.tsx` | diffs-pr, workbench, external |
 | `packages/views/issues/components/pull-request-list.tsx` | diffs-pr, ux |
-| `packages/views/issues/components/pull-requests-section.tsx` | diffs-pr |
+| `packages/views/issues/components/pull-requests-section.tsx` | diffs-pr, window |
+| `packages/views/issues/components/quick-actions-section.tsx` | window |
 | `packages/views/issues/components/reply-annotations.tsx` | runfiles |
 | `packages/views/issues/components/reply-input.tsx` | runfiles |
+| `packages/views/issues/components/retry-run-button.tsx` | window |
 | `packages/views/issues/components/status-icon.test.tsx` | factory |
 | `packages/views/issues/components/status-icon.tsx` | factory |
 | `packages/views/issues/components/task-run-labels.test.ts` | runfiles |
@@ -323,6 +350,8 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/issues/components/thread-minimap.test.tsx` | runfiles |
 | `packages/views/issues/components/thread-minimap.tsx` | runfiles |
 | `packages/views/issues/components/use-comment-annotations.tsx` | chat |
+| `packages/views/issues/components/wakeups-section.test.tsx` | window |
+| `packages/views/issues/components/wakeups-section.tsx` | window |
 | `packages/views/issues/hooks/use-in-page-find.ts` | window |
 | `packages/views/issues/surface/issue-surface.test.tsx` | window |
 | `packages/views/issues/surface/issue-surface.tsx` | window |
@@ -386,6 +415,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/navigation/types.ts` | tabs |
 | `packages/views/package.json` | runfiles, workbench, external, chat, plan, pulls, window, factory, place, queue |
 | `packages/views/platform/index.ts` | diffs-pr, annotate, runfiles, workbench, external |
+| `packages/views/plugins/plugin-panel-section.tsx` | window |
 | `packages/views/projects/components/index.ts` | tabs, window |
 | `packages/views/projects/components/project-detail.test.tsx` | ux |
 | `packages/views/projects/components/project-detail.tsx` | ux |

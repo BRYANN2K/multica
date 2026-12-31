@@ -13,6 +13,7 @@ import type { AgentTask, Issue } from "@multica/core/types";
 import { groupExecutionTasksByActor } from "../../issues/surface/execution-actors";
 import { useHeldRun } from "../../run-verification/held-run";
 import { workloadConfig } from "../presence";
+import { useDurationFormat } from "../../common/duration";
 import { useT } from "../../i18n";
 
 interface AgentActivityHoverContentProps {
@@ -71,6 +72,7 @@ function AgentActivityTaskRow({
   task: AgentTask;
   now: number;
 } & ActivityLookups) {
+  const { formatSince } = useDurationFormat();
   const { t } = useT("issues");
   const { getActorName, getActorInitials, getActorAvatarUrl } = useActorName();
 
@@ -135,7 +137,7 @@ function AgentActivityTaskRow({
           </span>
         )}
         <span className="tabular-nums text-muted-foreground">
-          {formatDuration(startedFrom, now)}
+          {formatSince(startedFrom, now)}
         </span>
       </span>
     </div>
@@ -321,28 +323,4 @@ function runtimeFrom<T extends { id: string }>(
 ): T | null {
   if (!id) return null;
   return byId.get(id) ?? null;
-}
-
-// Compact `2m 14s` / `45s` / `1h 03m` duration since the given ISO string.
-// Capped at hours — anything over a day for a running task is a sign of a
-// stuck runtime, but the hover card is not the place to relitigate that;
-// the row will read as `26h 12m` and the user can act.
-//
-// Exported so the issue-detail header live chip formats its collapsed
-// single-agent elapsed with the same `2m 14s` / `1h 03m` rule used here.
-export function formatDuration(fromIso: string, nowMs: number): string {
-  const start = new Date(fromIso).getTime();
-  if (!Number.isFinite(start)) return "";
-  const sec = Math.max(0, Math.round((nowMs - start) / 1000));
-  if (sec < 60) return `${sec}s`;
-  const min = Math.floor(sec / 60);
-  const remSec = sec % 60;
-  if (min < 60) return `${min}m ${pad2(remSec)}s`;
-  const hr = Math.floor(min / 60);
-  const remMin = min % 60;
-  return `${hr}h ${pad2(remMin)}m`;
-}
-
-function pad2(n: number): string {
-  return n < 10 ? `0${n}` : String(n);
 }

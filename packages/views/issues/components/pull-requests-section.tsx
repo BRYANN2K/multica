@@ -72,8 +72,9 @@ export function PullRequestsSection({
   return (
     <div ref={motion.ref}>
       <IssueSidebarSectionHeader
-        title={code?.title ?? t(($) => $.detail.section_pull_requests)} open={open} onOpenChange={onOpenChange} count={count} collapsible={hasContent}
-        status={code?.status}
+        title={t(($) => $.detail.section_pull_requests)} open={open} onOpenChange={onOpenChange} count={count} collapsible={hasContent}
+        // Open, each row says its own state; the tally would only cut the title.
+        status={open ? undefined : code?.status}
         actions={supported ? <>
           {code?.actions}
           <LinkPullRequestPopover

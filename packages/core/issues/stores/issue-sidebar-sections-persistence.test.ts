@@ -14,6 +14,8 @@ const SAVED_ORDER = [
   "pull_requests", "environments", "deliverables", "apps", "execution_log", "details", "metadata",
 ];
 const RETIRED = new Set(["parent", "sub_issues", "details", "waiting", "duplicates"]);
+// Sections that did not exist yet when it was saved.
+const ADDED: ReadonlySet<string> = new Set(["relations", "step_time", "views"]);
 
 async function reloadPreferences() {
   const saved = localStorage.getItem(STORAGE_KEY)!;
@@ -39,7 +41,7 @@ describe("issue sidebar persisted preferences", () => {
     await useIssueSidebarSectionsStore.persist.rehydrate();
     const state = useIssueSidebarSectionsStore.getState();
     const order = [...selectIssueSidebarOrder(state)];
-    expect(order.filter((id) => id !== "relations")).toEqual(savedOrder.filter((id) => !RETIRED.has(id)));
+    expect(order.filter((id) => !ADDED.has(id))).toEqual(savedOrder.filter((id) => !RETIRED.has(id)));
     expect(order.indexOf("relations")).toBe(order.indexOf("plugins") + 1);
     expect(state.hidden).toEqual(["apps"]);
     await reloadPreferences();

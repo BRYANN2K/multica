@@ -161,5 +161,12 @@
     "disable_auto_open": "不再自动打开",
     "try_again": "再试一次",
     "close": "关闭"
+  },
+  "duration": {
+    "under_second": "<1 秒",
+    "seconds": "{{value}} 秒",
+    "minutes": "{{value}} 分钟",
+    "hours": "{{value}} 小时",
+    "days": "{{value}} 天"
   }
 }

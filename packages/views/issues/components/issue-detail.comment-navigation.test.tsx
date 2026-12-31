@@ -338,7 +338,7 @@ describe("IssueDetail (comment navigation)", () => {
       expect(screen.getAllByText(target.content)).toHaveLength(1);
       expect(container.querySelectorAll(`[data-run-id="${run.id}"]`)).toHaveLength(1);
       expect(within(container.querySelector(`#comment-${target.id}`) as HTMLElement)
-        .getByRole("button", { name: "Open full log" })).toBeInTheDocument();
+        .getByRole("button", { name: "Open run" })).toBeInTheDocument();
     });
 
     it.each(["root", "reply"])("unfolds an assignment run with a resolved %s when a notification targets a hidden reply", async (resolved) => {

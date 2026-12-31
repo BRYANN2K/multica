@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CircleEqual, Flag, Milestone, Plus, X } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
@@ -13,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@multica/ui/components/ui/dropdown-menu";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@multica/ui/components/ui/hover-card";
+import { useColumnFold } from "@multica/core/panel";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
 import { useUpdateIssueBlockers, useUpdateIssueBlocking } from "@multica/core/issues/blockers";
@@ -173,7 +173,7 @@ export function IssueRelationsSection({ issue, siblings, onUpdate }: {
 }) {
   const { t } = useT("issues");
   const wsId = useWorkspaceId();
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useColumnFold("relations");
   const blockedByMutation = useUpdateIssueBlockers(wsId, issue.id);
   const blockingMutation = useUpdateIssueBlocking(wsId, issue.id);
   const { data } = useQuery(issueDuplicatesOptions(wsId, issue.id));
