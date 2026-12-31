@@ -926,6 +926,13 @@ describe("ChatPage responsive layout", () => {
     },
   );
 
+  it("offers the new chat beside the prompt in the window, whose list may be folded away", () => {
+    renderPage("", { hosted: true });
+
+    const prompt = screen.getByText(SELECT_PROMPT);
+    expect(prompt.parentElement).toContainElement(screen.getByRole("button", { name: "new-chat-button" }));
+  });
+
   it("folds to a single column on a foldable's inner screen held upright", () => {
     // Below the compact breakpoint, with nothing open, the page spends the
     // whole width on the thread list instead of an empty conversation pane.

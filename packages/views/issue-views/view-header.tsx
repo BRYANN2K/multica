@@ -139,7 +139,10 @@ export function IssueViewHeader({
   afterTitle,
   beforeCreate,
   trailing,
+  hideWorkflow,
 }: {
+  /** The page names the factory itself. */
+  hideWorkflow?: boolean;
   controller: IssueSurfaceController;
   base: IssueViewHeaderBase;
   /** Name-menu items for the page itself, e.g. project actions. */
@@ -605,7 +608,7 @@ export function IssueViewHeader({
             onTableFacetChange={controller.setActiveTableFacet}
             iconOnly
           />}
-          {windowed && <WindowWorkflowChip project={base.kind === "project" ? base.project : undefined} />}
+          {windowed && !hideWorkflow && <WindowWorkflowChip project={base.kind === "project" ? base.project : undefined} />}
           {beforeCreate}
           {!hideCreate && !roleLoading && role !== "guest" && (
             <IconButton

@@ -103,7 +103,9 @@
     "start_failed": "无法开始执行",
     "stop_failed": "无法停止执行",
     "move_failed": "无法移动任务",
-    "close": "关闭"
+    "close": "关闭",
+    "left": "{{id}} 已离开此步骤。",
+    "error": "任务未能加载"
   },
   "follow": {
     "label": "{{id}} 的路径",
@@ -247,19 +249,20 @@
     "step_lanes": "{{name}}：泳道",
     "step_zone": "{{name}}：区域",
     "look": "{{name}}：图标或颜色",
-    "lane_added": "已添加泳道 {{name}}",
-    "lane_removed": "已移除泳道 {{name}}",
-    "lane_changed": "已修改泳道 {{name}}",
-    "zone_added": "已添加区域 {{name}}",
-    "zone_removed": "已移除区域 {{name}}",
-    "zone_changed": "已修改区域 {{name}}"
+    "lane_added": "已添加泳道：{{name}}",
+    "lane_removed": "已移除泳道：{{name}}",
+    "lane_changed": "已修改泳道：{{name}}",
+    "zone_added": "已添加区域：{{name}}",
+    "zone_removed": "已移除区域：{{name}}",
+    "zone_changed": "已修改区域：{{name}}"
   },
   "problems": {
     "name": "请给工厂命名。",
     "limit": "一个工厂最多包含 50 个状态。",
     "broken_reference": "{{name}} 提到了一个已不在这里的步骤。",
     "needs_admin": "只有工作区管理员能创建这些步骤：{{names}}",
-    "duplicate_name": "有两个步骤叫 {{name}}。"
+    "duplicate_name": "有两个步骤叫 {{name}}。",
+    "name_taken": "已有名为 {{name}} 的工厂。请换一个名称。"
   },
   "create": {
     "title": "你们在这里怎么工作？",
@@ -375,5 +378,11 @@
     "puzzle": "拼图",
     "layers": "图层",
     "repeat": "重复"
+  },
+  "link": {
+    "none": "还没有项目使用此工厂，因此它暂时不会收到任务。",
+    "choose": "选择项目",
+    "create": "创建项目",
+    "not_allowed": "由工作区管理员或项目负责人选择。"
   }
 }

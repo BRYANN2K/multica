@@ -13,7 +13,7 @@ import {
   type FilterDependencySource,
   type FilterDependencyState,
 } from "@multica/core/issues/surface/filter-dependency";
-import type { IssueStatus, ProjectStatus, PropertyFilterValue } from "@multica/core/types";
+import type { IssueStatus, IssueWorkflow, ProjectStatus, PropertyFilterValue } from "@multica/core/types";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import {
   advancedFilterUsesField,
@@ -110,6 +110,7 @@ export function useIssueSurfaceData({
   wsId,
   queryPlan,
   projectId,
+  factoryWorkflow,
   usesGantt,
   usesTable,
   serverStatusBranches,
@@ -148,6 +149,8 @@ export function useIssueSurfaceData({
   wsId: string;
   queryPlan: IssueSurfaceQueryPlan;
   projectId?: string;
+  /** The factory a board or list is held to: its steps are the columns. */
+  factoryWorkflow?: IssueWorkflow | null;
   usesGantt: boolean;
   usesTable: boolean;
   serverStatusBranches: IssueStatusBranches;
@@ -453,16 +456,16 @@ export function useIssueSurfaceData({
         catalog,
         columnStatus.negated,
       ),
-      projectWorkflow,
+      factoryWorkflow ?? projectWorkflow,
     );
-  }, [columnStatus, catalog, projectWorkflow]);
+  }, [columnStatus, catalog, factoryWorkflow, projectWorkflow]);
 
   // The columns Display can show or hide: this surface's workflow steps, or
   // the whole catalog without a workflow. A status filter does not change
   // them, since it overrides hidden columns rather than replacing them.
   const columnStatuses = useMemo<IssueStatus[]>(
-    () => workflowColumns(statusColumnKeys(catalog), scopeWorkflow),
-    [catalog, scopeWorkflow],
+    () => workflowColumns(statusColumnKeys(catalog), factoryWorkflow ?? scopeWorkflow),
+    [catalog, factoryWorkflow, scopeWorkflow],
   );
 
   const activeFilters = useMemo(

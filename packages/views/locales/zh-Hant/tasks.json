@@ -73,7 +73,7 @@
     "failed": "泳道未變更"
   },
   "hold": {
-    "why_other": "「{{step}}」已將此任務退回 {{count}} 次。",
+    "why_other": "此任務已退回到「{{step}}」{{count}} 次。",
     "limit_other": "上限為 {{count}} 次，在你放行之前沒有人處理它。",
     "told": "已通知 {{name}}。",
     "release": "放行",

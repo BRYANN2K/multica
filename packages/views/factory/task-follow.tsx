@@ -199,7 +199,7 @@ export function TaskFollow({
         {!!maxReturns && (
           <section className="space-y-1">
             <h3 className="text-caption font-semibold">{t(($) => $.follow.limits)}</h3>
-            <Meter value={Math.min(returns, maxReturns)} max={maxReturns} label={step?.backKey ? t(($) => $.follow.limit_returns, { step: names.statusOf(step.backKey).name }) : t(($) => $.editor.returns_value, { count: maxReturns })} />
+            <Meter value={returns} max={maxReturns} label={step?.backKey ? t(($) => $.follow.limit_returns, { step: names.statusOf(step.backKey).name }) : t(($) => $.editor.returns_value, { count: maxReturns })} />
             <p className="text-caption text-muted-foreground">{t(($) => $.follow.limit_note)}</p>
           </section>
         )}

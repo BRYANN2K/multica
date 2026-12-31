@@ -11,7 +11,7 @@
     "conflicts": "conflits",
     "checks_failed_one": "{{count}} vérification ratée",
     "checks_failed_other": "{{count}} vérifications ratées",
-    "checks_running": "{{passed}} vérifications sur {{total}}",
+    "checks_running": "{{passed}} sur {{total}} vérifications",
     "checks_passed_one": "{{count}} vérification passée",
     "checks_passed_other": "{{count}} vérifications passées",
     "empty": "Rien n'attend votre relecture",

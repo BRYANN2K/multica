@@ -57,6 +57,7 @@ import {
   isNewKey,
   MAX_STEPS,
   moveStep,
+  NEW_STATUS_COLOR,
   pathOf,
   pointsAtNew,
   problems,
@@ -168,7 +169,7 @@ export function FactoryEditor({
     (key: string): StatusInfo => {
       const step = stepOf(draft, key);
       if (step?.new_status)
-        return { name: step.new_status.name, category: step.new_status.category ?? "started", color: step.new_status.color ?? null, icon: step.new_status.icon ?? null, missing: false };
+        return { name: step.new_status.name, category: step.new_status.category ?? "started", color: step.new_status.color ?? NEW_STATUS_COLOR[step.new_status.category ?? "started"], icon: step.new_status.icon ?? null, missing: false };
       const found = names.statusOf(key);
       const look = draft.status_edits?.[key];
       return look ? { ...found, color: look.color ?? found.color, icon: look.icon ?? found.icon } : found;
@@ -185,9 +186,20 @@ export function FactoryEditor({
   );
   const usedBy = workflow ? projects.filter((p) => (workflow.is_default ? !p.workflow_id : workflow.project_ids.includes(p.id))) : [];
   const existingNames = useMemo(() => new Set(catalog.activeStatuses.map((s) => s.name.trim().toLocaleLowerCase())), [catalog.activeStatuses]);
-  const found = problems(draft, canCreateStatus, existingNames);
+  // Default keeps its own name, so it never clashes.
+  const otherNames = new Set(isDefault ? [] : workflows.filter((w) => w.id !== workflow?.id).map((w) => w.name.trim().toLocaleLowerCase()));
+  const found = problems(draft, canCreateStatus, existingNames, otherNames);
+  // The caret goes to the name once: on a new factory without one, or when a
+  // person asks for it, and the panel may not be open yet.
+  const [naming, setNaming] = useState(() => !workflow && !seed.name.trim() && !initialStep);
+  const named = useCallback(() => setNaming(false), []);
+  const askForName = () => {
+    setSelected(FACTORY);
+    setNaming(true);
+  };
   const problemText = found.map((p) => {
     if (p.kind === "name") return t(($) => $.problems.name);
+    if (p.kind === "name_taken") return t(($) => $.problems.name_taken, { name: p.name });
     if (p.kind === "too_many") return t(($) => $.problems.limit);
     if (p.kind === "broken_reference") return t(($) => $.problems.broken_reference, { name: nameOf(p.key) });
     if (p.kind === "needs_admin") return t(($) => $.problems.needs_admin, { names: p.names.join(", ") });
@@ -452,7 +464,15 @@ export function FactoryEditor({
       {canEdit && problemText.length > 0 && (
         <ul role="alert" className="shrink-0 border-b border-surface-border px-5 py-1.5 text-caption text-destructive">
           {[...new Set(problemText)].map((text) => (
-            <li key={text}>{text}</li>
+            <li key={text}>
+              {found.some((p) => p.kind === "name" || p.kind === "name_taken") && text === problemText[0] ? (
+                <button type="button" onClick={askForName} className="rounded-xs underline underline-offset-2">
+                  {text}
+                </button>
+              ) : (
+                text
+              )}
+            </li>
           ))}
         </ul>
       )}
@@ -492,6 +512,8 @@ export function FactoryEditor({
             header={<h2 className="truncate text-title-sm font-semibold">{t(($) => $.editor.factory)}</h2>}
           >
             <FactorySettings
+              naming={naming}
+              onNamed={named}
               draft={draft}
               edit={edit}
               canEdit={canEdit}

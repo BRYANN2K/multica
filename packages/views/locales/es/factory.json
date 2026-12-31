@@ -111,7 +111,9 @@
     "start_failed": "La ejecución no pudo iniciarse",
     "stop_failed": "La ejecución no pudo detenerse",
     "move_failed": "No se pudo mover la tarea",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "left": "{{id}} ha salido de este paso.",
+    "error": "No se han cargado las tareas"
   },
   "follow": {
     "label": "Recorrido de {{id}}",
@@ -262,19 +264,20 @@
     "step_lanes": "{{name}}: carriles",
     "step_zone": "{{name}}: zona",
     "look": "{{name}}: icono o color",
-    "lane_added": "Carril {{name}} añadido",
-    "lane_removed": "Carril {{name}} eliminado",
-    "lane_changed": "Carril {{name}} modificado",
-    "zone_added": "Zona {{name}} añadida",
-    "zone_removed": "Zona {{name}} eliminada",
-    "zone_changed": "Zona {{name}} modificada"
+    "lane_added": "Carril añadido: {{name}}",
+    "lane_removed": "Carril quitado: {{name}}",
+    "lane_changed": "Carril cambiado: {{name}}",
+    "zone_added": "Zona añadida: {{name}}",
+    "zone_removed": "Zona quitada: {{name}}",
+    "zone_changed": "Zona cambiada: {{name}}"
   },
   "problems": {
     "name": "Pon nombre a la fábrica.",
     "limit": "Una fábrica admite 50 estados como máximo.",
     "broken_reference": "{{name}} menciona un paso que ya no está.",
     "needs_admin": "Solo un administrador del espacio puede crear estos pasos: {{names}}",
-    "duplicate_name": "Dos pasos se llaman {{name}}."
+    "duplicate_name": "Dos pasos se llaman {{name}}.",
+    "name_taken": "Ya hay una fábrica llamada {{name}}. Elija otro nombre."
   },
   "create": {
     "title": "¿Cómo trabajas aquí?",
@@ -399,5 +402,11 @@
     "puzzle": "pieza de puzle",
     "layers": "capas",
     "repeat": "repetir"
+  },
+  "link": {
+    "none": "Ningún proyecto sigue esta fábrica, así que aún no recibe tareas.",
+    "choose": "Elegir un proyecto",
+    "create": "Crear un proyecto",
+    "not_allowed": "Lo elige un administrador del espacio o el responsable del proyecto."
   }
 }

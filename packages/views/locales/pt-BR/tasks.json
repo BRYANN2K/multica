@@ -80,8 +80,8 @@
     "failed": "A raia não foi alterada"
   },
   "hold": {
-    "why_one": "“{{step}}” devolveu esta tarefa {{count}} vez.",
-    "why_other": "“{{step}}” devolveu esta tarefa {{count}} vezes.",
+    "why_one": "Esta tarefa voltou a “{{step}}” {{count}} vez.",
+    "why_other": "Esta tarefa voltou a “{{step}}” {{count}} vezes.",
     "limit_one": "O limite é de {{count}} devolução: ninguém trabalha nela até você liberá-la.",
     "limit_other": "O limite é de {{count}} devoluções: ninguém trabalha nela até você liberá-la.",
     "told": "Notificação enviada a {{name}}.",

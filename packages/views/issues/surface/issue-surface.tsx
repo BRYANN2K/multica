@@ -66,6 +66,7 @@ import { WindowBoardProvider } from "../components/window/board-context";
 import { WindowQuickCreate } from "../components/window/quick-create-bar";
 import {
   useIssueSurfaceController,
+  type SurfaceFactory,
   type FilterDependencyKind,
   type IssueSurfaceController,
 } from "./use-issue-surface-controller";
@@ -81,6 +82,8 @@ interface IssueSurfaceComponentProps extends IssueSurfaceProps {
   renderHeader?: (context: IssueSurfaceRenderContext) => ReactNode;
   renderEmpty?: (context: IssueSurfaceRenderContext) => ReactNode;
   renderLoading?: (context: IssueSurfaceRenderContext) => ReactNode;
+  /** Holds the board and list to one factory's columns and tasks. */
+  factory?: SurfaceFactory;
   clientFilter?: (issue: Issue) => boolean;
   showClientEmpty?: (context: IssueSurfaceRenderContext) => boolean;
   batchToolbar?: "always" | "list" | "never";
@@ -120,6 +123,7 @@ export function IssueSurface({
   renderEmpty,
   renderLoading,
   clientFilter,
+  factory,
   showClientEmpty,
   batchToolbar = "always",
   contentClassName,
@@ -230,6 +234,7 @@ export function IssueSurface({
           renderEmpty={renderEmpty}
           renderLoading={renderLoading}
           clientFilter={clientFilter}
+          factory={factory}
           showClientEmpty={showClientEmpty}
           batchToolbar={batchToolbar}
           contentClassName={contentClassName}
@@ -279,6 +284,7 @@ function IssueSurfaceContent({
   renderEmpty,
   renderLoading,
   clientFilter,
+  factory,
   showClientEmpty,
   batchToolbar,
   contentClassName,
@@ -301,6 +307,7 @@ function IssueSurfaceContent({
     modes,
     createDefaults,
     search,
+    factory,
   });
   const listGrouping = useViewStore((s) => s.listGrouping ?? "status");
   const [tableLoadedIssues, setTableLoadedIssues] = useState<Issue[]>([]);
