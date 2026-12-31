@@ -483,7 +483,7 @@ export function RuntimesPage({
     <div className="flex min-h-0 flex-1 flex-col">
       <CollectionPageHeader
         icon={Server}
-        title={scopeLabels[statusFilter]}
+        title={statusFilter === "all" ? t(($) => $.page.title) : scopeLabels[statusFilter]}
         menu={
           <CollectionScopeItems
             value={statusFilter}

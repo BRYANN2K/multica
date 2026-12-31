@@ -105,13 +105,13 @@ La commande enregistrée est `multica daemon start --foreground` pour ce profil,
 
 ### Redémarrer le démon de la CLI [#restarting-cli]
 
-Dans **Runtimes**, ouvrez votre machine et choisissez **Redémarrer la CLI**. Seul le propriétaire peut redémarrer un processus CLI compatible, en ligne et identifié sans ambiguïté. Le démon vérifie la connexion avant l’arrêt et relit la configuration au démarrage. Tous les espaces de travail qui le partagent sont brièvement déconnectés. Vous pouvez annuler pendant l’attente des exécutions. La demande en attente expire après 30 minutes.
+Dans **Machines**, ouvrez votre machine et choisissez **Redémarrer la CLI**. Seul le propriétaire peut redémarrer un processus CLI compatible, en ligne et identifié sans ambiguïté. Le démon vérifie la connexion avant l’arrêt et relit la configuration au démarrage. Tous les espaces de travail qui le partagent sont brièvement déconnectés. Vous pouvez annuler pendant l’attente des exécutions. La demande en attente expire après 30 minutes.
 
 Pour une ancienne version, une machine hors ligne ou plusieurs processus, suivez le guide du terminal. Si vous avez modifié des variables d’environnement, lancez `multica daemon restart` dans ce terminal avec le même `--profile` et les mêmes options. Utilisez `multica daemon status --output json` avant et après pour vérifier l’absence de tâches actives, puis le nouveau PID et l’état `running`. Vérifiez l’état avant de réessayer si le résultat est incertain. Consultez les enregistrements et les commandes de secours, puis lancez une exécution pour tester le routage tiers.
 
 ### Mettre à jour la CLI depuis Runtimes [#updating-cli]
 
-Lorsqu'une version plus récente est disponible pour un daemon CLI autonome, les propriétaires du runtime et les administrateurs de l'espace de travail peuvent cliquer sur **Mettre à jour** depuis la page **Runtimes**. Si la machine exécute des tâches et que le daemon prend en charge la mise en file d'attente, la mise à jour est mise en attente sans interrompre le travail en cours, et la page **Runtimes** affiche **Mise à jour à l'inactivité**, le nombre de tâches en cours et un bouton **Annuler** sur tous les runtimes de cette machine.
+Lorsqu'une version plus récente est disponible pour un daemon CLI autonome, les propriétaires du runtime et les administrateurs de l'espace de travail peuvent cliquer sur **Mettre à jour** depuis la page **Machines**. Si la machine exécute des tâches et que le daemon prend en charge la mise en file d'attente, la mise à jour est mise en attente sans interrompre le travail en cours, et la page **Machines** affiche **Mise à jour à l'inactivité**, le nombre de tâches en cours et un bouton **Annuler** sur tous les runtimes de cette machine.
 
 L'installation démarre automatiquement dès que la dernière tâche en cours se termine. Une seule mise à jour inachevée est autorisée par machine ; une mise à jour en attente expire après 24 heures si la machine ne devient jamais inactive, et peut être annulée tant que l'installation n'a pas commencé. Les daemons sur une version plus ancienne sans prise en charge de la file d'attente refusent la mise à jour à distance tant que la machine est occupée ; réessayez lorsqu'elle est inactive. Les daemons lancés par Multica Desktop sont gérés par Desktop et mis à jour avec l'application Desktop.
 
@@ -119,7 +119,7 @@ L'installation démarre automatiquement dès que la dernière tâche en cours se
 
 Une fois enregistré, un runtime maintient une connexion persistante. Lorsqu'une nouvelle exécution entre dans la file d'attente, le serveur prévient le daemon concerné ; le daemon interroge aussi le serveur périodiquement pour ne pas manquer une notification si la connexion tombe. Lorsqu'un runtime est en ligne et dispose de capacité libre, les exécutions démarrent généralement immédiatement.
 
-Par défaut, le daemon envoie un signal de présence toutes les 15 secondes par WebSocket. En l'absence d'accusé de réception, il regroupe les signaux des runtimes concernés dans des requêtes HTTP. Le serveur peut allonger l'intervalle entre les envois. Le serveur combine ces signaux et l'état de la connexion pour déterminer si un runtime est en ligne ; lorsqu'un daemon s'arrête de manière inattendue, le runtime est marqué hors ligne en 3 minutes environ au plus tard. Pendant les 5 premières minutes après la perte de contact, la page **Runtimes** l'affiche comme « Perdu récemment », puis comme « Hors ligne ».
+Par défaut, le daemon envoie un signal de présence toutes les 15 secondes par WebSocket. En l'absence d'accusé de réception, il regroupe les signaux des runtimes concernés dans des requêtes HTTP. Le serveur peut allonger l'intervalle entre les envois. Le serveur combine ces signaux et l'état de la connexion pour déterminer si un runtime est en ligne ; lorsqu'un daemon s'arrête de manière inattendue, le runtime est marqué hors ligne en 3 minutes environ au plus tard. Pendant les 5 premières minutes après la perte de contact, la page **Machines** l'affiche comme « Perdu récemment », puis comme « Hors ligne ».
 
 Lorsqu'un runtime est hors ligne :
 
@@ -320,7 +320,7 @@ Sur la page d'une machine, chaque ligne de sa liste **Runtimes** affiche sa visi
 **Multica Cloud** : le partage avec des **Membres spécifiques** nécessite le forfait Business ou Scale. Sans l'un de ces forfaits, les listes existantes continuent de fonctionner et vous pouvez retirer des membres ou rendre le runtime **Privé** ou **Public**, mais vous ne pouvez pas ajouter de membres. Voir [Forfaits et facturation](/billing#business-features).
 </Callout>
 
-Depuis la page **Runtimes** elle-même, ouvrez le menu **⋯** d'une ligne de machine (ou faites un clic droit sur la ligne) pour choisir **Ouvrir dans un nouvel onglet** ou accéder directement à la page de paramètres de n'importe quel runtime de cette machine sous **Paramètres du runtime**, sans passer par la page de la machine (les runtimes personnalisés en attente qui n'ont pas encore de page de paramètres sont omis ; une ligne Qoder Cloud Agents connectée propose uniquement **Ouvrir dans un nouvel onglet**).
+Depuis la page **Machines** elle-même, ouvrez le menu **⋯** d'une ligne de machine (ou faites un clic droit sur la ligne) pour choisir **Ouvrir dans un nouvel onglet** ou accéder directement à la page de paramètres de n'importe quel runtime de cette machine sous **Paramètres du runtime**, sans passer par la page de la machine (les runtimes personnalisés en attente qui n'ont pas encore de page de paramètres sont omis ; une ligne Qoder Cloud Agents connectée propose uniquement **Ouvrir dans un nouvel onglet**).
 
 Lorsque le propriétaire retire des membres, restreint un runtime public à des membres spécifiques ou le rend à nouveau **privé**, Multica affiche d'abord les agents et les exécutions actives concernés, y compris les conversations de création d'agents avec Agent Builder. La confirmation dissocie les agents de ces autres membres, annule leurs exécutions en file d'attente, distribuées, en cours, en attente d'un répertoire local ou différées avec le motif `runtime_access_revoked`, et met en pause les automatisations actives assignées aux agents dissociés. Les agents et exécutions du propriétaire et des membres qui gardent l'accès ne sont pas affectés. Si le plan change, une nouvelle confirmation est nécessaire ; des modifications simultanées de la discussion peuvent nécessiter de réessayer. Pour reprendre le travail, associez l'agent à un runtime accessible, puis reprenez explicitement ses automatisations en pause.
 
@@ -383,7 +383,7 @@ Un profil shell comme `~/.zshrc` qui exporte `MULTICA_TOKEN` remplace le jeton d
 
 Seuls les propriétaires et administrateurs de l'espace de travail peuvent créer, modifier ou supprimer des profils de runtime personnalisés :
 
-1. Ouvrez **Runtimes** et accédez à un ordinateur sur lequel la commande est installée.
+1. Ouvrez **Machines** et accédez à un ordinateur sur lequel la commande est installée.
 2. Cliquez sur **Ajouter un runtime personnalisé**.
 3. Choisissez la famille de protocoles avec laquelle la commande est réellement compatible.
 4. Renseignez le nom, la commande et les arguments fixes, puis enregistrez.
@@ -442,16 +442,16 @@ Qoder Cloud Agents exécute les tickets assignés dans des sessions distantes. L
 
 ### Connecter Qoder
 
-1. Sur la page **Runtimes**, cliquez sur **Ajouter** et choisissez **Qoder Cloud Agents** sous **Services cloud**.
+1. Sur la page **Machines**, cliquez sur **Ajouter** et choisissez **Qoder Cloud Agents** sous **Services cloud**.
 2. Sous **Région**, choisissez le site qui a émis votre PAT : **International (qoder.com)** ou **Chine (qoder.com.cn)**. Un PAT ne fonctionne que dans sa propre région ; s'il est refusé, utilisez le bouton qui réessaie sur l'autre site.
 3. Collez le PAT dans **Jeton d'accès personnel**. Une fois vérifié, la liste **Environnement** est chargée depuis Qoder. Un environnement unique est sélectionné automatiquement ; sinon, choisissez-en un.
 4. Facultatif : ouvrez **Autorisation GitHub** et ajoutez l'URL et un jeton pour chaque dépôt que les agents peuvent cloner. Les agents ne peuvent cloner que les dépôts autorisés ici.
 5. Facultatif : ouvrez **Exécution** pour régler le nombre d'exécutions simultanées (3 par défaut, 10 au maximum) et le délai d'expiration (60 minutes par défaut, de 5 à 240).
-6. Cliquez sur **Connecter**. Qoder Cloud Agents apparaît dans la section cloud de la page Runtimes et passe en ligne en quelques secondes.
+6. Cliquez sur **Connecter**. Qoder Cloud Agents apparaît dans la section cloud de la page Machines et passe en ligne en quelques secondes.
 
 ### Ajouter un agent
 
-Ouvrez Qoder Cloud Agents depuis la page Runtimes et cliquez sur **Créer un agent avec**, ou créez un agent comme d'habitude en choisissant le runtime Qoder. Dans le formulaire de l'agent, sélectionnez l'agent distant sous **Agent distant**. Pour un agent existant, modifiez l'agent Qoder Cloud Agents ou son dépôt par défaut dans l'onglet **Qoder Cloud Agents**. Plusieurs agents Multica peuvent partager une connexion, chacun lié à un agent Qoder Cloud Agents différent.
+Ouvrez Qoder Cloud Agents depuis la page Machines et cliquez sur **Créer un agent avec**, ou créez un agent comme d'habitude en choisissant le runtime Qoder. Dans le formulaire de l'agent, sélectionnez l'agent distant sous **Agent distant**. Pour un agent existant, modifiez l'agent Qoder Cloud Agents ou son dépôt par défaut dans l'onglet **Qoder Cloud Agents**. Plusieurs agents Multica peuvent partager une connexion, chacun lié à un agent Qoder Cloud Agents différent.
 
 Les identifiants de connexion sont chiffrés et partagés dans l'espace de travail. Les administrateurs gèrent la connexion ; les membres peuvent sélectionner les agents Qoder Cloud Agents accessibles. Les projets choisissent le dépôt et la branche de départ ; le jeton du dépôt est transmis à Qoder Cloud Agents à la création d'une session de code. Les PAT ne sont jamais renvoyés au navigateur après l'enregistrement.
 
@@ -463,7 +463,7 @@ Au-delà de la limite de simultanéité, les exécutions attendent dans la file.
 
 La suppression d'un ticket ou d'un chat archive les sessions Qoder créées par ses exécutions ; le serveur effectue ce nettoyage de façon asynchrone et réessaie les échecs temporaires.
 
-Cette première version prend en charge l'exécution des tickets, le chat, le suivi de progression, l'annulation et la reprise à partir d'un journal d'exécution persistant. Les fichiers et images joints aux tickets et aux messages de chat sont transmis à la session, PDF et documents Office compris, jusqu'à 5 Mo par fichier ; les fichiers plus volumineux ne le sont pas, et l'agent est informé de leur existence. Les répertoires locaux et la création d'agents Qoder Cloud Agents distants depuis Multica ne sont pas pris en charge. La page Runtimes sépare les runtimes distants des ordinateurs connectés. Dans le chat, les fichiers que l’agent livre avec DeliverArtifacts, jusqu’à 10 Mo chacun, sont joints à sa réponse.
+Cette première version prend en charge l'exécution des tickets, le chat, le suivi de progression, l'annulation et la reprise à partir d'un journal d'exécution persistant. Les fichiers et images joints aux tickets et aux messages de chat sont transmis à la session, PDF et documents Office compris, jusqu'à 5 Mo par fichier ; les fichiers plus volumineux ne le sont pas, et l'agent est informé de leur existence. Les répertoires locaux et la création d'agents Qoder Cloud Agents distants depuis Multica ne sont pas pris en charge. La page Machines sépare les runtimes distants des ordinateurs connectés. Dans le chat, les fichiers que l’agent livre avec DeliverArtifacts, jusqu’à 10 Mo chacun, sont joints à sa réponse.
 
 Pour le déploiement du pont autonome et ses limites opérationnelles, consultez le [README du runtime Qoder](https://github.com/multica-ai/multica/blob/main/server/cmd/qoder-runtime/README.md).
 
@@ -474,7 +474,7 @@ Vérifiez dans cet ordre :
 1. Exécutez `multica daemon status` pour confirmer que le daemon tourne.
 2. Exécutez `multica daemon logs -f` pour rechercher des erreurs d'authentification, de réseau ou de détection d'outils.
 3. Exécutez `command -v <tool-command>` dans le même environnement pour confirmer que le daemon peut trouver l'outil.
-4. Ouvrez la page **Runtimes** de Multica et vérifiez que l'ordinateur cible et l'outil de codage IA correspondant apparaissent en ligne.
+4. Ouvrez la page **Machines** de Multica et vérifiez que l'ordinateur cible et l'outil de codage IA correspondant apparaissent en ligne.
 5. Après l'installation d'un outil, une modification du chemin ou la mise à jour d'un profil, exécutez `multica daemon restart`.
 
 Si le problème persiste, consultez [Dépannage](/troubleshooting).

@@ -48,7 +48,6 @@ export function RuntimesIntro({
   return (
     <FeatureIntro
       icon={Server}
-      label={t(($) => $.page.title)}
       title={t(($) => $.intro.title)}
       description={t(($) => $.intro.description)}
       docs="daemon-runtimes"

@@ -34,7 +34,8 @@
     "running": "正在运行",
     "stop_run": "停止 {{name}}",
     "stop_failed": "无法停止运行",
-    "elsewhere": "其他位置"
+    "elsewhere": "其他位置",
+    "more_agents_other": "另有 {{count}} 个智能体"
   },
   "panel": {
     "label": "右侧面板",
@@ -110,7 +111,9 @@
     "restore": "恢复",
     "delete": "删除",
     "title": "与 {{name}} 的对话",
-    "removed_agent": "已删除的智能体"
+    "removed_agent": "已删除的智能体",
+    "pinned": "已置顶",
+    "waiting": "等你处理"
   },
   "recent": {
     "title": "最近的页面"

@@ -2,7 +2,7 @@
 // changes. Pages are never tabs, so this is all there is to open and close.
 // It sits in the header of the page; without one, on a row above the middle.
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { closestCenter, DndContext, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { horizontalListSortingStrategy, SortableContext, useSortable } from "@dnd-kit/sortable";
@@ -42,9 +42,15 @@ import { canBeside } from "./model";
 /** Cmd+T and the menu bar open the list of what can be opened. */
 export const NEW_TOOL_EVENT = "multica:new-tool";
 
-/** A header gives this much to its own title and actions, and a tool this much. */
-const HEADER_ROOM = 500;
-const CHIP_ROOM = 148;
+/** The least a tool with a long name takes: 13 characters of it, its mark and its cross. */
+const CHIP_ROOM = 144;
+/** A name longer than this gives way no further than this many characters. */
+const NAME_FLOOR = 13;
+/** Kept beside the tools for the button that adds one, and for the list of the others. */
+const ADD_ROOM = 40;
+const MORE_ROOM = 44;
+/** A title gives way to the tools down to this much. */
+const TITLE_FLOOR = "6rem";
 /** How close to the right edge a dragged tool is let go to go beside. */
 const EDGE = 128;
 
@@ -119,11 +125,17 @@ function Chip({ tab, active, beside }: { tab: Tab; active: boolean; beside: bool
             data-tool={tab.id}
             data-active={active || undefined}
             className={cn(
-              "group/tool flex h-7 min-w-0 max-w-48 items-center rounded-md",
+              "group/tool flex h-7 max-w-48 items-center rounded-md text-caption",
+              name.length > NAME_FLOOR ? "min-w-0" : "shrink-0",
               active ? "bg-surface-selected text-foreground" : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
               isDragging && "opacity-60",
             )}
-            style={{ transform: CSS.Translate.toString(transform), transition, zIndex: isDragging ? 20 : undefined }}
+            style={{
+              transform: CSS.Translate.toString(transform),
+              transition,
+              zIndex: isDragging ? 20 : undefined,
+              minWidth: name.length > NAME_FLOOR ? `calc(${NAME_FLOOR}ch + 3.75rem)` : undefined,
+            }}
           />
         }
       >
@@ -238,23 +250,60 @@ function NewTool({ slug, open, onOpenChange }: { slug: string } & Picking) {
   );
 }
 
-/** The widest page header on screen, and the room it has. */
-function useHeaderSlot(): { slot: HTMLElement | null; width: number } {
+/** What a header has left once its own title and actions have what they need. */
+function roomIn(header: HTMLElement, slot: HTMLElement): number {
+  const changed: [HTMLElement, string][] = [];
+  const set = (element: HTMLElement, css: string) => {
+    changed.push([element, element.style.cssText]);
+    element.style.cssText += css;
+  };
+  // Measured as narrow as the header can be drawn, then put back before a frame.
+  set(slot, "display:none;");
+  for (const title of header.querySelectorAll<HTMLElement>(".truncate")) set(title, `max-width:${TITLE_FLOOR};`);
+  const children = [...header.children].filter((child): child is HTMLElement => child instanceof HTMLElement);
+  // At their widest, so that no label of an action counts as if it could wrap.
+  // A container query box has no width of its own until it stops being one.
+  for (const child of children) set(child, "flex:none;width:max-content;container-type:normal;");
+  const style = getComputedStyle(header);
+  const gaps = (parseFloat(style.columnGap) || 0) * children.length;
+  const padding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+  // What spills out counts too: a header may lay its actions over an empty box.
+  const own = children.reduce((sum, child) => sum + Math.max(child.offsetWidth, child.scrollWidth), 0);
+  for (const [element, css] of changed.reverse()) element.style.cssText = css;
+  return header.clientWidth - own - gaps - padding;
+}
+
+/** The widest page header on screen, and the room it has for tools. */
+function useHeaderSlot(): { slot: HTMLElement | null; room: number } {
   const slots = useToolSlots();
-  const [, setTick] = useState(0);
-  const headers = slots
-    .filter((slot) => !slot.closest("aside, [data-beside-pane], [role=dialog]"))
-    .map((slot) => ({ slot, header: slot.closest("header") }));
+  const [best, setBest] = useState<{ slot: HTMLElement | null; room: number }>({ slot: null, room: 0 });
   useLayoutEffect(() => {
-    const observer = new ResizeObserver(() => setTick((tick) => tick + 1));
-    for (const { header } of headers) if (header) observer.observe(header);
-    return () => observer.disconnect();
-  }, [slots]); // eslint-disable-line react-hooks/exhaustive-deps
-  let best: { slot: HTMLElement | null; width: number } = { slot: null, width: 0 };
-  for (const { slot, header } of headers) {
-    const width = header?.clientWidth ?? 0;
-    if (width > best.width) best = { slot, width };
-  }
+    const headers = slots
+      .filter((slot) => !slot.closest("aside, [data-beside-pane], [role=dialog]"))
+      .flatMap((slot) => {
+        const header = slot.closest("header");
+        return header ? [{ slot, header }] : [];
+      });
+    const measure = () => {
+      const widest = headers.toSorted((a, b) => b.header.clientWidth - a.header.clientWidth)[0];
+      const next = widest ? { slot: widest.slot, room: roomIn(widest.header, widest.slot) } : { slot: null, room: 0 };
+      setBest((old) => (old.slot === next.slot && old.room === next.room ? old : next));
+    };
+    measure();
+    const resized = new ResizeObserver(measure);
+    // A title or an action that arrives later takes its room from the tools.
+    const changed = new MutationObserver((records) => {
+      if (records.some((record) => !headers.some(({ slot }) => slot.contains(record.target)))) measure();
+    });
+    for (const { header } of headers) {
+      resized.observe(header);
+      changed.observe(header, { childList: true, characterData: true, subtree: true });
+    }
+    return () => {
+      resized.disconnect();
+      changed.disconnect();
+    };
+  }, [slots]);
   return best;
 }
 
@@ -270,7 +319,8 @@ function Strip({ slug, tools, frontId, room, ...picking }: { slug: string; tools
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
   // Null: nothing that can go beside is being dragged.
   const [over, setOver] = useState<boolean | null>(null);
-  const fit = Math.max(0, Math.floor((room - HEADER_ROOM) / CHIP_ROOM));
+  const open = room - ADD_ROOM;
+  const fit = Math.max(0, Math.floor((tools.length * CHIP_ROOM <= open ? open : open - MORE_ROOM) / CHIP_ROOM));
   // The one in front is always among those shown.
   const shown = useMemo(() => {
     if (tools.length <= fit) return tools;
@@ -356,7 +406,14 @@ export function ToolStrip() {
   const { t } = useT("window");
   const slug = useTabStore((state) => state.activeWorkspaceSlug);
   const group = useActiveGroup();
-  const { slot, width } = useHeaderSlot();
+  const { slot, room } = useHeaderSlot();
+  const [rowWidth, setRowWidth] = useState(0);
+  const rowRef = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return;
+    const observer = new ResizeObserver(() => setRowWidth(node.clientWidth));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   const projects = useMemo(
     () => new Map((group?.tabs ?? []).filter((tab) => tab.projectId).map((tab) => [tab.projectId!, 1] as const)),
     [group?.tabs],
@@ -388,22 +445,30 @@ export function ToolStrip() {
       </IconButton>
     ) : null;
 
-  if (slot) {
+  // Less the rule before the tools, and the way back when it shows.
+  const inHeader = room - (back ? 48 : 16);
+  // A header that cannot show two of them leaves them to a row of their own.
+  const two = Math.min(tools.length, 2) * CHIP_ROOM + ADD_ROOM + (tools.length > 2 ? MORE_ROOM : 0);
+  if (slot && inHeader >= two) {
     return createPortal(
       <div className="flex min-w-0 items-center gap-1 pl-1">
         <span aria-hidden className="mr-1 h-4 w-px shrink-0 bg-border" />
         {back}
-        <Strip slug={slug} tools={tools} frontId={group.activeTabId} room={width} open={picking} onOpenChange={setPicking} />
+        <Strip slug={slug} tools={tools} frontId={group.activeTabId} room={inHeader} open={picking} onOpenChange={setPicking} />
       </div>,
       slot,
     );
   }
-  // No header to sit in. A page with nothing open keeps its whole height.
+  // No header to sit in, or no room in it. A page with nothing open keeps its whole height.
   if (!toolInFront && tools.length === 0 && !picking) return null;
   return (
-    <div data-slot="window-tool-row" className="flex h-10 w-full shrink-0 items-center gap-1 border-b px-2">
+    <div
+      ref={rowRef}
+      data-slot="window-tool-row"
+      className="flex h-10 w-full shrink-0 items-center gap-1 border-b px-2"
+    >
       {back}
-      <Strip slug={slug} tools={tools} frontId={group.activeTabId} room={window.innerWidth} open={picking} onOpenChange={setPicking} />
+      <Strip slug={slug} tools={tools} frontId={group.activeTabId} room={rowWidth - (back ? 48 : 16)} open={picking} onOpenChange={setPicking} />
     </div>
   );
 }

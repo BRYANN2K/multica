@@ -22,6 +22,7 @@ import { useT } from "../../i18n";
 import { usePrefetchDoc, useWarmDocPage } from "./use-prefetch-doc";
 import { DocNameDialog, useNewDoc, type DocNameForm } from "./doc-tree";
 import { DocsIntro } from "./docs-intro";
+import { useInWindow } from "../../window/window-host";
 
 export function DocsHomePage({
   folderId = null,
@@ -32,6 +33,8 @@ export function DocsHomePage({
   const wsId = useWorkspaceId();
   const p = useWorkspacePaths();
   const docsTreeVisible = useV1DocsTreeVisible();
+  // In the window the tree beside the list already says where this is.
+  const titled = !useInWindow() || !docsTreeVisible || !!folderId;
   const tree = useQuery(docTreeOptions(wsId));
   const prefetchDoc = usePrefetchDoc();
   const { newDoc, pending: creatingDoc } = useNewDoc();
@@ -194,7 +197,7 @@ export function DocsHomePage({
             <Lock className="size-3.5 shrink-0 text-faint-foreground" />
           )}
           <TruncatedTooltip content={headerTitle} side="bottom" focusable>
-            <h1 className="min-w-0 truncate text-body font-medium">
+            <h1 className={titled ? "min-w-0 truncate text-body font-medium" : "sr-only"}>
               {headerTitle}
             </h1>
           </TruncatedTooltip>

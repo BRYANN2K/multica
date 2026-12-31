@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@multica/core/auth";
 import { githubKeys, issuePullRequestSummariesOptions, issuePullRequestsOptions } from "@multica/core/github/queries";
@@ -15,6 +15,18 @@ import { buildQueue, queuedCards, type Queue } from "./queue-model";
  */
 export const READ_AHEAD = 60;
 
+/** Read at a time when nobody looks at the list. */
+const IDLE_BATCH = 4;
+
+function whenIdle(run: () => void): () => void {
+  if (typeof requestIdleCallback !== "function") {
+    const timer = setTimeout(run, 200);
+    return () => clearTimeout(timer);
+  }
+  const handle = requestIdleCallback(run, { timeout: 10_000 });
+  return () => cancelIdleCallback(handle);
+}
+
 export interface ReviewQueue extends Queue {
   plan: Plan;
   loading: boolean;
@@ -23,7 +35,9 @@ export interface ReviewQueue extends Queue {
   retry: () => void;
 }
 
-export function useReviewQueue(wsId: string, enabled = true): ReviewQueue {
+/** `quiet` is for a number in a corner: it reads a few pull requests at a time,
+ *  each time the window has nothing else to do. */
+export function useReviewQueue(wsId: string, enabled = true, quiet = false): ReviewQueue {
   const userId = useAuthStore((s) => s.user?.id ?? null);
   const plan = usePlan(wsId, enabled);
   const summaries = useQuery({ ...issuePullRequestSummariesOptions(wsId), enabled: enabled && !!wsId });
@@ -38,7 +52,12 @@ export function useReviewQueue(wsId: string, enabled = true): ReviewQueue {
         .map((card) => card.issue.id),
     [plan.cards, byIssue, userId],
   );
-  const reads = useQueries({ queries: ids.map((id) => issuePullRequestsOptions(id)) });
+  const [allowed, setAllowed] = useState(0);
+  const reads = useQueries({
+    queries: ids.map((id, i) => ({ ...issuePullRequestsOptions(id), enabled: !quiet || i < allowed })),
+  });
+  const next = quiet && allowed < ids.length && reads.slice(0, allowed).every((read) => !read.isPending || read.isError);
+  useEffect(() => (next ? whenIdle(() => setAllowed((n) => n + IDLE_BATCH)) : undefined), [next]);
   const readAt = reads.map((read) => read.dataUpdatedAt).join();
   const pulls = useMemo(
     () => {
@@ -73,8 +92,8 @@ export function useReviewQueue(wsId: string, enabled = true): ReviewQueue {
   };
 }
 
-/** The number beside the Review mode: what waits for a verdict. */
-export function useReviewCount(wsId: string, enabled = true): number {
-  const queue = useReviewQueue(wsId, enabled);
-  return queue.loading ? 0 : queue.waiting.length;
+/** The number beside the Review mode: what waits for a verdict. Undefined until counted. */
+export function useReviewCount(wsId: string, enabled = true): number | undefined {
+  const queue = useReviewQueue(wsId, enabled, true);
+  return enabled && !queue.loading && !queue.failed ? queue.waiting.length : undefined;
 }

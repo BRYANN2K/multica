@@ -38,7 +38,7 @@
     },
     "groups": {
       "machines": {
-        "title": "Machines"
+        "title": "Computers"
       },
       "cloud": {
         "title": "Cloud services",
@@ -60,7 +60,7 @@
       "no_matches": "No machines or cloud services match"
     },
     "filters": {
-      "all": "All runtimes",
+      "all": "All machines",
       "online": "Online",
       "offline": "Offline"
     }

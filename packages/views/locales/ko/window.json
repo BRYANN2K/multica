@@ -34,7 +34,8 @@
     "running": "실행 중",
     "stop_run": "{{name}} 중지",
     "stop_failed": "실행을 중지할 수 없습니다",
-    "elsewhere": "다른 곳"
+    "elsewhere": "다른 곳",
+    "more_agents_other": "에이전트 {{count}}개 더"
   },
   "panel": {
     "label": "오른쪽 패널",
@@ -110,7 +111,9 @@
     "restore": "복원",
     "delete": "삭제",
     "title": "{{name}}와의 대화",
-    "removed_agent": "삭제된 에이전트"
+    "removed_agent": "삭제된 에이전트",
+    "pinned": "고정됨",
+    "waiting": "응답 대기"
   },
   "recent": {
     "title": "최근 페이지"

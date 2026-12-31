@@ -22,18 +22,21 @@ export interface Decisions {
   markDone: (decision: Decision) => void;
   plan: Plan;
   loading: boolean;
+  /** The list is complete, so its length says something. */
+  counted: boolean;
 }
 
 /** What waits for the person, without what they just did. */
-export function useDecisions(wsId: string, enabled = true): Decisions {
-  const queue = useReviewQueue(wsId, enabled);
+export function useDecisions(wsId: string, enabled = true, quiet = false): Decisions {
+  const queue = useReviewQueue(wsId, enabled, quiet);
   const { plan } = queue;
   const { train } = usePlanHost();
   const runs = useTrainRuns(train);
   const userId = useAuthStore((s) => s.user?.id ?? null);
   const { data: inbox } = useQuery({ ...inboxListOptions(wsId), enabled });
   const asked = useMemo(() => forYou(plan.cards), [plan.cards]);
-  const { items, notes } = useReadingOrder(asked, plan);
+  // The order does not change a number: a number in a corner reads no file.
+  const { items, notes } = useReadingOrder(asked, plan, !quiet);
   const [done, setDone] = useState<ReadonlySet<string>>(new Set());
   const list = useMemo(() => {
     // What is on a train that runs waits for nobody.
@@ -59,11 +62,12 @@ export function useDecisions(wsId: string, enabled = true): Decisions {
     markDone: (decision) => setDone((old) => new Set(old).add(decision.key)),
     plan,
     loading: plan.loading,
+    counted: enabled && !queue.loading && !queue.failed,
   };
 }
 
 /** How many decisions wait: the same list as Pilot, so one number everywhere. */
-export function useDecisionCount(wsId: string, enabled: boolean): number {
-  const { list, loading } = useDecisions(wsId, enabled);
-  return enabled && !loading ? list.length : 0;
+export function useDecisionCount(wsId: string, enabled: boolean): number | undefined {
+  const { list, counted } = useDecisions(wsId, enabled, true);
+  return counted ? list.length : undefined;
 }

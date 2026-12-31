@@ -46,7 +46,11 @@
     "running": "Выполняется сейчас",
     "stop_run": "Остановить: {{name}}",
     "stop_failed": "Не удалось остановить выполнение",
-    "elsewhere": "В других местах"
+    "elsewhere": "В других местах",
+    "more_agents_one": "Ещё {{count}} агент",
+    "more_agents_other": "Ещё {{count}} агента",
+    "more_agents_few": "Ещё {{count}} агента",
+    "more_agents_many": "Ещё {{count}} агентов"
   },
   "panel": {
     "label": "Правая панель",
@@ -131,7 +135,9 @@
     "restore": "Восстановить",
     "delete": "Удалить",
     "title": "Обсуждения с {{name}}",
-    "removed_agent": "удалённым агентом"
+    "removed_agent": "удалённым агентом",
+    "pinned": "Закреплённые",
+    "waiting": "Ждут вас"
   },
   "recent": {
     "title": "Недавние страницы"

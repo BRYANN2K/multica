@@ -325,6 +325,7 @@ export function SideAgents({ wsId, cards }: { wsId: string; cards: readonly Plan
         >
           <ActorAvatar actorType="agent" actorId={agent.id} size="sm" profileLink={false} />
           <span className="min-w-0 flex-1 truncate text-body text-foreground">{agent.name}</span>
+          {entry.rank === "waiting" && <span className="shrink-0 text-caption text-warning">{tPilot(($) => $.side.agent.waiting)}</span>}
         </button>
         <span className="absolute inset-y-0 right-1 flex items-center bg-popover opacity-0 group-hover/idle:opacity-100 group-focus-within/idle:opacity-100 [@media(hover:none)]:opacity-100">
           <button
@@ -440,7 +441,9 @@ export function SideAgents({ wsId, cards }: { wsId: string; cards: readonly Plan
                   className={cn("flex h-7 w-full items-center gap-1 rounded-md px-2 text-left text-caption text-muted-foreground hover:bg-surface-hover hover:text-foreground", SIDE_FOCUS)}
                 >
                   <ChevronRight aria-hidden className={cn("size-3.5 transition-transform motion-reduce:transition-none", idleOpen && "rotate-90")} />
-                  {t(($) => $.side.idle, { count: idle.length })}
+                  {idle.every((entry) => entry.rank === "quiet")
+                    ? t(($) => $.side.idle, { count: idle.length })
+                    : t(($) => $.side.more_agents, { count: idle.length })}
                 </button>
               )}
               {idleShown.map(renderIdle)}

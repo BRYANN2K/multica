@@ -10,6 +10,7 @@ import en from "@multica/views/locales/en";
 import { issueViewTarget } from "@multica/core/issue-views/view-target";
 import { paths } from "@multica/core/paths";
 import { useNavigation } from "@multica/views/navigation";
+import { WindowHostProvider, type WindowHost } from "@multica/views/window";
 import { ProjectWorkbench } from "../../../../../../packages/views/projects/components/project-workbench";
 import { getActiveTab, useTabStore } from "@/stores/tab-store";
 import { DesktopNavigationProvider } from "./navigation";
@@ -22,6 +23,7 @@ vi.mock("../../../../../../packages/views/projects/components/project-workbench-
   ProjectWorkbenchChat: ({ navigation }: { navigation: ReactNode }) => navigation,
 }));
 vi.mock("../../../../../../packages/views/projects/components/project-workbench-overview", () => ({ ProjectWorkbenchOverview: () => null }));
+vi.mock("../../../../../../packages/views/issues/components/window/header", () => ({ WindowRecentProjects: () => null }));
 vi.mock("../../../../../../packages/views/issues/components/issue-detail", () => ({ IssueDetail: () => null }));
 vi.mock("../../../../../../packages/views/issues/components/issues-header", () => ({
   IssueDisplayControls: () => null, IssueFilterMenu: () => null,
@@ -54,14 +56,16 @@ function Workbench() {
   );
 }
 
-function mount(path: string) {
+function mount(path: string, host: WindowHost | null = null) {
   useTabStore.getState().navigateActiveSession(path);
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <I18nProvider locale="en" resources={{ en }}>
         <DesktopNavigationProvider>
           <IssueViewUrlSync scope={{ scope_type: "project", scope_id: "p" }}>
-            <Workbench />
+            <WindowHostProvider host={host}>
+              <Workbench />
+            </WindowHostProvider>
           </IssueViewUrlSync>
         </DesktopNavigationProvider>
       </I18nProvider>
@@ -138,4 +142,16 @@ it("opens a sidebar view from the same project chat and returns to chat on reloa
   expect(screen.getByTestId("project-workbench-expand-btn")).toBeVisible();
   expect(active()).toBe("saved");
   refreshed.unmount();
+});
+
+it("opens a project on its tasks in the full window, then as the person left it", () => {
+  vi.stubGlobal("desktopAPI", { runtimeConfig: { ok: true, config: { appUrl: "https://app.example" } } });
+  useTabStore.getState().switchWorkspace("acme");
+  const host = { place: {} } as WindowHost;
+  const first = mount(url, host);
+  fireEvent.click(screen.getByTestId("project-workbench-restore-split-btn"));
+  first.unmount();
+  const second = mount(url, host);
+  expect(screen.getByTestId("project-workbench-expand-btn")).toBeVisible();
+  second.unmount();
 });

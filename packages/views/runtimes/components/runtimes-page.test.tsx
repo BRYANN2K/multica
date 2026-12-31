@@ -213,7 +213,9 @@ describe("RuntimesPage", () => {
   it("lists machines and cloud services in one table", () => {
     renderPage();
 
+    // The page says its name once; the group under it says what it holds.
     expect(screen.getByText("Machines")).toBeInTheDocument();
+    expect(screen.getByText("Computers")).toBeInTheDocument();
     expect(screen.getByText("Cloud services")).toBeInTheDocument();
     expect(screen.getByText("dev-machine.local")).toBeInTheDocument();
     expect(screen.getByText("Not connected")).toBeInTheDocument();
@@ -227,11 +229,11 @@ describe("RuntimesPage", () => {
 
     const header = screen.getByRole("banner");
     expect(
-      within(header).getByRole("heading", { name: "All runtimes", level: 1 }),
+      within(header).getByRole("heading", { name: "Machines", level: 1 }),
     ).toBeInTheDocument();
     expect(screen.getAllByRole("columnheader").length).toBeGreaterThan(0);
     expect(container.querySelector('[data-slot="skeleton"]')).not.toBeNull();
-    expect(screen.queryByText("Machines")).not.toBeInTheDocument();
+    expect(screen.queryByText("Computers")).not.toBeInTheDocument();
   });
 
   it("keeps the top bar to one row of icon tools with a single icon add action", () => {
@@ -279,9 +281,9 @@ describe("RuntimesPage", () => {
       connection: qoder({ configured: true, enabled: true, status: "online" }),
     });
 
-    await user.click(screen.getByRole("button", { name: /All runtimes/ }));
+    await user.click(screen.getByRole("button", { name: /^Machines/ }));
     expect(
-      await screen.findByRole("menuitemradio", { name: /All runtimes/ }),
+      await screen.findByRole("menuitemradio", { name: /All machines/ }),
     ).toHaveTextContent("3");
     expect(screen.getByRole("menuitemradio", { name: /Online/ })).toHaveTextContent("2");
     expect(screen.getByRole("menuitemradio", { name: /Offline/ })).toHaveTextContent("1");
@@ -314,7 +316,7 @@ describe("RuntimesPage", () => {
       connection: qoder({ configured: true, enabled: true, status: "online" }),
     });
 
-    expect(screen.getByText("Machines")).toBeInTheDocument();
+    expect(screen.getByText("Computers")).toBeInTheDocument();
     expect(
       screen.queryByRole("region", { name: "Give your agents a computer to work on" }),
     ).not.toBeInTheDocument();
@@ -353,7 +355,7 @@ describe("RuntimesPage", () => {
       connection: qoder({ configured: true, enabled: true, status: "online" }),
     });
 
-    await user.click(screen.getByRole("button", { name: /All runtimes/ }));
+    await user.click(screen.getByRole("button", { name: /^Machines/ }));
     await user.click(await screen.findByRole("menuitemradio", { name: /Offline/ }));
     expect(
       within(screen.getByRole("banner")).getByRole("heading", { name: "Offline" }),
@@ -363,7 +365,7 @@ describe("RuntimesPage", () => {
     expect(screen.queryByText("Qoder Cloud Agents")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /Offline/ }));
-    await user.click(await screen.findByRole("menuitemradio", { name: /All runtimes/ }));
+    await user.click(await screen.findByRole("menuitemradio", { name: /All machines/ }));
     expect(screen.getByText("dev-machine.local")).toBeInTheDocument();
     expect(screen.getByText("build-server")).toBeInTheDocument();
   });
@@ -390,9 +392,9 @@ describe("RuntimesPage", () => {
       expect(screen.queryAllByText("Qoder Cloud Agents")).toHaveLength(
         1,
       );
-      await user.click(screen.getByRole("button", { name: /All runtimes/ }));
+      await user.click(screen.getByRole("button", { name: /^Machines/ }));
       expect(
-        await screen.findByRole("menuitemradio", { name: /All runtimes/ }),
+        await screen.findByRole("menuitemradio", { name: /All machines/ }),
       ).toHaveTextContent(connection.configured ? "2" : "1");
       unmount();
     }
@@ -428,7 +430,7 @@ describe("RuntimesPage", () => {
   it("collapses and expands Machines and Cloud services groups independently", async () => {
     renderPage();
 
-    const machinesToggle = screen.getByRole("button", { name: /Machines/ });
+    const machinesToggle = screen.getByRole("button", { name: /Computers/ });
     const cloudToggle = screen.getByRole("button", { name: /Cloud services/ });
     expect(machinesToggle).toHaveAttribute("aria-expanded", "true");
     expect(cloudToggle).toHaveAttribute("aria-expanded", "true");

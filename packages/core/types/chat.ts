@@ -109,6 +109,8 @@ export interface ChatBranchSource {
 export interface ChatSessionPage {
   sessions: ChatSession[];
   next_cursor: string | null;
+  /** False for a server that answers the whole list and ignores the filters. */
+  paged?: boolean;
 }
 
 export interface ChatSessionPageFilters {

@@ -8,6 +8,7 @@ import { ProjectIdentity, type ProjectIdentityHandle } from "./project-identity"
 import { PageHeader } from "../../layout/page-header";
 import { useWindowStore } from "@multica/core/window";
 import { WindowRecentProjects } from "../../issues/components/window/header";
+import { useInWindow } from "../../window/window-host";
 import { useStore } from "zustand";
 import { ProjectReplyMark } from "./project-chat-activity";
 import { Activity, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -377,13 +378,14 @@ export function ProjectWorkbench({
   const statusCatalog = useIssueStatuses(wsId);
 
   const windowed = useWindowStore((s) => s.enabled);
+  const inWindow = useInWindow();
   const requestedTasks = Boolean(openTasks);
   const initialExpanded = openConversation
     ? false
     : (initialTasks ?? requestedTasks)
       ? true
       : // In the full window a project is its tasks; the chat opens on request.
-        readSavedWorkbenchExpanded(project.id) || (windowed && !hasWorkbenchChoice(project.id));
+        readSavedWorkbenchExpanded(project.id) || (inWindow && !hasWorkbenchChoice(project.id));
   const requestedPanel: WorkbenchPanel | undefined = openPanel;
 
   const [rightTab, setRightTab] = useState<WorkbenchRightTab>(
