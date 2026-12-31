@@ -2215,7 +2215,11 @@ WITH fence AS MATERIALIZED (
 ),
 reassigned AS (
     UPDATE agent_task_queue
-    SET runtime_id = $1
+    SET runtime_id = $1,
+        -- A discussion run pinned to the old runtime stays pinned to the new one.
+        context = CASE WHEN context->'chat_model'->>'runtime_id' = runtime_id::text
+                       THEN jsonb_set(context, '{chat_model,runtime_id}', to_jsonb($1::uuid))
+                       ELSE context END
     WHERE runtime_id = $2
       AND (SELECT ok FROM fence)
     RETURNING id

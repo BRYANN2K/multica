@@ -5,6 +5,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useAuthStore } from "@multica/core/auth";
 import { getCurrentWsId } from "@multica/core/platform";
+import { api } from "@multica/core/api";
+import { useConfigStore } from "@multica/core/config";
 import { agentListOptions, memberListOptions } from "@multica/core/workspace/queries";
 import { projectListOptions } from "@multica/core/projects/queries";
 import { canAssignAgent } from "../../issues/components/pickers/assignee-picker";
@@ -18,8 +20,10 @@ import {
   useCreateChatSession,
   useSetChatSessionProject,
   useSetChatSessionArchived,
+  useSetChatSessionModel,
 } from "@multica/core/chat/mutations";
 import { useChatStore, type ComposerFocusSurface } from "@multica/core/chat";
+import { useDraftChatModel } from "@multica/core/chat/model";
 import { refetchChatSessionsAfterCommit } from "@multica/core/chat/session-list";
 import { useChatProjectContextSupport } from "./use-chat-project-context-support";
 import {
@@ -114,6 +118,28 @@ export function planProjectContextChange(input: {
   return { kind: "setDraftProject", projectId: input.targetProjectId };
 }
 
+/** Stores on a new discussion the model chosen before it existed. If that
+ *  fails the discussion is dropped and the send stops: the message never leaves
+ *  with another model than the one on screen. */
+function useKeepDraftModel(wsId: string) {
+  const supported = useConfigStore((s) => s.chatModelSupported);
+  const { mutateAsync } = useSetChatSessionModel();
+  return useCallback(
+    async (sessionId: string, agentId: string) => {
+      const { draft, setDraft } = useDraftChatModel.getState();
+      if (!supported || draft?.agent_id !== agentId) return;
+      try {
+        await mutateAsync({ workspaceId: wsId, sessionId, override: draft });
+      } catch (err) {
+        await api.deleteChatSession(sessionId).catch(() => {});
+        throw err;
+      }
+      setDraft(null);
+    },
+    [mutateAsync, supported, wsId],
+  );
+}
+
 // True when a session has an in-flight pending task in the cache — the signal
 // of a just-created (or actively-sending) session still awaiting server
 // confirmation, before the sessions-list refetch includes it. `handleSend`
@@ -167,7 +193,7 @@ export function useChatWorkspaceController(opts?: {
   const { data: members = [], isSuccess: membersLoaded } = useQuery(
     memberListOptions(wsId),
   );
-  const { data: sessions = [], isSuccess: sessionsLoaded } = useQuery(
+  const { data: sessions = [], isSuccess: sessionsLoaded, isLoading: sessionsLoading } = useQuery(
     chatSessionsOptions(wsId),
   );
   const { data: projects = [], isSuccess: projectsLoaded } = useQuery(
@@ -239,6 +265,7 @@ export function useChatWorkspaceController(opts?: {
   useEffect(() => {
     onSessionCreatedRef.current = opts?.onSessionCreated;
   });
+  const keepDraftModel = useKeepDraftModel(wsId);
   const sessionPromiseRef = useRef<{ wsId: string; promise: Promise<string> } | null>(null);
   const ensureSession = useCallback(async (): Promise<string | null> => {
     if (
@@ -258,7 +285,8 @@ export function useChatWorkspaceController(opts?: {
         agent_id: activeAgent.id,
         project_id: activeProjectId,
       })
-      .then((session) => {
+      .then(async (session) => {
+        await keepDraftModel(session.id, activeAgent.id);
         onSessionCreatedRef.current?.(session);
         return session.id;
       });
@@ -274,6 +302,7 @@ export function useChatWorkspaceController(opts?: {
     activeAgent,
     activeProjectId,
     createSession,
+    keepDraftModel,
     sessions,
     sessionsLoaded,
     qc,
@@ -552,6 +581,8 @@ export function useChatWorkspaceController(opts?: {
     agentsSettled,
     agentsLoading,
     sessions,
+    sessionsLoaded,
+    sessionsLoading,
     projects,
     activeSessionId,
     selectedAgentId,

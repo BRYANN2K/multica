@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
+import { useModalStore } from "@multica/core/modals";
 import { AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
@@ -23,6 +24,7 @@ import { ChatFind } from "./extras/chat-find";
 import type { ChoiceOffer } from "./extras/choice-offer";
 import { ChatSinceVisit } from "./extras/chat-since-visit";
 import { ChatMessagesContext, ChatStageContext, type ChatStage } from "./extras/chat-stage-context";
+import { issueDraftFromPrompt } from "./extras/selection-text";
 import { ChatTasksProvider } from "./extras/chat-task-cards";
 import { useChatLook } from "./chat-look";
 import { ChatInput } from "./chat-input";
@@ -427,6 +429,16 @@ export function ChatConversationBody({
     projectUpdating: inputIsProjectUpdating,
   });
   const sayInChat = useCallback((text: string) => void handleSend(text), [handleSend]);
+  const askAsTask = useCallback(
+    (text: string) =>
+      useModalStore.getState().open("create-issue", {
+        ...issueDraftFromPrompt(text),
+        ...(inputProjectId ? { project_id: inputProjectId } : {}),
+        source: "home",
+        isolated_draft: true,
+      }),
+    [inputProjectId],
+  );
   const page = useChatLook() === "page";
   const [typed, setTyped] = useState<number | null>(null);
   const offerRef = useRef<ChoiceOffer | null>(null);
@@ -605,6 +617,7 @@ export function ChatConversationBody({
             slashSkills={conversation.slashSkills}
             leftAdornment={inputLeftAdornment}
             modelControl={agent && !conversation.isAgentArchived ? <ChatModelButton agent={agent} /> : null}
+            onAsTask={first.phase === "first" ? askAsTask : undefined}
             contextItems={inputContextItems}
             pageContext={inputPageContext}
             projects={inputProjects}

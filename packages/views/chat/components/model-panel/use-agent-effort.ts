@@ -1,12 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
+import { useChatStore } from "@multica/core/chat";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { runtimeListOptions, runtimeModelsOptions } from "@multica/core/runtimes";
 import type { Agent } from "@multica/core/types";
 import { pickModelEntry } from "../../../agents/components/inspector/thinking-prop-row";
+import { useDiscussionModel } from "./use-discussion-model";
 
-/** Where an agent's effort stands among its model's levels, 0 to 1. Null when that is not known. */
-export function useAgentEffort(agent: Agent | null): number | null {
+/** Where an agent's effort stands among its model's levels, 0 to 1, as the discussion
+ *  in front runs it. Null when that is not known. */
+export function useAgentEffort(of: Agent | null): number | null {
   const wsId = useWorkspaceId();
+  const { agent } = useDiscussionModel(of, useChatStore((s) => s.activeSessionId));
   const { data: runtimes = [] } = useQuery(runtimeListOptions(wsId));
   const runtime = runtimes.find((r) => r.id === agent?.runtime_id);
   // Reads what the model menu already asked for: a picture never starts a discovery of its own.

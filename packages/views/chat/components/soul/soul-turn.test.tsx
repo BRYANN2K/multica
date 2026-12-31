@@ -14,7 +14,14 @@ import { ChatThinkingStream, type ChatThinkingStreamProps } from "../chat-thinki
 import { resetChatViewMemory } from "../chat-view-memory";
 import { ChatSoulProvider } from "./chat-soul";
 
-const RESOURCES = { en: { chat: enChat, agents: enAgents, soul: enSoul } };
+// The orb's effort follows the discussion in front; none is open here.
+vi.mock("@multica/core/chat", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@multica/core/chat")>()),
+  useChatStore: (selector: (s: { activeSessionId: string | null }) => unknown) =>
+    selector({ activeSessionId: null }),
+}));
+
+const RESOURCES = { en:{ chat: enChat, agents: enAgents, soul: enSoul } };
 const AGENT = { id: "a1", name: "Ada", runtime_id: "r1" };
 
 function view(props: Partial<ChatThinkingStreamProps>) {

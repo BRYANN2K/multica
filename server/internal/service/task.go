@@ -4382,8 +4382,16 @@ func (s *TaskService) claimTask(ctx context.Context, agentID, runtimeID pgtype.U
 		// the remaining queued rows: teardown and revocation cancel them, and
 		// UpdateAgent re-stamps them to the new runtime.
 		if runtimeID.Valid && agent.RuntimeID != runtimeID {
-			outcome = "runtime_mismatch"
-			return nil
+			// Unless a discussion sent one of its runs to this runtime.
+			pinned, err := qtx.HasPinnedChatTask(ctx, db.HasPinnedChatTaskParams{AgentID: agentID, RuntimeID: runtimeID})
+			if err != nil {
+				outcome = "error_claim"
+				return fmt.Errorf("check pinned chat run: %w", err)
+			}
+			if !pinned {
+				outcome = "runtime_mismatch"
+				return nil
+			}
 		}
 
 		t0 = time.Now()
@@ -4515,6 +4523,14 @@ func (s *TaskService) claimTask(ctx context.Context, agentID, runtimeID pgtype.U
 // the statement again (MUL-12282). Each pooled connection now plans it once;
 // either plan reads the queue one agent and runtime at a time.
 func (s *TaskService) listClaimCandidates(ctx context.Context, runtimeIDs []pgtype.UUID) ([]db.ListClaimCandidateAgentsRow, error) {
+	candidates, err := s.listAgentClaimCandidates(ctx, runtimeIDs)
+	if err != nil {
+		return nil, err
+	}
+	return s.pinnedClaimCandidates(ctx, runtimeIDs, candidates)
+}
+
+func (s *TaskService) listAgentClaimCandidates(ctx context.Context, runtimeIDs []pgtype.UUID) ([]db.ListClaimCandidateAgentsRow, error) {
 	if s.TxStarter == nil {
 		return s.Queries.ListClaimCandidateAgents(ctx, runtimeIDs)
 	}

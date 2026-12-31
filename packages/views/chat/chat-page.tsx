@@ -46,6 +46,14 @@ import { IssuePeekHost } from "../issues/components/issue-peek";
 import { ChatPeekScope } from "./components/chat-peek-scope";
 import { RunView } from "./components/run-view/run-view";
 
+/** The discussion talked in most recently, archived ones aside. */
+function lastTalked(sessions: ChatSession[]): ChatSession | undefined {
+  const at = (s: ChatSession) => new Date(s.last_message?.created_at ?? s.updated_at).getTime() || 0;
+  return sessions
+    .filter((s) => s.status !== "archived")
+    .reduce<ChatSession | undefined>((best, s) => (best && at(best) >= at(s) ? best : s), undefined);
+}
+
 /**
  * Chat tab — the first-class two-pane surface (thread list on the left,
  * conversation on the right), mirroring the Inbox page layout. Shares
@@ -134,10 +142,11 @@ export function ChatPage() {
   }, [c.activeSessionId]);
 
   const v1Enabled = useAppShell()?.v1Enabled ?? false;
-  // Multica 1.0 opens Chat from many places (sidebar, shortcuts, command bar,
-  // desktop menu). They all link to the bare page, which returns to the chat
-  // this window had open last.
-  const resumesLastChat = v1Enabled && !urlSession && !urlAgent && !urlNew && !urlRun && !urlHome;
+  // Chat is opened from many places (sidebar, shortcuts, command bar, desktop
+  // menu). They all link to the bare page, which returns to the chat this
+  // window had open last. At compact widths outside 1.0 the bare page is the list.
+  const resumesLastChat =
+    (v1Enabled || !isCompact) && !urlSession && !urlAgent && !urlNew && !urlRun && !urlHome;
 
   // URL → store: deep link, refresh, notification click, back/forward.
   useEffect(() => {
@@ -196,6 +205,39 @@ export function ChatPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- searchParams is a fresh object per render; urlSession tracks what matters
   }, [isCurrentChatRoute, workspaceSlug, c.activeSessionId, urlSession]);
+
+  // With nothing open to return to, arriving on the bare page opens the
+  // discussion talked in last; with none, the composer is there. A new chat
+  // that was asked for is left alone.
+  const arriving = useRef(true);
+  const seenNewChatRequest = useRef(useChatStore.getState().newChatRequest);
+  useEffect(() => {
+    if (!isSurfaceActive || urlHome) {
+      arriving.current = true;
+      return;
+    }
+    const state = useChatStore.getState();
+    const askedForNew = state.newChatRequest !== seenNewChatRequest.current;
+    seenNewChatRequest.current = state.newChatRequest;
+    if (askedForNew || composingNew || urlSession || urlAgent || urlNew || urlRun) {
+      arriving.current = false;
+      return;
+    }
+    if (!arriving.current || !resumesLastChat || !c.sessionsLoaded) return;
+    arriving.current = false;
+    if (state.activeSessionId) return;
+    const last = lastTalked(c.sessions);
+    if (last) c.setActiveSession(last.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- decided once per arrival, not on list updates
+  }, [isSurfaceActive, resumesLastChat, composingNew, urlSession, urlAgent, urlNew, urlRun, urlHome, c.sessionsLoaded]);
+
+  // Home proposes the default agent of the settings, once per visit; picking
+  // another one there still holds until the person leaves.
+  useEffect(() => {
+    if (!urlHome) return;
+    const { quickChatAgentId, setSelectedAgentId } = useChatStore.getState();
+    if (quickChatAgentId) setSelectedAgentId(quickChatAgentId);
+  }, [urlHome, c.wsId]);
 
   // A new chat has no URL of its own, so at compact widths its history entry
   // repeats the list's URL, marked as pushed from the list. Back closes the
@@ -677,7 +719,9 @@ export function ChatPage() {
   }
 
   // -- Desktop: list column + conversation -----------------------------------
-  const hasTarget = !!c.activeSessionId || composingNew || !!cardRun || (urlHome && !noAgentPage);
+  const hasTarget = !!c.activeSessionId || composingNew || !!cardRun || !noAgentPage;
+  // Nothing to show yet: the last discussion may be about to open.
+  const resuming = resumesLastChat && !c.activeSessionId && !composingNew && c.sessionsLoading;
   const conversationStage = (
     <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
       {effectiveListCollapsed && !c.currentSession && !cardRun ? (
@@ -710,22 +754,12 @@ export function ChatPage() {
           {newChatButton}
         </PageHeader>
       ) : null}
-      {hasTarget ? (
+      {resuming ? (
+        <div className="min-h-0 flex-1" aria-busy="true" />
+      ) : hasTarget ? (
         conversationWithPeek
-      ) : noAgentPage ? (
-        noAgentState
       ) : (
-        <div
-          className={cn(
-            "flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-muted-foreground",
-            activeTransition && !reduceMotion && "animate-chat-enter-fade",
-          )}
-        >
-          <MessageSquare className="h-10 w-10 text-faint-foreground" />
-          <p className="text-body">{t(($) => $.page.select_prompt)}</p>
-          {/* In the window the list sits in a side bar that may be folded away. */}
-          {hosted && newChatButton}
-        </div>
+        noAgentState
       )}
     </div>
   );

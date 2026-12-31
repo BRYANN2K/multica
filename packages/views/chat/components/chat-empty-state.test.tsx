@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { chatSessionsOptions, chatWorkspaceHasTasksOptions } from "@multica/core/chat/queries";
 import { I18nProvider } from "@multica/core/i18n/react";
 import type { Agent } from "@multica/core/types";
 import enChat from "../../locales/en/chat.json";
@@ -11,6 +13,8 @@ import type { NavigationAdapter } from "../../navigation";
 vi.mock("../../common/actor-avatar", () => ({
   ActorAvatar: () => <div data-testid="agent-avatar" />,
 }));
+
+vi.mock("@multica/core/hooks", () => ({ useWorkspaceId: () => "ws-1" }));
 
 import { EmptyState } from "./chat-empty-state";
 
@@ -32,9 +36,13 @@ const adapter = (): NavigationAdapter => ({
   getShareableUrl: (path: string) => `https://app.test${path}`,
 });
 
-function renderEmptyState(value: Agent) {
+function renderEmptyState(value: Agent, { hasTasks = false } = {}) {
   const onPickPrompt = vi.fn();
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  qc.setQueryData(chatSessionsOptions("ws-1").queryKey, []);
+  qc.setQueryData(chatWorkspaceHasTasksOptions("ws-1").queryKey, hasTasks);
   render(
+    <QueryClientProvider client={qc}>
     <I18nProvider locale="en" resources={{ en: { chat: enChat } }}>
       <NavigationProvider value={adapter()}>
         <EmptyState
@@ -43,7 +51,8 @@ function renderEmptyState(value: Agent) {
           onPickPrompt={onPickPrompt}
         />
       </NavigationProvider>
-    </I18nProvider>,
+    </I18nProvider>
+    </QueryClientProvider>,
   );
   return onPickPrompt;
 }
@@ -81,5 +90,11 @@ describe("chat empty-state conversation starters", () => {
     expect(onPickPrompt).toHaveBeenCalledWith(
       "Suggest three useful issues I could assign to you.",
     );
+  });
+
+  it("shows no generic prompt once the workspace has a task", () => {
+    renderEmptyState(agent(), { hasTasks: true });
+
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });

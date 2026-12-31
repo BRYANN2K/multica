@@ -121,6 +121,19 @@ export interface ChatSessionPageFilters {
   limit?: number;
 }
 
+/** The model a discussion chose for itself, under its message box. */
+export interface ChatModelOverride {
+  /** The choice is dropped if the discussion changes agent. */
+  agent_id: string;
+  /** The kind of runtime the choice was made for. */
+  provider: string;
+  /** Present only when the choice moves the discussion to another runtime. */
+  runtime_id?: string;
+  model: string;
+  thinking_level: string;
+  service_tier: string;
+}
+
 export interface ChatSession {
   id: string;
   workspace_id: string;
@@ -129,6 +142,8 @@ export interface ChatSession {
   /** Durable project context for every turn in this session. Null when the
    *  conversation uses workspace context only; optional for older servers. */
   project_id?: string | null;
+  /** Absent or null: the discussion follows its agent's model. */
+  model_override?: ChatModelOverride | null;
   title: string;
   status: "active" | "archived";
   /** True when the session has any unread assistant replies. List-only.

@@ -687,6 +687,9 @@ type ChatSessionUpdatedPayload struct {
 	// nil on rename/pin so a receiver leaves the existing status untouched.
 	Status    *string `json:"status,omitempty"`
 	UpdatedAt string  `json:"updated_at,omitempty"`
+	// ModelOverride is set only when the discussion's model changes: the new
+	// choice, or JSON null when it goes back to its agent's.
+	ModelOverride json.RawMessage `json:"model_override,omitempty"`
 }
 
 // DaemonHeartbeatRequestPayload is sent from daemon to server over WebSocket

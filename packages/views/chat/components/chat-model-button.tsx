@@ -6,15 +6,18 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import { ChevronDown } from "@multica/ui/icons";
+import { Button } from "@multica/ui/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@multica/ui/components/ui/popover";
 import { cn } from "@multica/ui/lib/utils";
 import { api } from "@multica/core/api";
 import { useAuthStore } from "@multica/core/auth";
+import { nextChatModel, useDraftChatModel } from "@multica/core/chat/model";
+import { useSetChatSessionModel } from "@multica/core/chat/mutations";
 import { refreshFeaturesOnLockedError } from "@multica/core/billing";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useAgentPermissions } from "@multica/core/permissions";
 import { isRuntimeUsableForUser, runtimeListOptions, runtimeModelsOptions } from "@multica/core/runtimes";
-import type { Agent, UpdateAgentRequest } from "@multica/core/types";
+import type { Agent, ChatModelOverride, UpdateAgentRequest } from "@multica/core/types";
 import { cacheAgentResponse, workspaceKeys } from "@multica/core/workspace/queries";
 import { findModelCapabilityEntry } from "../../agents/components/inspector/model-capability";
 import { pickModelEntry } from "../../agents/components/inspector/thinking-prop-row";
@@ -25,15 +28,18 @@ import { useT } from "../../i18n";
 import { ModelPanel, type ModelPanelHandle } from "./model-panel/model-panel";
 import { useModelPanelHost } from "./model-panel/panel-host";
 import { Unfold } from "./model-panel/unfold";
+import { useDiscussionModel } from "./model-panel/use-discussion-model";
 
 /**
- * The bot's model and effort, beside Send. There is no model per chat: a choice
- * here changes the bot itself, so the panel says that before anything is picked.
+ * Model and effort, beside Send. In a discussion's box the choice is that
+ * discussion's alone. Elsewhere, and on a server that keeps no model per
+ * discussion, it changes the agent itself and the button says so.
  * In a message box that has room it unfolds inside the box, elsewhere it is a popover.
  */
 export function ChatModelButton({ agent }: { agent: Agent }) {
   const { t } = useT("chat");
   const { t: tAgents } = useT("agents");
+  const { t: tModel } = useT("model");
   const wsId = useWorkspaceId();
   const qc = useQueryClient();
   const userId = useAuthStore((s) => s.user?.id ?? null);
@@ -49,7 +55,10 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
   const [pending, setPending] = useState<Partial<Agent> | null>(null);
   const [inFlight, setInFlight] = useState(0);
   const panel = useRef<ModelPanelHandle>(null);
-  const shown = pending ? { ...agent, ...pending } : agent;
+  const discussionId = host?.discussionId;
+  const discussion = useDiscussionModel(agent, discussionId);
+  const { perDiscussion, override } = discussion;
+  const shown = perDiscussion ? (discussion.agent ?? agent) : pending ? { ...agent, ...pending } : agent;
 
   const { data: runtimes = [] } = useQuery(runtimeListOptions(wsId));
   const runtime = runtimes.find((r) => r.id === shown.runtime_id) ?? null;
@@ -60,11 +69,13 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
       try {
         const saved = await api.updateAgent(agent.id, data as UpdateAgentRequest);
         cacheAgentResponse(qc, wsId, saved, { insertIntoList: false });
+        return true;
       } catch (e) {
         refreshFeaturesOnLockedError(qc, wsId, e);
         toast.error(
           paidFeatureError(e, e instanceof Error ? e.message : tAgents(($) => $.detail.update_failed_toast)),
         );
+        return false;
       } finally {
         setInFlight((n) => n - 1);
         void qc.invalidateQueries({ queryKey: workspaceKeys.agents(wsId) });
@@ -73,12 +84,39 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
     [agent.id, paidFeatureError, qc, tAgents, wsId],
   );
   if (pending && inFlight === 0) setPending(null);
+
+  const { mutateAsync: storeChoice, isPending: storing } = useSetChatSessionModel();
+  const setDraftModel = useDraftChatModel((s) => s.setDraft);
+  const choose = useCallback(
+    (next: ChatModelOverride | null) => {
+      if (!discussionId) return setDraftModel(next);
+      // Not per call: the panel can be gone before the server answers.
+      storeChoice({ workspaceId: wsId, sessionId: discussionId, override: next }).catch((e: unknown) =>
+        toast.error(e instanceof Error ? e.message : tAgents(($) => $.detail.update_failed_toast)),
+      );
+    },
+    [discussionId, setDraftModel, storeChoice, tAgents, wsId],
+  );
+  const save = async (data: Record<string, string>) => {
+    if (perDiscussion) choose(nextChatModel(agent, shown, data, runtimes));
+    else await update(data);
+  };
+  const makeAgentModel = async () => {
+    if (!override) return;
+    const saved = await update({
+      ...(override.runtime_id ? { runtime_id: override.runtime_id } : {}),
+      model: override.model,
+      thinking_level: override.thinking_level,
+      service_tier: override.service_tier,
+    });
+    if (saved) choose(null);
+  };
   const { qoderRuntime, canDiscoverRuntimeModels, runtimeOptions } = useExecutionControls({
     agent: shown,
     runtime,
     runtimes,
     currentUserId: userId,
-    update,
+    update: async (data) => void (await update(data)),
   });
   const catalog = useQuery(runtimeModelsOptions(canDiscoverRuntimeModels ? shown.runtime_id : null));
 
@@ -145,26 +183,58 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
   const rank = levels.findIndex((l) => l.value === level);
   const awake = levels.length > 1 ? (rank < 0 ? 0 : (rank + 1) / levels.length) : 1;
 
+  const scope = perDiscussion ? null : t(($) => $.model_menu.everywhere, { name: agent.name });
   const value = (
     <>
       <ConstructMark model={entry?.id || shown.model || provider} awake={awake} className="hidden h-3 w-5 text-foreground @xs:block" />
+      {override && <span aria-hidden data-slot="chat-model-own" className="size-1.5 shrink-0 rounded-full bg-brand" />}
       <span className="min-w-0 truncate font-medium text-foreground">{modelLabel}</span>
       {levelLabel && <span className="hidden shrink-0 @sm:inline">{levelLabel}</span>}
+      {scope && (
+        <>
+          <span className="hidden min-w-0 truncate border-l border-surface-border pl-1.5 @lg:inline">{scope}</span>
+          <span className="shrink-0 border-l border-surface-border pl-1.5 @lg:hidden">
+            {t(($) => $.model_menu.everywhere_short)}
+          </span>
+        </>
+      )}
     </>
   );
   const valueClass = cn(
-    "flex h-7 min-w-0 max-w-28 items-center gap-1.5 text-caption text-muted-foreground @xs:max-w-36 @sm:max-w-64",
+    "flex h-7 min-w-0 items-center gap-1.5 text-caption text-muted-foreground",
+    scope ? "max-w-44 @xs:max-w-56 @sm:max-w-80 @lg:max-w-96" : "max-w-28 @xs:max-w-36 @sm:max-w-64",
     inline ? "rounded-lg border border-surface-border bg-surface-hover px-2" : "px-1.5",
   );
 
   if (readOnly) {
-    return <span data-slot="chat-model" className={valueClass}>{value}</span>;
+    return (
+      <span data-slot="chat-model" title={scope ?? undefined} className={valueClass}>
+        {value}
+      </span>
+    );
   }
 
   const label = t(($) => $.model_menu.current, {
-    label: t(($) => $.model_menu.label),
+    label: scope ?? (override ? t(($) => $.model_menu.here) : t(($) => $.model_menu.label)),
     value: [modelLabel, levelLabel].filter(Boolean).join(" "),
   });
+  const inSession = !!host?.inSession;
+  // Where a session cannot take the change, say a new one starts.
+  const revertRestarts =
+    !!override &&
+    inSession &&
+    (!!override.runtime_id || (!!override.model && !agent.model) || (!!override.thinking_level && !agent.thinking_level));
+  const note = !perDiscussion
+    ? undefined
+    : [
+        discussion.stale
+          ? t(($) => $.model_menu.discussion_stale, { name: agent.name })
+          : t(($) => $.model_menu.discussion_note, { name: agent.name }),
+        inSession && provider === "openclaw" ? tModel(($) => $.new_session) : null,
+        revertRestarts ? t(($) => $.model_menu.revert_restarts) : null,
+      ]
+        .filter(Boolean)
+        .join(" ");
   const triggerClass = cn(
     valueClass,
     "cursor-pointer outline-none transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
@@ -184,12 +254,25 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
       agent={shown}
       runtimes={offered}
       currentUserId={userId}
-      saving={inFlight > 0}
-      inSession={!!host?.inSession}
+      saving={inFlight > 0 || storing}
+      inSession={inSession}
       noteId={noteId}
+      note={note}
+      actions={
+        override ? (
+          <>
+            <Button variant="outline" size="sm" disabled={storing} onClick={() => choose(null)}>
+              {t(($) => $.model_menu.revert)}
+            </Button>
+            <Button variant="ghost" size="sm" disabled={inFlight > 0} onClick={() => void makeAgentModel()}>
+              {t(($) => $.model_menu.make_agent_model)}
+            </Button>
+          </>
+        ) : null
+      }
       autoFocus={inline}
       openedAt={openedAt}
-      onSave={(data) => void update(data)}
+      onSave={(data) => void save(data)}
       onDone={() => (inline ? close(true) : (setOpen(false), host?.setPhase("closed")))}
     />
   );

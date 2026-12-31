@@ -1,5 +1,8 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
+import { chatSessionsOptions, chatWorkspaceHasTasksOptions } from "@multica/core/chat/queries";
+import { useWorkspaceId } from "@multica/core/hooks";
 import type { AgentConversationStarter } from "@multica/core/types";
 import { cn } from "@multica/ui/lib/utils";
 import { useT } from "../../i18n";
@@ -26,6 +29,22 @@ export function useFallbackConversationStarters(): AgentConversationStarter[] {
       prompt: t(($) => $.conversation_starters.recommend.prompt),
     },
   ];
+}
+
+const NO_STARTERS: AgentConversationStarter[] = [];
+
+/** The generic three are for a workspace where nothing has happened yet, no
+ *  discussion and no task. After that a new chat shows only what its agent's
+ *  owner wrote. */
+export function useNewcomerStarters(): AgentConversationStarter[] {
+  const generic = useFallbackConversationStarters();
+  const wsId = useWorkspaceId();
+  const { data: silent } = useQuery({
+    ...chatSessionsOptions(wsId),
+    select: (sessions) => sessions.length === 0,
+  });
+  const { data: hasTasks } = useQuery(chatWorkspaceHasTasksOptions(wsId));
+  return silent === true && hasTasks === false ? generic : NO_STARTERS;
 }
 
 const ROW_CLASS =

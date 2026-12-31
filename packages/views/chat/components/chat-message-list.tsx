@@ -122,7 +122,7 @@ import { useChoiceOffer } from "./extras/choice-offer";
 import { ChatThinkingStream } from "./chat-thinking-stream";
 import { ChatSoulProvider, useChatSoul } from "./soul/chat-soul";
 import { ChatQuoteContext, QuotedMessageLine, QuoteReplyButton } from "./chat-quote";
-import { BranchButton } from "./chat-branch";
+import { BranchButton } from "./chat-branch"; import { MessageTaskButton } from "./extras/chat-task-from-message";
 import { CollapsibleSlot } from "./collapsible-slot";
 import { InlineChatQueue, type InlineChatQueueProps } from "./chat-inline-queue";
 import { ChatTurnMinimap, type ChatTurnMinimapItem } from "./chat-turn-minimap";
@@ -1272,6 +1272,7 @@ function UserMessageBubble({
         <TooltipContent side="top">{t(($) => $.message_list.copy_action)}</TooltipContent>
       </Tooltip>
       <QuoteReplyButton message={message} className="size-6" />
+      <MessageTaskButton content={message.content} className="size-6" />
       {onResend && (
         <Tooltip>
           <TooltipTrigger
@@ -2027,6 +2028,7 @@ function MessageFooter({
       )}
       {!isPending && <QuoteReplyButton message={message} />}
       {!isPending && <BranchButton message={message} />}
+      {showCopy && <MessageTaskButton content={copyContent} />}
     </div>
   );
 }

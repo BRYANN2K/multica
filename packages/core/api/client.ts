@@ -174,6 +174,7 @@ import type {
   WorkspaceRuntimeRateLimitsResponse,
   Attachment,
   ChatSession,
+  ChatModelOverride,
   ChatSessionPage,
   ChatSessionPageFilters,
   ChatPinnedAgent,
@@ -436,6 +437,7 @@ import {
   ChatPendingTaskSchema,
   ChatQueuedTaskSchema,
   ChatSessionListSchema,
+  ChatSessionSchema,
   ChatSessionPageSchema,
   PrioritizeQueuedChatTaskResponseSchema,
   ReorderQueuedChatTasksResponseSchema,
@@ -468,6 +470,7 @@ import {
   EMPTY_CHAT_MESSAGE_LIST,
   EMPTY_CHAT_PENDING_TASK,
   EMPTY_CHAT_QUEUED_TASK,
+  EMPTY_CHAT_SESSION,
   EMPTY_CHAT_SESSION_LIST,
   EMPTY_CHAT_SESSION_PAGE,
   EMPTY_PRIORITIZE_QUEUED_CHAT_TASK_RESPONSE,
@@ -5790,6 +5793,31 @@ export class ApiClient {
     return this.fetch(`/api/chat/sessions/${id}`, {
       method: "PATCH",
       body: JSON.stringify(data),
+    });
+  }
+
+  /** The model of one discussion. Only for a server that declares it
+   *  (`chat_model_supported`). */
+  async setChatSessionModel(
+    id: string,
+    data: Pick<ChatModelOverride, "runtime_id" | "model" | "thinking_level" | "service_tier">,
+  ): Promise<ChatSession> {
+    const raw: unknown = await this.fetch(`/api/chat/sessions/${id}/model`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+    return parseWithFallback(raw, ChatSessionSchema, EMPTY_CHAT_SESSION, {
+      endpoint: "PUT /api/chat/sessions/{id}/model",
+    });
+  }
+
+  /** Back to the agent's model. */
+  async clearChatSessionModel(id: string): Promise<ChatSession> {
+    const raw: unknown = await this.fetch(`/api/chat/sessions/${id}/model`, {
+      method: "DELETE",
+    });
+    return parseWithFallback(raw, ChatSessionSchema, EMPTY_CHAT_SESSION, {
+      endpoint: "DELETE /api/chat/sessions/{id}/model",
     });
   }
 

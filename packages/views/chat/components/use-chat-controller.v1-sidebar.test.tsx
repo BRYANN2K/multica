@@ -91,6 +91,7 @@ vi.mock("@multica/core/chat/queries", async (importOriginal) => {
 
 vi.mock("@multica/core/chat/mutations", () => ({
   useCreateChatSession: () => ({ mutateAsync: h.createChatSession }),
+  useSetChatSessionModel: () => ({ mutateAsync: vi.fn() }),
   useSetChatSessionProject: () => ({ mutate: vi.fn() }),
   useSetChatSessionArchived: () => ({ mutate: vi.fn() }),
   useMarkChatSessionRead: () => ({ mutate: vi.fn() }),

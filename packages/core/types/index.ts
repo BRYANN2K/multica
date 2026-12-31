@@ -224,6 +224,7 @@ export {
 export type {
   ChatBranchSource,
   ChatSession,
+  ChatModelOverride,
   ChatSessionPage,
   ChatSessionPageFilters,
   ChatLastMessage,

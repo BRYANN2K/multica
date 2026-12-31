@@ -103,6 +103,10 @@ type AppConfig struct {
 	// ignored the unknown JSON field and still returned success, so clients
 	// must fail closed when this declaration is absent.
 	AgentConversationStartersSupported bool `json:"agent_conversation_starters_supported"`
+	// ChatModelSupported tells clients a discussion keeps its own model
+	// (PUT /api/chat/sessions/{id}/model). Without it the model button still
+	// writes the agent, and says so.
+	ChatModelSupported bool `json:"chat_model_supported"`
 	// Older builds acknowledge trigger writes while dropping conditions.
 	WebhookPayloadConditionsSupported bool `json:"webhook_payload_conditions_supported"`
 
@@ -155,6 +159,7 @@ func (h *Handler) GetConfig(w http.ResponseWriter, r *http.Request) {
 		// running, the save gate is running with it.
 		LocalWorktreeSupported:             true,
 		AgentConversationStartersSupported: true,
+		ChatModelSupported:                 true,
 		WebhookPayloadConditionsSupported:  true,
 		IssueCreatePropertiesSupported:     true,
 		IssueBlockersSupported:             true,
