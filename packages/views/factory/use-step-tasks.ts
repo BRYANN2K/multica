@@ -42,6 +42,8 @@ export function useStepTasks(
       statusKey: stepKey,
       state: filters.state,
       projectId: filters.projectId,
+      agentId: filters.agentId,
+      laneKey: filters.laneKey,
       q: filters.q,
     }),
   );
@@ -79,7 +81,7 @@ export function useStepTasks(
   }, [old, runs.data, fallback.data, server.data, step, filters, defaultLane]);
 
   const source = old ? fallback : server;
-  // The server has no filter by agent or lane yet: read on while few tasks
+  // For a server that does not filter by agent or lane: read on while few tasks
   // match, within a bound, so the list is not empty only because of paging.
   const local = !!(filters.agentId || filters.laneKey);
   const pages = source.data?.pages.length ?? 0;

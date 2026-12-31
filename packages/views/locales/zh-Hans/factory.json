@@ -178,7 +178,8 @@
     "ask_placeholder": "告诉 {{name}} 要改什么",
     "ask_prompt": "请用 multica workflow 命令以草稿方式修改工作流 \"{{factory}}\"（id {{id}}），不要发布：",
     "ask_note": "{{name}} 只修改草稿，不会改动正在使用的工厂。",
-    "send": "发送"
+    "send": "发送",
+    "saved_by": "{{name}} 保存了草稿"
   },
   "editor": {
     "choose": "选择",
@@ -284,7 +285,8 @@
     "word_me": "我",
     "word_lead": "负责人",
     "resume": "继续编辑 \"{{name}}\"",
-    "choose": "选择"
+    "choose": "选择",
+    "describe_agent": "智能体"
   },
   "list": {
     "title": "所有工厂",

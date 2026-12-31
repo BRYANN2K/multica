@@ -28,6 +28,8 @@ export const factoryKeys = {
         statusKey: filters.statusKey ?? null,
         state: filters.state ?? null,
         projectId: filters.projectId ?? null,
+        agentId: filters.agentId ?? null,
+        laneKey: filters.laneKey ?? null,
         q: filters.q ?? null,
         limit: filters.limit ?? null,
       },

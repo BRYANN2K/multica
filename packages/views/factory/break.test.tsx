@@ -22,10 +22,13 @@ const { server, workflows } = vi.hoisted(() => ({
 
 vi.mock("@multica/core/api", () => ({
   api: {
-    request: async (path: string) => {
-      if (server.fail) throw new Error("down");
-      return path.includes("/live?") || path.endsWith("/live") ? (server.live ?? { workflows: [] }) : {};
+    getFactoryLive: async () => {
+      // A refusal, so the query gives up at once instead of trying again.
+      if (server.fail) throw new (await import("@multica/core/api/errors")).ApiError("down", 400, "Bad Request");
+      return { ...(server.live as object), supported: true };
     },
+    getFactorySummaries: async () => ({ workflows: [], supported: true }),
+    listFactoryTasks: async () => ({ tasks: [], total: 0, next_cursor: null, supported: true }),
     listIssues: async () => ({ issues: [], total: 0 }),
   },
   ApiError: class extends Error {},

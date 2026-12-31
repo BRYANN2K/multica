@@ -190,7 +190,8 @@
     "ask_placeholder": "Tell {{name}} what should change",
     "ask_prompt": "Change the workflow \"{{factory}}\" (id {{id}}) with the multica workflow command, as a draft, without publishing it: ",
     "ask_note": "{{name}} changes the draft, never the factory in use.",
-    "send": "Send"
+    "send": "Send",
+    "saved_by": "Draft saved by {{name}}"
   },
   "editor": {
     "choose": "Choose",
@@ -301,7 +302,8 @@
     "word_me": "me",
     "word_lead": "lead",
     "resume": "Continue “{{name}}”",
-    "choose": "Choose"
+    "choose": "Choose",
+    "describe_agent": "Agent"
   },
   "list": {
     "title": "All factories",

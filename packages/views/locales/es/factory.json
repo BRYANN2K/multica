@@ -190,7 +190,8 @@
     "ask_placeholder": "Di a {{name}} qué debe cambiar",
     "ask_prompt": "Cambia el flujo «{{factory}}» (id {{id}}) con el comando multica workflow, como borrador y sin publicarlo: ",
     "ask_note": "{{name}} cambia el borrador, nunca la fábrica en uso.",
-    "send": "Enviar"
+    "send": "Enviar",
+    "saved_by": "Borrador guardado por {{name}}"
   },
   "editor": {
     "choose": "Elegir",
@@ -301,7 +302,8 @@
     "word_me": "yo",
     "word_lead": "responsable",
     "resume": "Continuar «{{name}}»",
-    "choose": "Elegir"
+    "choose": "Elegir",
+    "describe_agent": "Agente"
   },
   "list": {
     "title": "Todas las fábricas",

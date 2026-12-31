@@ -178,7 +178,8 @@
     "ask_placeholder": "{{name}}에게 바꿀 점 알려 주기",
     "ask_prompt": "multica workflow 명령으로 워크플로 \"{{factory}}\"(id {{id}})를 게시하지 말고 초안으로 변경해 주세요: ",
     "ask_note": "{{name}}은(는) 초안만 바꾸며 사용 중인 팩토리는 바꾸지 않습니다.",
-    "send": "보내기"
+    "send": "보내기",
+    "saved_by": "{{name}}이(가) 초안을 저장함"
   },
   "editor": {
     "choose": "선택",
@@ -284,7 +285,8 @@
     "word_me": "나",
     "word_lead": "리드",
     "resume": "\"{{name}}\" 이어서 하기",
-    "choose": "선택"
+    "choose": "선택",
+    "describe_agent": "에이전트"
   },
   "list": {
     "title": "모든 팩토리",

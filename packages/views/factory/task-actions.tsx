@@ -17,6 +17,7 @@ import { AssigneePicker } from "../issues/components/pickers/assignee-picker";
 import { StatusPicker } from "../issues/components/pickers/status-picker";
 import { AppLink } from "../navigation";
 import { useT } from "../i18n";
+import { FactorySelect } from "./select";
 
 /** What can be done on a task without leaving the factory. */
 export function TaskActions({
@@ -95,17 +96,13 @@ export function TaskActions({
         )
       )}
       {lanes.length > 1 && (
-        <select
-          aria-label={t(($) => $.sheet.set_lane)}
+        <FactorySelect
+          label={t(($) => $.sheet.set_lane)}
           value={task.lane_key ?? ""}
-          onChange={(event) => setLane.mutate({ issueId: task.id, laneKey: event.target.value || null })}
-          className="h-6 max-w-28 rounded-sm bg-transparent text-micro text-muted-foreground hover:text-foreground"
-        >
-          <option value="">{t(($) => $.sheet.lane)}</option>
-          {lanes.map((lane) => (
-            <option key={lane.key} value={lane.key}>{lane.name}</option>
-          ))}
-        </select>
+          onChange={(value) => setLane.mutate({ issueId: task.id, laneKey: value || null })}
+          options={[{ value: "", label: t(($) => $.sheet.lane) }, ...lanes.map((lane) => ({ value: lane.key, label: lane.name }))]}
+          className="max-w-32 border-transparent bg-transparent text-micro text-muted-foreground data-[size=sm]:h-6 dark:bg-transparent"
+        />
       )}
     </div>
   );

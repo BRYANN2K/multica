@@ -11,7 +11,7 @@ import type { FactoryLive, FactoryStepLive } from "@multica/core/types";
 import { cn } from "@multica/ui/lib/utils";
 import { GripVertical, Plus } from "@multica/ui/icons";
 import { useT } from "../i18n";
-import { FlowCanvas, type Wave } from "./flow-canvas";
+import { FlowCanvas, LINE_INK, type Wave } from "./flow-canvas";
 import { layoutFactory, type Layout, type LayoutNode, type LayoutRoute, type Point } from "./layout";
 import { liveEvents } from "./live";
 import type { FactoryModel, FactoryStepModel } from "./model";
@@ -70,22 +70,24 @@ function arrowOf(route: LayoutRoute): string {
   return `M${x} ${y} L${x - 7 * dx - 3.6 * dy} ${y - 7 * dy + 3.6 * dx} L${x - 7 * dx + 3.6 * dy} ${y - 7 * dy - 3.6 * dx} Z`;
 }
 
-const BASE_ALPHA: Record<LayoutRoute["kind"], number> = { next: 1, back: 0.75, skip: 0.6, route: 0.55 };
+const BASE_ALPHA: Record<LayoutRoute["kind"], number> = { next: 1, back: 0.88, skip: 0.88, route: 0.8 };
 
 const Lines = memo(function Lines({ layout, dim }: { layout: Layout; dim: (route: LayoutRoute) => number }) {
   return (
-    <svg aria-hidden width={layout.width} height={layout.height} className="pointer-events-none absolute top-0 left-0 text-info">
+    <svg aria-hidden width={layout.width} height={layout.height} className={cn("pointer-events-none absolute top-0 left-0", LINE_INK)}>
       {layout.routes.map((route) => (
         <g key={route.id} data-route={route.id} opacity={dim(route)}>
           <path
             d={roundedPath(route.points)}
             fill="none"
             stroke="currentColor"
-            strokeOpacity={0.4}
+            // Half a pixel over, so one pixel is one pixel.
+            transform="translate(0.5 0.5)"
+            strokeOpacity={0.34}
             strokeWidth={1}
             strokeDasharray={route.kind === "back" ? "5 4" : route.kind === "next" ? undefined : "2 4"}
           />
-          <path d={arrowOf(route)} fill="currentColor" />
+          <path d={arrowOf(route)} fill="currentColor" fillOpacity={0.95} transform="translate(0.5 0.5)" />
         </g>
       ))}
     </svg>
@@ -248,6 +250,18 @@ export function FactoryMap({ name, model, live, context, selected, follow, measu
     return out;
   }, [live, model]);
 
+  // The agents at work on each lane, as far as the loaded tasks say.
+  const atWork = useMemo(() => {
+    const out: Record<string, string[]> = {};
+    for (const task of (live?.steps ?? []).flatMap((s) => s.tasks)) {
+      const lane = task.lane_key ?? model.defaultLane;
+      if (!lane || task.state !== "working" || !task.running_agent_id) continue;
+      const found = (out[lane] ??= []);
+      if (!found.includes(task.running_agent_id)) found.push(task.running_agent_id);
+    }
+    return out;
+  }, [live, model.defaultLane]);
+
   const path = model.path;
   const dropProps = (node: LayoutNode, step: FactoryStepModel) => {
     if (!editing) return {};
@@ -313,8 +327,8 @@ export function FactoryMap({ name, model, live, context, selected, follow, measu
                   )}
                 </div>
                 {zone.note && definition?.note && (
-                  <p dir="auto" className="absolute truncate text-body leading-5 text-muted-foreground" style={{ left: zone.note.x, top: zone.note.y, width: zone.note.w }} title={definition.note}>
-                    {definition.note}
+                  <p dir="auto" className="absolute flex items-center text-caption leading-4 text-muted-foreground" style={{ left: zone.note.x, top: zone.note.y, width: zone.note.w, height: zone.note.h }} title={definition.note}>
+                    <span className="line-clamp-2 break-words">{definition.note}</span>
                   </p>
                 )}
               </div>
@@ -341,7 +355,7 @@ export function FactoryMap({ name, model, live, context, selected, follow, measu
             const stepLive: FactoryStepLive | undefined = numbers.get(node.key);
             let content: ReactNode = null;
             if (node.kind === "band") {
-              content = <LanesBand model={model} counts={counts} active={follow?.lane} />;
+              content = <LanesBand model={model} counts={counts} atWork={atWork} active={follow?.lane} />;
             } else if (node.kind === "fold") {
               const live_ = { failed: 0, waits: 0, working: 0, queued: 0, idle: 0 };
               let sum = 0;

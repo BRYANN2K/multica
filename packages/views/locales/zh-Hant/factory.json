@@ -178,7 +178,8 @@
     "ask_placeholder": "告訴 {{name}} 要改什麼",
     "ask_prompt": "請用 multica workflow 指令以草稿方式修改工作流 \"{{factory}}\"（id {{id}}），不要發布：",
     "ask_note": "{{name}} 只修改草稿，不會更動使用中的工廠。",
-    "send": "傳送"
+    "send": "傳送",
+    "saved_by": "{{name}} 儲存了草稿"
   },
   "editor": {
     "choose": "選擇",
@@ -284,7 +285,8 @@
     "word_me": "我",
     "word_lead": "負責人",
     "resume": "繼續編輯 \"{{name}}\"",
-    "choose": "選擇"
+    "choose": "選擇",
+    "describe_agent": "AI 代理"
   },
   "list": {
     "title": "所有工廠",

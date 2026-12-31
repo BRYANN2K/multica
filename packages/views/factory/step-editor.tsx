@@ -29,9 +29,9 @@ import {
 } from "./draft";
 import { StepIconSearch } from "./icon-picker";
 import type { FactoryStepModel } from "./model";
+import { FactorySelect } from "./select";
 import { StepGlyph } from "./step-glyph";
 
-export const FIELD = "h-8 w-full rounded-md border border-surface-border bg-card px-2 text-body text-foreground disabled:opacity-60";
 const RETURN_LIMITS = [1, 2, 3, 5, 10];
 
 export function Section({ label, note, children }: { label: string; note?: string; children: React.ReactNode }) {
@@ -109,22 +109,17 @@ export function StepEditor({ draft, step, model, edit, canEdit, workflowId, work
               className="h-8"
             />
           ) : (
-            <select
-              className={FIELD}
-              aria-label={t(($) => $.editor.status)}
+            <FactorySelect
+              className="w-full"
+              label={t(($) => $.editor.status)}
               value={key}
               disabled={!canEdit}
-              onChange={(e) => {
-                const next = e.target.value;
+              options={[{ value: key, label: model.status.name }, ...others.map((other) => ({ value: other, label: nameOf(other) }))]}
+              onChange={(next) => {
                 edit((now) => replaceStatus(now, key, next));
                 onReplaced(next);
               }}
-            >
-              <option value={key}>{model.status.name}</option>
-              {others.map((other) => (
-                <option key={other} value={other}>{nameOf(other)}</option>
-              ))}
-            </select>
+            />
           )}
         </Section>
       )}
@@ -145,40 +140,58 @@ export function StepEditor({ draft, step, model, edit, canEdit, workflowId, work
           )}
 
           <Section label={t(($) => $.editor.gate)} note={step.gate === "checks" ? t(($) => $.editor.gate_note) : undefined}>
-            <select className={FIELD} aria-label={t(($) => $.editor.gate)} disabled={!canEdit} value={step.gate ?? "none"} onChange={(e) => change({ gate: e.target.value as "none" | "checks" })}>
-              <option value="none">{t(($) => $.editor.gate_none)}</option>
-              <option value="checks">{t(($) => $.editor.gate_checks)}</option>
-            </select>
+            <FactorySelect
+              className="w-full"
+              label={t(($) => $.editor.gate)}
+              disabled={!canEdit}
+              value={step.gate ?? "none"}
+              onChange={(value) => change({ gate: value as "none" | "checks" })}
+              options={[{ value: "none", label: t(($) => $.editor.gate_none) }, { value: "checks", label: t(($) => $.editor.gate_checks) }]}
+            />
           </Section>
 
           {(step.gate === "checks" && !(runs && !step.route_by_instructions)) && (
             <Section label={t(($) => $.editor.back)}>
-              <select className={FIELD} aria-label={t(($) => $.editor.back)} disabled={!canEdit} value={step.back_status_key ?? ""} onChange={(e) => change({ back_status_key: e.target.value || undefined })}>
-                <option value="">{t(($) => $.editor.back_none)}</option>
-                {listed.steps.filter((s) => s.status_key !== key).map((s) => (
-                  <option key={s.status_key} value={s.status_key}>{nameOf(s.status_key)}</option>
-                ))}
-              </select>
+              <FactorySelect
+                className="w-full"
+                label={t(($) => $.editor.back)}
+                disabled={!canEdit}
+                value={step.back_status_key ?? ""}
+                onChange={(value) => change({ back_status_key: value || undefined })}
+                options={[
+                  { value: "", label: t(($) => $.editor.back_none) },
+                  ...listed.steps.filter((s) => s.status_key !== key).map((s) => ({ value: s.status_key, label: nameOf(s.status_key) })),
+                ]}
+              />
             </Section>
           )}
 
           <Section label={t(($) => $.editor.returns)}>
-            <select className={FIELD} aria-label={t(($) => $.editor.returns)} disabled={!canEdit} value={step.max_returns ?? 0} onChange={(e) => change({ max_returns: Number(e.target.value) })}>
-              <option value={0}>{t(($) => $.editor.returns_none)}</option>
-              {[...new Set([...RETURN_LIMITS, ...(step.max_returns ? [step.max_returns] : [])])].sort((a, b) => a - b).map((n) => (
-                <option key={n} value={n}>{t(($) => $.editor.returns_value, { count: n })}</option>
-              ))}
-            </select>
+            <FactorySelect
+              className="w-full"
+              label={t(($) => $.editor.returns)}
+              disabled={!canEdit}
+              value={String(step.max_returns ?? 0)}
+              onChange={(value) => change({ max_returns: Number(value) })}
+              options={[
+                { value: "0", label: t(($) => $.editor.returns_none) },
+                ...[...new Set([...RETURN_LIMITS, ...(step.max_returns ? [step.max_returns] : [])])]
+                  .sort((a, b) => a - b)
+                  .map((n) => ({ value: String(n), label: t(($) => $.editor.returns_value, { count: n }) })),
+              ]}
+            />
           </Section>
 
           {childOptions.length > 0 && (
             <Section label={t(($) => $.editor.child)}>
-              <select className={FIELD} aria-label={t(($) => $.editor.child)} disabled={!canEdit} value={step.child_workflow_id ?? ""} onChange={(e) => change({ child_workflow_id: e.target.value })}>
-                <option value="">{t(($) => $.editor.child_none)}</option>
-                {childOptions.map((w) => (
-                  <option key={w.id} value={w.id}>{w.name}</option>
-                ))}
-              </select>
+              <FactorySelect
+                className="w-full"
+                label={t(($) => $.editor.child)}
+                disabled={!canEdit}
+                value={step.child_workflow_id ?? ""}
+                onChange={(value) => change({ child_workflow_id: value })}
+                options={[{ value: "", label: t(($) => $.editor.child_none) }, ...childOptions.map((w) => ({ value: w.id, label: w.name }))]}
+              />
             </Section>
           )}
         </>
@@ -200,22 +213,20 @@ export function StepEditor({ draft, step, model, edit, canEdit, workflowId, work
           </Section>
 
           <Section label={t(($) => $.editor.zone)}>
-            <select
-              className={FIELD}
-              aria-label={t(($) => $.editor.zone)}
+            <FactorySelect
+              className="w-full"
+              label={t(($) => $.editor.zone)}
               disabled={!canEdit}
               value={step.zone_key ?? ""}
-              onChange={(e) => {
-                const value = e.target.value;
-                edit((now) => (value === "+" ? addZone(now, t(($) => $.editor.zone_default, { number: now.zones.length + 1 }), key) : setStepZone(now, key, value || null)));
-              }}
-            >
-              <option value="">{t(($) => $.editor.zone_none)}</option>
-              {draft.zones.map((zone) => (
-                <option key={zone.key} value={zone.key}>{zone.name}</option>
-              ))}
-              <option value="+">{t(($) => $.editor.zone_new)}</option>
-            </select>
+              onChange={(value) =>
+                edit((now) => (value === "+" ? addZone(now, t(($) => $.editor.zone_default, { number: now.zones.length + 1 }), key) : setStepZone(now, key, value || null)))
+              }
+              options={[
+                { value: "", label: t(($) => $.editor.zone_none) },
+                ...draft.zones.map((zone) => ({ value: zone.key, label: zone.name })),
+                { value: "+", label: t(($) => $.editor.zone_new) },
+              ]}
+            />
           </Section>
         </>
       )}

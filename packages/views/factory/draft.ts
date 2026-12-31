@@ -3,6 +3,7 @@
  * history behind undo and redo, what changed, and the save it turns into.
  */
 
+import type { FactoryDraftInput } from "@multica/core/factory/types";
 import type {
   FactoryStep,
   FactoryWorkflow,
@@ -44,7 +45,7 @@ export const blankStep = (status_key: string, rest: Partial<DraftStep> = {}): Dr
 /** A workflow or its saved draft, as something to edit. */
 export function draftOf(workflow: Pick<FactoryWorkflow, "name" | "description" | "steps" | "lanes" | "zones" | "default_lane_key">): Draft {
   return {
-    name: workflow.name,
+    name: workflow.name ?? "",
     description: workflow.description ?? "",
     steps: order(workflow.steps.map((s) => ({ ...s }))),
     lanes: (workflow.lanes ?? []).map((l) => ({ ...l })),
@@ -395,7 +396,7 @@ export function withExistingStatuses(draft: Draft, statuses: readonly { key: str
   return next;
 }
 
-/** The server renders only statuses that exist, so lines to new steps wait for a second save. */
+/** A save names statuses by key, so the ones a draft wants are created first. */
 export function writeOf(draft: Draft, options: { isDefault?: boolean } = {}): IssueWorkflowWriteRequest {
   const real = new Set(draft.steps.flatMap((s) => (s.new_status ? [] : [s.status_key])));
   const lanes = new Set(draft.lanes.map((l) => l.key));
@@ -433,20 +434,24 @@ export function writeOf(draft: Draft, options: { isDefault?: boolean } = {}): Is
   } as IssueWorkflowWriteRequest;
 }
 
-/** Whether lines point at steps that only exist after the first save. */
-export const needsSecondSave = (draft: Draft) =>
+/** Whether lines or instructions point at a step whose status does not exist yet. */
+export const pointsAtNew = (draft: Draft) =>
   draft.steps.some(
     (s) => (s.next_status_key && isNewKey(s.next_status_key)) || (s.back_status_key && isNewKey(s.back_status_key)) || referencedKeys(s.instructions).some(isNewKey),
   );
 
-/** After the first save, the new statuses have keys: point the lines at them. */
-export function withCreatedKeys(draft: Draft, saved: Pick<FactoryWorkflow, "steps">, nameOfKey: (key: string) => string): Draft {
-  let next = draft;
-  for (const step of draft.steps) {
-    if (!step.new_status) continue;
-    const name = step.new_status.name.trim().toLocaleLowerCase();
-    const created = saved.steps.find((s) => !next.steps.some((d) => d.status_key === s.status_key) && nameOfKey(s.status_key).trim().toLocaleLowerCase() === name);
-    if (created) next = replaceStatus(next, step.status_key, created.status_key);
-  }
-  return next;
+/**
+ * The draft as the server keeps and publishes it: the same as a save, with every
+ * field spelled out, since publishing reads them all.
+ */
+export function documentOf(draft: Draft, name = draft.name.trim()): FactoryDraftInput {
+  const write = writeOf(draft);
+  return {
+    name,
+    description: write.description ?? "",
+    steps: (write.steps ?? []).map((step) => ({ handler: NONE, instructions: "", ...step })) as FactoryDraftInput["steps"],
+    lanes: draft.lanes,
+    zones: draft.zones,
+    default_lane_key: draft.default_lane_key ?? "",
+  };
 }
