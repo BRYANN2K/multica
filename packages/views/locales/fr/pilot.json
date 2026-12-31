@@ -108,7 +108,8 @@
     "failed": "Exécution en échec",
     "quota": "Quota épuisé",
     "checks": "Vérifications en échec",
-    "notice": "Vous attend"
+    "notice": "Vous attend",
+    "held": "Retenue"
   },
   "asks": {
     "answer": "{{agent}} vous demande",
@@ -120,7 +121,8 @@
     "failed": "L’exécution de {{agent}} a échoué",
     "quota": "{{agent}} n’a plus de quota",
     "checks": "Les vérifications du travail de {{agent}} échouent",
-    "notice": "{{agent}} a besoin de vous"
+    "notice": "{{agent}} a besoin de vous",
+    "held": "La tâche de {{agent}} est retenue"
   },
   "detail": {
     "stopped_ago": "Arrêté {{ago}}",
@@ -147,6 +149,8 @@
     "try": "Essayer",
     "try_named": "Essayer {{name}}",
     "ask_fix": "Demander à {{agent}} de corriger",
-    "fix_text": "Les vérifications de cette pull request échouent. Pouvez-vous les corriger ?"
+    "fix_text": "Les vérifications de cette pull request échouent. Pouvez-vous les corriger ?",
+    "looked": "{{agent}} a regardé",
+    "advises_looked": "{{agent}} conseille « {{option}} », et a regardé"
   }
 }

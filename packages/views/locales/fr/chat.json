@@ -216,7 +216,10 @@
     "retry_fresh_context": "Réessayer dans un contexte neuf",
     "project_fresh_context_guidance": "Cette conversation a dépassé la limite de contexte du modèle. Réessayez ou envoyez un nouveau message pour continuer dans une nouvelle session en conservant le contexte du projet.",
     "in_place_fresh_context_guidance": "Cette conversation a dépassé la limite de contexte du modèle. Réessayez ou envoyez un nouveau message pour continuer dans une nouvelle session.",
-    "context_compacted_notice": "Contexte antérieur organisé"
+    "context_compacted_notice": "Contexte antérieur organisé",
+    "asks_you": "{{agent}} vous demande",
+    "agent_asks_you": "L’agent vous demande",
+    "answer_otherwise": "Répondre autrement"
   },
   "session_history": {
     "untitled": "Sans titre",
@@ -538,7 +541,8 @@
       "days_hint": "En jours. Ensuite elle s’arrête, et l’agent le dit.",
       "max_turns": "Réponses par surveillance",
       "max_turns_hint": "Le nombre de fois qu’une surveillance peut réveiller l’agent."
-    }
+    },
+    "review": "Relire"
   },
   "model_menu": {
     "label": "Modèle et effort",

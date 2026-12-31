@@ -25,7 +25,6 @@
     "none": "Rien d'autre n'attend votre relecture."
   },
   "detail": {
-    "back": "Revenir à la liste",
     "deleted": "Cette tâche a été supprimée",
     "load_failed": "Cette pull request n'a pas pu être lue",
     "gone": "Plus aucune pull request n'est liée à cette tâche",

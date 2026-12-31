@@ -13,8 +13,8 @@ import { formatDuration } from "../../../dashboard/utils";
 import { useLocale, useT } from "../../../i18n";
 import { useStepHandlerLabel } from "../../../workflows/step-handler";
 import { useStatusLabel } from "../../utils/status-label";
-import { useColumnWorkflow } from "../../utils/workflow-columns";
 import { workflowHistory, type Visit } from "../../utils/workflow-history";
+import { laneOf, useTaskWorkflow } from "../task-flow";
 import { formatRunning, runningTask } from "./facts";
 import { taskPath, type PathStep } from "./task-path-data";
 
@@ -50,14 +50,18 @@ export function TaskPath({
   onMove?: (status: IssueStatus) => void;
 }) {
   const { t } = useT("tasks");
-  const wsId = useWorkspaceId();
-  const { workflow } = useColumnWorkflow(wsId, issue.project_id, false);
+  const workflow = useTaskWorkflow(issue);
   const running = !!runningTask(tasks);
   const now = useTick(running ? 1000 : IDLE_TICK_MS);
   const history = useMemo(() => workflowHistory({ issue, timeline, tasks }, now), [issue, timeline, tasks, now]);
   if (!workflow) return null;
+  // A lane skips steps; one the task has been through stays.
+  const lane = laneOf(workflow, issue)?.key;
+  const onPath = workflow.steps.filter(
+    (s) => !lane || !s.lane_keys?.length || s.lane_keys.includes(lane) || s.status_key === issue.status || history.visits.some((v) => v.status === s.status_key),
+  );
   const { steps, returns } = taskPath(
-    workflow.steps.map((s) => s.status_key),
+    onPath.map((s) => s.status_key),
     issue.status,
     history.visits,
   );

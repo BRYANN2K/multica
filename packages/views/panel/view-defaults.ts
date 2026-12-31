@@ -20,9 +20,10 @@ export const DEFAULT_BLOCKS: Record<PanelPlaceKind, PanelBlock[]> = {
     full("agents"),
   ],
   issue: [
+    full("properties"),
     half("pull_requests"),
     half("try"),
-    full("properties"),
+    full("runs"),
     full("linked"),
     full("relations"),
     full("deliverables"),

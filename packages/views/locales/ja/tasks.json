@@ -26,12 +26,22 @@
     "open": "開く",
     "merge": "マージ",
     "merges_into": "{{checks}} の後に {{target}} へマージ",
-    "checks_failed_other": "{{count}} 件失敗"
+    "checks_failed_other": "{{count}} 件失敗",
+    "held_other": "{{count}} 回の差し戻しで停止",
+    "run_failed": "実行に失敗しました",
+    "checks_red_other": "{{count}} 件のチェックが失敗",
+    "checks_pending": "チェック実行中",
+    "checks_passed_other": "{{count}} 件のチェックに合格",
+    "merged": "マージ済み",
+    "merged_ago": "{{time}}にマージ",
+    "for_actor": "担当：{{name}}",
+    "nobody": "担当者なし"
   },
   "header": {
     "recent_projects": "最近のプロジェクト",
     "waiting_other": "{{count}} 件があなたの対応待ち",
-    "steps_other": "{{count}} ステップ"
+    "steps_other": "{{count}} ステップ",
+    "running": "エージェント作業中"
   },
   "create": {
     "placeholder": "タスクを説明すると {{agent}} が対応します",
@@ -43,14 +53,6 @@
     "retry": "再試行"
   },
   "task": {
-    "tabs_label": "タスクのセクション",
-    "tab": {
-      "criteria": "基準",
-      "activity": "やり取り",
-      "request": "依頼内容",
-      "runs": "実行"
-    },
-    "unread": "新着メッセージ",
     "never_there": "このステップを通った記録はありません",
     "move_here": "タスクをここに移動",
     "now": "いま",
@@ -58,7 +60,23 @@
     "queued": "開始待ち",
     "back": "戻る",
     "write_to": "このタスクについて {{agent}} に書く",
-    "no_criteria": "このタスクにはまだ基準がありません",
-    "sent_back_other": "{{count}} 回差し戻し"
+    "sent_back_other": "{{count}} 回差し戻し",
+    "then": "、次は{{step}}",
+    "then_with": "、次は{{who}}が{{step}}",
+    "running_places": "このタスクで実行中",
+    "review": "#{{number}} をレビュー",
+    "exchanges": "やりとり"
+  },
+  "lane": {
+    "label": "レーン: {{name}}",
+    "title": "レーン",
+    "failed": "レーンを変更できませんでした"
+  },
+  "hold": {
+    "why_other": "「{{step}}」がこのタスクを {{count}} 回差し戻しました。",
+    "limit_other": "上限は {{count}} 回です。再開するまで誰も作業しません。",
+    "told": "{{name}} さんに通知しました。",
+    "release": "再開する",
+    "failed": "タスクは保留のままです"
   }
 }

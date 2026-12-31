@@ -241,7 +241,9 @@
     "see_comment": "Ver o comentário",
     "see_proof": "Ver a prova de {{name}}",
     "see_verdict": "Ver a verificação de {{name}}",
-    "copy": "Copiar"
+    "copy": "Copiar",
+    "your_verdict": "Seu veredito",
+    "save_failed": "Seu veredito não foi salvo"
   },
   "train": {
     "open": "Preparar um trem",

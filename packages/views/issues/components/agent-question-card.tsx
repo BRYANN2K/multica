@@ -99,7 +99,13 @@ export function CommentBodyContent({ issueId, entry }: { issueId: string; entry:
  * The body of a question comment: the agent's text, then the card. Replaces
  * the Markdown copy in `content`.
  */
-export function AgentQuestionBody({ issueId, entry, question }: { issueId: string; entry: TimelineEntry; question: AgentQuestion }) {
+export function AgentQuestionBody({ issueId, entry, question, choiceCards = false }: {
+  issueId: string;
+  entry: TimelineEntry;
+  question: AgentQuestion;
+  /** One single-choice question drawn as cards that answer in one press, under a heading that already says it. */
+  choiceCards?: boolean;
+}) {
   const closed = Boolean(entry.question_dismissed || entry.question_answered_at);
   const draftKey = questionDraftKey(issueId, entry.id);
   const qc = useQueryClient();
@@ -124,12 +130,12 @@ export function AgentQuestionBody({ issueId, entry, question }: { issueId: strin
         ? <DismissedQuestion question={question} />
         : entry.question_answered_at
           ? <AnsweredQuestion issueId={issueId} entry={entry} question={question} />
-          : <AgentQuestionCard key={draftKey} draftKey={draftKey} request={request} issueId={issueId} entry={entry} question={question} />}
+          : <AgentQuestionCard key={draftKey} draftKey={draftKey} request={request} issueId={issueId} entry={entry} question={question} choiceCards={choiceCards} />}
     </>
   );
 }
 
-function AgentQuestionCard({ draftKey, request, issueId, entry, question }: { draftKey: string; request: "answer" | "dismiss" | null; issueId: string; entry: TimelineEntry; question: AgentQuestion }) {
+function AgentQuestionCard({ draftKey, request, issueId, entry, question, choiceCards }: { draftKey: string; request: "answer" | "dismiss" | null; issueId: string; entry: TimelineEntry; question: AgentQuestion; choiceCards: boolean }) {
   const { t } = useT("issues");
   const { getActorName } = useActorName();
   const registerCard = useRegisterOpenQuestionCard(entry.id);
@@ -148,6 +154,7 @@ function AgentQuestionCard({ draftKey, request, issueId, entry, question }: { dr
   const current = questions[Math.min(step, questions.length - 1)]!;
   const draft = drafts[current.id];
   const multi = questions.length > 1;
+  const cards = choiceCards && !multi && current.type === "single";
   const titledTabs = questions.length <= MAX_TITLED_TABS;
   const isLast = step >= questions.length - 1;
   const answers = questions.flatMap((q) => toAnswer(q, drafts[q.id]) ?? []);
@@ -205,13 +212,15 @@ function AgentQuestionCard({ draftKey, request, issueId, entry, question }: { dr
     if (id === OTHER) requestAnimationFrame(() => otherRef.current?.focus());
   };
 
-  const submit = () => {
+  /** `chosen` answers with that option alone, as the press on its card does. */
+  const submit = (chosen?: string) => {
     // Read now: the click that submits may have just saved the note being written.
     const sent = held ? useCommentDraftStore.getState().getAnnotations(held.draftKey) : EMPTY_REPLY_ANNOTATIONS;
-    if (!(canSubmit || sent.length > 0) || busy || held?.isReplying()) return;
+    if (!(chosen || canSubmit || sent.length > 0) || busy || held?.isReplying()) return;
+    const picked = chosen ? (toAnswer(current, { selected: [chosen], other: "" }) ?? undefined) : undefined;
     answer.mutateAsync({
       commentId: entry.id,
-      answers,
+      answers: picked ? [picked] : answers,
       ...(sent.length > 0 ? { annotations: sent.map(({ quote, note }) => ({ quote: trimQuoteBlankLines(quote), note })) } : {}),
       ...(trimmedNote ? { note: trimmedNote } : {}),
     }).then(
@@ -302,7 +311,7 @@ function AgentQuestionCard({ draftKey, request, issueId, entry, question }: { dr
       data-open-question-id={entry.id}
       tabIndex={-1}
       onKeyDown={onKeyDown}
-      className="mt-3 overflow-hidden rounded-lg border border-border bg-background outline-none"
+      className={cn("mt-3 overflow-hidden outline-none", !cards && "rounded-lg border border-border bg-background")}
     >
       {multi && (
         <div className="flex flex-wrap-reverse items-center gap-1 border-b border-border/60 px-2 py-1.5">
@@ -341,9 +350,10 @@ function AgentQuestionCard({ draftKey, request, issueId, entry, question }: { dr
         </div>
       )}
 
-      <div className="px-3 pt-3 pb-2">
+      <div className={cards ? "pb-2" : "px-3 pt-3 pb-2"}>
         <div className="flex items-start gap-2">
-          <div className="min-w-0 flex-1 text-body font-medium">{current.title}</div>
+          <div className={cn("min-w-0 flex-1 text-body font-medium", cards && "sr-only")}>{current.title}</div>
+          {cards && <span className="flex-1" />}
           {!multi && <div className="-mt-0.5 -mr-1">{dismissButton}</div>}
         </div>
         {(current.description || current.type === "multiple") && (
@@ -354,6 +364,27 @@ function AgentQuestionCard({ draftKey, request, issueId, entry, question }: { dr
             )}
           </div>
         )}
+        {cards && (
+          <ul aria-label={current.title} className="mt-1 mb-2 grid gap-2 @md:grid-cols-2">
+            {current.options.map((o) => (
+              <li key={o.id} className="flex min-w-0 flex-col items-start gap-1 rounded-card border bg-card p-4">
+                <span className="text-body font-semibold break-words">{o.label}</span>
+                {o.description && <span className="text-label text-muted-foreground">{o.description}</span>}
+                {o.recommended && <span className="text-caption text-muted-foreground">{t(($) => $.comment.question.recommended)}</span>}
+                <Button
+                  size="sm"
+                  variant={o.recommended ? "default" : "outline"}
+                  className="mt-auto max-w-full"
+                  disabled={busy}
+                  aria-label={t(($) => $.comment.question.choose_named, { option: o.label })}
+                  onClick={() => submit(o.id)}
+                >
+                  {t(($) => $.comment.question.choose)}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
         <div
           ref={choicesRef}
           tabIndex={-1}
@@ -361,7 +392,7 @@ function AgentQuestionCard({ draftKey, request, issueId, entry, question }: { dr
           role={current.type === "single" ? "radiogroup" : "group"}
           aria-label={current.title}
         >
-          {current.options.map((o, i) => (
+          {!cards && current.options.map((o, i) => (
             <OptionRow
               key={o.id}
               kind={current.type}
@@ -421,7 +452,7 @@ function AgentQuestionCard({ draftKey, request, issueId, entry, question }: { dr
             const value = e.target.value;
             updateCard((prev) => ({ ...prev, note: value }));
           }}
-          placeholder={t(($) => $.comment.question.note_placeholder)}
+          placeholder={t(($) => (cards ? $.comment.question.otherwise_placeholder : $.comment.question.note_placeholder))}
           aria-label={t(($) => $.comment.question.note_label)}
           className="block max-h-28 w-full resize-none overflow-y-auto bg-transparent px-3 py-2 text-body leading-relaxed outline-none placeholder:text-faint-foreground disabled:cursor-default disabled:opacity-70"
         />
@@ -465,7 +496,7 @@ function AgentQuestionCard({ draftKey, request, issueId, entry, question }: { dr
           <Button
             size="sm"
             variant={isLast ? "default" : "ghost"}
-            onClick={submit}
+            onClick={() => submit()}
             disabled={!canSubmit || busy}
             data-testid="agent-question-submit"
             className={cn(!isLast && "order-first", !isLast && !canSubmit && "invisible")}

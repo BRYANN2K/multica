@@ -216,7 +216,10 @@
     "retry_fresh_context": "Retry in fresh context",
     "project_fresh_context_guidance": "This conversation exceeded the model's context window. Retry or send a new message to continue in a fresh model session while keeping project context.",
     "in_place_fresh_context_guidance": "This conversation exceeded the model's context window. Retry or send a new message to continue in a fresh model session.",
-    "context_compacted_notice": "Earlier context organized"
+    "context_compacted_notice": "Earlier context organized",
+    "asks_you": "{{agent}} asks you",
+    "agent_asks_you": "The agent asks you",
+    "answer_otherwise": "Answer otherwise"
   },
   "session_history": {
     "untitled": "Untitled",
@@ -538,7 +541,8 @@
       "days_hint": "In days. Then the watch ends, and the agent says so.",
       "max_turns": "Replies per watch",
       "max_turns_hint": "The most times one watch may wake the agent."
-    }
+    },
+    "review": "Review"
   },
   "model_menu": {
     "label": "Model and effort",

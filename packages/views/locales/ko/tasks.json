@@ -26,12 +26,22 @@
     "open": "열기",
     "merge": "병합",
     "merges_into": "{{checks}} 후 {{target}}에 병합",
-    "checks_failed_other": "{{count}}개 실패"
+    "checks_failed_other": "{{count}}개 실패",
+    "held_other": "{{count}}번 반려된 후 중단됨",
+    "run_failed": "실행 실패",
+    "checks_red_other": "검사 {{count}}개 실패",
+    "checks_pending": "검사 실행 중",
+    "checks_passed_other": "검사 {{count}}개 통과",
+    "merged": "병합됨",
+    "merged_ago": "{{time}} 병합됨",
+    "for_actor": "담당: {{name}}",
+    "nobody": "담당자 없음"
   },
   "header": {
     "recent_projects": "최근 프로젝트",
     "waiting_other": "{{count}}건이 내 처리 대기",
-    "steps_other": "{{count}}단계"
+    "steps_other": "{{count}}단계",
+    "running": "에이전트 작업 중"
   },
   "create": {
     "placeholder": "작업을 설명하면 {{agent}}이(가) 처리합니다",
@@ -43,14 +53,6 @@
     "retry": "다시 시도"
   },
   "task": {
-    "tabs_label": "작업 섹션",
-    "tab": {
-      "criteria": "기준",
-      "activity": "대화",
-      "request": "요청",
-      "runs": "실행"
-    },
-    "unread": "새 메시지",
     "never_there": "이 단계를 거친 기록이 없습니다",
     "move_here": "작업을 여기로 이동",
     "now": "지금",
@@ -58,7 +60,23 @@
     "queued": "시작 대기 중",
     "back": "뒤로",
     "write_to": "이 작업에 대해 {{agent}}에게 쓰기",
-    "no_criteria": "이 작업에는 아직 기준이 없습니다",
-    "sent_back_other": "{{count}}번 반려"
+    "sent_back_other": "{{count}}번 반려",
+    "then": ", 다음은 {{step}}",
+    "then_with": ", 다음은 {{who}}의 {{step}}",
+    "running_places": "이 작업에서 실행 중",
+    "review": "#{{number}} 검토",
+    "exchanges": "대화"
+  },
+  "lane": {
+    "label": "레인: {{name}}",
+    "title": "레인",
+    "failed": "레인을 바꾸지 못했습니다"
+  },
+  "hold": {
+    "why_other": "“{{step}}” 단계가 이 작업을 {{count}}번 돌려보냈습니다.",
+    "limit_other": "한도는 {{count}}번입니다. 다시 진행시키기 전까지 아무도 작업하지 않습니다.",
+    "told": "{{name}}님에게 알렸습니다.",
+    "release": "다시 진행",
+    "failed": "작업이 아직 보류 중입니다"
   }
 }

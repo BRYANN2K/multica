@@ -25,7 +25,6 @@
     "none": "Nada mais aguarda sua revisão."
   },
   "detail": {
-    "back": "Voltar à lista",
     "deleted": "Esta tarefa foi excluída",
     "load_failed": "Não foi possível ler este pull request",
     "gone": "Nenhum pull request está mais vinculado a esta tarefa",

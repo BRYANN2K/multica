@@ -85,6 +85,10 @@ vi.mock("@multica/core/workspace/queries", () => ({
     queryKey: ["workspaces", WS_ID, "agents"],
     queryFn: () => mockApi.listAgents(),
   }),
+  agentNameListOptions: () => ({
+    queryKey: ["workspaces", WS_ID, "agent-names"],
+    queryFn: () => Promise.resolve([]),
+  }),
   squadListOptions: () => ({
     queryKey: ["workspaces", WS_ID, "squads"],
     queryFn: () => mockApi.listSquads(),

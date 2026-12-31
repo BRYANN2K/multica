@@ -29,7 +29,25 @@
     "checks_failed_one": "{{count}} с ошибкой",
     "checks_failed_few": "{{count}} с ошибками",
     "checks_failed_many": "{{count}} с ошибками",
-    "checks_failed_other": "{{count}} с ошибкой"
+    "checks_failed_other": "{{count}} с ошибкой",
+    "held_one": "Остановлена после {{count}} возврата",
+    "held_few": "Остановлена после {{count}} возвратов",
+    "held_many": "Остановлена после {{count}} возврата",
+    "held_other": "Остановлена после {{count}} возвратов",
+    "run_failed": "Запуск завершился ошибкой",
+    "checks_red_one": "{{count}} проверка не пройдена",
+    "checks_red_few": "{{count}} проверки не пройдены",
+    "checks_red_many": "{{count}} проверки не пройдены",
+    "checks_red_other": "{{count}} проверок не пройдено",
+    "checks_pending": "Идут проверки",
+    "checks_passed_one": "{{count}} проверка пройдена",
+    "checks_passed_few": "{{count}} проверки пройдены",
+    "checks_passed_many": "{{count}} проверки пройдены",
+    "checks_passed_other": "{{count}} проверок пройдено",
+    "merged": "Слита",
+    "merged_ago": "Слита {{time}}",
+    "for_actor": "Исполнитель: {{name}}",
+    "nobody": "Без исполнителя"
   },
   "header": {
     "recent_projects": "Недавние проекты",
@@ -40,7 +58,8 @@
     "steps_one": "{{count}} этап",
     "steps_few": "{{count}} этапа",
     "steps_many": "{{count}} этапов",
-    "steps_other": "{{count}} этапа"
+    "steps_other": "{{count}} этапа",
+    "running": "Агент работает"
   },
   "create": {
     "placeholder": "Опишите задачу, {{agent}} займётся ею",
@@ -52,14 +71,6 @@
     "retry": "Повторить"
   },
   "task": {
-    "tabs_label": "Разделы задачи",
-    "tab": {
-      "criteria": "Критерии",
-      "activity": "Обсуждение",
-      "request": "Запрос",
-      "runs": "Запуски"
-    },
-    "unread": "Новые сообщения",
     "never_there": "Прохождение этого этапа не записано",
     "move_here": "Переместить задачу сюда",
     "now": "Сейчас",
@@ -67,10 +78,32 @@
     "queued": "Ждёт запуска",
     "back": "Назад",
     "write_to": "Напишите {{agent}} об этой задаче",
-    "no_criteria": "В этой задаче пока нет критериев",
     "sent_back_one": "возвращена {{count}} раз",
     "sent_back_few": "возвращена {{count}} раза",
     "sent_back_many": "возвращена {{count}} раз",
-    "sent_back_other": "возвращена {{count}} раза"
+    "sent_back_other": "возвращена {{count}} раза",
+    "then": ", затем «{{step}}»",
+    "then_with": ", затем «{{step}}»: {{who}}",
+    "running_places": "Запущено для этой задачи",
+    "review": "Проверить #{{number}}",
+    "exchanges": "Переписка"
+  },
+  "lane": {
+    "label": "Дорожка: {{name}}",
+    "title": "Дорожка",
+    "failed": "Дорожка не изменена"
+  },
+  "hold": {
+    "why_one": "Шаг «{{step}}» вернул эту задачу {{count}} раз.",
+    "why_few": "Шаг «{{step}}» вернул эту задачу {{count}} раза.",
+    "why_many": "Шаг «{{step}}» вернул эту задачу {{count}} раз.",
+    "why_other": "Шаг «{{step}}» вернул эту задачу {{count}} раза.",
+    "limit_one": "Предел — {{count}} возврат: никто не работает над задачей, пока вы её не отпустите.",
+    "limit_few": "Предел — {{count}} возврата: никто не работает над задачей, пока вы её не отпустите.",
+    "limit_many": "Предел — {{count}} возвратов: никто не работает над задачей, пока вы её не отпустите.",
+    "limit_other": "Предел — {{count}} возврата: никто не работает над задачей, пока вы её не отпустите.",
+    "told": "Уведомление отправлено: {{name}}.",
+    "release": "Отпустить",
+    "failed": "Задача всё ещё удерживается"
   }
 }

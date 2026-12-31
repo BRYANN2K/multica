@@ -44,7 +44,7 @@
 .chat-think__item {
   position: relative;
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
+  grid-template-columns: 16px minmax(0, 1fr) auto;
   gap: 8px;
   padding-bottom: 8px;
 }

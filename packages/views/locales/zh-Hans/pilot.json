@@ -105,7 +105,8 @@
     "failed": "运行失败",
     "quota": "额度用尽",
     "checks": "检查失败",
-    "notice": "需要你处理"
+    "notice": "需要你处理",
+    "held": "已暂停"
   },
   "asks": {
     "answer": "{{agent}} 在问你",
@@ -117,7 +118,8 @@
     "failed": "{{agent}} 的运行失败了",
     "quota": "{{agent}} 的额度用尽了",
     "checks": "{{agent}} 的成果未通过检查",
-    "notice": "{{agent}} 需要你"
+    "notice": "{{agent}} 需要你",
+    "held": "{{agent}} 的任务已暂停"
   },
   "detail": {
     "stopped_ago": "停于{{ago}}",
@@ -143,6 +145,8 @@
     "try": "试用",
     "try_named": "试用 {{name}}",
     "ask_fix": "让 {{agent}} 修复检查",
-    "fix_text": "这个拉取请求的检查未通过，请修复。"
+    "fix_text": "这个拉取请求的检查未通过，请修复。",
+    "looked": "{{agent}} 查看了",
+    "advises_looked": "{{agent}} 建议\"{{option}}\"，并查看了"
   }
 }

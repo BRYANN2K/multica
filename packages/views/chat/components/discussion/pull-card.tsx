@@ -41,8 +41,10 @@ export function PullCard({ startOpen = false, ...props }: PullCardProps) {
   const pull = props.pull.pull_request;
   const [chosen, setChosen] = useState<boolean | null>(null);
   if (!pull) return null;
-  const { isOpen } = readPull(pull);
+  const { tone, isOpen } = readPull(pull);
   const open = chosen ?? (startOpen && isOpen);
+  const total = pull.checks_total ?? 0;
+  const done = (pull.checks_passed ?? 0) + (pull.checks_failed ?? 0);
   return (
     <Collapsible
       open={open}
@@ -50,14 +52,23 @@ export function PullCard({ startOpen = false, ...props }: PullCardProps) {
       data-slot="pull-card"
       data-pull={pullRequestKey(props.pull)}
       className={cn(
-        "min-w-0 rounded-xl border bg-card text-card-foreground transition-[border-color,box-shadow] duration-200 ease-ui-out motion-reduce:transition-none",
-        open ? "border-surface-border shadow-surface" : "border-transparent bg-transparent",
+        "relative min-w-0 max-w-xl overflow-hidden rounded-xl border border-surface-border bg-card text-card-foreground transition-shadow duration-200 ease-ui-out motion-reduce:transition-none",
+        (open || isOpen) && "shadow-surface",
       )}
     >
-      <PullHeader pull={pull} open={open} />
+      <div className="flex min-w-0 items-center">
+        <PullHeader pull={pull} open={open} />
+        {!open && isOpen ? <ReviewButton pull={pull} /> : null}
+      </div>
       <CollapsibleContent>
         <PullBody {...props} live={pull} />
       </CollapsibleContent>
+      {/* How far its checks are, along the foot of the card. */}
+      {isOpen && total > 0 ? (
+        <span aria-hidden className={cn("absolute inset-x-0 bottom-0 h-0.5", TONE_TEXT[tone])}>
+          <span className="block h-full origin-left bg-current" style={{ transform: `scaleX(${Math.min(1, done / total)})` }} />
+        </span>
+      ) : null}
     </Collapsible>
   );
 }
@@ -75,8 +86,8 @@ function PullHeader({ pull, open }: { pull: GitHubPullRequest; open: boolean }) 
   return (
     <CollapsibleTrigger
       className={cn(
-        "group/pull flex w-full min-w-0 items-center gap-3 rounded-xl text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
-        open ? "px-4 pt-3 pb-2" : "px-2 py-1.5 hover:bg-surface-hover",
+        "group/pull flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
+        open ? "px-4 pt-3 pb-2" : "px-3 py-2 hover:bg-surface-hover",
       )}
     >
       <span className={cn("relative grid size-8 shrink-0 place-items-center", TONE_TEXT[tone])}>
@@ -110,12 +121,40 @@ function PullHeader({ pull, open }: { pull: GitHubPullRequest; open: boolean }) 
   );
 }
 
+function useOpenDiff(pull: GitHubPullRequest) {
+  const host = usePullHost();
+  const [opening, setOpening] = useState(false);
+  const openDiff = async () => {
+    if (!host.openDiff) return void window.open(`${pull.html_url}/files`, "_blank", "noopener");
+    setOpening(true);
+    try {
+      await host.openDiff(pull);
+    } catch {
+      window.open(`${pull.html_url}/files`, "_blank", "noopener");
+    } finally {
+      setOpening(false);
+    }
+  };
+  return { opening, openDiff };
+}
+
+function ReviewButton({ pull }: { pull: GitHubPullRequest }) {
+  const { t } = useT("chat");
+  const { opening, openDiff } = useOpenDiff(pull);
+  return (
+    <Button size="sm" variant="outline" className="mr-3 shrink-0" disabled={opening} onClick={() => void openDiff()}>
+      {opening ? <Spinner className="size-3.5" /> : null}
+      {t(($) => $.pull.review)}
+    </Button>
+  );
+}
+
 function PullBody({ pull, live, sessionId, agentId, wakeups, say }: PullCardProps & { live: GitHubPullRequest }) {
   const { t } = useT("chat");
   const host = usePullHost();
   const { getActorName } = useActorName();
   const hold = useDiscussionStore((s) => s.settings.holdToMerge);
-  const [opening, setOpening] = useState(false);
+  const { opening, openDiff } = useOpenDiff(live);
   /** The commit the agent was asked to merge: a new one can be asked again. */
   const [asked, setAsked] = useState("");
   const { verdict, isOpen } = readPull(live);
@@ -123,18 +162,6 @@ function PullBody({ pull, live, sessionId, agentId, wakeups, say }: PullCardProp
   const what = { repo: repoOf(live), number: live.number, sha: pull.head_sha.slice(0, SHORT_SHA) };
   const failed = verdict.kind === "failed";
   const canMerge = verdict.kind === "ready" || verdict.kind === "passed";
-
-  const openDiff = async () => {
-    if (!host.openDiff) return void window.open(`${live.html_url}/files`, "_blank", "noopener");
-    setOpening(true);
-    try {
-      await host.openDiff(live);
-    } catch {
-      window.open(`${live.html_url}/files`, "_blank", "noopener");
-    } finally {
-      setOpening(false);
-    }
-  };
 
   return (
     <div className="flex flex-col gap-3 px-4 pb-4">

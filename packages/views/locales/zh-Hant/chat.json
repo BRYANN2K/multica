@@ -208,7 +208,10 @@
     "retry_fresh_context": "在全新上下文中重試",
     "project_fresh_context_guidance": "目前對話已超出模型上下文上限。直接重試或傳送下一則訊息，會在保留專案上下文的前提下開啟新的模型會話繼續。",
     "in_place_fresh_context_guidance": "目前對話已超出模型上下文上限。直接重試或傳送下一則訊息，會開啟新的模型會話繼續。",
-    "context_compacted_notice": "已整理早期上下文"
+    "context_compacted_notice": "已整理早期上下文",
+    "asks_you": "{{agent}} 問你",
+    "agent_asks_you": "代理問你",
+    "answer_otherwise": "換個方式回答"
   },
   "session_history": {
     "untitled": "無標題",
@@ -524,7 +527,8 @@
       "days_hint": "以天計。到期後結束，AI 代理會告訴你。",
       "max_turns": "每次盯守的回覆數",
       "max_turns_hint": "一次盯守最多可以喚醒AI 代理的次數。"
-    }
+    },
+    "review": "審查"
   },
   "model_menu": {
     "label": "模型與推理強度",

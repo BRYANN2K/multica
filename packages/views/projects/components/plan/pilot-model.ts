@@ -7,7 +7,7 @@ import type { PlanCard } from "@multica/core/projects/plan";
 import type { AgentTask, InboxItem } from "@multica/core/types";
 import { checkState, isRunning, type QueueEntry } from "../../../review-queue/queue-model";
 
-export type DecisionKind = NonNullable<PlanCard["ask"]> | "failed" | "quota" | "checks" | "notice";
+export type DecisionKind = NonNullable<PlanCard["ask"]> | "failed" | "quota" | "checks" | "held" | "notice";
 
 export interface Decision {
   key: string;
@@ -44,6 +44,9 @@ function lastRun(tasks: readonly AgentTask[] | undefined): AgentTask | null {
 /** A failure that waits for an account to have quota again. */
 const outOfQuota = (task: AgentTask) => failureClassOf(task.failure_reason ?? "") === "rate_limit";
 
+/** The notice of a task a step sent back once too often: it stands still. */
+export const isHoldNotice = (item: InboxItem) => item.type === "step_stalled" && item.details?.reason === "returns_limit";
+
 /** A question and a choice are what is asked, whatever else happened. */
 const ASKED = new Set<DecisionKind>(["answer", "decide"]);
 
@@ -66,12 +69,37 @@ export function buildDecisions(input: DecisionInput): Decision[] {
   for (const item of input.inbox) {
     if (item.type === "agent_question" && !item.archived && item.issue_id && !questions.has(item.issue_id)) questions.set(item.issue_id, item);
   }
+  const held = new Map<string, InboxItem>();
+  for (const item of input.inbox) {
+    if (isHoldNotice(item) && !item.archived && item.issue_id && !held.has(item.issue_id)) held.set(item.issue_id, item);
+  }
   const seen = new Set<string>();
   const out: Decision[] = [];
+
+  // A held task is that before anything else: nothing moves until it is let go.
+  const hold = (item: InboxItem) => {
+    const issueId = item.issue_id!;
+    seen.add(issueId);
+    const card = input.cards.find(({ issue }) => issue.id === issueId) ?? null;
+    out.push({
+      key: `${issueId}:held`,
+      kind: "held",
+      issueId,
+      card,
+      task: null,
+      entry: null,
+      notice: item,
+      agentId: card?.issue.assignee_type === "agent" ? card.issue.assignee_id : null,
+      stopped: true,
+      since: time(item.created_at),
+    });
+  };
 
   const add = (card: PlanCard, ask: DecisionKind | null) => {
     const { issue } = card;
     if (seen.has(issue.id)) return;
+    const notice = held.get(issue.id);
+    if (notice) return hold(notice);
     const tasks = input.tasksByIssue.get(issue.id);
     const working = tasks?.some(isRunning) ?? false;
     const last = lastRun(tasks);
@@ -120,6 +148,10 @@ export function buildDecisions(input: DecisionInput): Decision[] {
     if (seen.has(key)) continue;
     // A failed run is said by the run itself, and gone once it went well.
     if (item.type === "task_failed" && item.issue_id) continue;
+    if (item.issue_id && held.has(item.issue_id)) {
+      hold(held.get(item.issue_id)!);
+      continue;
+    }
     seen.add(key);
     out.push({
       key: `${key}:notice`,

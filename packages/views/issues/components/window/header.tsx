@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@multica/ui/components/ui/dropdown-menu";
 import { Workflow } from "@multica/ui/icons";
+import { useViewStore } from "@multica/core/issues/stores/view-store-context";
 import { cn } from "@multica/ui/lib/utils";
 import { useT } from "../../../i18n";
 import { AppLink, useNavigation } from "../../../navigation";
@@ -64,12 +65,26 @@ export function WindowWaiting({ projectId }: { projectId?: string }) {
   const paths = useWorkspacePaths();
   const { push } = useNavigation();
   const waiting = board?.plan.cards.filter((c) => c.ask && (!projectId || c.issue.project_id === projectId)) ?? [];
-  if (waiting.length === 0) return null;
+  const working = useViewStore((s) => s.agentRunningFilter);
+  const toggleWorking = useViewStore((s) => s.toggleAgentRunningFilter);
+  if (!board) return null;
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="shrink-0 text-warning" />}>
+    <>
+    <Button
+      variant="outline"
+      size="sm"
+      aria-pressed={working}
+      className={cn("shrink-0 @max-4xl/issue-header:hidden", working && "bg-muted text-foreground")}
+      onClick={toggleWorking}
+    >
+      <span aria-hidden className="size-1.5 rounded-full bg-success" />
+      {t(($) => $.header.running)}
+    </Button>
+    {waiting.length > 0 && <DropdownMenu>
+      <DropdownMenuTrigger render={<Button variant="outline" size="sm" className="shrink-0" />}>
         <span aria-hidden className="size-1.5 rounded-full bg-warning" />
-        <span className="tabular-nums">{t(($) => $.header.waiting, { count: waiting.length })}</span>
+        <span className="tabular-nums @max-3xl/issue-header:sr-only">{t(($) => $.header.waiting, { count: waiting.length })}</span>
+        <span aria-hidden className="tabular-nums @3xl/issue-header:hidden">{waiting.length}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-h-96 w-80">
         {waiting.map(({ issue }) => (
@@ -79,7 +94,8 @@ export function WindowWaiting({ projectId }: { projectId?: string }) {
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
-    </DropdownMenu>
+    </DropdownMenu>}
+    </>
   );
 }
 

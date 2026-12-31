@@ -105,7 +105,8 @@
     "failed": "実行に失敗",
     "quota": "利用枠切れ",
     "checks": "チェックに失敗",
-    "notice": "対応が必要"
+    "notice": "対応が必要",
+    "held": "保留中"
   },
   "asks": {
     "answer": "{{agent}} からの質問",
@@ -117,7 +118,8 @@
     "failed": "{{agent}} の実行が失敗しました",
     "quota": "{{agent}} の利用枠がありません",
     "checks": "{{agent}} の成果物でチェックが失敗",
-    "notice": "{{agent}} が対応を求めています"
+    "notice": "{{agent}} が対応を求めています",
+    "held": "{{agent}} のタスクは保留中です"
   },
   "detail": {
     "stopped_ago": "停止: {{ago}}",
@@ -143,6 +145,8 @@
     "try": "試す",
     "try_named": "{{name}} を試す",
     "ask_fix": "{{agent}} にチェックの修正を依頼",
-    "fix_text": "このプルリクエストのチェックが失敗しています。修正してください。"
+    "fix_text": "このプルリクエストのチェックが失敗しています。修正してください。",
+    "looked": "{{agent}} が確認したもの",
+    "advises_looked": "{{agent}} は「{{option}}」を勧めています。確認したもの"
   }
 }

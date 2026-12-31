@@ -216,7 +216,10 @@
     "retry_fresh_context": "Reintentar con contexto nuevo",
     "project_fresh_context_guidance": "Esta conversación superó el límite de contexto del modelo. Reintenta o envía un nuevo mensaje para continuar en una sesión limpia conservando el contexto del proyecto.",
     "in_place_fresh_context_guidance": "Esta conversación superó el límite de contexto del modelo. Reintenta o envía un nuevo mensaje para continuar en una sesión limpia.",
-    "context_compacted_notice": "Contexto anterior organizado"
+    "context_compacted_notice": "Contexto anterior organizado",
+    "asks_you": "{{agent}} le pregunta",
+    "agent_asks_you": "El agente le pregunta",
+    "answer_otherwise": "Responder de otra forma"
   },
   "session_history": {
     "untitled": "Sin título",
@@ -538,7 +541,8 @@
       "days_hint": "En días. Después termina, y el agente lo dice.",
       "max_turns": "Respuestas por vigilancia",
       "max_turns_hint": "El máximo de veces que una vigilancia puede despertar al agente."
-    }
+    },
+    "review": "Revisar"
   },
   "model_menu": {
     "label": "Modelo y esfuerzo",

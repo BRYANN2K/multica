@@ -241,7 +241,9 @@
     "see_comment": "See the comment",
     "see_proof": "See the proof of {{name}}",
     "see_verdict": "See the check of {{name}}",
-    "copy": "Copy"
+    "copy": "Copy",
+    "your_verdict": "Your verdict",
+    "save_failed": "Your verdict was not saved"
   },
   "train": {
     "open": "Prepare a train",
