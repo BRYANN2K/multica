@@ -3,11 +3,12 @@
 import { useCallback, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useWSEvent } from "@multica/core/realtime";
+import { runtimeListOptions } from "@multica/core/runtimes";
 import { beatPlace } from "@multica/core/window";
 import { agentListOptions } from "@multica/core/workspace/queries";
 import type { IssueUpdatedPayload, TaskDispatchPayload, TaskFailedPayload, TaskMessagePayload } from "@multica/core/types";
-import { chosenHue } from "./agent-hue";
-import { hueOfName } from "./colors";
+import { lightOf } from "../soul-light";
+import { soulNameOf } from "../soul-shape";
 
 /** Runs remembered, to give a tool call the color of whoever made it. */
 const RUNS_KEPT = 200;
@@ -18,14 +19,16 @@ const RUNS_KEPT = 200;
  */
 export function PlaceBeats({ wsId }: { wsId: string }) {
   const { data: agents = [] } = useQuery(agentListOptions(wsId));
+  const { data: runtimes = [] } = useQuery(runtimeListOptions(wsId));
   const runs = useRef(new Map<string, string>());
 
   const hueOf = useCallback(
     (taskId: string) => {
       const agent = agents.find((other) => other.id === runs.current.get(taskId));
-      return agent ? (chosenHue(agent) ?? hueOfName(agent.name)) : undefined;
+      // The color this agent has everywhere.
+      return agent ? lightOf(agent, soulNameOf(agent, agents, runtimes)).hue : undefined;
     },
-    [agents],
+    [agents, runtimes],
   );
 
   const onRun = useCallback((payload: unknown) => {

@@ -1,17 +1,19 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { usePlaceStore } from "@multica/core/window";
+import { divePlace, onPlaceDive, usePlaceStore } from "@multica/core/window";
 import { DIVE_MS, THROUGH } from "../../../common/place/simulation";
-import { FirstScene } from "./scene";
+import { FirstScene, SLOW_SEND_MS } from "./scene";
 import type { FirstSceneProps } from "./scene-props";
 
 vi.mock("../../../common/place", () => ({
-  InlinePlace: ({ home }: { home: { soul: string } }) => <div data-testid="inline-place">{home.soul}</div>,
+  InlinePlace: ({ home }: { home: { light: { letters: string } } }) => (
+    <div data-testid="inline-place">{home.light.letters}</div>
+  ),
 }));
 
 const onArrived = vi.fn();
 const props: FirstSceneProps = {
-  soul: "Ada",
+  light: { letters: "Ada", seed: 0, weave: null, hue: 210 },
   effort: 0.6,
   picking: false,
   awake: false,
@@ -23,20 +25,24 @@ const props: FirstSceneProps = {
 };
 
 beforeEach(() => {
-  vi.useFakeTimers();
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame", "performance"],
+  });
+  // A clock at zero would read as "not sent".
+  vi.advanceTimersByTime(1);
   onArrived.mockReset();
 });
 
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  usePlaceStore.setState({ home: null, live: false });
+  usePlaceStore.setState({ home: null, live: false, divedAt: 0, slow: false, lagged: false });
 });
 
 describe("the place behind the first message", () => {
   it("tells the window's place about itself, and leaves it when it goes", () => {
     const view = render(<FirstScene {...props} />);
-    expect(usePlaceStore.getState().home).toMatchObject({ soul: "Ada", effort: 0.6, leaving: false });
+    expect(usePlaceStore.getState().home).toMatchObject({ light: { letters: "Ada" }, effort: 0.6, leaving: false });
     expect(usePlaceStore.getState().home).not.toHaveProperty("onArrived");
     view.rerender(<FirstScene {...props} effort={0.9} />);
     expect(usePlaceStore.getState().home?.effort).toBe(0.9);
@@ -50,19 +56,41 @@ describe("the place behind the first message", () => {
     expect(usePlaceStore.getState().home).toBeNull();
   });
 
-  it("waits for the crossing when the place is moving", () => {
-    usePlaceStore.setState({ live: true });
+  const leave = () => {
     const view = render(<FirstScene {...props} />);
     view.rerender(<FirstScene {...props} leaving />);
-    act(() => void vi.advanceTimersByTime(DIVE_MS * THROUGH - 50));
+    return view;
+  };
+
+  it("waits for the crossing, counted from the press of send", () => {
+    usePlaceStore.setState({ live: true, divedAt: performance.now() });
+    act(() => void vi.advanceTimersByTime(100));
+    leave();
+    act(() => void vi.advanceTimersByTime(DIVE_MS * THROUGH - 150));
     expect(onArrived).not.toHaveBeenCalled();
     act(() => void vi.advanceTimersByTime(60));
     expect(onArrived).toHaveBeenCalledTimes(1);
+    expect(usePlaceStore.getState().slow).toBe(false);
+  });
+
+  it("gives the crossing up when the send held the page too long, and only fades next time", () => {
+    const given = vi.fn();
+    const stop = onPlaceDive(given);
+    usePlaceStore.setState({ live: true, divedAt: performance.now() });
+    act(() => void vi.advanceTimersByTime(SLOW_SEND_MS + 50));
+    leave();
+    act(() => void vi.advanceTimersByTime(20));
+    expect(given).toHaveBeenCalledWith(false);
+    expect(onArrived).toHaveBeenCalled();
+    expect(usePlaceStore.getState().slow).toBe(true);
+    given.mockClear();
+    divePlace();
+    expect(given).not.toHaveBeenCalled();
+    stop();
   });
 
   it("does not wait without a moving place: no WebGL2, reduced motion, turned off", () => {
-    const view = render(<FirstScene {...props} />);
-    view.rerender(<FirstScene {...props} leaving />);
+    leave();
     act(() => void vi.advanceTimersByTime(0));
     expect(onArrived).toHaveBeenCalledTimes(1);
   });

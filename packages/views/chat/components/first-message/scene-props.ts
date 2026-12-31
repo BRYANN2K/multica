@@ -1,11 +1,10 @@
 import type { PlaceSpot } from "@multica/core/window";
+import type { ResolvedLight } from "../../../common/soul-light";
 
 /** What the first-message screen tells the place drawn behind it. */
 export interface FirstSceneProps {
-  /** From `soulNameOf`: the body of light in the middle of the place. */
-  soul: string;
-  /** The color of the light, in oklch degrees, when the person chose one. */
-  hue?: number;
+  /** The agent's light: the body in the middle of the place, and its color. */
+  light: ResolvedLight;
   /** 0 to 1, null when the model has no levels. */
   effort: number | null;
   /** The person is choosing an agent: the light comes out, large, in front. */

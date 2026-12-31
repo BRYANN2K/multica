@@ -1,9 +1,17 @@
 /** The halo and the bloom, on a quarter-size canvas laid over the points. */
 
+import type { Pane } from "./renderer";
 import type { Frame } from "./simulation";
 
 /** `source` is the canvas just drawn: its light bleeds, in the dark. */
-export function drawGlow(context: CanvasRenderingContext2D, source: HTMLCanvasElement, frame: Frame, width: number, height: number): void {
+export function drawGlow(
+  context: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+  source: CanvasImageSource,
+  frame: Frame,
+  width: number,
+  height: number,
+  pane: Pane | null = null,
+): void {
   const w = Math.round(width / 4);
   const h = Math.round(height / 4);
   const canvas = context.canvas;
@@ -11,11 +19,16 @@ export function drawGlow(context: CanvasRenderingContext2D, source: HTMLCanvasEl
     canvas.width = w;
     canvas.height = h;
   }
-  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.reset();
   context.clearRect(0, 0, w, h);
   const { color, paper, effort, near, flash, flashAt, pulse, show } = frame.glow;
   if (!show || !w || !h) return;
   const rgb = color.map((v) => Math.round(v * 255)).join();
+  if (pane) {
+    context.beginPath();
+    context.roundRect(pane.x / 4, pane.y / 4, pane.width / 4, pane.height / 4, pane.radius / 4);
+    context.clip();
+  }
 
   if (!paper) {
     context.globalAlpha = 0.85;

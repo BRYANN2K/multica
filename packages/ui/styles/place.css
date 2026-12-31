@@ -25,9 +25,19 @@
   background: var(--glass-frame, var(--app-shell));
 }
 
-/* The page's ground, under its points; the canvas clips both to the pane. */
+/* The page's ground, under its points. Its color is said here and painted by
+   the canvas, which also opens it to the whole window; until the canvas holds a
+   frame, the element stands in. */
+[data-slot="place-lens"] {
+  color: transparent;
+}
+
 :root:not([data-backdrop]) [data-slot="place-lens"] {
-  background: var(--glass-page, var(--page-canvas));
+  color: var(--glass-page, var(--page-canvas));
+}
+
+:root:not([data-backdrop]) [data-slot="place-lens"]:not([data-painted]) {
+  background-color: currentColor;
 }
 
 :root:root:not([data-backdrop]) [data-place-matter] :is([data-slot="sidebar-wrapper"], [data-slot="main-canvas"]) {

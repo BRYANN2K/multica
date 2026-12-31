@@ -2,11 +2,12 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useChatStore } from "@multica/core/chat";
+import { useWorkspaceId } from "@multica/core/hooks";
 import type { Agent } from "@multica/core/types";
 import { cn } from "@multica/ui/lib/utils";
-import { chosenHue } from "../../../common/place/agent-hue";
+import { useSoulName } from "../../../common/soul-agent";
+import { lightOf } from "../../../common/soul-light";
 import { useAgentEffort } from "../model-panel/use-agent-effort";
-import { useSoulName } from "./agent-mark";
 import { glideLeft } from "./box-glide";
 import { landingSpot } from "./landing-spot";
 import { FirstScene } from "./scene";
@@ -122,7 +123,7 @@ export function FirstBackdrop({
   onCrowded: (crowded: boolean) => void;
   onArrived: () => void;
 }) {
-  const soulName = useSoulName();
+  const soulName = useSoulName(useWorkspaceId(), agent);
   const effort = useAgentEffort(agent);
   const written = useChatStore(
     (s) => Boolean(s.inputDrafts?.[draftKey]?.trim()) || (s.inputDraftAttachments?.[draftKey]?.length ?? 0) > 0,
@@ -140,8 +141,7 @@ export function FirstBackdrop({
   const scene = (
     <FirstScene
       framed={Boolean(host)}
-      soul={soulName(agent)}
-      hue={chosenHue(agent)}
+      light={lightOf(agent, soulName)}
       effort={effort}
       picking={picking}
       awake={written || panelOpen}

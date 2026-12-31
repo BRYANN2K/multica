@@ -15,6 +15,15 @@ function compile(gl: WebGL2RenderingContext, type: number, source: string): WebG
   return shader;
 }
 
+/** The part of the canvas the place shows in, in CSS pixels from its top left. */
+export interface Pane {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  radius: number;
+}
+
 /** Everything that lives on the GPU: the points, the calm field, the program. */
 export class Renderer {
   private readonly program: WebGLProgram;
@@ -91,11 +100,18 @@ export class Renderer {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, mask.width, mask.height, 0, gl.RED, gl.UNSIGNED_BYTE, mask.data);
   }
 
-  draw(frame: Frame, ratio: number): void {
+  draw(frame: Frame, ratio: number, pane: Pane | null = null): void {
     const { gl } = this;
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     gl.clearColor(0, 0, 0, 0);
+    gl.disable(gl.SCISSOR_TEST);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    if (pane) {
+      // Nothing is drawn, nor shaded, outside the pane.
+      gl.enable(gl.SCISSOR_TEST);
+      const bottom = gl.drawingBufferHeight - (pane.y + pane.height) * ratio;
+      gl.scissor(Math.round(pane.x * ratio), Math.round(bottom), Math.round(pane.width * ratio), Math.round(pane.height * ratio));
+    }
     gl.useProgram(this.program);
     gl.uniform1f(this.uniform("P"), ratio);
     for (const [name, value] of Object.entries(frame.uniforms)) {

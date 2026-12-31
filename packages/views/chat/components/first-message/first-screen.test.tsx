@@ -224,7 +224,7 @@ describe("choosing the agent", () => {
     expect(screen.getByRole("option", { name: /Kit/ })).toHaveTextContent("Offline");
 
     fireEvent.keyDown(list, { key: "ArrowRight" });
-    expect(scene.props).toMatchObject({ picking: true, soul: "Kit" });
+    expect(scene.props).toMatchObject({ picking: true, light: { letters: "Kit" } });
     fireEvent.keyDown(list, { key: "Enter" });
     expect(onChooseAgent).toHaveBeenCalledWith(kit);
     expect(scene.props).toMatchObject({ picking: false });
@@ -239,7 +239,7 @@ describe("choosing the agent", () => {
     act(() => vi.runOnlyPendingTimers());
     expect(trigger()).toHaveAttribute("aria-expanded", "false");
     expect(trigger()).toHaveFocus();
-    expect(scene.props).toMatchObject({ picking: false, soul: "Ada" });
+    expect(scene.props).toMatchObject({ picking: false, light: { letters: "Ada" } });
   });
 
   it("closes on a click outside", () => {

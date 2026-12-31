@@ -2,20 +2,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlaceHome } from "@multica/core/window";
 import { mountPlace, type PlaceInput, type PlaceOptions } from "./engine";
 
-const gpu = vi.hoisted(() => ({ draws: 0 }));
+const gpu = vi.hoisted(() => ({ draws: 0, width: 0 }));
 vi.mock("./renderer", () => ({
   Renderer: class {
     setBody() {}
     setMask() {}
-    draw() {
+    draw(_frame: unknown, _ratio: number, pane: { width: number } | null) {
       gpu.draws++;
+      gpu.width = pane?.width ?? 0;
     }
     dispose() {}
   },
 }));
 
 const idle: PlaceInput = { order: "chat", shrine: false, home: null, strength: 0.6, speed: 1 };
-const home: PlaceHome = { soul: "Ada", effort: 0.6, picking: false, awake: false, beat: 0, boxTop: 400, leaving: false };
+const light = { letters: "Ada", seed: 0, weave: null, hue: 210 };
+const home: PlaceHome = { light, effort: 0.6, picking: false, awake: false, beat: 0, boxTop: 400, leaving: false };
 const onHome: PlaceInput = { ...idle, order: "home", shrine: true, home };
 
 let host: HTMLDivElement;
@@ -112,17 +114,48 @@ describe("the place on a screen", () => {
     place.dispose();
   });
 
-  it("is let go in the middle of a dive", () => {
+  const inPane = () => {
     const page = document.createElement("main");
     document.body.append(page);
-    const onLive = vi.fn();
-    const place = mount(onHome, { page: () => page, onLive });
+    host.getBoundingClientRect = () => new DOMRect(0, 0, 800, 600);
+    page.getBoundingClientRect = () => new DOMRect(100, 50, 600, 500);
+    return mount(onHome, { page: () => page });
+  };
+
+  it("opens the window on the press of send, before the screen says it left", () => {
+    const place = inPane();
+    vi.advanceTimersByTime(600);
+    expect(gpu.width).toBe(600);
+    place.dive(true);
     vi.advanceTimersByTime(500);
+    expect(gpu.width).toBe(800);
+    // The screen catches up: the same dive goes on, and ends in the pane.
+    place.update({ ...onHome, home: { ...home, leaving: true } });
+    vi.advanceTimersByTime(100);
+    expect(gpu.width).toBe(800);
+    vi.advanceTimersByTime(2000);
+    expect(gpu.width).toBe(600);
+    place.dispose();
+  });
+
+  it("shuts the window when a dive is given up", () => {
+    const place = inPane();
+    place.dive(true);
+    vi.advanceTimersByTime(500);
+    place.dive(false);
+    vi.advanceTimersByTime(400);
+    expect(gpu.width).toBe(600);
+    place.dispose();
+  });
+
+  it("is let go in the middle of a dive", () => {
+    const onLive = vi.fn();
+    const place = mount(onHome, { onLive });
+    vi.advanceTimersByTime(500);
+    place.dive(true);
     place.update({ ...onHome, home: { ...home, leaving: true } });
     vi.advanceTimersByTime(300);
-    expect(host.style.clipPath).not.toBe("");
     place.dispose();
-    expect(host.style.clipPath).toBe("");
     expect(host.querySelector("canvas")).toBeNull();
     expect(onLive).toHaveBeenLastCalledWith(false);
     expect(during(3000)).toBe(0);
@@ -135,6 +168,8 @@ describe("the place on a screen", () => {
     const canvas = host.querySelector<HTMLCanvasElement>('[data-slot="place-canvas"]')!;
     canvas.dispatchEvent(new Event("webglcontextlost", { cancelable: true }));
     expect(canvas.style.visibility).toBe("hidden");
+    // The element behind is the ground again.
+    expect(host.hasAttribute("data-painted")).toBe(false);
     expect(onLive).toHaveBeenLastCalledWith(false);
     expect(during(1000)).toBe(0);
     canvas.dispatchEvent(new Event("webglcontextrestored"));
