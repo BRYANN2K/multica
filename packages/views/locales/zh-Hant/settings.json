@@ -2865,5 +2865,72 @@
       "skill_labels": "技能標籤",
       "properties": "自訂屬性"
     }
+  },
+  "sections": {
+    "title": {
+      "you": "你",
+      "appearance": "外觀",
+      "notifications": "通知",
+      "shortcuts": "快捷鍵",
+      "workspace": "工作區",
+      "tasks": "任務",
+      "connections": "連接",
+      "agents": "AI 代理與機器",
+      "tools": "工具",
+      "advanced": "進階"
+    },
+    "block": {
+      "thresholds": "閾值",
+      "step_library": "任務狀態",
+      "classic": "版面",
+      "danger": "退出或刪除工作區",
+      "repos": "依專案查看儲存庫"
+    },
+    "door": {
+      "squads": "小隊",
+      "guests": "訪客",
+      "factory": "工廠步驟",
+      "machines": "機器",
+      "skills": "Skills",
+      "apps": "應用程式",
+      "factory_hint": "在工廠編輯器中設定任務步驟及負責者",
+      "squads_hint": "有負責人的 AI 代理小組",
+      "squads_count_other": "{{count}} 個有負責人的 AI 代理小組",
+      "guests_hint": "只能存取共享專案的人員",
+      "guests_count_other": "{{count}} 位只能存取共享專案的人員",
+      "machines_hint": "執行 AI 代理的電腦",
+      "machines_count_other": "{{count}} 台機器",
+      "machines_offline_other": "{{count}} 台離線",
+      "machines_line": "{{machines}}，{{offline}}",
+      "skills_hint": "AI 代理可重複使用的指令",
+      "skills_count_other": "{{count}} 個供 AI 代理重複使用的技能",
+      "apps_hint": "AI 代理可以代您使用的服務"
+    },
+    "repos": {
+      "filter": "篩選專案",
+      "none": "沒有儲存庫",
+      "empty": "沒有專案",
+      "failed": "無法載入儲存庫",
+      "retry": "重試",
+      "more_other": "再顯示 {{count}} 個"
+    },
+    "default_agent": {
+      "label": "預設 AI 代理",
+      "hint": "未指定 AI 代理時使用"
+    },
+    "thresholds_note": "變更決策標籤會建立第二個標籤，舊標籤仍保留在原有任務上。若只想保留一個，請先在「任務」的標籤中重新命名，再於此處填入相同的名稱。",
+    "hint": {
+      "thresholds": "計畫何時提醒、重試和計數",
+      "step_library": "工廠步驟可選用的狀態",
+      "classic": "應用程式視窗或傳統介面",
+      "danger": "無法復原的操作",
+      "chat_runs": "聊天中顯示的執行內容",
+      "pull_requests": "在聊天中合併、追蹤和修復",
+      "security": "在文字中發現的密鑰及其處理方式",
+      "developer_access": "API 權杖、MCP 連線和記錄",
+      "storage": "本機占用的空間及可刪除的內容",
+      "updates": "應用程式版本及更新方式"
+    },
+    "github_off": "此伺服器未設定 GitHub。"
   }
 }

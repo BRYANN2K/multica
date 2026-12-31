@@ -356,6 +356,18 @@
       "completed": "Update complete. Daemon is restarting...",
       "failed": "Update failed",
       "timeout": "Timeout"
+    },
+    "confirm": {
+      "title": "Update this machine?",
+      "reading": "Looking for runs in progress...",
+      "unread": "Runs in progress couldn't be read. None is stopped: the update waits for them to end.",
+      "idle": "No run is in progress on it. The update starts now.",
+      "runs_one": "{{count}} run is in progress. None is stopped: the update waits for it to end.",
+      "runs_other": "{{count}} runs are in progress. None is stopped: the update waits for them to end.",
+      "more_one": "And {{count}} more",
+      "more_other": "And {{count}} more",
+      "unknown_agent": "Agent",
+      "no_task": "Run without a task"
     }
   },
   "charts": {

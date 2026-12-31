@@ -2888,5 +2888,78 @@
       "skill_labels": "Skill labels",
       "properties": "Properties"
     }
+  },
+  "sections": {
+    "title": {
+      "you": "You",
+      "appearance": "Appearance",
+      "notifications": "Notifications",
+      "shortcuts": "Shortcuts",
+      "workspace": "Workspace",
+      "tasks": "Tasks",
+      "connections": "Connections",
+      "agents": "Agents and machines",
+      "tools": "Tools",
+      "advanced": "Advanced"
+    },
+    "block": {
+      "thresholds": "Thresholds",
+      "step_library": "Task statuses",
+      "classic": "Layout",
+      "danger": "Leave or delete the workspace",
+      "repos": "Repositories by project"
+    },
+    "door": {
+      "squads": "Squads",
+      "guests": "Guests",
+      "factory": "Factory steps",
+      "machines": "Machines",
+      "skills": "Skills",
+      "apps": "Apps",
+      "factory_hint": "A task’s steps and who takes each, in the factory editor",
+      "squads_hint": "Groups of agents with a leader",
+      "squads_count_one": "{{count}} group of agents with a leader",
+      "squads_count_other": "{{count}} groups of agents with a leader",
+      "guests_hint": "People limited to the projects you share",
+      "guests_count_one": "{{count}} person limited to shared projects",
+      "guests_count_other": "{{count}} people limited to shared projects",
+      "machines_hint": "The computers that run your agents",
+      "machines_count_one": "{{count}} machine",
+      "machines_count_other": "{{count}} machines",
+      "machines_offline_one": "{{count}} offline",
+      "machines_offline_other": "{{count}} offline",
+      "machines_line": "{{machines}}, {{offline}}",
+      "skills_hint": "Instructions your agents reuse",
+      "skills_count_one": "{{count}} skill your agents reuse",
+      "skills_count_other": "{{count}} skills your agents reuse",
+      "apps_hint": "Services your agents can use for you"
+    },
+    "repos": {
+      "filter": "Filter projects",
+      "none": "No repository",
+      "empty": "No project",
+      "failed": "Repositories couldn't be loaded",
+      "retry": "Retry",
+      "more_one": "Show {{count}} more",
+      "more_other": "Show {{count}} more"
+    },
+    "default_agent": {
+      "label": "Default agent",
+      "hint": "Used when you name no agent"
+    },
+    "thresholds_note": "Changing the label of a decision makes a second label; the old one stays on its tasks. To keep a single one, rename it first under Tasks, in labels, then enter the same name here.",
+    "hint": {
+      "thresholds": "When the plan flags, retries and counts",
+      "step_library": "The statuses factory steps choose from",
+      "classic": "The app window, or the classic layout",
+      "danger": "Actions that cannot be undone",
+      "chat_runs": "What a run shows in the chat",
+      "pull_requests": "Merging, watching and repairing from the chat",
+      "security": "Secrets spotted in text, and what happens to them",
+      "developer_access": "API tokens, MCP connection and logs",
+      "storage": "Space used on this computer, and what to delete",
+      "updates": "The app version and how it updates"
+    },
+    "github_off": "GitHub is not set up on this server."
   }
 }

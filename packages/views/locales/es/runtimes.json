@@ -356,6 +356,18 @@
       "completed": "Actualización completa. El daemon se está reiniciando...",
       "failed": "La actualización falló",
       "timeout": "Tiempo agotado"
+    },
+    "confirm": {
+      "title": "¿Actualizar esta máquina?",
+      "reading": "Buscando ejecuciones en curso...",
+      "unread": "No se pudieron leer las ejecuciones en curso. No se detiene ninguna: la actualización espera a que terminen.",
+      "idle": "No hay ninguna ejecución en curso en ella. La actualización empieza ahora.",
+      "runs_one": "{{count}} ejecución está en curso. No se detiene: la actualización espera a que termine.",
+      "runs_other": "{{count}} ejecuciones están en curso. No se detiene ninguna: la actualización espera a que terminen.",
+      "more_one": "Y {{count}} más",
+      "more_other": "Y {{count}} más",
+      "unknown_agent": "Agente",
+      "no_task": "Ejecución sin tarea"
     }
   },
   "charts": {

@@ -38,6 +38,7 @@ import {
 import { useT } from "../../i18n";
 import { isDesktopShell } from "../../platform/local-directory";
 import { localVoiceAPI } from "../../platform/local-voice";
+import { useSimpleNav } from "./simple/use-simple-nav";
 
 export type SettingsScopeKey = "personal" | "workspace" | "device";
 
@@ -145,7 +146,7 @@ export function useVisibleSettingsTabs({
   const desktopShell = isDesktopShell();
   const hostSettings = useHostSettings();
 
-  return useMemo(() => {
+  const before = useMemo(() => {
     const hostDeviceTabs =
       extraDeviceTabs !== undefined
         ? extraDeviceTabs
@@ -328,4 +329,5 @@ export function useVisibleSettingsTabs({
     voiceInputAvailable,
     workspaceName,
   ]);
+  return useSimpleNav(before);
 }

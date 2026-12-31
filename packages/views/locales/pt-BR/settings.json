@@ -2888,5 +2888,78 @@
       "skill_labels": "Etiquetas de skills",
       "properties": "Propriedades"
     }
+  },
+  "sections": {
+    "title": {
+      "you": "Você",
+      "appearance": "Aparência",
+      "notifications": "Notificações",
+      "shortcuts": "Atalhos",
+      "workspace": "Espaço de trabalho",
+      "tasks": "Tarefas",
+      "connections": "Conexões",
+      "agents": "Agentes e máquinas",
+      "tools": "Ferramentas",
+      "advanced": "Avançado"
+    },
+    "block": {
+      "thresholds": "Limites",
+      "step_library": "Status das tarefas",
+      "classic": "Layout",
+      "danger": "Sair ou excluir o espaço de trabalho",
+      "repos": "Repositórios por projeto"
+    },
+    "door": {
+      "squads": "Squads",
+      "guests": "Convidados",
+      "factory": "Etapas da fábrica",
+      "machines": "Máquinas",
+      "skills": "Skills",
+      "apps": "Apps",
+      "factory_hint": "As etapas de uma tarefa e quem cuida de cada uma, no editor da fábrica",
+      "squads_hint": "Grupos de agentes com um responsável",
+      "squads_count_one": "{{count}} grupo de agentes com um responsável",
+      "squads_count_other": "{{count}} grupos de agentes com um responsável",
+      "guests_hint": "Pessoas limitadas aos projetos que você compartilha",
+      "guests_count_one": "{{count}} pessoa limitada a projetos compartilhados",
+      "guests_count_other": "{{count}} pessoas limitadas a projetos compartilhados",
+      "machines_hint": "Os computadores que executam seus agentes",
+      "machines_count_one": "{{count}} máquina",
+      "machines_count_other": "{{count}} máquinas",
+      "machines_offline_one": "{{count}} offline",
+      "machines_offline_other": "{{count}} offline",
+      "machines_line": "{{machines}}, {{offline}}",
+      "skills_hint": "Instruções que seus agentes reutilizam",
+      "skills_count_one": "{{count}} skill que seus agentes reutilizam",
+      "skills_count_other": "{{count}} skills que seus agentes reutilizam",
+      "apps_hint": "Serviços que seus agentes podem usar por você"
+    },
+    "repos": {
+      "filter": "Filtrar projetos",
+      "none": "Nenhum repositório",
+      "empty": "Nenhum projeto",
+      "failed": "Não foi possível carregar os repositórios",
+      "retry": "Tentar novamente",
+      "more_one": "Mostrar mais {{count}}",
+      "more_other": "Mostrar mais {{count}}"
+    },
+    "default_agent": {
+      "label": "Agente padrão",
+      "hint": "Usado quando você não indica nenhum agente"
+    },
+    "thresholds_note": "Mudar a etiqueta de uma decisão cria uma segunda etiqueta; a antiga continua nas tarefas dela. Para manter apenas uma, renomeie-a primeiro em Tarefas, nas etiquetas, e digite o mesmo nome aqui.",
+    "hint": {
+      "thresholds": "Quando o plano avisa, tenta de novo e conta",
+      "step_library": "Os status que as etapas da fábrica podem usar",
+      "classic": "A janela do app ou a interface clássica",
+      "danger": "Ações que não podem ser desfeitas",
+      "chat_runs": "O que uma execução mostra no chat",
+      "pull_requests": "Mesclar, acompanhar e consertar pelo chat",
+      "security": "Segredos encontrados em textos e o que acontece com eles",
+      "developer_access": "Tokens de API, conexão MCP e registros",
+      "storage": "Espaço usado neste computador e o que excluir",
+      "updates": "A versão do app e como ele se atualiza"
+    },
+    "github_off": "O GitHub não está configurado neste servidor."
   }
 }

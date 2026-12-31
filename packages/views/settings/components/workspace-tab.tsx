@@ -540,7 +540,7 @@ export function WorkspaceTab() {
       {membersFetched && isOwner ? <PrivateProjectsSection /> : null}
 
       {membersFetched && !privateProjectsLoading && (
-        <SettingsSection title={t(($) => $.workspace.danger_zone)}>
+        <SettingsSection anchor="danger" title={t(($) => $.workspace.danger_zone)}>
           <SettingsCard>
             <SettingsRow
               anchor="leave"

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { api, ApiError } from "@multica/core/api";
 import type { RuntimeUpdate } from "@multica/core/types";
 import { I18nProvider } from "@multica/core/i18n/react";
@@ -10,6 +11,16 @@ import enRuntimes from "../../locales/en/runtimes.json";
 import { UpdateSection } from "./update-section";
 
 const TEST_RESOURCES = { en: { common: enCommon, runtimes: enRuntimes } };
+
+// The confirmation reads the machine's runs; there are none here.
+vi.mock("@multica/core/paths", () => ({ useCurrentWorkspace: () => null }));
+
+/** Clicks "Update", then the confirmation's own "Update". */
+async function confirmUpdate() {
+  fireEvent.click(await screen.findByRole("button", { name: "Update" }));
+  const dialog = await screen.findByRole("alertdialog");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Update" }));
+}
 
 vi.mock("@multica/core/api", async (importOriginal) => ({
   ApiError: (await importOriginal<typeof import("@multica/core/api")>()).ApiError,
@@ -26,15 +37,23 @@ function renderSection(props: {
   launchedBy?: string | null;
   currentVersion?: string;
 }) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <I18nProvider locale="en" resources={TEST_RESOURCES}>
-      <UpdateSection
-        runtimeId={props.runtimeId}
-        currentVersion={props.currentVersion ?? "v0.4.0"}
-        isOnline
-        launchedBy={props.launchedBy}
-      />
-    </I18nProvider>,
+    <UpdateSection
+      runtimeId={props.runtimeId}
+      currentVersion={props.currentVersion ?? "v0.4.0"}
+      isOnline
+      launchedBy={props.launchedBy}
+    />,
+    {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>
+          <I18nProvider locale="en" resources={TEST_RESOURCES}>
+            {children}
+          </I18nProvider>
+        </QueryClientProvider>
+      ),
+    },
   );
 }
 
@@ -241,6 +260,10 @@ describe("UpdateSection queued updates", () => {
 
     renderSection({ runtimeId: "runtime-1", currentVersion: "v0.4.0" });
     fireEvent.click(await screen.findByRole("button", { name: "Update" }));
+    // Asked first: nothing is sent until it is confirmed.
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent("No run is in progress");
+    expect(api.initiateUpdate).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Update" }));
 
     expect(await screen.findByText("Waiting for daemon...")).toBeInTheDocument();
     expect(api.initiateUpdate).toHaveBeenCalledWith("runtime-1", "v0.5.0");
@@ -270,11 +293,7 @@ describe("UpdateSection queued updates", () => {
     const view = renderSection({ runtimeId: "runtime-1", currentVersion: "v0.4.0" });
     expect(await screen.findByText("Updates when idle")).toBeInTheDocument();
 
-    view.rerender(
-      <I18nProvider locale="en" resources={TEST_RESOURCES}>
-        <UpdateSection runtimeId="runtime-2" currentVersion="v0.4.0" isOnline />
-      </I18nProvider>,
-    );
+    view.rerender(<UpdateSection runtimeId="runtime-2" currentVersion="v0.4.0" isOnline />);
 
     expect(await screen.findByRole("button", { name: "Update" })).toBeInTheDocument();
     expect(screen.queryByText("Updates when idle")).not.toBeInTheDocument();
@@ -297,7 +316,7 @@ describe("UpdateSection queued updates", () => {
     vi.mocked(api.getActiveUpdate).mockResolvedValueOnce(null).mockResolvedValueOnce(update({}));
 
     renderSection({ runtimeId: "runtime-1", currentVersion: "v0.4.0" });
-    fireEvent.click(await screen.findByRole("button", { name: "Update" }));
+    await confirmUpdate();
 
     expect(await screen.findByText("Updates when idle")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
