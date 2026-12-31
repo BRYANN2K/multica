@@ -17,6 +17,7 @@ type ModalType =
   | "issue-add-blocking"
   | "project-add-issue"
   | "project-rename"
+  | "project-settings"
   | "issue-rename"
   | "issue-delete-confirm"
   | "issue-run-confirm"

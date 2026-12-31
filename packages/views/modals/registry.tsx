@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { useModalStore } from "@multica/core/modals";
 import { CreateIssueDialog } from "./create-issue-dialog";
+import { ProjectSettingsDialog } from "./project-settings";
 import { CreateProjectModal } from "./create-project";
 import { CreateSquadModal } from "./create-squad";
 import { ExportSquadModal } from "./export-squad";
@@ -106,6 +107,17 @@ export function ModalRegistry() {
       case "create-project":
         activeModal = (
           <CreateProjectModal
+            key={sessionKey}
+            open={isOpen}
+            onClose={close}
+            onOpenChangeComplete={handleOpenChangeComplete}
+            data={currentData}
+          />
+        );
+        break;
+      case "project-settings":
+        activeModal = (
+          <ProjectSettingsDialog
             key={sessionKey}
             open={isOpen}
             onClose={close}

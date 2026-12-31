@@ -78,3 +78,17 @@ export function useDecisionCount(wsId: string, enabled: boolean): number | undef
   const { list, counted } = useDecisions(wsId, enabled, true);
   return counted ? list.length : undefined;
 }
+
+/** The same list, counted per project. Tasks without a project are under "". */
+export function useDecisionsByProject(wsId: string, enabled: boolean): ReadonlyMap<string, number> | undefined {
+  const { list, counted } = useDecisions(wsId, enabled, true);
+  return useMemo(() => {
+    if (!counted) return undefined;
+    const map = new Map<string, number>();
+    for (const { card } of list) {
+      const id = card?.issue.project_id ?? "";
+      map.set(id, (map.get(id) ?? 0) + 1);
+    }
+    return map;
+  }, [list, counted]);
+}
