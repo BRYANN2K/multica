@@ -391,7 +391,8 @@ function ActiveChip({
         />
         <span
           className={cn(
-            "hidden min-w-0 truncate text-caption md:inline",
+            // Beside a panel the header is narrow: the face and the clock stay.
+            "hidden min-w-0 truncate text-caption md:inline md:@max-lg/issue-header:hidden",
             anyRunning ? "font-medium text-foreground" : "text-muted-foreground",
           )}
         >

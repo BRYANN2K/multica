@@ -1,9 +1,7 @@
 "use client";
 
-import { memo, useCallback, useRef, type Ref } from "react";
-import { useSortable, defaultAnimateLayoutChanges } from "@dnd-kit/sortable";
-import type { AnimateLayoutChanges } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
+import { memo, useCallback, useRef, useState, type Ref } from "react";
+import { RowSortingBinding, useQuietSinceMount, type RowSorting } from "./list-row-sorting";
 import { Badge } from "@multica/ui/components/ui/badge";
 import { CalendarClock, CalendarDays, Folder } from "@multica/ui/icons";
 import { AppLink } from "../../navigation";
@@ -810,6 +808,11 @@ function ListRowContent({
   );
 }
 
+// Every row that mounts while scrolling registers with drag and drop, which
+// re-renders all the others: only their thin wrapper may pay for that.
+const SortedRowContent = memo(ListRowContent);
+const DRAG_FREE_CHECKBOX = { onClick: stopDrag, onMouseDown: stopDrag, onPointerDown: stopDrag };
+
 export const ListRow = memo(function ListRow({
   issue,
   parity,
@@ -843,12 +846,6 @@ export const ListRow = memo(function ListRow({
   );
 });
 
-const animateLayoutChanges: AnimateLayoutChanges = (args) => {
-  const { isSorting, wasDragging } = args;
-  if (isSorting || wasDragging) return false;
-  return defaultAnimateLayoutChanges(args);
-};
-
 export const DraggableListRow = memo(function DraggableListRow({
   issue,
   parity,
@@ -859,6 +856,7 @@ export const DraggableListRow = memo(function DraggableListRow({
   disableSorting,
   arrival,
   revealOnArrival,
+  dragActive = false,
 }: {
   issue: Issue;
   parity: RowParity;
@@ -869,41 +867,39 @@ export const DraggableListRow = memo(function DraggableListRow({
   disableSorting?: boolean;
   arrival?: ListRowArrivalMark;
   revealOnArrival?: boolean;
+  /** Something is being dragged: every row on screen is a place to drop it. */
+  dragActive?: boolean;
 }) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({
-    id: issue.id,
-    data: { status: issue.status },
-    animateLayoutChanges,
-    disabled: disableSorting ? { droppable: true } : undefined,
-  });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-  };
+  const [node, setNode] = useState<HTMLDivElement | null>(null);
+  const [sorting, setSorting] = useState<RowSorting | null>(null);
+  const bound = useQuietSinceMount(dragActive);
 
   return (
-    <ListRowContent
-      issue={issue}
-      parity={parity}
-      childProgress={childProgress}
-      project={project}
-      hideProjectSlot={hideProjectSlot}
-      compact={compact}
-      arrival={arrival}
-      revealOnArrival={revealOnArrival}
-      isDragging={isDragging}
-      containerRef={setNodeRef}
-      containerStyle={style}
-      containerProps={{ ...attributes, ...listeners }}
-      checkboxProps={{ onClick: stopDrag, onMouseDown: stopDrag, onPointerDown: stopDrag }}
-    />
+    <>
+      {bound && (
+        <RowSortingBinding
+          id={issue.id}
+          status={issue.status}
+          disableSorting={disableSorting}
+          node={node}
+          onChange={setSorting}
+        />
+      )}
+      <SortedRowContent
+        issue={issue}
+        parity={parity}
+        childProgress={childProgress}
+        project={project}
+        hideProjectSlot={hideProjectSlot}
+        compact={compact}
+        arrival={arrival}
+        revealOnArrival={revealOnArrival}
+        isDragging={sorting?.isDragging}
+        containerRef={setNode}
+        containerStyle={sorting?.style}
+        containerProps={sorting?.props}
+        checkboxProps={DRAG_FREE_CHECKBOX}
+      />
+    </>
   );
 });
