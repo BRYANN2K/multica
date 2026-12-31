@@ -85,6 +85,9 @@ type CommentResponse struct {
 	// ReplyActions are 1..3 deterministic built-in issue actions attached by an
 	// agent run (MUL-11939). Unforgeable by regular members.
 	ReplyActions json.RawMessage `json:"reply_actions,omitempty"`
+	// Notice is the code and values of a notice the server wrote itself; Content
+	// holds its English text.
+	Notice json.RawMessage `json:"notice,omitempty"`
 	// ReplyActionsText carries the agent's original prose before the Markdown
 	// fallback summary is appended to Content, so clients that render the
 	// interactive action bar avoid showing the fallback twice.
@@ -196,6 +199,7 @@ func commentToResponse(c db.Comment, reactions []ReactionResponse, attachments [
 		QuestionDismissed:       questionDismissed(c),
 		QuestionOpen:            c.Question != nil && !c.QuestionAnsweredAt.Valid,
 		ReplyActions:            jsonOrNil(c.ReplyActions),
+		Notice:                  jsonOrNil(c.Notice),
 		ActorSource:             textToPtr(c.ActorSource),
 		ActorSourceLabel:        textToPtr(c.ActorSourceLabel),
 		Reactions:               reactions,
@@ -798,6 +802,7 @@ func (h *Handler) ListComments(w http.ResponseWriter, r *http.Request) {
 			// Summary mode bounds the response to 200 runes; omit the full
 			// unclipped prose copy so long bodies never bypass the budget.
 			resp[i].ReplyActionsText = nil
+			resp[i].Notice = nil
 		}
 	}
 

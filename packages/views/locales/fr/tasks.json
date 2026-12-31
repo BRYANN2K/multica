@@ -87,5 +87,24 @@
     "told": "Notification envoyée à {{name}}.",
     "release": "La relancer",
     "failed": "La tâche est toujours retenue"
+  },
+  "notice": {
+    "returns_held_one": "Cette tâche est revenue {{count}} fois à l’étape « {{step}} » ; l’étape en autorise {{max}}. Aucune exécution ne démarre : la tâche attend une personne, qui peut la relancer.",
+    "returns_held_other": "Cette tâche est revenue {{count}} fois à l’étape « {{step}} » ; l’étape en autorise {{max}}. Aucune exécution ne démarre : la tâche attend une personne, qui peut la relancer.",
+    "run_not_started": "Le workflow a placé cette tâche à l’étape « {{step}} », mais l’exécution de l’étape n’a pas pu démarrer.",
+    "checks_failed": "Les vérifications ont échoué.",
+    "unnamed_check": "une vérification sans nom",
+    "and_more": "{{checks}} et {{count}} de plus",
+    "sent_back": "Renvoyée à l’étape « {{step}} ».",
+    "stays": "La tâche reste à l’étape « {{step}} » : l’étape n’a pas d’étape de renvoi.",
+    "invocation_denied": "Ce changement n’a pas lancé l’agent assigné : son auteur n’est pas autorisé à le solliciter, et il ne démarrera pas seul quand les tâches bloquantes seront terminées. Une personne autorisée peut le lancer, par exemple en le mentionnant dans un commentaire.",
+    "mentions_denied": "Ces mentions n’ont rien lancé lors de l’envoi du commentaire parent le {{date}} :",
+    "mention_denied": "**{{name}}** : cible introuvable ou autorisation non accordée.",
+    "assigned_agent": "L’agent assigné",
+    "runtime_access_denied": "{{name}} ne peut pas s’exécuter sur ce runtime privé, la demande n’a donc pas été mise en file. Demandez à son propriétaire de partager le runtime avec le propriétaire de l’agent ou de le rendre public, ou rattachez ou copiez l’agent vers un runtime que son propriétaire peut utiliser.",
+    "runtime_profile_missing": "{{name}} n’a pas pu démarrer : le CLI DeepSeek Harness est installé sur cette machine, mais son profil de runtime `multica` est absent ou doit être migré, la demande n’a donc pas été mise en file.\n\nConstruisez un paquet `@multica-ai/dsh-runtime` compatible à partir de [multica-ai/dsh-multica-runtime](https://github.com/multica-ai/dsh-multica-runtime#local-development), en suivant les exigences de version DSH de son README. Si le profil est absent, installez le dossier ou l’archive obtenus avec `dsh plugin --profile multica add`, ou définissez `MULTICA_DSH_PROFILE_BUNDLE` pour que le daemon l’installe.\n\nPour une configuration de passerelle existante, sauvegardez le profil et installez le paquet compatible à la main. Dans `dsh.profile.bundles`, remplacez `dsh-profile-multica` par `@multica-ai/dsh-runtime` ; si les deux y figurent, retirez `dsh-profile-multica`. Si le runtime officiel n’est que dans `dependencies`, ajoutez-le à `dsh.profile.bundles`. `MULTICA_DSH_PROFILE_BUNDLE` ne migre pas une configuration existante.\n\nSi la vérification du profil signale des paquets DSH incompatibles après une mise à jour de l’application, sauvegardez le manifeste du profil et revoyez ses remplacements de dépendances locales. Utilisez des paquets compatibles avec l’application installée en gardant les extensions indépendantes nécessaires. Consultez le diagnostic de profil du daemon pour les versions et l’emplacement du manifeste, puis relancez `dsh --profile multica --probe`.\n\nLe runtime s’enregistre ensuite seul en quelques minutes ; relancez alors l’agent.",
+    "runtime_reinstall": "{{name}} n’a pas pu démarrer : son CLI est installé mais ne peut pas être lancé sur cette machine, la demande n’a donc pas été mise en file. Réinstallez le CLI de l’agent sur cette machine avec les scripts d’installation activés ; le runtime revient seul en quelques minutes.",
+    "runtime_repair": "{{name}} n’a pas pu démarrer : son CLI est installé mais ne peut pas être lancé sur cette machine, la demande n’a donc pas été mise en file.\n\nLe plus souvent, le script postinstall du paquet a été bloqué (npm 12 allowScripts, pnpm 10 approve-builds, `--ignore-scripts`, `--omit=optional`) et le binaire est resté un fichier de remplacement. Sur cette machine, lancez :",
+    "runtime_repair_after": "Le runtime revient seul en quelques minutes ; relancez ensuite l’agent."
   }
 }

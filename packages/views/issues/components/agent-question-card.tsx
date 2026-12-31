@@ -73,6 +73,7 @@ function toAnswer(question: AgentQuestionItem, draft: QuestionItemDraft | undefi
  * interactive buttons.
  */
 export function commentVisibleText(entry: TimelineEntry): string {
+  if (!isDeletedComment(entry) && entry.notice_text) return entry.notice_text;
   if (
     !isDeletedComment(entry) &&
     entry.reply_actions &&
@@ -157,11 +158,17 @@ function AgentQuestionCard({ draftKey, request, issueId, entry, question, choice
   const cards = choiceCards && !multi && current.type === "single";
   const titledTabs = questions.length <= MAX_TITLED_TABS;
   const isLast = step >= questions.length - 1;
-  const answers = questions.flatMap((q) => toAnswer(q, drafts[q.id]) ?? []);
+  const picks = questions.flatMap((q) => toAnswer(q, drafts[q.id]) ?? []);
+  const trimmedNote = note.trim();
+  // As cards, the field under them says "or answer otherwise": what is typed
+  // there is the answer, not a note beside an unanswered question.
+  const typedAnswer = cards && current.allow_other && picks.length === 0 ? trimmedNote : "";
+  const answers: AgentQuestionAnswerItem[] = typedAnswer
+    ? [{ question_id: current.id, option_ids: [], other: typedAnswer }]
+    : picks;
   const isAnswered = (id: string) => answers.some((a) => a.question_id === id);
   const currentAnswered = isAnswered(current.id);
   const unanswered = questions.length - answers.length;
-  const trimmedNote = note.trim();
   const held = useQuestionAnnotations(entry.id);
   const annotations = useCommentDraftStore((s) => held ? s.getAnnotations(held.draftKey) : EMPTY_REPLY_ANNOTATIONS);
   const canSubmit = answers.length > 0 || annotations.length > 0 || trimmedNote !== "";
@@ -222,7 +229,8 @@ function AgentQuestionCard({ draftKey, request, issueId, entry, question, choice
       commentId: entry.id,
       answers: picked ? [picked] : answers,
       ...(sent.length > 0 ? { annotations: sent.map(({ quote, note }) => ({ quote: trimQuoteBlankLines(quote), note })) } : {}),
-      ...(trimmedNote ? { note: trimmedNote } : {}),
+      // A press on a card keeps what was typed as its note.
+      ...(trimmedNote && (picked || !typedAnswer) ? { note: trimmedNote } : {}),
     }).then(
       (result) => {
         clearDraft();
@@ -452,7 +460,7 @@ function AgentQuestionCard({ draftKey, request, issueId, entry, question, choice
             const value = e.target.value;
             updateCard((prev) => ({ ...prev, note: value }));
           }}
-          placeholder={t(($) => (cards ? $.comment.question.otherwise_placeholder : $.comment.question.note_placeholder))}
+          placeholder={t(($) => (cards && current.allow_other ? $.comment.question.otherwise_placeholder : $.comment.question.note_placeholder))}
           aria-label={t(($) => $.comment.question.note_label)}
           className="block max-h-28 w-full resize-none overflow-y-auto bg-transparent px-3 py-2 text-body leading-relaxed outline-none placeholder:text-faint-foreground disabled:cursor-default disabled:opacity-70"
         />

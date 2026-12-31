@@ -246,7 +246,8 @@
     "used_by_one": "Utilisée par {{count}} projet",
     "used_by_other": "Utilisée par {{count}} projets",
     "unused": "Aucun projet ne l’utilise encore",
-    "used_default": "Utilisée par tous les projets qui n’en nomment pas d’autre"
+    "used_default": "Utilisée par tous les projets qui n’en nomment pas d’autre",
+    "returns_hint": "Seuls les agents et les vérifications sont arrêtés. Une personne peut toujours déplacer la tâche."
   },
   "changes": {
     "title": "Ce qui change",

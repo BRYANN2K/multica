@@ -616,7 +616,7 @@ interface ActivityStreamItemProps extends ProcessRowRenderContext {
 }
 
 function commentActivityExcerpt(entry: TimelineEntry): string {
-  const { title, body } = commentPreview(entry.content ?? "");
+  const { title, body } = commentPreview(entry.notice_text ?? entry.content ?? "");
   const combined = [title, body].filter(Boolean).join(" ").trim();
   if (combined) return combined;
   return entry.attachments?.[0]?.filename ?? "";

@@ -231,7 +231,8 @@
     "duplicate": "复制",
     "used_by_other": "{{count}} 个项目在使用",
     "unused": "还没有项目使用它",
-    "used_default": "所有未指定其他工厂的项目都在使用"
+    "used_default": "所有未指定其他工厂的项目都在使用",
+    "returns_hint": "只会拦下智能体和检查。成员随时可以移动任务。"
   },
   "changes": {
     "title": "更改内容",

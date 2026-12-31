@@ -163,4 +163,17 @@ describe("useChatController workspace rehydration", () => {
     expect(storage.getItem("multica:chat:selectedProjectId:target")).toBeNull();
     expect(storage.getItem("multica:chat:activeSessionId:source")).toBe(sourceSession.id);
   });
+
+  it("reports a discussion that was asked for and is not there, not one removed while shown", async () => {
+    const onSessionGone = vi.fn();
+    const { rerender } = renderHook(() => useChatController({ isActive: true, onSessionGone }), { wrapper });
+    data.sessions["ws-source"] = [];
+    rerender();
+    expect(onSessionGone).not.toHaveBeenCalled();
+
+    await act(async () => store.getState().setActiveSession("never-listed"));
+
+    expect(onSessionGone).toHaveBeenCalledExactlyOnceWith("never-listed");
+    expect(store.getState().activeSessionId).toBeNull();
+  });
 });

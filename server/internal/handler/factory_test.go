@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -11,7 +12,9 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/multica-ai/multica/server/internal/issueworkflow"
+	"github.com/multica-ai/multica/server/internal/service"
 	"github.com/multica-ai/multica/server/internal/testutil"
 )
 
@@ -170,6 +173,7 @@ func TestFactoryReturnsLimitHoldsAndReleases(t *testing.T) {
 	if holds() != 1 {
 		t.Fatal("the second return must hold the task")
 	}
+	wantNotice(t, issueID, service.NoticeReturnsHeld)
 	testutil.Call(t, testHandler.ReleaseIssueWorkflowHold, factoryIssueRequest("POST", issueID, "/workflow-hold/release", nil)).
 		Want(http.StatusOK)
 	if holds() != 0 {
@@ -177,6 +181,60 @@ func TestFactoryReturnsLimitHoldsAndReleases(t *testing.T) {
 	}
 	testutil.Call(t, testHandler.ReleaseIssueWorkflowHold, factoryIssueRequest("POST", issueID, "/workflow-hold/release", nil)).
 		Want(http.StatusConflict)
+
+	// The app counts returns from the release, as the limit does.
+	var facts struct {
+		Facts []cardFacts `json:"facts"`
+	}
+	testutil.Call(t, testHandler.GetIssueCardFacts, newRequest("POST", "/api/issues/card-facts?workspace_id="+testWorkspaceID,
+		map[string]any{"issue_ids": []string{issueID}})).Want(http.StatusOK).JSON(&facts)
+	if len(facts.Facts) != 1 || facts.Facts[0].Hold != nil || facts.Facts[0].ReturnsSince == nil {
+		t.Fatalf("facts = %+v, want the release time and no hold", facts.Facts)
+	}
+}
+
+// wantNotice fails unless a system comment on the issue carries the code, both
+// in the table and on the comment list the app reads.
+func wantNotice(t *testing.T, issueID, code string) {
+	t.Helper()
+	if n := dbfx.Count(t, `SELECT count(*) FROM comment WHERE issue_id = $1 AND author_type = 'system' AND notice->>'code' = $2`, issueID, code); n == 0 {
+		t.Fatalf("no %s notice on the task", code)
+	}
+	var comments []CommentResponse
+	req := withURLParam(newRequest("GET", "/api/issues/"+issueID+"/comments", nil), "id", issueID)
+	testutil.Call(t, testHandler.ListComments, req).Want(http.StatusOK).JSON(&comments)
+	for _, c := range comments {
+		var notice service.CommentNotice
+		if json.Unmarshal(c.Notice, &notice) == nil && notice.Code == code && c.Content != "" {
+			return
+		}
+	}
+	t.Fatalf("comment list has no %s notice beside its English text", code)
+}
+
+func TestCommentNoticeGoesWithADeletedComment(t *testing.T) {
+	if testHandler == nil {
+		t.Skip("handler test fixture not initialized (no DB?)")
+	}
+	ctx := context.Background()
+	issueID := dbfx.Issue(t, "notice delete")
+	t.Cleanup(func() { dbfx.Exec(t, `DELETE FROM comment WHERE issue_id = $1`, issueID) })
+	issue, err := testHandler.Queries.GetIssue(ctx, parseUUID(issueID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	testHandler.noteTriggerFailure(ctx, issue, "Not allowed.", service.CommentNotice{Code: service.NoticeInvocationDenied}, pgtype.UUID{})
+	wantNotice(t, issueID, service.NoticeInvocationDenied)
+
+	var id string
+	dbfx.QueryRow(t, `SELECT id FROM comment WHERE issue_id = $1`, issueID).Scan(&id)
+	// A reply keeps the row as a tombstone.
+	dbfx.Comment(t, issueID, "seen", testutil.Cols{"parent_id": id})
+	req := withURLParam(newRequest("DELETE", "/api/comments/"+id, nil), "commentId", id)
+	testutil.Call(t, testHandler.DeleteComment, req).Want(http.StatusNoContent)
+	if n := dbfx.Count(t, `SELECT count(*) FROM comment WHERE id = $1 AND deleted_at IS NOT NULL AND notice IS NULL`, id); n != 1 {
+		t.Fatal("a deleted notice must lose its code")
+	}
 }
 
 func TestFactoryGateChecks(t *testing.T) {
@@ -223,6 +281,9 @@ func TestFactoryGateChecks(t *testing.T) {
 		}
 		if got := issueStatusForTest(t, issue.ID); got != tc.want {
 			t.Errorf("%s: status = %q, want %q", tc.conclusion, got, tc.want)
+		}
+		if tc.conclusion == "failure" {
+			wantNotice(t, issue.ID, service.NoticeChecksFailed)
 		}
 	}
 }

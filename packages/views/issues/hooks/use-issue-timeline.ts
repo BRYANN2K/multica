@@ -52,6 +52,7 @@ import {
 } from "@multica/core/issues/stores/pending-comments-store";
 import { toast } from "sonner";
 import { useLocale, useT } from "../../i18n";
+import { useLocalizedNotices } from "../utils/notice-text";
 import { commentWriteErrorMessage } from "../comment-write-error";
 import { blockedShortReasonLabel, implicitRefusalSource, implicitRefusalToast } from "../blocked-trigger-copy";
 import { composerFocusFor, replyComposerFocusFor } from "../components/composer-focus";
@@ -157,10 +158,11 @@ export function useIssueTimeline(issueId: string, userId?: string, focusCommentI
     () => mergeCommentThread(data ?? [], threadQuery.data ?? []),
     [data, threadQuery.data],
   );
-  const timeline = useMemo<TimelineEntry[]>(
+  const merged = useMemo<TimelineEntry[]>(
     () => mergeTimelineWithPendingComments(serverTimeline, pendingComments),
     [serverTimeline, pendingComments],
   );
+  const timeline = useLocalizedNotices(merged);
 
   // Stable mutation handles. TanStack v5 returns a fresh result wrapper from
   // useMutation per render, but the inner mutateAsync / mutate functions are

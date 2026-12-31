@@ -1416,7 +1416,7 @@ function ReplyToQuote({ entry, onJump }: { entry: TimelineEntry; onJump?: (comme
   const { getActorName } = useActorName();
   const label = t(($) => $.comment.replying_to, {
     name: entry.actor_name || getActorName(entry.actor_type, entry.actor_id),
-    preview: descriptionPreview(entry.content ?? ""),
+    preview: descriptionPreview(entry.notice_text ?? entry.content ?? ""),
   });
   return (
     <button type="button" disabled={!onJump} onClick={() => onJump?.(entry.id)} title={label}
@@ -1819,7 +1819,7 @@ function CommentCardImpl({
   const replyCount = visibleReplies.length;
   const repliedToIds = new Set(allNestedReplies.map((reply) => reply.parent_id));
   const deleted = isDeletedComment(entry);
-  const contentPreview = (entry.content ?? "").replace(/\n/g, " ").slice(0, 80);
+  const contentPreview = (entry.notice_text ?? entry.content ?? "").replace(/\n/g, " ").slice(0, 80);
   const reactions = entry.reactions ?? [];
 
   const isHighlighted = highlightedCommentId === entry.id;

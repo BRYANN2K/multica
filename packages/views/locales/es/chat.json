@@ -546,6 +546,7 @@
   },
   "model_menu": {
     "label": "Modelo y esfuerzo",
+    "current": "{{label}}: {{value}}",
     "note": "Se aplica a todas las próximas ejecuciones de {{name}}, chats y tareas.",
     "effort": "Esfuerzo",
     "effort_default": "Ajuste de la CLI",

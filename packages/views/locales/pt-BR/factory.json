@@ -246,7 +246,8 @@
     "used_by_one": "Usada por {{count}} projeto",
     "used_by_other": "Usada por {{count}} projetos",
     "unused": "Nenhum projeto a usa ainda",
-    "used_default": "Usada por todos os projetos que não indicam outra"
+    "used_default": "Usada por todos os projetos que não indicam outra",
+    "returns_hint": "Só os agentes e as verificações são barrados. Uma pessoa sempre pode mover a tarefa."
   },
   "changes": {
     "title": "O que muda",

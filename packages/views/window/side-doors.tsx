@@ -8,7 +8,7 @@ import { useV1SidebarPrefs } from "@multica/core/navigation";
 import { useWorkspacePaths } from "@multica/core/paths";
 import { TooltipHint } from "@multica/ui/components/common/tooltip-hint";
 import { FileText, Zap, type IconComponent } from "@multica/ui/icons";
-import { useHostNav } from "../extensions";
+import { HostNavBadge, useHostNav } from "../extensions";
 import { useT } from "../i18n";
 import { AppLink, useNavigation } from "../navigation";
 import { SIDE_ICON_BUTTON } from "./side-styles";
@@ -44,7 +44,7 @@ export function SideDoors({ wsId }: { wsId: string }) {
   return (
     <div className="flex shrink-0 items-center">
       {pages.map(({ path, label, icon, Badge }) => (
-        <Door key={path} href={paths.host(path)} icon={icon} label={label} badge={Badge ? <Badge /> : null} />
+        <Door key={path} href={paths.host(path)} icon={icon} label={label} badge={Badge ? <HostNavBadge Badge={Badge} /> : null} />
       ))}
       {showDocs && <Door href={paths.docs()} icon={FileText} label={counted(t(($) => $.side.documents), docs)} />}
       {showAutomation && (

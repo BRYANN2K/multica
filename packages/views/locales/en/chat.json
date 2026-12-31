@@ -324,7 +324,7 @@
   },
   "offline_banner": {
     "fallback_name": "The agent",
-    "unstable": "{{name}}'s connection is unstable — replies may be delayed.",
+    "unstable": "{{name}}'s connection is unstable. Replies may be delayed.",
     "offline": "{{name}} is offline — your message will be delivered when they're back."
   },
   "status_pill": {
@@ -546,6 +546,7 @@
   },
   "model_menu": {
     "label": "Model and effort",
+    "current": "{{label}}: {{value}}",
     "note": "Applies to all of {{name}}'s next runs, chats and tasks.",
     "effort": "Effort",
     "effort_default": "CLI setting",

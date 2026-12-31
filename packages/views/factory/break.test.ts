@@ -143,6 +143,14 @@ describe("tasks by the thousand", () => {
     expect(measures.mostReturns).toBeNull();
   });
 
+  it("points at no longest wait when every wait is under a second", () => {
+    const factory = model({ steps: 3 });
+    const waiting = factory.path[0]!;
+    waiting.step = { ...waiting.step, handler: { type: "creator" } };
+    const live = { steps: [{ status_key: waiting.key, passages: 2, returns: 0, median_seconds: 0.3, by_state: { waits: 0 } }] };
+    expect(measuresOf(factory, live as unknown as Parameters<typeof measuresOf>[1]).longestWait).toBeNull();
+  });
+
   it("reads a task with no history as entered when it was made", () => {
     const history = historyOf([], { status: "s1", created_at: "2026-01-01T00:00:00Z" }, ["todo", "s1"], Date.parse("2026-01-01T00:01:00Z"));
     expect(history.steps.get("s1")?.seconds).toBe(60);
@@ -218,5 +226,15 @@ describe("a second factory from the same words", () => {
   it("says a taken name before the server refuses it", () => {
     const found = problems(emptyDraft(" Delivery "), true, new Set(), new Set(["delivery"]));
     expect(found).toEqual([{ kind: "name_taken", name: "Delivery" }]);
+  });
+});
+
+describe("what a written factory is called", () => {
+  const context = { nobody: [], me: [], lead: [], author: null, actors: [], statuses: [] };
+
+  it("takes the words of the request, not a stock name", () => {
+    expect(draftFromText("Écrire\nRelire\nPublier", "New factory", context).draft.name).toBe("Écrire → Publier");
+    expect(draftFromText("Trier", "New factory", context).draft.name).toBe("Trier");
+    expect(draftFromText("", "New factory", context).draft.name).toBe("New factory");
   });
 });

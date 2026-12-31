@@ -659,11 +659,9 @@ function useThreadOutlineModel({ description, subIssues, threads }: ThreadOutlin
         return EMPTY_PREVIEW;
       }
       const cached = prevPreviewsRef.current.get(item.id);
-      const preview =
-        cached && cached.content === item.entry.content
-          ? cached.preview
-          : commentPreview(item.entry.content ?? "");
-      next.set(item.id, { content: item.entry.content, preview });
+      const content = item.entry.notice_text ?? item.entry.content;
+      const preview = cached && cached.content === content ? cached.preview : commentPreview(content ?? "");
+      next.set(item.id, { content, preview });
       return preview;
     });
     prevPreviewsRef.current = next;

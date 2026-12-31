@@ -140,6 +140,8 @@ export function useChatWorkspaceController(opts?: {
   isActive?: boolean;
   /** Runs once per chat this surface creates, before its first message is sent. */
   onSessionCreated?: (session: ChatSession) => void;
+  /** The discussion asked for is not there, and never was on this screen. */
+  onSessionGone?: (sessionId: string) => void;
   /** The surface a history pick asks to focus its compose box on. */
   focusSurface?: ComposerFocusSurface;
 }) {
@@ -277,6 +279,15 @@ export function useChatWorkspaceController(opts?: {
     qc,
   ]);
 
+  const onSessionGoneRef = useRef(opts?.onSessionGone);
+  useEffect(() => {
+    onSessionGoneRef.current = opts?.onSessionGone;
+  });
+  const listedRef = useRef(new Set<string>());
+  useEffect(() => {
+    for (const session of sessions) listedRef.current.add(session.id);
+  }, [sessions]);
+
   // Self-heal a dangling `activeSessionId` once the sessions list settles.
   useEffect(() => {
     if (getCurrentWsId() !== wsId) return;
@@ -284,6 +295,8 @@ export function useChatWorkspaceController(opts?: {
     if (sessions.some((s) => s.id === activeSessionId)) return;
     if (hasInFlightPendingTask(qc, activeSessionId)) return;
     uiLogger.info("clearing dangling activeSessionId", { sessionId: activeSessionId });
+    // One that was listed was removed here or elsewhere, which says it itself.
+    if (!listedRef.current.has(activeSessionId)) onSessionGoneRef.current?.(activeSessionId);
     setActiveSession(null);
   }, [wsId, activeSessionId, sessionsLoaded, sessions, qc, setActiveSession]);
 
@@ -601,12 +614,15 @@ export function useChatWorkspaceController(opts?: {
 export function useChatController(opts?: {
   isActive?: boolean;
   onSessionCreated?: (session: ChatSession) => void;
+  /** The discussion asked for is not there, and never was on this screen. */
+  onSessionGone?: (sessionId: string) => void;
 }) {
   const isActive = opts?.isActive ?? true;
   const workspace = useChatWorkspaceController({
     isActive,
     focusSurface: "page",
     onSessionCreated: opts?.onSessionCreated,
+    onSessionGone: opts?.onSessionGone,
   });
   const sessionMessages = useChatSessionMessages({
     sessionId: workspace.activeSessionId,

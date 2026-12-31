@@ -31,7 +31,7 @@ vi.mock("../../editor", () => ({
   ReadonlyContent: ({ content }: { content: string }) => <div data-testid="markdown">{content}</div>,
 }));
 
-import { CommentBodyContent } from "./agent-question-card";
+import { AgentQuestionBody, CommentBodyContent } from "./agent-question-card";
 import { OpenQuestionVisibilityProvider } from "../hooks/use-offscreen-open-question";
 import { QuestionAnnotationsProvider } from "./question-annotations";
 import { useCommentDraftStore } from "@multica/core/issues/stores";
@@ -268,6 +268,23 @@ describe("agent question card", () => {
     fireEvent.change(note, { target: { value: "Go with what you recommend." } });
     fireEvent.keyDown(note, { key: "Enter", metaKey: true });
     expect(mutateAsync).toHaveBeenCalledWith({ commentId: "q-1", answers: [], note: "Go with what you recommend." });
+  });
+
+  it("answers with what is typed under the cards, not with a note beside an unanswered question", () => {
+    const entry = questionEntry({ question: { questions: [questionEntry().question!.questions[0]!] } });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderWithI18n(
+      <QueryClientProvider client={qc}>
+        <AgentQuestionBody issueId={ISSUE} entry={entry} question={entry.question!} choiceCards />
+      </QueryClientProvider>,
+    );
+    const field = screen.getByTestId("agent-question-note");
+    fireEvent.change(field, { target: { value: "Only the paid ones." } });
+    fireEvent.keyDown(field, { key: "Enter", metaKey: true });
+    expect(mutateAsync).toHaveBeenCalledWith({
+      commentId: "q-1",
+      answers: [{ question_id: "scope", option_ids: [], other: "Only the paid ones." }],
+    });
   });
 
   it("keeps the other choices when Other is left blank", () => {

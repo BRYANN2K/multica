@@ -6,12 +6,11 @@ import { selectConversationStarters } from "@multica/core/agents";
 import { chatSessionsOptions } from "@multica/core/chat/queries";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useWorkspacePaths } from "@multica/core/paths";
-import { forYou } from "@multica/core/projects/plan";
 import type { Agent, ChatSession } from "@multica/core/types";
+import { useWindowStore } from "@multica/core/window";
 import { cn } from "@multica/ui/lib/utils";
 import { useT } from "../../../i18n";
 import { useNavigation } from "../../../navigation";
-import { usePlan } from "../../../projects/components/plan/use-plan";
 import { useWindowHost, type WindowHost } from "../../../window/window-host";
 import { useFallbackConversationStarters } from "../conversation-starter-list";
 
@@ -31,13 +30,13 @@ function WindowChips({ host, still }: { host: WindowHost; still: boolean }) {
   const wsId = useWorkspaceId();
   const paths = useWorkspacePaths();
   const { push } = useNavigation();
-  const plan = usePlan(wsId);
+  // The number on the Pilot mode, counted once for the window.
+  const waiting = useWindowStore((state) => state.counted[wsId]?.pilot) ?? 0;
   const { data: sessions } = useQuery(chatSessionsOptions(wsId));
   const last = sessions
     ?.filter((session) => session.status !== "archived" && session.title && session.last_message)
     .sort((a, b) => talkedAt(b).localeCompare(talkedAt(a)))[0];
-  // The same count as the decisions of Pilot.
-  const live = { decisions: plan.loading ? 0 : forYou(plan.cards).length, id: last?.id, title: last?.title };
+  const live = { decisions: waiting, id: last?.id, title: last?.title };
   const [kept, setKept] = useState(live);
   if (!still && (kept.decisions !== live.decisions || kept.id !== live.id || kept.title !== live.title)) setKept(live);
   const { decisions, id, title } = still ? kept : live;

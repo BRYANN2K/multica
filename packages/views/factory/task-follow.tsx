@@ -6,6 +6,7 @@ import { api } from "@multica/core/api";
 import { agentTaskSnapshotOptions } from "@multica/core/agents";
 import { useAuthStore } from "@multica/core/auth";
 import { issueVerdictsOptions } from "@multica/core/factory/queries";
+import { issueCardFactsOptions } from "@multica/core/factory/card-facts";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useUpdateIssue } from "@multica/core/issues/mutations";
 import { childIssuesOptions } from "@multica/core/issues/queries";
@@ -18,10 +19,11 @@ import { ActorAvatar } from "../common/actor-avatar";
 import { useStartChatWithDraft } from "../chat/use-start-chat-with-draft";
 import { AssigneePicker } from "../issues/components/pickers/assignee-picker";
 import { StatusPicker } from "../issues/components/pickers/status-picker";
+import { HoldNotice } from "../issues/components/task-flow";
 import { AppLink } from "../navigation";
 import { useT } from "../i18n";
 import { durationText, sinceSeconds } from "./format";
-import type { TaskHistory } from "./history";
+import { returnsSince, type TaskHistory } from "./history";
 import { lanePath, type FactoryModel } from "./model";
 import { SidePanel } from "./side-panel";
 import { useWho, type FollowInfo } from "./step-card";
@@ -120,8 +122,12 @@ export function TaskFollow({
     state === "working" && agentName ? t(($) => $.follow.running, { name: agentName }) : t(($) => $.follow[state === "working" ? "queued" : state === "waits" ? "waiting" : state]);
   const list = verdicts.data?.verdicts ?? [];
   const failed = list.filter((v) => v.result === "fail");
-  const maxReturns = step?.backKey ? model.path.find((s) => s.key === step.backKey)?.step.max_returns : step?.step.max_returns;
-  const returns = history ? [...history.returns.values()].reduce((a, b) => a + b, 0) : 0;
+  // The limit shown is the one that would stop the task next: of the step it is
+  // sent back to from here, else of the step it is on.
+  const limitKey = step?.backKey ?? step?.key;
+  const maxReturns = model.path.find((s) => s.key === limitKey)?.step.max_returns;
+  const facts = useQuery(issueCardFactsOptions(wsId, [issue.id])).data?.byId.get(issue.id);
+  const returns = history && limitKey ? returnsSince(history, limitKey, facts?.returns_since ?? null) : 0;
   const stop = () =>
     void Promise.all(active.map((run) => api.cancelTask(issue.id, run.id))).then(
       () => toast.success(t(($) => $.sheet.stopped, { id: issue.identifier })),
@@ -146,6 +152,8 @@ export function TaskFollow({
           <span className={cn("min-w-0 flex-1 truncate", state === "failed" && "text-destructive", state === "waits" && "text-warning")}>{stateLine}</span>
           {since && <span className="shrink-0 text-caption text-muted-foreground tabular-nums">{since}</span>}
         </div>
+
+        <HoldNotice issueId={issue.id} />
 
         {(children.data?.length ?? 0) > 0 && (
           <section className="space-y-1.5">
@@ -199,7 +207,7 @@ export function TaskFollow({
         {!!maxReturns && (
           <section className="space-y-1">
             <h3 className="text-caption font-semibold">{t(($) => $.follow.limits)}</h3>
-            <Meter value={returns} max={maxReturns} label={step?.backKey ? t(($) => $.follow.limit_returns, { step: names.statusOf(step.backKey).name }) : t(($) => $.editor.returns_value, { count: maxReturns })} />
+            <Meter value={returns} max={maxReturns} label={t(($) => $.follow.limit_returns, { step: names.statusOf(step?.backKey ?? issue.status).name })} />
             <p className="text-caption text-muted-foreground">{t(($) => $.follow.limit_note)}</p>
           </section>
         )}

@@ -78,5 +78,23 @@
     "told": "已通知 {{name}}。",
     "release": "放行",
     "failed": "任務仍被暫停"
+  },
+  "notice": {
+    "returns_held_other": "此任務已 {{count}} 次退回到「{{step}}」；該步驟最多允許 {{max}} 次。不會啟動執行：任務等待人員處理，可由對方重新放行。",
+    "run_not_started": "工作流程已將此任務移到「{{step}}」，但該步驟的執行無法啟動。",
+    "checks_failed": "檢查未通過。",
+    "unnamed_check": "未命名的檢查",
+    "and_more": "{{checks}}，另有 {{count}} 項",
+    "sent_back": "已退回到「{{step}}」。",
+    "stays": "任務停留在「{{step}}」：該步驟沒有退回狀態。",
+    "invocation_denied": "此次變更沒有啟動受指派的代理：操作者無權呼叫它，阻擋解除後它也不會自行啟動。有權限的人可以啟動它，例如在留言中提及它。",
+    "mentions_denied": "在 {{date}} 送出上層留言時，以下提及未啟動：",
+    "mention_denied": "**{{name}}**：找不到目標或沒有權限。",
+    "assigned_agent": "受指派的代理",
+    "runtime_access_denied": "{{name}} 無法在此私人執行環境上執行，因此這次觸發未排入佇列。請擁有者將執行環境分享給代理擁有者或設為公開，或將代理改綁或複製到其擁有者可用的執行環境。",
+    "runtime_profile_missing": "{{name}} 無法啟動：該機器已安裝 DeepSeek Harness CLI，但缺少 `multica` 執行環境設定檔或需要遷移，因此這次觸發未排入佇列。\n\n依照 README 中的 DSH 版本需求，從 [multica-ai/dsh-multica-runtime](https://github.com/multica-ai/dsh-multica-runtime#local-development) 建置相容的 `@multica-ai/dsh-runtime` 套件。若缺少設定檔，請用 `dsh plugin --profile multica add` 安裝建置出的目錄或壓縮檔，或設定 `MULTICA_DSH_PROFILE_BUNDLE` 讓常駐程式安裝。\n\n若已有橋接設定，請先備份設定檔，再手動安裝相容套件。在 `dsh.profile.bundles` 中將 `dsh-profile-multica` 換成 `@multica-ai/dsh-runtime`；兩者並存時移除 `dsh-profile-multica`。若官方執行環境只在 `dependencies` 中，請加入 `dsh.profile.bundles`。`MULTICA_DSH_PROFILE_BUNDLE` 不會遷移既有的橋接設定。\n\n若應用程式升級後設定檔檢查指出 DSH 核心套件不相容，請備份設定檔清單並檢查其中的本機相依覆寫。使用與已安裝應用程式相容的核心套件，同時保留需要的獨立外掛。在常駐程式的設定檔診斷中查看版本與清單位置，然後重新執行 `dsh --profile multica --probe`。\n\n之後執行環境會在幾分鐘內自動註冊；屆時請重新觸發代理。",
+    "runtime_reinstall": "{{name}} 無法啟動：CLI 已安裝，但無法在該機器上執行，因此這次觸發未排入佇列。請在該機器上啟用安裝腳本並重新安裝代理 CLI；執行環境會在幾分鐘內自動恢復。",
+    "runtime_repair": "{{name}} 無法啟動：CLI 已安裝，但無法在該機器上執行，因此這次觸發未排入佇列。\n\n通常是套件的 postinstall 被阻擋（npm 12 allowScripts、pnpm 10 approve-builds、`--ignore-scripts`、`--omit=optional`），執行檔仍是佔位檔。請在該機器上執行：",
+    "runtime_repair_after": "執行環境會在幾分鐘內自動恢復；之後請重新觸發代理。"
   }
 }

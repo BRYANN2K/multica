@@ -23,5 +23,5 @@ import (
 // whether or not this note lands, so a failure here is logged, never returned.
 func (h *Handler) noteRuntimeUnusable(ctx context.Context, issue db.Issue, agent db.Agent, verdict service.AgentVerdict) {
 	content := service.RuntimeUnusableNotice(agent.Name, verdict)
-	h.noteTriggerFailure(ctx, issue, content, pgtype.UUID{}, slog.String("agent_id", uuidToString(agent.ID)))
+	h.noteTriggerFailure(ctx, issue, content, service.RuntimeUnusableCode(uuidToString(agent.ID), agent.Name, verdict), pgtype.UUID{}, slog.String("agent_id", uuidToString(agent.ID)))
 }

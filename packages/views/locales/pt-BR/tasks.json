@@ -87,5 +87,24 @@
     "told": "Notificação enviada a {{name}}.",
     "release": "Liberar",
     "failed": "A tarefa continua retida"
+  },
+  "notice": {
+    "returns_held_one": "Esta tarefa voltou para “{{step}}” {{count}} vez; a etapa permite {{max}}. Nenhuma execução começa: ela aguarda uma pessoa, que pode liberá-la.",
+    "returns_held_other": "Esta tarefa voltou para “{{step}}” {{count}} vezes; a etapa permite {{max}}. Nenhuma execução começa: ela aguarda uma pessoa, que pode liberá-la.",
+    "run_not_started": "O fluxo moveu esta tarefa para “{{step}}”, mas a execução da etapa não pôde começar.",
+    "checks_failed": "As verificações falharam.",
+    "unnamed_check": "uma verificação sem nome",
+    "and_more": "{{checks}} e mais {{count}}",
+    "sent_back": "Devolvida para “{{step}}”.",
+    "stays": "A tarefa fica em “{{step}}”: a etapa não tem um status de devolução.",
+    "invocation_denied": "Esta alteração não iniciou o agente responsável: quem a fez não tem permissão para acioná-lo, e ele não começará sozinho quando os bloqueios terminarem. Alguém com permissão pode iniciá-lo, por exemplo mencionando-o em um comentário.",
+    "mentions_denied": "Estas menções não iniciaram nada quando o comentário principal foi enviado em {{date}}:",
+    "mention_denied": "**{{name}}**: destino não encontrado ou permissão não concedida.",
+    "assigned_agent": "O agente responsável",
+    "runtime_access_denied": "{{name}} não pode ser executado neste runtime privado, então esta solicitação não entrou na fila. Peça ao proprietário que compartilhe o runtime com o dono do agente ou o torne público, ou vincule ou copie o agente para um runtime que o dono possa usar.",
+    "runtime_profile_missing": "{{name}} não pôde começar: a CLI DeepSeek Harness está instalada nessa máquina, mas o perfil de runtime `multica` está ausente ou precisa de migração, então esta solicitação não entrou na fila.\n\nGere um pacote `@multica-ai/dsh-runtime` compatível a partir de [multica-ai/dsh-multica-runtime](https://github.com/multica-ai/dsh-multica-runtime#local-development), seguindo os requisitos de versão do DSH no README. Se o perfil estiver ausente, instale o diretório ou tarball gerado com `dsh plugin --profile multica add`, ou defina `MULTICA_DSH_PROFILE_BUNDLE` para o daemon instalá-lo.\n\nPara uma configuração de ponte existente, faça backup do perfil e instale o pacote compatível manualmente. Em `dsh.profile.bundles`, troque `dsh-profile-multica` por `@multica-ai/dsh-runtime`; se os dois estiverem listados, remova `dsh-profile-multica`. Se o runtime oficial estiver só em `dependencies`, adicione-o a `dsh.profile.bundles`. `MULTICA_DSH_PROFILE_BUNDLE` não migra uma configuração existente.\n\nSe a verificação do perfil apontar pacotes DSH incompatíveis após atualizar o aplicativo, faça backup do manifesto do perfil e revise as substituições de dependências locais. Use pacotes compatíveis com o aplicativo instalado, mantendo os plugins independentes necessários. Veja no diagnóstico de perfil do daemon as versões e o local do manifesto e execute novamente `dsh --profile multica --probe`.\n\nDepois disso o runtime se registra sozinho em alguns minutos; então acione o agente de novo.",
+    "runtime_reinstall": "{{name}} não pôde começar: a CLI está instalada, mas não pode ser executada nessa máquina, então esta solicitação não entrou na fila. Reinstale a CLI do agente nessa máquina com os scripts de instalação habilitados; o runtime volta sozinho em alguns minutos.",
+    "runtime_repair": "{{name}} não pôde começar: a CLI está instalada, mas não pode ser executada nessa máquina, então esta solicitação não entrou na fila.\n\nNormalmente o postinstall do pacote foi bloqueado (npm 12 allowScripts, pnpm 10 approve-builds, `--ignore-scripts`, `--omit=optional`) e o binário continua sendo um substituto. Nessa máquina, execute:",
+    "runtime_repair_after": "O runtime volta sozinho em alguns minutos; depois acione o agente de novo."
   }
 }

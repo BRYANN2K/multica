@@ -96,7 +96,18 @@ export interface CommentReplyActionFields {
   reply_actions_text?: string | null;
 }
 
-export interface Comment extends AgentQuestionFields, CommentReplyActionFields {
+/** Which notice the server wrote, so the app can show it in the reader's language. */
+export interface CommentNotice {
+  code: string;
+  values?: Record<string, unknown>;
+}
+
+/** Set on notices the server writes itself; `content` holds the English text. */
+export interface CommentNoticeFields {
+  notice?: CommentNotice | null;
+}
+
+export interface Comment extends AgentQuestionFields, CommentReplyActionFields, CommentNoticeFields {
   id: string;
   issue_id: string;
   author_type: CommentAuthorType;

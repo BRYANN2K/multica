@@ -362,9 +362,12 @@ type cardRun struct {
 }
 
 type cardFacts struct {
-	IssueID      string            `json:"issue_id"`
-	LaneKey      *string           `json:"lane_key"`
-	Hold         *cardHold         `json:"hold"`
+	IssueID string    `json:"issue_id"`
+	LaneKey *string   `json:"lane_key"`
+	Hold    *cardHold `json:"hold"`
+	// ReturnsSince is when a person last let the task go: the returns limit
+	// counts from there. Null when nobody did.
+	ReturnsSince *string           `json:"returns_since"`
 	Question     *cardQuestion     `json:"question"`
 	PullRequests *cardPullRequests `json:"pull_requests"`
 	Verdicts     *cardVerdicts     `json:"verdicts"`
@@ -483,14 +486,22 @@ ORDER BY q.issue_id, q.created_at DESC, q.id DESC`, func(rows pgx.Rows) error {
 	}
 
 	err = each(`
-SELECT issue_id, hold_reason, hold_status_key, hold_returns, hold_max_returns, hold_person_id, held_at
+SELECT issue_id, hold_reason, hold_status_key, hold_returns, hold_max_returns, hold_person_id, held_at, released_at
 FROM issue_workflow_state
-WHERE workspace_id = $1 AND issue_id = ANY($2::uuid[]) AND hold_reason <> ''`, func(rows pgx.Rows) error {
+WHERE workspace_id = $1 AND issue_id = ANY($2::uuid[]) AND (hold_reason <> '' OR released_at IS NOT NULL)`, func(rows pgx.Rows) error {
 		var id, person pgtype.UUID
 		var hold cardHold
-		var held pgtype.Timestamptz
-		if err := rows.Scan(&id, &hold.Reason, &hold.StatusKey, &hold.Returns, &hold.MaxReturns, &person, &held); err != nil {
+		var held, released pgtype.Timestamptz
+		if err := rows.Scan(&id, &hold.Reason, &hold.StatusKey, &hold.Returns, &hold.MaxReturns, &person, &held, &released); err != nil {
 			return err
+		}
+		if released.Valid {
+			// Full precision: moves are compared with it.
+			since := released.Time.UTC().Format(time.RFC3339Nano)
+			byID[id.Bytes].ReturnsSince = &since
+		}
+		if hold.Reason == "" {
+			return nil
 		}
 		hold.PersonID, hold.Since = uuidToPtr(person), timestampToString(held)
 		byID[id.Bytes].Hold = &hold

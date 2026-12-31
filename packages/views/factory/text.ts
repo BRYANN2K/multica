@@ -56,6 +56,16 @@ export interface WrittenFactory {
 export const STEP_NAME_LIMIT = 64;
 const fold = (value: string) => value.trim().toLocaleLowerCase().normalize("NFC");
 
+/** A written factory is called after the words of its request: where it starts and where it ends. */
+function nameFrom(titles: readonly string[]): string {
+  const short = (title: string) => {
+    const letters = Array.from(title);
+    return letters.length > 30 ? `${letters.slice(0, 29).join("").trimEnd()}…` : title;
+  };
+  const first = titles[0]!;
+  return titles.length > 1 ? `${short(first)} → ${short(titles.at(-1)!)}` : short(first);
+}
+
 export function draftFromText(text: string, name: string, context: WrittenContext): WrittenFactory {
   const draft = emptyDraft(name);
   const unknown: string[] = [];
@@ -66,6 +76,7 @@ export function draftFromText(text: string, name: string, context: WrittenContex
   const names = new Map<string, number>();
   let dropped = 0;
   let todo: DraftStep | undefined;
+  const titles: string[] = [];
 
   const handlerOf = (who: string): IssueWorkflowHandler => {
     const wanted = fold(who.replace(/^@/, ""));
@@ -106,6 +117,7 @@ export function draftFromText(text: string, name: string, context: WrittenContex
     }
     const free = status && !used.has(status.key) && !["backlog", "blocked"].includes(status.key) ? status.key : null;
     if (free) used.add(free);
+    titles.push(title);
     middle.push(
       blankStep(free ?? `new:${middle.length}:${title}`, {
         handler,
@@ -115,6 +127,7 @@ export function draftFromText(text: string, name: string, context: WrittenContex
     );
   }
   draft.steps = order([todo ?? blankStep("todo"), ...middle, blankStep("done"), blankStep("cancelled")]);
+  if (titles.length) draft.name = nameFrom(titles);
   return { draft, unknown: [...new Set(unknown)], cut, dropped };
 }
 

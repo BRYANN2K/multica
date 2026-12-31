@@ -246,7 +246,8 @@
     "used_by_one": "Used by {{count}} project",
     "used_by_other": "Used by {{count}} projects",
     "unused": "No project uses it yet",
-    "used_default": "Used by every project that names no other"
+    "used_default": "Used by every project that names no other",
+    "returns_hint": "Only agents and checks are stopped. A person can always move the task."
   },
   "changes": {
     "title": "What changes",

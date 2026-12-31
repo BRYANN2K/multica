@@ -316,7 +316,7 @@
   },
   "offline_banner": {
     "fallback_name": "智能体",
-    "unstable": "{{name}} 的连接不稳定——回复可能延迟。",
+    "unstable": "{{name}} 的连接不稳定，回复可能延迟。",
     "offline": "{{name}} 离线——你的消息将在它上线后发送。"
   },
   "status_pill": {
@@ -532,6 +532,7 @@
   },
   "model_menu": {
     "label": "模型与推理强度",
+    "current": "{{label}}：{{value}}",
     "note": "将应用于 {{name}} 之后的所有运行，包括聊天和任务。",
     "effort": "推理强度",
     "effort_default": "CLI 设置",

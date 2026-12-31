@@ -9,6 +9,7 @@ import { useWorkspacePaths } from "@multica/core/paths";
 import { Button } from "@multica/ui/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@multica/ui/components/ui/popover";
 import { cn } from "@multica/ui/lib/utils";
+import type { IssueWorkflow } from "@multica/core/types";
 import { ActorAvatar } from "../common/actor-avatar";
 import { StatusIcon } from "../issues/components/status-icon";
 import { useStatusLabel } from "../issues/utils/status-label";
@@ -22,14 +23,24 @@ import { stepHandlerActor, useStepHandlerLabel } from "./step-handler";
  * read-only card of its columns and who each hands to. It changes on the
  * project, so nothing here edits it.
  */
-export function IssueFlowCard({ projectId, currentStatus }: { projectId: string | null; currentStatus: string }) {
+export function IssueFlowCard({
+  projectId,
+  currentStatus,
+  own,
+}: {
+  projectId: string | null;
+  currentStatus: string;
+  /** The workflow set on the issue itself (a sub-task of a step with a child one). */
+  own?: IssueWorkflow | null;
+}) {
   const { t } = useT("issues");
   const wsId = useWorkspaceId();
   const navigation = useNavigation();
   const paths = useWorkspacePaths();
   const catalog = useIssueStatuses(wsId);
   const labelOf = useStatusLabel(wsId);
-  const { project, workflow } = useProjectWithWorkflow(wsId, projectId);
+  const { project, workflow: followed } = useProjectWithWorkflow(wsId, projectId);
+  const workflow = own ?? followed;
   const { canCreateWorkflow } = useWorkflowPermissions(project);
   const handlerLabel = useStepHandlerLabel(project);
   const [open, setOpen] = useState(false);
