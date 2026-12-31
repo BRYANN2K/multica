@@ -11,35 +11,44 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const listHistoryIssues = `-- name: ListHistoryIssues :many
-SELECT id, project_id FROM issue
-WHERE workspace_id = $1 AND id = ANY($2::uuid[])
+const listHistoryActivities = `-- name: ListHistoryActivities :many
+SELECT id, workspace_id, issue_id, actor_type, actor_id, action, details, created_at FROM activity_log
+WHERE id IN (
+    SELECT ranked.id FROM (
+        SELECT a.id, row_number() OVER (PARTITION BY a.issue_id ORDER BY a.created_at DESC, a.id DESC) AS place
+        FROM activity_log a
+        WHERE a.issue_id = ANY($1::uuid[])
+          AND a.action NOT IN ('task_completed', 'task_failed')
+    ) AS ranked
+    WHERE ranked.place <= $2::int
+)
+ORDER BY created_at ASC, id ASC
 `
 
-type ListHistoryIssuesParams struct {
-	WorkspaceID pgtype.UUID   `json:"workspace_id"`
-	IssueIds    []pgtype.UUID `json:"issue_ids"`
+type ListHistoryActivitiesParams struct {
+	IssueIds []pgtype.UUID `json:"issue_ids"`
+	PerIssue int32         `json:"per_issue"`
 }
 
-type ListHistoryIssuesRow struct {
-	ID        pgtype.UUID `json:"id"`
-	ProjectID pgtype.UUID `json:"project_id"`
-}
-
-// The issues of one workspace among the ids asked for, with the project that
-// decides who may see each.
-func (q *Queries) ListHistoryIssues(ctx context.Context, arg ListHistoryIssuesParams) ([]ListHistoryIssuesRow, error) {
-	rows, err := q.db.Query(ctx, listHistoryIssues, arg.WorkspaceID, arg.IssueIds)
+// ListActivitiesForIssue for many issues at once, the same actions left out.
+func (q *Queries) ListHistoryActivities(ctx context.Context, arg ListHistoryActivitiesParams) ([]ActivityLog, error) {
+	rows, err := q.db.Query(ctx, listHistoryActivities, arg.IssueIds, arg.PerIssue)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ListHistoryIssuesRow{}
+	items := []ActivityLog{}
 	for rows.Next() {
-		var i ListHistoryIssuesRow
+		var i ActivityLog
 		if err := rows.Scan(
 			&i.ID,
-			&i.ProjectID,
+			&i.WorkspaceID,
+			&i.IssueID,
+			&i.ActorType,
+			&i.ActorID,
+			&i.Action,
+			&i.Details,
+			&i.CreatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -124,45 +133,33 @@ func (q *Queries) ListHistoryComments(ctx context.Context, arg ListHistoryCommen
 	return items, nil
 }
 
-const listHistoryActivities = `-- name: ListHistoryActivities :many
-SELECT id, workspace_id, issue_id, actor_type, actor_id, action, details, created_at FROM activity_log
-WHERE id IN (
-    SELECT ranked.id FROM (
-        SELECT a.id, row_number() OVER (PARTITION BY a.issue_id ORDER BY a.created_at DESC, a.id DESC) AS place
-        FROM activity_log a
-        WHERE a.issue_id = ANY($1::uuid[])
-          AND a.action NOT IN ('task_completed', 'task_failed')
-    ) AS ranked
-    WHERE ranked.place <= $2::int
-)
-ORDER BY created_at ASC, id ASC
+const listHistoryIssues = `-- name: ListHistoryIssues :many
+SELECT id, project_id FROM issue
+WHERE workspace_id = $1 AND id = ANY($2::uuid[])
 `
 
-type ListHistoryActivitiesParams struct {
-	IssueIds []pgtype.UUID `json:"issue_ids"`
-	PerIssue int32         `json:"per_issue"`
+type ListHistoryIssuesParams struct {
+	WorkspaceID pgtype.UUID   `json:"workspace_id"`
+	IssueIds    []pgtype.UUID `json:"issue_ids"`
 }
 
-// ListActivitiesForIssue for many issues at once, the same actions left out.
-func (q *Queries) ListHistoryActivities(ctx context.Context, arg ListHistoryActivitiesParams) ([]ActivityLog, error) {
-	rows, err := q.db.Query(ctx, listHistoryActivities, arg.IssueIds, arg.PerIssue)
+type ListHistoryIssuesRow struct {
+	ID        pgtype.UUID `json:"id"`
+	ProjectID pgtype.UUID `json:"project_id"`
+}
+
+// The issues of one workspace among the ids asked for, with the project that
+// decides who may see each.
+func (q *Queries) ListHistoryIssues(ctx context.Context, arg ListHistoryIssuesParams) ([]ListHistoryIssuesRow, error) {
+	rows, err := q.db.Query(ctx, listHistoryIssues, arg.WorkspaceID, arg.IssueIds)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ActivityLog{}
+	items := []ListHistoryIssuesRow{}
 	for rows.Next() {
-		var i ActivityLog
-		if err := rows.Scan(
-			&i.ID,
-			&i.WorkspaceID,
-			&i.IssueID,
-			&i.ActorType,
-			&i.ActorID,
-			&i.Action,
-			&i.Details,
-			&i.CreatedAt,
-		); err != nil {
+		var i ListHistoryIssuesRow
+		if err := rows.Scan(&i.ID, &i.ProjectID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -349,10 +346,7 @@ func (q *Queries) ListHistoryTopModels(ctx context.Context, taskIds []pgtype.UUI
 	items := []ListHistoryTopModelsRow{}
 	for rows.Next() {
 		var i ListHistoryTopModelsRow
-		if err := rows.Scan(
-			&i.TaskID,
-			&i.Model,
-		); err != nil {
+		if err := rows.Scan(&i.TaskID, &i.Model); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
