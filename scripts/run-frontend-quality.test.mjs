@@ -12,6 +12,7 @@ test("CHECKS covers every required frontend quality gate", () => {
     "scripts/check-ui-wildcard-exports.mjs",
     "scripts/check-ui-radius-tokens.mjs",
     "scripts/check-ui-visual-tokens.mjs",
+    "scripts/check-ui-words.mjs",
     "scripts/check-ui-reduced-motion.mjs",
     "scripts/check-ui-motion-tokens.mjs",
     "scripts/check-ui-transition-properties.mjs",

@@ -20,11 +20,23 @@ import { useV1WaitingIssues } from "../../../inbox/components/use-v1-waiting-iss
 
 const TICK_MS = 30_000;
 
+const firstPages = new WeakSet<readonly Issue[]>();
+
+/** The cards read so far are only the first of them. */
+export const isFirstPage = (issues: readonly Issue[] | undefined) => !!issues && firstPages.has(issues);
+
 /** Every open card of the workspace. Under the table keys, so each change of a card refreshes it. */
 export function openIssuesOptions(wsId: string) {
+  const queryKey = [...issueKeys.tableAll(wsId), "plan"] as const;
   return queryOptions({
-    queryKey: [...issueKeys.tableAll(wsId), "plan"] as const,
-    queryFn: () => listAllIssues({ status_categories: ["unstarted", "started"] }),
+    queryKey,
+    queryFn: ({ client }) =>
+      listAllIssues({ status_categories: ["unstarted", "started"] }, (first) => {
+        // Only when nothing is shown yet: a list never shrinks while it is read again.
+        if (client.getQueryData(queryKey) !== undefined) return;
+        firstPages.add(first);
+        client.setQueryData<Issue[]>(queryKey, first);
+      }),
     enabled: !!wsId,
   });
 }
@@ -44,6 +56,7 @@ export interface Plan {
   /** Where a card goes when it leaves the backlog. */
   entryOf: (issue: Issue) => IssueWorkflowStep | null;
   missing: PlanPart[];
+  /** True until every card was read: `cards` may already hold the first of them. */
   loading: boolean;
   /** The cards themselves could not be read: there is nothing to show. */
   failed: boolean;
@@ -169,7 +182,7 @@ export function usePlan(wsId: string, enabled = true): Plan {
     workflowOf,
     entryOf: (issue) => entryStep(workflowOf(issue), isParked),
     missing: on ? parts.filter(([, isDown]) => isDown).map(([part]) => part) : [],
-    loading: on && (pending(issues) || pending(runs) || pending(workflows) || pending(projects) || pending(inbox) || waitsLoading),
+    loading: on && ((isFirstPage(issues.data) && !issues.isError) || pending(issues) || pending(runs) || pending(workflows) || pending(projects) || pending(inbox) || waitsLoading),
     failed: down(issues),
     silentSince: issues.isError && issues.data !== undefined ? issues.dataUpdatedAt : null,
     retry: () => {

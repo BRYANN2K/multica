@@ -118,7 +118,7 @@
       "apps": "ambientes, prévia, espaço em disco"
     },
     "not_saved": "A configuração não foi salva",
-    "sources": "Na página Issues",
+    "sources": "Na página Linear e GitHub",
     "sources_hint": "O projeto das issues de cada equipe e repositório.",
     "source_found": "Automático",
     "source_hidden": "Não mostrar",
@@ -375,7 +375,15 @@
     "open": "Revisar",
     "open_review": "Abrir a revisão",
     "more_files_one": "mais {{count}} arquivo",
-    "more_files_other": "mais {{count}} arquivos"
+    "more_files_other": "mais {{count}} arquivos",
+    "issue_deleted": "Esta tarefa foi excluída",
+    "open_task": "Abrir {{issue}}",
+    "ask_change": "Pedir uma correção",
+    "ask_change_placeholder": "Diga o que mudar",
+    "to_read_one": "Falta {{count}} arquivo para ler",
+    "to_read_other": "Faltam {{count}} arquivos para ler",
+    "local_detail_one": "{{count}} arquivo, branch {{branch}}",
+    "local_detail_other": "{{count}} arquivos, branch {{branch}}"
   },
   "scope": {
     "all": "Tudo",
@@ -440,7 +448,7 @@
     "review": "Revisão",
     "review_of": "Revisão {{issue}}",
     "terminal": "Terminal",
-    "tracker": "Issues",
+    "tracker": "Linear e GitHub",
     "results": "Resultados"
   },
   "files": {
@@ -487,7 +495,7 @@
     "has_changes": "Contém alterações"
   },
   "tickets": {
-    "title": "Issues",
+    "title": "Linear e GitHub",
     "review": "Revisar {{title}}",
     "status_of": "Status de {{ticket}}: {{status}}",
     "in_text_one": "Mais {{count}} no texto",

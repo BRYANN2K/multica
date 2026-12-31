@@ -125,15 +125,18 @@ ORDER BY created_at, id;
 -- name: CountProjectIssuesByStatus :many
 -- Status census for a workflow switch or step removal, including terminal
 -- issues: every issue of the project must end on a status its workflow lists.
+-- An issue with its own workflow follows that one, not its project's, so it is
+-- counted only when override_workflow_id names it.
 SELECT status, COUNT(*)::bigint AS issue_count
 FROM issue
 WHERE workspace_id = sqlc.arg('workspace_id')::uuid
-  AND project_id = ANY(sqlc.arg('project_ids')::uuid[])
+  AND ((project_id = ANY(sqlc.arg('project_ids')::uuid[]) AND workflow_id IS NULL)
+       OR workflow_id = sqlc.narg('override_workflow_id')::uuid)
 GROUP BY status
 ORDER BY status;
 
 -- name: RemapProjectIssueStatus :many
--- Moves every issue of the given projects from one status to another as part
+-- Moves every issue that follows the edited workflow from one status to another as part
 -- of an administrative workflow change. Mirrors UpdateIssueStatus: the issue
 -- is re-ranked to the top of its new column, the revision advances, and a
 -- duplicate mark only survives cancelled -> cancelled (never the case here,
@@ -152,7 +155,8 @@ UPDATE issue AS i SET
     last_activity_at = GREATEST(COALESCE(i.last_activity_at, i.updated_at), now()),
     updated_at = now()
 WHERE i.workspace_id = sqlc.arg('workspace_id')::uuid
-  AND i.project_id = ANY(sqlc.arg('project_ids')::uuid[])
+  AND ((i.project_id = ANY(sqlc.arg('project_ids')::uuid[]) AND i.workflow_id IS NULL)
+       OR i.workflow_id = sqlc.narg('override_workflow_id')::uuid)
   AND i.status = sqlc.arg('from_status')::text
   AND i.status <> sqlc.arg('to_status')::text
 RETURNING i.*;

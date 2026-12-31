@@ -122,7 +122,7 @@
       "apps": "окружения, просмотр, место на диске"
     },
     "not_saved": "Настройка не сохранена",
-    "sources": "На странице «Тикеты»",
+    "sources": "На странице «Linear и GitHub»",
     "sources_hint": "К какому проекту относятся тикеты каждой команды и репозитория.",
     "source_found": "Автоматически",
     "source_hidden": "Не показывать",
@@ -393,7 +393,19 @@
     "more_files_one": "ещё {{count}} файл",
     "more_files_few": "ещё {{count}} файла",
     "more_files_many": "ещё {{count}} файлов",
-    "more_files_other": "ещё {{count}} файла"
+    "more_files_other": "ещё {{count}} файла",
+    "issue_deleted": "Эта задача удалена",
+    "open_task": "Открыть {{issue}}",
+    "ask_change": "Попросить исправить",
+    "ask_change_placeholder": "Напишите, что исправить",
+    "to_read_one": "Осталось прочитать {{count}} файл",
+    "to_read_few": "Осталось прочитать {{count}} файла",
+    "to_read_many": "Осталось прочитать {{count}} файлов",
+    "to_read_other": "Осталось прочитать {{count}} файла",
+    "local_detail_one": "{{count}} файл, ветка {{branch}}",
+    "local_detail_few": "{{count}} файла, ветка {{branch}}",
+    "local_detail_many": "{{count}} файлов, ветка {{branch}}",
+    "local_detail_other": "{{count}} файла, ветка {{branch}}"
   },
   "scope": {
     "all": "Все",
@@ -460,7 +472,7 @@
     "review": "Ревью",
     "review_of": "Ревью {{issue}}",
     "terminal": "Терминал",
-    "tracker": "Тикеты",
+    "tracker": "Linear и GitHub",
     "results": "Результаты"
   },
   "files": {
@@ -511,7 +523,7 @@
     "has_changes": "Есть изменения"
   },
   "tickets": {
-    "title": "Тикеты",
+    "title": "Linear и GitHub",
     "review": "Просмотреть {{title}}",
     "status_of": "Статус {{ticket}}: {{status}}",
     "in_text_one": "Ещё {{count}} в тексте",

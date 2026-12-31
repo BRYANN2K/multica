@@ -27,14 +27,27 @@
     "merge": "Fusionar",
     "merges_into": "Se fusiona en {{target}}, después de {{checks}}",
     "checks_failed_one": "{{count}} con error",
-    "checks_failed_other": "{{count}} con error"
+    "checks_failed_other": "{{count}} con error",
+    "held_one": "Detenida tras {{count}} devolución",
+    "held_other": "Detenida tras {{count}} devoluciones",
+    "run_failed": "La ejecución falló",
+    "checks_red_one": "{{count}} verificación fallida",
+    "checks_red_other": "{{count}} verificaciones fallidas",
+    "checks_pending": "Verificaciones en curso",
+    "checks_passed_one": "{{count}} verificación superada",
+    "checks_passed_other": "{{count}} verificaciones superadas",
+    "merged": "Fusionada",
+    "merged_ago": "Fusionada {{time}}",
+    "for_actor": "Para {{name}}",
+    "nobody": "Sin nadie"
   },
   "header": {
     "recent_projects": "Proyectos recientes",
     "waiting_one": "{{count}} te espera",
     "waiting_other": "{{count}} te esperan",
     "steps_one": "{{count}} paso",
-    "steps_other": "{{count}} pasos"
+    "steps_other": "{{count}} pasos",
+    "running": "Un agente trabaja"
   },
   "create": {
     "placeholder": "Describe una tarea, {{agent}} se encarga",
@@ -42,17 +55,10 @@
     "full_form": "Abrir el formulario completo",
     "send": "Crear la tarea",
     "sent": "{{agent}} se encarga",
-    "failed": "No se pudo crear la tarea"
+    "not_sent": "La tarea no se envió. Tu texto se conserva.",
+    "retry": "Reintentar"
   },
   "task": {
-    "tabs_label": "Secciones de la tarea",
-    "tab": {
-      "criteria": "Criterios",
-      "activity": "Intercambios",
-      "request": "Solicitud",
-      "runs": "Ejecuciones"
-    },
-    "unread": "Mensajes nuevos",
     "never_there": "No hay ningún paso registrado por aquí",
     "move_here": "Mover la tarea aquí",
     "now": "Ahora",
@@ -60,8 +66,26 @@
     "queued": "En espera para empezar",
     "back": "Atrás",
     "write_to": "Escribe a {{agent}} sobre esta tarea",
-    "no_criteria": "Esta tarea aún no tiene criterios",
     "sent_back_one": "devuelta {{count}} vez",
-    "sent_back_other": "devuelta {{count}} veces"
+    "sent_back_other": "devuelta {{count}} veces",
+    "then": ", luego {{step}}",
+    "then_with": ", luego {{step}} con {{who}}",
+    "running_places": "En marcha para esta tarea",
+    "review": "Revisar #{{number}}",
+    "exchanges": "Intercambios"
+  },
+  "lane": {
+    "label": "Carril: {{name}}",
+    "title": "Carril",
+    "failed": "No se cambió el carril"
+  },
+  "hold": {
+    "why_one": "«{{step}}» devolvió esta tarea {{count}} vez.",
+    "why_other": "«{{step}}» devolvió esta tarea {{count}} veces.",
+    "limit_one": "El límite es {{count}} devolución: nadie trabaja en ella hasta que la deje continuar.",
+    "limit_other": "El límite es de {{count}} devoluciones: nadie trabaja en ella hasta que la deje continuar.",
+    "told": "Se avisó a {{name}}.",
+    "release": "Dejarla continuar",
+    "failed": "La tarea sigue retenida"
   }
 }

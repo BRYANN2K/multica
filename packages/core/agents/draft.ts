@@ -8,6 +8,7 @@ import type {
   AgentConversationStarter,
   CreateAgentRequest,
   RuntimeDevice,
+  AgentLight,
 } from "../types";
 import {
   AGENT_MAX_CONCURRENT_TASKS_MAX,
@@ -32,6 +33,8 @@ export interface AgentDraft {
   instructions: string;
   conversationStarters: AgentConversationStarter[];
   avatarUrl: string | null;
+  /** The agent's light, as shaped by hand. Absent: all of it from the name. */
+  light?: AgentLight | null;
   /** Stable across edits, even while an explicit avatar overrides it. */
   defaultAvatarUrl?: string;
   runtimeId: string;
@@ -206,6 +209,7 @@ export function buildDuplicateDraft(
     instructions: source.instructions ?? "",
     conversationStarters: (source.conversation_starters ?? []).map((item) => ({ ...item })),
     avatarUrl: source.avatar_url ?? null,
+    ...(source.light ? { light: source.light } : {}),
     runtimeId: keepsRuntime
       ? (source.runtime_id as string)
       : options.fallbackRuntimeId,
@@ -263,6 +267,7 @@ export function buildCreateAgentRequest(options: {
         }
       : {}),
     avatar_url: draft.avatarUrl ?? draft.defaultAvatarUrl,
+    ...(draft.light ? { light: draft.light } : {}),
     runtime_id: runtimeId,
     ...(draft.qoderAgentId ? { runtime_config: { qoder_agent_id: draft.qoderAgentId } } : {}),
     model: draft.model.trim() || undefined,

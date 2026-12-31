@@ -14,7 +14,7 @@ An agent doesn't keep running in the background. It stores a reusable identity a
 
 | Setting | What it does |
 |---|---|
-| **Name, avatar, and description** | Tell the team who the agent is and what it is good at. The description is display-only and never enters the execution prompt. |
+| **Name, light or picture, and description** | Tell the team who the agent is and what it is good at. The description is display-only and never enters the execution prompt. |
 | **Instructions** | Define its responsibilities, working style, boundaries, and delivery requirements. Used on every run. |
 | **Conversation starters** | Give people up to three agent-specific examples, shown when they open a new chat with the agent. Selecting one fills the composer without sending. |
 | **Skills** | Provide reusable methods, reference material, and supporting files. |
@@ -23,6 +23,10 @@ An agent doesn't keep running in the background. It stores a reusable identity a
 | **Execution settings** | Include the concurrency limit, environment variables, CLI arguments, MCP, and external integrations. |
 
 Switching models or editing instructions does not create a new agent, and past issues, comments, and run history are not lost.
+
+## Agent lights
+
+Every place that names an agent shows its light. Its motion and marks also show what it is doing: waiting, working, done, failed, offline, asleep, or out of quota. Change the light in the agent's settings, under **General**, or choose **Picture** there to show its avatar instead. To see avatars yourself without changing anything for others, turn off **Agent lights** in **Settings → Appearance**.
 
 ## Agents, runtimes, and runs
 

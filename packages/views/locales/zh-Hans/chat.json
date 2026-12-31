@@ -5,7 +5,8 @@
     "no_agent_description": "创建一个智能体后，就能在这里和它聊需求，让它拆成任务。",
     "no_agent_action": "新建智能体",
     "select_prompt": "选择一个对话，或点 + 新建",
-    "agent_link_no_access": "你没有权限与该智能体聊天。"
+    "agent_link_no_access": "你没有权限与该智能体聊天。",
+    "deleted_elsewhere": "此对话已被删除"
   },
   "fab": {
     "running": "Multica 正在工作...",
@@ -207,7 +208,10 @@
     "retry_fresh_context": "在全新上下文中重试",
     "project_fresh_context_guidance": "当前对话已超出模型上下文上限。直接重试或发送下一条消息，会在保留项目上下文的前提下开启新的模型会话继续。",
     "in_place_fresh_context_guidance": "当前对话已超出模型上下文上限。直接重试或发送下一条消息，会开启新的模型会话继续。",
-    "context_compacted_notice": "已整理早期上下文"
+    "context_compacted_notice": "已整理早期上下文",
+    "asks_you": "{{agent}} 问你",
+    "agent_asks_you": "智能体问你",
+    "answer_otherwise": "换个方式回答"
   },
   "session_history": {
     "untitled": "无标题",
@@ -359,7 +363,7 @@
   "header": {
     "main_chat": "主对话",
     "main_menu_hint": "点击查看选项",
-    "cards_other": "此对话的 {{count}} 张卡片",
+    "cards_other": "此对话的 {{count}} 个任务",
     "agent_settings": "智能体设置",
     "rename": "重命名对话",
     "delete": "删除对话",
@@ -523,11 +527,12 @@
       "days_hint": "以天计。到期后结束，智能体会告诉你。",
       "max_turns": "每次盯守的回复数",
       "max_turns_hint": "一次盯守最多可以唤醒智能体的次数。"
-    }
+    },
+    "review": "审查"
   },
   "model_menu": {
     "label": "模型与推理强度",
-    "note": "将应用于 {{name}} 之后的所有运行，包括聊天和卡片。",
+    "note": "将应用于 {{name}} 之后的所有运行，包括聊天和任务。",
     "effort": "推理强度",
     "effort_default": "CLI 设置",
     "empty": "没有匹配的模型",
@@ -540,13 +545,13 @@
   "bots": {
     "search": "搜索",
     "clear_search": "清除搜索",
-    "working_other": "正在处理 {{count}} 张卡片",
-    "waiting_other": "{{count}} 张卡片等待处理",
+    "working_other": "正在处理 {{count}} 个任务",
+    "waiting_other": "{{count}} 个任务等待处理",
     "failed": "上次运行失败",
     "failed_card": "{{card}}：运行失败",
     "idle": "空闲",
     "idle_threads_other": "空闲 · {{count}} 个对话",
-    "cards_waiting_other": "{{count}} 张卡片受阻",
+    "cards_waiting_other": "{{count}} 个任务受阻",
     "card_running": "运行中",
     "card_queued": "排队中",
     "more_threads_other": "还有 {{count}} 个",
@@ -558,7 +563,7 @@
     "unset_main": "改为普通对话",
     "others": "其他对话",
     "no_match": "没有匹配项",
-    "cards_error": "无法加载卡片。",
+    "cards_error": "无法加载任务。",
     "retry": "重试"
   },
   "run": {
@@ -586,7 +591,7 @@
     "after_run": "将在这次运行后读取",
     "newer": "有更新的运行已开始。",
     "open_newer": "打开",
-    "none": "这张卡片还没有运行",
+    "none": "这个任务还没有运行",
     "load_failed": "无法加载这次运行。",
     "stop_failed": "无法停止这次运行。",
     "messages_other": "{{count}} 条消息",
@@ -594,7 +599,7 @@
     "files_other": "{{count}} 个文件",
     "settings": {
       "title": "对话中的运行",
-      "description": "如何以对话形式显示机器人在卡片上的运行。",
+      "description": "如何以对话形式显示机器人在任务上的运行。",
       "open_messages": "保持展开的消息数",
       "open_messages_hint": "机器人最近的消息。更早的消息会折叠成一行。",
       "wait_seconds": "停顿多久算等待",

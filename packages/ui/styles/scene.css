@@ -1,33 +1,11 @@
-/* The place behind the first message of a chat. In the dark it is a scan made
- * of light; in the light it is ink on paper. The effort colors of the light
- * are the model bodies' (construct.css). */
-:is([data-slot="first-scene"], .first-place) {
-  --scene-ground: color-mix(in oklab, oklch(from var(--page-canvas) l c h / 1) 96%, oklch(0.45 0.07 245));
-  --scene-dust-low: rgb(92 133 163);
-  --scene-dust-mid: rgb(50 83 110);
-  --scene-dust-high: rgb(8 33 56);
-  --scene-spark: rgb(0 56 97);
-  --scene-shrine: rgb(8 33 56);
-  --scene-beam: rgb(50 83 110);
-  --scene-flash: rgb(255 255 255);
-}
-
-.dark :is([data-slot="first-scene"], .first-place) {
-  --scene-ground: color-mix(in oklab, oklch(from var(--page-canvas) l c h / 1) 68%, black);
-  --scene-dust-low: rgb(18 31 43);
-  --scene-dust-mid: rgb(56 94 125);
-  --scene-dust-high: rgb(179 224 240);
-  --scene-spark: rgb(219 245 255);
-  --scene-shrine: rgb(158 219 250);
-  --scene-beam: rgb(158 217 237);
-  --scene-flash: rgb(199 235 250);
-}
-
 /*
- * What is read in front of the place. A surface can be glass: the place's own
- * ground goes under it, or its points would cross the text. No blur: a backdrop
- * filter anywhere takes the desktop window its transparency.
+ * What is read in front of the place behind the first message. A surface can be
+ * glass: the page's own ground goes under it, or the points would cross its
+ * text. No blur: a backdrop filter anywhere takes the desktop window its
+ * transparency.
  */
 .first-place :is([data-slot="chat-input-surface"], [data-first-veil]) {
-  background: linear-gradient(var(--surface), var(--surface)) color-mix(in oklab, var(--scene-ground) 92%, transparent);
+  background:
+    linear-gradient(var(--surface), var(--surface))
+    color-mix(in oklab, oklch(from var(--page-canvas) l c h / 1) 92%, transparent);
 }

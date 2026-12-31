@@ -1,10 +1,13 @@
 /* The body a model takes in the model menu: cold where it starts, hot where
- * the effort is highest, and a trace where it is not awake. */
+ * the effort is highest, and a trace where it is not awake. An agent's light
+ * takes its own hue at the lightness and chroma of the theme. */
 :root {
   --construct-cold: oklch(0.6 0.13 215);
   --construct-warm: oklch(0.5 0.21 300);
   --construct-hot: oklch(0.58 0.24 20);
   --construct-trace: oklch(0.45 0.01 260);
+  --soul-lightness: 0.55;
+  --soul-chroma: 0.19;
 }
 
 .dark {
@@ -12,4 +15,20 @@
   --construct-warm: oklch(0.72 0.19 310);
   --construct-hot: oklch(0.68 0.25 18);
   --construct-trace: oklch(0.8 0.015 240);
+  --soul-lightness: 0.79;
+  --soul-chroma: 0.16;
+}
+
+/* The color slider of an agent's light: the whole wheel, as the light takes it. */
+.soul-hue-track [data-slot="slider-track"] {
+  height: 0.375rem;
+  background: linear-gradient(
+    to right in oklch longer hue,
+    oklch(var(--soul-lightness) var(--soul-chroma) 0),
+    oklch(var(--soul-lightness) var(--soul-chroma) 359)
+  );
+}
+
+.soul-hue-track [data-slot="slider-range"] {
+  background: transparent;
 }

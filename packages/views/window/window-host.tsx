@@ -2,6 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 import type { PanelPlace } from "@multica/core/panel";
+import { useWindowStore } from "@multica/core/window";
 
 /** Something the window can put in the center, or beside it. */
 export type WindowTarget =
@@ -10,6 +11,8 @@ export type WindowTarget =
   | { kind: "link"; url: string }
   | { kind: "review"; issueId: string; pull?: string }
   | { kind: "changes" }
+  /** The tools that belong to no project. */
+  | { kind: "this-mac" }
   | { kind: "file"; root: string; path: string }
   | { kind: "terminal"; id: string }
   | { kind: "new-terminal"; targetId: string; title?: string; cwd?: string };
@@ -19,6 +22,8 @@ export interface OpenTerminal {
   title: string;
   /** An agent holds it. */
   agentName: string | null;
+  /** The project it was opened in; null for none, absent when not known. */
+  projectId?: string | null;
   startedAt: number | null;
 }
 
@@ -27,6 +32,8 @@ export interface WindowHost {
   place: PanelPlace;
   open: (target: WindowTarget, how?: { beside?: boolean }) => void;
   terminals: OpenTerminal[];
+  /** How many tools open belong to no project. */
+  looseTools?: number;
   stopTerminal: (id: string) => void;
 }
 
@@ -38,3 +45,10 @@ export function WindowHostProvider({ host, children }: { host: WindowHost | null
 
 /** Null outside the full window: hide what needs it. */
 export const useWindowHost = (): WindowHost | null => useContext(Context);
+
+/** The page is drawn in the full window. The setting alone is on everywhere,
+ *  the web included: the window also has to be there. */
+export function useInWindow(): boolean {
+  const enabled = useWindowStore((s) => s.enabled);
+  return useWindowHost() !== null && enabled;
+}

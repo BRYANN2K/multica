@@ -603,6 +603,7 @@ type Daemon struct {
 	repoCache              repoCacheBackend
 	skillCache             *SkillBundleCache
 	warmPool               *agent.WarmSessionPool
+	prewarm                prewarmer
 	sessionMCPProxyMu      sync.Mutex
 	sessionMCPProxy        *daemonSessionMCPProxy
 	larkProxyMu            sync.Mutex
@@ -840,6 +841,7 @@ type Daemon struct {
 	// stalling the queued task until the 3-minute TTL.
 	forceRecheckMu       sync.Mutex
 	forceRecheckRuntimes map[string]struct{} // runtime_id -> woken since last claim
+	woken                wokenTasks          // tasks named by targeted wakeups, until claimed
 
 	// claimRecoveryMu guards heldTasks and claimRecoveryPending (GH #12028).
 	// heldTasks is every task the poller handed to handleTask that has not
@@ -6513,6 +6515,7 @@ func (d *Daemon) runBatchPoller(pollerCtx, parentCtx context.Context, sem chan i
 		// queued task until the TTL (#7452). Intersect with the live runtime set
 		// so a runtime deleted since it was woken (#7969) is never force-rechecked.
 		forceRecheck := d.filterLiveRuntimes(d.drainWokenRuntimes())
+		woken, claimSentAt := d.snapshotWokenTasks(), time.Now()
 		claimResult, err := d.claimTasksWSFirst(pollerCtx, d.cfg.DaemonID, runtimeIDs, len(slots), forceRecheck...)
 		if err != nil {
 			d.exitClaim()
@@ -6527,7 +6530,8 @@ func (d *Daemon) runBatchPoller(pollerCtx, parentCtx context.Context, sem chan i
 			if pollerCtx.Err() == nil {
 				d.logger.Warn("batch claim failed", "error", err)
 			}
-			if err := sleepWithContextOrWakeup(pollerCtx, d.cfg.PollInterval, wakeup); err != nil {
+			d.settleWokenTasks(woken, claimTasksResult{}, claimSentAt)
+			if err := sleepWithContextOrWakeup(pollerCtx, d.wokenClaimWait(d.cfg.PollInterval), wakeup); err != nil {
 				return
 			}
 			continue
@@ -6537,6 +6541,7 @@ func (d *Daemon) runBatchPoller(pollerCtx, parentCtx context.Context, sem chan i
 		// Re-filter before consuming so a runtime deleted during the in-flight
 		// claim is dropped from the re-note rather than re-forced next cycle.
 		d.consumeForceRecheckHints(d.filterLiveRuntimes(forceRecheck), claimResult.ForceRecheckedRuntimeIDs)
+		d.settleWokenTasks(woken, claimResult, claimSentAt)
 
 		// Dispatch each claimed task into a slot. activeTasks is incremented for
 		// every dispatched task BEFORE exitClaim so the auto-update barrier never
@@ -6600,7 +6605,7 @@ func (d *Daemon) runBatchPoller(pollerCtx, parentCtx context.Context, sem chan i
 		if dispatched > 0 && dispatched == len(slots) {
 			continue
 		}
-		if err := sleepWithContextOrWakeup(pollerCtx, d.taskClaimPollInterval(claimResult), wakeup); err != nil {
+		if err := sleepWithContextOrWakeup(pollerCtx, d.wokenClaimWait(d.taskClaimPollInterval(claimResult)), wakeup); err != nil {
 			return
 		}
 	}
@@ -9629,6 +9634,11 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 	if task.WorkspaceID == "" {
 		return TaskResult{}, fmt.Errorf("refusing to spawn agent: task has no workspace_id (task_id=%s)", task.ID)
 	}
+	if task.ChatSessionID != "" {
+		// A process being started ahead for this conversation is waited for,
+		// so that this turn takes it rather than launching a second one.
+		defer d.prewarm.beginTurn(ctx, task.ChatSessionID)()
+	}
 
 	prepareTimeout := d.effectiveTaskPrepareTimeout()
 	prepareCtx, cancelPrepare := context.WithTimeoutCause(ctx, prepareTimeout, errTaskPrepareTimeout)
@@ -11887,6 +11897,13 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 			d.contextLedger().Delete(provider, initialPriorSessionID)
 		}
 		d.contextLedger().Record(provider, result.SessionID, curContextSnap)
+		if task.ChatSessionID != "" && taskWarmPool != nil && !env.LocalDirectory {
+			var mcp func(bool) (*agent.SessionMCPBinding, error)
+			if execOpts.PrepareSessionMCP != nil {
+				mcp = prewarmSessionMCP(sessionProxy, provider, buildSessionMCPConfig)
+			}
+			d.prewarm.remember(task.ChatSessionID, provider, backend, execOpts, result.SessionID, mcp)
+		}
 	} else {
 		// Any failed, cancelled, timed-out, poisoned, compacted, or rollout-missing
 		// turn may have delivered partial context changes or dropped earlier

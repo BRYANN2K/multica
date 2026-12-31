@@ -18,12 +18,14 @@ import frProjects from "./fr/projects.json";
 import frPlan from "./fr/plan.json";
 import frWorkbench from "./fr/workbench.json";
 import frWindow from "./fr/window.json";
+import frFactory from "./fr/factory.json";
 import frPanel from "./fr/panel.json";
 import frFirst from "./fr/first.json";
 import frModel from "./fr/model.json";
 import frSoul from "./fr/soul.json";
 import frTasks from "./fr/tasks.json";
 import frPilot from "./fr/pilot.json";
+import frReview from "./fr/review.json";
 import frAutopilots from "./fr/autopilots.json";
 import frSkills from "./fr/skills.json";
 import frChat from "./fr/chat.json";
@@ -55,12 +57,14 @@ const resources: LocaleResources = {
   plan: frPlan,
   workbench: frWorkbench,
   window: frWindow,
+  factory: frFactory,
   panel: frPanel,
   first: frFirst,
   model: frModel,
   soul: frSoul,
   tasks: frTasks,
   pilot: frPilot,
+  review: frReview,
   autopilots: frAutopilots,
   skills: frSkills,
   chat: frChat,

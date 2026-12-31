@@ -65,8 +65,12 @@ func statusMapBrief(in BriefInput) string {
 	for _, s := range in.Workflow.Steps {
 		writeStatusMapEntry(&b, in, s)
 	}
-	if in.Observer && !stepMoved {
+	switch {
+	case stepMoved:
+	case in.Observer:
 		b.WriteString("\nMoving the issue into a status that hands off reassigns it to that handler and starts their run.\n")
+	case !terminal:
+		writeFactoryNotes(&b, in, step)
 	}
 	return b.String()
 }

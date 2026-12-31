@@ -9,6 +9,8 @@ export type {
   IssueStatusCategory,
   IssueStatusEntry,
   IssueStatusIcon,
+  IssueStatusShape,
+  IssueStatusSymbol,
   ListIssueStatusesResponse,
   CreateIssueStatusRequest,
   UpdateIssueStatusRequest,
@@ -222,6 +224,8 @@ export {
 export type {
   ChatBranchSource,
   ChatSession,
+  ChatSessionPage,
+  ChatSessionPageFilters,
   ChatLastMessage,
   ChatPinnedAgent,
   ChatMessage,
@@ -535,3 +539,5 @@ export type { WorkspaceWakeup, WorkspaceWakeupPage, WorkspaceWakeupFilters, Wake
 export type { WeixinInstallation, ListWeixinInstallationsResponse, WeixinLogin } from "./weixin";
 
 export * from "./doc";
+export type * from "./factory";
+export type { AgentLight } from "./agent-light";

@@ -40,6 +40,9 @@ type claudeProcess struct {
 	initialized              bool
 	initializedCommands      map[string]bool
 	lastCumulativeModelUsage map[string]TokenUsage
+	// preparedUsage is the session's usage before the first turn of a process
+	// started ahead of it.
+	preparedUsage *claudeUsageSnapshot
 
 	turnMu     sync.Mutex
 	activeTurn *claudeTurn
@@ -455,4 +458,40 @@ func (b *claudeBackend) acquireWarmProcess(sessionID, fingerprint string) *claud
 		return nil
 	}
 	return proc
+}
+
+// parkPrepared finishes a process started ahead of a turn: it answers the
+// initialize handshake, which the CLI accepts only once and before any prompt,
+// then waits in the warm pool.
+func (b *claudeBackend) parkPrepared(ctx context.Context, turn *claudeTurn, proc *claudeProcess, usage *claudeUsageSnapshot, mcp *SessionMCPBinding, opts ExecOptions) error {
+	release := func(parked bool) {
+		if mcp != nil && mcp.Unbind != nil {
+			mcp.Unbind()
+		}
+		if mcp != nil && mcp.Finish != nil {
+			mcp.Finish(parked, opts.ResumeSessionID)
+		}
+	}
+	if !proc.initialized {
+		if turn.initializer == nil {
+			turn.initializer = newClaudeSupplementSession(ctx)
+		}
+		if err := turn.initializer.initialize(proc.inputWriter, opts.HandshakeTimeout, opts.EnableTaskSupplement); err != nil {
+			turn.initializer.end()
+			proc.setActiveTurn(nil)
+			proc.Close()
+			release(false)
+			return err
+		}
+		proc.initialized = true
+		proc.initializedCommands = turn.initializer.availableCommands()
+	}
+	turn.endInitializer()
+	proc.setActiveTurn(nil)
+	proc.clearTaskEnv()
+	proc.sessionID = opts.ResumeSessionID
+	proc.preparedUsage = usage
+	parked := b.cfg.WarmPool.parkPrepared("claude", opts.ResumeSessionID, proc, opts.warmIdleTTL)
+	release(parked)
+	return nil
 }

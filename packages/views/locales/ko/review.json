@@ -1,0 +1,55 @@
+{
+  "queue": {
+    "label": "리뷰 대기 목록",
+    "waiting": "내 확인 대기",
+    "soon": "곧",
+    "here": "이 컴퓨터",
+    "local": "로컬 변경 사항",
+    "by": "작업자: {{name}}",
+    "draft": "초안",
+    "working": "에이전트 작업 중",
+    "conflicts": "충돌",
+    "checks_failed_other": "검사 {{count}}개 실패",
+    "checks_running": "검사 {{passed}}/{{total}}",
+    "checks_passed_other": "검사 {{count}}개 통과",
+    "empty": "리뷰를 기다리는 항목이 없습니다",
+    "failed": "목록을 읽지 못했습니다",
+    "retry": "다시 시도"
+  },
+  "next": {
+    "offer": "다음: {{title}}",
+    "open": "열기",
+    "dismiss": "닫기",
+    "none": "더 이상 리뷰할 항목이 없습니다."
+  },
+  "detail": {
+    "deleted": "삭제된 작업입니다",
+    "load_failed": "풀 리퀘스트를 읽지 못했습니다",
+    "gone": "이 작업에 연결된 풀 리퀘스트가 더 이상 없습니다",
+    "conflicts": "베이스 브랜치와 충돌합니다.",
+    "failed_checks": "실패한 검사",
+    "read_diff": "변경 사항 읽기",
+    "open_on_host": "코드 호스트에서 열기",
+    "merge_on_host": "병합은 코드 호스트에서 합니다.",
+    "ask": "수정 요청"
+  },
+  "ask": {
+    "sent": "{{agent}}에게 요청을 보냈습니다",
+    "no_agent": "요청을 받을 에이전트가 없습니다.",
+    "to": "받는 대상",
+    "label": "요청할 수정 내용",
+    "placeholder": "무엇을 바꿀지 적어 주세요",
+    "failed": "요청을 보내지 못했습니다. 입력한 내용은 남아 있습니다.",
+    "sent_as": "{{issue}}에 댓글로 게시",
+    "send": "보내기",
+    "retry": "다시 시도"
+  },
+  "merge": {
+    "merge": "병합",
+    "hold": "길게 눌러 병합",
+    "failed": "병합을 시작하지 못했습니다. 다시 시도하세요.",
+    "busy": "이 저장소에서 이미 병합이 진행 중입니다.",
+    "plan_failed": "병합을 준비하지 못했습니다.",
+    "into_other": "{{checks}} 통과 후 {{target}}에 병합합니다."
+  }
+}

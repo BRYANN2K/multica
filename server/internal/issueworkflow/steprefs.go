@@ -32,7 +32,10 @@ func (in BriefInput) resolveStepRefs(text string) string {
 		if name := in.statusName(key); name != key {
 			notes = append(notes, name)
 		}
-		if !in.Workflow.Has(key) {
+		switch {
+		case in.Workflow.skipped[key]:
+			notes = append(notes, "skipped by this task's lane")
+		case !in.Workflow.Has(key):
 			notes = append(notes, "not in this workflow, unavailable")
 		}
 		if len(notes) == 0 {

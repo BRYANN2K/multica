@@ -158,6 +158,9 @@ const (
 	// project:updated instead.
 	EventIssueWorkflowChanged = "issue_workflow:changed"
 
+	// A verdict on a criterion of an issue was recorded. Carries issue_id.
+	EventVerdictChanged = "verdict:changed"
+
 	// Saved issue views. One event for create, edit and delete: every client
 	// answers by re-reading the views it can see. A view that is private on
 	// both sides of the write reaches its owner only.
@@ -205,10 +208,13 @@ const (
 	EventSquadDeleted = "squad:deleted"
 
 	// Daemon events
-	EventDaemonHeartbeat               = "daemon:heartbeat"
-	EventDaemonHeartbeatAck            = "daemon:heartbeat_ack"
-	EventDaemonRegister                = "daemon:register"
-	EventRuntimeRateLimitsUpdated      = "runtime:rate_limits_updated"
+	EventDaemonHeartbeat          = "daemon:heartbeat"
+	EventDaemonHeartbeatAck       = "daemon:heartbeat_ack"
+	EventDaemonRegister           = "daemon:register"
+	EventRuntimeRateLimitsUpdated = "runtime:rate_limits_updated"
+	// EventDaemonPrewarm asks a daemon to start an agent process ahead of a
+	// conversation's next message.
+	EventDaemonPrewarm                 = "daemon:prewarm"
 	EventDaemonTaskAvailable           = "daemon:task_available"
 	EventDaemonTaskSupplementAvailable = "daemon:task_supplement_available"
 	EventDaemonRuntimeProfilesChanged  = "daemon:runtime_profiles_changed"

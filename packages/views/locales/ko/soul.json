@@ -10,8 +10,34 @@
     "editing": "편집 중",
     "browsing": "웹 탐색 중",
     "done": "완료",
-    "failed": "실패"
+    "failed": "실패",
+    "asking": "답변을 기다리는 중",
+    "offline": "오프라인",
+    "asleep": "잠든 상태",
+    "quota": "할당량 소진"
   },
   "head_label": "{{agent}}, {{activity}}",
-  "head_label_action": "{{agent}}, {{activity}}: {{action}}"
+  "head_label_action": "{{agent}}, {{activity}}: {{action}}",
+  "editor": {
+    "title": "라이트",
+    "use_light": "라이트",
+    "use_picture": "이미지",
+    "picture_hint": "이미지를 선택하세요. 라이트는 저장된 상태로 남습니다.",
+    "preview_label": "{{name}}의 라이트",
+    "sizes_label": "표시되는 크기별 라이트",
+    "random": "무작위",
+    "reset": "이름으로 되돌리기",
+    "undo": "실행 취소",
+    "letters": "글자",
+    "letters_hint": "최대 24자. 비워 두면 이름이 모양을 만듭니다.",
+    "seed": "시드",
+    "color": "색상",
+    "threads": "실",
+    "threads_name": "이름에 따름",
+    "threads_rings": "고리",
+    "threads_ribs": "갈비",
+    "threads_thread": "한 가닥",
+    "threads_braid": "꼬임",
+    "threads_mesh": "그물"
+  }
 }

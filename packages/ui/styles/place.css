@@ -1,0 +1,111 @@
+/*
+ * The living place behind the full window (apps/desktop fork/window/place-frame,
+ * drawn by packages/views/common/place). It shows through the page's pane; the
+ * rest of the frame keeps its own ground. Sending a first message opens the
+ * whole window onto it, then closes it around the discussion.
+ * A theme with its own backdrop keeps it: nothing is painted here then.
+ */
+
+/* ── The layers under the frame ── */
+
+[data-slot="place-host"] {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+
+[data-slot="place-ground"] {
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  pointer-events: none;
+}
+
+:root:not([data-backdrop]) [data-slot="place-ground"] {
+  background: var(--glass-frame, var(--app-shell));
+}
+
+/* The page's ground, under its points. Its color is said here and painted by
+   the canvas, which also opens it to the whole window; until the canvas holds a
+   frame, the element stands in. */
+[data-slot="place-lens"] {
+  color: transparent;
+}
+
+:root:not([data-backdrop]) [data-slot="place-lens"] {
+  color: var(--glass-page, var(--page-canvas));
+}
+
+:root:not([data-backdrop]) [data-slot="place-lens"]:not([data-painted]) {
+  background-color: currentColor;
+}
+
+:root:root:not([data-backdrop]) [data-place-matter] :is([data-slot="sidebar-wrapper"], [data-slot="main-canvas"]) {
+  background-color: transparent;
+}
+
+/* A page with a second column is for reading: the place stays quiet under it. */
+:root:root:not([data-backdrop]) [data-place-matter] [data-slot="main-canvas"]:has([data-slot="window-settings-nav"], [data-slot="list-column"]) {
+  background-color: color-mix(in oklab, var(--page-canvas) 92%, transparent);
+}
+
+/* Plain fills inside the pane go clear too, or they would hide the place. */
+@layer utilities {
+  :where(:root:not([data-backdrop]) [data-place-matter] [data-slot="main-canvas"])
+    :is(.bg-page-canvas, .bg-background):where(:not(.sticky, .absolute, .fixed)) {
+    background-color: transparent;
+  }
+}
+
+/* ── The first message ── */
+
+/* Arriving: the words come once the camera has closed in. The box itself is
+   never held back: it can be typed in at once. */
+[data-place="first"] :is([data-first-title], [data-first-overlay="below"]) {
+  animation: place-rise var(--duration-ui-narrative) var(--ease-ui-out) 900ms backwards;
+}
+
+[data-place="first"] [data-first-overlay="below"] {
+  animation-delay: 1080ms;
+}
+
+/* Leaving: the frame and the pane's edge step aside, so the whole window can
+   become the place. The layout does not move. */
+[data-place] :is([data-slot="main-top-bar"], [data-slot="window-tab-row"], [data-slot="window-status"], [data-slot="window-side"], [data-slot="window-panel"], [data-mc="page-header"]) {
+  transition: opacity var(--duration-ui-narrative) var(--ease-ui-out);
+}
+
+[data-place="leaving"] :is([data-slot="main-top-bar"], [data-slot="window-tab-row"], [data-slot="window-status"], [data-slot="window-side"], [data-slot="window-panel"], [data-mc="page-header"]) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-place="leaving"] [data-slot="main-canvas"] {
+  box-shadow: none;
+  border-color: transparent;
+}
+
+/* Landing: they come back as the window closes around the discussion. */
+[data-place="landing"] :is([data-slot="main-top-bar"], [data-slot="window-tab-row"], [data-slot="window-status"], [data-slot="window-side"], [data-slot="window-panel"], [data-mc="page-header"]) {
+  animation: place-fade-in var(--duration-ui-narrative) var(--ease-ui-out) 360ms backwards;
+}
+
+@keyframes place-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes place-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-place="first"] :is([data-first-title], [data-first-overlay="below"]),
+  [data-place="landing"] :is([data-slot="main-top-bar"], [data-slot="window-tab-row"], [data-slot="window-status"], [data-slot="window-side"], [data-slot="window-panel"], [data-mc="page-header"]) {
+    animation: none;
+  }
+}

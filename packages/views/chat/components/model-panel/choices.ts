@@ -110,13 +110,15 @@ export interface PickInput {
   model: string;
   /** A level set on the panel before the model was picked. */
   level?: string;
+  /** A speed tier set on the panel before the model was picked. */
+  speed?: string;
   catalog: ModelCatalog;
 }
 
 /** The one update a pick sends: runtime, model and effort never travel apart. */
-export function buildPickUpdate({ agent, runtime, model, level, catalog }: PickInput): Record<string, string> {
+export function buildPickUpdate({ agent, runtime, model, level, speed, catalog }: PickInput): Record<string, string> {
   const wanted = level ?? agent.thinking_level ?? "";
-  const tier = agent.service_tier ?? "";
+  const tier = speed ?? agent.service_tier ?? "";
   const update: Record<string, string> = buildModelChangeUpdate({
     provider: runtime.provider,
     model,
@@ -127,6 +129,7 @@ export function buildPickUpdate({ agent, runtime, model, level, catalog }: PickI
   const entry = catalog ? findModelCapabilityEntry(catalog, model, runtime.provider) : undefined;
   if (level !== undefined && update.thinking_level === undefined && entry) update.thinking_level = level;
   if (update.thinking_level === agent.thinking_level && runtime.id === agent.runtime_id) delete update.thinking_level;
+  if (speed !== undefined && update.service_tier === undefined && speed !== (agent.service_tier ?? "")) update.service_tier = speed;
   if (runtime.id === agent.runtime_id) return update;
   // Another runtime keeps nothing by default: say what stays.
   return { runtime_id: runtime.id, thinking_level: wanted, service_tier: tier, ...update };

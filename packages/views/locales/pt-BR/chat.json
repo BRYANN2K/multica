@@ -5,7 +5,8 @@
     "no_agent_description": "Crie um agente, converse sobre o que você precisa aqui e deixe que ele transforme o pedido em tarefas.",
     "no_agent_action": "Novo agente",
     "select_prompt": "Escolha uma conversa ou inicie uma nova com +",
-    "agent_link_no_access": "Você não tem acesso para conversar com este agente."
+    "agent_link_no_access": "Você não tem acesso para conversar com este agente.",
+    "deleted_elsewhere": "Esta conversa foi excluída"
   },
   "fab": {
     "running": "O Multica está trabalhando...",
@@ -215,7 +216,10 @@
     "retry_fresh_context": "Tentar novamente em novo contexto",
     "project_fresh_context_guidance": "Esta conversa excedeu o limite de contexto do modelo. Tente novamente ou envie uma nova mensagem para continuar em uma nova sessão mantendo o contexto do projeto.",
     "in_place_fresh_context_guidance": "Esta conversa excedeu o limite de contexto do modelo. Tente novamente ou envie uma nova mensagem para continuar em uma nova sessão.",
-    "context_compacted_notice": "Contexto anterior organizado"
+    "context_compacted_notice": "Contexto anterior organizado",
+    "asks_you": "{{agent}} pergunta a você",
+    "agent_asks_you": "O agente pergunta a você",
+    "answer_otherwise": "Responder de outro jeito"
   },
   "session_history": {
     "untitled": "Sem título",
@@ -367,8 +371,8 @@
   "header": {
     "main_chat": "Chat principal",
     "main_menu_hint": "Clique para ver as opções",
-    "cards_one": "Cartão deste chat",
-    "cards_other": "{{count}} cartões deste chat",
+    "cards_one": "Tarefa deste chat",
+    "cards_other": "{{count}} tarefas deste chat",
     "agent_settings": "Configurações do agente",
     "rename": "Renomear chat",
     "archive": "Arquivar chat",
@@ -537,11 +541,12 @@
       "days_hint": "Em dias. Depois ele termina, e o agente avisa.",
       "max_turns": "Respostas por acompanhamento",
       "max_turns_hint": "O máximo de vezes que um acompanhamento pode acionar o agente."
-    }
+    },
+    "review": "Revisar"
   },
   "model_menu": {
     "label": "Modelo e esforço",
-    "note": "Vale para todas as próximas execuções de {{name}}, chats e cartões.",
+    "note": "Vale para todas as próximas execuções de {{name}}, chats e tarefas.",
     "effort": "Esforço",
     "effort_default": "Configuração da CLI",
     "empty": "Nenhum modelo encontrado",
@@ -554,17 +559,17 @@
   "bots": {
     "search": "Buscar",
     "clear_search": "Limpar a busca",
-    "working_one": "Trabalhando em {{count}} cartão",
-    "working_other": "Trabalhando em {{count}} cartões",
-    "waiting_one": "Aguardando {{count}} cartão",
-    "waiting_other": "Aguardando {{count}} cartões",
+    "working_one": "Trabalhando em {{count}} tarefa",
+    "working_other": "Trabalhando em {{count}} tarefas",
+    "waiting_one": "Aguardando {{count}} tarefa",
+    "waiting_other": "Aguardando {{count}} tarefas",
     "failed": "A última execução falhou",
     "failed_card": "{{card}}: falhou",
     "idle": "Ocioso",
     "idle_threads_one": "Ocioso · {{count}} conversa",
     "idle_threads_other": "Ocioso · {{count}} conversas",
-    "cards_waiting_one": "{{count}} cartão em espera",
-    "cards_waiting_other": "{{count}} cartões em espera",
+    "cards_waiting_one": "{{count}} tarefa em espera",
+    "cards_waiting_other": "{{count}} tarefas em espera",
     "card_running": "Em execução",
     "card_queued": "Na fila",
     "more_threads_one": "Mais {{count}}",
@@ -578,7 +583,7 @@
     "unset_main": "Tornar uma conversa comum",
     "others": "Outros chats",
     "no_match": "Nenhum resultado",
-    "cards_error": "Não foi possível carregar os cartões.",
+    "cards_error": "Não foi possível carregar as tarefas.",
     "retry": "Tentar novamente"
   },
   "run": {
@@ -606,7 +611,7 @@
     "after_run": "Será lida após esta execução",
     "newer": "Uma execução mais recente começou.",
     "open_newer": "Abrir",
-    "none": "Ainda não há execução neste cartão",
+    "none": "Ainda não há execução nesta tarefa",
     "load_failed": "Não foi possível carregar a execução.",
     "stop_failed": "Não foi possível parar a execução.",
     "messages_one": "{{count}} mensagem",
@@ -617,7 +622,7 @@
     "files_other": "{{count}} arquivos",
     "settings": {
       "title": "Execuções no chat",
-      "description": "Como a execução de um bot em um cartão é lida como conversa.",
+      "description": "Como a execução de um bot em uma tarefa é lida como conversa.",
       "open_messages": "Mensagens abertas",
       "open_messages_hint": "As últimas mensagens do bot. As mais antigas se recolhem em uma linha.",
       "wait_seconds": "Uma pausa conta como espera a partir de",

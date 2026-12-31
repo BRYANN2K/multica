@@ -505,7 +505,7 @@ export function IssueViewHeader({
           )}
 
           {windowed && !actionsHost && (
-            <WindowRecentProjects currentId={base.kind === "project" ? base.project.id : undefined} className="hidden @3xl/issue-header:flex" />
+            <WindowRecentProjects currentId={base.kind === "project" ? base.project.id : undefined} className="hidden @7xl/issue-header:flex" />
           )}
 
           {afterTitle}

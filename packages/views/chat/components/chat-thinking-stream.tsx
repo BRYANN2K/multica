@@ -57,6 +57,7 @@ import {
 import { useChatLook } from "./chat-look";
 import { getSavedWorkLogOpen, saveWorkLogOpen } from "./chat-view-memory";
 import { useT } from "../../i18n";
+import { spentOn, StepTime } from "./step-time";
 import { ToolCallIcon } from "../../common/task-transcript/tool-call-icon";
 import { toolCallBadge } from "../../common/task-transcript/tool-call-semantics";
 import { useToolCallLabels } from "../../common/task-transcript/use-tool-call-labels";
@@ -139,36 +140,12 @@ function HeldRunHeader({ pendingTask, mark }: { pendingTask: ChatPendingTask; ma
  * - Silent click-to-inspect on any step carrying command/diff/file/image or
  *   multi-line thinking details (zero chevron clutter at rest).
  */
-export function ChatThinkingStream({
-  sessionId,
-  foldKey,
-  items,
-  rawTaskMessages,
-  pendingTask,
-  availability,
-  stageLabelOverrides,
-  isStreaming,
-  isActivePhase,
-  attachments,
-  phase = "settled",
-  elapsedMs,
-  startedAt,
-  defaultExpanded = false,
-  interrupted = false,
-  tail = false,
-  lead,
-}: ChatThinkingStreamProps) {
+/** The words of a step, the same wherever a run's actions are listed. */
+export function useThinkingStepLabels(): ThinkingStepLabels {
   const { t } = useT("chat");
   const { t: tAgents } = useT("agents");
   const toolCallLabels = useToolCallLabels();
-  const reduceMotion = useReducedMotion();
-  const isPage = useChatLook() === "page";
-  const resolveStage = useResolveChatStage();
-  const chatSoul = useChatSoul();
-  const soul = tail ? null : chatSoul;
-  const { t: tSoul } = useT("soul");
-
-  const stepLabels = useMemo<ThinkingStepLabels>(
+  return useMemo<ThinkingStepLabels>(
     () => ({
       ...toolCallLabels,
       morePaths: (path: string, extraCount: number) =>
@@ -194,6 +171,36 @@ export function ChatThinkingStream({
     }),
     [t, tAgents, toolCallLabels],
   );
+}
+
+export function ChatThinkingStream({
+  sessionId,
+  foldKey,
+  items,
+  rawTaskMessages,
+  pendingTask,
+  availability,
+  stageLabelOverrides,
+  isStreaming,
+  isActivePhase,
+  attachments,
+  phase = "settled",
+  elapsedMs,
+  startedAt,
+  defaultExpanded = false,
+  interrupted = false,
+  tail = false,
+  lead,
+}: ChatThinkingStreamProps) {
+  const { t } = useT("chat");
+  const reduceMotion = useReducedMotion();
+  const isPage = useChatLook() === "page";
+  const resolveStage = useResolveChatStage();
+  const chatSoul = useChatSoul();
+  const soul = tail ? null : chatSoul;
+  const { t: tSoul } = useT("soul");
+
+  const stepLabels = useThinkingStepLabels();
 
   const { entries, stepCount } = useMemo(
     () => buildThinkingEntries(items, stepLabels),
@@ -845,6 +852,7 @@ function ThinkingStepRow({
     );
 
   const isToolRow = entry.kind === "search" || Boolean(entry.call);
+  const spent = isActive ? null : spentOn(entry.kind === "search" ? entry.calls : entry.call ? [entry.call] : []);
   const commandParts = entry.kind === "step" ? entry.commandParts : undefined;
   const semanticCall = entry.kind === "search" ? entry.toolCall : undefined;
   const semanticSummary = entry.kind === "search" ? entry.toolCallSummary : undefined;
@@ -1068,6 +1076,7 @@ function ThinkingStepRow({
           </>
         )}
       </div>
+      {spent !== null && <StepTime ms={spent} />}
     </li>
   );
 }

@@ -1,11 +1,5 @@
 {
   "title": "パイロット",
-  "page": {
-    "nothing": "お待ちのものはありません",
-    "today": "今日",
-    "all": "プラン全体",
-    "waiting_other": "{{count}} 件があなたを待っています"
-  },
   "side": {
     "label": "作業リスト",
     "find": "タスクを検索",
@@ -13,10 +7,10 @@
     "filter": {
       "all": "すべて",
       "working": "作業中",
-      "waiting": "確認待ち"
+      "waiting": "あなたの対応待ち"
     },
     "state": {
-      "waiting": "あなたを待っています",
+      "waiting": "あなたの対応待ち",
       "working": "エージェントが作業中",
       "nobody": "担当者がいません",
       "blocked": "ブロック中",
@@ -37,7 +31,7 @@
     "documents": "ドキュメント",
     "automations": "オートメーション",
     "agent": {
-      "waiting": "あなたを待っています",
+      "waiting": "あなたの対応待ち",
       "working": "作業中",
       "offline": "オフライン",
       "queued": "待機中",
@@ -52,7 +46,7 @@
     "squads": "スクワッド",
     "apps": "アプリ",
     "all_views": "すべてのビュー",
-    "working_other": "作業中 {{count}}"
+    "working_other": "{{count}} タスクが作業中"
   },
   "day": {
     "title": "エージェントの一日",
@@ -68,38 +62,91 @@
       "rest": "休止中"
     }
   },
-  "deck": {
-    "title": "判断待ち",
-    "settled": "すべて対応済みです。",
-    "position": "判断 {{at}}/{{total}}",
-    "count": "{{at}} / {{total}}",
-    "previous": "前へ",
-    "next": "次へ",
-    "try": "試す",
-    "try_named": "{{name}} を試す",
-    "kind": {
-      "answer": "質問",
-      "decide": "判断",
-      "pull": "レビュー待ち PR #{{number}}",
-      "review": "レビュー待ち",
-      "approve": "承認待ちの仕様",
-      "unblock": "ブロック中",
-      "work": "あなたの担当"
-    },
-    "asked_by": "{{agent}} からの質問",
-    "asks": "エージェントが回答を待っています。",
-    "open": "開く",
-    "review": "レビュー",
-    "hold_merge": "長押しでマージ",
-    "merge": "マージ",
-    "read_spec": "仕様を読む",
-    "merges_into_other": "{{checks}} の成功後に {{target}} へマージします。"
-  },
   "words": {
     "title": "{{agent}} の最新の返信",
     "replying": "返信中…",
     "quote": "引用",
     "open": "チャットで開く",
     "placeholder": "{{agent}} にメッセージ"
+  },
+  "heading": "あなたを待っていること",
+  "count_other": "{{count}} 件の判断",
+  "tabs": {
+    "todo": "判断待ち",
+    "plan": "プラン",
+    "done": "完了"
+  },
+  "group": {
+    "stopped": "エージェントが停止中",
+    "open": "停止しているものはありません",
+    "running": "あなたなしで進行中"
+  },
+  "list": {
+    "label": "判断"
+  },
+  "keys": "J と K で次へ",
+  "empty": {
+    "title": "対応待ちはありません",
+    "running_other": "{{count}} 件のタスクがあなたなしで進行中です。",
+    "idle": "実行中のタスクはありません。"
+  },
+  "running": {
+    "row": "{{agent}} が作業中",
+    "someone": "作業中",
+    "hint": "判断することはありません。あなたなしで進みます。"
+  },
+  "kind": {
+    "answer": "質問",
+    "decide": "判断",
+    "review": "レビュー待ち",
+    "approve": "仕様の承認待ち",
+    "unblock": "ブロック中",
+    "work": "あなたの担当",
+    "failed": "実行に失敗",
+    "quota": "利用枠切れ",
+    "checks": "チェックに失敗",
+    "notice": "対応が必要",
+    "held": "保留中"
+  },
+  "asks": {
+    "answer": "{{agent}} からの質問",
+    "decide": "{{agent}} があなたの判断を待っています",
+    "review": "{{agent}} からのレビュー依頼",
+    "approve": "{{agent}} からの承認依頼",
+    "unblock": "{{agent}} がブロックされています",
+    "work": "{{agent}} から引き継ぎ",
+    "failed": "{{agent}} の実行が失敗しました",
+    "quota": "{{agent}} の利用枠がありません",
+    "checks": "{{agent}} の成果物でチェックが失敗",
+    "notice": "{{agent}} が対応を求めています",
+    "held": "{{agent}} のタスクは保留中です"
+  },
+  "detail": {
+    "stopped_ago": "停止: {{ago}}",
+    "came_ago": "受信: {{ago}}",
+    "open": "タスクを開く",
+    "review": "変更をレビュー",
+    "on_host": "プルリクエストを開く",
+    "pull": "プルリクエスト #{{number}}",
+    "checks_failed_other": "チェック {{total}} 件中 {{count}} 件が失敗",
+    "failed": "読み込めませんでした。",
+    "retry": "再試行",
+    "unread_question": "ここでは質問を読み込めません。タスクを開いてください。",
+    "deleted": "このタスクは削除されました。",
+    "no_spec": "承認する本文がありません。タスクを開いて会話を確認してください。",
+    "quota": "このエージェントのアカウントの利用枠がなくなり、実行が停止しました。",
+    "run_failed": "エラーで実行が停止しました。再実行するまで先へ進みません。",
+    "resets": "利用枠は {{time}} に回復します。",
+    "log": "エラーを表示",
+    "not_started": "実行を開始できませんでした。接続を確認して再試行してください。",
+    "not_sent": "送信できませんでした。接続を確認して再試行してください。",
+    "run_again": "再実行",
+    "dismiss": "閉じる",
+    "try": "試す",
+    "try_named": "{{name}} を試す",
+    "ask_fix": "{{agent}} にチェックの修正を依頼",
+    "fix_text": "このプルリクエストのチェックが失敗しています。修正してください。",
+    "looked": "{{agent}} が確認したもの",
+    "advises_looked": "{{agent}} は「{{option}}」を勧めています。確認したもの"
   }
 }

@@ -1,6 +1,6 @@
 // A searchable menu behind a compact button: folders, branches, commits.
 
-import { useState, type ReactElement, type ReactNode } from "react";
+import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 import { ChevronDown, type IconComponent } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import {
@@ -49,6 +49,8 @@ export function Picker({
   className,
   align = "start",
   trigger,
+  open: controlled,
+  onOpenChange,
 }: {
   /** Names the control for assistive technology. */
   label: string;
@@ -67,10 +69,25 @@ export function Picker({
   align?: "start" | "end";
   /** Replaces the default button. */
   trigger?: ReactElement;
+  /** Given, the caller decides when the menu is open. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [own, setOwn] = useState(false);
+  const open = controlled ?? own;
+  const setOpen = (next: boolean) => {
+    setOwn(next);
+    onOpenChange?.(next);
+  };
   const { t } = useT("workbench");
   const [query, setQuery] = useState("");
+  // Opened by the caller, the popover does not say so itself.
+  useEffect(() => {
+    if (controlled) {
+      setQuery("");
+      onOpen?.();
+    }
+  }, [controlled]); // eslint-disable-line react-hooks/exhaustive-deps
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const matches = (item: PickerItem) => {
     const text = [item.label, item.detail, ...(item.keywords ?? [])].join(" ").toLowerCase();

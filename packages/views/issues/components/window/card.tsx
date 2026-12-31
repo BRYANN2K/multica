@@ -3,13 +3,10 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { collectDeliverableFiles } from "@multica/core/attachments/deliverables";
-import { useWorkspaceId } from "@multica/core/hooks";
 import { issuePullRequestsOptions } from "@multica/core/github/queries";
-import { issueDetailOptions, issueTimelineOptions } from "@multica/core/issues/queries";
-import { cardCriteria } from "@multica/core/issues/proofs";
+import { issueTimelineOptions } from "@multica/core/issues/queries";
 import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
 import type { PlanCard } from "@multica/core/projects/plan";
-import { usePlanStore } from "@multica/core/projects/plan-store";
 import type { AgentTask, Issue } from "@multica/core/types";
 import { Button } from "@multica/ui/components/ui/button";
 import { cn } from "@multica/ui/lib/utils";
@@ -20,21 +17,16 @@ import { formatDuration } from "../../../dashboard/utils";
 import { usePlanHost } from "../../../projects/components/plan/plan-host";
 import { useIssuePeekActions } from "../../surface/peek-context";
 import { DeliverableThumbnail } from "../deliverables/deliverable-thumbnail";
-import { IssueAgentActivityIndicator } from "../issue-agent-activity-indicator";
-import { useTriggerText } from "../task-run-labels";
 import { useWindowBoard } from "./board-context";
-import { criteriaSegments, formatRunning, latestPicture, runningTask, runStart, SEGMENT_CLASS, waitStart } from "./facts";
+import { formatRunning, latestPicture, runningTask, runStart, waitStart } from "./facts";
+import { inSight } from "./in-sight";
 import { CardMerge } from "./merge-action";
 import { useOnScreen } from "./use-on-screen";
 
 /** The amber edge of a card that waits for the person. */
 export function windowCardClass(card: PlanCard | undefined): string {
-  return cn("relative", card?.ask && "border-warning/40 group-hover/card:border-warning/60");
+  return cn("relative", card?.ask && "border-warning/60 group-hover/card:border-warning/80");
 }
-
-const CARD_STALE_MS = 5 * 60_000;
-/** A card in sight reads its own history; what another page read is shown as is. */
-const inSight = (onScreen: boolean) => ({ enabled: onScreen, staleTime: CARD_STALE_MS, refetchOnWindowFocus: false });
 
 function RunningClock({ task }: { task: AgentTask }) {
   const { t } = useT("tasks");
@@ -45,15 +37,10 @@ function RunningClock({ task }: { task: AgentTask }) {
   }, []);
   const time = formatRunning(now - runStart(task));
   return (
-    <>
-      <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px overflow-hidden">
-        <span className="block h-full w-full animate-nav-progress-sweep bg-linear-to-r from-transparent via-success to-transparent [animation-duration:3.4s] motion-reduce:animate-none" />
-      </span>
-      <span className="shrink-0 text-caption tabular-nums text-success">
-        <span className="sr-only">{t(($) => $.board.running_since, { time })}</span>
-        <span aria-hidden>{time}</span>
-      </span>
-    </>
+    <span className="shrink-0 text-caption tabular-nums text-muted-foreground">
+      <span className="sr-only">{t(($) => $.board.running_since, { time })}</span>
+      <span aria-hidden>{time}</span>
+    </span>
   );
 }
 
@@ -74,75 +61,23 @@ export function WindowCardClock({ issue }: { issue: Issue }) {
   );
 }
 
-function Segments({ criteria }: { criteria: NonNullable<ReturnType<typeof criteriaSegments>> }) {
-  const { t } = useT("tasks");
-  const { held, segments } = criteria;
-  return (
-    <div
-      role="img"
-      aria-label={t(($) => $.board.criteria, { held, total: segments.length })}
-      className="flex items-center gap-2"
-    >
-      <span className="flex min-w-0 flex-1 gap-0.5">
-        {segments.map((segment) => (
-          <span key={segment.id} className={cn("h-1 flex-1 rounded-full", SEGMENT_CLASS[segment.state])} />
-        ))}
-      </span>
-      <span className="text-caption tabular-nums text-muted-foreground">
-        {held}/{segments.length}
-      </span>
-    </div>
-  );
-}
-
-function Worker({ task }: { task: AgentTask }) {
-  return <span className="min-w-0 truncate">{useTriggerText(task)}</span>;
-}
-
-/** Picture, criteria, the line that matters and who works on the card. */
-export function WindowCardFacts({ issue }: { issue: Issue }) {
-  const { t } = useT("tasks");
-  const wsId = useWorkspaceId();
+/** The newest picture among a card's files. */
+export function WindowCardPicture({ issue }: { issue: Issue }) {
   const board = useWindowBoard();
   const { ref, onScreen } = useOnScreen();
-  const { data: detail } = useQuery({ ...issueDetailOptions(wsId, issue.id), ...inSight(onScreen) });
   const { data: timeline } = useQuery({ ...issueTimelineOptions(issue.id), ...inSight(onScreen) });
-  const settings = usePlanStore((s) => s.settings);
   if (!board) return null;
-  const criteria = criteriaSegments(
-    timeline
-      ? cardCriteria(detail?.description ?? issue.description ?? "", timeline, settings.verdictTable, settings.proofTable)
-      : null,
-  );
-  const picture = latestPicture(
-    collectDeliverableFiles(timeline ?? []).map((file) => file.latest),
-  );
-  const task = runningTask(board.plan.tasksByIssue.get(issue.id));
-  const questionId = board.plan.questionByIssue.get(issue.id);
-  const failed = criteria?.failed;
-  const question =
-    questionId === undefined
-      ? null
-      : (timeline?.find((e) => e.id === questionId)?.question?.questions[0]?.title ?? t(($) => $.board.question));
+  const picture = latestPicture(collectDeliverableFiles(timeline ?? []).map((file) => file.latest));
   return (
     <>
-      {/* Its parent is the card: that is what has to be in sight. */}
       <span ref={ref} aria-hidden className="absolute top-0 h-px w-px" />
-      <div className="mt-2 flex flex-col gap-2 empty:hidden">
       {picture && (
-        <DeliverableThumbnail attachment={picture} showTypeLabel={false} className="h-18 w-full rounded-md object-cover" />
+        <DeliverableThumbnail
+          attachment={picture}
+          showTypeLabel={false}
+          className="mt-2 h-18 w-full rounded-md object-cover"
+        />
       )}
-      {criteria && <Segments criteria={criteria} />}
-      {failed ? (
-        <p className="line-clamp-2 text-caption text-destructive">{failed.text ?? failed.id}</p>
-      ) : (
-        question && <p className="line-clamp-2 text-caption text-muted-foreground">{question}</p>
-      )}
-      <div className="flex min-w-0 items-center gap-2 text-caption text-muted-foreground empty:hidden">
-        <IssueAgentActivityIndicator className="relative z-10" issueId={issue.id} />
-        {task && <Worker task={task} />}
-      </div>
-      </div>
     </>
   );
 }
@@ -199,7 +134,7 @@ export function WindowCardAction({ issue }: { issue: Issue }) {
           ? t(($) => $.board.read)
           : t(($) => $.board.open);
   return (
-    <CardControl className="relative z-10 mt-3 flex">
+    <CardControl className="relative z-10 flex shrink-0 has-[p]:basis-full">
       <span ref={ref} aria-hidden />
       {train && openReview && seen && candidate && repo ? (
         <CardMerge
@@ -209,7 +144,7 @@ export function WindowCardAction({ issue }: { issue: Issue }) {
           onReview={onReview}
         />
       ) : (
-        <Button size="sm" onClick={() => (review ? openReview(issue.id) : open())}>
+        <Button variant="ghost" size="xs" className="text-warning" onClick={() => (review ? openReview(issue.id) : open())}>
           {label}
         </Button>
       )}

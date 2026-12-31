@@ -28,6 +28,8 @@ export interface ChatTurnMinimapItem {
 }
 
 const MIN_TURNS_FOR_MINIMAP = 3;
+/** Past this the rail cannot hold one tick per turn: each tick then stands for a few. */
+const MAX_TICKS = 48;
 const PREVIEW_OPEN_DELAY_MS = 140;
 const PREVIEW_CLOSE_DELAY_MS = 150;
 
@@ -216,6 +218,20 @@ export function ChatTurnMinimap({
 
   if (turns.length < MIN_TURNS_FOR_MINIMAP) return null;
 
+  // One tick per turn, or per run of turns in a long conversation. The outline
+  // that opens beside the rail still lists every turn.
+  const span = Math.ceil(turns.length / MAX_TICKS);
+  const ticks = Array.from({ length: Math.ceil(turns.length / span) }, (_, at) => {
+    const group = turns.slice(at * span, (at + 1) * span);
+    const turn = group.find((one) => one.isStreaming) ?? group.find((one) => one.isFailed) ?? group[0]!;
+    return {
+      turn,
+      title: previews[turns.indexOf(turn)]!.prompt,
+      inViewport: group.some((one) => visibleTurnIds.has(one.id)),
+      highlighted: group.some((one) => one.id === hoveredId),
+    };
+  });
+
   return (
     <nav
       aria-label={t(($) => $.minimap.aria_label)}
@@ -282,10 +298,8 @@ export function ChatTurnMinimap({
           onPointerMove={(e) => applyWave(e.clientY)}
           className="flex max-h-[60vh] flex-col items-end py-1"
         >
-          {turns.map((turn, index) => {
-            const inViewport = visibleTurnIds.has(turn.id);
-            const isHighlighted = hoveredId === turn.id && cardOpen;
-            const title = previews[index]!.prompt;
+          {ticks.map(({ turn, title, inViewport, highlighted }) => {
+            const isHighlighted = highlighted && cardOpen;
             return (
               <button
                 key={turn.id}

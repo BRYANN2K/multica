@@ -10,9 +10,13 @@
   "search": "{{total}} 件のエージェントを検索",
   "no_match": "一致するエージェントはありません",
   "offline": "オフライン",
-  "scene_setting": "最初のメッセージの背景",
-  "scene_setting_hint": "空のチャットの背後に風景を描きます。オフにすると、同じ画面が無地の背景になります。",
-  "souls_setting": "チャットのエージェントの光",
-  "souls_setting_hint": "各エージェントを名前から生まれる光として表示します。オフにすると画像に戻ります。",
-  "placeholder": "アイデア、タスク、質問など"
+  "scene_setting": "動く背景",
+  "scene_setting_hint": "ページの背後に点の床を、最初のメッセージの背後に社を描きます。オフにすると無地の背景になります。",
+  "strength": "強さ",
+  "speed": "速さ",
+  "souls_setting": "エージェントの光",
+  "souls_setting_hint": "各エージェントを光で表示します。オフにすると画像に戻ります。",
+  "placeholder": "アイデア、タスク、質問など",
+  "decisions_other": "{{count}} 件の判断があなたを待っています",
+  "resume": "再開: {{title}}"
 }

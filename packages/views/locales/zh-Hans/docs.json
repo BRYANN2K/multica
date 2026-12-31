@@ -144,6 +144,9 @@
     "load_error": {
       "title": "无法加载知识库",
       "fallback": "出了点问题，请重试。"
+    },
+    "pick": {
+      "title": "选择一篇文档"
     }
   },
   "intro": {

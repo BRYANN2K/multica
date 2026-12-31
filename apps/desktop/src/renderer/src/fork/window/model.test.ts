@@ -4,11 +4,15 @@ import { afterBeside, canBeside, isBoard, modeOfUrl, modeRoot, placeOf, sideKey 
 describe("modeOfUrl", () => {
   it.each([
     ["/acme/inbox", "pilot"],
+    ["/acme/inbox?view=inbox", null],
+    ["/acme/factory", "tasks"],
+    ["/acme/workflows", "tasks"],
     ["/acme/issues", "tasks"],
     ["/acme/issues/AC-1", "tasks"],
     ["/acme/projects/p1", "tasks"],
     ["/acme/chat?session=s1", "talk"],
-    ["/acme/diffs", "review"],
+    ["/acme/diffs", null],
+    ["/acme/review", "review"],
     ["/acme/review/AC-1", "review"],
     ["/acme/projects", null],
     ["/acme/settings", null],
@@ -30,10 +34,11 @@ describe("the side list", () => {
 });
 
 describe("modeRoot", () => {
-  it("opens the project's board for tasks, the workspace's without a project", () => {
-    expect(modeRoot("tasks", "acme", "p1")).toBe("/acme/projects/p1");
-    expect(modeRoot("tasks", "acme", null)).toBe("/acme/issues");
-    expect(modeRoot("review", "acme", "p1")).toBe("/acme/diffs");
+  it("starts each mode on its own page of the workspace", () => {
+    expect(modeRoot("pilot", "acme")).toBe("/acme/inbox");
+    expect(modeRoot("tasks", "acme")).toBe("/acme/factory");
+    expect(modeRoot("talk", "acme")).toBe("/acme/chat");
+    expect(modeRoot("review", "acme")).toBe("/acme/review");
   });
 });
 
@@ -73,5 +78,16 @@ describe("beside", () => {
     expect(afterBeside({ tabs, recentTabIds: ["c", "b"] }, "c")).toBe("b");
     expect(afterBeside({ tabs, recentTabIds: [] }, "a")).toBe("b");
     expect(afterBeside({ tabs: [{ id: "a" }] as never, recentTabIds: ["a"] }, "a")).toBeNull();
+  });
+});
+
+describe("the home", () => {
+  it("is the Chat page with nothing sent, until the address names a session", () => {
+    expect(modeRoot("home", "acme")).toBe("/acme/chat?home=1");
+    expect(modeOfUrl("/acme/chat?home=1")).toBe("home");
+    expect(sideKey("/acme/chat?home=1&agent=a1")).toBe("home");
+    expect(modeOfUrl("/acme/chat?home=1&session=s1")).toBe("talk");
+    expect(modeOfUrl("/acme/chat")).toBe("talk");
+    expect(placeOf("/acme/chat?home=1", "p1", null)).toEqual({ kind: "overview", id: null, projectId: "p1" });
   });
 });

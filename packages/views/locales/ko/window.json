@@ -2,17 +2,42 @@
   "title": "창",
   "modes": {
     "label": "작업 모드",
+    "home": "홈",
     "pilot": "지휘",
-    "tasks": "태스크",
+    "tasks": "팩토리",
     "talk": "채팅",
-    "review": "리뷰"
+    "review": "리뷰",
+    "count": "대기 {{count}}건"
   },
   "search": "검색",
   "side": {
     "label": "사이드 목록",
     "show": "사이드 목록 표시",
     "hide": "사이드 목록 숨기기",
-    "places": "바로 가기"
+    "places": "바로 가기",
+    "this_mac": "이 Mac",
+    "this_computer": "이 컴퓨터",
+    "agents": "에이전트",
+    "new_discussion": "새 대화",
+    "with_whom": "누구와 대화할까요?",
+    "no_agent": "아직 에이전트가 없습니다",
+    "create_agent": "에이전트 만들기",
+    "all_discussions": "모든 대화",
+    "archives_other": "보관됨 {{count}}개",
+    "others_other": "다른 대화 {{count}}개",
+    "idle_other": "그 외 {{count}}개 대기 중",
+    "show_all": "모두 보기 ({{count}})",
+    "thread_actions": "{{title}} 작업",
+    "project_chat": "프로젝트 대화",
+    "new_project": "새 프로젝트",
+    "at_work_other": "{{count}}건 작업 중",
+    "running": "실행 중",
+    "stop_run": "{{name}} 중지",
+    "stop_failed": "실행을 중지할 수 없습니다",
+    "elsewhere": "다른 곳",
+    "more_agents_other": "에이전트 {{count}}개 더",
+    "agents_failed": "에이전트를 불러올 수 없습니다",
+    "retry": "다시 시도"
   },
   "panel": {
     "label": "오른쪽 패널",
@@ -36,14 +61,8 @@
   },
   "status": {
     "label": "상태",
-    "at_work_other": "{{count}}개 작업 중",
-    "waiting_other": "{{count}}건이 응답 대기 중",
     "machines_offline_other": "머신 {{count}}대 오프라인",
-    "online_names_other": "{{names}} 온라인",
-    "online_count_other": "머신 {{count}}대 온라인",
-    "offline_more_other": "{{count}}대 오프라인",
-    "ahead_other": "{{branch}}보다 {{count}}건 앞섬",
-    "level": "{{branch}}와 동일"
+    "ahead_other": "{{branch}}보다 {{count}}건 앞섬"
   },
   "menu": {
     "sidebar": "전체 사이드바"
@@ -59,5 +78,46 @@
     "desktop": "데스크톱",
     "plain": "단색",
     "transparency": "투명도"
+  },
+  "start": {
+    "title": "시작 화면",
+    "description": "앱을 시작할 때 보여 주는 화면입니다. 링크나 알림은 그대로 해당 페이지를 엽니다.",
+    "home": "홈",
+    "last": "마지막 페이지"
+  },
+  "strip": {
+    "label": "열린 도구",
+    "changes": "변경 사항",
+    "open": "열기",
+    "add": "새 도구",
+    "search": "브라우저, 파일, 터미널…",
+    "tools": "도구 {{count}}개",
+    "close": "{{name}} 닫기",
+    "unseen": "새 항목",
+    "reopen": "닫은 도구 다시 열기",
+    "back": "페이지로 돌아가기"
+  },
+  "discussions": {
+    "tabs": "표시할 대화",
+    "all": "전체",
+    "unread": "읽지 않음",
+    "archived": "보관됨",
+    "search": "제목 검색",
+    "count_other": "{{count}}개",
+    "today": "오늘",
+    "week": "이번 주",
+    "none": "아직 대화가 없습니다",
+    "none_unread": "모두 읽었습니다",
+    "none_archived": "보관된 항목이 없습니다",
+    "none_found": "일치하는 제목이 없습니다",
+    "restore": "복원",
+    "delete": "삭제",
+    "title": "{{name}}와의 대화",
+    "removed_agent": "삭제된 에이전트",
+    "pinned": "고정됨",
+    "waiting": "응답 대기"
+  },
+  "recent": {
+    "title": "최근 페이지"
   }
 }

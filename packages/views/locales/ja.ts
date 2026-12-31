@@ -18,12 +18,14 @@ import jaProjects from "./ja/projects.json";
 import jaPlan from "./ja/plan.json";
 import jaWorkbench from "./ja/workbench.json";
 import jaWindow from "./ja/window.json";
+import jaFactory from "./ja/factory.json";
 import jaPanel from "./ja/panel.json";
 import jaFirst from "./ja/first.json";
 import jaModel from "./ja/model.json";
 import jaSoul from "./ja/soul.json";
 import jaTasks from "./ja/tasks.json";
 import jaPilot from "./ja/pilot.json";
+import jaReview from "./ja/review.json";
 import jaAutopilots from "./ja/autopilots.json";
 import jaSkills from "./ja/skills.json";
 import jaChat from "./ja/chat.json";
@@ -55,12 +57,14 @@ const resources: LocaleResources = {
   plan: jaPlan,
   workbench: jaWorkbench,
   window: jaWindow,
+  factory: jaFactory,
   panel: jaPanel,
   first: jaFirst,
   model: jaModel,
   soul: jaSoul,
   tasks: jaTasks,
   pilot: jaPilot,
+  review: jaReview,
   autopilots: jaAutopilots,
   skills: jaSkills,
   chat: jaChat,

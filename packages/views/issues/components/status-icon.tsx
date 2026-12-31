@@ -5,10 +5,11 @@ import type {
   BuiltInIssueStatus,
   IssueStatus,
   IssueStatusCategory,
-  IssueStatusIcon,
+  IssueStatusShape,
 } from "@multica/core/types";
 import { STATUS_CONFIG } from "@multica/core/issues/config";
 import { paletteColor, paletteSlot } from "@multica/core/appearance";
+import { stepIcon } from "../../factory/step-icons";
 
 // Geometry constants (viewBox 0 0 14 14, center 7,7)
 
@@ -159,7 +160,7 @@ const CATEGORY_RENDERER: Record<IssueStatusCategory, BuiltInIssueStatus> = {
   closed: "cancelled",
 };
 
-const ICON_RENDERERS: Record<IssueStatusIcon, () => React.ReactNode> = {
+const ICON_RENDERERS: Record<IssueStatusShape, () => React.ReactNode> = {
   dotted: BacklogIcon,
   circle: TodoIcon,
   half: InProgressIcon,
@@ -214,31 +215,33 @@ function StaticStatusIcon({
   const category = categoryProp ?? statusCategoryOfKey(status);
   const builtIn = isBuiltInIssueStatus(status) ? status : null;
   const customRenderer = icon && Object.hasOwn(ICON_RENDERERS, icon)
-    ? ICON_RENDERERS[icon as IssueStatusIcon]
+    ? ICON_RENDERERS[icon as IssueStatusShape]
     : null;
   const Renderer = (builtIn ? STATUS_RENDERERS[builtIn] : customRenderer)
     ?? STATUS_RENDERERS[CATEGORY_RENDERER[category]] ?? TodoIcon;
+  // A named drawing set on the status wins over the built-in shape too.
+  const Named = stepIcon(icon);
   // A custom color wins over the category's token, but only when the caller
   // isn't already forcing the glyph to inherit (selected rows, dark chips).
   const useCustomColor = !builtIn && !inheritColor && Boolean(color);
   const customColor = !builtIn && color ? color : undefined;
 
+  const tone = inheritColor || useCustomColor
+    ? ""
+    : builtIn
+      ? BUILT_IN_ICON_COLOR[builtIn]
+      : STATUS_CONFIG[category]?.iconColor ?? "text-muted-foreground";
+  const shared = {
+    "data-mc": "status-icon",
+    "data-color": customColor,
+    "data-palette": customColor ? (paletteSlot(customColor) ?? undefined) : undefined,
+    style: useCustomColor ? { color: paletteColor(color) } : undefined,
+    className: `${className} ${tone} shrink-0`,
+  };
+
+  if (Named) return <Named aria-hidden {...shared} data-icon={icon ?? undefined} />;
   return (
-    <svg
-      data-mc="status-icon"
-      data-color={customColor}
-      data-palette={customColor ? (paletteSlot(customColor) ?? undefined) : undefined}
-      viewBox="0 0 14 14"
-      fill="none"
-      style={useCustomColor ? { color: paletteColor(color) } : undefined}
-      className={`${className} ${
-        inheritColor || useCustomColor
-          ? ""
-          : builtIn
-            ? BUILT_IN_ICON_COLOR[builtIn]
-            : STATUS_CONFIG[category]?.iconColor ?? "text-muted-foreground"
-      } shrink-0`}
-    >
+    <svg viewBox="0 0 14 14" fill="none" {...shared}>
       <Renderer />
     </svg>
   );

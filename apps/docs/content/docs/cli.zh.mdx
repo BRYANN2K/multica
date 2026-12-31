@@ -275,6 +275,17 @@ multica issue wakeup runs MUL-123 <wakeup-id>
 
 在终端里以成员身份创建时需要 `--agent-id`；智能体在自己的运行中创建时默认唤醒它自己。
 
+### 通道与判定
+
+把 issue 放到某条[工作流通道](/workflows#lanes-gates-limits)上，并记录或查看每条验收标准的检查结果：
+
+```bash
+multica issue lane MUL-123 short
+multica issue lane MUL-123 --clear
+multica issue verdict set MUL-123 --criterion "导出保留重音符号" --result fail --note "é 被写成 ?"
+multica issue verdict list MUL-123
+```
+
 ## 搜索当前对话 [#chat-history]
 
 智能体只能在聊天运行中读取当前对话，包括 Multica 内的私聊。`chat history` 列出最近的消息。在 Slack 中，它列出顶层消息，用 `chat thread [id]` 可展开一个讨论串。
@@ -353,6 +364,7 @@ multica agent update <agent-id> --mcp-config-file ./mcp.json
 - `--custom-env` 系列只在 `agent create` 中可用。之后修改用 `agent env set`，它整体替换原有变量，值写成 `****` 的键保留原值。`agent env get` 和 `agent env set` 输出的值都显示为 `****`，要看原值（比如复制到另一个智能体）请加 `--show-values`。
 - `agent update --mcp-config null` 清除 MCP 配置。
 - `--custom-args` 是 JSON 数组，排在启动参数的最后。选模型用 `--model`，部分工具会拒绝出现在自定义参数里的 `--model`。
+- `agent update --light '{"seed": 420, "hue": 340}'` 设置智能体的光体。字段有 `letters`（最多 24 个字符）、`seed`（0 到 9999）、`weave`（丝线，0 到 4）、`hue`（0 到 359）和 `picture`（`true` 表示改为显示头像）。省略的字段由名称决定；`--light null` 全部清除。
 - 谁能调用智能体用 `--permission-mode`：`private` 只有所有者，`public_to` 配合 `--public-to-workspace` 或 `--public-to-member <user-id>`。`--visibility private|workspace` 是旧写法，会映射到 `--permission-mode`；两者同时给出时以 `--permission-mode` 为准。在 Multica Cloud 上，`--public-to-member` 需要 Business 或 Scale 套餐，见[套餐与计费](/billing#business-features)。
 
 ### 智能体运行记录
@@ -389,7 +401,7 @@ multica runtime profile create --display-name "内部 Claude 封装" \
 
 [重启 CLI 守护进程](/daemon-runtimes#restarting-cli)可重读本地配置并检查运行时注册结果。
 
-`daemon autostart` 为当前 profile 登记开机自启，平台差异见[开机自启](/daemon-runtimes#autostart)。`runtime usage` 默认统计 90 天，`--days` 最多 365。`runtime update` 让那台电脑上的守护进程把 CLI 更新到指定版本。与在**运行时**页面点击**更新**（忙碌时会[排队等待空闲](/daemon-runtimes#updating-cli)）不同，该请求不会排队：如果机器正在执行任务，这次更新会直接失败，而不会等待。`--wait` 等待更新结束；更新失败、更新超时或等待本身超时时，命令会以非零状态退出。`runtime profile create` 用 `--runtime-type` 指定兼容的工具（旧的 `--protocol-family` 仍可用）。`--command-name` 只填可执行文件；固定参数用 `--fixed-args` 设置，值是 JSON 字符串数组，写法同 `--custom-args`。`update` 时两个参数各改各的：只改 `--command-name` 会保留原有固定参数，`--fixed-args '[]'` 会清空固定参数。 `runtime profile create` 默认绑定当前机器；使用 `--daemon-id <id>` 可以选择另一台已登记的本地机器。 旧配置可以通过 `multica runtime profile update <profile-id> --daemon-id <id>` 绑定机器。
+`daemon autostart` 为当前 profile 登记开机自启，平台差异见[开机自启](/daemon-runtimes#autostart)。`runtime usage` 默认统计 90 天，`--days` 最多 365。`runtime update` 让那台电脑上的守护进程把 CLI 更新到指定版本。与在**机器**页面点击**更新**（忙碌时会[排队等待空闲](/daemon-runtimes#updating-cli)）不同，该请求不会排队：如果机器正在执行任务，这次更新会直接失败，而不会等待。`--wait` 等待更新结束；更新失败、更新超时或等待本身超时时，命令会以非零状态退出。`runtime profile create` 用 `--runtime-type` 指定兼容的工具（旧的 `--protocol-family` 仍可用）。`--command-name` 只填可执行文件；固定参数用 `--fixed-args` 设置，值是 JSON 字符串数组，写法同 `--custom-args`。`update` 时两个参数各改各的：只改 `--command-name` 会保留原有固定参数，`--fixed-args '[]'` 会清空固定参数。 `runtime profile create` 默认绑定当前机器；使用 `--daemon-id <id>` 可以选择另一台已登记的本地机器。 旧配置可以通过 `multica runtime profile update <profile-id> --daemon-id <id>` 绑定机器。
 
 默认不能删除仍绑定活跃智能体的运行时。`multica runtime delete <id> --cascade` 会解绑这些智能体、保留其配置与历史记录，并取消它们的活动运行。
 
@@ -611,7 +623,7 @@ CLI 配置文件包含可代表你访问 Multica 的令牌。不要提交到仓�
 | | `history/restore <doc-id>` | 列出版本或查看某个版本；把早先的版本恢复为一个新版本 | `history`：`--version`；`restore`：`--version`、`--base-revision`（均必填） |
 | | `comment list/add <doc-id>` | 读取文档讨论并在其中回复。开始、解决和删除讨论留给人来做。针对整篇文档的首条评论在表格的 `QUOTE` 列显示 `-`，JSON 中的 `anchor_quote` 为空。 | `list`：`--thread`、`--include-resolved`；`add`：`--parent`（必填）、`--content` / `--content-file` / `--content-stdin` |
 | | `folder list/create/update/move` | 管理文档文件夹；`update` 用于重命名 | `list`：`--scope`（`workspace`、`private`、`all`）；`create`：`--title`、`--parent`、`--visibility`（`workspace` 或 `private`）；`update`：`--title`；`move`：`--parent`（文件夹 ID 或 `root`）、`--visibility`（`workspace` 或 `private`，仅成员可用） |
-| `agent` | `list/get/create/update/archive/restore` | 管理智能体 | `--name`、`--runtime-id`（`create` 必填）、`--instructions` / `--instructions-file`、`--conversation-starters`、`--model`、`--thinking-level`、`--service-tier`、`--custom-env` / `--custom-env-file` / `--custom-env-stdin`（仅 `create`）、`--custom-args`、`--mcp-config` / `--mcp-config-file` / `--mcp-config-stdin`、`--permission-mode`、`--visibility`（旧写法）、`--max-concurrent-tasks` |
+| `agent` | `list/get/create/update/archive/restore` | 管理智能体 | `--name`、`--runtime-id`（`create` 必填）、`--instructions` / `--instructions-file`、`--conversation-starters`、`--model`、`--thinking-level`、`--service-tier`、`--custom-env` / `--custom-env-file` / `--custom-env-stdin`（仅 `create`）、`--custom-args`、`--mcp-config` / `--mcp-config-file` / `--mcp-config-stdin`、`--permission-mode`、`--visibility`（旧写法）、`--max-concurrent-tasks`, `--light` （仅 `update`） |
 | | `copy <agent-id>` | 复制为新智能体，原智能体不受影响 | `--name`（默认为原名加 ` (copy)`）、`--runtime-id`（复制到其他运行时时必须同时指定 `--model`）、`--no-skills`；`custom_env`、`mcp_config`、`runtime_config` 等机密配置不会复制，需用与 `create` 相同的 flag 重新提供 |
 | | `tasks <id>` | 查看智能体的运行 | |
 | | `avatar <id>` | 上传头像 | |

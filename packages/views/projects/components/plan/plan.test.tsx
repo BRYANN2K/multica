@@ -161,7 +161,7 @@ describe("Plan rows", () => {
 
   it("AC-P1-10, AC-N1-6: names what could not be read, and accuses nobody", async () => {
     mount(<PlanView />, { before: (qc) => qc.removeQueries({ queryKey: workspaceWaitingSummariesOptions(WS).queryKey }) });
-    expect(await screen.findByText(/Could not be read: what cards wait for/)).toBeTruthy();
+    expect(await screen.findByText(/Could not be read: what tasks wait for/)).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Nobody on it" })).toBeNull();
     expect(region("For you")).toBeTruthy();
   });
@@ -263,13 +263,13 @@ it("saves the settings when a field is left, and keeps them sensible", () => {
     fireEvent.change(field, { target: { value } });
     fireEvent.blur(field);
   };
-  type("Report a card with nobody on it", "45");
+  type("Report a task with nobody on it", "45");
   type("Report a disk almost full", "400");
   type("Met", "OK, Bon");
   type("Not met", "");
   const { settings } = usePlanStore.getState();
   expect(settings).toMatchObject({ nobodyAfterMinutes: 45, lowDiskPercent: 100 });
   expect(settings.verdictTable).toMatchObject({ held: "OK, Bon", notHeld: DEFAULT_PLAN_SETTINGS.verdictTable.notHeld });
-  type("Report a card with nobody on it", "");
+  type("Report a task with nobody on it", "");
   expect(usePlanStore.getState().settings.nobodyAfterMinutes).toBe(45);
 });

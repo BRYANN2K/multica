@@ -15,7 +15,20 @@ import type { IssueStatusCategory } from "./issue";
 export type { IssueStatusCategory } from "./issue";
 
 /** Visual geometry only; never use these values to infer workflow behavior. */
-export const ISSUE_STATUS_ICONS = ["dotted", "circle", "half", "three_quarters", "check", "slash", "cross"] as const;
+export const ISSUE_STATUS_SHAPES = ["dotted", "circle", "half", "three_quarters", "check", "slash", "cross"] as const;
+export type IssueStatusShape = (typeof ISSUE_STATUS_SHAPES)[number];
+/** Named symbols a status may carry instead of a shape. */
+export const ISSUE_STATUS_SYMBOLS = [
+  "lightbulb", "book-open-text", "clipboard-check", "stamp", "code", "hammer", "shield-check",
+  "shield-alert", "scan-line", "door-open", "flask-conical", "bug", "flame", "list-filter",
+  "git-merge", "rocket", "radio-tower", "undo-2", "scale", "graduation-cap", "brain", "eye", "ear",
+  "map", "compass", "feather", "palette", "camera", "megaphone", "mail", "phone", "truck",
+  "package", "wrench", "key-round", "lock", "gauge", "timer", "target", "flag", "crown", "gem",
+  "ghost", "skull", "zap", "sparkles", "anchor", "leaf", "sun", "moon", "cloud", "database",
+  "server", "terminal", "puzzle", "layers", "repeat",
+] as const;
+export type IssueStatusSymbol = (typeof ISSUE_STATUS_SYMBOLS)[number];
+export const ISSUE_STATUS_ICONS = [...ISSUE_STATUS_SHAPES, ...ISSUE_STATUS_SYMBOLS] as const;
 export type IssueStatusIcon = (typeof ISSUE_STATUS_ICONS)[number];
 
 export interface IssueStatusEntry {

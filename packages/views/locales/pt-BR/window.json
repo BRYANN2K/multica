@@ -2,17 +2,47 @@
   "title": "Janela",
   "modes": {
     "label": "Modo de trabalho",
+    "home": "Início",
     "pilot": "Pilotar",
-    "tasks": "Tarefas",
+    "tasks": "Fábrica",
     "talk": "Conversar",
-    "review": "Revisar"
+    "review": "Revisar",
+    "count": "{{count}} aguardando"
   },
   "search": "Buscar",
   "side": {
     "label": "Lista lateral",
     "show": "Mostrar a lista lateral",
     "hide": "Ocultar a lista lateral",
-    "places": "Destinos"
+    "places": "Destinos",
+    "this_mac": "Este Mac",
+    "this_computer": "Este computador",
+    "agents": "Agentes",
+    "new_discussion": "Nova conversa",
+    "with_whom": "Com quem?",
+    "no_agent": "Nenhum agente ainda",
+    "create_agent": "Criar um agente",
+    "all_discussions": "Todas as conversas",
+    "archives_one": "{{count}} arquivada",
+    "archives_other": "{{count}} arquivadas",
+    "others_one": "Mais {{count}} conversa",
+    "others_other": "Mais {{count}} conversas",
+    "idle_one": "Mais {{count}} em repouso",
+    "idle_other": "Mais {{count}} em repouso",
+    "show_all": "Mostrar tudo ({{count}})",
+    "thread_actions": "Ações de {{title}}",
+    "project_chat": "Conversa do projeto",
+    "new_project": "Novo projeto",
+    "at_work_one": "{{count}} trabalhando",
+    "at_work_other": "{{count}} trabalhando",
+    "running": "Em execução",
+    "stop_run": "Parar {{name}}",
+    "stop_failed": "Não foi possível parar a execução",
+    "elsewhere": "Em outros lugares",
+    "more_agents_one": "mais {{count}} agente",
+    "more_agents_other": "mais {{count}} agentes",
+    "agents_failed": "Não foi possível carregar os agentes",
+    "retry": "Tentar novamente"
   },
   "panel": {
     "label": "Painel direito",
@@ -36,21 +66,10 @@
   },
   "status": {
     "label": "Status",
-    "at_work_one": "{{count}} trabalhando",
-    "at_work_other": "{{count}} trabalhando",
-    "waiting_one": "{{count}} espera por você",
-    "waiting_other": "{{count}} esperam por você",
     "machines_offline_one": "{{count}} máquina offline",
     "machines_offline_other": "{{count}} máquinas offline",
-    "online_names_one": "{{names}} online",
-    "online_names_other": "{{names}} online",
-    "online_count_one": "{{count}} máquina online",
-    "online_count_other": "{{count}} máquinas online",
-    "offline_more_one": "{{count}} offline",
-    "offline_more_other": "{{count}} offline",
     "ahead_one": "{{count}} à frente de {{branch}}",
-    "ahead_other": "{{count}} à frente de {{branch}}",
-    "level": "igual a {{branch}}"
+    "ahead_other": "{{count}} à frente de {{branch}}"
   },
   "menu": {
     "sidebar": "Barra lateral completa"
@@ -66,5 +85,47 @@
     "desktop": "Área de trabalho",
     "plain": "Liso",
     "transparency": "Transparência"
+  },
+  "start": {
+    "title": "Abrir em",
+    "description": "O que o aplicativo mostra ao iniciar. Um link ou uma notificação continuam abrindo a página deles.",
+    "home": "Início",
+    "last": "Última página"
+  },
+  "strip": {
+    "label": "Ferramentas abertas",
+    "changes": "Alterações",
+    "open": "Abrir",
+    "add": "Nova ferramenta",
+    "search": "Navegador, arquivos, terminal…",
+    "tools": "{{count}} ferramentas",
+    "close": "Fechar {{name}}",
+    "unseen": "Novo",
+    "reopen": "Reabrir ferramenta fechada",
+    "back": "Voltar à página"
+  },
+  "discussions": {
+    "tabs": "Quais conversas",
+    "all": "Todas",
+    "unread": "Não lidas",
+    "archived": "Arquivadas",
+    "search": "Buscar um título",
+    "count_one": "{{count}} conversa",
+    "count_other": "{{count}} conversas",
+    "today": "Hoje",
+    "week": "Esta semana",
+    "none": "Nenhuma conversa ainda",
+    "none_unread": "Tudo lido",
+    "none_archived": "Nada arquivado",
+    "none_found": "Nenhum título corresponde",
+    "restore": "Restaurar",
+    "delete": "Excluir",
+    "title": "Conversas com {{name}}",
+    "removed_agent": "um agente removido",
+    "pinned": "Fixadas",
+    "waiting": "Aguardando você"
+  },
+  "recent": {
+    "title": "Páginas recentes"
   }
 }

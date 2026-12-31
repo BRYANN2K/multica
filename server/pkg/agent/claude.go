@@ -135,6 +135,12 @@ func (b *claudeBackend) Execute(ctx context.Context, prompt string, opts ExecOpt
 	if warmHit {
 		turn.proc = proc
 		turn.sessionID = proc.sessionID
+		// The first turn of a process started ahead measures its usage from
+		// the session file, like a cold resume.
+		if proc.preparedUsage != nil {
+			usageSnapshot, proc.preparedUsage = proc.preparedUsage, nil
+			turn.usageSnapshot = usageSnapshot
+		}
 		if len(proc.lastCumulativeModelUsage) > 0 {
 			turn.baselineUsage = maps.Clone(proc.lastCumulativeModelUsage)
 		}
@@ -221,6 +227,18 @@ func (b *claudeBackend) Execute(ctx context.Context, prompt string, opts ExecOpt
 		// Start reading only once the turn is attached so no early event is
 		// dropped.
 		go proc.readStdout()
+	}
+
+	if opts.prepareOnly {
+		defer cancel()
+		defer close(msgCh)
+		result := Result{Status: "completed", SessionID: opts.ResumeSessionID}
+		if err := b.parkPrepared(runCtx, turn, proc, usageSnapshot, mcpBinding, opts); err != nil {
+			result = Result{Status: "failed", Error: err.Error()}
+		}
+		resCh <- result
+		close(resCh)
+		return &Session{Messages: msgCh, Result: resCh}, nil
 	}
 
 	// writeClaudeInput runs in its own goroutine so it cannot deadlock

@@ -21,7 +21,6 @@ import { isImeComposing } from "@multica/core/utils";
 import { Input } from "@multica/ui/components/ui/input";
 import { Textarea } from "@multica/ui/components/ui/textarea";
 import { cn } from "@multica/ui/lib/utils";
-import { AvatarUploadControl } from "../../common/avatar-upload-control";
 import { useSaveOnLeave } from "../../common/use-save-on-leave";
 import {
   SettingsCard,
@@ -35,6 +34,7 @@ import { useEditedValue } from "../../settings/components/use-edited-value";
 import { useServerValue } from "../../settings/components/use-server-value";
 import { useT } from "../../i18n";
 import { CharCounter } from "./char-counter";
+import { AgentLightSetting } from "./agent-light-setting";
 import { ConversationStartersEditor } from "./conversation-starters-editor";
 import { NewChatPreview } from "./new-chat-preview";
 import { useConversationStartersFocus } from "./use-conversation-starters-focus";
@@ -274,6 +274,8 @@ export function AgentDetailInspector({
     <div className="@container">
       <div className="@4xl:grid @4xl:grid-cols-[minmax(0,1fr)_17.5rem] @4xl:items-start @4xl:gap-8">
         <div className="min-w-0 space-y-8">
+          <AgentLightSetting agent={agent} canEdit={canEdit} onSave={saveEdit} />
+
           <SettingsSection
             title={t(($) => $.inspector.section_profile)}
             action={
@@ -289,23 +291,6 @@ export function AgentDetailInspector({
             }
           >
             <SettingsCard>
-              <SettingsRow
-                label={t(($) => $.inspector.avatar_label)}
-                size="none"
-              >
-                <div className="flex justify-start sm:justify-end">
-                  <AvatarUploadControl
-                    variant="agent"
-                    value={agent.avatar_url ?? null}
-                    name={agent.name}
-                    size={56}
-                    disabled={!canEdit}
-                    onUploaded={(url) => update({ avatar_url: url })}
-                    onEmojiSelected={(value) => update({ avatar_url: value })}
-                  />
-                </div>
-              </SettingsRow>
-
               <SettingsRow
                 label={t(($) => $.inspector.name_label)}
                 size="text"

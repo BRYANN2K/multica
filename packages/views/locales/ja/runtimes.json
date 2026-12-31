@@ -1,6 +1,6 @@
 {
   "page": {
-    "title": "ランタイム",
+    "title": "マシン",
     "scope_mine": "自分のもの",
     "scope_all": "すべて",
     "live": "ライブ",
@@ -38,7 +38,7 @@
     },
     "groups": {
       "machines": {
-        "title": "マシン"
+        "title": "コンピューター"
       },
       "cloud": {
         "title": "クラウドサービス",
@@ -60,7 +60,7 @@
       "no_matches": "一致するマシンやクラウドサービスはありません"
     },
     "filters": {
-      "all": "すべてのランタイム",
+      "all": "すべてのマシン",
       "online": "オンライン",
       "offline": "オフライン"
     }

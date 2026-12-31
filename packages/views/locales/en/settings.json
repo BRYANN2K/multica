@@ -211,6 +211,10 @@
       "short_hint": "Hide intermediate agent handoffs"
     },
     "chat_agents_title": "Chat & agents",
+    "prewarm": "Start agents while you write",
+    "prewarm_description": "When you begin a message in a discussion, its machine starts the agent ahead. Nothing is sent to the model, so no quota is used. Works with Claude and Codex once a discussion has had a reply.",
+    "prewarm_delay": "Stop it after",
+    "prewarm_delay_minutes": "{{minutes}} min",
     "issues_section_title": "Issues",
     "reset_fields": "Reset defaults",
     "issue_fields_short_hint": "Others stay in the ⋯ menu",
@@ -601,7 +605,7 @@
         "description": "Open the project list."
       },
       "goAutopilots": {
-        "label": "Go to Autopilot",
+        "label": "Go to Automations",
         "description": "Open workspace automations."
       },
       "goAgents": {

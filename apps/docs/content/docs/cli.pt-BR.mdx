@@ -275,6 +275,17 @@ multica issue wakeup runs MUL-123 <wakeup-id>
 
 Criar um despertar pelo terminal como membro exige `--agent-id`; um agente que cria um despertar dentro da própria execução desperta a si mesmo por padrão.
 
+### Raias e vereditos
+
+Coloque uma issue numa [raia do workflow](/workflows#lanes-gates-limits) e registre ou consulte a verificação de cada critério de aceitação:
+
+```bash
+multica issue lane MUL-123 short
+multica issue lane MUL-123 --clear
+multica issue verdict set MUL-123 --criterion "A exportação mantém os acentos" --result fail --note "é sai como ?"
+multica issue verdict list MUL-123
+```
+
 ## Pesquisar no chat atual [#chat-history]
 
 O agente só pode ler a conversa em que está sendo executado, inclusive um chat direto no Multica. `chat history` mostra as mensagens recentes. No Slack, esse comando lista as mensagens de nível superior e `chat thread [id]` abre uma thread.
@@ -353,6 +364,7 @@ multica agent update <agent-id> --mcp-config-file ./mcp.json
 - As flags `--custom-env` existem apenas em `agent create`. Altere variáveis depois com `agent env set`, que substitui todo o conjunto; chaves cujo valor é `****` mantêm o valor existente. `agent env get` e `agent env set` imprimem valores mascarados como `****`; adicione `--show-values` para vê-los, por exemplo para copiar variáveis para outro agente.
 - `agent update --mcp-config null` limpa a configuração MCP.
 - `--custom-args` é um array JSON colocado ao final dos argumentos de inicialização. Escolha o modelo com `--model`; algumas ferramentas rejeitam `--model` dentro dos argumentos personalizados.
+- `agent update --light '{"seed": 420, "hue": 340}'` define a luz do agente. Os campos são `letters` (até 24 caracteres), `seed` (0 a 9999), `weave` (fios, 0 a 4), `hue` (0 a 359) e `picture` (`true` mostra o avatar no lugar). Campos omitidos vêm do nome; `--light null` apaga todos.
 - `--permission-mode` controla quem pode acionar o agente: `private` apenas para o proprietário, ou `public_to` com `--public-to-workspace` ou `--public-to-member <user-id>`. `--visibility private|workspace` é a forma antiga e mapeia para `--permission-mode`; quando ambos são informados, `--permission-mode` prevalece. No Multica Cloud, `--public-to-member` exige o plano Business ou Scale; veja [Planos e faturamento](/billing#business-features).
 
 ### Histórico de execuções de agentes
@@ -389,7 +401,7 @@ multica runtime profile create --display-name "Internal Claude wrapper" \
 
 [Reinicie o daemon da CLI](/daemon-runtimes#restarting-cli) para reler a configuração local e conferir o registro.
 
-`daemon autostart` registra o perfil atual para iniciar no login; veja [Iniciar no login](/daemon-runtimes#autostart) para detalhes por plataforma. `runtime usage` cobre 90 dias por padrão, e `--days` vai até 365. `runtime update` pede ao daemon daquele computador para atualizar sua CLI para a versão informada. Diferente de clicar em **Atualizar** na página **Runtimes** (que [entra na fila enquanto ocupado](/daemon-runtimes#updating-cli)), esta solicitação não é enfileirada: se a máquina estiver executando tarefas, a atualização falha em vez de aguardar. `--wait` espera a conclusão e sai com código diferente de zero se a atualização falhar ou der timeout, ou se a própria espera der timeout. `runtime profile create` recebe a ferramenta compatível em `--runtime-type` (o antigo `--protocol-family` ainda funciona). `--command-name` recebe apenas o executável; defina os argumentos fixos com `--fixed-args`, um array JSON de strings como em `--custom-args`. No `update`, cada flag altera apenas o próprio campo: mudar `--command-name` mantém os argumentos fixos existentes, e `--fixed-args '[]'` os remove. `runtime profile create` vincula o perfil a esta máquina por padrão; use `--daemon-id <id>` para selecionar outra máquina local registrada. Vincule um perfil antigo sem escopo com `multica runtime profile update <profile-id> --daemon-id <id>`.
+`daemon autostart` registra o perfil atual para iniciar no login; veja [Iniciar no login](/daemon-runtimes#autostart) para detalhes por plataforma. `runtime usage` cobre 90 dias por padrão, e `--days` vai até 365. `runtime update` pede ao daemon daquele computador para atualizar sua CLI para a versão informada. Diferente de clicar em **Atualizar** na página **Máquinas** (que [entra na fila enquanto ocupado](/daemon-runtimes#updating-cli)), esta solicitação não é enfileirada: se a máquina estiver executando tarefas, a atualização falha em vez de aguardar. `--wait` espera a conclusão e sai com código diferente de zero se a atualização falhar ou der timeout, ou se a própria espera der timeout. `runtime profile create` recebe a ferramenta compatível em `--runtime-type` (o antigo `--protocol-family` ainda funciona). `--command-name` recebe apenas o executável; defina os argumentos fixos com `--fixed-args`, um array JSON de strings como em `--custom-args`. No `update`, cada flag altera apenas o próprio campo: mudar `--command-name` mantém os argumentos fixos existentes, e `--fixed-args '[]'` os remove. `runtime profile create` vincula o perfil a esta máquina por padrão; use `--daemon-id <id>` para selecionar outra máquina local registrada. Vincule um perfil antigo sem escopo com `multica runtime profile update <profile-id> --daemon-id <id>`.
 
 Excluir um runtime que ainda tem agentes ativos vinculados é recusado por padrão. `multica runtime delete <id> --cascade` desvincula esses agentes, preserva a configuração e o histórico deles e cancela suas execuções ativas.
 
@@ -619,7 +631,7 @@ Migração da análise em CSV: substitua `--attachment a,b` por `--attachment a 
 | | `history/restore <doc-id>` | Listar versões ou mostrar uma; restaurar uma versão anterior como nova versão | `history`: `--version`; `restore`: `--version`, `--base-revision` (ambos obrigatórios) |
 | | `comment list/add <doc-id>` | Ler as discussões de um documento e responder nelas. Iniciar, resolver e excluir discussões fica com as pessoas. Para um comentário inicial sobre o documento inteiro, a coluna `QUOTE` mostra `-` e `anchor_quote` fica vazio no JSON. | `list`: `--thread`, `--include-resolved`; `add`: `--parent` (obrigatório), `--content` / `--content-file` / `--content-stdin` |
 | | `folder list/create/update/move` | Gerenciar pastas de documentos; `update` renomeia | `list`: `--scope` (`workspace`, `private`, `all`); `create`: `--title`, `--parent`, `--visibility` (`workspace` ou `private`); `update`: `--title`; `move`: `--parent` (ID da pasta ou `root`), `--visibility` (`workspace` ou `private`, somente humanos) |
-| `agent` | `list/get/create/update/archive/restore` | Gerenciar agentes | `--name`, `--runtime-id` (obrigatório em `create`), `--instructions` / `--instructions-file`, `--conversation-starters`, `--model`, `--thinking-level`, `--service-tier`, `--custom-env` / `--custom-env-file` / `--custom-env-stdin` (somente `create`), `--custom-args`, `--mcp-config` / `--mcp-config-file` / `--mcp-config-stdin`, `--permission-mode`, `--visibility` (forma antiga), `--max-concurrent-tasks` |
+| `agent` | `list/get/create/update/archive/restore` | Gerenciar agentes | `--name`, `--runtime-id` (obrigatório em `create`), `--instructions` / `--instructions-file`, `--conversation-starters`, `--model`, `--thinking-level`, `--service-tier`, `--custom-env` / `--custom-env-file` / `--custom-env-stdin` (somente `create`), `--custom-args`, `--mcp-config` / `--mcp-config-file` / `--mcp-config-stdin`, `--permission-mode`, `--visibility` (forma antiga), `--max-concurrent-tasks`, `--light` (somente `update`) |
 | | `copy <agent-id>` | Copiar para um novo agente; o original permanece intacto | `--name` (padrão: nome original seguido de ` (copy)`), `--runtime-id` (copiar para outro runtime também exige `--model`), `--no-skills`; configurações secretas como `custom_env`, `mcp_config` e `runtime_config` não são copiadas — informe-as novamente com as mesmas flags de `create` |
 | | `tasks <id>` | Ver execuções de um agente | |
 | | `avatar <id>` | Enviar um avatar | |

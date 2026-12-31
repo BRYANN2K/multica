@@ -275,6 +275,17 @@ multica issue wakeup runs MUL-123 <wakeup-id>
 
 터미널에서 멤버로 만들 때는 `--agent-id`가 필요합니다. 에이전트가 자기 실행 안에서 만들면 기본적으로 자기 자신을 깨웁니다.
 
+### 레인과 판정
+
+이슈를 [워크플로 레인](/workflows#lanes-gates-limits)에 배치하고, 인수 조건별 확인 결과를 기록하거나 조회합니다.
+
+```bash
+multica issue lane MUL-123 short
+multica issue lane MUL-123 --clear
+multica issue verdict set MUL-123 --criterion "내보내기에서 악센트가 유지된다" --result fail --note "é가 ?로 출력됨"
+multica issue verdict list MUL-123
+```
+
 ## 현재 채팅 검색 [#chat-history]
 
 에이전트는 채팅에서 실행 중일 때 해당 대화만 읽을 수 있습니다. Multica의 일대일 채팅도 포함됩니다. `chat history`로 최근 메시지를 확인합니다. Slack에서는 최상위 메시지가 표시되며 `chat thread [id]`로 스레드를 열 수 있습니다.
@@ -353,6 +364,7 @@ multica agent update <agent-id> --mcp-config-file ./mcp.json
 - `--custom-env` 계열 플래그는 `agent create`에만 있습니다. 나중에 바꿀 때는 `agent env set`을 쓰며, 전체를 교체하고 값이 `****`인 키는 기존 값을 유지합니다. `agent env get`과 `agent env set`은 값을 `****`로 가려서 출력하며, 다른 에이전트로 복사할 때처럼 실제 값이 필요하면 `--show-values`를 붙입니다.
 - `agent update --mcp-config null`은 MCP 설정을 지웁니다.
 - `--custom-args`는 JSON 배열이며 실행 인수의 맨 끝에 붙습니다. 모델은 `--model`로 고르세요. 사용자 지정 인수 안의 `--model`을 거부하는 도구도 있습니다.
+- `agent update --light '{"seed": 420, "hue": 340}'`는 에이전트의 라이트를 설정합니다. 필드는 `letters`(최대 24자), `seed`(0~9999), `weave`(실, 0~4), `hue`(0~359), `picture`(`true`이면 아바타를 대신 표시)입니다. 생략한 필드는 이름에서 정해지며 `--light null`은 모두 지웁니다.
 - 에이전트를 호출할 수 있는 사람은 `--permission-mode`로 정합니다. `private`은 소유자만, `public_to`는 `--public-to-workspace` 또는 `--public-to-member <user-id>`와 함께 씁니다. `--visibility private|workspace`는 예전 방식이며 `--permission-mode`로 변환됩니다. 둘 다 지정하면 `--permission-mode`가 우선합니다. Multica Cloud에서 `--public-to-member`를 쓰려면 Business 또는 Scale 요금제가 필요합니다. [요금제와 결제](/billing#business-features)를 참고하세요.
 
 ### 에이전트 실행 기록
@@ -389,7 +401,7 @@ multica runtime profile create --display-name "사내 Claude 래퍼" \
 
 [CLI 데몬 다시 시작](/daemon-runtimes#restarting-cli)에서 로컬 설정을 다시 읽고 등록 결과를 확인할 수 있습니다.
 
-`daemon autostart`는 현재 profile이 로그인할 때 시작되도록 등록합니다. 플랫폼별 차이는 [로그인 시 자동 시작](/daemon-runtimes#autostart)을 참고하세요. `runtime usage`는 기본적으로 90일을 집계하며 `--days`는 최대 365입니다. `runtime update`는 해당 컴퓨터의 데몬이 CLI를 지정한 버전으로 업데이트하게 합니다. **런타임** 페이지의 **업데이트**(사용 중일 때 [유휴 시까지 대기](/daemon-runtimes#updating-cli))와 달리, 이 요청은 대기열에 들어가지 않습니다. 머신이 작업을 실행 중이면 업데이트는 기다리지 않고 실패합니다. `--wait`를 붙이면 업데이트가 끝날 때까지 기다리며, 업데이트 실패, 업데이트 시간 초과 또는 대기 자체의 시간 초과 시 종료 코드는 0이 아닙니다. `runtime profile create`는 호환 도구를 `--runtime-type`으로 지정합니다(예전 `--protocol-family`도 쓸 수 있음). `--command-name`에는 실행 파일만 지정하고, 고정 인수는 `--fixed-args`에 `--custom-args`와 같은 JSON 문자열 배열로 지정합니다. `update`에서는 각 플래그가 자기 값만 바꿉니다. `--command-name`만 바꾸면 기존 고정 인수는 그대로 남고, `--fixed-args '[]'`로 고정 인수를 지울 수 있습니다. `runtime profile create`는 기본적으로 현재 컴퓨터에 연결합니다. 다른 등록된 로컬 컴퓨터를 선택하려면 `--daemon-id <id>`를 지정하세요. 기존 설정은 `multica runtime profile update <profile-id> --daemon-id <id>`로 컴퓨터에 연결할 수 있습니다.
+`daemon autostart`는 현재 profile이 로그인할 때 시작되도록 등록합니다. 플랫폼별 차이는 [로그인 시 자동 시작](/daemon-runtimes#autostart)을 참고하세요. `runtime usage`는 기본적으로 90일을 집계하며 `--days`는 최대 365입니다. `runtime update`는 해당 컴퓨터의 데몬이 CLI를 지정한 버전으로 업데이트하게 합니다. **머신** 페이지의 **업데이트**(사용 중일 때 [유휴 시까지 대기](/daemon-runtimes#updating-cli))와 달리, 이 요청은 대기열에 들어가지 않습니다. 머신이 작업을 실행 중이면 업데이트는 기다리지 않고 실패합니다. `--wait`를 붙이면 업데이트가 끝날 때까지 기다리며, 업데이트 실패, 업데이트 시간 초과 또는 대기 자체의 시간 초과 시 종료 코드는 0이 아닙니다. `runtime profile create`는 호환 도구를 `--runtime-type`으로 지정합니다(예전 `--protocol-family`도 쓸 수 있음). `--command-name`에는 실행 파일만 지정하고, 고정 인수는 `--fixed-args`에 `--custom-args`와 같은 JSON 문자열 배열로 지정합니다. `update`에서는 각 플래그가 자기 값만 바꿉니다. `--command-name`만 바꾸면 기존 고정 인수는 그대로 남고, `--fixed-args '[]'`로 고정 인수를 지울 수 있습니다. `runtime profile create`는 기본적으로 현재 컴퓨터에 연결합니다. 다른 등록된 로컬 컴퓨터를 선택하려면 `--daemon-id <id>`를 지정하세요. 기존 설정은 `multica runtime profile update <profile-id> --daemon-id <id>`로 컴퓨터에 연결할 수 있습니다.
 
 활성 에이전트가 계속 연결된 런타임을 삭제하면 명령이 기본적으로 거부됩니다. `multica runtime delete <id> --cascade`는 에이전트의 런타임 연결을 해제하고 설정과 기록을 보존하며 활성 실행을 취소합니다.
 
@@ -611,7 +623,7 @@ HTTP 401, 403 또는 5xx API 오류 메시지 끝에 `(HTTP 401, request_id=…)
 | | `history/restore <doc-id>` | 버전 나열 또는 하나 보기, 이전 버전을 새 버전으로 복원 | `history`: `--version`; `restore`: `--version`, `--base-revision`(둘 다 필수) |
 | | `comment list/add <doc-id>` | 문서 토론을 읽고 답글 달기. 토론 시작, 해결, 삭제는 사람이 함. 문서 전체에 달린 최상위 댓글은 표의 `QUOTE` 열에 `-`로 표시되고 JSON의 `anchor_quote`는 비어 있습니다. | `list`: `--thread`, `--include-resolved`; `add`: `--parent`(필수), `--content` / `--content-file` / `--content-stdin` |
 | | `folder list/create/update/move` | 문서 폴더 관리. `update`로 이름 변경 | `list`: `--scope`(`workspace`, `private`, `all`); `create`: `--title`, `--parent`, `--visibility`(`workspace` 또는 `private`); `update`: `--title`; `move`: `--parent`(폴더 ID 또는 `root`), `--visibility`(`workspace` 또는 `private`, 사람 전용) |
-| `agent` | `list/get/create/update/archive/restore` | 에이전트 관리 | `--name`, `--runtime-id`(`create`에서 필수), `--instructions` / `--instructions-file`, `--conversation-starters`, `--model`, `--thinking-level`, `--service-tier`, `--custom-env` / `--custom-env-file` / `--custom-env-stdin`(`create` 전용), `--custom-args`, `--mcp-config` / `--mcp-config-file` / `--mcp-config-stdin`, `--permission-mode`, `--visibility`(예전 방식), `--max-concurrent-tasks` |
+| `agent` | `list/get/create/update/archive/restore` | 에이전트 관리 | `--name`, `--runtime-id`(`create`에서 필수), `--instructions` / `--instructions-file`, `--conversation-starters`, `--model`, `--thinking-level`, `--service-tier`, `--custom-env` / `--custom-env-file` / `--custom-env-stdin`(`create` 전용), `--custom-args`, `--mcp-config` / `--mcp-config-file` / `--mcp-config-stdin`, `--permission-mode`, `--visibility`(예전 방식), `--max-concurrent-tasks`, `--light` (`update` 전용) |
 | | `copy <agent-id>` | 원래 에이전트에 영향 없이 새 에이전트로 복사 | `--name`(기본값은 원래 이름 + ` (copy)`), `--runtime-id`(다른 런타임으로 복사할 때 `--model`도 필수), `--no-skills`. `custom_env`, `mcp_config`, `runtime_config` 같은 기밀 설정은 복사되지 않으며 `create`와 같은 flag로 다시 제공해야 함 |
 | | `tasks <id>` | 에이전트 실행 확인 | |
 | | `avatar <id>` | 아바타 업로드 | |

@@ -50,6 +50,7 @@ import { useDragToScroll } from "./hooks/use-drag-to-scroll";
 import { useInlineZoom, type InlineZoom } from "./hooks/use-inline-zoom";
 import { usePreviewReady } from "./hooks/use-preview-ready";
 import { useThemeVersion } from "./hooks/use-theme-version";
+import { opaqueColor } from "./utils/opaque-color";
 import { MermaidViewer } from "./mermaid-viewer";
 import { hashSource } from "./utils/source-hash";
 import type { Size } from "./utils/zoom-transform";
@@ -64,29 +65,7 @@ function getMermaid(): Promise<MermaidAPI> {
   return mermaidPromise;
 }
 
-function toLegacyColor(color: string, fallback: string, ownerDocument: Document): string {
-  const canvas = ownerDocument.createElement("canvas");
-  canvas.width = 1;
-  canvas.height = 1;
-  const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) return fallback;
-
-  // Mermaid's color parser only supports legacy color syntax. Canvas can parse
-  // modern CSS Color 4 values such as oklch(), then getImageData gives concrete
-  // 8-bit sRGB bytes that Mermaid can consume safely.
-  context.fillStyle = "#000";
-  context.fillStyle = color || fallback;
-  context.fillRect(0, 0, 1, 1);
-  const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
-
-  return `rgb(${red}, ${green}, ${blue})`;
-}
-
-function resolveCssColor(
-  host: HTMLElement,
-  variableName: string,
-  fallback: string,
-): string {
+function readCssColor(host: HTMLElement, variableName: string): string {
   const probe = host.ownerDocument.createElement("span");
   probe.style.color = `var(${variableName})`;
   probe.style.display = "none";
@@ -94,7 +73,25 @@ function resolveCssColor(
   const color = getComputedStyle(probe).color;
   probe.remove();
 
-  return toLegacyColor(color || fallback, fallback, host.ownerDocument);
+  return color;
+}
+
+/** The token as it looks on the page: over glass, some are see-through. */
+function resolveCssColor(host: HTMLElement, variableName: string, fallback: string): string {
+  return opaqueColor(
+    [
+      isDarkScheme(host) ? "#000" : "#fff",
+      readCssColor(host, "--background"),
+      readCssColor(host, variableName) || fallback,
+    ],
+    fallback,
+    host.ownerDocument,
+  );
+}
+
+function isDarkScheme(host: HTMLElement | null): boolean {
+  const declared = host ? getComputedStyle(host).colorScheme : "";
+  return /\bdark\b/.test(declared) && !/\blight\b/.test(declared);
 }
 
 const FALLBACK_BACKGROUND = "rgb(255, 255, 255)";
@@ -127,8 +124,7 @@ function getSandboxCssVariables(host: HTMLElement | null): string {
   // The diagram is drawn in the app's colors, so its document declares the
   // app's scheme too. Without it a light document inside a dark page is
   // painted on an opaque white canvas, under a diagram colored for dark.
-  const declared = styles?.colorScheme ?? "";
-  const scheme = /\bdark\b/.test(declared) && !/\blight\b/.test(declared) ? "dark" : "light";
+  const scheme = isDarkScheme(host) ? "dark" : "light";
   return `${variables} color-scheme: ${scheme};`;
 }
 

@@ -7,14 +7,11 @@ import { cn } from "@multica/ui/lib/utils";
 import { useT } from "@multica/views/i18n";
 import { useNavigation } from "@multica/views/navigation";
 import { WindowSideList } from "@multica/views/window";
-import { useActiveTabUrl } from "@/stores/tab-store";
-import { modeOfUrl } from "./model";
 
 function SideBody() {
-  const mode = modeOfUrl(useActiveTabUrl() ?? "/") ?? "tasks";
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <WindowSideList mode={mode} />
+      <WindowSideList />
     </div>
   );
 }

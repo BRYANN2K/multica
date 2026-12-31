@@ -104,6 +104,23 @@ export interface ChatBranchSource {
   unavailable?: boolean;
 }
 
+/** One page of discussions: pinned first, then those that wait for the viewer,
+ *  then unread, each newest first. */
+export interface ChatSessionPage {
+  sessions: ChatSession[];
+  next_cursor: string | null;
+  /** False for a server that answers the whole list and ignores the filters. */
+  paged?: boolean;
+}
+
+export interface ChatSessionPageFilters {
+  status?: "active" | "archived" | "all";
+  agentId?: string;
+  /** Title search. */
+  q?: string;
+  limit?: number;
+}
+
 export interface ChatSession {
   id: string;
   workspace_id: string;
@@ -122,6 +139,9 @@ export interface ChatSession {
   unread_count?: number;
   /** Latest message in the session, or null when empty. List-only. */
   last_message?: ChatLastMessage | null;
+  /** True when an answer is expected from the viewer: an open question of this
+   *  discussion. List-only; absent on older servers. */
+  waits_for_you?: boolean;
   /** True when the user has pinned this chat to the top of the list.
    *  Optional so older clients / non-list payloads stay valid. */
   pinned?: boolean;

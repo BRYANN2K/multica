@@ -34,6 +34,7 @@
     "check:ui-reduced-motion": "node scripts/check-ui-reduced-motion.mjs",
     "check:ui-tokens": "node scripts/check-ui-visual-tokens.mjs",
     "check:ui-transitions": "node scripts/check-ui-transition-properties.mjs",
+    "check:ui-words": "node scripts/check-ui-words.mjs",
     "check:deps-catalog": "node scripts/check-dependency-catalog.mjs",
     "check:test-inputs": "node scripts/check-test-cache-inputs.mjs",
     "theme:check": "node scripts/theme-check.mjs",

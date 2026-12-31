@@ -11,6 +11,7 @@ import { I18nProvider } from "@multica/core/i18n/react";
 import { projectKeys } from "@multica/core/projects/queries";
 import { runtimeListOptions } from "@multica/core/runtimes";
 import type { Agent } from "@multica/core/types";
+import { usePlaceStore } from "@multica/core/window";
 import { agentListOptions } from "@multica/core/workspace/queries";
 import enChat from "../../../locales/en/chat.json";
 import enFirst from "../../../locales/en/first.json";
@@ -102,11 +103,11 @@ function conversation(sent: boolean): ChatConversation {
 }
 
 let qc: QueryClient;
-const tree = (sent: boolean) => (
+const tree = (sent: boolean, isActive = true) => (
   <QueryClientProvider client={qc}>
     <I18nProvider locale="en" resources={{ en: { chat: enChat, first: enFirst, projects: enProjects } }}>
       <ChatConversationBody
-        conversation={conversation(sent)}
+        conversation={{ ...conversation(sent), isActive }}
         emptyState={<div>old empty state</div>}
         inputProjects={[]}
         onInputProjectChange={vi.fn()}
@@ -143,7 +144,11 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   useAppearanceStore.setState({ reduceMotion: false });
+  usePlaceStore.setState({ host: null, phase: "off" });
+  document.body.replaceChildren();
   vi.clearAllMocks();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("first screen", () => {
@@ -219,7 +224,7 @@ describe("choosing the agent", () => {
     expect(screen.getByRole("option", { name: /Kit/ })).toHaveTextContent("Offline");
 
     fireEvent.keyDown(list, { key: "ArrowRight" });
-    expect(scene.props).toMatchObject({ picking: true, soul: "Kit" });
+    expect(scene.props).toMatchObject({ picking: true, light: { letters: "Kit" } });
     fireEvent.keyDown(list, { key: "Enter" });
     expect(onChooseAgent).toHaveBeenCalledWith(kit);
     expect(scene.props).toMatchObject({ picking: false });
@@ -234,7 +239,7 @@ describe("choosing the agent", () => {
     act(() => vi.runOnlyPendingTimers());
     expect(trigger()).toHaveAttribute("aria-expanded", "false");
     expect(trigger()).toHaveFocus();
-    expect(scene.props).toMatchObject({ picking: false, soul: "Ada" });
+    expect(scene.props).toMatchObject({ picking: false, light: { letters: "Ada" } });
   });
 
   it("closes on a click outside", () => {
@@ -271,5 +276,151 @@ describe("what the person turned off", () => {
     fireEvent.click(screen.getByRole("switch", { name: enFirst.scene_setting }));
     fireEvent.click(screen.getByRole("switch", { name: enFirst.souls_setting }));
     expect(useChatLookStore.getState()).toMatchObject({ firstScene: false, souls: false });
+  });
+});
+
+const rect = (left: number, top: number, width: number, height: number) =>
+  ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top }) as DOMRect;
+
+/** The frame lends the window's place. */
+function lend() {
+  const host = document.body.appendChild(document.createElement("div"));
+  usePlaceStore.getState().setHost(host);
+  return host;
+}
+
+/** jsdom lays nothing out: the window is 1000 by 800 and the chat a column of it. */
+function layOut(host: HTMLElement, column: { left: number; width: number; box: number }) {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    if (this === host) return rect(0, 0, 1000, 800);
+    if (this.hasAttribute("data-first")) return rect(column.left, 80, column.width, 700);
+    if (this.dataset.slot === "chat-input-surface") return rect(column.left, 500, column.width, column.box);
+    // The composer, as the stage stacks it.
+    if (this.querySelector('[data-slot="chat-input-surface"]')) return rect(column.left, 500, column.width, column.box);
+    return rect(0, 0, 0, 0);
+  });
+}
+
+/** jsdom never says a size changed: the test does. */
+function watchSizes() {
+  const reports = new Set<() => void>();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private readonly report: () => void) {}
+      observe() {
+        reports.add(this.report);
+      }
+      disconnect() {
+        reports.delete(this.report);
+      }
+    },
+  );
+  return () => reports.forEach((report) => report());
+}
+
+describe("the window's place", () => {
+  it("is drawn behind the window when it lends a host, in the chat otherwise", () => {
+    const view = render(tree(false));
+    expect(view.container).toContainElement(screen.getByTestId("scene"));
+    expect(scene.props).toMatchObject({ framed: false, room: undefined });
+    act(() => void lend());
+    expect(scene.props).toMatchObject({ framed: true });
+    expect(composer.mounts).toBe(1);
+  });
+
+  it("is told the room the chat's column leaves, measured from the window", () => {
+    const resize = watchSizes();
+    const host = lend();
+    layOut(host, { left: 240, width: 500, box: 100 });
+    render(tree(false));
+    act(resize);
+    expect(scene.props).toMatchObject({ framed: true, room: { left: 240, right: 740 }, boxTop: 500 });
+    expect(document.querySelector("[data-first-title]")).not.toHaveAttribute("inert");
+  });
+
+  it("takes the title away from under a long draft", () => {
+    const resize = watchSizes();
+    const host = lend();
+    layOut(host, { left: 240, width: 500, box: 400 });
+    render(tree(false));
+    act(resize);
+    expect(document.querySelector("[data-first-title]")).toHaveAttribute("inert");
+  });
+
+  it("says how far the message took the window, and takes it back", async () => {
+    lend();
+    const view = render(tree(false));
+    expect(usePlaceStore.getState().phase).toBe("first");
+    await send();
+    view.rerender(tree(true));
+    expect(usePlaceStore.getState().phase).toBe("leaving");
+    act(() => scene.props!.onArrived());
+    expect(usePlaceStore.getState().phase).toBe("landing");
+    act(() => vi.advanceTimersByTime(300));
+    expect(usePlaceStore.getState().phase).toBe("off");
+    view.rerender(tree(false));
+    expect(usePlaceStore.getState().phase).toBe("first");
+    view.unmount();
+    expect(usePlaceStore.getState().phase).toBe("off");
+  });
+
+  it("says nothing without a host, without a place, or behind another tab", () => {
+    render(tree(false));
+    expect(usePlaceStore.getState().phase).toBe("off");
+    cleanup();
+
+    const host = lend();
+    useChatLookStore.setState({ firstScene: false });
+    render(tree(false));
+    expect(usePlaceStore.getState().phase).toBe("off");
+    cleanup();
+
+    useChatLookStore.setState({ firstScene: true });
+    const view = render(tree(false, false));
+    expect(usePlaceStore.getState().phase).toBe("off");
+    expect(host).toBeEmptyDOMElement();
+    view.rerender(tree(false));
+    expect(usePlaceStore.getState().phase).toBe("first");
+  });
+
+  it("gives the place up when its stage goes out of sight", () => {
+    let see: (seen: boolean) => void = () => {};
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(report: (entries: { isIntersecting: boolean }[]) => void) {
+          see = (seen) => report([{ isIntersecting: seen }]);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const host = lend();
+    render(tree(false));
+    act(() => see(false));
+    expect(usePlaceStore.getState().phase).toBe("off");
+    expect(host).toBeEmptyDOMElement();
+  });
+
+  it("glides the same composer to where the frame's columns put it", async () => {
+    const resize = watchSizes();
+    const animate = vi.fn((_frames: Keyframe[]) => ({ cancel: vi.fn() }));
+    HTMLElement.prototype.animate = animate as never;
+    const host = lend();
+    const column = { left: 8, width: 984, box: 100 };
+    layOut(host, column);
+    const view = render(tree(false));
+    await send();
+    view.rerender(tree(true));
+    act(() => scene.props!.onArrived());
+    animate.mockClear();
+
+    // The lists come back: the column moves and narrows.
+    Object.assign(column, { left: 240, width: 500 });
+    act(resize);
+    expect(animate.mock.calls.map(([frames]) => frames[0])).toContainEqual({ transform: "translate(10px, 0px)" });
+    expect(composer.mounts).toBe(1);
+    delete (HTMLElement.prototype as { animate?: unknown }).animate;
   });
 });

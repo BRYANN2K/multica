@@ -1,12 +1,5 @@
 {
   "title": "Piloter",
-  "page": {
-    "nothing": "Rien ne vous attend",
-    "today": "Aujourd’hui",
-    "all": "Tout le plan",
-    "waiting_one": "{{count}} chose vous attend",
-    "waiting_other": "{{count}} choses vous attendent"
-  },
   "side": {
     "label": "Liste du travail",
     "find": "Trouver une tâche",
@@ -53,8 +46,8 @@
     "squads": "Squads",
     "apps": "Apps",
     "all_views": "Toutes les vues",
-    "working_one": "{{count}} au travail",
-    "working_other": "{{count}} au travail"
+    "working_one": "{{count}} tâche en cours",
+    "working_other": "{{count}} tâches en cours"
   },
   "day": {
     "title": "La journée des agents",
@@ -70,39 +63,94 @@
       "rest": "au repos"
     }
   },
-  "deck": {
-    "title": "Décisions",
-    "settled": "Tout est réglé.",
-    "position": "Décision {{at}} sur {{total}}",
-    "count": "{{at}} sur {{total}}",
-    "previous": "Précédente",
-    "next": "Suivante",
-    "try": "Essayer",
-    "try_named": "Essayer {{name}}",
-    "kind": {
-      "answer": "Question",
-      "decide": "Décision",
-      "pull": "PR #{{number}} à relire",
-      "review": "À relire",
-      "approve": "Spec à valider",
-      "unblock": "Bloquée",
-      "work": "À vous"
-    },
-    "asked_by": "{{agent}} demande",
-    "asks": "Un agent attend votre réponse.",
-    "open": "Ouvrir",
-    "review": "Relire",
-    "hold_merge": "Maintenir pour fusionner",
-    "merge": "Fusionner",
-    "read_spec": "Lire la spec",
-    "merges_into_one": "Fusionne dans {{target}} quand {{checks}} passe.",
-    "merges_into_other": "Fusionne dans {{target}} quand ces contrôles passent : {{checks}}."
-  },
   "words": {
     "title": "Dernière réponse de {{agent}}",
     "replying": "répond…",
     "quote": "Citer",
     "open": "Dans la discussion",
     "placeholder": "Écrire à {{agent}}"
+  },
+  "heading": "Ce qui vous attend",
+  "count_one": "{{count}} décision",
+  "count_other": "{{count}} décisions",
+  "tabs": {
+    "todo": "À décider",
+    "plan": "Le plan",
+    "done": "Déjà fait"
+  },
+  "group": {
+    "stopped": "Un agent est arrêté",
+    "open": "Rien n’est arrêté",
+    "running": "En cours, sans vous"
+  },
+  "list": {
+    "label": "Décisions"
+  },
+  "keys": "J et K passent à la suivante",
+  "empty": {
+    "title": "Rien ne vous attend",
+    "running_one": "{{count}} tâche avance sans vous.",
+    "running_other": "{{count}} tâches avancent sans vous.",
+    "idle": "Aucune tâche n’est en cours."
+  },
+  "running": {
+    "row": "{{agent}} y travaille",
+    "someone": "En cours",
+    "hint": "Rien à décider ici. Cela avance sans vous."
+  },
+  "kind": {
+    "answer": "Question",
+    "decide": "Décision",
+    "review": "À relire",
+    "approve": "Spécification à approuver",
+    "unblock": "Bloquée",
+    "work": "À vous",
+    "failed": "Exécution en échec",
+    "quota": "Quota épuisé",
+    "checks": "Vérifications en échec",
+    "notice": "Vous attend",
+    "held": "Retenue"
+  },
+  "asks": {
+    "answer": "{{agent}} vous demande",
+    "decide": "{{agent}} attend votre décision",
+    "review": "{{agent}} vous demande de relire",
+    "approve": "{{agent}} vous demande d’approuver",
+    "unblock": "{{agent}} est bloqué",
+    "work": "{{agent}} vous laisse la main",
+    "failed": "L’exécution de {{agent}} a échoué",
+    "quota": "{{agent}} n’a plus de quota",
+    "checks": "Les vérifications du travail de {{agent}} échouent",
+    "notice": "{{agent}} a besoin de vous",
+    "held": "La tâche de {{agent}} est retenue"
+  },
+  "detail": {
+    "stopped_ago": "Arrêté {{ago}}",
+    "came_ago": "Arrivé {{ago}}",
+    "open": "Ouvrir la tâche",
+    "review": "Relire les changements",
+    "on_host": "Ouvrir la pull request",
+    "pull": "Pull request #{{number}}",
+    "checks_failed_one": "{{count}} vérification en échec sur {{total}}",
+    "checks_failed_other": "{{count}} vérifications en échec sur {{total}}",
+    "failed": "Impossible de charger ceci.",
+    "retry": "Réessayer",
+    "unread_question": "La question ne peut pas être lue ici. Ouvrez la tâche.",
+    "deleted": "Cette tâche a été supprimée.",
+    "no_spec": "La tâche n’a pas de texte à approuver. Ouvrez-la pour lire la discussion.",
+    "quota": "Le compte utilisé par cet agent n’a plus de quota : l’exécution s’est arrêtée.",
+    "run_failed": "L’exécution s’est arrêtée sur une erreur. Rien ne continue tant qu’elle n’est pas relancée.",
+    "resets": "Le quota revient à {{time}}.",
+    "log": "Voir l’erreur",
+    "not_started": "L’exécution n’a pas démarré. Vérifiez la connexion, puis réessayez.",
+    "not_sent": "Rien n’a été envoyé. Vérifiez la connexion, puis réessayez.",
+    "run_again": "Relancer",
+    "dismiss": "Retirer",
+    "try": "Essayer",
+    "try_named": "Essayer {{name}}",
+    "ask_fix": "Demander à {{agent}} de corriger",
+    "fix_text": "Les vérifications de cette pull request échouent. Pouvez-vous les corriger ?",
+    "looked": "{{agent}} a regardé",
+    "advises_looked": "{{agent}} conseille « {{option}} », et a regardé"
   }
 }

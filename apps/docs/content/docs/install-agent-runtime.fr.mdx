@@ -256,7 +256,7 @@ Le daemon en cours d'exécution recherche les nouveaux outils toutes les deux mi
 </Tab>
 </Tabs>
 
-Ouvrez ensuite la page **Runtimes** de Multica. L'outil apparaît sous l'ordinateur cible et s'affiche comme en ligne. Vous pouvez désormais sélectionner ce runtime lors de la création ou de la modification d'un agent.
+Ouvrez ensuite la page **Machines** de Multica. L'outil apparaît sous l'ordinateur cible et s'affiche comme en ligne. Vous pouvez désormais sélectionner ce runtime lors de la création ou de la modification d'un agent.
 
 <Callout type="warning">
 Pour démarrer, le daemon doit détecter au moins un CLI intégré pris en charge. Les profils de runtime personnalisés se synchronisent une fois le daemon lancé ; ils ne peuvent donc pas être l'unique condition de démarrage sur une machine vierge. Il existe une exception : lorsque le daemon vient lui-même de commencer à installer le profil de runtime DSH (`MULTICA_DSH_PROFILE_BUNDLE`), il démarre sans aucun runtime et enregistre DeepSeek Harness une fois cette installation terminée. Sans cela, un hôte dont le seul outil est un DSH ayant besoin du profil ne pourrait jamais terminer l'installation : le daemon s'arrêterait avant la fin et l'interromprait avec lui.
@@ -273,7 +273,7 @@ Vérifiez dans l'ordre :
 2. Vérifiez le nom réel de la commande et son chemin avec `command -v` ou `Get-Command`.
 3. Exécutez `multica daemon logs -f` et recherchez des erreurs de version, de chemin ou d'authentification.
 4. Redémarrez le daemon pour qu'il relise l'environnement actuel.
-5. Revenez à la page **Runtimes** et vérifiez que l'ordinateur et l'outil sont en ligne.
+5. Revenez à la page **Machines** et vérifiez que l'ordinateur et l'outil sont en ligne.
 
 Si l'outil apparaît en ligne mais que les exécutions échouent toujours, ouvrez l'enregistrement d'exécution de la tâche pour voir l'erreur exacte renvoyée par le CLI, ou poursuivez avec [Dépannage](/troubleshooting).
 

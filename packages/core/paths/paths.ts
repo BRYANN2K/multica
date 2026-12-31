@@ -72,6 +72,8 @@ function workspaceScoped(slug: string) {
       `${ws}/issues/${encode(ref)}/deliverables/${encode(filename)}`,
     projects: () => `${ws}/projects`,
     projectDetail: (id: string) => `${ws}/projects/${encode(id)}`,
+    /** The tasks of one project, on the factory page. */
+    projectFactory: (id: string) => `${ws}/projects/${encode(id)}/factory`,
     autopilots: () => `${ws}/autopilots`,
     autopilotDetail: (id: string) => `${ws}/autopilots/${encode(id)}`,
     agents: () => `${ws}/agents`,
@@ -98,6 +100,8 @@ function workspaceScoped(slug: string) {
     /** A page only the host has. */
     host: (path: string) => `${ws}/${path}`,
     inbox: () => `${ws}/inbox`,
+    factory: () => `${ws}/factory`,
+    review: () => `${ws}/review`,
     chat: () => `${ws}/chat`,
     chatWithAgent: (agentId: string) =>
       `${ws}/chat?agent=${encode(agentId)}`,

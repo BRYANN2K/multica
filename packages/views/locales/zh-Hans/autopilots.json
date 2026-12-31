@@ -623,7 +623,7 @@
   },
   "automation": {
     "tabs": {
-      "routines": "例行",
+      "routines": "自动化",
       "followups": "跟进"
     },
     "carriers": {
@@ -641,7 +641,7 @@
       "customize": "覆盖"
     },
     "routines": {
-      "new_routine": "新建例行",
+      "new_routine": "新建自动化",
       "active": "启用中",
       "webhook": "Webhook 事件触发",
       "api": "API 调用触发",
@@ -653,10 +653,10 @@
       "checkin_started": "已开始巡检",
       "checkin_owner_only": "只有项目主聊的创建者可以管理巡检",
       "checkin_needs_lead": "请先为项目设置智能体负责人",
-      "read_only": "你没有编辑此例行的权限",
-      "load_error": "无法加载例行",
-      "loading": "正在加载例行...",
-      "no_matches": "没有匹配的例行"
+      "read_only": "你没有编辑此自动化的权限",
+      "load_error": "无法加载自动化",
+      "loading": "正在加载自动化...",
+      "no_matches": "没有匹配的自动化"
     },
     "followups": {
       "scopes": {
@@ -692,15 +692,15 @@
       "loading": "正在加载默认规则..."
     },
     "popover": {
-      "title": "跟进与例行",
+      "title": "跟进与自动化",
       "all_automation": "全部自动化",
       "next_run": "下次 {{time}}",
       "followups_empty": "这个对话暂无跟进。",
-      "routines_empty": "该智能体暂无例行。"
+      "routines_empty": "该智能体暂无自动化。"
     },
     "silence": {
       "quiet_title": "默认免打扰时段",
-      "quiet_description": "落入该时段的定时例行会顺延到时段结束时执行，单条可单独设置。",
+      "quiet_description": "落入该时段的定时自动化会顺延到时段结束时执行，单条可单独设置。",
       "save_error": "无法保存工作区自动化规则"
     }
   }

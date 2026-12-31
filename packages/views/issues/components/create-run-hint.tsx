@@ -52,11 +52,12 @@ export function CreateRunHint({
 
   // Reveal only after the predicate resolves so the band animates to the final
   // copy instead of flashing "parked" before the run preview lands.
-  const ready = isAgentLike && !!assigneeId && !preview.isLoading;
   const willStart = preview.totalCount > 0;
   const isSquad = assigneeType === "squad";
   const triggerAgentId = preview.triggers[0]?.agent_id ?? assigneeId;
   const parked = !willStart && isParked(status);
+  // With no run predicted and nothing that parks it, there is nothing sure to say.
+  const ready = isAgentLike && !!assigneeId && !preview.isLoading && (willStart || parked || status === "backlog");
 
   // Avatar + copy mirror the flow. A squad doesn't "work" — its leader
   // evaluates and delegates — so the squad path keeps the squad as the subject

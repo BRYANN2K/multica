@@ -34,6 +34,8 @@ export interface FirstHeroProps {
   onLook: (agentId: string) => void;
   /** The box is open at the bottom: the title leaves it the place. */
   docked: boolean;
+  /** A long draft stands where the title was. */
+  crowded: boolean;
   /** The message left: the title fades where it stood. */
   leavingHeight: number | null;
 }
@@ -51,6 +53,7 @@ export function FirstHero({
   lookedId,
   onLook,
   docked,
+  crowded,
   leavingHeight,
 }: FirstHeroProps) {
   const { t } = useT("first");
@@ -169,10 +172,10 @@ export function FirstHero({
     >
       <div
         data-first-title
-        inert={picking || docked}
+        inert={picking || docked || crowded}
         className={cn(
           "transition-[opacity,translate] duration-200 ease-ui-out motion-reduce:transition-none",
-          (picking || docked) && "-translate-y-2 opacity-0",
+          (picking || docked || crowded) && "-translate-y-2 opacity-0",
         )}
       >
         <h2 className="text-balance text-display-sm font-normal tracking-tight text-foreground [text-shadow:0_0_26px_var(--background),0_0_10px_var(--background)] @xl:text-[length:calc(var(--text-display-sm)*1.25)] @xl:leading-tight">

@@ -10,9 +10,14 @@
   "search": "Rechercher parmi {{total}} agents",
   "no_match": "Aucun agent ne correspond",
   "offline": "Hors ligne",
-  "scene_setting": "Décor derrière le premier message",
-  "scene_setting_hint": "Dessine un décor derrière une discussion vide. Désactivé, le même écran s’affiche sur un fond uni.",
-  "souls_setting": "Lumières des agents dans les discussions",
-  "souls_setting_hint": "Montre chaque agent comme une lumière formée à partir de son nom. Désactivé, leurs images reviennent.",
-  "placeholder": "Une idée, une tâche, une question"
+  "scene_setting": "Fond vivant",
+  "scene_setting_hint": "Un sol de points derrière les pages et le sanctuaire derrière le premier message. Désactivé, le fond reste uni.",
+  "strength": "Intensité",
+  "speed": "Vitesse",
+  "souls_setting": "Lumières des agents",
+  "souls_setting_hint": "Montre chaque agent par sa lumière. Désactivé, leurs images reviennent.",
+  "placeholder": "Une idée, une tâche, une question",
+  "decisions_one": "{{count}} décision vous attend",
+  "decisions_other": "{{count}} décisions vous attendent",
+  "resume": "Reprendre : {{title}}"
 }

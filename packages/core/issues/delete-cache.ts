@@ -197,6 +197,14 @@ export function cleanupDeletedIssueCaches(
   invalidateDeletedIssueParentCaches(qc, wsId, metadata);
 
   qc.removeQueries({ queryKey: issueKeys.detail(wsId, issueId) });
+  // An identifier address keeps a second copy under the identifier, which the
+  // page would fall back to and show the deleted task again.
+  for (const prefix of ["detail", "identifier"]) {
+    qc.removeQueries({
+      queryKey: [...issueKeys.all(wsId), prefix],
+      predicate: (query) => (query.state.data as Partial<Issue> | undefined)?.id === issueId,
+    });
+  }
   qc.removeQueries({ queryKey: issueKeys.timeline(issueId) });
   qc.removeQueries({ queryKey: issueKeys.subscribers(issueId) });
   qc.removeQueries({ queryKey: issueKeys.usage(issueId) });

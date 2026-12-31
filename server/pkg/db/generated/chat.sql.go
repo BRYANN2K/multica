@@ -2306,10 +2306,13 @@ SELECT cs.id, cs.workspace_id, cs.agent_id, cs.creator_id, cs.title, cs.session_
        COALESCE(lm.role, '') AS last_message_role,
        lm.created_at AS last_message_at,
        lm.failure_reason AS last_message_failure_reason,
-       COALESCE(lm.message_kind, '') AS last_message_kind
+       COALESCE(lm.message_kind, '') AS last_message_kind,
+       -- The latest message offers answers to a question the agent asked, and
+       -- nothing was written after it.
+       (cs.status <> 'archived' AND COALESCE(lm.role = 'assistant' AND lm.quick_actions @> '[{"choice": true}]'::jsonb, false))::boolean AS waits_for_you
 FROM chat_session cs
 LEFT JOIN LATERAL (
-  SELECT content, role, created_at, failure_reason, message_kind
+  SELECT content, role, created_at, failure_reason, message_kind, quick_actions
     FROM chat_message m
    WHERE m.chat_session_id = cs.id
      AND m.message_kind != 'channel_command'
@@ -2324,12 +2327,17 @@ WHERE cs.workspace_id = $1 AND cs.creator_id = $2
     OR
     lm.created_at IS NOT NULL
   )
+  -- A page searches by title and agent before reading each discussion.
+  AND ($3::text IS NULL OR strpos(lower(cs.title), $3::text) > 0)
+  AND ($4::uuid IS NULL OR cs.agent_id = $4::uuid)
 ORDER BY (cs.pinned_at IS NOT NULL) DESC, cs.pinned_at DESC, COALESCE(lm.created_at, cs.updated_at) DESC
 `
 
 type ListAllChatSessionsByCreatorParams struct {
-	WorkspaceID pgtype.UUID `json:"workspace_id"`
-	CreatorID   pgtype.UUID `json:"creator_id"`
+	WorkspaceID   pgtype.UUID `json:"workspace_id"`
+	CreatorID     pgtype.UUID `json:"creator_id"`
+	TitleContains pgtype.Text `json:"title_contains"`
+	OnlyAgentID   pgtype.UUID `json:"only_agent_id"`
 }
 
 type ListAllChatSessionsByCreatorRow struct {
@@ -2363,6 +2371,7 @@ type ListAllChatSessionsByCreatorRow struct {
 	LastMessageAt            pgtype.Timestamptz `json:"last_message_at"`
 	LastMessageFailureReason pgtype.Text        `json:"last_message_failure_reason"`
 	LastMessageKind          string             `json:"last_message_kind"`
+	WaitsForYou              bool               `json:"waits_for_you"`
 }
 
 // Unlike ListChatSessionsByCreator this returns archived sessions too (for the
@@ -2373,7 +2382,12 @@ type ListAllChatSessionsByCreatorRow struct {
 // on status here is the single source of truth for all unread surfaces (FAB,
 // sidebar Chat tab, chat-window header) — see MUL-4360.
 func (q *Queries) ListAllChatSessionsByCreator(ctx context.Context, arg ListAllChatSessionsByCreatorParams) ([]ListAllChatSessionsByCreatorRow, error) {
-	rows, err := q.db.Query(ctx, listAllChatSessionsByCreator, arg.WorkspaceID, arg.CreatorID)
+	rows, err := q.db.Query(ctx, listAllChatSessionsByCreator,
+		arg.WorkspaceID,
+		arg.CreatorID,
+		arg.TitleContains,
+		arg.OnlyAgentID,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -2412,6 +2426,7 @@ func (q *Queries) ListAllChatSessionsByCreator(ctx context.Context, arg ListAllC
 			&i.LastMessageAt,
 			&i.LastMessageFailureReason,
 			&i.LastMessageKind,
+			&i.WaitsForYou,
 		); err != nil {
 			return nil, err
 		}
@@ -3344,10 +3359,13 @@ SELECT cs.id, cs.workspace_id, cs.agent_id, cs.creator_id, cs.title, cs.session_
        COALESCE(lm.role, '') AS last_message_role,
        lm.created_at AS last_message_at,
        lm.failure_reason AS last_message_failure_reason,
-       COALESCE(lm.message_kind, '') AS last_message_kind
+       COALESCE(lm.message_kind, '') AS last_message_kind,
+       -- The latest message offers answers to a question the agent asked, and
+       -- nothing was written after it.
+       (COALESCE(lm.role = 'assistant' AND lm.quick_actions @> '[{"choice": true}]'::jsonb, false))::boolean AS waits_for_you
 FROM chat_session cs
 LEFT JOIN LATERAL (
-  SELECT content, role, created_at, failure_reason, message_kind
+  SELECT content, role, created_at, failure_reason, message_kind, quick_actions
     FROM chat_message m
    WHERE m.chat_session_id = cs.id
      AND m.message_kind != 'channel_command'
@@ -3362,12 +3380,17 @@ WHERE cs.workspace_id = $1 AND cs.creator_id = $2 AND cs.status = 'active'
     OR
     lm.created_at IS NOT NULL
   )
+  -- A page searches by title and agent before reading each discussion.
+  AND ($3::text IS NULL OR strpos(lower(cs.title), $3::text) > 0)
+  AND ($4::uuid IS NULL OR cs.agent_id = $4::uuid)
 ORDER BY (cs.pinned_at IS NOT NULL) DESC, cs.pinned_at DESC, COALESCE(lm.created_at, cs.updated_at) DESC
 `
 
 type ListChatSessionsByCreatorParams struct {
-	WorkspaceID pgtype.UUID `json:"workspace_id"`
-	CreatorID   pgtype.UUID `json:"creator_id"`
+	WorkspaceID   pgtype.UUID `json:"workspace_id"`
+	CreatorID     pgtype.UUID `json:"creator_id"`
+	TitleContains pgtype.Text `json:"title_contains"`
+	OnlyAgentID   pgtype.UUID `json:"only_agent_id"`
 }
 
 type ListChatSessionsByCreatorRow struct {
@@ -3401,13 +3424,19 @@ type ListChatSessionsByCreatorRow struct {
 	LastMessageAt            pgtype.Timestamptz `json:"last_message_at"`
 	LastMessageFailureReason pgtype.Text        `json:"last_message_failure_reason"`
 	LastMessageKind          string             `json:"last_message_kind"`
+	WaitsForYou              bool               `json:"waits_for_you"`
 }
 
 // IM-style list: each active session with its unread *count* (assistant
 // messages after the read cursor), a preview of the latest message, and
 // ordered by most-recent activity so a new reply bumps a session to the top.
 func (q *Queries) ListChatSessionsByCreator(ctx context.Context, arg ListChatSessionsByCreatorParams) ([]ListChatSessionsByCreatorRow, error) {
-	rows, err := q.db.Query(ctx, listChatSessionsByCreator, arg.WorkspaceID, arg.CreatorID)
+	rows, err := q.db.Query(ctx, listChatSessionsByCreator,
+		arg.WorkspaceID,
+		arg.CreatorID,
+		arg.TitleContains,
+		arg.OnlyAgentID,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -3446,6 +3475,7 @@ func (q *Queries) ListChatSessionsByCreator(ctx context.Context, arg ListChatSes
 			&i.LastMessageAt,
 			&i.LastMessageFailureReason,
 			&i.LastMessageKind,
+			&i.WaitsForYou,
 		); err != nil {
 			return nil, err
 		}

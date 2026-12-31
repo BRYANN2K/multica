@@ -17,5 +17,6 @@
   "new_session": "此對話將在新的工作階段中繼續。",
   "count": "{{formatted}} 個字元",
   "put_back": "放回內文",
-  "put_back_failed": "無法放回文字"
+  "put_back_failed": "無法放回文字",
+  "speed": "速度"
 }

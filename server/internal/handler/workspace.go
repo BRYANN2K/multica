@@ -1385,6 +1385,19 @@ func deleteWorkspaceIssueLeaves(ctx context.Context, qtx *db.Queries, workspaceI
 	})
 }
 
+// deleteWorkspaceFactoryRecords deletes what the workflow engine keeps about
+// the workspace's issues: the time spent on each step, holds and gate marks,
+// and verdicts.
+func deleteWorkspaceFactoryRecords(ctx context.Context, qtx *db.Queries, workspaceID pgtype.UUID) error {
+	if err := qtx.DeleteWorkspaceIssueStepPassages(ctx, workspaceID); err != nil {
+		return err
+	}
+	if err := qtx.DeleteWorkspaceIssueWorkflowStates(ctx, workspaceID); err != nil {
+		return err
+	}
+	return qtx.DeleteWorkspaceIssueVerdicts(ctx, workspaceID)
+}
+
 // walkWorkspaceIssuePages calls fn with the workspace's issue ids, one keyset
 // page of workspaceDeleteOwnerPageSize at a time.
 func walkWorkspaceIssuePages(ctx context.Context, q *db.Queries, workspaceID pgtype.UUID, fn func([]pgtype.UUID) error) error {
@@ -1751,6 +1764,10 @@ func (h *Handler) deleteWorkspaceDataTimed(ctx context.Context, wsID pgtype.UUID
 				_, err := tx.Exec(ctx, `DELETE FROM cloud_agent_connection WHERE provider='qoder_cloud' AND workspace_id=$1`, wsID)
 				return err
 			},
+		},
+		{
+			name: "delete factory records",
+			run:  func() error { return deleteWorkspaceFactoryRecords(ctx, qtx, wsID) },
 		},
 		{
 			name: "delete issue leaf rows",

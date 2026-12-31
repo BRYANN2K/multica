@@ -1,0 +1,58 @@
+{
+  "queue": {
+    "label": "Cola de revisión",
+    "waiting": "Te esperan",
+    "soon": "Pronto",
+    "here": "En este equipo",
+    "local": "Cambios locales",
+    "by": "de {{name}}",
+    "draft": "borrador",
+    "working": "un agente trabaja",
+    "conflicts": "conflictos",
+    "checks_failed_one": "{{count}} comprobación fallida",
+    "checks_failed_other": "{{count}} comprobaciones fallidas",
+    "checks_running": "{{passed}} de {{total}} comprobaciones",
+    "checks_passed_one": "{{count}} comprobación superada",
+    "checks_passed_other": "{{count}} comprobaciones superadas",
+    "empty": "Nada espera tu revisión",
+    "failed": "No se pudo leer la cola",
+    "retry": "Reintentar"
+  },
+  "next": {
+    "offer": "Siguiente: {{title}}",
+    "open": "Abrir",
+    "dismiss": "Descartar",
+    "none": "Nada más espera tu revisión."
+  },
+  "detail": {
+    "deleted": "Esta tarea se eliminó",
+    "load_failed": "No se pudo leer esta pull request",
+    "gone": "Ya no hay ninguna pull request vinculada a esta tarea",
+    "conflicts": "Entra en conflicto con su rama base.",
+    "failed_checks": "Comprobaciones fallidas",
+    "read_diff": "Leer los cambios",
+    "open_on_host": "Abrir en el alojamiento de código",
+    "merge_on_host": "La fusión se hace en el alojamiento de código.",
+    "ask": "Pedir un cambio"
+  },
+  "ask": {
+    "sent": "{{agent}} ha recibido tu petición",
+    "no_agent": "Ningún agente puede atender esta petición.",
+    "to": "Para",
+    "label": "El cambio que pides",
+    "placeholder": "Di qué cambiar",
+    "failed": "Tu petición no se envió. El texto se conserva.",
+    "sent_as": "Se publica como comentario en {{issue}}",
+    "send": "Enviar",
+    "retry": "Reintentar"
+  },
+  "merge": {
+    "merge": "Fusionar",
+    "hold": "Mantén para fusionar",
+    "failed": "La fusión no se inició. Vuelve a intentarlo.",
+    "busy": "Ya hay una fusión en curso en este repositorio.",
+    "plan_failed": "No se pudo preparar la fusión.",
+    "into_one": "Se fusiona en {{target}} cuando {{checks}} pase.",
+    "into_other": "Se fusiona en {{target}} cuando pasen: {{checks}}."
+  }
+}

@@ -7,6 +7,7 @@ import {
   type WindowTabStorage,
 } from "./tab-store-storage";
 import {
+  allTabs,
   currentProjectId,
   dropProject,
   hasTabsOf,
@@ -18,6 +19,20 @@ import {
 import { createSafeId } from "@multica/core/utils";
 import { paths, workspaceSlugForPath } from "@multica/core/paths";
 import { isIssueUuid } from "@multica/core/issues/canonical-id";
+import { homeLeads, homeUrl, isHomeUrl } from "./home-url";
+import {
+  findTool,
+  flattenGroup,
+  forgetVisits,
+  isToolUrl,
+  pageSessionOf,
+  recordVisit,
+  restoreTrail,
+  sessionFor,
+  splitGroup,
+  toolKey,
+  type Trail,
+} from "./window-tabs";
 
 // Tab sessions hold serializable URLs, identity, virtual history, and view
 // mementos. The coordinator projects the active session onto the single router;
@@ -123,6 +138,10 @@ export interface TabSession {
    */
   history: { stack: string[]; index: number };
   memento: TabMemento;
+  /** Full window only: the project a tool belongs to. Null: no project. */
+  projectId?: string | null;
+  /** Full window only: opened behind, and not looked at yet. */
+  unseen?: boolean;
 }
 
 /** Back-compat alias — external consumers still say `Tab`. */
@@ -170,6 +189,8 @@ export interface WorkspaceTabGroup {
   projectId?: string | null;
   /** The open tabs of the projects that are not on screen. See `project-tabs.ts`. */
   otherProjects?: Record<string, ProjectTabs>;
+  /** Full window only: its back and forward. See `window-tabs.ts`. */
+  trail?: Trail;
 }
 
 export interface ClosedTabEntry {
@@ -227,6 +248,13 @@ interface TabStore {
   /** Pop and reopen the most recently closed tab in the active workspace. */
   reopenClosedTab: () => string | null;
   /**
+   * Change between the full window, where only tools are tabs, and the former
+   * layout, where every page is one. Nothing open is lost either way.
+   */
+  setWindowed: (windowed: boolean) => void;
+  /** Full window: the project the middle is about. New tools belong to it. */
+  setViewProject: (projectId: string | null) => void;
+  /**
    * Switch to a workspace.
    *   - If the group doesn't exist yet, create it with a single default tab.
    *   - If `openPath` is given, find a tab with that resourceKey and activate
@@ -254,7 +282,7 @@ interface TabStore {
   openTab: (
     path: string,
     title: string,
-    opts?: { activate?: boolean },
+    opts?: { activate?: boolean; projectId?: string | null },
   ) => string;
   /** Always creates a new tab (no dedupe) in the active workspace. */
   addTab: (path: string, title: string) => string;
@@ -396,6 +424,8 @@ export function isIssueDraftPath(url: string): boolean {
  */
 export function resourceKeyForUrl(url: string): string {
   const { pathname, suffix } = splitTabUrl(url);
+  // Its own identity, so that opening the Chat page never lands on the home.
+  if (isHomeUrl(url)) return `${pathname}?home=1`;
   const params = searchParamsOfSuffix(suffix);
   const view = params.get("view");
   if (view) return `${pathname}?view=${encodeURIComponent(view)}`;
@@ -661,7 +691,7 @@ function withBrowsingVisit(
   options: BrowsingVisitOptions = {},
 ): WorkspaceTabGroup {
   const clean = sanitizeTabPath(url);
-  if (!clean || workspaceSlugForPath(clean) !== slug || isIssueDraftPath(clean)) return group;
+  if (!clean || workspaceSlugForPath(clean) !== slug || isIssueDraftPath(clean) || isHomeUrl(clean)) return group;
   const historyKey = browsingHistoryKeyForUrl(clean);
   const replacedHistoryKey = options.replacedUrl
     ? browsingHistoryKeyForUrl(options.replacedUrl)
@@ -828,7 +858,9 @@ function reconcileGroup(
     browsingHistoryTitles: prev?.browsingHistoryTitles ?? {},
     recentTabIds,
     issueAliases: prev?.issueAliases ?? {},
-    ...(prev?.otherProjects && { projectId: prev.projectId ?? null, otherProjects: prev.otherProjects }),
+    ...((prev?.otherProjects || prev?.projectId) && { projectId: prev.projectId ?? null }),
+    ...(prev?.otherProjects && { otherProjects: prev.otherProjects }),
+    ...(prev?.trail && { trail: prev.trail }),
   };
 }
 
@@ -865,7 +897,8 @@ function findTabLocation(
 }
 
 function closedEntry(group: WorkspaceTabGroup, tab: TabSession): ClosedTabEntry {
-  return { url: tab.url, title: tab.title, ...(group.projectId && { projectId: group.projectId }) };
+  const projectId = tab.projectId !== undefined ? tab.projectId : group.projectId;
+  return { url: tab.url, title: tab.title, ...(projectId && { projectId }) };
 }
 
 function appendClosedTabs(
@@ -873,9 +906,11 @@ function appendClosedTabs(
   slug: string,
   entries: readonly ClosedTabEntry[],
 ): Record<string, ClosedTabEntry[]> {
-  if (entries.length === 0) return closedTabs;
+  // The home is never brought back: it is one step away.
+  const kept = entries.filter((entry) => !isHomeUrl(entry.url));
+  if (kept.length === 0) return closedTabs;
   const prev = closedTabs[slug] ?? [];
-  const next = [...prev, ...entries].slice(-MAX_CLOSED_TABS_PER_WORKSPACE);
+  const next = [...prev, ...kept].slice(-MAX_CLOSED_TABS_PER_WORKSPACE);
   return { ...closedTabs, [slug]: next };
 }
 
@@ -891,8 +926,12 @@ function buildCloseOtherTabsResult(
   const hit = findTabLocation(byWorkspace, tabId);
   if (!hit) return null;
   const { slug, group, index, back } = hit;
+  const target = group.tabs[index];
+  // In the full window "the others" are the tools of the same project.
+  const concerned = (tab: TabSession) =>
+    !homeLeads() || (isToolUrl(tab.url) && (tab.projectId ?? null) === (target?.projectId ?? null));
   const closingTabs = group.tabs.filter(
-    (tab, i) => !tab.pinned && tab.id !== tabId && (scope === "others" || i > index),
+    (tab, i) => !tab.pinned && tab.id !== tabId && concerned(tab) && (scope === "others" || i > index),
   );
   if (closingTabs.length === 0) return null;
 
@@ -912,6 +951,183 @@ function buildCloseOtherTabsResult(
   };
 }
 
+// The full window: only tools are tabs. See `window-tabs.ts`.
+
+/** How the write under way moves in the window's history. */
+let visit: "push" | "replace" | "moved" = "push";
+
+/** The group as the full window holds it. Pages that stop being tabs stay among the recent ones. */
+function windowGroup(group: WorkspaceTabGroup, slug: string): WorkspaceTabGroup {
+  const { group: flat, dropped } = flattenGroup(group, () => makeSession(homeUrl(slug), ""));
+  let next = flat;
+  for (const tab of [...dropped].reverse()) next = withBrowsingVisit(next, slug, tab.url, { title: tab.title });
+  // A new-task tab keeps its draft only while a history still leads to it.
+  const drafts = dropped.filter((tab) => isIssueDraftPath(tab.url)).map((tab) => tab.url);
+  if (drafts.length === 0) return next;
+  return {
+    ...next,
+    tabs: next.tabs.map((tab) =>
+      tab === pageSessionOf(next)
+        ? { ...tab, history: { stack: [...drafts, ...tab.history.stack], index: drafts.length + tab.history.index } }
+        : tab,
+    ),
+  };
+}
+
+/** The active workspace, flat. Null without one. */
+function frontWindow(state: TabStore): { slug: string; group: WorkspaceTabGroup } | null {
+  const slug = state.activeWorkspaceSlug;
+  const group = slug ? state.byWorkspace[slug] : undefined;
+  return slug && group ? { slug, group: windowGroup(group, slug) } : null;
+}
+
+/** Records where a write takes the window, in the same write. */
+function withVisit(state: TabStore, partial: Partial<TabStore>): Partial<TabStore> {
+  const how = visit;
+  visit = "push";
+  if (!homeLeads() || how === "moved" || !partial.byWorkspace) return partial;
+  const slug = partial.activeWorkspaceSlug ?? state.activeWorkspaceSlug;
+  const next = slug ? partial.byWorkspace[slug] : undefined;
+  const front = next?.tabs.find((tab) => tab.id === next.activeTabId);
+  if (!slug || !next || !front) return partial;
+  const before = state.byWorkspace[slug];
+  const was = before?.tabs.find((tab) => tab.id === before.activeTabId);
+  if (was?.url === front.url) return partial;
+  const trail = recordVisit(next.trail, was?.url, front.url, how === "replace");
+  return { ...partial, byWorkspace: { ...partial.byWorkspace, [slug]: { ...next, trail } } };
+}
+
+/** An address in the window: a page takes the place of the page, a tool gets its tab. */
+function openInWindow(
+  get: () => TabStore,
+  set: (partial: Partial<TabStore>) => void,
+  url: string,
+  title: string,
+  { activate, projectId }: { activate: boolean; projectId?: string | null },
+): string {
+  const front = frontWindow(get());
+  if (!front) return "";
+  const { slug } = front;
+  let { group } = front;
+  const write = (next: WorkspaceTabGroup, attention?: string) =>
+    set({
+      byWorkspace: { ...get().byWorkspace, [slug]: next },
+      ...(attention && { tabAttention: { tabId: attention, sequence: (get().tabAttention?.sequence ?? 0) + 1 } }),
+    });
+
+  if (!isToolUrl(url)) {
+    if (workspaceSlugForPath(url) !== slug) return "";
+    if (group !== get().byWorkspace[slug]) write(group);
+    get().navigateActiveSession(url);
+    const shown = get().byWorkspace[slug];
+    return (shown && pageSessionOf(shown)?.id) || "";
+  }
+
+  const owner = projectId !== undefined ? projectId : (group.projectId ?? null);
+  const open = findTool(group, url, owner);
+  if (open) {
+    if (!activate) write(group, open.id);
+    else {
+      if (group !== get().byWorkspace[slug]) write(group);
+      get().setActiveTab(open.id);
+    }
+    return open.id;
+  }
+  const tab: TabSession = { ...makeSession(url, title), projectId: owner, ...(!activate && { unseen: true }) };
+  group = withActiveSessionVisit(group, slug);
+  const added = reconcileGroup(group, [...group.tabs, tab], activate ? tab.id : group.activeTabId);
+  const next = withBrowsingVisit(activate ? { ...added, projectId: owner } : added, slug, url, { title });
+  write(next);
+  return tab.id;
+}
+
+/** Closing a tool returns to where one was. The page never closes: it goes home. */
+function closeInWindow(
+  get: () => TabStore,
+  set: (partial: Partial<TabStore>) => void,
+  tabId: string,
+) {
+  const { byWorkspace, closedTabs, activeWorkspaceSlug } = get();
+  const slug = Object.keys(byWorkspace).find((key) => allTabs(byWorkspace[key]!).some((tab) => tab.id === tabId));
+  if (!slug) return;
+  const group = windowGroup(byWorkspace[slug]!, slug);
+  const index = group.tabs.findIndex((tab) => tab.id === tabId);
+  const closing = group.tabs[index];
+  if (!closing) return;
+  if (!isToolUrl(closing.url)) {
+    if (slug === activeWorkspaceSlug) get().navigateActiveSession(homeUrl(slug));
+    return;
+  }
+  const tabs = group.tabs.filter((tab) => tab.id !== tabId);
+  const activeTabId = group.activeTabId === tabId ? nextActiveAfterClose(group, tabs, index) : group.activeTabId;
+  const gone = toolKey(closing.url, null);
+  const kept = reconcileGroup(group, tabs, activeTabId);
+  const front = tabs.find((tab) => tab.id === activeTabId);
+  const trail = forgetVisits(group.trail, (url) => isToolUrl(url) && toolKey(url, null) === gone);
+  set({
+    byWorkspace: {
+      ...byWorkspace,
+      [slug]: {
+        ...kept,
+        ...(front && isToolUrl(front.url) && { projectId: front.projectId ?? null }),
+        ...(trail && { trail }),
+      },
+    },
+    closedTabs: appendClosedTabs(closedTabs, slug, [closedEntry(group, closing)]),
+  });
+}
+
+/** Back, forward, or a jump in the window's history, past the tools closed since. */
+function walkTrail(
+  get: () => TabStore,
+  set: (partial: Partial<TabStore>) => void,
+  to: number,
+) {
+  const front = frontWindow(get());
+  const trail = front?.group.trail;
+  if (!front || !trail || to === trail.index) return;
+  const { slug, group } = front;
+  const step = to < trail.index ? -1 : 1;
+  for (let at = to; at >= 0 && at < trail.stack.length; at += step) {
+    const url = trail.stack[at]!;
+    const tool = isToolUrl(url);
+    const target = tool
+      ? (group.tabs.find((tab) => tab.url === url) ??
+        group.tabs.find((tab) => isToolUrl(tab.url) && toolKey(tab.url, null) === toolKey(url, null)))
+      : pageSessionOf(group);
+    if (!target) continue;
+    const known = target.history.stack.lastIndexOf(url);
+    const moved: TabSession = tool
+      ? { ...target, unseen: false }
+      : {
+          ...target,
+          url,
+          resourceKey: resourceKeyForUrl(url),
+          title: titleAfterMove(group, target, url),
+          history:
+            known >= 0
+              ? { stack: target.history.stack, index: known }
+              : { stack: [...target.history.stack, url].slice(-WINDOW_STACK_MAX), index: Math.min(target.history.stack.length, WINDOW_STACK_MAX - 1) },
+        };
+    const tabs = group.tabs.map((tab) => (tab.id === target.id ? moved : tab));
+    visit = "moved";
+    set({
+      byWorkspace: {
+        ...get().byWorkspace,
+        [slug]: {
+          ...reconcileGroup(group, tabs, target.id),
+          ...(tool && { projectId: target.projectId ?? null }),
+          trail: { stack: trail.stack, index: at },
+        },
+      },
+    });
+    return;
+  }
+}
+
+/** A page session lives as long as the window: what it remembers is bounded. */
+const WINDOW_STACK_MAX = 100;
+
 // Store
 
 const TAB_STORE_KEY = "multica_tabs";
@@ -921,7 +1137,9 @@ let tabStorage = null as WindowTabStorage | null;
 
 export const useTabStore = create<TabStore>()(
   persist(
-    (set, get) => ({
+    (write, get) => {
+      const set = (partial: Partial<TabStore>) => write(withVisit(get(), partial));
+      return {
       activeWorkspaceSlug: null,
       byWorkspace: {},
       closedTabs: {},
@@ -947,6 +1165,7 @@ export const useTabStore = create<TabStore>()(
         });
         const group = get().byWorkspace[activeWorkspaceSlug];
         const projectId = entry.projectId ?? null;
+        if (homeLeads()) return openTab(entry.url, entry.title, { activate: true, projectId }) || null;
         if (group && currentProjectId(group) !== projectId) {
           showProject(projectId, entry.url);
           return getActiveTab(get())?.id ?? null;
@@ -955,11 +1174,35 @@ export const useTabStore = create<TabStore>()(
         return id || null;
       },
 
+      setWindowed(windowed) {
+        const changed = Object.entries(get().byWorkspace).flatMap(([slug, group]) => {
+          const next = windowed ? windowGroup(group, slug) : splitGroup(group);
+          return next === group ? [] : [[slug, next] as const];
+        });
+        if (changed.length === 0) return;
+        visit = "moved";
+        set({ byWorkspace: { ...get().byWorkspace, ...Object.fromEntries(changed) } });
+      },
+
+      setViewProject(projectId) {
+        const { activeWorkspaceSlug: slug, byWorkspace } = get();
+        const group = slug ? byWorkspace[slug] : undefined;
+        if (!homeLeads() || !slug || !group || currentProjectId(group) === projectId) return;
+        set({ byWorkspace: { ...byWorkspace, [slug]: { ...group, projectId } } });
+      },
+
       showProject(projectId, openPath) {
         const { activeWorkspaceSlug: slug, byWorkspace } = get();
         const group = slug ? byWorkspace[slug] : undefined;
         if (!slug || !group) return;
         const path = openPath ? sanitizeTabPath(openPath) : null;
+        if (homeLeads()) {
+          get().setViewProject(projectId);
+          get().navigateActiveSession(
+            path ?? (projectId ? paths.workspace(slug).projectDetail(projectId) : defaultPathFor(slug)),
+          );
+          return;
+        }
         if (currentProjectId(group) === projectId && !path) return;
         const from = getActiveTab(get());
         let next = swapProject(withActiveSessionVisit(group, slug), projectId, () => {
@@ -980,6 +1223,18 @@ export const useTabStore = create<TabStore>()(
 
       moveTabToProject(tabId, projectId) {
         const { byWorkspace } = get();
+        if (homeLeads()) {
+          const slug = Object.keys(byWorkspace).find((key) => byWorkspace[key]!.tabs.some((tab) => tab.id === tabId));
+          const group = slug ? byWorkspace[slug] : undefined;
+          if (!slug || !group) return;
+          const next: WorkspaceTabGroup = {
+            ...group,
+            ...(group.activeTabId === tabId && { projectId }),
+            tabs: group.tabs.map((tab) => (tab.id === tabId ? { ...tab, projectId } : tab)),
+          };
+          set({ byWorkspace: { ...byWorkspace, [slug]: next } });
+          return;
+        }
         const hit = findTabLocation(byWorkspace, tabId);
         if (!hit || currentProjectId(hit.group) === projectId) return;
         const { slug, group, index } = hit;
@@ -1001,6 +1256,20 @@ export const useTabStore = create<TabStore>()(
 
       forgetProject(projectId) {
         const { byWorkspace } = get();
+        if (homeLeads()) {
+          const changed = Object.entries(byWorkspace).map(([slug, group]) => {
+            const flat = windowGroup(group, slug);
+            const tabs = flat.tabs.map((tab) => {
+              if (isToolUrl(tab.url)) return tab.projectId === projectId ? { ...tab, projectId: null } : tab;
+              if (projectOfUrl(tab.url)?.projectId !== projectId) return tab;
+              return { ...makeSession(defaultPathFor(slug), ""), id: tab.id };
+            });
+            const next = { ...flat, tabs, ...(flat.projectId === projectId && { projectId: null }) };
+            return [slug, next] as const;
+          });
+          set({ byWorkspace: Object.fromEntries(changed) });
+          return;
+        }
         const changed = Object.entries(byWorkspace).flatMap(([slug, group]) => {
           if (!hasTabsOf(group, projectId)) return [];
           const shown = currentProjectId(group);
@@ -1030,6 +1299,13 @@ export const useTabStore = create<TabStore>()(
           : current.byWorkspace;
         const existing = byWorkspace[slug];
 
+        if (homeLeads() && existing) {
+          set({ activeWorkspaceSlug: slug, byWorkspace: { ...byWorkspace, [slug]: windowGroup(existing, slug) } });
+          const clean = openPath ? sanitizeTabPath(openPath) : null;
+          if (clean) get().navigateActiveSession(clean);
+          return;
+        }
+
         // Decide the desired active path for this workspace.
         const desiredPath = openPath ?? (existing ? null : defaultPathFor(slug));
 
@@ -1048,7 +1324,7 @@ export const useTabStore = create<TabStore>()(
             activeWorkspaceSlug: slug,
             byWorkspace: {
               ...byWorkspace,
-              [slug]: nextGroup,
+              [slug]: homeLeads() ? windowGroup(nextGroup, slug) : nextGroup,
             },
           });
           return;
@@ -1110,6 +1386,9 @@ export const useTabStore = create<TabStore>()(
         const { activeWorkspaceSlug, byWorkspace } = get();
         const clean = sanitizeTabPath(path);
         if (!activeWorkspaceSlug || !clean) return "";
+        if (homeLeads()) {
+          return openInWindow(get, set, clean, title, { activate: opts?.activate === true, projectId: opts?.projectId });
+        }
         const group = byWorkspace[activeWorkspaceSlug];
         if (!group) return "";
 
@@ -1192,6 +1471,7 @@ export const useTabStore = create<TabStore>()(
         const { activeWorkspaceSlug, byWorkspace } = get();
         const clean = sanitizeTabPath(path);
         if (!activeWorkspaceSlug || !clean) return "";
+        if (homeLeads()) return openInWindow(get, set, clean, title, { activate: false });
         const group = byWorkspace[activeWorkspaceSlug];
         if (!group) return "";
 
@@ -1221,16 +1501,27 @@ export const useTabStore = create<TabStore>()(
 
       closeTab(tabId) {
         if (tabCloseGuard && !tabCloseGuard(tabId)) return;
+        if (homeLeads()) return closeInWindow(get, set, tabId);
         const { byWorkspace, closedTabs } = get();
         const hit = findTabLocation(byWorkspace, tabId);
         if (!hit) return;
         const { slug, group, index, back } = hit;
         const closing = group.tabs[index];
+        const reseed = () => (homeLeads() ? makeSession(homeUrl(slug), "") : defaultTabFor(slug));
+
+        if (homeLeads() && group.tabs.length === 1 && !isHomeUrl(closing.url)) {
+          const home = reseed();
+          set({
+            byWorkspace: { ...byWorkspace, [slug]: back(reconcileGroup(group, [home], home.id)) },
+            closedTabs: appendClosedTabs(closedTabs, slug, [closedEntry(group, closing)]),
+          });
+          return;
+        }
 
         if (group.tabs.length === 1 && group.projectId) {
           // The last tab of a project: there is nothing left to show in it.
           const shown = currentProjectId(byWorkspace[slug]);
-          const next = swapProject(group, shown === group.projectId ? null : shown, () => defaultTabFor(slug));
+          const next = swapProject(group, shown === group.projectId ? null : shown, reseed);
           set({
             byWorkspace: { ...byWorkspace, [slug]: dropProject(next, group.projectId) },
             closedTabs: appendClosedTabs(closedTabs, slug, [closedEntry(group, closing)]),
@@ -1242,7 +1533,7 @@ export const useTabStore = create<TabStore>()(
           // Last tab in this workspace — reseed a default so the workspace
           // always has at least one tab. Closing a workspace as an explicit
           // action is a separate concern (Leave/Delete in Settings).
-          const fresh = defaultTabFor(slug);
+          const fresh = reseed();
           const nextGroup = withBrowsingVisit(
             reconcileGroup(group, [fresh], fresh.id),
             slug,
@@ -1302,13 +1593,16 @@ export const useTabStore = create<TabStore>()(
         const { byWorkspace, activeWorkspaceSlug } = get();
         const hit = findTabLocation(byWorkspace, tabId);
         if (!hit) return;
-        const { slug, group } = hit;
-        if (slug === activeWorkspaceSlug && group === byWorkspace[slug] && group.activeTabId === tabId) return;
+        const { slug, group, index } = hit;
+        const tab = group.tabs[index]!;
+        if (slug === activeWorkspaceSlug && group === byWorkspace[slug] && group.activeTabId === tabId && !tab.unseen) return;
+        const tabs = tab.unseen ? group.tabs.map((other) => (other === tab ? { ...tab, unseen: false } : other)) : group.tabs;
+        const next = reconcileGroup(group, tabs, tabId);
         set({
           activeWorkspaceSlug: slug,
           byWorkspace: {
             ...byWorkspace,
-            [slug]: reconcileGroup(group, group.tabs, tabId),
+            [slug]: homeLeads() && isToolUrl(tab.url) ? { ...next, projectId: tab.projectId ?? null } : next,
           },
         });
       },
@@ -1358,30 +1652,48 @@ export const useTabStore = create<TabStore>()(
       navigateActiveSession(url, opts) {
         const { activeWorkspaceSlug, byWorkspace } = get();
         if (!activeWorkspaceSlug) return;
-        const group = byWorkspace[activeWorkspaceSlug];
-        if (!group) return;
-        const index = group.tabs.findIndex((t) => t.id === group.activeTabId);
-        if (index < 0) return;
+        const stored = byWorkspace[activeWorkspaceSlug];
+        if (!stored) return;
         const clean = sanitizeTabPath(url);
         if (!clean) return;
         // A session never navigates out of its workspace — cross-workspace
         // pushes go through switchWorkspace at the adapter layer.
         if (workspaceSlugForPath(clean) !== activeWorkspaceSlug) return;
 
-        const current = group.tabs[index];
-        if (current.url === clean) return;
-
+        const windowed = homeLeads();
+        const group = windowed ? windowGroup(stored, activeWorkspaceSlug) : stored;
         const replace = opts?.replace === true;
-        const stack = replace
+        // In the full window a page goes to the page's session, whatever is in front.
+        const target = windowed
+          ? sessionFor(group, clean, replace)
+          : group.tabs.find((t) => t.id === group.activeTabId);
+        if (!target) {
+          if (!windowed) return;
+          if (replace) visit = "replace";
+          openInWindow(get, set, clean, "", { activate: true });
+          return;
+        }
+        const index = group.tabs.indexOf(target);
+        const current = target;
+        if (current.url === clean) {
+          if (windowed && group.activeTabId !== current.id) get().setActiveTab(current.id);
+          return;
+        }
+
+        let stack = replace
           ? [
               ...current.history.stack.slice(0, current.history.index),
               clean,
               ...current.history.stack.slice(current.history.index + 1),
             ]
           : [...current.history.stack.slice(0, current.history.index + 1), clean];
-        const historyIndex = replace
+        let historyIndex = replace
           ? current.history.index
           : current.history.index + 1;
+        if (windowed && stack.length > WINDOW_STACK_MAX) {
+          historyIndex -= stack.length - WINDOW_STACK_MAX;
+          stack = stack.slice(-WINDOW_STACK_MAX);
+        }
 
         const next: TabSession = {
           ...current,
@@ -1393,19 +1705,23 @@ export const useTabStore = create<TabStore>()(
         };
         const nextTabs = [...group.tabs];
         nextTabs[index] = next;
+        const shown = windowed && group.activeTabId !== current.id
+          ? reconcileGroup(group, nextTabs, current.id)
+          : { ...group, tabs: nextTabs };
         const nextGroup = withBrowsingNavigation(
           replace
             ? withIssueAlias(
-                { ...group, tabs: nextTabs },
+                shown,
                 issueRouteSegment(current.url),
                 issueRouteSegment(clean),
               )
-            : { ...group, tabs: nextTabs },
+            : shown,
           activeWorkspaceSlug,
           current,
           clean,
           replace,
         );
+        if (replace) visit = "replace";
         set({
           byWorkspace: {
             ...byWorkspace,
@@ -1415,14 +1731,17 @@ export const useTabStore = create<TabStore>()(
       },
 
       goBack() {
+        if (homeLeads()) return walkTrail(get, set, (frontWindow(get())?.group.trail?.index ?? 0) - 1);
         stepHistory(get, set, -1);
       },
 
       goForward() {
+        if (homeLeads()) return walkTrail(get, set, (frontWindow(get())?.group.trail?.index ?? 0) + 1);
         stepHistory(get, set, +1);
       },
 
       goToHistoryIndex(historyIndex) {
+        if (homeLeads()) return walkTrail(get, set, historyIndex);
         setHistoryIndex(get, set, historyIndex);
       },
 
@@ -1646,7 +1965,8 @@ export const useTabStore = create<TabStore>()(
           tabAttention: null,
         });
       },
-    }),
+      };
+    },
     {
       name: TAB_STORE_KEY,
       version: 5,
@@ -1694,7 +2014,16 @@ tabStorage?.setBaseline(partializeTabs(useTabStore.getState()).byWorkspace);
 
 // Declared as a function: the store saves its tabs while this file still loads.
 function partializeSessions(tabs: TabSession[]) {
-  return tabs.map(({ id, url, title, pinned, history, memento }) => ({ id, url, title, pinned, history, memento }));
+  return tabs.map(({ id, url, title, pinned, history, memento, projectId, unseen }) => ({
+    id,
+    url,
+    title,
+    pinned,
+    history,
+    memento,
+    ...(projectId !== undefined && { projectId }),
+    ...(unseen && { unseen }),
+  }));
 }
 
 function partializeTabs(state: PersistedTabState) {
@@ -1715,6 +2044,8 @@ function partializeTabs(state: PersistedTabState) {
           browsingHistoryTitles: group.browsingHistoryTitles,
           issueAliases: group.issueAliases,
           tabs: partializeSessions(group.tabs),
+          ...(group.trail && { trail: group.trail }),
+          ...(group.projectId && { projectId: group.projectId }),
           ...(group.otherProjects && {
             projectId: group.projectId ?? null,
             otherProjects: Object.fromEntries(
@@ -1804,6 +2135,8 @@ function restoreProject(
                   : {},
             }
           : emptyMemento(),
+      ...((pTab.projectId === null || typeof pTab.projectId === "string") && { projectId: pTab.projectId }),
+      ...(pTab.unseen === true && { unseen: true }),
     });
   }
   if (tabs.length === 0) return null;
@@ -1825,7 +2158,9 @@ function restoreOtherProjects(
   { projectId, otherProjects }: V5PersistedGroup,
   slug: string,
 ): Pick<WorkspaceTabGroup, "projectId" | "otherProjects"> {
-  if (!otherProjects || typeof otherProjects !== "object") return {};
+  if (!otherProjects || typeof otherProjects !== "object") {
+    return typeof projectId === "string" && projectId ? { projectId } : {};
+  }
   return {
     projectId: typeof projectId === "string" && projectId ? projectId : null,
     otherProjects: Object.fromEntries(
@@ -1868,11 +2203,16 @@ export function mergePersistedTabs<T extends PersistedTabState>(
       pGroup.browsingHistory,
       slug,
     );
+    const trail = restoreTrail(
+      pGroup.trail,
+      (url) => sanitizeTabPath(url, slug) !== null && workspaceSlugForPath(url, slug) === slug,
+    );
     byWorkspace[slug] = reconcileGroup(
       {
         tabs,
         activeTabId,
         recentTabIds,
+        ...(trail && { trail }),
         browsingHistory,
         browsingHistoryTitles: normalizeBrowsingHistoryTitles(
           pGroup.browsingHistoryTitles,
@@ -2016,6 +2356,8 @@ interface V4PersistedTab {
   /** `view` is absent in payloads written before the generic view-state
    *  entries existed; rehydration normalizes it to `{}`. */
   memento: { scroll: TabMemento["scroll"]; view?: TabMemento["view"] };
+  projectId?: unknown;
+  unseen?: unknown;
 }
 
 interface V4PersistedGroup {
@@ -2041,6 +2383,7 @@ interface V5PersistedGroup extends V4PersistedGroup {
   issueAliases?: unknown;
   projectId?: unknown;
   otherProjects?: unknown;
+  trail?: unknown;
 }
 
 interface V5Persisted {
@@ -2214,6 +2557,12 @@ export function useActiveTabUrl(): string | null {
   return useTabStore((s) => getActiveTab(s)?.url ?? null);
 }
 
+/** What back and forward walk: the window's trail, or the active tab's history. */
+export function historyOf(s: TabStore): { stack: string[]; index: number } | undefined {
+  if (!homeLeads()) return getActiveTab(s)?.history;
+  return s.activeWorkspaceSlug ? s.byWorkspace[s.activeWorkspaceSlug]?.trail : undefined;
+}
+
 /**
  * History tracking for the active tab. The stack reference changes only on
  * actual navigation, so subscribers do not re-render for unrelated updates.
@@ -2223,15 +2572,9 @@ export function useActiveTabHistory(): {
   historyLength: number;
   historyEntries: string[];
 } {
-  const historyIndex = useTabStore(
-    (s) => getActiveTab(s)?.history.index ?? 0,
-  );
-  const historyLength = useTabStore(
-    (s) => getActiveTab(s)?.history.stack.length ?? 1,
-  );
-  const historyEntries = useTabStore(
-    (s) => getActiveTab(s)?.history.stack ?? EMPTY_HISTORY_ENTRIES,
-  );
+  const historyIndex = useTabStore((s) => historyOf(s)?.index ?? 0);
+  const historyLength = useTabStore((s) => historyOf(s)?.stack.length ?? 1);
+  const historyEntries = useTabStore((s) => historyOf(s)?.stack ?? EMPTY_HISTORY_ENTRIES);
   return { historyIndex, historyLength, historyEntries };
 }
 

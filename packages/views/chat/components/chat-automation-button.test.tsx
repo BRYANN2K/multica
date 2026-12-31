@@ -113,7 +113,7 @@ function mount(ui: React.ReactElement, routines: Autopilot[] = [], triggers: Aut
 const button = (wakeups: ChatWakeup[] = []) => (
   <ChatAutomationButton sessionId="session" wakeups={wakeups} agentId="agent-1" />
 );
-const open = () => fireEvent.click(screen.getByRole("button", { name: /^Follow-ups and routines/ }));
+const open = () => fireEvent.click(screen.getByRole("button", { name: /^Follow-ups and automations/ }));
 
 beforeEach(() => {
   toast.dismiss();
@@ -139,7 +139,7 @@ describe("ChatAutomationButton", () => {
 
   it("counts waiting follow-ups on the button and cancels one with Undo", async () => {
     mount(button([reminder]));
-    expect(screen.getByRole("button", { name: "Follow-ups and routines · 1" })).toHaveTextContent("1");
+    expect(screen.getByRole("button", { name: "Follow-ups and automations · 1" })).toHaveTextContent("1");
     open();
     fireEvent.click(await screen.findByRole("button", { name: "Cancel follow-up" }));
 
@@ -156,7 +156,7 @@ describe("ChatAutomationButton", () => {
     await waitFor(() => expect(api.updateAutopilot).toHaveBeenCalledWith("Digest", { status: "paused" }));
     // The schedule can only be edited on the routine the viewer may change.
     expect(screen.getAllByRole("button", { name: "Schedule" })).toHaveLength(1);
-    expect(screen.getByRole("switch", { name: "Theirs · You can’t edit this routine" })).toHaveAttribute(
+    expect(screen.getByRole("switch", { name: "Theirs · You can’t edit this automation" })).toHaveAttribute(
       "aria-disabled",
       "true",
     );

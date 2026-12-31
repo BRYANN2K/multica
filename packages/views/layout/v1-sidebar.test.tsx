@@ -1023,7 +1023,7 @@ describe("V1Sidebar (Plan 1: dynamic/static separation + independent Issues sect
       Array.from(dock.querySelectorAll("a")).map((el) => [el.getAttribute("aria-label"), el.getAttribute("href")]),
     ).toEqual([
       ["Agents & squads", "/acme/agents"],
-      ["Runtimes", "/acme/runtimes"],
+      ["Machines", "/acme/runtimes"],
       ["Analytics", "/acme/usage"],
       ["Settings", "/acme/settings"],
     ]);
@@ -1379,7 +1379,7 @@ describe("V1Sidebar (Plan 1: dynamic/static separation + independent Issues sect
 
     const backLink = container.querySelector('[data-slot="v1-settings-back"]');
     expect(backLink).toHaveAttribute("href", "/acme/projects/p-1");
-    expect(screen.getByText("Runtimes").closest("a")).toHaveAttribute("aria-current", "page");
+    expect(screen.getByText("Machines").closest("a")).toHaveAttribute("aria-current", "page");
   });
 
   it("closes V1CompactNavSheet when searchParams change on the same pathname", async () => {

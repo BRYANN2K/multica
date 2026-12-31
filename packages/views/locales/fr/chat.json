@@ -4,8 +4,9 @@
     "no_agent_title": "Aucun agent avec qui discuter pour l'instant",
     "no_agent_description": "Créez un agent, puis décrivez-lui une demande ici pour qu'il la transforme en tâches.",
     "no_agent_action": "Nouvel agent",
-    "select_prompt": "Choisissez une conversation, ou démarrez-en une nouvelle avec +",
-    "agent_link_no_access": "Vous n'avez pas accès à la discussion avec cet agent."
+    "select_prompt": "Choisissez une discussion, ou démarrez-en une nouvelle avec +",
+    "agent_link_no_access": "Vous n'avez pas accès à la discussion avec cet agent.",
+    "deleted_elsewhere": "Cette discussion a été supprimée"
   },
   "fab": {
     "running": "Multica travaille...",
@@ -118,7 +119,7 @@
       "local_directory_error": "Impossible de préparer le dossier local du projet sur la machine de l'agent. Consultez les détails de l'erreur puis réessayez.",
       "queued_expired": "Cette demande est restée trop longtemps en file d'attente sans être prise en charge. Veuillez réessayer.",
       "iteration_limit": "L'agent a atteint sa limite d'étapes pour cette exécution. Répondez pour reprendre là où il s'est arrêté.",
-      "api_invalid_request": "Le fournisseur du modèle a rejeté la requête de cette conversation. Démarrez une nouvelle discussion pour continuer.",
+      "api_invalid_request": "Le fournisseur du modèle a rejeté la requête de cette discussion. Démarrez une nouvelle discussion pour continuer.",
       "codex_resume_oversized": "L'état enregistré de la session est trop volumineux pour être repris. Démarrez une nouvelle discussion.",
       "provider_server_error": "Le fournisseur du modèle a renvoyé une erreur serveur temporaire. Réessayez dans un instant.",
       "process_failure": "Le processus de l'agent s'est arrêté de manière inattendue avant la fin. Veuillez réessayer.",
@@ -213,9 +214,12 @@
       "cleanup_blocked": "Arrêt du processus précédent requis"
     },
     "retry_fresh_context": "Réessayer dans un contexte neuf",
-    "project_fresh_context_guidance": "Cette conversation a dépassé la limite de contexte du modèle. Réessayez ou envoyez un nouveau message pour continuer dans une nouvelle session en conservant le contexte du projet.",
-    "in_place_fresh_context_guidance": "Cette conversation a dépassé la limite de contexte du modèle. Réessayez ou envoyez un nouveau message pour continuer dans une nouvelle session.",
-    "context_compacted_notice": "Contexte antérieur organisé"
+    "project_fresh_context_guidance": "Cette discussion a dépassé la limite de contexte du modèle. Réessayez ou envoyez un nouveau message pour continuer dans une nouvelle session en conservant le contexte du projet.",
+    "in_place_fresh_context_guidance": "Cette discussion a dépassé la limite de contexte du modèle. Réessayez ou envoyez un nouveau message pour continuer dans une nouvelle session.",
+    "context_compacted_notice": "Contexte antérieur organisé",
+    "asks_you": "{{agent}} vous demande",
+    "agent_asks_you": "L’agent vous demande",
+    "answer_otherwise": "Répondre autrement"
   },
   "session_history": {
     "untitled": "Sans titre",
@@ -274,7 +278,7 @@
     "chat_with_named": "Discuter avec {{name}}"
   },
   "conversation_starters": {
-    "aria_label": "Amorces de conversation",
+    "aria_label": "Amorces de discussion",
     "capabilities": {
       "label": "Comment pouvez-vous m'aider ?",
       "prompt": "Dans quels domaines pouvez-vous le mieux m'aider ? Donnez-moi un aperçu concis."
@@ -312,7 +316,7 @@
   },
   "no_agent_banner": "Vous avez besoin d'un agent pour commencer à discuter.",
   "archived_agent_banner": "{{name}} est archivé, cette discussion est donc en lecture seule.",
-  "agent_access_revoked_banner": "Vous n'avez plus l'autorisation d'exécuter {{name}} — cette conversation est en lecture seule.",
+  "agent_access_revoked_banner": "Vous n'avez plus l'autorisation d'exécuter {{name}} : cette discussion est en lecture seule.",
   "runtime_required_banner": {
     "fallback_name": "L'agent",
     "message": "{{name}} a besoin d'un runtime pour pouvoir répondre.",
@@ -388,7 +392,7 @@
     "wake": "Réveiller",
     "wake_failed": "Impossible de réveiller l’agent",
     "panel_title": "Réveils",
-    "panel_empty": "Aucun réveil dans cette conversation",
+    "panel_empty": "Aucun réveil dans cette discussion",
     "panel_ended": "Terminés récemment",
     "strip_waiting": "En attente : {{title}}",
     "card": "Reviendra faire le point : {{title}}",
@@ -459,15 +463,15 @@
     "failed": "Impossible d'ouvrir la nouvelle discussion. Celle-ci n'a pas changé.",
     "origin": "Suite de cette réponse",
     "open_origin": "Ouvrir l'originale",
-    "files_note": "Seule la conversation reprend : les fichiers ne reviennent pas à ce moment-là.",
+    "files_note": "Seule la discussion reprend : les fichiers ne reviennent pas à ce moment-là.",
     "unavailable": "La discussion d'origine a été supprimée."
   },
   "minimap": {
-    "aria_label": "Plan de conversation",
-    "heading": "Conversation · {{count}} tours",
+    "aria_label": "Plan de discussion",
+    "heading": "Discussion · {{count}} tours",
     "empty_turn": "Message",
-    "jump_top": "Haut de conversation",
-    "jump_bottom": "Bas de conversation"
+    "jump_top": "Haut de la discussion",
+    "jump_bottom": "Bas de la discussion"
   },
   "pull": {
     "failed_one": "{{count}} test en échec, {{passed}} réussis",
@@ -537,11 +541,12 @@
       "days_hint": "En jours. Ensuite elle s’arrête, et l’agent le dit.",
       "max_turns": "Réponses par surveillance",
       "max_turns_hint": "Le nombre de fois qu’une surveillance peut réveiller l’agent."
-    }
+    },
+    "review": "Relire"
   },
   "model_menu": {
     "label": "Modèle et effort",
-    "note": "Vaut pour toutes les prochaines exécutions de {{name}}, discussions et tâches.",
+    "note": "Pour toutes les prochaines exécutions, discussions et tâches, de l’agent {{name}}.",
     "effort": "Effort",
     "effort_default": "Réglage du CLI",
     "empty": "Aucun modèle ne correspond",
@@ -561,8 +566,8 @@
     "failed": "Dernière exécution en échec",
     "failed_card": "{{card}} : échec",
     "idle": "Au repos",
-    "idle_threads_one": "Au repos · {{count}} fil",
-    "idle_threads_other": "Au repos · {{count}} fils",
+    "idle_threads_one": "Au repos · {{count}} discussion",
+    "idle_threads_other": "Au repos · {{count}} discussions",
     "cards_waiting_one": "{{count}} tâche en attente",
     "cards_waiting_other": "{{count}} tâches en attente",
     "card_running": "En cours",
@@ -573,9 +578,9 @@
     "unread_other": "{{count}} messages non lus",
     "fold": "Replier {{bot}}",
     "unfold": "Déplier {{bot}}",
-    "new_thread": "Nouveau fil avec {{bot}}",
+    "new_thread": "Nouvelle discussion avec {{bot}}",
     "set_main": "En faire la discussion principale",
-    "unset_main": "En faire un simple fil",
+    "unset_main": "En faire une simple discussion",
     "others": "Autres discussions",
     "no_match": "Aucun résultat",
     "cards_error": "Les tâches n'ont pas pu être chargées.",
@@ -617,7 +622,7 @@
     "files_other": "{{count}} fichiers",
     "settings": {
       "title": "Exécutions dans la discussion",
-      "description": "Comment l'exécution d'un bot sur une tâche se lit comme une conversation.",
+      "description": "Comment l'exécution d'un bot sur une tâche se lit comme une discussion.",
       "open_messages": "Messages laissés ouverts",
       "open_messages_hint": "Les derniers messages du bot. Les plus anciens se replient en une ligne.",
       "wait_seconds": "Une pause compte comme attente à partir de",
@@ -626,7 +631,7 @@
       "wait_commands_hint": "Les mots de chaque commande, dans l'ordre. Séparez plusieurs commandes par des virgules."
     }
   },
-  "conversation_load_failed": "Impossible de charger la conversation",
+  "conversation_load_failed": "Impossible de charger la discussion",
   "find": {
     "open": "Rechercher dans la discussion",
     "placeholder": "Rechercher dans la discussion…",

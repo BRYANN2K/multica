@@ -11,9 +11,10 @@ import { useIsGuest } from "@multica/core/permissions";
 import { usePlanStore } from "@multica/core/projects/plan-store";
 import { checksOf, dayOf, keepPromises, promisesOf, type KeptPromise, type PromiseCode, type PromisesApi } from "@multica/core/projects/promises";
 import type { Issue, TimelineEntry } from "@multica/core/types";
+import { useGradual, UNWATCHED_AFTER_MS } from "../../../common/use-gradual";
 import { useT } from "../../../i18n";
 import { usePlanHost } from "../plan/plan-host";
-import { openIssuesOptions } from "../plan/use-plan";
+import { isFirstPage, openIssuesOptions } from "../plan/use-plan";
 import { changeRegister, useRegisters } from "./register";
 
 /** What went wrong the last time done cards were read. Null when nothing did. */
@@ -44,7 +45,7 @@ async function codeOf(issueId: string, host: PromisesApi): Promise<PromiseCode |
  * project, and has their commands tried again. Mounted with the app. Draws
  * nothing, and asks nothing of an agent.
  */
-export function PromiseKeeper() {
+export function PromiseKeeper({ after = UNWATCHED_AFTER_MS }: { after?: number }) {
   const wsId = useCurrentWorkspace()?.id ?? "";
   const { promises: host } = usePlanHost();
   const enabled = !useIsGuest(wsId) && wsId !== "" && host !== undefined;
@@ -52,14 +53,16 @@ export function PromiseKeeper() {
   const qc = useQueryClient();
   const settings = usePlanStore((s) => s.settings);
   const { categoryOf } = useIssueStatuses(wsId);
-  const { all, projects, ready, failed } = useRegisters(wsId, enabled);
+  const { all, projects, ready, failed } = useRegisters(wsId, enabled, after);
+  // The done cards are read late too: no screen waits for them either.
+  const awake = useGradual(0, after) > 0;
 
   // A card that leaves the open ones may be done.
   const { data: open } = useQuery({ ...openIssuesOptions(wsId), enabled });
-  const openIds = useMemo(() => open?.map(({ id }) => id).toSorted().join(), [open]);
+  const openIds = useMemo(() => (isFirstPage(open) ? undefined : open?.map(({ id }) => id).toSorted().join()), [open]);
   useQuery({
     queryKey: [...keepingKey(wsId), openIds],
-    enabled: enabled && openIds !== undefined && projects.length > 0,
+    enabled: enabled && awake && openIds !== undefined && projects.length > 0,
     staleTime: Infinity,
     gcTime: 0,
     queryFn: async () => {

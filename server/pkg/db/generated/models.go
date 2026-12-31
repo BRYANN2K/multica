@@ -77,6 +77,7 @@ type Agent struct {
 	// AES-256-GCM sealed mcp_config JSON (agentsecret v1). Authoritative when non-NULL; mcp_config then holds NULL.
 	McpConfigSealed       []byte `json:"mcp_config_sealed"`
 	ToolDetailsVisibility string `json:"tool_details_visibility"`
+	Light                 []byte `json:"light"`
 }
 
 type AgentApp struct {
@@ -1317,6 +1318,8 @@ type Issue struct {
 	RequesterUserID     pgtype.UUID        `json:"requester_user_id"`
 	DescriptionRevision int64              `json:"description_revision"`
 	StatusChangedAt     pgtype.Timestamptz `json:"status_changed_at"`
+	LaneKey             pgtype.Text        `json:"lane_key"`
+	WorkflowID          pgtype.UUID        `json:"workflow_id"`
 }
 
 type IssueBlocker struct {
@@ -1561,6 +1564,15 @@ type IssueStatus struct {
 	ParksAgentDisabledAt pgtype.Timestamptz `json:"parks_agent_disabled_at"`
 }
 
+type IssueStepPassage struct {
+	WorkspaceID   pgtype.UUID        `json:"workspace_id"`
+	IssueID       pgtype.UUID        `json:"issue_id"`
+	StatusKey     string             `json:"status_key"`
+	FromStatusKey string             `json:"from_status_key"`
+	EnteredAt     pgtype.Timestamptz `json:"entered_at"`
+	LeftAt        pgtype.Timestamptz `json:"left_at"`
+}
+
 type IssueSubscriber struct {
 	IssueID        pgtype.UUID        `json:"issue_id"`
 	UserType       string             `json:"user_type"`
@@ -1593,6 +1605,23 @@ type IssueVcsPullRequest struct {
 	LinkedByType  pgtype.Text        `json:"linked_by_type"`
 	LinkedByID    pgtype.UUID        `json:"linked_by_id"`
 	LinkedAt      pgtype.Timestamptz `json:"linked_at"`
+}
+
+type IssueVerdict struct {
+	ID           pgtype.UUID        `json:"id"`
+	WorkspaceID  pgtype.UUID        `json:"workspace_id"`
+	IssueID      pgtype.UUID        `json:"issue_id"`
+	Criterion    string             `json:"criterion"`
+	CriterionKey string             `json:"criterion_key"`
+	Position     int32              `json:"position"`
+	Result       string             `json:"result"`
+	Note         string             `json:"note"`
+	StatusKey    string             `json:"status_key"`
+	AuthorType   string             `json:"author_type"`
+	AuthorID     pgtype.UUID        `json:"author_id"`
+	Failures     int32              `json:"failures"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
 }
 
 type IssueView struct {
@@ -1686,6 +1715,21 @@ type IssueWorkflow struct {
 	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
 	IsDefault        bool               `json:"is_default"`
 	OwnerID          pgtype.UUID        `json:"owner_id"`
+	Factory          []byte             `json:"factory"`
+	Draft            []byte             `json:"draft"`
+}
+
+type IssueWorkflowState struct {
+	IssueID         pgtype.UUID        `json:"issue_id"`
+	WorkspaceID     pgtype.UUID        `json:"workspace_id"`
+	HoldReason      string             `json:"hold_reason"`
+	HoldStatusKey   string             `json:"hold_status_key"`
+	HoldReturns     int32              `json:"hold_returns"`
+	HoldMaxReturns  int32              `json:"hold_max_returns"`
+	HoldPersonID    pgtype.UUID        `json:"hold_person_id"`
+	HeldAt          pgtype.Timestamptz `json:"held_at"`
+	ReleasedAt      pgtype.Timestamptz `json:"released_at"`
+	GateFingerprint string             `json:"gate_fingerprint"`
 }
 
 type LarkAppConnection struct {

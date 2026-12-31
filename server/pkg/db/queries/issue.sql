@@ -8,7 +8,7 @@
 SELECT i.id, i.workspace_id, i.title, i.description, i.status, i.priority,
        i.assignee_type, i.assignee_id, i.creator_type, i.creator_id, i.requester_user_id,
        i.parent_issue_id, i.position, i.start_date, i.due_date, i.created_at, i.updated_at, i.last_activity_at, i.number, i.project_id, i.metadata, i.stage, i.properties,
-       i.revision, i.duplicate_of_issue_id
+       i.revision, i.duplicate_of_issue_id, i.lane_key, i.workflow_id
 FROM issue i
 WHERE i.workspace_id = $1
   AND (sqlc.narg('status')::text IS NULL OR i.status = sqlc.narg('status'))
@@ -82,7 +82,8 @@ SELECT id, workspace_id, title, NULL::text AS description, status, priority,
        acceptance_criteria, context_refs, position, due_date, created_at,
        updated_at, number, project_id, origin_type, origin_id, first_executed_at,
        start_date, metadata, stage, properties, revision, last_activity_at,
-       triage_state, duplicate_of_issue_id, requester_user_id, description_revision
+       triage_state, duplicate_of_issue_id, requester_user_id, description_revision,
+       lane_key, workflow_id
 FROM issue
 WHERE id = $1 AND workspace_id = $2;
 
@@ -221,7 +222,8 @@ SELECT id, workspace_id, title, NULL::text AS description, status, priority,
        acceptance_criteria, context_refs, position, due_date, created_at,
        updated_at, number, project_id, origin_type, origin_id, first_executed_at,
        start_date, metadata, stage, properties, revision, last_activity_at,
-       triage_state, duplicate_of_issue_id, requester_user_id, description_revision
+       triage_state, duplicate_of_issue_id, requester_user_id, description_revision,
+       lane_key, workflow_id
 FROM issue
 WHERE workspace_id = $1 AND number = $2;
 
@@ -619,6 +621,15 @@ deleted_labels AS (
 ),
 detached_autopilot_runs AS (
     UPDATE autopilot_run SET issue_id = NULL WHERE issue_id IN (SELECT target.id FROM target)
+),
+deleted_step_passages AS (
+    DELETE FROM issue_step_passage WHERE issue_id IN (SELECT target.id FROM target)
+),
+deleted_workflow_state AS (
+    DELETE FROM issue_workflow_state WHERE issue_id IN (SELECT target.id FROM target)
+),
+deleted_verdicts AS (
+    DELETE FROM issue_verdict WHERE issue_id IN (SELECT target.id FROM target)
 )
 DELETE FROM comment WHERE comment.id IN (SELECT target_comments.id FROM target_comments);
 

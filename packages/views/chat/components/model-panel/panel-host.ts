@@ -14,6 +14,8 @@ export interface ModelPanelHost {
   contains: (node: Node) => boolean;
   focusText: () => void;
   setPhase: (phase: PanelPhase) => void;
+  /** Calls back when a message leaves the box, until undone. */
+  whenSent: (then: () => void) => () => void;
 }
 
 export const ModelPanelHostContext = createContext<ModelPanelHost | null>(null);
@@ -74,10 +76,16 @@ export function useComposerPanel({ inline, inSession, wrapperRef, focusText, onO
     [wrapperRef],
   );
   const focus = useCallback(() => callbacks.current.focusText(), []);
+  const waiting = useRef(new Set<() => void>());
+  const whenSent = useCallback((then: () => void) => {
+    waiting.current.add(then);
+    return () => void waiting.current.delete(then);
+  }, []);
+  const sent = useCallback(() => waiting.current.forEach((then) => then()), []);
 
   const host = useMemo<ModelPanelHost>(
-    () => ({ slot, inline, inSession, contains, focusText: focus, setPhase }),
-    [slot, inline, inSession, contains, focus, setPhase],
+    () => ({ slot, inline, inSession, contains, focusText: focus, setPhase, whenSent }),
+    [slot, inline, inSession, contains, focus, setPhase, whenSent],
   );
 
   const wrapperStyle: CSSProperties | undefined = frozen?.height
@@ -86,5 +94,5 @@ export function useComposerPanel({ inline, inSession, wrapperRef, focusText, onO
   // Not shrinking: the card overflows its frozen wrapper upwards.
   const cardStyle: CSSProperties | undefined = frozen?.room ? { maxHeight: frozen.room, flexShrink: 0 } : undefined;
 
-  return { host, setSlot, unfolded: frozen !== null, wrapperStyle, cardStyle };
+  return { host, setSlot, sent, unfolded: frozen !== null, wrapperStyle, cardStyle };
 }

@@ -651,8 +651,9 @@ export function DashboardPage() {
       {/* The two tabs are views of the same data, so they sit beside the
           title; both share the range and project filter, which is why the
           filters live in the header and not inside a tab. */}
-      <PageHeader>
-        <div className="flex min-w-0 flex-1 items-center gap-2 self-stretch">
+      {/* In a narrow column the filters take a second line instead of covering the tabs. */}
+      <PageHeader className="h-auto min-h-12 flex-wrap">
+        <div className="flex min-h-12 min-w-0 flex-auto items-center gap-2 self-stretch">
           <h1 className="flex min-w-0 items-center gap-2 px-2 text-body font-medium">
             <BarChart3 aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
             <span className="truncate">{t(($) => $.title)}</span>
@@ -672,9 +673,9 @@ export function DashboardPage() {
             </TabsTrigger>
           </TabsList>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="ml-auto flex shrink-0 items-center gap-1">
           {tzLabel ? (
-            <span className="mr-1 hidden text-caption text-muted-foreground lg:inline">
+            <span className="mr-1 hidden text-caption text-muted-foreground xl:inline">
               {updatedLabel
                 ? t(($) => $.header.timezone_and_updated, {
                     tz: tzLabel,

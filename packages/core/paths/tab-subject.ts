@@ -174,7 +174,7 @@ export function parseTabSubject(url: string): TabSubject {
     case "results":
       return { kind: "forkResults" };
     case "review":
-      return id ? { kind: "forkReview", id } : { kind: "unknown" };
+      return id ? { kind: "forkReview", id } : { kind: "page", page: "review" };
     case "terminal":
       return { kind: "forkTerminal", id: id || "default", title: query.get("title") || query.get("target") || null };
     default: {

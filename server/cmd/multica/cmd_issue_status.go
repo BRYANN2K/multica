@@ -26,8 +26,18 @@ import (
 //
 // Statuses are addressed by key, name, or id; the CLI resolves name/key to the
 // id the API expects. Icon values are validated by the server (presentation
-// only: dotted, circle, half, three_quarters, check, slash, cross; empty keeps
-// the category default).
+// only: a shape or a named symbol, see issueStatusIconHelp; empty keeps the
+// category default).
+
+const issueStatusIconHelp = `Shapes: dotted, circle, half, three_quarters,
+check, slash, cross. Symbols:
+lightbulb, book-open-text, clipboard-check, stamp, code, hammer,
+shield-check, shield-alert, scan-line, door-open, flask-conical, bug, flame,
+list-filter, git-merge, rocket, radio-tower, undo-2, scale, graduation-cap,
+brain, eye, ear, map, compass, feather, palette, camera, megaphone, mail,
+phone, truck, package, wrench, key-round, lock, gauge, timer, target, flag,
+crown, gem, ghost, skull, zap, sparkles, anchor, leaf, sun, moon, cloud,
+database, server, terminal, puzzle, layers, repeat.`
 
 type issueStatusDTO struct {
 	ID          string  `json:"id"`
@@ -56,8 +66,8 @@ owner/admin; reading is open to every member.
 References accept a key, ID, or name. Names prefer active statuses;
 ambiguous names require a key or ID.
 
-Icon values are presentation-only: dotted, circle, half, three_quarters,
-check, slash, cross. Empty keeps the category default.`,
+Icon values are presentation-only. ` + issueStatusIconHelp + `
+Empty keeps the category default.`,
 }
 
 var issueStatusCatalogListCmd = &cobra.Command{
@@ -125,7 +135,7 @@ func init() {
 	issueStatusCatalogCreateCmd.Flags().String("color", "", "Hex color like #3b82f6 (required)")
 	issueStatusCatalogCreateCmd.Flags().String("key", "", "Stable key, derived from --name when omitted; immutable afterwards")
 	issueStatusCatalogCreateCmd.Flags().String("description", "", "Status description")
-	issueStatusCatalogCreateCmd.Flags().String("icon", "", "Icon: dotted, circle, half, three_quarters, check, slash, cross (empty: category default)")
+	issueStatusCatalogCreateCmd.Flags().String("icon", "", "Icon shape or symbol name, listed in \"multica issue-status --help\" (empty: category default)")
 
 	issueStatusCatalogUpdateCmd.Flags().String("output", "table", "Output format: table or json")
 	issueStatusCatalogUpdateCmd.Flags().String("name", "", "New name")

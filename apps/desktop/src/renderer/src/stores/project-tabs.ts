@@ -3,6 +3,7 @@
 // tabs" keeps doing so; the tabs of the other projects wait beside them and
 // take their place when their project is chosen.
 
+import { isHomeUrl } from "./home-url";
 import type { TabSession, WorkspaceTabGroup } from "./tab-store";
 
 /** The tabs of one project, and where the person was in them. */
@@ -25,9 +26,10 @@ export function allTabs(group: WorkspaceTabGroup): TabSession[] {
 
 /** How many tabs each project has open. The workspace's own are under `null`. */
 export function openTabCounts(group: WorkspaceTabGroup): Map<string | null, number> {
+  const count = (tabs: TabSession[]) => tabs.filter((tab) => !isHomeUrl(tab.url)).length;
   return new Map([
-    [currentProjectId(group), group.tabs.length],
-    ...Object.entries(group.otherProjects ?? {}).map(([key, { tabs }]) => [key || null, tabs.length] as const),
+    [currentProjectId(group), count(group.tabs)],
+    ...Object.entries(group.otherProjects ?? {}).map(([key, { tabs }]) => [key || null, count(tabs)] as const),
   ]);
 }
 

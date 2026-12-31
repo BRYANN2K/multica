@@ -9,11 +9,14 @@ import { workspaceSlugForPath, paths } from "@multica/core/paths";
 import {
   useTabStore,
   getActiveTab,
+  historyOf,
   splitTabUrl,
   useActiveTabUrl,
 } from "@/stores/tab-store";
 import { currentProjectId, projectOfUrl } from "@/stores/project-tabs";
 import { useWindowOverlayStore } from "@/stores/window-overlay-store";
+import { routeHome } from "@/fork/window/home";
+import { pageAsked } from "@/fork/window/start";
 import {
   handOffToWorkspaceWindow,
   openWorkspaceInNewWindow,
@@ -133,6 +136,7 @@ export function routeContentLinkPath(
   path: string,
   disposition: LinkClickIntent = "push",
 ): void {
+  pageAsked();
   const store = useTabStore.getState();
   const slug = workspaceSlugForPath(path);
   if (slug && slug !== store.activeWorkspaceSlug) {
@@ -157,6 +161,7 @@ export function routeContentLinkPath(
  * including a new comment or the chat session to select.
  */
 export function routeIssueDeepLinkPath(path: string): void {
+  pageAsked();
   const store = useTabStore.getState();
   const slug = workspaceSlugForPath(path);
   if (!slug) return;
@@ -235,11 +240,13 @@ export function DesktopNavigationProvider({
           useAuthStore.getState().logout();
           return;
         }
+        pageAsked();
         if (tryRouteToOverlay(path)) return;
         const store = useTabStore.getState();
         const active = getActiveTab(store);
         if (active && active.url === path) return;
         if (tryRouteToOtherWorkspace(path)) return;
+        if (routeHome(path)) return;
         if (tryRouteToProject(path)) return;
         if (tryRouteToPinnedNewTab(path)) return;
         store.navigateActiveSession(path);
@@ -258,10 +265,7 @@ export function DesktopNavigationProvider({
       // The active tab's virtual history, same source the shell's back button
       // reads. A tab opened straight onto a destination sits at index 0 and
       // has nothing behind it.
-      canGoBack: () => {
-        const active = getActiveTab(useTabStore.getState());
-        return (active?.history.index ?? 0) > 0;
-      },
+      canGoBack: () => (historyOf(useTabStore.getState())?.index ?? 0) > 0,
       openProjectId,
       pathname: location.pathname,
       searchParams: new URLSearchParams(location.search),
@@ -283,6 +287,7 @@ export function DesktopNavigationProvider({
         // defaults to background tab (browser cmd+click semantics); callers
         // that represent an explicit "Open in new tab" CTA pass
         // `activate: true` to bring the new tab to the foreground.
+        pageAsked();
         const slug = workspaceSlugForPath(path);
         const store = useTabStore.getState();
         if (slug && slug !== store.activeWorkspaceSlug) {

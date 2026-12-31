@@ -116,7 +116,7 @@
       "apps": "環境, プレビュー, ディスク容量"
     },
     "not_saved": "設定を保存できませんでした",
-    "sources": "チケットページ",
+    "sources": "LinearとGitHubページ",
     "sources_hint": "各チームとリポジトリのチケットをどのプロジェクトに入れるか。",
     "source_found": "自動",
     "source_hidden": "表示しない",
@@ -366,7 +366,13 @@
     "merged_of_long": "プルリクエスト {{total}} 件中 {{merged}} 件マージ済み",
     "open": "レビュー",
     "open_review": "レビューを開く",
-    "more_files_other": "他 {{count}} ファイル"
+    "more_files_other": "他 {{count}} ファイル",
+    "issue_deleted": "このタスクは削除されました",
+    "open_task": "{{issue}}を開く",
+    "ask_change": "修正を依頼",
+    "ask_change_placeholder": "何を直すか書いてください",
+    "to_read_other": "未読ファイル {{count}}件",
+    "local_detail_other": "{{count}}ファイル、ブランチ {{branch}}"
   },
   "scope": {
     "all": "すべて",
@@ -426,11 +432,11 @@
     "browser": "ブラウザ",
     "files": "ファイル",
     "file": "ファイル",
-    "diffs": "差分",
+    "diffs": "変更",
     "review": "レビュー",
     "review_of": "{{issue}} のレビュー",
     "terminal": "ターミナル",
-    "tracker": "チケット",
+    "tracker": "LinearとGitHub",
     "results": "成果"
   },
   "files": {
@@ -475,7 +481,7 @@
     "has_changes": "変更あり"
   },
   "tickets": {
-    "title": "チケット",
+    "title": "LinearとGitHub",
     "review": "{{title}} をレビュー",
     "status_of": "{{ticket}} のステータス: {{status}}",
     "in_text_other": "本文にあと {{count}} 件",

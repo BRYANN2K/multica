@@ -58,13 +58,13 @@ const RING: Record<BotBlock["state"]["kind"], BotRingState> = {
   idle: "rest",
 };
 
-function BotStateRing({ bot, wsId }: { bot: BotBlock; wsId: string }) {
+function BotStateRing({ bot, wsId, state }: { bot: BotBlock; wsId: string; state?: BotRingState }) {
   const presence = useWorkspacePresenceMap(wsId);
   const away = bot.state.kind === "answering" && presence.byAgent.get(bot.agent.id)?.availability === "offline";
-  return <BotRing state={away ? "rest" : RING[bot.state.kind]} />;
+  return <BotRing state={state ?? (away ? "rest" : RING[bot.state.kind])} />;
 }
 
-const ACTION_CLASS =
+export const ACTION_CLASS =
   "inline-flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring";
 
 /** A bot: opens its main chat, starts a thread, folds what it holds. */
@@ -81,6 +81,9 @@ export function BotRow({
   onToggleFolded,
   onPrefetch,
   onOpenMenu,
+  status,
+  ring,
+  actions,
 }: {
   bot: BotBlock;
   wsId: string;
@@ -95,6 +98,11 @@ export function BotRow({
   onToggleFolded: () => void;
   onPrefetch: () => void;
   onOpenMenu: (point: { x: number; y: number }) => void;
+  /** Said in place of what the agent is doing, when the caller knows better. */
+  status?: React.ReactNode;
+  ring?: BotRingState;
+  /** More buttons beside the new discussion one. */
+  actions?: React.ReactNode;
 }) {
   const { t } = useT("chat");
   const locale = useLocale();
@@ -126,7 +134,7 @@ export function BotRow({
       >
         <span className="relative inline-flex shrink-0">
           <ActorAvatar actorType="agent" actorId={bot.agent.id} size="lg" profileLink={false} />
-          <BotStateRing bot={bot} wsId={wsId} />
+          <BotStateRing bot={bot} wsId={wsId} state={ring} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
@@ -136,7 +144,7 @@ export function BotRow({
             {waiting}
           </span>
           <span className="block truncate text-caption text-muted-foreground">
-            <BotStateLine bot={bot} wsId={wsId} />
+            {status ?? <BotStateLine bot={bot} wsId={wsId} />}
           </span>
         </span>
         <span
@@ -168,6 +176,7 @@ export function BotRow({
             </button>
           }
         />
+        {actions}
         {foldable && (
           <DeferredTooltip
             content={foldLabel}

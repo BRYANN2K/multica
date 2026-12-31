@@ -23,6 +23,7 @@
     "./lib/utils": "./lib/utils.ts",
     "./lib/avatar-size": "./lib/avatar-size.ts",
     "./lib/avatar-emoji": "./lib/avatar-emoji.ts",
+    "./lib/actor-picture": "./lib/actor-picture.ts",
     "./lib/data-table": "./lib/data-table.ts",
     "./lib/code-style": "./lib/code-style.ts",
     "./lib/clipboard": "./lib/clipboard.ts",
@@ -39,6 +40,7 @@
     "./styles/bot-ring.css": "./styles/bot-ring.css",
     "./styles/window-glass.css": "./styles/window-glass.css",
     "./styles/construct.css": "./styles/construct.css",
+    "./styles/place.css": "./styles/place.css",
     "./styles/scene.css": "./styles/scene.css"
   },
   "dependencies": {

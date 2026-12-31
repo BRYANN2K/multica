@@ -885,7 +885,10 @@
       "dismiss_failed": "No se pudo descartar la pregunta. Inténtalo de nuevo.",
       "dismiss_unsupported": "Este servidor aún no permite descartar preguntas. Pide a tu administrador que lo actualice.",
       "dismiss_not_allowed": "No puedes iniciar a {{name}}, así que no puedes descartar esta pregunta. Pídeselo a alguien que pueda.",
-      "already_dismissed": "Alguien ya descartó esta pregunta."
+      "already_dismissed": "Alguien ya descartó esta pregunta.",
+      "choose": "Elegir",
+      "choose_named": "Responder «{{option}}»",
+      "otherwise_placeholder": "O responda de otra forma"
     },
     "add_reaction": "Añadir reacción",
     "collapse_thread": "Plegar conversación",

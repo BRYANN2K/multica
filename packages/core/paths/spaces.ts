@@ -34,6 +34,8 @@ const SPACE_BY_SEGMENT: Record<string, AppSpaceId> = {
   issues: "work",
   projects: "work",
   views: "work",
+  factory: "work",
+  review: "work",
   agents: "team",
   squads: "team",
   members: "team",

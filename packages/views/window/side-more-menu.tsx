@@ -71,7 +71,10 @@ export function SideMoreMenu({ wsId, guest }: { wsId: string; guest: boolean }) 
           {link(paths.inbox(), t(($) => $.side.plan))}
           {!guest && link(paths.chat(), tLayout(($) => $.nav.chat))}
           {link(paths.projects(), t(($) => $.side.projects))}
+          {!guest && link(paths.agents(), tLayout(($) => $.nav.agents_and_squads))}
           {!guest && link(paths.squads(), t(($) => $.side.squads))}
+          {!guest && link(paths.skills(), t(($) => $.side.skills))}
+          {!guest && link(paths.usage(), tLayout(($) => $.nav.usage))}
           {!guest && link(paths.apps(), t(($) => $.side.apps))}
           {!guest && pages.map((page) => link(paths.host(page.path), page.label))}
           {showViews && (

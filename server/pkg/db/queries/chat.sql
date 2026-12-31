@@ -330,10 +330,13 @@ SELECT cs.*,
        COALESCE(lm.role, '') AS last_message_role,
        lm.created_at AS last_message_at,
        lm.failure_reason AS last_message_failure_reason,
-       COALESCE(lm.message_kind, '') AS last_message_kind
+       COALESCE(lm.message_kind, '') AS last_message_kind,
+       -- The latest message offers answers to a question the agent asked, and
+       -- nothing was written after it.
+       (COALESCE(lm.role = 'assistant' AND lm.quick_actions @> '[{"choice": true}]'::jsonb, false))::boolean AS waits_for_you
 FROM chat_session cs
 LEFT JOIN LATERAL (
-  SELECT content, role, created_at, failure_reason, message_kind
+  SELECT content, role, created_at, failure_reason, message_kind, quick_actions
     FROM chat_message m
    WHERE m.chat_session_id = cs.id
      AND m.message_kind != 'channel_command'
@@ -348,6 +351,9 @@ WHERE cs.workspace_id = $1 AND cs.creator_id = $2 AND cs.status = 'active'
     OR
     lm.created_at IS NOT NULL
   )
+  -- A page searches by title and agent before reading each discussion.
+  AND (sqlc.narg('title_contains')::text IS NULL OR strpos(lower(cs.title), sqlc.narg('title_contains')::text) > 0)
+  AND (sqlc.narg('only_agent_id')::uuid IS NULL OR cs.agent_id = sqlc.narg('only_agent_id')::uuid)
 ORDER BY (cs.pinned_at IS NOT NULL) DESC, cs.pinned_at DESC, COALESCE(lm.created_at, cs.updated_at) DESC;
 
 -- name: ListAllChatSessionsByCreator :many
@@ -369,10 +375,13 @@ SELECT cs.*,
        COALESCE(lm.role, '') AS last_message_role,
        lm.created_at AS last_message_at,
        lm.failure_reason AS last_message_failure_reason,
-       COALESCE(lm.message_kind, '') AS last_message_kind
+       COALESCE(lm.message_kind, '') AS last_message_kind,
+       -- The latest message offers answers to a question the agent asked, and
+       -- nothing was written after it.
+       (cs.status <> 'archived' AND COALESCE(lm.role = 'assistant' AND lm.quick_actions @> '[{"choice": true}]'::jsonb, false))::boolean AS waits_for_you
 FROM chat_session cs
 LEFT JOIN LATERAL (
-  SELECT content, role, created_at, failure_reason, message_kind
+  SELECT content, role, created_at, failure_reason, message_kind, quick_actions
     FROM chat_message m
    WHERE m.chat_session_id = cs.id
      AND m.message_kind != 'channel_command'
@@ -387,6 +396,9 @@ WHERE cs.workspace_id = $1 AND cs.creator_id = $2
     OR
     lm.created_at IS NOT NULL
   )
+  -- A page searches by title and agent before reading each discussion.
+  AND (sqlc.narg('title_contains')::text IS NULL OR strpos(lower(cs.title), sqlc.narg('title_contains')::text) > 0)
+  AND (sqlc.narg('only_agent_id')::uuid IS NULL OR cs.agent_id = sqlc.narg('only_agent_id')::uuid)
 ORDER BY (cs.pinned_at IS NOT NULL) DESC, cs.pinned_at DESC, COALESCE(lm.created_at, cs.updated_at) DESC;
 
 -- name: ListAgentBuilderSessionsByCreator :many

@@ -11,12 +11,14 @@
     "squads": "小隊",
     "agents_and_squads": "AI 代理與小隊",
     "usage": "統計",
-    "runtimes": "執行時",
+    "runtimes": "機器",
     "skills": "Skills",
     "apps": "應用程式",
     "settings": "設定",
     "views": "檢視",
-    "docs": "知識庫"
+    "docs": "知識庫",
+    "factory": "工廠",
+    "review": "審查"
   },
   "tab": {
     "issue": "任務",

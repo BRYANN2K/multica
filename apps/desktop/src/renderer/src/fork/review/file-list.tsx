@@ -51,11 +51,18 @@ export function FileList({
 
   // Keep the file being read visible in the list as the review scrolls.
   useEffect(() => {
-    list.current?.querySelector("[aria-current=true]")?.scrollIntoView({ block: "nearest" });
+    // By hand: scrollIntoView would also move the column, and the queue with it.
+    const box = list.current;
+    const row = box?.querySelector("[aria-current=true]");
+    if (!box || !row) return;
+    const around = box.getBoundingClientRect();
+    const at = row.getBoundingClientRect();
+    if (at.top < around.top) box.scrollTop -= around.top - at.top;
+    else if (at.bottom > around.bottom) box.scrollTop += at.bottom - around.bottom;
   }, [active]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-52 flex-1 flex-col @max-2xl/changes:max-h-64">
       <div className="flex h-9 shrink-0 items-center gap-1 border-b pr-1.5 pl-3">
         <Search className="size-3.5 shrink-0 text-faint-foreground" />
         <input

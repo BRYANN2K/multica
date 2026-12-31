@@ -6,6 +6,7 @@ import { rectSortingStrategy, SortableContext, sortableKeyboardCoordinates } fro
 import { useIsFetching } from "@tanstack/react-query";
 import type { PanelBlock } from "@multica/core/panel";
 import { IconButton } from "@multica/ui/components/common/icon-button";
+import { Skeleton } from "@multica/ui/components/ui/skeleton";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@multica/ui/components/ui/dropdown-menu";
 import { ArrowDown, ArrowUp, Columns2, MoreHorizontal, Pin, PinOff, Square, X } from "@multica/ui/icons";
 import { toast } from "sonner";
@@ -137,7 +138,15 @@ export function BlockGrid({ blocks, onChange }: GridProps) {
             );
           })}
         </div>
-        {!fetching && <p className="hidden py-6 text-center text-caption text-muted-foreground peer-empty:block">{t(($) => $.empty)}</p>}
+        {fetching ? (
+          // While the blocks are still reading, their places are held instead of a blank column.
+          <div aria-hidden data-testid="panel-blocks-loading" className="hidden flex-col gap-2 peer-empty:flex">
+            <Skeleton className="h-24 w-full rounded-xl" />
+            <Skeleton className="h-16 w-full rounded-xl" />
+          </div>
+        ) : (
+          <p className="hidden py-6 text-center text-caption text-muted-foreground peer-empty:block">{t(($) => $.empty)}</p>
+        )}
       </SortableContext>
     </DndContext>
   );

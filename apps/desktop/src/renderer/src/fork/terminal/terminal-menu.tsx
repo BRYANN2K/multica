@@ -1,7 +1,7 @@
 // Where to open a terminal. Hosts and saved commands show at once; pods are
 // looked up on the side, since an unreachable cluster can take seconds.
 
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Plus, Terminal, Trash2 } from "@multica/ui/icons";
@@ -18,7 +18,22 @@ export const TERMINAL_TARGETS = ["fork", "terminal", "targets"] as const;
 const PODS = ["fork", "terminal", "pods"] as const;
 const PROJECT = "__project__";
 
-export function TerminalMenu() {
+/** `trigger` and `lead` turn it into the menu of everything that opens in a tab. */
+export function TerminalMenu({
+  trigger,
+  lead,
+  label,
+  onPickLead,
+  open,
+  onOpenChange,
+}: {
+  trigger?: ReactElement;
+  lead?: PickerGroup;
+  label?: string;
+  onPickLead?: (value: string) => void;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+} = {}) {
   const { t } = useT("workbench");
   const api = window.desktopAPI.forkWorkbench;
   const client = useQueryClient();
@@ -76,23 +91,29 @@ export function TerminalMenu() {
 
   return (
     <Picker
-      label={t(($) => $.terminal.open)}
+      label={label ?? t(($) => $.terminal.open)}
       align="end"
+      open={open}
+      onOpenChange={onOpenChange}
       trigger={
-        <IconButton label={t(($) => $.tab.terminal)} tooltipSide="bottom" className="size-7 text-faint-foreground">
-          <Terminal className="size-3.5" />
-        </IconButton>
+        trigger ?? (
+          <IconButton label={t(($) => $.tab.terminal)} tooltipSide="bottom" className="size-7 text-faint-foreground">
+            <Terminal className="size-3.5" />
+          </IconButton>
+        )
       }
       onOpen={() => setOpened(true)}
       placeholder={t(($) => $.terminal.open_on)}
       empty={targets.isPending ? t(($) => $.terminal.looking) : t(($) => $.common.nothing_found)}
       groups={[
+        ...(lead ? [lead] : []),
         local,
         group(t(($) => $.terminal.saved_commands), "custom"),
         group(t(($) => $.terminal.ssh_hosts), "ssh"),
         group(pods.isFetching ? t(($) => $.terminal.pods_looking) : t(($) => $.terminal.pods), "k8s"),
       ]}
       onPick={(id) => {
+        if (lead?.items.some((item) => item.value === id)) return onPickLead?.(id);
         if (id === PROJECT && folder) {
           return openTerminal({ targetId: "local", title: folder.name, cwd: folder.path });
         }

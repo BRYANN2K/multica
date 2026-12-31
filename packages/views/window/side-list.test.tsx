@@ -73,7 +73,7 @@ function mount(pathname = "/acme/inbox", sidebar?: Parameters<typeof seedSidebar
     <QueryClientProvider client={qc}>
       <WorkspaceSlugProvider slug="acme">
         <NavigationProvider value={nav as never}>
-          <WindowSideList mode="tasks" />
+          <WindowSideList />
         </NavigationProvider>
       </WorkspaceSlugProvider>
     </QueryClientProvider>,
@@ -170,11 +170,14 @@ describe("WindowSideList", () => {
     expect(screen.getByRole("link", { name: /Automations/ })).toBeInTheDocument();
   });
 
-  it("leads to the pages of the workspace", () => {
+  it("leads to the pages of the workspace, from the foot and its menu", async () => {
     mount();
-    for (const name of [/Docs/, /Automations/, /Machines|Runtimes/, /Skills/, /Notifications/, /Settings/]) {
+    for (const name of [/Docs/, /Automations/, /Machines|Runtimes/, /Notifications/, /Settings/]) {
       expect(screen.getAllByRole("link", { name }).length).toBeGreaterThan(0);
     }
-    expect(screen.getByRole("button", { name: "More" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    for (const name of [/Agents/, /Skills/, /Analytics/]) {
+      expect(await screen.findByRole("menuitem", { name })).toBeInTheDocument();
+    }
   });
 });

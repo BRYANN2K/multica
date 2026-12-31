@@ -5,7 +5,7 @@ import { useReducedMotion } from "@multica/core/appearance";
 import { cn } from "@multica/ui/lib/utils";
 import { useRunAnimationVisibility } from "../issues/components/use-run-comment-motion";
 import { SoulBody } from "./soul-body";
-import { animateSoul, onSoulTheme, soulBitmap, soulPalette } from "./soul-loop";
+import { animateSoul, onSoulTheme, soulBitmap, soulPalette, SOUL_RANK } from "./soul-loop";
 
 /** What the agent is doing, as far as the app knows. */
 export type SoulActivity =
@@ -19,11 +19,25 @@ export type SoulActivity =
   | "editing"
   | "browsing"
   | "done"
-  | "failed";
+  | "failed"
+  /** Needs an answer from a person. */
+  | "asking"
+  /** Its machine cannot be reached. */
+  | "offline"
+  /** Retired, or with no machine to run on. */
+  | "asleep"
+  /** Its account has nothing left until the quota resets. */
+  | "quota";
 
 export interface SoulOrbProps {
-  /** From `soulNameOf`: it alone makes the body. */
+  /** The light's letters, or the name from `soulNameOf`: they make the body. */
   name: string;
+  /** Picks another body for the same letters; 0 is the letters' own. */
+  seed?: number;
+  /** How the threads are laid; absent, the letters pick. */
+  weave?: number | null;
+  /** The light's own color; absent, it takes the color of its effort. */
+  hue?: number;
   /** Where the effort stands, 0 to 1. Null when the model has no levels. */
   effort: number | null;
   activity?: SoulActivity;
@@ -35,6 +49,9 @@ export interface SoulOrbProps {
   interactive?: boolean;
   className?: string;
 }
+
+/** The states of a run under way: their lights move first. */
+export const WORKING: ReadonlySet<SoulActivity> = new Set(["thinking", "writing", "reading", "searching", "running", "editing", "browsing"]);
 
 /** Past this, a press is a turn of the body and not a click. */
 const DRAG_PIXELS = 4;
@@ -52,6 +69,9 @@ interface Drag {
 /** An agent as a body of light made from its name. Its size and color follow the effort. */
 export const SoulOrb = memo(function SoulOrb({
   name,
+  seed,
+  weave,
+  hue,
   effort,
   activity = "rest",
   beat = 0,
@@ -69,7 +89,7 @@ export const SoulOrb = memo(function SoulOrb({
     },
     [visibilityRef],
   );
-  const [body] = useState(() => new SoulBody(name, effort, activity));
+  const [body] = useState(() => new SoulBody(name, effort, activity, { seed, weave, hue }));
   const heard = useRef(beat);
   const drag = useRef<Drag | null>(null);
   const dragged = useRef(false);
@@ -104,23 +124,29 @@ export const SoulOrb = memo(function SoulOrb({
     [body, paint],
   );
 
+  const hold = useCallback(() => {
+    body.hold();
+    paint();
+  }, [body, paint]);
+  const rank = interactive ? SOUL_RANK.held : WORKING.has(activity) ? SOUL_RANK.working : SOUL_RANK.passing;
+
   /** Paints what changed, and joins the loop for as long as something moves. */
   const wake = useCallback(() => {
     paint();
-    if (body.moving() && seen.current.visible) leave.current = animateSoul(step);
+    if (body.moving() && seen.current.visible) leave.current = animateSoul(step, { rank, hold });
     else leave.current?.();
-  }, [body, paint, step]);
+  }, [body, hold, paint, rank, step]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const pixels = Math.round(size * Math.min(MAX_DPR, window.devicePixelRatio || 1));
     if (canvas.width !== pixels) canvas.width = canvas.height = pixels;
-    body.set(name, effort, activity, reduceMotion);
+    body.set(name, effort, activity, reduceMotion, { seed, weave, hue });
     if (beat > heard.current) body.ripple();
     heard.current = beat;
     wake();
-  }, [activity, beat, body, effort, name, reduceMotion, size, visible, wake]);
+  }, [activity, beat, body, effort, hue, name, reduceMotion, seed, size, visible, wake, weave]);
 
   useEffect(() => {
     const unwatch = onSoulTheme(wake);

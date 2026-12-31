@@ -57,7 +57,15 @@ export interface SideProjectRow {
   folded: boolean;
 }
 
-export type SideRow = SideProjectRow | SideTaskRow;
+/** The main discussion of a project, first under it. */
+export interface SideChatRow {
+  kind: "chat";
+  key: string;
+  sessionId: string;
+  projectKey: string;
+}
+
+export type SideRow = SideProjectRow | SideTaskRow | SideChatRow;
 
 export const NO_PROJECT = "none";
 
@@ -73,6 +81,7 @@ export function sideRows(
   projects: readonly Project[],
   filter: SideFilter,
   folded: Readonly<Record<string, true>>,
+  chats: ReadonlyMap<string, string> = new Map(),
 ): SideRow[] {
   const known = new Set(projects.map((project) => project.id));
   const byProject = new Map<string, PlanCard[]>();
@@ -88,11 +97,14 @@ export function sideRows(
   const rows: SideRow[] = [];
   for (const project of [...projects, null]) {
     const key = project?.id ?? NO_PROJECT;
-    const list = byProject.get(key);
+    // A project with nothing open is still a project of the list.
+    const list = byProject.get(key) ?? (filter === "all" && project ? [] : undefined);
     if (!list) continue;
     const isFolded = !!folded[key];
     rows.push({ kind: "project", key, project, working: list.filter(isWorking).length, folded: isFolded });
     if (isFolded) continue;
+    const chat = filter === "all" ? chats.get(key) : undefined;
+    if (chat) rows.push({ kind: "chat", key: `chat:${key}`, sessionId: chat, projectKey: key });
     list.sort((a, b) => rank(a) - rank(b) || a.issue.number - b.issue.number);
     for (const card of list) rows.push({ kind: "task", key: card.issue.id, card, projectKey: key });
   }

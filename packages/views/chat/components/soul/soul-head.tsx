@@ -65,7 +65,17 @@ export function SoulHeadLight({
         ref={body}
         className="absolute top-0 left-0 block origin-top-left transition-[scale] duration-260 ease-ui-out motion-reduce:transition-none"
       >
-        <SoulOrb name={soul.name} effort={effort} activity={activity} beat={beat} size={drawn} interactive={live} />
+        <SoulOrb
+          name={soul.light.letters}
+          seed={soul.light.seed}
+          weave={soul.light.weave}
+          hue={soul.light.hue}
+          effort={effort}
+          activity={activity}
+          beat={beat}
+          size={drawn}
+          interactive={live}
+        />
       </span>
     </span>
   );

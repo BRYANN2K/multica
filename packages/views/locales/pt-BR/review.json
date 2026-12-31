@@ -1,0 +1,58 @@
+{
+  "queue": {
+    "label": "Fila de revisão",
+    "waiting": "Aguardando você",
+    "soon": "Em breve",
+    "here": "Neste computador",
+    "local": "Alterações locais",
+    "by": "por {{name}}",
+    "draft": "rascunho",
+    "working": "um agente está trabalhando",
+    "conflicts": "conflitos",
+    "checks_failed_one": "{{count}} verificação falhou",
+    "checks_failed_other": "{{count}} verificações falharam",
+    "checks_running": "{{passed}} de {{total}} verificações",
+    "checks_passed_one": "{{count}} verificação aprovada",
+    "checks_passed_other": "{{count}} verificações aprovadas",
+    "empty": "Nada aguarda sua revisão",
+    "failed": "Não foi possível ler a fila",
+    "retry": "Tentar de novo"
+  },
+  "next": {
+    "offer": "A seguir: {{title}}",
+    "open": "Abrir",
+    "dismiss": "Dispensar",
+    "none": "Nada mais aguarda sua revisão."
+  },
+  "detail": {
+    "deleted": "Esta tarefa foi excluída",
+    "load_failed": "Não foi possível ler este pull request",
+    "gone": "Nenhum pull request está mais vinculado a esta tarefa",
+    "conflicts": "Há conflito com o branch base.",
+    "failed_checks": "Verificações que falharam",
+    "read_diff": "Ler as alterações",
+    "open_on_host": "Abrir no host de código",
+    "merge_on_host": "A mesclagem é feita no host de código.",
+    "ask": "Pedir uma correção"
+  },
+  "ask": {
+    "sent": "{{agent}} recebeu seu pedido",
+    "no_agent": "Nenhum agente pode receber este pedido.",
+    "to": "Para",
+    "label": "A correção pedida",
+    "placeholder": "Diga o que mudar",
+    "failed": "Seu pedido não foi enviado. O texto foi mantido.",
+    "sent_as": "Publicado como comentário em {{issue}}",
+    "send": "Enviar",
+    "retry": "Tentar de novo"
+  },
+  "merge": {
+    "merge": "Mesclar",
+    "hold": "Segure para mesclar",
+    "failed": "A mesclagem não começou. Tente de novo.",
+    "busy": "Já há uma mesclagem em andamento neste repositório.",
+    "plan_failed": "Não foi possível preparar a mesclagem.",
+    "into_one": "Mescla em {{target}} quando {{checks}} passar.",
+    "into_other": "Mescla em {{target}} quando passarem: {{checks}}."
+  }
+}

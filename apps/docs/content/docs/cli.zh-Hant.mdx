@@ -266,6 +266,17 @@ multica issue wakeup runs MUL-123 <wakeup-id>
 
 在終端裡以成員身份建立時需要 `--agent-id`；AI 代理在自己的執行中建立時預設喚醒它自己。
 
+### 通道與判定
+
+把 issue 放到某條[工作流程通道](/workflows#lanes-gates-limits)上，並記錄或檢視每條驗收標準的檢查結果：
+
+```bash
+multica issue lane MUL-123 short
+multica issue lane MUL-123 --clear
+multica issue verdict set MUL-123 --criterion "匯出保留重音符號" --result fail --note "é 被寫成 ?"
+multica issue verdict list MUL-123
+```
+
 ## 搜尋目前的對話 [#chat-history]
 
 AI 代理只能在聊天執行期間讀取目前的對話，包括 Multica 內的私人聊天。`chat history` 列出最近的訊息。在 Slack 中，它會列出頂層訊息，用 `chat thread [id]` 即可展開一個討論串。
@@ -344,6 +355,7 @@ multica agent update <agent-id> --mcp-config-file ./mcp.json
 - `--custom-env` 系列只在 `agent create` 中可用。之後修改用 `agent env set`，它整體替換原有變數，值寫成 `****` 的鍵保留原值。`agent env get` 和 `agent env set` 輸出的值都顯示為 `****`，要看原值（例如複製到另一個 AI 代理）請加 `--show-values`。
 - `agent update --mcp-config null` 清除 MCP 配置。
 - `--custom-args` 是 JSON 陣列，排在啟動引數的最後。選模型用 `--model`，部分工具會拒絕出現在自定義引數裡的 `--model`。
+- `agent update --light '{"seed": 420, "hue": 340}'` 設定 AI 代理的光體。欄位有 `letters`（最多 24 個字元）、`seed`（0 到 9999）、`weave`（絲線，0 到 4）、`hue`（0 到 359）和 `picture`（`true` 表示改為顯示頭像）。省略的欄位由名稱決定；`--light null` 全部清除。
 - 誰能呼叫 AI 代理用 `--permission-mode`：`private` 只有所有者，`public_to` 配合 `--public-to-workspace` 或 `--public-to-member <user-id>`。`--visibility private|workspace` 是舊寫法，會對映到 `--permission-mode`；兩者同時給出時以 `--permission-mode` 為準。在 Multica Cloud 上，`--public-to-member` 需要 Business 或 Scale 套餐，見[套餐與計費](/billing#business-features)。
 
 ### AI 代理執行記錄
@@ -380,7 +392,7 @@ multica runtime profile create --display-name "內部 Claude 封裝" \
 
 [重新啟動 CLI 背景程式](/daemon-runtimes#restarting-cli)可重新讀取本機設定並檢查註冊結果。
 
-`daemon autostart` 為當前 profile 登記開機自啟，平臺差異見[開機自啟](/daemon-runtimes#autostart)。`runtime usage` 預設統計 90 天，`--days` 最多 365。`runtime update` 讓那臺電腦上的守護程序把 CLI 更新到指定版本。與在**執行時**頁面點選**更新**（忙碌時會[排隊等待閒置](/daemon-runtimes#updating-cli)）不同，這項請求不會排隊：如果機器正在執行任務，這次更新會直接失敗，而不會等待。`--wait` 等待更新結束；更新失敗、更新逾時或等待本身逾時時，命令會以非零狀態退出。`runtime profile create` 用 `--runtime-type` 指定相容的工具（舊的 `--protocol-family` 仍可用）。`--command-name` 只填可執行檔；固定引數用 `--fixed-args` 設定，值是 JSON 字串陣列，寫法同 `--custom-args`。`update` 時兩個參數各改各的：只改 `--command-name` 會保留原有固定引數，`--fixed-args '[]'` 會清空固定引數。 `runtime profile create` 預設綁定目前機器；使用 `--daemon-id <id>` 可以選擇另一臺已登記的本機。 舊配置可以透過 `multica runtime profile update <profile-id> --daemon-id <id>` 綁定機器。
+`daemon autostart` 為當前 profile 登記開機自啟，平臺差異見[開機自啟](/daemon-runtimes#autostart)。`runtime usage` 預設統計 90 天，`--days` 最多 365。`runtime update` 讓那臺電腦上的守護程序把 CLI 更新到指定版本。與在**機器**頁面點選**更新**（忙碌時會[排隊等待閒置](/daemon-runtimes#updating-cli)）不同，這項請求不會排隊：如果機器正在執行任務，這次更新會直接失敗，而不會等待。`--wait` 等待更新結束；更新失敗、更新逾時或等待本身逾時時，命令會以非零狀態退出。`runtime profile create` 用 `--runtime-type` 指定相容的工具（舊的 `--protocol-family` 仍可用）。`--command-name` 只填可執行檔；固定引數用 `--fixed-args` 設定，值是 JSON 字串陣列，寫法同 `--custom-args`。`update` 時兩個參數各改各的：只改 `--command-name` 會保留原有固定引數，`--fixed-args '[]'` 會清空固定引數。 `runtime profile create` 預設綁定目前機器；使用 `--daemon-id <id>` 可以選擇另一臺已登記的本機。 舊配置可以透過 `multica runtime profile update <profile-id> --daemon-id <id>` 綁定機器。
 
 預設無法刪除仍繫結活躍 AI 代理的執行時。`multica runtime delete <id> --cascade` 會解綁這些 AI 代理、保留其配置與歷史記錄，並取消它們的活動執行。
 
@@ -602,7 +614,7 @@ CLI 配置檔案包含可代表你訪問 Multica 的令牌。不要提交到倉�
 | | `history/restore <doc-id>` | 列出版本或查看某個版本；把早先的版本還原為一個新版本 | `history`：`--version`；`restore`：`--version`、`--base-revision`（皆必填） |
 | | `comment list/add <doc-id>` | 讀取文件討論並在其中回覆。開始、解決和刪除討論留給人來做。針對整份文件的首則留言在表格的 `QUOTE` 欄顯示 `-`，JSON 中的 `anchor_quote` 為空。 | `list`：`--thread`、`--include-resolved`；`add`：`--parent`（必填）、`--content` / `--content-file` / `--content-stdin` |
 | | `folder list/create/update/move` | 管理文件資料夾；`update` 用於重新命名 | `list`：`--scope`（`workspace`、`private`、`all`）；`create`：`--title`、`--parent`、`--visibility`（`workspace` 或 `private`）；`update`：`--title`；`move`：`--parent`（資料夾 ID 或 `root`）、`--visibility`（`workspace` 或 `private`，僅成員可用） |
-| `agent` | `list/get/create/update/archive/restore` | 管理 AI 代理 | `--name`、`--runtime-id`（`create` 必填）、`--instructions` / `--instructions-file`、`--conversation-starters`、`--model`、`--thinking-level`、`--service-tier`、`--custom-env` / `--custom-env-file` / `--custom-env-stdin`（僅 `create`）、`--custom-args`、`--mcp-config` / `--mcp-config-file` / `--mcp-config-stdin`、`--permission-mode`、`--visibility`（舊寫法）、`--max-concurrent-tasks` |
+| `agent` | `list/get/create/update/archive/restore` | 管理 AI 代理 | `--name`、`--runtime-id`（`create` 必填）、`--instructions` / `--instructions-file`、`--conversation-starters`、`--model`、`--thinking-level`、`--service-tier`、`--custom-env` / `--custom-env-file` / `--custom-env-stdin`（僅 `create`）、`--custom-args`、`--mcp-config` / `--mcp-config-file` / `--mcp-config-stdin`、`--permission-mode`、`--visibility`（舊寫法）、`--max-concurrent-tasks`, `--light` （僅 `update`） |
 | | `copy <agent-id>` | 複製為新 AI 代理，原 AI 代理不受影響 | `--name`（預設為原名加 ` (copy)`）、`--runtime-id`（複製到其他執行時時必須同時指定 `--model`）、`--no-skills`；`custom_env`、`mcp_config`、`runtime_config` 等機密配置不會複製，需用與 `create` 相同的 flag 重新提供 |
 | | `tasks <id>` | 檢視 AI 代理的執行 | |
 | | `avatar <id>` | 上傳頭像 | |

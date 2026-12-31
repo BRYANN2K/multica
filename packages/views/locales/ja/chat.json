@@ -5,7 +5,8 @@
     "no_agent_description": "エージェントを作成すると、ここで要望を話し合い、タスクに分解してもらえます。",
     "no_agent_action": "新規エージェント",
     "select_prompt": "会話を選ぶか、＋ で新規作成してください",
-    "agent_link_no_access": "このエージェントとチャットする権限がありません。"
+    "agent_link_no_access": "このエージェントとチャットする権限がありません。",
+    "deleted_elsewhere": "このチャットは削除されました"
   },
   "fab": {
     "running": "Multica が作業中です...",
@@ -207,7 +208,10 @@
     "retry_fresh_context": "新しいコンテキストで再試行",
     "project_fresh_context_guidance": "この会話はモデルのコンテキスト上限を超えました。再試行するか新しいメッセージを送ると、プロジェクトのコンテキストを保ったまま新しいモデルセッションで続行できます。",
     "in_place_fresh_context_guidance": "この会話はモデルのコンテキスト上限を超えました。再試行するか新しいメッセージを送ると、新しいモデルセッションで続行できます。",
-    "context_compacted_notice": "以前のコンテキストを整理しました"
+    "context_compacted_notice": "以前のコンテキストを整理しました",
+    "asks_you": "{{agent}} からの質問",
+    "agent_asks_you": "エージェントからの質問",
+    "answer_otherwise": "別の形で答える"
   },
   "session_history": {
     "untitled": "無題",
@@ -359,7 +363,7 @@
   "header": {
     "main_chat": "メインチャット",
     "main_menu_hint": "クリックでオプションを表示",
-    "cards_other": "このチャットのカード {{count}} 件",
+    "cards_other": "このチャットのタスク {{count}} 件",
     "agent_settings": "エージェント設定",
     "rename": "名前を変更",
     "delete": "チャットを削除",
@@ -368,7 +372,7 @@
     "title_menu_hint": "クリックでメニュー、ダブルクリックで名前変更",
     "state": {
       "work": "作業中",
-      "wait": "あなたの返事待ち",
+      "wait": "あなたの対応待ち",
       "failed": "失敗"
     }
   },
@@ -523,11 +527,12 @@
       "days_hint": "日数。過ぎると終了し、エージェントが知らせます。",
       "max_turns": "見張りごとの返信数",
       "max_turns_hint": "1 つの見張りがエージェントを起こせる最大回数。"
-    }
+    },
+    "review": "レビュー"
   },
   "model_menu": {
     "label": "モデルと思考量",
-    "note": "{{name}} の今後のすべての実行（チャットとカード）に適用されます。",
+    "note": "{{name}} の今後のすべての実行（チャットとタスク）に適用されます。",
     "effort": "思考量",
     "effort_default": "CLI の設定",
     "empty": "一致するモデルがありません",
@@ -540,13 +545,13 @@
   "bots": {
     "search": "検索",
     "clear_search": "検索をクリア",
-    "working_other": "{{count}} 件のカードを作業中",
-    "waiting_other": "{{count}} 件のカードで待機中",
+    "working_other": "{{count}} 件のタスクを作業中",
+    "waiting_other": "{{count}} 件のタスクで待機中",
     "failed": "前回の実行に失敗",
     "failed_card": "{{card}}: 失敗",
     "idle": "待機中",
     "idle_threads_other": "待機中 · スレッド {{count}} 件",
-    "cards_waiting_other": "保留中のカード {{count}} 件",
+    "cards_waiting_other": "保留中のタスク {{count}} 件",
     "card_running": "実行中",
     "card_queued": "キュー内",
     "more_threads_other": "他 {{count}} 件",
@@ -558,7 +563,7 @@
     "unset_main": "通常のスレッドにする",
     "others": "その他のチャット",
     "no_match": "該当なし",
-    "cards_error": "カードを読み込めませんでした。",
+    "cards_error": "タスクを読み込めませんでした。",
     "retry": "再試行"
   },
   "run": {
@@ -586,7 +591,7 @@
     "after_run": "この実行の後に読まれます",
     "newer": "新しい実行が始まりました。",
     "open_newer": "開く",
-    "none": "このカードにはまだ実行がありません",
+    "none": "このタスクにはまだ実行がありません",
     "load_failed": "実行を読み込めませんでした。",
     "stop_failed": "実行を停止できませんでした。",
     "messages_other": "メッセージ {{count}} 件",
@@ -594,7 +599,7 @@
     "files_other": "{{count}} ファイル",
     "settings": {
       "title": "チャットでの実行",
-      "description": "カードでのボットの実行を会話として表示する方法。",
+      "description": "タスクでのボットの実行を会話として表示する方法。",
       "open_messages": "開いたままのメッセージ数",
       "open_messages_hint": "ボットの最新メッセージです。古いものは 1 行に折りたたまれます。",
       "wait_seconds": "待機とみなす停止時間",

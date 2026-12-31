@@ -6,7 +6,7 @@
   "missing": "読み込めませんでした：{{parts}}。それ以外は最新です。",
   "part": {
     "runs": "実行",
-    "waits": "カードの待機理由",
+    "waits": "タスクの待機理由",
     "workflows": "ワークフロー",
     "projects": "プロジェクト",
     "questions": "エージェントの質問",
@@ -14,7 +14,7 @@
   },
   "count": {
     "open_other": "オープン {{count}} 件",
-    "you_other": "あなた待ち {{count}} 件",
+    "you_other": "あなたの対応待ち {{count}} 件",
     "nobody_other": "担当なし {{count}} 件",
     "running_other": "実行中 {{count}} 件",
     "blocked_other": "ブロック中 {{count}} 件",
@@ -24,7 +24,7 @@
   },
   "you": {
     "title": "あなたへ",
-    "nothing": "あなた待ちのカードはありません。",
+    "nothing": "あなたの対応待ちのタスクはありません。",
     "more_other": "さらに {{count}} 件を表示",
     "less": "表示を減らす",
     "answer": "回答する",
@@ -44,8 +44,8 @@
     "checks_ok": "チェック成功",
     "checks_running": "チェック実行中",
     "checks_failed_other": "チェック {{count}} 件失敗",
-    "no_check": "このカードに表示できるチェックはありません。",
-    "no_pull": "このカードに紐づくプルリクエストはありません。",
+    "no_check": "このタスクに表示できるチェックはありません。",
+    "no_pull": "このタスクに紐づくプルリクエストはありません。",
     "approve_ready": "{{agent}} が承認を待っています。",
     "approve_held": "{{cards}} の後に始まります。承認は今すぐできます。",
     "unblock_hint": "{{time}} から、あなたの対応待ちで停止中です。",
@@ -64,7 +64,7 @@
   },
   "nobody": {
     "title": "担当なし",
-    "stopped": "{{agent}} は{{since}}にカードを引き継がずに停止しました。",
+    "stopped": "{{agent}} は{{since}}にタスクを引き継がずに停止しました。",
     "crashed": "{{agent}} の実行が{{since}}にクラッシュしました。",
     "no_run": "このステップの実行はありません。最終更新は{{since}}です。",
     "offline": "{{agent}} を開始できません：{{machine}} はオフラインです",
@@ -83,18 +83,18 @@
     "no_project": "プロジェクトなし",
     "loop": "{{cards}} が互いを待っています",
     "done_count": "{{total}} 件中 {{done}} 件完了",
-    "finished_other": "完了したカード {{count}} 件",
+    "finished_other": "完了したタスク {{count}} 件",
     "alone_hint": "ブロックなし",
     "busy": "{{agent}} が {{total}} 件を実行中",
     "free_other": "{{agents}} は空いています"
   },
   "row": {
     "done": "完了",
-    "you": "あなた待ち",
+    "you": "あなたの対応待ち",
     "running": "{{agent}} が作業中（{{time}} から）",
     "starting": "{{agent}} がまもなく開始",
     "after": "{{cards}} の後",
-    "held": "別のカード待ち",
+    "held": "別のタスク待ち",
     "person": "{{name}} が担当",
     "unknown": "不明",
     "no_run": "まだ実行なし",
@@ -117,7 +117,7 @@
   "settings": {
     "open": "プランの設定",
     "description": "プランが知らせる内容とタイミング。",
-    "nobody": "担当のいないカードを知らせる",
+    "nobody": "担当のいないタスクを知らせる",
     "nobody_hint": "実行、担当者、既知の待機理由がない分数。",
     "auto_restart": "クラッシュした実行を再開",
     "auto_restart_hint": "ステップごとに1回、あなたの承認後のみ。利用枠を消費します。",
@@ -222,7 +222,9 @@
     "see_comment": "コメントを見る",
     "see_proof": "{{name}} の証拠を見る",
     "see_verdict": "{{name}} の確認を見る",
-    "copy": "コピー"
+    "copy": "コピー",
+    "your_verdict": "あなたの判定",
+    "save_failed": "判定を保存できませんでした"
   },
   "train": {
     "open": "トレインを準備",

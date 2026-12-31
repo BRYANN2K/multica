@@ -145,6 +145,9 @@
     "load_error": {
       "title": "Não foi possível carregar os documentos",
       "fallback": "Algo deu errado. Tente novamente."
+    },
+    "pick": {
+      "title": "Escolha um documento"
     }
   },
   "intro": {

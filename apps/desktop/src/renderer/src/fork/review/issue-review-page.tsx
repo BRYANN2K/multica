@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ApiError } from "@multica/core/api";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { issueDetailOptions } from "@multica/core/issues/queries";
 import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
@@ -13,6 +14,8 @@ import { Button } from "@multica/ui/components/ui/button";
 import { Spinner } from "@multica/ui/components/ui/spinner";
 import { cn } from "@multica/ui/lib/utils";
 import { useTimeAgo, useT } from "@multica/views/i18n";
+import { usePlan, usePlanHost } from "@multica/views/projects/plan";
+import { checkState, MergeButton, useTrainMerge, type TrainMerge } from "@multica/views/review-queue";
 import { AppLink } from "@multica/views/navigation";
 import { FORK_WORKTREE_HEAD, type ForkChangedFile, type ForkReviewScope } from "@shared/fork-workbench";
 import { pullReview, readCode, useIssuePulls, type IssuePull } from "../shared/issue-pulls";
@@ -32,27 +35,60 @@ const short = (sha: string) => sha.slice(0, 8);
 const NO_FILES: ForkChangedFile[] = [];
 const size = (file: ForkChangedFile) => file.additions + file.deletions;
 
-export function IssueReviewPage() {
+/** What the review queue lends to the review of one task. */
+export interface InQueue {
+  /** The queue, drawn above this task's own list. */
+  list: ReactNode;
+  /** The params of the address that say which task is read. */
+  keep: Record<string, string>;
+  /** A change was asked for, or the pull request merged. */
+  onVerdict: () => void;
+}
+
+export function IssueReviewPage({ issueId: asked, queue }: { issueId?: string; queue?: InQueue } = {}) {
   const { t } = useT("workbench");
-  const { issueId = "" } = useParams();
+  const { issueId: routed = "" } = useParams();
+  const issueId = asked ?? routed;
   const wsId = useWorkspaceId();
   const { data: issue, error, refetch } = useQuery(issueDetailOptions(wsId, issueId));
   if (error) {
+    const deleted = error instanceof ApiError && error.status === 404;
     return (
-      <Message
-        icon={GitBranch}
-        title={t(($) => $.review.issue_error)}
-        action={
-          <Button variant="outline" size="xs" onClick={() => void refetch()}>
-            {t(($) => $.common.try_again)}
-          </Button>
-        }
-      >
-        {error.message}
-      </Message>
+      <Beside list={queue?.list}>
+        <Message
+          icon={GitBranch}
+          title={deleted ? t(($) => $.review.issue_deleted) : t(($) => $.review.issue_error)}
+          action={
+            deleted ? undefined : (
+              <Button variant="outline" size="xs" onClick={() => void refetch()}>
+                {t(($) => $.common.try_again)}
+              </Button>
+            )
+          }
+        />
+      </Beside>
     );
   }
-  return issue ? <IssueReview key={issue.id} issue={issue} /> : <Loading />;
+  return issue ? (
+    <IssueReview key={issue.id} issue={issue} queue={queue} />
+  ) : (
+    <Beside list={queue?.list}>
+      <Loading />
+    </Beside>
+  );
+}
+
+/** A state with no changes to draw keeps the queue beside it. */
+function Beside({ list, children }: { list: ReactNode; children: ReactNode }) {
+  if (!list) return children;
+  return (
+    <div className="@container/beside h-full min-h-0">
+      <div className="flex h-full min-h-0 @max-2xl/beside:flex-col">
+        <aside className="flex w-[280px] shrink-0 flex-col border-r max-[1100px]:hidden @max-2xl/review:hidden [&>nav]:max-h-none [&>nav]:flex-1 [&>nav]:border-b-0 @max-2xl/beside:max-h-[45%] @max-2xl/beside:w-full @max-2xl/beside:border-r-0 @max-2xl/beside:border-b">{list}</aside>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
+      </div>
+    </div>
+  );
 }
 
 const Loading = () => (
@@ -61,10 +97,11 @@ const Loading = () => (
   </div>
 );
 
-function IssueReview({ issue }: { issue: Issue }) {
+function IssueReview({ issue, queue }: { issue: Issue; queue?: InQueue }) {
   const { t } = useT("workbench");
   const [params, setParams] = usePageParams();
   const { pulls, loading, fetching, error } = useIssuePulls(issue.id);
+  const paths = useWorkspacePaths();
   const { data: work, isPending: workPending } = useQuery(issueWorkOptions(issue.identifier));
   const viewed = useReviewStore((state) => state.viewed);
   const pending = pendingWork(t, work ?? [], pulls);
@@ -81,14 +118,14 @@ function IssueReview({ issue }: { issue: Issue }) {
     : (pulls.find(({ key }) => key === wanted) ?? pulls.find((pull) => pull.open && read(pull) < total(pull)) ?? pulls[0]);
 
   // Reading the last file of a pull request must not swap the page for the next one.
-  const go = (target: ReviewTarget) => setParams({ ...target });
+  const go = (target: ReviewTarget) => setParams({ ...queue?.keep, ...target });
   const settled = !loading && pulls.every(({ code }) => code !== null);
   const chosen = selected?.key;
   useEffect(() => {
     if (settled && chosen && !wanted && !wantedWork) go({ pull: chosen });
   });
 
-  const header = <Header issue={issue} left={left} />;
+  const header = <Header issue={issue} left={queue ? 0 : left} />;
   const openPulls = pulls.filter((pull) => pull.open);
   const donePulls = pulls.filter((pull) => !pull.open);
   const row = (pull: IssuePull) => (
@@ -101,21 +138,28 @@ function IssueReview({ issue }: { issue: Issue }) {
       onClick={() => go({ pull: pull.key })}
     />
   );
+  // In the queue, the pull request on screen is already named there.
+  const own = !queue || openPulls.length + pending.length > 1 || selectedWork !== undefined;
   const aside = (
-    <nav aria-label={t(($) => $.review.pulls)} className="shrink-0 border-b p-1.5">
-      {openPulls.map(row)}
-      {pending.map((item) => (
-        <WorkRow
-          key={item.key}
-          item={item}
-          active={item === selectedWork}
-          onClick={() => go({ work: item.root, branch: item.branch ?? undefined })}
-        />
-      ))}
-      {openPulls.length + pending.length === 0 ? (
-        <p className="px-2 py-1 text-caption text-muted-foreground">{t(($) => $.review.nothing_to_merge)}</p>
+    <>
+      {queue?.list}
+      {own ? (
+        <nav aria-label={t(($) => $.review.pulls)} className="max-h-1/4 shrink-0 overflow-y-auto border-b p-1.5">
+          {openPulls.map(row)}
+          {pending.map((item) => (
+            <WorkRow
+              key={item.key}
+              item={item}
+              active={item === selectedWork}
+              onClick={() => go({ work: item.root, branch: item.branch ?? undefined })}
+            />
+          ))}
+          {openPulls.length + pending.length === 0 ? (
+            <p className="px-2 py-1 text-caption text-muted-foreground">{t(($) => $.review.nothing_to_merge)}</p>
+          ) : null}
+        </nav>
       ) : null}
-    </nav>
+    </>
   );
   const asideEnd =
     donePulls.length > 0 ? (
@@ -125,7 +169,17 @@ function IssueReview({ issue }: { issue: Issue }) {
     ) : null;
 
   if (selectedWork) {
-    return <WorkReview key={selectedWork.key} issue={issue} item={selectedWork} header={header} aside={aside} asideEnd={asideEnd} />;
+    return (
+      <WorkReview
+        key={selectedWork.key}
+        issue={issue}
+        item={selectedWork}
+        header={header}
+        aside={aside}
+        asideEnd={asideEnd}
+        onVerdict={queue?.onVerdict}
+      />
+    );
   }
   if (selected) {
     return (
@@ -138,14 +192,31 @@ function IssueReview({ issue }: { issue: Issue }) {
         header={header}
         aside={aside}
         asideEnd={asideEnd}
+        onVerdict={queue?.onVerdict}
+        queued={queue !== undefined}
       />
     );
   }
-  if (loading || workPending) return <Loading />;
   return (
-    <Message icon={GitBranch} title={error ? t(($) => $.review.pulls_error) : t(($) => $.review.no_code)}>
-      {error ?? t(($) => $.review.no_code_hint)}
-    </Message>
+    <Beside list={queue?.list}>
+      {loading || workPending ? (
+        <Loading />
+      ) : (
+        <Message
+          icon={GitBranch}
+          title={error ? t(($) => $.review.pulls_error) : t(($) => $.review.no_code)}
+          action={
+            queue ? undefined : (
+              <Button variant="outline" size="xs" render={<AppLink href={paths.issueDetail(issueRouteRef(issue))} />} nativeButton={false}>
+                {t(($) => $.review.open_task, { issue: issue.identifier })}
+              </Button>
+            )
+          }
+        >
+          {error ? undefined : t(($) => $.review.no_code_hint)}
+        </Message>
+      )}
+    </Beside>
   );
 }
 
@@ -244,6 +315,7 @@ interface Frame {
   header: ReactNode;
   aside: ReactNode;
   asideEnd: ReactNode;
+  onVerdict?: () => void;
 }
 
 function PullReview({
@@ -254,7 +326,15 @@ function PullReview({
   header,
   aside,
   asideEnd,
-}: Frame & { pull: IssuePull; file: string | null; fetching: boolean }) {
+  onVerdict,
+  queued,
+}: Frame & {
+  pull: IssuePull;
+  file: string | null;
+  fetching: boolean;
+  /** Read from the queue, where the header counts nothing across pull requests. */
+  queued: boolean;
+}) {
   const { t } = useT("workbench");
   const client = useQueryClient();
   const review = pullReview(pull.key);
@@ -292,6 +372,8 @@ function PullReview({
       ].join(" ")
     : "";
   const reviewTitle = t(($) => $.review.title_of, { what: `${link} ${title}` });
+  const { train } = usePlanHost();
+  const mergeable = pull.open && (pull.pr.provider ?? "github") === "github" ? train : undefined;
 
   return (
     <ChangesView
@@ -309,7 +391,9 @@ function PullReview({
       parts={parts}
       toolbar={() => header}
       tools={() => (
-        <Button
+        <>
+          <ChecksBadge pull={pull} />
+          <Button
           size="xs"
           variant={since ? "brandSubtle" : "outline"}
           aria-pressed={since !== null}
@@ -320,6 +404,7 @@ function PullReview({
           <History />
           {t(($) => $.review.since)}
         </Button>
+        </>
       )}
       aside={aside}
       asideEnd={asideEnd}
@@ -350,7 +435,8 @@ function PullReview({
           <Message icon={GitBranch} title={t(($) => $.review.nothing_changed)} />
         )
       }
-      footer={(reveal) => (
+      footer={(reveal) => {
+        const footer = (merge: TrainMerge | null) => (
         <Footer>
           <NotesPopover
             root={review}
@@ -359,11 +445,11 @@ function PullReview({
             onJump={(note) => reveal(note.path)}
             sendable={false}
           />
-          <span className="text-caption text-muted-foreground tabular-nums">{t(($) => $.review.on_pull, { number })}</span>
-          <span className="ml-auto text-caption text-muted-foreground tabular-nums">
+          <Standing unread={queued ? unread : 0} merge={merge} number={number} />
+          <span className="text-caption text-muted-foreground tabular-nums">
             <HeldCount criteria={guide.criteria} />
           </span>
-          <span className="flex shrink-0 gap-2">
+          <span className="ml-auto flex min-w-0 flex-wrap justify-end gap-2">
             {pull.open && code ? (
               <AskAgent
                 issue={issue}
@@ -372,6 +458,7 @@ function PullReview({
                 suggestion={mergeRequest}
                 placeholder={t(($) => $.review.merge_placeholder, { number })}
                 content={() => `[${pull.key}](${url})`}
+                onSent={onVerdict}
                 hint={
                   notes.length > 0
                     ? t(($) => $.review.notes_unsent, { count: notes.length })
@@ -389,13 +476,74 @@ function PullReview({
                 label={(agent) => (agent ? t(($) => $.review.send_back_to, { agent }) : t(($) => $.review.send_back))}
                 placeholder={t(($) => $.review.add_to_notes)}
                 content={() => notesToMarkdown(notes, reviewTitle, t)}
-                onSent={() => clearNotes(review)}
+                onSent={() => {
+                  clearNotes(review);
+                  onVerdict?.();
+                }}
+              />
+            ) : pull.open ? (
+              <AskAgent
+                issue={issue}
+                kind="notes"
+                needsText
+                label={() => t(($) => $.review.ask_change)}
+                placeholder={t(($) => $.review.ask_change_placeholder)}
+                content={() => `[${pull.key}](${url})`}
+                onSent={onVerdict}
               />
             ) : null}
+            {merge ? <MergeButton merge={merge} /> : null}
           </span>
         </Footer>
-      )}
+        );
+        return mergeable ? (
+          <Merging issue={issue} pr={pull.pr} train={mergeable} onMerged={onVerdict}>
+            {footer}
+          </Merging>
+        ) : (
+          footer(null)
+        );
+      }}
     />
+  );
+}
+
+/** Reads what the train needs, only where the app has one. */
+function Merging({
+  issue,
+  pr,
+  train,
+  onMerged,
+  children,
+}: {
+  issue: Issue;
+  pr: IssuePull["pr"];
+  train: NonNullable<ReturnType<typeof usePlanHost>["train"]>;
+  onMerged?: () => void;
+  children: (merge: TrainMerge) => ReactNode;
+}) {
+  const plan = usePlan(useWorkspaceId());
+  const merge = useTrainMerge({
+    plan,
+    train,
+    repo: `${pr.repo_owner}/${pr.repo_name}`,
+    number: pr.number,
+    projectId: issue.project_id,
+    onMerged: () => onMerged?.(),
+  });
+  return children(merge);
+}
+
+/** What is left to do before a verdict, else what merging does. */
+function Standing({ unread, merge, number }: { unread: number; merge: TrainMerge | null; number: number }) {
+  const { t } = useT("workbench");
+  return (
+    <span className="mr-auto min-w-0 text-label text-muted-foreground">
+      <span className="tabular-nums">
+        {unread > 0 ? t(($) => $.review.to_read, { count: unread }) : t(($) => $.review.on_pull, { number })}
+      </span>
+      {merge?.note ? <span className="block text-caption">{merge.note}</span> : null}
+    </span>
   );
 }
 
@@ -409,8 +557,30 @@ function ShowAll({ onClick }: { onClick: () => void }) {
 }
 
 const Footer = ({ children }: { children: ReactNode }) => (
-  <footer className="flex min-h-11 shrink-0 items-center gap-3 border-t px-3 py-1.5">{children}</footer>
+  <footer className="flex min-h-14 shrink-0 flex-wrap items-center gap-3 border-t px-4 py-2">{children}</footer>
 );
+
+function ChecksBadge({ pull }: { pull: IssuePull }) {
+  const { t } = useT("review");
+  const { state, passed, failed, total } = checkState(pull.pr);
+  if (state === "none") return null;
+  return (
+    <span
+      className={cn(
+        "mr-1 shrink-0 rounded-md px-2 py-0.5 text-caption tabular-nums",
+        state === "passed" && "bg-success/15 text-success",
+        state === "failed" && "bg-destructive/10 text-destructive",
+        state === "running" && "bg-muted text-muted-foreground",
+      )}
+    >
+      {state === "passed"
+        ? t(($) => $.queue.checks_passed, { count: total })
+        : state === "failed"
+          ? t(($) => $.queue.checks_failed, { count: failed })
+          : t(($) => $.queue.checks_running, { passed, total })}
+    </span>
+  );
+}
 
 /**
  * For files read at an earlier commit, what moved since. A file is left out, and
@@ -498,7 +668,7 @@ function PullIntro({ pull }: { pull: IssuePull }) {
   );
 }
 
-function WorkReview({ issue, item, header, aside, asideEnd }: Frame & { item: PendingWork }) {
+function WorkReview({ issue, item, header, aside, asideEnd, onVerdict }: Frame & { item: PendingWork }) {
   const { t } = useT("workbench");
   const client = useQueryClient();
   const { root, branch } = item;
@@ -563,7 +733,10 @@ function WorkReview({ issue, item, header, aside, asideEnd }: Frame & { item: Pe
                 label={(agent) => (agent ? t(($) => $.review.send_back_to, { agent }) : t(($) => $.review.send_back))}
                 placeholder={t(($) => $.review.add_to_notes)}
                 content={() => notesToMarkdown(notes, title, t)}
-                onSent={() => clearNotes(review)}
+                onSent={() => {
+                  clearNotes(review);
+                  onVerdict?.();
+                }}
               />
             </span>
           ) : null}

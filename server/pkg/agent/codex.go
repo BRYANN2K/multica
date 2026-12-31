@@ -1709,6 +1709,22 @@ func (b *codexBackend) executeOnce(ctx context.Context, prompt string, opts Exec
 			}
 		}
 
+		if opts.prepareOnly {
+			if !resumed {
+				closeProc()
+				resCh <- Result{Status: "failed", Error: "codex did not resume the thread"}
+				return
+			}
+			proc.endTurn()
+			proc.threadID = threadID
+			parked := b.cfg.WarmPool.parkPrepared("codex", threadID, proc, opts.warmIdleTTL)
+			if mcpBinding != nil && mcpBinding.Finish != nil {
+				mcpBinding.Finish(parked, threadID)
+			}
+			resCh <- Result{Status: "completed", SessionID: threadID}
+			return
+		}
+
 		// A warm hit reuses the loaded thread and matching config fingerprint.
 		if b.cfg.CodexInheritUserHooks && !proc.hookCheckReusable {
 			proc.hookCheckReusable = c.checkUserHooks(runCtx, threadID)

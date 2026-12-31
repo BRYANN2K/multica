@@ -174,6 +174,8 @@ import type {
   WorkspaceRuntimeRateLimitsResponse,
   Attachment,
   ChatSession,
+  ChatSessionPage,
+  ChatSessionPageFilters,
   ChatPinnedAgent,
   ChatMessage,
   ChatMessagesPage,
@@ -389,6 +391,32 @@ import { parseWithFallback } from "./schema";
 import { getApiRequestObserver } from "./request-observer";
 import { ApiError, errorCode } from "./errors";
 import {
+  EMPTY_FACTORY_LIVE,
+  EMPTY_FACTORY_SUMMARIES,
+  EMPTY_FACTORY_TASK_PAGE,
+  EMPTY_ISSUE_CARD_FACTS,
+  EMPTY_ISSUE_VERDICTS,
+  EMPTY_WINDOW_COUNTS,
+  FactoryLiveSchema,
+  FactorySummariesSchema,
+  FactoryTaskPageSchema,
+  IssueCardFactsResponseSchema,
+  IssueLaneSchema,
+  IssueVerdictsSchema,
+  WindowCountsSchema,
+  type IssueCardFacts,
+} from "./factory-schemas";
+import type { FactoryDraftInput, IssueVerdictInput } from "../factory/types";
+import type {
+  FactoryLive,
+  FactorySummary,
+  FactoryTaskPage,
+  FactoryTaskState,
+  FactoryWorkflow,
+  IssueVerdict,
+  WindowCounts,
+} from "../types/factory";
+import {
   RuntimeProfileSchema,
   RuntimeProfileListSchema,
   AgentTaskListSchema,
@@ -408,6 +436,7 @@ import {
   ChatPendingTaskSchema,
   ChatQueuedTaskSchema,
   ChatSessionListSchema,
+  ChatSessionPageSchema,
   PrioritizeQueuedChatTaskResponseSchema,
   ReorderQueuedChatTasksResponseSchema,
   SendChatMessageResponseSchema,
@@ -440,6 +469,7 @@ import {
   EMPTY_CHAT_PENDING_TASK,
   EMPTY_CHAT_QUEUED_TASK,
   EMPTY_CHAT_SESSION_LIST,
+  EMPTY_CHAT_SESSION_PAGE,
   EMPTY_PRIORITIZE_QUEUED_CHAT_TASK_RESPONSE,
   EMPTY_REORDER_QUEUED_CHAT_TASKS_RESPONSE,
   EMPTY_AGENT_BUILDER_SESSION,
@@ -1080,6 +1110,12 @@ type WorkspaceScope = string | { workspaceId: string };
  * is for a save that others wait behind; see `answerOrTimeout`.
  */
 type ApiRequestInit = RequestInit & { readOnly?: boolean; failUnanswered?: boolean };
+
+/** A route this server does not have, as opposed to a resource it does not have. */
+function isMissingEndpoint(error: ApiError): boolean {
+  if (error.status === 405) return true;
+  return error.status === 404 && errorCode(error) === undefined;
+}
 
 function workspaceHeader(
   scope?: WorkspaceScope,
@@ -5670,6 +5706,33 @@ export class ApiClient {
     });
   }
 
+  /** A message is being written: the discussion's machine may start its agent
+   *  ahead. No run is created. */
+  async prewarmChatSession(sessionId: string, idleSeconds: number): Promise<void> {
+    await this.fetch(`/api/chat/sessions/${encodeURIComponent(sessionId)}/prewarm`, {
+      method: "POST",
+      body: JSON.stringify({ idle_seconds: idleSeconds }),
+    });
+  }
+
+  /** One page of discussions, with a title search. */
+  async listChatSessionPage(
+    params: ChatSessionPageFilters & { cursor?: string },
+    workspace?: WorkspaceScope,
+  ): Promise<ChatSessionPage> {
+    const query = new URLSearchParams({ limit: String(params.limit ?? 50) });
+    if (params.status) query.set("status", params.status);
+    if (params.agentId) query.set("agent_id", params.agentId);
+    if (params.q) query.set("q", params.q);
+    if (params.cursor) query.set("cursor", params.cursor);
+    const raw: unknown = await this.fetch(`/api/chat/sessions?${query}`, {
+      headers: workspaceHeader(workspace),
+    });
+    return parseWithFallback(raw, ChatSessionPageSchema, EMPTY_CHAT_SESSION_PAGE, {
+      endpoint: "GET /api/chat/sessions?limit=",
+    });
+  }
+
   async createChatSession(
     data: {
       agent_id: string;
@@ -6520,6 +6583,228 @@ export class ApiClient {
 
   async deleteIssueWorkflow(id: string): Promise<void> {
     await this.fetch(`/api/issue-workflows/${id}`, { method: "DELETE" });
+  }
+
+  // ── Factory ──────────────────────────────────────────────────────────────
+  // A server that predates these endpoints answers 404: reads then resolve to
+  // an empty value with `supported: false`, so nothing retries or breaks.
+
+  private async fetchFactory<T extends object>(
+    path: string,
+    wsId: string,
+    schema: ZodType,
+    fallback: T,
+    endpoint: string,
+    init?: ApiRequestInit,
+    unsupported?: (error: ApiError) => boolean,
+  ): Promise<T & { supported: boolean }> {
+    let raw: unknown;
+    try {
+      raw = await this.fetch<unknown>(path, { ...init, headers: workspaceHeader({ workspaceId: wsId }) });
+    } catch (error) {
+      if (error instanceof ApiError && (isMissingEndpoint(error) || unsupported?.(error))) {
+        return { ...fallback, supported: false };
+      }
+      throw error;
+    }
+    return { ...parseWithFallback(raw, schema, fallback, { endpoint }), supported: true };
+  }
+
+  async getFactoryLive(
+    wsId: string,
+    workflowId: string,
+    params: { projectId?: string | null; days?: number; perStep?: number } = {},
+    signal?: AbortSignal,
+  ): Promise<FactoryLive & { supported: boolean }> {
+    const query = new URLSearchParams();
+    if (params.projectId) query.set("project_id", params.projectId);
+    if (params.days) query.set("days", String(params.days));
+    if (params.perStep !== undefined) query.set("per_step", String(params.perStep));
+    const suffix = query.size > 0 ? `?${query}` : "";
+    return this.fetchFactory(
+      `/api/issue-workflows/${workflowId}/live${suffix}`,
+      wsId,
+      FactoryLiveSchema,
+      EMPTY_FACTORY_LIVE,
+      "GET /api/issue-workflows/{id}/live",
+      { signal },
+    );
+  }
+
+  async getFactorySummaries(
+    wsId: string,
+    signal?: AbortSignal,
+  ): Promise<{ workflows: FactorySummary[]; supported: boolean }> {
+    return this.fetchFactory(
+      `/api/issue-workflows/live`,
+      wsId,
+      FactorySummariesSchema,
+      EMPTY_FACTORY_SUMMARIES,
+      "GET /api/issue-workflows/live",
+      { signal },
+      // An older server reads "live" as a workflow id.
+      (error) => error.status === 400,
+    );
+  }
+
+  async listFactoryTasks(
+    wsId: string,
+    workflowId: string,
+    filters: {
+      statusKey?: string;
+      agentId?: string;
+      laneKey?: string;
+      state?: FactoryTaskState;
+      projectId?: string | null;
+      q?: string;
+      limit?: number;
+    },
+    cursor?: string | null,
+    signal?: AbortSignal,
+  ): Promise<FactoryTaskPage & { supported: boolean }> {
+    const query = new URLSearchParams();
+    if (filters.statusKey) query.set("status_key", filters.statusKey);
+    if (filters.agentId) query.set("agent_id", filters.agentId);
+    if (filters.laneKey) query.set("lane_key", filters.laneKey);
+    if (filters.state) query.set("state", filters.state);
+    if (filters.projectId) query.set("project_id", filters.projectId);
+    if (filters.q) query.set("q", filters.q);
+    if (filters.limit) query.set("limit", String(filters.limit));
+    if (cursor) query.set("cursor", cursor);
+    const suffix = query.size > 0 ? `?${query}` : "";
+    return this.fetchFactory(
+      `/api/issue-workflows/${workflowId}/tasks${suffix}`,
+      wsId,
+      FactoryTaskPageSchema,
+      EMPTY_FACTORY_TASK_PAGE,
+      "GET /api/issue-workflows/{id}/tasks",
+      { signal },
+    );
+  }
+
+  async getIssueVerdicts(
+    wsId: string,
+    issueId: string,
+    signal?: AbortSignal,
+  ): Promise<{ verdicts: IssueVerdict[]; supported: boolean }> {
+    return this.fetchFactory(
+      `/api/issues/${issueId}/verdicts`,
+      wsId,
+      IssueVerdictsSchema,
+      EMPTY_ISSUE_VERDICTS,
+      "GET /api/issues/{id}/verdicts",
+      { signal },
+    );
+  }
+
+  async saveIssueVerdicts(issueId: string, verdicts: IssueVerdictInput[]): Promise<IssueVerdict[]> {
+    const raw = await this.fetch<unknown>(`/api/issues/${issueId}/verdicts`, {
+      method: "PUT",
+      body: JSON.stringify({ verdicts }),
+    });
+    return parseWithFallback(raw, IssueVerdictsSchema, EMPTY_ISSUE_VERDICTS, {
+      endpoint: "PUT /api/issues/{id}/verdicts",
+    }).verdicts;
+  }
+
+  async getWindowCounts(wsId: string, signal?: AbortSignal): Promise<WindowCounts & { supported: boolean }> {
+    return this.fetchFactory(
+      `/api/window/counts`,
+      wsId,
+      WindowCountsSchema,
+      EMPTY_WINDOW_COUNTS,
+      "GET /api/window/counts",
+      { signal },
+    );
+  }
+
+  /** Facts of many cards at once, instead of several requests per card. */
+  async getIssueCardFacts(
+    wsId: string,
+    issueIds: string[],
+    signal?: AbortSignal,
+  ): Promise<{ facts: IssueCardFacts[]; supported: boolean }> {
+    return this.fetchFactory(
+      `/api/issues/card-facts`,
+      wsId,
+      IssueCardFactsResponseSchema,
+      EMPTY_ISSUE_CARD_FACTS,
+      "POST /api/issues/card-facts",
+      { method: "POST", body: JSON.stringify({ issue_ids: issueIds }), readOnly: true, signal },
+    );
+  }
+
+  async setIssueLane(issueId: string, laneKey: string | null): Promise<{ issue_id: string; lane_key: string | null }> {
+    const raw = await this.fetch<unknown>(`/api/issues/${issueId}/lane`, {
+      method: "PUT",
+      body: JSON.stringify({ lane_key: laneKey }),
+    });
+    return parseWithFallback(raw, IssueLaneSchema, { issue_id: issueId, lane_key: laneKey }, {
+      endpoint: "PUT /api/issues/{id}/lane",
+    });
+  }
+
+  /** Lets a task that hit its returns limit go again. */
+  async releaseIssueHold(issueId: string): Promise<void> {
+    await this.fetch(`/api/issues/${issueId}/workflow-hold/release`, { method: "POST" });
+  }
+
+  /**
+   * Saves the draft over the one stamped `baseDraftVersion` (none: ""). A draft
+   * written since answers 409 `workflow_draft_changed`, a workflow published
+   * since 409 `workflow_changed`.
+   */
+  async saveFactoryDraft(
+    workflowId: string,
+    draft: FactoryDraftInput,
+    baseDraftVersion?: string,
+  ): Promise<FactoryWorkflow> {
+    const raw = await this.fetch<unknown>(`/api/issue-workflows/${workflowId}/draft`, {
+      method: "PUT",
+      body: JSON.stringify({ ...draft, base_draft_version: baseDraftVersion }),
+    });
+    return parseWithFallback(raw, IssueWorkflowSchema, EMPTY_ISSUE_WORKFLOW, {
+      endpoint: "PUT /api/issue-workflows/{id}/draft",
+    }) as FactoryWorkflow;
+  }
+
+  /**
+   * Puts the draft in use. Answers like a workflow save: 409
+   * `workflow_status_mapping_required` when tasks sit on a removed status.
+   */
+  async publishFactoryDraft(
+    workflowId: string,
+    data: { status_mapping?: Record<string, string>; draft_version?: string } = {},
+  ): Promise<FactoryWorkflow> {
+    const raw = await this.fetch<unknown>(`/api/issue-workflows/${workflowId}/draft/publish`, {
+      method: "POST",
+      body: JSON.stringify({ status_mapping: data.status_mapping, draft_version: data.draft_version }),
+    });
+    return parseWithFallback(raw, IssueWorkflowSchema, EMPTY_ISSUE_WORKFLOW, {
+      endpoint: "POST /api/issue-workflows/{id}/draft/publish",
+    }) as FactoryWorkflow;
+  }
+
+  /** What publishing the draft would move, without doing it. */
+  async previewFactoryPublish(workflowId: string): Promise<IssueWorkflowDryRunResponse> {
+    const raw = await this.fetch<unknown>(`/api/issue-workflows/${workflowId}/draft/publish`, {
+      method: "POST",
+      body: JSON.stringify({ dry_run: true }),
+      readOnly: true,
+    });
+    return parseWithFallback(raw, IssueWorkflowDryRunResponseSchema, EMPTY_ISSUE_WORKFLOW_DRY_RUN, {
+      endpoint: "POST /api/issue-workflows/{id}/draft/publish (dry run)",
+    });
+  }
+
+  /** With `baseDraftVersion`, a draft written since is kept: 409. */
+  async discardFactoryDraft(workflowId: string, baseDraftVersion?: string): Promise<FactoryWorkflow> {
+    const query =
+      baseDraftVersion === undefined ? "" : `?${new URLSearchParams({ base_draft_version: baseDraftVersion })}`;
+    const raw = await this.fetch<unknown>(`/api/issue-workflows/${workflowId}/draft${query}`, { method: "DELETE" });
+    return parseWithFallback(raw, IssueWorkflowSchema, EMPTY_ISSUE_WORKFLOW, {
+      endpoint: "DELETE /api/issue-workflows/{id}/draft",
+    }) as FactoryWorkflow;
   }
 
   /**

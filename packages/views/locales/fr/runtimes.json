@@ -1,6 +1,6 @@
 {
   "page": {
-    "title": "Runtimes",
+    "title": "Machines",
     "scope_mine": "Les miens",
     "scope_all": "Tous",
     "live": "En direct",
@@ -38,7 +38,7 @@
     },
     "groups": {
       "machines": {
-        "title": "Machines"
+        "title": "Ordinateurs"
       },
       "cloud": {
         "title": "Services cloud",
@@ -60,7 +60,7 @@
       "no_matches": "Aucune machine ni aucun service cloud ne correspond"
     },
     "filters": {
-      "all": "Tous les runtimes",
+      "all": "Toutes les machines",
       "online": "En ligne",
       "offline": "Hors ligne"
     }

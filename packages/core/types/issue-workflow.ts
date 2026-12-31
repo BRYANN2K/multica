@@ -57,6 +57,8 @@ export interface IssueWorkflow {
   project_ids: string[];
   created_at: string;
   updated_at: string;
+  /** This state of the workflow, finer than `updated_at`; see `base_version`. */
+  version?: string;
 }
 
 export interface ListIssueWorkflowsResponse {
@@ -89,6 +91,11 @@ export interface IssueWorkflowWriteRequest {
   /** Destination for issues on statuses an edit removes, keyed by removed status. */
   status_mapping?: Record<string, string>;
   dry_run?: boolean;
+  /**
+   * The `version` the edit started from. Sent, a workflow that changed since
+   * answers 409 `workflow_changed`.
+   */
+  base_version?: string;
 }
 
 /** A status some issues are on that the target workflow does not list. */

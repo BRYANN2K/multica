@@ -10,8 +10,34 @@
     "editing": "Editando",
     "browsing": "Navegando",
     "done": "Terminado",
-    "failed": "Fallido"
+    "failed": "Fallido",
+    "asking": "Espera su respuesta",
+    "offline": "Sin conexión",
+    "asleep": "Dormido",
+    "quota": "Sin cuota"
   },
   "head_label": "{{agent}}, {{activity}}",
-  "head_label_action": "{{agent}}, {{activity}}: {{action}}"
+  "head_label_action": "{{agent}}, {{activity}}: {{action}}",
+  "editor": {
+    "title": "Luz",
+    "use_light": "Luz",
+    "use_picture": "Imagen",
+    "picture_hint": "Elija una imagen. La luz queda guardada.",
+    "preview_label": "Luz de {{name}}",
+    "sizes_label": "La luz en los tamaños en que aparece",
+    "random": "Al azar",
+    "reset": "Volver al nombre",
+    "undo": "Deshacer",
+    "letters": "Letras",
+    "letters_hint": "Hasta 24. Si está vacío, el nombre da la forma.",
+    "seed": "Semilla",
+    "color": "Color",
+    "threads": "Hilos",
+    "threads_name": "Según el nombre",
+    "threads_rings": "Anillos",
+    "threads_ribs": "Costillas",
+    "threads_thread": "Un solo hilo",
+    "threads_braid": "Trenza",
+    "threads_mesh": "Malla"
+  }
 }

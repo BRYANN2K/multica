@@ -1,0 +1,55 @@
+{
+  "queue": {
+    "label": "待审查队列",
+    "waiting": "等你处理",
+    "soon": "即将就绪",
+    "here": "此电脑上",
+    "local": "本地更改",
+    "by": "作者：{{name}}",
+    "draft": "草稿",
+    "working": "智能体正在处理",
+    "conflicts": "有冲突",
+    "checks_failed_other": "{{count}} 项检查失败",
+    "checks_running": "检查 {{passed}}/{{total}}",
+    "checks_passed_other": "{{count}} 项检查通过",
+    "empty": "没有等待你审查的内容",
+    "failed": "无法读取队列",
+    "retry": "重试"
+  },
+  "next": {
+    "offer": "下一个：{{title}}",
+    "open": "打开",
+    "dismiss": "关闭",
+    "none": "没有其他待审查的内容。"
+  },
+  "detail": {
+    "deleted": "此任务已删除",
+    "load_failed": "无法读取此拉取请求",
+    "gone": "此任务已没有关联的拉取请求",
+    "conflicts": "与基础分支存在冲突。",
+    "failed_checks": "失败的检查",
+    "read_diff": "查看更改",
+    "open_on_host": "在代码托管平台打开",
+    "merge_on_host": "合并需在代码托管平台进行。",
+    "ask": "要求修改"
+  },
+  "ask": {
+    "sent": "{{agent}} 已收到你的请求",
+    "no_agent": "没有可接收此请求的智能体。",
+    "to": "发给",
+    "label": "要求的修改",
+    "placeholder": "说明需要修改的内容",
+    "failed": "请求未发送。你的文字已保留。",
+    "sent_as": "将作为评论发布到 {{issue}}",
+    "send": "发送",
+    "retry": "重试"
+  },
+  "merge": {
+    "merge": "合并",
+    "hold": "长按合并",
+    "failed": "合并未开始。请重试。",
+    "busy": "此仓库已有合并正在进行。",
+    "plan_failed": "无法准备合并。",
+    "into_other": "{{checks}} 通过后合并到 {{target}}。"
+  }
+}

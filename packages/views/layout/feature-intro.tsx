@@ -33,7 +33,8 @@ export function featureDocsHref(slug: FeatureDocsSlug, language?: string): strin
 
 interface FeatureIntroProps {
   icon: IconComponent;
-  label: string;
+  /** The pill above the title. Left out where the header already says it. */
+  label?: string;
   title: string;
   description: string;
   /** Primary call to action, usually the feature's create flow. */
@@ -88,10 +89,12 @@ export function FeatureIntro({
           )}
         >
           <div className="flex max-w-md flex-col items-start">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-2.5 py-1 text-caption font-medium text-brand">
-              <Icon aria-hidden="true" className="size-3.5" />
-              {label}
-            </span>
+            {label && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-2.5 py-1 text-caption font-medium text-brand">
+                <Icon aria-hidden="true" className="size-3.5" />
+                {label}
+              </span>
+            )}
             <h2
               id={titleId}
               className="mt-4 text-title-lg font-semibold text-balance [word-break:auto-phrase] @xl/intro:text-display-sm @5xl/intro:text-display"

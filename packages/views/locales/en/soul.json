@@ -10,8 +10,34 @@
     "editing": "Editing",
     "browsing": "Browsing",
     "done": "Done",
-    "failed": "Failed"
+    "failed": "Failed",
+    "asking": "Waiting for your answer",
+    "offline": "Offline",
+    "asleep": "Asleep",
+    "quota": "Out of quota"
   },
   "head_label": "{{agent}}, {{activity}}",
-  "head_label_action": "{{agent}}, {{activity}}: {{action}}"
+  "head_label_action": "{{agent}}, {{activity}}: {{action}}",
+  "editor": {
+    "title": "Light",
+    "use_light": "Light",
+    "use_picture": "Picture",
+    "picture_hint": "Choose a picture. The light stays saved.",
+    "preview_label": "Light of {{name}}",
+    "sizes_label": "The light at the sizes it shows",
+    "random": "Random",
+    "reset": "Back to the name",
+    "undo": "Undo",
+    "letters": "Letters",
+    "letters_hint": "Up to 24. Empty, the name makes the shape.",
+    "seed": "Seed",
+    "color": "Color",
+    "threads": "Threads",
+    "threads_name": "From the name",
+    "threads_rings": "Rings",
+    "threads_ribs": "Ribs",
+    "threads_thread": "One thread",
+    "threads_braid": "Braid",
+    "threads_mesh": "Mesh"
+  }
 }

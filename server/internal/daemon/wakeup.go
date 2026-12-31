@@ -416,7 +416,16 @@ func (d *Daemon) readTaskWakeupMessagesForConnection(conn *websocket.Conn, taskW
 			if payload.RuntimeID != "" {
 				d.logger.Debug("task wakeup received", "runtime_id", payload.RuntimeID, "task_id", payload.TaskID)
 			}
+			d.noteWokenTask(payload.RuntimeID, payload.TaskID)
 			d.signalTaskWakeup(taskWakeups, payload.RuntimeID)
+		case protocol.EventDaemonPrewarm:
+			var payload protocol.PrewarmPayload
+			if err := json.Unmarshal(msg.Payload, &payload); err != nil || payload.ChatSessionID == "" {
+				d.logger.Debug("prewarm websocket invalid payload", "error", err)
+				continue
+			}
+			// Own goroutine: starting a process must not hold the read pump.
+			go d.handlePrewarm(payload)
 		case protocol.EventDaemonTaskSupplementAvailable:
 			var payload protocol.TaskAvailablePayload
 			if err := json.Unmarshal(msg.Payload, &payload); err != nil {

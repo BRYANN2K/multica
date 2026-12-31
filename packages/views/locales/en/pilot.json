@@ -1,12 +1,5 @@
 {
   "title": "Pilot",
-  "page": {
-    "nothing": "Nothing waits for you",
-    "today": "Today",
-    "all": "The whole plan",
-    "waiting_one": "{{count}} thing waits for you",
-    "waiting_other": "{{count}} things wait for you"
-  },
   "side": {
     "label": "Work list",
     "find": "Find a task",
@@ -53,8 +46,8 @@
     "squads": "Squads",
     "apps": "Apps",
     "all_views": "All views",
-    "working_one": "{{count}} at work",
-    "working_other": "{{count}} at work"
+    "working_one": "{{count}} task at work",
+    "working_other": "{{count}} tasks at work"
   },
   "day": {
     "title": "The agents’ day",
@@ -70,39 +63,94 @@
       "rest": "at rest"
     }
   },
-  "deck": {
-    "title": "Decisions",
-    "settled": "All settled.",
-    "position": "Decision {{at}} of {{total}}",
-    "count": "{{at}} of {{total}}",
-    "previous": "Previous",
-    "next": "Next",
-    "try": "Try it",
-    "try_named": "Try {{name}}",
-    "kind": {
-      "answer": "Question",
-      "decide": "Decision",
-      "pull": "PR #{{number}} to review",
-      "review": "To review",
-      "approve": "Spec to approve",
-      "unblock": "Blocked",
-      "work": "Yours"
-    },
-    "asked_by": "{{agent}} asks",
-    "asks": "An agent waits for your answer.",
-    "open": "Open",
-    "review": "Review",
-    "hold_merge": "Hold to merge",
-    "merge": "Merge",
-    "read_spec": "Read the spec",
-    "merges_into_one": "Merges into {{target}} once {{checks}} passes.",
-    "merges_into_other": "Merges into {{target}} once these pass: {{checks}}."
-  },
   "words": {
     "title": "Latest reply from {{agent}}",
     "replying": "replying...",
     "quote": "Quote",
     "open": "In the chat",
     "placeholder": "Write to {{agent}}"
+  },
+  "heading": "What waits for you",
+  "count_one": "{{count}} decision",
+  "count_other": "{{count}} decisions",
+  "tabs": {
+    "todo": "To decide",
+    "plan": "The plan",
+    "done": "Done"
+  },
+  "group": {
+    "stopped": "An agent is stopped",
+    "open": "Nothing is stopped",
+    "running": "Running without you"
+  },
+  "list": {
+    "label": "Decisions"
+  },
+  "keys": "J and K go to the next one",
+  "empty": {
+    "title": "Nothing waits for you",
+    "running_one": "{{count}} task is running without you.",
+    "running_other": "{{count}} tasks are running without you.",
+    "idle": "No task is running."
+  },
+  "running": {
+    "row": "{{agent}} is working",
+    "someone": "At work",
+    "hint": "Nothing to decide here. It goes on without you."
+  },
+  "kind": {
+    "answer": "Question",
+    "decide": "Decision",
+    "review": "To review",
+    "approve": "Spec to approve",
+    "unblock": "Blocked",
+    "work": "Yours to do",
+    "failed": "Run failed",
+    "quota": "Out of quota",
+    "checks": "Checks failed",
+    "notice": "Needs you",
+    "held": "Held"
+  },
+  "asks": {
+    "answer": "{{agent}} asks you",
+    "decide": "{{agent}} waits for your decision",
+    "review": "{{agent}} asks you to review",
+    "approve": "{{agent}} asks you to approve",
+    "unblock": "{{agent}} is blocked",
+    "work": "{{agent}} left it to you",
+    "failed": "The run of {{agent}} failed",
+    "quota": "{{agent}} is out of quota",
+    "checks": "Checks failed on the work of {{agent}}",
+    "notice": "{{agent}} needs you",
+    "held": "The task of {{agent}} is held"
+  },
+  "detail": {
+    "stopped_ago": "Stopped {{ago}}",
+    "came_ago": "Arrived {{ago}}",
+    "open": "Open the task",
+    "review": "Review the changes",
+    "on_host": "Open the pull request",
+    "pull": "Pull request #{{number}}",
+    "checks_failed_one": "{{count}} of {{total}} checks failed",
+    "checks_failed_other": "{{count}} of {{total}} checks failed",
+    "failed": "This could not be loaded.",
+    "retry": "Retry",
+    "unread_question": "The question cannot be read here. Open the task.",
+    "deleted": "This task was deleted.",
+    "no_spec": "The task has no text to approve. Open it to read the discussion.",
+    "quota": "The account this agent uses has no quota left, so the run stopped.",
+    "run_failed": "The run stopped on an error. Nothing more happens until it runs again.",
+    "resets": "Quota comes back at {{time}}.",
+    "log": "Show the error",
+    "not_started": "The run did not start. Check the connection, then retry.",
+    "not_sent": "It was not sent. Check the connection, then retry.",
+    "run_again": "Run again",
+    "dismiss": "Dismiss",
+    "try": "Try it",
+    "try_named": "Try {{name}}",
+    "ask_fix": "Ask {{agent}} to fix the checks",
+    "fix_text": "The checks of this pull request fail. Please fix them.",
+    "looked": "{{agent}} looked at",
+    "advises_looked": "{{agent}} advises “{{option}}”, and looked at"
   }
 }

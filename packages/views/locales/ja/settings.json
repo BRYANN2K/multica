@@ -210,6 +210,10 @@
       "short_hint": "エージェントの中間やり取りを折りたたむ"
     },
     "chat_agents_title": "チャットとエージェント",
+    "prewarm": "入力中にエージェントを起動する",
+    "prewarm_description": "会話でメッセージを書き始めると、そのマシンがエージェントを先に起動します。モデルには何も送られないため、利用枠は消費されません。返信が一度あった会話で、Claude と Codex に対応します。",
+    "prewarm_delay": "停止するまでの時間",
+    "prewarm_delay_minutes": "{{minutes}} 分",
     "issues_section_title": "イシュー",
     "reset_fields": "デフォルトに戻す",
     "issue_fields_short_hint": "その他は ⋯ メニューに収納",
@@ -595,7 +599,7 @@
         "description": "プロジェクト一覧を開きます。"
       },
       "goAutopilots": {
-        "label": "自動化へ移動",
+        "label": "オートメーションへ移動",
         "description": "ワークスペースの自動化を開きます。"
       },
       "goAgents": {

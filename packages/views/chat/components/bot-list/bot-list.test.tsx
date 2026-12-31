@@ -182,10 +182,10 @@ describe("BotList", () => {
     render(tree([]));
     const link = await screen.findByRole("link", { name: /ACME-17/ });
     expect(link.textContent).toContain("Card 17");
-    expect(row("a").textContent).toContain("Working on 1 card");
+    expect(row("a").textContent).toContain("Working on 1 task");
     act(() => qc.setQueryData(agentTaskSnapshotKeys.list("ws"), [task("q", "i18", "queued")]));
     await waitFor(() => expect(screen.queryByRole("link", { name: /ACME-17/ })).toBeNull());
-    expect(row("a").textContent).toContain("Waiting on 1 card");
+    expect(row("a").textContent).toContain("Waiting on 1 task");
   });
 
   it("AC-C1-6 folds the blocked cards in one row", async () => {
@@ -194,7 +194,7 @@ describe("BotList", () => {
       total: 3,
     });
     render(tree([]));
-    const fold = await screen.findByRole("button", { name: "3 cards waiting" });
+    const fold = await screen.findByRole("button", { name: "3 tasks waiting" });
     expect(screen.queryAllByRole("link")).toHaveLength(0);
     fireEvent.click(fold);
     expect(await screen.findAllByRole("link")).toHaveLength(3);
@@ -215,7 +215,7 @@ describe("BotList", () => {
     api.getAgentTaskSnapshot.mockResolvedValue([task("t", "i17"), task("u", "i18")]);
     useBotListStore.setState({ folded: { a: true } });
     render(tree([session("s")]));
-    await waitFor(() => expect(row("a").textContent).toContain("Working on 2 cards"));
+    await waitFor(() => expect(row("a").textContent).toContain("Working on 2 tasks"));
     fireEvent.change(screen.getByRole("textbox", { name: "Search" }), {
       target: { value: "acme-17" },
     });
@@ -229,7 +229,7 @@ describe("BotList", () => {
     api.getAgentTaskSnapshot.mockRejectedValue(new Error("down"));
     const thread = session("s");
     render(tree([thread]));
-    expect((await screen.findByRole("alert")).textContent).toContain("Cards could not be loaded.");
+    expect((await screen.findByRole("alert")).textContent).toContain("Tasks could not be loaded.");
     fireEvent.click(screen.getByText("Chat s"));
     expect(handlers.onSelectSession).toHaveBeenCalledWith(thread);
     api.getAgentTaskSnapshot.mockResolvedValue([]);

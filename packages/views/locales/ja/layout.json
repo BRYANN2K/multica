@@ -6,22 +6,24 @@
     "my_issues": "マイタスク",
     "issues": "タスク",
     "projects": "プロジェクト",
-    "autopilots": "オートパイロット",
+    "autopilots": "オートメーション",
     "agents": "エージェント",
     "squads": "スクワッド",
     "agents_and_squads": "エージェントとスクワッド",
     "usage": "分析",
-    "runtimes": "ランタイム",
+    "runtimes": "マシン",
     "skills": "スキル",
     "apps": "アプリ",
     "settings": "設定",
     "views": "ビュー",
-    "docs": "ドキュメント"
+    "docs": "ドキュメント",
+    "factory": "ファクトリー",
+    "review": "レビュー"
   },
   "tab": {
     "issue": "タスク",
     "project": "プロジェクト",
-    "autopilot": "オートパイロット",
+    "autopilot": "オートメーション",
     "agent": "エージェント",
     "member": "メンバー",
     "squad": "スクワッド",
@@ -284,7 +286,7 @@
     },
     "autopilots": {
       "all": "すべてのオートパイロット",
-      "list": "オートパイロット",
+      "list": "オートメーション",
       "templates": "テンプレートから"
     }
   },

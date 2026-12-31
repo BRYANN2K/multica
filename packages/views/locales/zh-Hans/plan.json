@@ -6,7 +6,7 @@
   "missing": "无法读取：{{parts}}。其余内容是最新的。",
   "part": {
     "runs": "运行",
-    "waits": "卡片在等待什么",
+    "waits": "任务在等待什么",
     "workflows": "工作流",
     "projects": "项目",
     "questions": "智能体的问题",
@@ -44,8 +44,8 @@
     "checks_ok": "检查全部通过",
     "checks_running": "检查进行中",
     "checks_failed_other": "{{count}} 项检查失败",
-    "no_check": "此卡片没有可显示的检查。",
-    "no_pull": "此卡片没有关联拉取请求。",
+    "no_check": "此任务没有可显示的检查。",
+    "no_pull": "此任务没有关联拉取请求。",
     "approve_ready": "{{agent}} 在等你同意。",
     "approve_held": "将在 {{cards}} 之后开始。你现在就可以批准。",
     "unblock_hint": "自 {{time}} 起停止，等你处理。",
@@ -64,7 +64,7 @@
   },
   "nobody": {
     "title": "无人处理",
-    "stopped": "{{agent}} 于 {{since}} 停止，未移交卡片。",
+    "stopped": "{{agent}} 于 {{since}} 停止，未移交任务。",
     "crashed": "{{agent}} 的运行于 {{since}} 崩溃。",
     "no_run": "此步骤没有运行。上次更改：{{since}}。",
     "offline": "{{agent}} 无法启动：{{machine}} 已离线",
@@ -78,12 +78,12 @@
     "disk": "{{machine}}：磁盘仅剩 {{percent}}% 可用。"
   },
   "plan": {
-    "alone": "独立卡片",
+    "alone": "独立任务",
     "no_spec": "没有规格",
     "no_project": "无项目",
     "loop": "{{cards}} 互相等待",
     "done_count": "已完成 {{done}}/{{total}}",
-    "finished_other": "{{count}} 张已完成卡片",
+    "finished_other": "{{count}} 个已完成任务",
     "alone_hint": "没有阻塞",
     "busy": "{{agent}} 正在处理 {{total}} 个",
     "free_other": "{{agents}} 空闲"
@@ -94,7 +94,7 @@
     "running": "{{agent}} 自 {{time}} 起在处理",
     "starting": "{{agent}} 即将开始",
     "after": "在 {{cards}} 之后",
-    "held": "被另一张卡片阻塞",
+    "held": "被另一个任务阻塞",
     "person": "由 {{name}} 处理",
     "unknown": "未知",
     "no_run": "尚无运行",
@@ -117,7 +117,7 @@
   "settings": {
     "open": "计划设置",
     "description": "计划会提醒什么，以及何时提醒。",
-    "nobody": "提醒无人处理的卡片",
+    "nobody": "提醒无人处理的任务",
     "nobody_hint": "没有运行、没有人、也没有已知等待的分钟数。",
     "auto_restart": "重启崩溃的运行",
     "auto_restart_hint": "每一步仅一次，且仅在你批准之后。会消耗你的配额。",
@@ -222,7 +222,9 @@
     "see_comment": "查看评论",
     "see_proof": "查看 {{name}} 的证据",
     "see_verdict": "查看 {{name}} 的检查",
-    "copy": "复制"
+    "copy": "复制",
+    "your_verdict": "你的判定",
+    "save_failed": "未能保存你的判定"
   },
   "train": {
     "open": "准备合并列车",

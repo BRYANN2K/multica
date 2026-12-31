@@ -6,14 +6,14 @@
   "missing": "읽지 못했습니다: {{parts}}. 나머지는 최신입니다.",
   "part": {
     "runs": "실행",
-    "waits": "카드가 기다리는 항목",
+    "waits": "작업이 기다리는 항목",
     "workflows": "워크플로",
     "projects": "프로젝트",
     "questions": "에이전트의 질문",
     "pulls": "풀 리퀘스트"
   },
   "count": {
-    "open_other": "열린 카드 {{count}}개",
+    "open_other": "열린 작업 {{count}}개",
     "you_other": "내 차례 {{count}}개",
     "nobody_other": "담당 없음 {{count}}개",
     "running_other": "진행 중 {{count}}개",
@@ -32,7 +32,7 @@
     "read": "검토",
     "approve": "스펙 승인",
     "unblock": "차단 해제",
-    "work": "내 카드",
+    "work": "내 작업",
     "button_answer": "답변",
     "button_review": "리뷰 열기",
     "button_approve": "승인",
@@ -44,8 +44,8 @@
     "checks_ok": "체크 통과",
     "checks_running": "체크 진행 중",
     "checks_failed_other": "체크 {{count}}개 실패",
-    "no_check": "이 카드에 표시할 점검이 없습니다.",
-    "no_pull": "이 카드에 연결된 풀 리퀘스트가 없습니다.",
+    "no_check": "이 작업에 표시할 점검이 없습니다.",
+    "no_pull": "이 작업에 연결된 풀 리퀘스트가 없습니다.",
     "approve_ready": "{{agent}}이(가) 승인을 기다립니다.",
     "approve_held": "{{cards}} 다음에 시작됩니다. 지금 승인할 수 있습니다.",
     "unblock_hint": "{{time}}부터 내 조치를 기다리며 멈춰 있습니다.",
@@ -64,7 +64,7 @@
   },
   "nobody": {
     "title": "담당 없음",
-    "stopped": "{{agent}}이(가) {{since}} 카드를 넘기지 않고 멈췄습니다.",
+    "stopped": "{{agent}}이(가) {{since}} 작업을 넘기지 않고 멈췄습니다.",
     "crashed": "{{agent}}의 실행이 {{since}} 중단되었습니다.",
     "no_run": "이 단계에 실행이 없습니다. 마지막 변경: {{since}}.",
     "offline": "{{agent}}을(를) 시작할 수 없음: {{machine}} 오프라인",
@@ -78,12 +78,12 @@
     "disk": "{{machine}}: 디스크 여유 공간이 {{percent}}%뿐입니다."
   },
   "plan": {
-    "alone": "독립 카드",
+    "alone": "독립 작업",
     "no_spec": "스펙 없음",
     "no_project": "프로젝트 없음",
     "loop": "{{cards}}이(가) 서로를 기다립니다",
     "done_count": "{{total}}개 중 {{done}}개 완료",
-    "finished_other": "완료된 카드 {{count}}개",
+    "finished_other": "완료된 작업 {{count}}개",
     "alone_hint": "막는 것 없음",
     "busy": "{{agent}} {{total}}개 진행 중",
     "free_other": "{{agents}} 대기 중"
@@ -94,7 +94,7 @@
     "running": "{{agent}} 작업 중, {{time}}부터",
     "starting": "{{agent}} 곧 시작",
     "after": "{{cards}} 다음",
-    "held": "다른 카드를 기다림",
+    "held": "다른 작업을 기다림",
     "person": "{{name}} 담당",
     "unknown": "알 수 없음",
     "no_run": "아직 실행 없음",
@@ -117,7 +117,7 @@
   "settings": {
     "open": "플랜 설정",
     "description": "플랜이 알리는 내용과 시점.",
-    "nobody": "담당이 없는 카드 알리기",
+    "nobody": "담당이 없는 작업 알리기",
     "nobody_hint": "실행, 담당자, 알려진 대기 없이 지난 분.",
     "auto_restart": "중단된 실행 다시 시작",
     "auto_restart_hint": "단계마다 한 번, 내가 승인한 뒤에만. 사용량을 소모합니다.",
@@ -222,7 +222,9 @@
     "see_comment": "댓글 보기",
     "see_proof": "{{name}}의 증거 보기",
     "see_verdict": "{{name}}의 확인 보기",
-    "copy": "복사"
+    "copy": "복사",
+    "your_verdict": "내 판정",
+    "save_failed": "판정을 저장하지 못했습니다"
   },
   "train": {
     "open": "트레인 준비",

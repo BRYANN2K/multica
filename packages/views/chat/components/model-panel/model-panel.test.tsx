@@ -73,6 +73,7 @@ function Box() {
         </div>
       </div>
       <p>elsewhere</p>
+      <button type="button" onClick={panel.sent}>Send without a pointer</button>
     </ModelPanelHostContext>
   );
 }
@@ -158,6 +159,16 @@ describe("the model panel inside the box", () => {
     const user = await open();
     await user.click(screen.getByText("elsewhere"));
     await waitFor(() => expect(panel()).toBeNull());
+    expect(screen.getByRole("textbox", { name: "Draft" })).toHaveValue("keep me");
+  });
+
+  it("folds when the message leaves, without taking the keyboard", async () => {
+    await open();
+    screen.getByRole("textbox", { name: "Draft" }).focus();
+    // As Enter does in the text: no pointer event says to leave.
+    fireEvent.click(screen.getByRole("button", { name: "Send without a pointer" }));
+    await waitFor(() => expect(panel()).toBeNull());
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
     expect(screen.getByRole("textbox", { name: "Draft" })).toHaveValue("keep me");
   });
 

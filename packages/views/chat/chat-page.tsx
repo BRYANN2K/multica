@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Bot, History, MessageSquare, Plus } from "@multica/ui/icons";
 import { toast } from "sonner";
+import { useOptionalWS } from "@multica/core/realtime";
 import { Button } from "@multica/ui/components/ui/button";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { useIsCompact } from "@multica/ui/hooks/use-mobile";
@@ -111,6 +112,10 @@ export function ChatPage() {
   const urlNew = searchParams.get("new") === "1";
   const urlRun = searchParams.get("run") || null;
   const urlRunAgent = searchParams.get("by") || null;
+  // The home of the full window: nothing sent yet. Unlike `?new=1` it stays in
+  // the address until the first message gives the chat a session.
+  const urlHome = searchParams.get("home") === "1" && !urlSession;
+  const emptyChatPath = () => (urlHome ? `${wsPaths.chat()}?home=1` : wsPaths.chat());
   const pendingListSelection = useRef<ChatSession | null>(null);
   // Back or Forward just landed on the bare list entry.
   const steppedToList = useRef(false);
@@ -128,7 +133,7 @@ export function ChatPage() {
   // Multica 1.0 opens Chat from many places (sidebar, shortcuts, command bar,
   // desktop menu). They all link to the bare page, which returns to the chat
   // this window had open last.
-  const resumesLastChat = v1Enabled && !urlSession && !urlAgent && !urlNew && !urlRun;
+  const resumesLastChat = v1Enabled && !urlSession && !urlAgent && !urlNew && !urlRun && !urlHome;
 
   // URL → store: deep link, refresh, notification click, back/forward.
   useEffect(() => {
@@ -152,7 +157,7 @@ export function ChatPage() {
       c.setActiveSession(urlSession);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reconcile URL/route changes, not store updates
-  }, [isCurrentChatRoute, workspaceSlug, urlSession]);
+  }, [isCurrentChatRoute, workspaceSlug, urlSession, urlHome]);
 
   // store → URL: thread selection, "new chat", sessions created by sending, and
   // the last chat when a bare link resumes it.
@@ -227,6 +232,24 @@ export function ChatPage() {
   );
 
   const consumedAgentIntent = useRef<string | null>(null);
+  // The open chat was deleted from somewhere else: say so, and open the one next
+  // to it. Deleted here, it has left the list before the event comes.
+  const ws = useOptionalWS();
+  const latest = useRef({ c, isSurfaceActive });
+  latest.current = { c, isSurfaceActive };
+  useEffect(
+    () =>
+      ws?.subscribe("chat:session_deleted", (payload) => {
+        const { c: chat, isSurfaceActive: seen } = latest.current;
+        const id = (payload as { chat_session_id?: string }).chat_session_id;
+        const open = chat.sessions.find((session) => session.id === id);
+        if (!seen || !open || chat.activeSessionId !== id) return;
+        toast(t(($) => $.page.deleted_elsewhere));
+        chat.advanceSelectionAfterArchive(open);
+      }),
+    [ws, t],
+  );
+
   const supersedeAgentIntent = () => {
     if (urlAgent) consumedAgentIntent.current = urlAgent;
   };
@@ -360,7 +383,7 @@ export function ChatPage() {
     if (!isCurrentChatRoute || getCurrentSlug() !== workspaceSlug) return;
     if (!urlNew) return;
     startNewChat(null);
-    replace(wsPaths.chat());
+    replace(emptyChatPath());
     // eslint-disable-next-line react-hooks/exhaustive-deps -- consume the one-shot ?new=1 intent once per URL change
   }, [isCurrentChatRoute, workspaceSlug, urlNew]);
 
@@ -376,13 +399,13 @@ export function ChatPage() {
     if (agent) {
       consumedAgentIntent.current = urlAgent;
       startNewChat(agent);
-      replace(wsPaths.chat());
+      replace(emptyChatPath());
       return;
     }
     if (c.agentsSettled) {
       consumedAgentIntent.current = urlAgent;
       toast.error(t(($) => $.page.agent_link_no_access));
-      replace(wsPaths.chat());
+      replace(emptyChatPath());
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- consume when the URL param or the resolving agent list changes
   }, [isCurrentChatRoute, workspaceSlug, urlAgent, c.availableAgents, c.agentsSettled]);
@@ -528,7 +551,13 @@ export function ChatPage() {
         conversation={c.conversation}
         enterTransition={activeTransition}
         allowBodyFocusRedirect
-        onNewChat={c.activeAgent ? () => startNewChat(c.activeAgent) : undefined}
+        onNewChat={
+          c.activeAgent
+            ? () =>
+                // In the window a new chat is the home's: the page in front stays.
+                hosted ? push(wsPaths.chatWithAgent(c.activeAgent!.id)) : startNewChat(c.activeAgent)
+            : undefined
+        }
         inputContextItems={contextItems}
         extraFocusRequest={composerFocus.focusRequest}
         appliedFocusRequest={composerFocus.appliedFocusRequest}
@@ -644,7 +673,7 @@ export function ChatPage() {
   }
 
   // -- Desktop: list column + conversation -----------------------------------
-  const hasTarget = !!c.activeSessionId || composingNew || !!cardRun;
+  const hasTarget = !!c.activeSessionId || composingNew || !!cardRun || (urlHome && !noAgentPage);
   const conversationStage = (
     <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
       {effectiveListCollapsed && !c.currentSession && !cardRun ? (

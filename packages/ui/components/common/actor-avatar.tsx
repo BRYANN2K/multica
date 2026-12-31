@@ -9,6 +9,7 @@ import {
   type AvatarSize,
 } from "@multica/ui/lib/avatar-size";
 import { parseAvatarEmoji } from "@multica/ui/lib/avatar-emoji";
+import { useActorPicture } from "@multica/ui/lib/actor-picture";
 import { MulticaIcon } from "./multica-icon";
 
 interface ActorAvatarProps {
@@ -39,12 +40,15 @@ function ActorAvatar({
   // hover cards portaled out of the control keep their own avatar sizes.
   const diameter = `var(--avatar-slot-size, ${AVATAR_SIZE_PX[size]}px)`;
   const scaled = (ratio: number) => `calc(${diameter} * ${ratio})`;
-  const emoji = parseAvatarEmoji(avatarUrl);
-  const showsSystemMark = isSystem && !emoji && (!avatarUrl || imgError);
+  // An agent may be drawn by the app instead of by its stored picture.
+  const drawn = useActorPicture({ name, avatarUrl, size: AVATAR_SIZE_PX[size] }, !!isAgent);
+  const picture = drawn ?? avatarUrl;
+  const emoji = parseAvatarEmoji(picture);
+  const showsSystemMark = isSystem && !emoji && (!picture || imgError);
 
   useEffect(() => {
     setImgError(false);
-  }, [avatarUrl]);
+  }, [picture]);
 
   // Every actor — member, agent, squad, or system — takes the same shape:
   // `--avatar-radius`, a circle unless a theme sets it. This is the single
@@ -61,7 +65,7 @@ function ActorAvatar({
         // colour keeps it whole when a theme squares the avatar.
         showsSystemMark
           ? "bg-multica-ink dark:bg-multica-paper"
-          : (!avatarUrl || emoji || imgError) && "bg-muted text-muted-foreground",
+          : (!picture || emoji || imgError) && "bg-muted text-muted-foreground",
         className,
         // rounded-avatar stays last so a call-site `className` can never
         // override the shape — it is the theme's choice, not a per-site one.
@@ -78,9 +82,9 @@ function ActorAvatar({
         >
           {emoji}
         </span>
-      ) : avatarUrl && !imgError ? (
+      ) : picture && !imgError ? (
         <img
-          src={avatarUrl}
+          src={picture}
           alt={name}
           className="h-full w-full object-cover"
           onError={() => setImgError(true)}

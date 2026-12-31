@@ -31,8 +31,8 @@ export function parseLsof(out: string): { pid: string; command: string; port: nu
   return [...found.values()];
 }
 
-/** Name a process after the project folder it runs in. */
-async function projectNames(pids: string[]): Promise<Map<string, string>> {
+/** The folder each process runs in, the home folder aside: it names no project. */
+async function workingFolders(pids: string[]): Promise<Map<string, string>> {
   const result = new Map<string, string>();
   if (pids.length === 0) return result;
   try {
@@ -43,7 +43,7 @@ async function projectNames(pids: string[]): Promise<Map<string, string>> {
     for (const line of stdout.split("\n")) {
       if (line[0] === "p") pid = line.slice(1);
       else if (line[0] === "n" && line.length > 2 && line.slice(1) !== homedir()) {
-        result.set(pid, basename(line.slice(1)));
+        result.set(pid, line.slice(1));
       }
     }
   } catch {
@@ -59,13 +59,11 @@ async function devServers(): Promise<ForkLocalServer[]> {
       maxBuffer: 4 * 1024 * 1024,
     });
     const listening = parseLsof(stdout);
-    const folders = await projectNames([...new Set(listening.map((item) => item.pid))]);
-    return listening.map(({ pid, command, port }) => ({
-      name: folders.get(pid) || command,
-      url: `http://localhost:${port}`,
-      port,
-      source: "process",
-    }));
+    const folders = await workingFolders([...new Set(listening.map((item) => item.pid))]);
+    return listening.map(({ pid, command, port }) => {
+      const cwd = folders.get(pid);
+      return { name: (cwd && basename(cwd)) || command, url: `http://localhost:${port}`, port, source: "process", cwd };
+    });
   } catch {
     return [];
   }

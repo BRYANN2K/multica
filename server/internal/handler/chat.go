@@ -203,23 +203,38 @@ func (h *Handler) ListChatSessions(w http.ResponseWriter, r *http.Request) {
 	}
 
 	status := r.URL.Query().Get("status")
+	page, ok := parseChatSessionPage(w, r)
+	if !ok {
+		return
+	}
 
 	// Two call sites → two row types with identical shape. Collect into a
 	// common response slice via small per-branch loops.
 	var resp []ChatSessionResponse
-	if status == "all" {
+	if status == "all" || (page != nil && status == "archived") {
 		// The full list (active and archived) is what clients load and refetch
 		// after every chat event, so it reads the replica when one is
 		// configured; the access checks above still read primary. A refetch
 		// that reaches the replica before it replays the write that prompted
 		// it shows the previous list or unread count until the next chat event.
-		rows, err := dbreader.Read(r.Context(), h.ReadSelector, dbreader.BusinessChatSessionList, dbreader.EventualConsistency,
-			func(ctx context.Context, q *db.Queries) ([]db.ListAllChatSessionsByCreatorRow, error) {
-				return q.ListAllChatSessionsByCreator(ctx, db.ListAllChatSessionsByCreatorParams{
-					WorkspaceID: parseUUID(workspaceID),
-					CreatorID:   parseUUID(userID),
-				})
+		params := db.ListAllChatSessionsByCreatorParams{
+			WorkspaceID: parseUUID(workspaceID),
+			CreatorID:   parseUUID(userID),
+		}
+		var rows []db.ListAllChatSessionsByCreatorRow
+		var err error
+		if page != nil {
+			params.TitleContains, params.OnlyAgentID = page.filters()
+			err = h.readFactory(r.Context(), func(tx pgx.Tx) error {
+				rows, err = h.Queries.WithTx(tx).ListAllChatSessionsByCreator(r.Context(), params)
+				return err
 			})
+		} else {
+			rows, err = dbreader.Read(r.Context(), h.ReadSelector, dbreader.BusinessChatSessionList, dbreader.EventualConsistency,
+				func(ctx context.Context, q *db.Queries) ([]db.ListAllChatSessionsByCreatorRow, error) {
+					return q.ListAllChatSessionsByCreator(ctx, params)
+				})
+		}
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "failed to list chat sessions")
 			return
@@ -241,15 +256,29 @@ func (h *Handler) ListChatSessions(w http.ResponseWriter, r *http.Request) {
 				UnreadCount: int(s.UnreadCount),
 				LastMessage: buildChatLastMessage(s.LastMessageAt, s.LastMessageContent, s.LastMessageRole, s.LastMessageFailureReason, s.LastMessageKind),
 				Pinned:      s.PinnedAt.Valid,
+				pinnedAt:    s.PinnedAt.Time,
+				activityAt:  chatActivityAt(s.LastMessageAt, s.UpdatedAt),
+				WaitsForYou: s.WaitsForYou,
 				CreatedAt:   timestampToString(s.CreatedAt),
 				UpdatedAt:   timestampToString(s.UpdatedAt),
 			})
 		}
 	} else {
-		rows, err := h.Queries.ListChatSessionsByCreator(r.Context(), db.ListChatSessionsByCreatorParams{
+		params := db.ListChatSessionsByCreatorParams{
 			WorkspaceID: parseUUID(workspaceID),
 			CreatorID:   parseUUID(userID),
-		})
+		}
+		var rows []db.ListChatSessionsByCreatorRow
+		var err error
+		if page != nil {
+			params.TitleContains, params.OnlyAgentID = page.filters()
+			err = h.readFactory(r.Context(), func(tx pgx.Tx) error {
+				rows, err = h.Queries.WithTx(tx).ListChatSessionsByCreator(r.Context(), params)
+				return err
+			})
+		} else {
+			rows, err = h.Queries.ListChatSessionsByCreator(r.Context(), params)
+		}
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "failed to list chat sessions")
 			return
@@ -271,13 +300,24 @@ func (h *Handler) ListChatSessions(w http.ResponseWriter, r *http.Request) {
 				UnreadCount: int(s.UnreadCount),
 				LastMessage: buildChatLastMessage(s.LastMessageAt, s.LastMessageContent, s.LastMessageRole, s.LastMessageFailureReason, s.LastMessageKind),
 				Pinned:      s.PinnedAt.Valid,
+				pinnedAt:    s.PinnedAt.Time,
+				activityAt:  chatActivityAt(s.LastMessageAt, s.UpdatedAt),
+				WaitsForYou: s.WaitsForYou,
 				CreatedAt:   timestampToString(s.CreatedAt),
 				UpdatedAt:   timestampToString(s.UpdatedAt),
 			})
 		}
 	}
+	var next *string
+	if page != nil {
+		resp, next = page.cut(resp, status)
+	}
 	if err := h.hydrateChatSessionChannelMetadata(r.Context(), resp); err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to load chat channel metadata")
+		return
+	}
+	if page != nil {
+		writeJSON(w, http.StatusOK, ChatSessionPageResponse{Sessions: resp, NextCursor: next})
 		return
 	}
 	writeJSON(w, http.StatusOK, resp)
@@ -2563,8 +2603,14 @@ type ChatSessionResponse struct {
 	IsCurrentChannelRoute *bool                             `json:"is_current_channel_route,omitempty"`
 	// BranchedFrom is present only for a chat continued from another one.
 	BranchedFrom *ChatBranchResponse `json:"branched_from,omitempty"`
-	CreatedAt             string                            `json:"created_at"`
-	UpdatedAt             string                            `json:"updated_at"`
+	// WaitsForYou is list-only: the latest message offers answers to a question
+	// of the agent and nothing was written after it.
+	WaitsForYou bool   `json:"waits_for_you,omitempty"`
+	CreatedAt   string `json:"created_at"`
+	UpdatedAt   string `json:"updated_at"`
+	// Sort keys of the paged list; never serialized.
+	pinnedAt   time.Time
+	activityAt time.Time
 }
 
 type ChatSessionChannelSourceResponse struct {

@@ -7,7 +7,7 @@ import { Step, Steps } from "fumadocs-ui/components/steps";
 
 Multica is a platform where people and AI agents work together. This tutorial starts from an empty workspace and walks through the entire lifecycle end to end:
 
-- creating a workspace and navigating **Work**, **Team**, **Chat**, and **Autopilot**
+- creating a workspace and navigating **Work**, **Team**, **Chat**, and **Automations**
 - connecting your computer and configuring agents (both manually and through chat)
 - delivering code through issues, inspecting runs, and previewing live with **Environments**
 - tuning agent instructions and pairing an **Engineer** with a read-only **Reviewer**
@@ -64,7 +64,7 @@ The issue list is empty for now — the next steps bring agents in to populate i
 
 Agents execute work on the computers you connect, using the AI coding tools installed there.
 
-This tutorial uses [Multica Desktop](https://multica.ai/download): after signing in, Desktop starts the local daemon automatically, registers your computer, and detects installed AI coding tools. Switch to **Team** in the app rail, open **Runtimes** under **Resources**, and confirm your computer shows as **Online**:
+This tutorial uses [Multica Desktop](https://multica.ai/download): after signing in, Desktop starts the local daemon automatically, registers your computer, and detects installed AI coding tools. Switch to **Team** in the app rail, open **Machines** under **Resources**, and confirm your computer shows as **Online**:
 
 ![Team space showing Runtimes with this computer online](/images/docs/tutorial-runtimes-list.webp)
 
@@ -72,7 +72,7 @@ Click your computer to see each detected AI coding tool and its status:
 
 ![Machine detail showing Claude Code and Codex online](/images/docs/tutorial-runtime-detail.webp)
 
-Desktop is optional: on the **Runtimes** page, click **+** in the top right, choose **Other machine or server**, and run the install commands in a terminal. The daemon runs in the background — see [Daemon and runtimes](/daemon-runtimes).
+Desktop is optional: on the **Machines** page, click **+** in the top right, choose **Other machine or server**, and run the install commands in a terminal. The daemon runs in the background — see [Daemon and runtimes](/daemon-runtimes).
 
 ## Create your first agent
 
@@ -438,7 +438,7 @@ Invited teammates create issues, `@`-mention shared agents, inspect Environments
 
 As your work grows beyond a couple of issues, Multica gives you clean structure to scale this exact loop:
 
-- **Spaces** keep day-to-day focus separate: **Work** (Inbox, saved Views, Projects), **Team** (Agents, Squads, Skills, Runtimes, Analytics), **Chat**, and **Autopilot**.
+- **Spaces** keep day-to-day focus separate: **Work** (Inbox, saved Views, Projects), **Team** (Agents, Squads, Skills, Machines, Analytics), **Chat**, and **Automations**.
 - **Projects** group related issues under shared instructions, repositories, folders, progress forecasts, and optional custom [Workflows](/workflows) that hand off between stages automatically.
 
 Looking back at the full arc: starting from an empty workspace, you connected your computer, built four specialized agents, shipped and previewed your first PR with Environments, encoded feedback into instructions and reusable skills, handed coordination to a squad, and automated weekly audits with Autopilot. By the end, your job narrows to setting direction and signing off on results.

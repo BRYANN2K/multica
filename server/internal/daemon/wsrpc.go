@@ -495,6 +495,9 @@ func (d *Daemon) claimTasksWSFirst(ctx context.Context, daemonID string, runtime
 		if ok {
 			body["held_task_ids"] = held
 		}
+		if woken := d.wokenTaskIDs(); len(woken) > 0 {
+			body[protocol.ClaimWokenTaskIDsField] = woken
+		}
 		return body
 	}
 	if !bypassWSOnce && d.wsRPC.supportsRPCV1() {

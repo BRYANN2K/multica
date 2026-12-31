@@ -2,7 +2,7 @@
 
 import type { SoulPalette } from "./soul-loop";
 import type { SoulActivity } from "./soul-orb";
-import { SOUL_POINTS, soulShape } from "./soul-shape";
+import { SOUL_POINTS, soulShape, soulShapeKey } from "./soul-shape";
 
 const TAU = Math.PI * 2;
 const GOLDEN = 0.6180339887498949;
@@ -26,7 +26,7 @@ const SPIN: Partial<Record<SoulActivity, number>> = {
   editing: 0.18,
   browsing: 0.3,
 };
-const ONE_SHOT: Partial<Record<SoulActivity, number>> = { done: 0.9, failed: 0.6 };
+const ONE_SHOT: Partial<Record<SoulActivity, number>> = { done: 0.9, failed: 0.6, asking: 0.4 };
 /** The moment that stands for each movement when nothing moves. */
 const STILL_AT: Partial<Record<SoulActivity, number>> = {
   thinking: 0.75,
@@ -36,6 +36,16 @@ const STILL_AT: Partial<Record<SoulActivity, number>> = {
   browsing: 0.6,
 };
 
+/** How bright a state stands against a light at rest. */
+const DIM: Partial<Record<SoulActivity, number>> = {
+  waiting: 0.35,
+  done: 1.2,
+  asking: 1.15,
+  offline: 0.3,
+  asleep: 0.3,
+  quota: 0.6,
+};
+
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 const frac = (value: number) => value - Math.floor(value);
 const easeOut = (value: number) => 1 - (1 - value) ** 3;
@@ -43,6 +53,8 @@ const mix = (from: number, to: number, at: number) => from + (to - from) * at;
 const bump = (value: number) => Math.exp(-(value * value));
 
 interface Point {
+  /** Which of the body's points it is. */
+  i: number;
   /** In the body's own space. */
   bx: number;
   by: number;
@@ -54,6 +66,12 @@ interface Point {
   alpha: number;
   size: number;
 }
+
+/** A number from 0 to 1 that only depends on `n`. */
+const noise = (n: number) => frac(Math.sin(n * 127.1) * 43758.5453);
+
+/** The height under which a drained light is still lit. */
+const DRAINED_AT = -0.2;
 
 /** Where the reading band stands: top to bottom of the body, then again. */
 const bandAt = (time: number) => 1 - frac(time / 1.7) * 2;
@@ -113,11 +131,40 @@ function act(activity: SoulActivity, time: number, age: number, point: Point): v
       return;
     }
     case "failed": {
-      const sag = easeOut(clamp01(age / ONE_SHOT.failed!));
-      point.y = point.y * (1 - 0.1 * sag) - sag * (0.05 + 0.2 * point.x * point.x);
-      point.alpha *= 1 - 0.2 * sag;
+      // Breaks into slices that jump, then stay out of line.
+      const at = clamp01(age / ONE_SHOT.failed!);
+      const jump = at < 1 ? Math.floor(at * 9) : 9;
+      const band = Math.floor((point.y + 1.4) / 0.26);
+      const shift = noise(band * 7 + jump) - 0.5;
+      const reach = at < 1 ? mix(0.9, 0.42, easeOut(at)) : 0.42;
+      if (Math.abs(shift) > 0.16) {
+        point.x = Math.round((point.x + shift * reach) / 0.11) * 0.11;
+        point.size *= 1.7;
+      } else {
+        point.alpha *= 0.55;
+      }
       return;
     }
+    case "asking": {
+      const tight = mix(1, 0.78, easeOut(clamp01(age / ONE_SHOT.asking!)));
+      point.x *= tight;
+      point.y *= tight;
+      point.alpha *= 1.15;
+      return;
+    }
+    case "offline":
+      // One point in three.
+      point.alpha *= point.i % 3 === 0 ? 0.85 : 0.04;
+      return;
+    case "asleep":
+      // Lies flat and dim.
+      point.y = point.y * 0.42 - 0.2;
+      point.alpha *= 0.45;
+      return;
+    case "quota":
+      // Drained from the top.
+      if (point.y > DRAINED_AT) point.alpha *= 0.12;
+      return;
     default:
       return;
   }
@@ -138,13 +185,14 @@ function choose(count: number): Uint16Array {
 
 /** Fewer points when small. */
 export function soulPointCount(size: number): number {
+  if (size <= 20) return 300;
   if (size <= 28) return 460;
   if (size <= 44) return 850;
   if (size <= 96) return 1500;
   return SOUL_POINTS;
 }
 
-function colorOf(effort: number | null, palette: SoulPalette): string {
+export function colorOf(effort: number | null, palette: Pick<SoulPalette, "cold" | "warm" | "hot" | "trace">): string {
   if (effort === null) return `color-mix(in oklab, ${palette.cold} 45%, ${palette.trace})`;
   const at = Math.round(clamp01(effort) * 50) / 25;
   return at < 1
@@ -166,11 +214,23 @@ function disc(context: CanvasRenderingContext2D, x: number, y: number, radius: n
 // Drawing is synchronous: every light can share the same scratch.
 const at = { x: new Float32Array(SOUL_POINTS), y: new Float32Array(SOUL_POINTS), d: new Float32Array(SOUL_POINTS) };
 const bucket = new Uint8Array(SOUL_POINTS);
-const point: Point = { bx: 0, by: 0, bz: 0, x: 0, y: 0, z: 0, alpha: 1, size: 1 };
+const point: Point = { i: 0, bx: 0, by: 0, bz: 0, x: 0, y: 0, z: 0, alpha: 1, size: 1 };
 const other: Point = { ...point };
 
+/** What an owner chose of a light, beyond the letters that shape it. */
+export interface SoulLook {
+  seed?: number;
+  weave?: number | null;
+  /** Its own color. Absent: the light takes the color of its effort. */
+  hue?: number;
+}
+
+const shapeOf = (name: string, look: SoulLook) => soulShape(name, look.seed ?? 0, look.weave ?? undefined);
+const keyOfShape = (name: string, look: SoulLook) => soulShapeKey(name, look.seed ?? 0, look.weave ?? undefined);
+
 export class SoulBody {
-  private name: string;
+  private shape: string;
+  private hue: number | undefined;
   private points: Float32Array;
   private from: Float32Array;
   private to: Float32Array;
@@ -193,9 +253,10 @@ export class SoulBody {
   private open = 0;
   private still = false;
 
-  constructor(name: string, effort: number | null, activity: SoulActivity) {
-    this.name = name;
-    this.to = soulShape(name);
+  constructor(name: string, effort: number | null, activity: SoulActivity, look: SoulLook = {}) {
+    this.shape = keyOfShape(name, look);
+    this.hue = look.hue;
+    this.to = shapeOf(name, look);
     this.points = Float32Array.from(this.to);
     this.from = Float32Array.from(this.to);
     this.effort = effort;
@@ -204,13 +265,15 @@ export class SoulBody {
     this.previous = activity;
   }
 
-  set(name: string, effort: number | null, activity: SoulActivity, still: boolean): void {
+  set(name: string, effort: number | null, activity: SoulActivity, still: boolean, look: SoulLook = {}): void {
     this.still = still;
-    if (name !== this.name) {
+    this.hue = look.hue;
+    const shape = keyOfShape(name, look);
+    if (shape !== this.shape) {
       // Taken where it is: a body can change its mind halfway.
       this.from.set(this.points);
-      this.to = soulShape(name);
-      this.name = name;
+      this.to = shapeOf(name, look);
+      this.shape = shape;
       this.morph = 0;
     }
     if (this.effort === null) this.shownEffort = effort ?? 0;
@@ -225,6 +288,15 @@ export class SoulBody {
       this.turned = false;
     }
     if (still) this.settle();
+  }
+
+  /** Where the movement under way ends: for a light that will not make it. */
+  hold(): void {
+    this.points.set(this.to);
+    this.morph = 1;
+    this.blend = 1;
+    this.waves = [];
+    this.age = Infinity;
   }
 
   private settle(): void {
@@ -345,18 +417,28 @@ export class SoulBody {
   /** What one bitmap of this light is known by; null while it is not at its pose. */
   restKey(): string | null {
     if (this.moving() || this.open > 0 || !this.posed) return null;
-    return `${this.name}|${this.effort === null ? "-" : this.effort.toFixed(2)}|${this.activity}`;
+    return `${this.shape}|${this.hue ?? "-"}|${this.effort === null ? "-" : this.effort.toFixed(2)}|${this.activity}`;
   }
 
   draw(context: CanvasRenderingContext2D, pixels: number, size: number, palette: SoulPalette): void {
     const effort = this.effort === null ? null : this.shownEffort;
     const failing = this.activity === "failed" ? easeOut(clamp01(this.age / ONE_SHOT.failed!)) : 0;
-    const base = colorOf(effort, palette);
-    const color = failing > 0 ? `color-mix(in oklab, ${palette.trace} ${Math.round(failing * 100)}%, ${base})` : base;
+    const own = this.hue === undefined ? colorOf(effort, palette) : `oklch(${palette.lightness} ${palette.chroma} ${this.hue})`;
+    const toward = (to: string, share: number) => `color-mix(in oklab, ${to} ${Math.round(share * 100)}%, ${own})`;
+    const color =
+      failing > 0
+        ? toward(palette.fail, failing)
+        : this.activity === "offline"
+          ? palette.trace
+          : this.activity === "asleep"
+            ? toward(palette.trace, 0.55)
+            : this.activity === "quota"
+              ? toward(palette.ask, 0.6)
+              : own;
     const middle = pixels / 2;
     const radius = middle * (effort === null ? 0.68 : 0.54 + 0.26 * effort ** 1.2);
     const flash = this.activity === "done" && this.age < ONE_SHOT.done! ? bump((this.age / ONE_SHOT.done! - 0.52) / 0.14) : 0;
-    const dim = this.activity === "waiting" ? 0.35 : failing > 0 ? 1 - 0.7 * failing : this.activity === "done" ? 1.2 : 1;
+    const dim = DIM[this.activity] ?? 1;
 
     context.clearRect(0, 0, pixels, pixels);
     context.globalCompositeOperation = "source-over";
@@ -378,7 +460,7 @@ export class SoulBody {
       context.fill();
     }
 
-    this.ornaments(context, middle, radius, color);
+    this.ornaments(context, middle, radius, color, palette);
 
     // The heart: small and hot.
     const heart = palette.glow ? `color-mix(in oklab, ${palette.foreground} ${Math.round(72 * (1 - failing))}%, ${color})` : color;
@@ -400,6 +482,7 @@ export class SoulBody {
     const indices = choose(soulPointCount(size));
     for (let i = 0; i < indices.length; i++) {
       const k = indices[i]! * 3;
+      point.i = i;
       const bx = this.points[k]!;
       const by = this.points[k + 1]!;
       const bz = this.points[k + 2]!;
@@ -453,9 +536,14 @@ export class SoulBody {
   }
 
   /** What an activity adds around the body. */
-  private ornaments(context: CanvasRenderingContext2D, middle: number, radius: number, color: string): void {
+  private ornaments(context: CanvasRenderingContext2D, middle: number, radius: number, color: string, palette: SoulPalette): void {
     const here = this.blend;
     const line = Math.max(1, radius / 34);
+    const ring = (at: number, from = 0, to = TAU) => {
+      context.beginPath();
+      context.arc(middle, middle, Math.min(middle - line, at), from, to);
+      context.stroke();
+    };
     context.strokeStyle = color;
     context.fillStyle = color;
     context.lineWidth = line;
@@ -491,6 +579,44 @@ export class SoulBody {
         context.globalAlpha = (0.14 + 0.86 * frac((angle - this.time * 2.6) / TAU) ** 3) * here;
         context.fillRect(middle + (x * 0.94 - y * 0.34) * radius - dot / 2, middle - (x * 0.34 + y * 0.94) * radius - dot / 2, dot, dot);
       }
+    }
+    if (this.activity === "thinking") {
+      // Three arcs going round: a thought not yet said.
+      context.globalAlpha = 0.6 * here;
+      for (let i = 0; i < 3; i++) ring(radius * 1.24, this.time * 0.9 + (i / 3) * TAU, this.time * 0.9 + (i / 3) * TAU + 1);
+    }
+    if (this.activity === "waiting") {
+      context.globalAlpha = 0.9 * here;
+      for (let i = -1; i <= 1; i++) context.fillRect(middle + i * line * 4 - line, middle + radius * 1.16 - line, line * 2, line * 2);
+    }
+    if (this.activity === "done") {
+      // The ring that stays once the burst is over.
+      context.globalAlpha = 0.75 * here * clamp01(this.age / ONE_SHOT.done!);
+      ring(radius * 1.2);
+    }
+    if (this.activity === "asking") {
+      context.strokeStyle = palette.ask;
+      context.lineWidth = line * 1.6;
+      context.globalAlpha = clamp01(this.age / ONE_SHOT.asking!);
+      ring(radius * 1.22);
+      context.strokeStyle = color;
+      context.lineWidth = line;
+    }
+    if (this.activity === "failed") {
+      // Blocks torn off the body.
+      context.globalAlpha = 0.85 * here;
+      for (let i = 0; i < 5; i++) {
+        const wide = radius * (0.16 + 0.3 * noise(i * 13 + 1));
+        context.fillRect(middle + (noise(i * 13 + 2) - 0.5) * radius * 2.2 - wide / 2, middle + (noise(i * 13 + 3) - 0.5) * radius * 1.8, wide, Math.max(1, radius * 0.07));
+      }
+    }
+    if (this.activity === "quota") {
+      context.globalAlpha = 0.85 * here;
+      context.fillRect(middle - radius, middle - DRAINED_AT * radius - line / 2, radius * 2, line);
+    }
+    if (this.activity === "asleep") {
+      context.globalAlpha = 0.7 * here;
+      ring(radius * 0.42, 0.2 * Math.PI, 0.8 * Math.PI);
     }
     const rings = this.still && this.activity === "writing" ? [0.3, 0.55] : this.waves;
     for (const age of rings) {

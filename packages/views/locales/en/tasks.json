@@ -27,14 +27,27 @@
     "merge": "Merge",
     "merges_into": "Merges into {{target}}, after {{checks}}",
     "checks_failed_one": "{{count}} failing",
-    "checks_failed_other": "{{count}} failing"
+    "checks_failed_other": "{{count}} failing",
+    "held_one": "Stopped after {{count}} return",
+    "held_other": "Stopped after {{count}} returns",
+    "run_failed": "The run failed",
+    "checks_red_one": "{{count}} check failed",
+    "checks_red_other": "{{count}} checks failed",
+    "checks_pending": "Checks running",
+    "checks_passed_one": "{{count}} check passed",
+    "checks_passed_other": "{{count}} checks passed",
+    "merged": "Merged",
+    "merged_ago": "Merged {{time}}",
+    "for_actor": "For {{name}}",
+    "nobody": "Nobody"
   },
   "header": {
     "recent_projects": "Recent projects",
     "waiting_one": "{{count}} waiting for you",
     "waiting_other": "{{count}} waiting for you",
     "steps_one": "{{count}} step",
-    "steps_other": "{{count}} steps"
+    "steps_other": "{{count}} steps",
+    "running": "An agent is working"
   },
   "create": {
     "placeholder": "Describe a task, {{agent}} takes care of it",
@@ -42,17 +55,10 @@
     "full_form": "Open the full form",
     "send": "Create the task",
     "sent": "{{agent}} is on it",
-    "failed": "The task could not be created"
+    "not_sent": "The task was not sent. Your text is kept.",
+    "retry": "Retry"
   },
   "task": {
-    "tabs_label": "Task sections",
-    "tab": {
-      "criteria": "Criteria",
-      "activity": "Exchanges",
-      "request": "Request",
-      "runs": "Runs"
-    },
-    "unread": "New messages",
     "never_there": "No recorded visit to this step",
     "move_here": "Move the task here",
     "now": "Now",
@@ -60,8 +66,26 @@
     "queued": "Waiting to start",
     "back": "Back",
     "write_to": "Write to {{agent}} about this task",
-    "no_criteria": "No criteria in this task yet",
     "sent_back_one": "sent back {{count}} time",
-    "sent_back_other": "sent back {{count}} times"
+    "sent_back_other": "sent back {{count}} times",
+    "then": ", then {{step}}",
+    "then_with": ", then {{step}} with {{who}}",
+    "running_places": "Running for this task",
+    "review": "Review #{{number}}",
+    "exchanges": "Exchanges"
+  },
+  "lane": {
+    "label": "Lane: {{name}}",
+    "title": "Lane",
+    "failed": "The lane was not changed"
+  },
+  "hold": {
+    "why_one": "“{{step}}” sent this task back {{count}} time.",
+    "why_other": "“{{step}}” sent this task back {{count}} times.",
+    "limit_one": "The limit is {{count}} return, so nobody works on it until you let it go again.",
+    "limit_other": "The limit is {{count}} returns, so nobody works on it until you let it go again.",
+    "told": "{{name}} was told.",
+    "release": "Let it go again",
+    "failed": "The task is still held"
   }
 }

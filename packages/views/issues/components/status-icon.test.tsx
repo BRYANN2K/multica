@@ -4,12 +4,12 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { PriorityIcon } from "./priority-icon";
 import { StatusIcon } from "./status-icon";
-import { ISSUE_STATUS_ICONS } from "@multica/core/types/issue-status";
+import { ISSUE_STATUS_SHAPES } from "@multica/core/types/issue-status";
 
 afterEach(cleanup);
 
 describe("issue icons", () => {
-  it.each(ISSUE_STATUS_ICONS)("renders %s independently of category", (icon) => {
+  it.each(ISSUE_STATUS_SHAPES)("renders %s independently of category", (icon) => {
     const { container, rerender } = render(<StatusIcon status="qa" category="started" color="#123456" icon={icon} />);
     const geometry = container.querySelector("svg")!.innerHTML;
     rerender(<StatusIcon status="qa" category="closed" color="#123456" icon={icon} />);

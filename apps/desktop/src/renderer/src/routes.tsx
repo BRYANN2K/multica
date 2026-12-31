@@ -6,20 +6,20 @@ import { WorkspaceRouteLayout } from "./components/workspace-route-layout";
 import { DesktopRouteErrorPage } from "./components/route-error-page";
 import { IssueViewUrlSync } from "./platform/issue-view-tabs";
 import { useRenderedRouteStore } from "./stores/rendered-route-store";
-// Static on purpose: the shell (tab titles, inbox panel, search, create-issue
-// modal) already imports this barrel, so a lazy import would not split it.
-import { IssuesPage } from "@multica/views/issues/components";
+// Static like the issue surfaces it hosts: the shell already imports them.
 // Static too: the page is a thin wrapper over IssueDetailRoute from the same
 // barrel, so a lazy import splits nothing. It would still suspend the first
 // render, and React holds the content for 300ms after a Suspense fallback
 // shows, which delayed opening an issue on launch by ~140ms (MUL-11039).
 import { IssueDetailPage } from "./pages/issue-detail-page";
+import { DiscussionsRoute } from "./fork/window/discussions-route";
 
 const DocsHomePage = lazy(() => import("@multica/views/docs").then((m) => ({ default: m.DocsHomePage })));
 const DocRoute = lazy(() => import("./pages/doc-pages").then((m) => ({ default: m.DocRoute })));
 const DocHistoryRoute = lazy(() => import("./pages/doc-pages").then((m) => ({ default: m.DocHistoryRoute })));
 const DocFolderRoute = lazy(() => import("./pages/doc-pages").then((m) => ({ default: m.DocFolderRoute })));
 const ProjectDetailPage = lazy(() => import("./pages/project-detail-page").then((m) => ({ default: m.ProjectDetailPage })));
+const ProjectFactoryPage = lazy(() => import("./pages/project-factory-page").then((m) => ({ default: m.ProjectFactoryPage })));
 const AutopilotDetailPage = lazy(() => import("./pages/autopilot-detail-page").then((m) => ({ default: m.AutopilotDetailPage })));
 const SkillDetailPage = lazy(() => import("./pages/skill-detail-page").then((m) => ({ default: m.SkillDetailPage })));
 const AppDetailPage = lazy(() => import("./pages/app-detail-page").then((m) => ({ default: m.AppDetailPage })));
@@ -49,10 +49,9 @@ const ChatPage = lazy(() => import("@multica/views/chat").then((m) => ({ default
 const DesktopSettingsRoute = lazy(() => import("./pages/settings-page").then((m) => ({ default: m.DesktopSettingsRoute })));
 const FilePage = lazy(() => import("./fork/files/file-page").then((m) => ({ default: m.FilePage })));
 const DiffsPage = lazy(() => import("./fork/review/diffs-page").then((m) => ({ default: m.DiffsPage })));
-const IssueReviewPage = lazy(() =>
-  import("./fork/review/issue-review-page").then((m) => ({ default: m.IssueReviewPage })),
-);
+const ReviewHome = lazy(() => import("./fork/review/review-home").then((m) => ({ default: m.ReviewHome })));
 const ResultsPage = lazy(() => import("@multica/views/projects/scoreboard").then((m) => ({ default: m.ResultsPage })));
+const FactoryPage = lazy(() => import("@multica/views/factory").then((m) => ({ default: m.FactoryPage })));
 const TrackerPage = lazy(() => import("./fork/tracker/tracker-page").then((m) => ({ default: m.TrackerPage })));
 const TerminalPage = lazy(() => import("./fork/terminal/terminal-page").then((m) => ({ default: m.TerminalPage })));
 
@@ -122,7 +121,7 @@ export const appRoutes: RouteObject[] = [
             path: "issues",
             element: (
               <IssueViewUrlSync scope={WORKSPACE_VIEW_SCOPE}>
-                <IssuesPage />
+                <FactoryPage />
               </IssueViewUrlSync>
             ),
           },
@@ -135,6 +134,7 @@ export const appRoutes: RouteObject[] = [
           },
           { path: "projects", element: <ProjectsPage /> },
           { path: "projects/:id", element: <ProjectDetailPage /> },
+          { path: "projects/:id/factory", element: <ProjectFactoryPage /> },
           { path: "autopilots", element: <AutopilotsPage /> },
           { path: "autopilots/:id", element: <AutopilotDetailPage /> },
           {
@@ -171,6 +171,7 @@ export const appRoutes: RouteObject[] = [
           { path: "squads/:id", element: <SquadDetailPageView /> },
           { path: "inbox", element: <InboxPage /> },
           { path: "chat", element: <ChatPage /> },
+          { path: "chat/all/:agentId", element: <DiscussionsRoute /> },
           { path: "chat-preview/:sessionId/:messageId/:previewKey", element: <ChatPreviewRoute /> },
           { path: "attachments/:id/preview", element: <AttachmentPreviewRoute /> },
           { path: "usage", element: <DashboardPage /> },
@@ -182,7 +183,9 @@ export const appRoutes: RouteObject[] = [
           { path: "diffs", element: <DiffsPage /> },
           { path: "tracker", element: <TrackerPage /> },
           { path: "results", element: <ResultsPage /> },
-          { path: "review/:issueId", element: <IssueReviewPage /> },
+          { path: "factory", element: <FactoryPage /> },
+          { path: "review", element: <ReviewHome /> },
+          { path: "review/:issueId", element: <ReviewHome /> },
           { path: "terminal/:termId", element: <TerminalPage /> },
         ],
       },

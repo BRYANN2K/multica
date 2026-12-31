@@ -26,12 +26,22 @@
     "open": "打开",
     "merge": "合并",
     "merges_into": "{{checks}} 通过后合并到 {{target}}",
-    "checks_failed_other": "{{count}} 项失败"
+    "checks_failed_other": "{{count}} 项失败",
+    "held_other": "退回 {{count}} 次后已停止",
+    "run_failed": "运行失败",
+    "checks_red_other": "{{count}} 项检查失败",
+    "checks_pending": "检查进行中",
+    "checks_passed_other": "{{count}} 项检查通过",
+    "merged": "已合并",
+    "merged_ago": "{{time}}合并",
+    "for_actor": "交给 {{name}}",
+    "nobody": "无人负责"
   },
   "header": {
     "recent_projects": "最近的项目",
     "waiting_other": "{{count}} 项等你处理",
-    "steps_other": "{{count}} 个步骤"
+    "steps_other": "{{count}} 个步骤",
+    "running": "智能体工作中"
   },
   "create": {
     "placeholder": "描述任务，{{agent}} 会处理",
@@ -39,17 +49,10 @@
     "full_form": "打开完整表单",
     "send": "创建任务",
     "sent": "{{agent}} 正在处理",
-    "failed": "无法创建任务"
+    "not_sent": "任务未发送，已保留你输入的内容。",
+    "retry": "重试"
   },
   "task": {
-    "tabs_label": "任务分区",
-    "tab": {
-      "criteria": "标准",
-      "activity": "交流",
-      "request": "需求",
-      "runs": "执行"
-    },
-    "unread": "新消息",
     "never_there": "没有经过此步骤的记录",
     "move_here": "将任务移到此处",
     "now": "当前",
@@ -57,7 +60,23 @@
     "queued": "等待开始",
     "back": "返回",
     "write_to": "就此任务给 {{agent}} 留言",
-    "no_criteria": "此任务尚无标准",
-    "sent_back_other": "退回 {{count}} 次"
+    "sent_back_other": "退回 {{count}} 次",
+    "then": "，然后是{{step}}",
+    "then_with": "，然后由{{who}}处理{{step}}",
+    "running_places": "此任务正在运行",
+    "review": "审查 #{{number}}",
+    "exchanges": "往来记录"
+  },
+  "lane": {
+    "label": "泳道：{{name}}",
+    "title": "泳道",
+    "failed": "泳道未更改"
+  },
+  "hold": {
+    "why_other": "\"{{step}}\"已将此任务退回 {{count}} 次。",
+    "limit_other": "上限为 {{count}} 次，在你放行之前没有人处理它。",
+    "told": "已通知 {{name}}。",
+    "release": "放行",
+    "failed": "任务仍被暂停"
   }
 }

@@ -37,6 +37,7 @@ import { useRestoredScrollRef } from "../../platform";
 import { DeferredPopup } from "../../common/deferred-popup";
 import { DeferredTooltip } from "../../common/deferred-tooltip";
 import { VirtuosoSeed } from "../../common/virtuoso-seed";
+import { BoardSeekCard, SCROLL_SEEK } from "./scroll-seek";
 import { useBoardWorkflow } from "./board-workflow-context";
 import { useWindowBoard } from "./window/board-context";
 import { WindowStepHandler } from "./window/window-columns";
@@ -81,7 +82,7 @@ const BOARD_VIRTUALIZE_THRESHOLD = 30;
 // STABLE object, never `undefined`: an explicit `undefined` prop overwrites
 // react-virtuoso's internal `{}` default and its startup destructure of
 // `EmptyPlaceholder`/`Footer` throws (MUL-4474).
-const EMPTY_VIRTUOSO_COMPONENTS = {};
+const EMPTY_VIRTUOSO_COMPONENTS = { ScrollSeekPlaceholder: BoardSeekCard };
 
 export interface BoardColumnGroup {
   id: string;
@@ -194,7 +195,7 @@ export const BoardColumn = memo(function BoardColumn({
   // real end of the virtualized list and its IntersectionObserver still fires
   // loadMore when scrolled to the bottom.
   const footerComponents = useMemo(
-    () => (footer ? { Footer: () => <>{footer}</> } : EMPTY_VIRTUOSO_COMPONENTS),
+    () => (footer ? { ...EMPTY_VIRTUOSO_COMPONENTS, Footer: () => <>{footer}</> } : EMPTY_VIRTUOSO_COMPONENTS),
     [footer],
   );
 
@@ -444,6 +445,8 @@ export const BoardColumn = memo(function BoardColumn({
                   defaultItemHeight={BOARD_CARD_ESTIMATED_HEIGHT}
                   increaseViewportBy={{ top: 300, bottom: 300 }}
                   components={footerComponents}
+                  context={resolvedIssues}
+                  scrollSeekConfiguration={SCROLL_SEEK}
                   itemContent={itemContent}
                 />
               ) : (

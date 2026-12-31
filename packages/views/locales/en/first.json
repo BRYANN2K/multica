@@ -10,9 +10,14 @@
   "search": "Search {{total}} agents",
   "no_match": "No agent matches",
   "offline": "Offline",
-  "scene_setting": "Place behind the first message",
-  "scene_setting_hint": "Draws a place behind an empty chat. Off, the same screen sits on a plain ground.",
-  "souls_setting": "Agent lights in chats",
-  "souls_setting_hint": "Shows each agent as a light made from its name. Off, their pictures come back.",
-  "placeholder": "An idea, a task, a question"
+  "scene_setting": "Living background",
+  "scene_setting_hint": "A floor of points behind the pages, and the shrine behind the first message. Off, they sit on a plain ground.",
+  "strength": "Strength",
+  "speed": "Speed",
+  "souls_setting": "Agent lights",
+  "souls_setting_hint": "Shows each agent as its light. Off, their pictures come back.",
+  "placeholder": "An idea, a task, a question",
+  "decisions_one": "{{count}} decision waits for you",
+  "decisions_other": "{{count}} decisions wait for you",
+  "resume": "Resume: {{title}}"
 }

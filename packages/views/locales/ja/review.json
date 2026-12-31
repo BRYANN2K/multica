@@ -1,0 +1,55 @@
+{
+  "queue": {
+    "label": "レビュー待ちの一覧",
+    "waiting": "あなたの対応待ち",
+    "soon": "まもなく",
+    "here": "このコンピュータ",
+    "local": "ローカルの変更",
+    "by": "担当: {{name}}",
+    "draft": "下書き",
+    "working": "エージェントが作業中",
+    "conflicts": "競合あり",
+    "checks_failed_other": "チェック{{count}}件が失敗",
+    "checks_running": "チェック {{passed}}/{{total}}",
+    "checks_passed_other": "チェック{{count}}件が成功",
+    "empty": "レビュー待ちはありません",
+    "failed": "一覧を読み込めませんでした",
+    "retry": "再試行"
+  },
+  "next": {
+    "offer": "次: {{title}}",
+    "open": "開く",
+    "dismiss": "閉じる",
+    "none": "ほかにレビュー待ちはありません。"
+  },
+  "detail": {
+    "deleted": "このタスクは削除されました",
+    "load_failed": "プルリクエストを読み込めませんでした",
+    "gone": "このタスクにリンクされたプルリクエストはありません",
+    "conflicts": "ベースブランチと競合しています。",
+    "failed_checks": "失敗したチェック",
+    "read_diff": "変更を読む",
+    "open_on_host": "コードホストで開く",
+    "merge_on_host": "マージはコードホストで行います。",
+    "ask": "修正を依頼"
+  },
+  "ask": {
+    "sent": "{{agent}}に依頼を送りました",
+    "no_agent": "依頼できるエージェントがいません。",
+    "to": "宛先",
+    "label": "依頼する修正",
+    "placeholder": "何を直すか書いてください",
+    "failed": "送信できませんでした。入力内容は残っています。",
+    "sent_as": "{{issue}}のコメントとして投稿",
+    "send": "送信",
+    "retry": "再試行"
+  },
+  "merge": {
+    "merge": "マージ",
+    "hold": "長押しでマージ",
+    "failed": "マージを開始できませんでした。もう一度お試しください。",
+    "busy": "このリポジトリではマージが実行中です。",
+    "plan_failed": "マージを準備できませんでした。",
+    "into_other": "{{checks}}の成功後に{{target}}へマージします。"
+  }
+}

@@ -11,19 +11,21 @@
  * import the web component. SVG ops are written with react-native-svg
  * primitives instead of HTML <svg>.
  *
- * Custom statuses use their selected shape, falling back to their category glyph, while concrete built-ins retain
+ * Custom statuses use their selected shape or named drawing (`step-glyphs.ts`), falling back to their category
+ * glyph for a name this app does not know, while concrete built-ins retain
  * their more specific progress/review/blocked glyphs inside the category.
  * Callers that hold the workspace catalog pass `category` and `color`; callers
  * that only hold a key get the exact built-in resolution.
  */
 import * as React from "react";
-import Svg, { Circle, G, Line, Path } from "react-native-svg";
+import Svg, { Circle, Ellipse, G, Line, Path } from "react-native-svg";
 import type {
   BuiltInIssueStatus,
   IssueStatus,
   IssueStatusCategory,
 } from "@multica/core/types";
 import { isBuiltInIssueStatus, statusCategoryOfKey, statusIconRenderer } from "@/lib/issue-status";
+import { STEP_GLYPHS, type StepGlyphNode } from "./step-glyphs";
 
 const CX = 7;
 const CY = 7;
@@ -146,6 +148,16 @@ function CancelledX({ color }: { color: string }) {
   );
 }
 
+const GLYPH_TAG = { path: Path, circle: Circle, ellipse: Ellipse } as const;
+
+function NamedIcon({ node, color, size }: { node: StepGlyphNode; color: string; size: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" color={color} fill="none" stroke={color} strokeWidth={2.15} strokeLinecap="round" strokeLinejoin="round">
+      {node.map(([tag, attrs], i) => React.createElement(GLYPH_TAG[tag] as React.ElementType, { key: i, ...attrs }))}
+    </Svg>
+  );
+}
+
 export function StatusIcon({
   status,
   category: categoryProp,
@@ -169,6 +181,7 @@ export function StatusIcon({
   const builtIn = isBuiltInIssueStatus(status) ? status : null;
   const iconStatus = statusIconRenderer(status, category, icon);
   const color = builtIn ? BUILT_IN_COLOR[builtIn] : colorProp ?? CATEGORY_COLOR[category];
+  if (!builtIn && icon && Object.hasOwn(STEP_GLYPHS, icon)) return <NamedIcon node={STEP_GLYPHS[icon]!} color={color} size={size} />;
   return (
     <Svg width={size} height={size} viewBox="0 0 14 14">
       {iconStatus === "backlog" ? (

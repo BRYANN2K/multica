@@ -580,6 +580,9 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 		if notifier, ok := opts.DaemonWakeup.(handler.LocalPRsChangedNotifier); ok {
 			h.DaemonLocalPRs = notifier
 		}
+		if notifier, ok := opts.DaemonWakeup.(handler.DaemonPrewarmNotifier); ok {
+			h.DaemonPrewarm = notifier
+		}
 		if notifier, ok := opts.DaemonWakeup.(handler.DaemonPendingWorkNotifier); ok {
 			h.DaemonPendingWork = notifier
 		}
@@ -2576,9 +2579,14 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 				r.Post("/", h.CreateIssue)
 				r.Post("/quick-create", h.QuickCreateIssue)
 				r.Post("/preview-trigger", h.PreviewIssueTrigger)
+				r.Post("/card-facts", h.GetIssueCardFacts)
 				r.Post("/batch-update", h.BatchUpdateIssues)
 				r.Post("/batch-delete", h.BatchDeleteIssues)
 				r.Route("/{id}", func(r chi.Router) {
+					r.Put("/lane", h.SetIssueLane)
+					r.Get("/verdicts", h.ListIssueVerdicts)
+					r.Put("/verdicts", h.SetIssueVerdicts)
+					r.Post("/workflow-hold/release", h.ReleaseIssueWorkflowHold)
 					r.Get("/", h.GetIssue)
 					r.Put("/", h.UpdateIssue)
 					r.Post("/description/edits", h.EditIssueDescription)
@@ -2710,8 +2718,14 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 			r.Route("/api/issue-workflows", func(r chi.Router) {
 				r.Get("/", h.ListIssueWorkflows)
 				r.Post("/", h.CreateIssueWorkflow)
+				r.Get("/live", h.ListFactorySummaries)
 				r.Route("/{id}", func(r chi.Router) {
 					r.Get("/", h.GetIssueWorkflow)
+					r.Get("/live", h.GetFactoryLive)
+					r.Get("/tasks", h.ListFactoryTasks)
+					r.Put("/draft", h.SaveIssueWorkflowDraft)
+					r.Delete("/draft", h.DiscardIssueWorkflowDraft)
+					r.Post("/draft/publish", h.PublishIssueWorkflowDraft)
 					r.Patch("/", h.UpdateIssueWorkflow)
 					r.Delete("/", h.DeleteIssueWorkflow)
 					r.Put("/handoffs/{status}", h.SetIssueWorkflowHandoff)
@@ -3111,6 +3125,7 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 			r.Route("/api/chat/sessions", func(r chi.Router) {
 				r.Post("/", h.CreateChatSession)
 				r.Get("/", h.ListChatSessions)
+				r.Post("/{sessionId}/prewarm", h.PrewarmChatSession)
 				r.Route("/{sessionId}", func(r chi.Router) {
 					r.Get("/", h.GetChatSession)
 					r.Patch("/", h.UpdateChatSession)
@@ -3211,6 +3226,8 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 			// Inbox. Every handler here calls requireInboxOwnerAccess;
 			// TestEveryInboxRouteDeniesMachineCredentialsWithoutOwnerTrigger
 			// walks these routes and fails on one that skips it.
+			r.Get("/api/window/counts", h.GetWindowCounts)
+
 			r.Route("/api/inbox", func(r chi.Router) {
 				r.Get("/", h.ListInbox)
 				// Archived notifications, for the inbox's "Archived" sub-view.

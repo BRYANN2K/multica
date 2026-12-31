@@ -118,7 +118,7 @@
       "apps": "environnements, aperçu, espace disque"
     },
     "not_saved": "Le réglage n’a pas été enregistré",
-    "sources": "Dans la page Issues",
+    "sources": "Dans la page Linear et GitHub",
     "sources_hint": "Le projet auquel vont les issues de chaque équipe et de chaque dépôt.",
     "source_found": "Automatique",
     "source_hidden": "Ne pas afficher",
@@ -375,7 +375,15 @@
     "open": "Relire",
     "open_review": "Ouvrir la relecture",
     "more_files_one": "{{count}} autre fichier",
-    "more_files_other": "{{count}} autres fichiers"
+    "more_files_other": "{{count}} autres fichiers",
+    "issue_deleted": "Cette tâche a été supprimée",
+    "open_task": "Ouvrir {{issue}}",
+    "ask_change": "Demander une correction",
+    "ask_change_placeholder": "Dites ce qu'il faut changer",
+    "to_read_one": "Il reste {{count}} fichier à lire",
+    "to_read_other": "Il reste {{count}} fichiers à lire",
+    "local_detail_one": "{{count}} fichier, branche {{branch}}",
+    "local_detail_other": "{{count}} fichiers, branche {{branch}}"
   },
   "scope": {
     "all": "Tout",
@@ -440,7 +448,7 @@
     "review": "Relecture",
     "review_of": "Relecture {{issue}}",
     "terminal": "Terminal",
-    "tracker": "Issues",
+    "tracker": "Linear et GitHub",
     "results": "Résultats"
   },
   "files": {
@@ -487,7 +495,7 @@
     "has_changes": "Contient des changements"
   },
   "tickets": {
-    "title": "Issues",
+    "title": "Linear et GitHub",
     "review": "Relire {{title}}",
     "status_of": "Statut de {{ticket}} : {{status}}",
     "in_text_one": "{{count}} autre dans le texte",
@@ -536,8 +544,8 @@
   },
   "agent": {
     "name": "Agent",
-    "chat_with": "Conversation avec {{agent}}",
-    "chat": "Conversation avec l’agent",
+    "chat_with": "Discussion avec {{agent}}",
+    "chat": "Discussion avec l’agent",
     "hand_to": "Confier à un agent",
     "hand_placeholder": "Laisser un agent piloter",
     "let": "Laisser {{agent}} piloter",

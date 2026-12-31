@@ -21,6 +21,7 @@ import { useCurrentMember } from "@multica/core/permissions";
 import { isImeComposing } from "@multica/core/utils";
 import { memberListOptions, skillListOptions } from "@multica/core/workspace/queries";
 import { cn } from "@multica/ui/lib/utils";
+import { useInWindow } from "../window/window-host";
 import { buildAppDirectory } from "../apps/lib/directory";
 import { ActionShortcutKeycaps } from "../common/shortcut-keycaps";
 import { useComposioAvailable } from "../common/use-composio-available";
@@ -83,6 +84,7 @@ export function V1SettingsSidebar({
 } = {}) {
   const { t } = useT("layout");
   const { t: tSettings } = useT("settings");
+  const inWindow = useInWindow();
   const shell = useAppShell();
   const p = useWorkspacePaths();
   const navigation = useNavigation();
@@ -413,15 +415,20 @@ export function V1SettingsSidebar({
   return (
     <div data-slot="v1-settings-sidebar" className="flex min-h-0 flex-1 flex-col">
       <div className="px-2.5 pt-1 pb-3">
-        <div className="mb-2 flex h-8 items-center gap-1">
-          <AppLink
-            href={backHref}
-            data-slot="v1-settings-back"
-            className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-nav-item px-2 text-body font-medium text-foreground transition-colors outline-none hover:bg-sidebar-accent/70 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
-          >
-            <ChevronLeft aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-            <span className="truncate">{t(($) => $.v1.back_to_workspace)}</span>
-          </AppLink>
+        <div className={cn("mb-2 flex h-8 items-center gap-1", inWindow && !showCollapseButton && "hidden")}>
+          {/* The window keeps its own list and history: there is nothing to go back to. */}
+          {inWindow ? (
+            <span className="flex-1" />
+          ) : (
+            <AppLink
+              href={backHref}
+              data-slot="v1-settings-back"
+              className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-nav-item px-2 text-body font-medium text-foreground transition-colors outline-none hover:bg-sidebar-accent/70 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+            >
+              <ChevronLeft aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+              <span className="truncate">{t(($) => $.v1.back_to_workspace)}</span>
+            </AppLink>
+          )}
           {showCollapseButton ? (
             <SidebarTrigger
               className="size-6 shrink-0 text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground"

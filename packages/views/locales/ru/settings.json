@@ -213,6 +213,10 @@
       "short_hint": "Скрывать промежуточные передачи"
     },
     "chat_agents_title": "Чат и агенты",
+    "prewarm": "Запускать агентов, пока вы пишете",
+    "prewarm_description": "Когда вы начинаете сообщение в беседе, её машина заранее запускает агента. Модели ничего не отправляется, поэтому квота не расходуется. Работает с Claude и Codex после первого ответа в беседе.",
+    "prewarm_delay": "Останавливать через",
+    "prewarm_delay_minutes": "{{minutes}} мин",
     "issues_section_title": "Задачи",
     "reset_fields": "Сбросить",
     "issue_fields_short_hint": "Остальные доступны в меню ⋯",
@@ -498,7 +502,7 @@
       },
       "findInIssue": {
         "label": "Найти в задаче",
-        "description": "Поиск внутри открытой карточки задачи."
+        "description": "Поиск внутри открытой задачи."
       },
       "archiveInboxItem": {
         "label": "Архивировать уведомление",
@@ -613,7 +617,7 @@
         "description": "Открыть список проектов."
       },
       "goAutopilots": {
-        "label": "Перейти в Autopilot",
+        "label": "Перейти к автоматизациям",
         "description": "Открыть автоматизации рабочего пространства."
       },
       "goAgents": {
@@ -1451,7 +1455,7 @@
     "toast_disconnect_failed": "Не удалось отключить GitHub App",
     "toast_disconnected": "GitHub App отключён",
     "feature_pr_sidebar_label": "Боковая панель pull request'ов",
-    "feature_pr_sidebar_description": "Показывать связанные pull request'ы в боковой панели карточки задачи.",
+    "feature_pr_sidebar_description": "Показывать связанные pull request'ы в боковой панели задачи.",
     "feature_co_author_label": "Трейлер Co-authored-by",
     "feature_co_author_description_prefix": "Добавлять",
     "feature_co_author_description_suffix": "к коммитам, созданным агентами.",

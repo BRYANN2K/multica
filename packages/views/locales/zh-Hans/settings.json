@@ -210,6 +210,10 @@
       "short_hint": "隐藏智能体中间过程"
     },
     "chat_agents_title": "对话与智能体",
+    "prewarm": "在您输入时启动智能体",
+    "prewarm_description": "当您在对话中开始输入消息时，对应的机器会提前启动智能体。不会向模型发送任何内容，因此不消耗额度。适用于已有过回复的对话，支持 Claude 和 Codex。",
+    "prewarm_delay": "多久后停止",
+    "prewarm_delay_minutes": "{{minutes}} 分钟",
     "issues_section_title": "任务",
     "reset_fields": "恢复默认",
     "issue_fields_short_hint": "其余收纳在 ⋯ 菜单",

@@ -1,8 +1,9 @@
 // Everything the Issues page shows: the open issues of the trackers, for the
 // projects of the workspace, beside the tasks they are linked to.
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { queryOptions, useQueries, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
+import { useGradual, UNWATCHED_AFTER_MS } from "@multica/views/common/use-gradual";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { listAllIssues } from "@multica/core/issues/list-all";
 import { issueKeys } from "@multica/core/issues/queries";
@@ -28,24 +29,33 @@ export const trackerTasksOptions = (wsId: string) =>
 const joinResources = (results: UseQueryResult<ProjectResource[]>[]) => ({
   resources: results.flatMap(({ data }) => data ?? []),
   pending: results.some(({ isPending }) => isPending),
+  finished: results.filter(({ isPending }) => !isPending).length,
 });
 
 /**
  * The sources of issues, and the project each is for. The tasks follow each
- * change, or with `everyMs` are read again only once they are that old.
+ * change, or with `everyMs` are read again only once they are that old. `after`
+ * is for a number no screen waits for: the reads then start late, and the
+ * projects go a few at a time.
  */
-export function useSources(everyMs?: number) {
+export function useSources(everyMs?: number, after = 0) {
   const wsId = useWorkspaceId();
   const projects = useQuery(projectListOptions(wsId));
   const list = projects.data ?? NO_PROJECTS;
-  const { resources, pending } = useQueries({
-    queries: list.map(({ id }) => projectResourcesOptions(wsId, id)),
+  const [finished, setFinished] = useState(0);
+  const gradual = useGradual(finished, after);
+  const limit = after > 0 ? gradual : list.length;
+  const read = useQueries({
+    queries: list.map(({ id }, i) => ({ ...projectResourcesOptions(wsId, id), enabled: i < limit })),
     combine: joinResources,
   });
+  const { resources, pending } = read;
+  if (read.finished !== finished) setFinished(read.finished);
+  const awake = after <= 0 || gradual > 0;
   const tasks = useQuery({
     ...trackerTasksOptions(wsId),
     enabled: ({ state }) =>
-      wsId !== "" && (everyMs === undefined || state.data === undefined || Date.now() - state.dataUpdatedAt > everyMs),
+      awake && wsId !== "" && (everyMs === undefined || state.data === undefined || Date.now() - state.dataUpdatedAt > everyMs),
   });
   const accounts = useQuery(ticketAccountsOptions());
   const chosen = useForkSettings((state) => state.ticketProjects);
@@ -81,7 +91,10 @@ const NO_PROBLEMS: Tracker["problems"] = { errors: {}, unread: [], cut: [] };
 export function useTracker({ quiet = false } = {}): Tracker {
   const qc = useQueryClient();
   const minutes = useForkSettings((state) => state.ticketRefreshMinutes);
-  const { wsId, projects, repos, tasks, accounts, sourceProjects, ready } = useSources(quiet ? minutes * 60_000 || Infinity : undefined);
+  const { wsId, projects, repos, tasks, accounts, sourceProjects, ready } = useSources(
+    quiet ? minutes * 60_000 || Infinity : undefined,
+    quiet ? UNWATCHED_AFTER_MS : 0,
+  );
 
   const request = useMemo(() => {
     const isHidden = (source: string) => sourceProjects.chosen[sourceKey(wsId, source)] === HIDDEN_SOURCE;

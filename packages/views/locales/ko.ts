@@ -18,12 +18,14 @@ import koProjects from "./ko/projects.json";
 import koPlan from "./ko/plan.json";
 import koWorkbench from "./ko/workbench.json";
 import koWindow from "./ko/window.json";
+import koFactory from "./ko/factory.json";
 import koPanel from "./ko/panel.json";
 import koFirst from "./ko/first.json";
 import koModel from "./ko/model.json";
 import koSoul from "./ko/soul.json";
 import koTasks from "./ko/tasks.json";
 import koPilot from "./ko/pilot.json";
+import koReview from "./ko/review.json";
 import koAutopilots from "./ko/autopilots.json";
 import koSkills from "./ko/skills.json";
 import koChat from "./ko/chat.json";
@@ -55,12 +57,14 @@ const resources: LocaleResources = {
   plan: koPlan,
   workbench: koWorkbench,
   window: koWindow,
+  factory: koFactory,
   panel: koPanel,
   first: koFirst,
   model: koModel,
   soul: koSoul,
   tasks: koTasks,
   pilot: koPilot,
+  review: koReview,
   autopilots: koAutopilots,
   skills: koSkills,
   chat: koChat,

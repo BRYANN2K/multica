@@ -10,9 +10,13 @@
   "search": "搜尋 {{total}} 個 AI 代理",
   "no_match": "沒有相符的 AI 代理",
   "offline": "離線",
-  "scene_setting": "第一則訊息背後的場景",
-  "scene_setting_hint": "在空白聊天背後繪製場景。關閉後，同樣的畫面會顯示在素色背景上。",
-  "souls_setting": "聊天中的 AI 代理光體",
-  "souls_setting_hint": "將每個 AI 代理顯示為由其名稱生成的光體。關閉後恢復其頭像。",
-  "placeholder": "一個想法、一項任務、一個問題"
+  "scene_setting": "動態背景",
+  "scene_setting_hint": "在頁面背後繪製點陣地面，在第一則訊息背後繪製神轎。關閉後為素色背景。",
+  "strength": "強度",
+  "speed": "速度",
+  "souls_setting": "智慧體光影",
+  "souls_setting_hint": "以光影表示每個智慧體。關閉後恢復顯示圖片。",
+  "placeholder": "一個想法、一項任務、一個問題",
+  "decisions_other": "{{count}} 項決定等你處理",
+  "resume": "繼續：{{title}}"
 }

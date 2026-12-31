@@ -17,5 +17,6 @@
   "new_session": "この会話は新しいセッションで続きます。",
   "count": "{{formatted}} 文字",
   "put_back": "本文に戻す",
-  "put_back_failed": "テキストを戻せませんでした"
+  "put_back_failed": "テキストを戻せませんでした",
+  "speed": "速度"
 }

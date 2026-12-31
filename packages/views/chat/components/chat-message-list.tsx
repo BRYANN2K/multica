@@ -114,6 +114,8 @@ import {
   wakeupReportState,
 } from "./chat-wakeups";
 import { MessagePulls } from "./discussion/discussion-pulls";
+import { ChatStageContext } from "./extras/chat-stage-context";
+import { useActorName } from "@multica/core/workspace/hooks";
 import { isFindable } from "./extras/find-units";
 import { MessageTasks } from "./extras/chat-task-cards";
 import { useChoiceOffer } from "./extras/choice-offer";
@@ -1585,6 +1587,7 @@ function AssistantMessage({
   const followUpsContent =
     showFollowUps && (message?.quick_actions?.length ?? 0) > 0 && message ? (
       <QuickActions
+        agentId={agentId}
         actions={message.quick_actions ?? []}
         onSelect={onQuickAction!}
         onEdit={onEditQuickAction}
@@ -1732,7 +1735,10 @@ function QuickActions({
   onEdit,
   onRegenerate,
   pending = false,
+  agentId,
 }: {
+  /** Who asks, where the choices answer an agent's question. */
+  agentId?: string | null;
   actions: ChatQuickAction[];
   onSelect: (action: ChatQuickAction) => void | Promise<unknown>;
   /** Absent where there is no composer to edit in. */
@@ -1795,18 +1801,21 @@ function QuickActions({
   const marked = useChoiceOffer(row, asked && !blocked ? shown.length : 0, (index) => void handleSelect(shown[index]!));
 
   const regenerateLabel = t(($) => $.message_list.quick_actions_regenerate);
+  const stage = use(ChatStageContext);
 
-  return (
+  const chips = (
     <div
       ref={setRow}
       data-slot="chat-quick-actions"
-      className="mt-3 flex flex-wrap items-center gap-1.5"
+      className={cn("flex flex-wrap items-center", asked ? "mt-2 gap-2" : "mt-3 gap-1.5")}
       aria-label={t(($) => $.message_list.quick_actions_aria)}
     >
       {shown.map((action, index) => (
         <QuickActionChip
           key={`${action.label}-${index}`}
           number={asked ? index + 1 : undefined}
+          // The first answer leads when the agent recommends none.
+          tone={asked ? (action.primary || (index === 0 && !shown.some((a) => a.primary)) ? "lead" : "answer") : undefined}
           marked={marked === index}
           action={action}
           disabled={blocked}
@@ -1840,6 +1849,11 @@ function QuickActions({
           <TooltipContent side="top">{regenerateLabel}</TooltipContent>
         </Tooltip>
       ) : null}
+      {asked && stage ? (
+        <Button type="button" variant="ghost" size="sm" disabled={blocked} onClick={() => stage.insertIntoDraft("")}>
+          {t(($) => $.message_list.answer_otherwise)}
+        </Button>
+      ) : null}
       {/* Always mounted, so that the text appearing in it is announced. */}
       {asked ? (
         <span role="status" className="basis-full text-micro text-muted-foreground empty:sr-only">
@@ -1848,6 +1862,26 @@ function QuickActions({
       ) : null}
     </div>
   );
+  return asked ? <ChatQuestion agentId={agentId}>{chips}</ChatQuestion> : chips;
+}
+
+/** The answers of an agent's question, held in a card that says who waits. */
+function ChatQuestion({ agentId, children }: { agentId?: string | null; children: ReactNode }) {
+  const { t } = useT("chat");
+  return (
+    <div data-slot="chat-question" className="mt-3 max-w-xl rounded-card border border-warning bg-card p-4 shadow-surface">
+      <p className="text-caption font-medium text-warning">
+        {agentId ? <AsksYou agentId={agentId} /> : t(($) => $.message_list.agent_asks_you)}
+      </p>
+      {children}
+    </div>
+  );
+}
+
+function AsksYou({ agentId }: { agentId: string }) {
+  const { t } = useT("chat");
+  const { getActorName } = useActorName();
+  return t(($) => $.message_list.asks_you, { agent: getActorName("agent", agentId) });
 }
 
 // Compact follow-up button chip sharing Multica's standard control radius
@@ -1861,7 +1895,10 @@ function QuickActionChip({
   onEdit,
   number,
   marked,
+  tone,
 }: {
+  /** Set for the answers of a question: buttons of a card, not follow-up chips. */
+  tone?: "lead" | "answer";
   action: ChatQuickAction;
   /** The digit that names a choice in the message box. */
   number?: number;
@@ -1885,16 +1922,31 @@ function QuickActionChip({
         }
         onSend();
       }}
-      className="group/followup inline-flex max-w-full items-center gap-1.5 rounded-button border border-border/75 bg-surface px-2.5 py-1 text-left text-label leading-snug text-foreground transition-colors duration-100 hover:border-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-45 data-marked:border-brand data-marked:bg-muted data-marked:ring-2 data-marked:ring-brand motion-reduce:transition-none"
+      className={cn(
+        "group/followup inline-flex max-w-full items-center gap-1.5 rounded-button border text-left text-label leading-snug transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-45 data-marked:ring-2 data-marked:ring-brand motion-reduce:transition-none",
+        tone === "lead"
+          ? "border-transparent bg-primary px-3 py-1.5 font-medium text-primary-foreground hover:bg-primary/90"
+          : cn(
+              "border-border/75 bg-surface text-foreground hover:border-border hover:bg-muted data-marked:border-brand data-marked:bg-muted",
+              tone ? "px-3 py-1.5 font-medium" : "px-2.5 py-1",
+            ),
+      )}
     >
       {number && (
-        <kbd aria-hidden="true" className="shrink-0 rounded-sm bg-muted px-1 font-sans text-micro tabular-nums text-muted-foreground">{number}</kbd>
+        <kbd
+          aria-hidden="true"
+          className={cn("shrink-0 rounded-sm px-1 font-sans text-micro tabular-nums", tone === "lead" ? "bg-primary-foreground/20" : "bg-muted text-muted-foreground")}
+        >
+          {number}
+        </kbd>
       )}
       <span className="min-w-0 wrap-anywhere">{action.label}</span>
-      <ArrowUpRight
-        aria-hidden="true"
-        className="size-3.5 shrink-0 text-faint-foreground transition-colors duration-100 group-hover/followup:text-foreground group-focus-visible/followup:text-foreground motion-reduce:transition-none"
-      />
+      {!tone && (
+        <ArrowUpRight
+          aria-hidden="true"
+          className="size-3.5 shrink-0 text-faint-foreground transition-colors duration-100 group-hover/followup:text-foreground group-focus-visible/followup:text-foreground motion-reduce:transition-none"
+        />
+      )}
     </button>
   );
 }

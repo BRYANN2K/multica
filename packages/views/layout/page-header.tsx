@@ -10,6 +10,7 @@ import {
   windowTitleBarStyle,
 } from "../platform/window-title-bar";
 import { useAppShell } from "./app-shell-context";
+import { ToolSlot } from "./tool-slot";
 
 /**
  * The left edge every page shares: the header, the toolbar under it, and any
@@ -138,6 +139,8 @@ interface PageHeaderProps {
    */
   leading?: React.ReactNode;
   className?: string;
+  /** `false` when the content places the window's tool slot itself. */
+  tools?: boolean;
 }
 
 /**
@@ -158,7 +161,7 @@ interface PageHeaderProps {
  * Do not pass a `px-*` through `className`. The gutter is `PAGE_GUTTER` for
  * every page, and the toolbar beneath the header reads the same constant.
  */
-export function PageHeader({ children, leading, className }: PageHeaderProps) {
+export function PageHeader({ children, leading, className, tools = true }: PageHeaderProps) {
   const titleBar = usePageHeaderTitleBar();
   return (
     <header
@@ -173,6 +176,7 @@ export function PageHeader({ children, leading, className }: PageHeaderProps) {
     >
       {leading ?? <CollapsedNavTrigger />}
       {children}
+      {tools ? <ToolSlot /> : null}
     </header>
   );
 }
