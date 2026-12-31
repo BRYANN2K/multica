@@ -23,9 +23,10 @@ import { inSight } from "./in-sight";
 import { CardMerge } from "./merge-action";
 import { useOnScreen } from "./use-on-screen";
 
-/** The amber edge of a card that waits for the person. */
+/** The amber edge of a card that waits for the person. Never give the card a
+ *  position: it would paint over the link behind it, and a click would do nothing. */
 export function windowCardClass(card: PlanCard | undefined): string {
-  return cn("relative", card?.ask && "border-warning/60 group-hover/card:border-warning/80");
+  return cn(card?.ask && "border-warning/60 group-hover/card:border-warning/80");
 }
 
 function RunningClock({ task }: { task: AgentTask }) {
