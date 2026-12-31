@@ -3,7 +3,10 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  addStep,
+  blankStep,
   changes,
+  documentOf,
   draftOf,
   emptyDraft,
   moveStep,
@@ -13,6 +16,7 @@ import {
   removeStep,
   startHistory,
   undo,
+  writeOf,
 } from "./draft";
 import { actorOf, fixtureWorkflow, NAMES, statusOf, WORDS } from "./fixtures";
 import { heapCapacity, heapOf } from "./heap";
@@ -181,5 +185,23 @@ describe("editing", () => {
 
   it("keeps a blank factory to the three required statuses", () => {
     expect(emptyDraft().steps.map((s) => s.status_key)).toEqual(["todo", "done", "cancelled"]);
+  });
+});
+
+describe("a status that does not exist yet", () => {
+  it("stays in the server draft with the lines that name it", () => {
+    const agent = { type: "agent" as const, id: "a1" };
+    let draft = addStep(emptyDraft("Delivery"), blankStep("new:1", { new_status: { name: "QA" }, handler: agent }), 1);
+    draft = addStep(draft, blankStep("in_progress", { handler: agent, next_status_key: "new:1" }), 1);
+
+    const sent = documentOf(draft).steps;
+    expect(sent.find((s) => s.status_key === "new:1")?.new_status).toEqual({ name: "QA" });
+    expect(sent.find((s) => s.status_key === "in_progress")?.next_status_key).toBe("new:1");
+
+    // A direct save has no placeholder: the server creates the status from its name.
+    const steps = writeOf(draft).steps ?? [];
+    const keyOf = (s: (typeof steps)[number]) => ("status_key" in s ? s.status_key : undefined);
+    expect(steps.some((s) => keyOf(s) === "new:1")).toBe(false);
+    expect(steps.find((s) => keyOf(s) === "in_progress")?.next_status_key).toBeUndefined();
   });
 });

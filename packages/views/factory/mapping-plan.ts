@@ -8,3 +8,11 @@ export function mappingPlanFrom(err: unknown): IssueWorkflowMappingPlan | null {
   if (body.code !== "workflow_status_mapping_required" || !body.plan) return null;
   return { ...body.plan, unchanged: body.plan.unchanged ?? [] };
 }
+
+/** Which part moved under a refused draft write or publish, if that is why it was refused. */
+export function refusalOf(err: unknown): "draft" | "published" | null {
+  if (!(err instanceof ApiError) || err.status !== 409 || !err.body || typeof err.body !== "object") return null;
+  const { code } = err.body as { code?: unknown };
+  if (code === "workflow_draft_changed") return "draft";
+  return code === "workflow_changed" ? "published" : null;
+}

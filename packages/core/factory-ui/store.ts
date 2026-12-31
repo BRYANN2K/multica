@@ -13,8 +13,10 @@ export type FactoryLayout = "map" | "board" | "list";
 
 export interface LocalFactoryDraft {
   draft: Omit<FactoryDraft, "updated_at" | "updated_by">;
-  /** `updated_at` of the workflow the edit started from. */
+  /** The workflow `version` the edit started from. */
   base: string;
+  /** `updated_at` of the server draft this copy was made on top of; "" when none. */
+  stamp?: string;
   /** When this device last changed it. */
   changed: string;
 }

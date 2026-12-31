@@ -76,14 +76,15 @@ export function useStepTasks(
             .sort(byUrgency);
         })()
       : (server.data?.pages ?? []).flatMap((p) => p.tasks);
-    // Kept here too, for a server that ignores a filter it does not know.
-    return raw.filter((task) => matches(task, filters, defaultLane));
+    // The server's list is already filtered, by rules this side cannot redo
+    // (a queued run counts for its agent).
+    return old ? raw.filter((task) => matches(task, filters, defaultLane)) : raw;
   }, [old, runs.data, fallback.data, server.data, step, filters, defaultLane]);
 
   const source = old ? fallback : server;
-  // For a server that does not filter by agent or lane: read on while few tasks
+  // The issue list does not filter by agent or lane: read on while few tasks
   // match, within a bound, so the list is not empty only because of paging.
-  const local = !!(filters.agentId || filters.laneKey);
+  const local = old && !!(filters.agentId || filters.laneKey);
   const pages = source.data?.pages.length ?? 0;
   const more = local && tasks.length < 20 && pages < 10 && !!source.hasNextPage && !source.isFetchingNextPage && !source.isError;
   const fetchNext = source.fetchNextPage;
