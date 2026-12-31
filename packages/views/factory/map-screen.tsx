@@ -19,6 +19,7 @@ import { FactoryMap } from "./factory-map";
 import { countText, durationText, hueOf, sinceSeconds } from "./format";
 import { historyOf } from "./history";
 import { measuresOf } from "./measures";
+import { FactorySelect } from "./select";
 import type { CardContext, MeasureInfo } from "./step-card";
 import { StepSheet } from "./step-sheet";
 import { TaskFollow, useFollowInfo } from "./task-follow";
@@ -148,11 +149,12 @@ export function MapScreen({ workflow, projectId }: { workflow: FactoryWorkflow; 
         <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-1 border-b border-surface-border px-5 py-2 text-caption">
           <label className="flex items-center gap-2">
             <span className="text-muted-foreground">{t(($) => $.measures.period)}</span>
-            <select className="h-7 rounded-md border border-surface-border bg-card px-1.5" value={days} onChange={(e) => setDays(Number(e.target.value))}>
-              {PERIODS.map((n) => (
-                <option key={n} value={n}>{t(($) => $.measures.days, { count: n })}</option>
-              ))}
-            </select>
+            <FactorySelect
+              label={t(($) => $.measures.period)}
+              value={String(days)}
+              onChange={(value) => setDays(Number(value))}
+              options={PERIODS.map((n) => ({ value: String(n), label: t(($) => $.measures.days, { count: n }) }))}
+            />
           </label>
           {live.partial ? (
             <span role="status">

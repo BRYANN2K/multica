@@ -4,17 +4,22 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
+import { useAuthStore } from "@multica/core/auth";
+import { useChatStore } from "@multica/core/chat";
 import { factoryDraftKey, useFactoryUiStore } from "@multica/core/factory-ui";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useIssueWorkflows } from "@multica/core/issue-workflows";
 import type { FactoryWorkflow } from "@multica/core/types";
 import { Button } from "@multica/ui/components/ui/button";
 import { Textarea } from "@multica/ui/components/ui/textarea";
+import { ChatModelButton } from "../chat/components/chat-model-button";
 import { useStartChatWithDraft } from "../chat/use-start-chat-with-draft";
 import { useT } from "../i18n";
+import { canAssignAgent } from "../issues/components/pickers/assignee-picker";
 import { WORKFLOW_TEMPLATES, type WorkflowTemplateId } from "../workflows/templates";
 import { emptyDraft, type Draft } from "./draft";
 import { copyDraft, templateDraft } from "./seeds";
+import { FactorySelect } from "./select";
 import { ASIDE_KEYS } from "./model";
 import { StepGlyph } from "./step-glyph";
 import { draftFromText } from "./text";
@@ -47,7 +52,12 @@ export function CreateFactory({ onStart, onCancel }: { onStart: (seed: Draft | n
   const resume = useFactoryUiStore((s) => s.drafts[factoryDraftKey(wsId, "new")]);
   const [described, setDescribed] = useState("");
   const [written, setWritten] = useState("");
-  const agent = names.agents.find((a) => !a.archived_at)?.name;
+  // The agent the chat will open with, chosen as `useStartChatWithDraft` does.
+  const userId = useAuthStore((s) => s.user?.id);
+  const selected = useChatStore((s) => s.selectedAgentId);
+  const role = names.members.find((m) => m.user_id === userId)?.role;
+  const available = names.agents.filter((a) => !a.archived_at && canAssignAgent(a, userId, role));
+  const agent = available.find((a) => a.id === selected) ?? available[0];
 
   const write = () => {
     const words = (value: string) => value.split(",").map((w) => w.trim()).filter(Boolean);
@@ -55,6 +65,7 @@ export function CreateFactory({ onStart, onCancel }: { onStart: (seed: Draft | n
       nobody: words(t(($) => $.create.word_nobody)),
       me: words(t(($) => $.create.word_me)),
       lead: words(t(($) => $.create.word_lead)),
+      author: userId ?? null,
       actors: [
         ...names.agents.filter((a) => !a.archived_at).map((a) => ({ type: "agent" as const, id: a.id, name: a.name })),
         ...names.squads.filter((s) => !s.archived_at).map((s) => ({ type: "squad" as const, id: s.id, name: s.name })),
@@ -92,8 +103,23 @@ export function CreateFactory({ onStart, onCancel }: { onStart: (seed: Draft | n
           >
             <h3 className="text-body font-semibold">{t(($) => $.create.describe)}</h3>
             <Textarea rows={2} value={described} onChange={(e) => setDescribed(e.target.value)} aria-label={t(($) => $.create.describe)} placeholder={t(($) => $.create.describe_placeholder)} />
+            <div className="flex flex-wrap items-center gap-2">
+              {available.length > 1 && (
+                <FactorySelect
+                  label={t(($) => $.create.describe_agent)}
+                  value={agent.id}
+                  onChange={(id) => useChatStore.getState().setSelectedAgentId(id)}
+                  options={available.map((a) => ({ value: a.id, label: a.name }))}
+                  className="max-w-48"
+                />
+              )}
+              {/* The model belongs to the agent; its panel says so. */}
+              <div className="@container flex w-96 max-w-full">
+                <ChatModelButton agent={agent} />
+              </div>
+            </div>
             <div className="flex items-center justify-between gap-3">
-              <span className="text-caption text-muted-foreground">{t(($) => $.create.describe_hint, { name: agent })}</span>
+              <span className="text-caption text-muted-foreground">{t(($) => $.create.describe_hint, { name: agent.name })}</span>
               <Button type="submit" size="sm" disabled={!described.trim()}>{t(($) => $.create.send)}</Button>
             </div>
           </form>
@@ -145,20 +171,16 @@ export function CreateFactory({ onStart, onCancel }: { onStart: (seed: Draft | n
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="outline" onClick={() => onStart(emptyDraft())}>{t(($) => $.create.blank)}</Button>
           {workflows.length > 0 && (
-            <select
-              aria-label={t(($) => $.create.copy)}
+            <FactorySelect
+              label={t(($) => $.create.copy)}
               value=""
-              onChange={(e) => {
-                const source = workflows.find((w) => w.id === e.target.value) as FactoryWorkflow | undefined;
+              onChange={(value) => {
+                const source = workflows.find((w) => w.id === value) as FactoryWorkflow | undefined;
                 if (source) onStart(copyDraft(source, t(($) => $.create.copy_named, { name: source.name })));
               }}
-              className="h-8 max-w-64 rounded-md border border-surface-border bg-card px-2 text-body"
-            >
-              <option value="">{t(($) => $.create.copy)}</option>
-              {workflows.map((w) => (
-                <option key={w.id} value={w.id}>{w.name}</option>
-              ))}
-            </select>
+              options={[{ value: "", label: t(($) => $.create.copy) }, ...workflows.map((w) => ({ value: w.id, label: w.name }))]}
+              className="max-w-64 data-[size=sm]:h-8"
+            />
           )}
         </div>
       </div>

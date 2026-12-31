@@ -190,7 +190,8 @@
     "ask_placeholder": "Diga a {{name}} o que mudar",
     "ask_prompt": "Altere o fluxo \"{{factory}}\" (id {{id}}) com o comando multica workflow, como rascunho, sem publicar: ",
     "ask_note": "{{name}} altera o rascunho, nunca a fábrica em uso.",
-    "send": "Enviar"
+    "send": "Enviar",
+    "saved_by": "Rascunho salvo por {{name}}"
   },
   "editor": {
     "choose": "Escolher",
@@ -301,7 +302,8 @@
     "word_me": "eu",
     "word_lead": "líder",
     "resume": "Continuar \"{{name}}\"",
-    "choose": "Escolher"
+    "choose": "Escolher",
+    "describe_agent": "Agente"
   },
   "list": {
     "title": "Todas as fábricas",

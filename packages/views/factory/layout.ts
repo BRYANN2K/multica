@@ -603,7 +603,8 @@ export function layoutFactory(input: LayoutInput): Layout {
     return {
       ...box,
       title: { x: titleGap[0], y: top, w: titleWidth, h: 20 },
-      note: noteGap ? { x: noteGap[0], y: top, w: noteGap[1] - noteGap[0], h: 20 } : null,
+      // Two lines high around the title's middle, so a narrow zone can wrap it.
+      note: noteGap ? { x: noteGap[0], y: top - 6, w: noteGap[1] - noteGap[0], h: 32 } : null,
     };
   });
 

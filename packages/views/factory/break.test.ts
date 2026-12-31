@@ -57,6 +57,7 @@ describe("any name", () => {
     const alike = laneLetters([{ key: "a", name: "Urgent" }, { key: "b", name: "Urgence" }, { key: "c", name: "Urgence" }]);
     expect(new Set(Object.values(alike)).size).toBe(3);
     expect(laneLetters([{ key: "a", name: "" }])).toEqual({ a: "A" });
+    expect(laneLetters([{ key: "a", name: "Lane 1" }, { key: "b", name: "Lane 2" }])).toEqual({ a: "L1", b: "L2" });
   });
 
   it("counts a wide script as wider when it places a zone title", () => {
@@ -166,11 +167,13 @@ describe("editing", () => {
       nobody: ["personne"],
       me: ["moi"],
       lead: ["responsable"],
+      author: "user-1",
       actors: [],
       statuses: [],
     });
     const steps = pathOf(written.draft);
     expect(steps.map((s) => s.new_status?.name)).toEqual([undefined, NAMES.arabic, "x".repeat(64)]);
+    expect(steps[1]!.handler).toEqual({ type: "member", id: "user-1" });
     expect(written.unknown).toEqual(["Inconnu"]);
     expect(written.cut).toEqual(["x".repeat(64)]);
     expect(written.draft.zones[0]!.name).toBe(NAMES.japanese);

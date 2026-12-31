@@ -8,21 +8,30 @@
 import { useCallback, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { clientErrorMessage } from "@multica/core/api";
+import { ApiError, clientErrorMessage } from "@multica/core/api";
+import { PALETTE_PRESETS } from "@multica/core/appearance";
 import { useAuthStore } from "@multica/core/auth";
 import { useWorkspaceId } from "@multica/core/hooks";
-import { issueStatusListOptions } from "@multica/core/issue-statuses/queries";
-import { useUpdateIssueStatus } from "@multica/core/issue-statuses/mutations";
+import { usePublishFactoryDraft, useSaveFactoryDraft } from "@multica/core/factory/mutations";
+import { useCreateIssueStatus, useUpdateIssueStatus } from "@multica/core/issue-statuses/mutations";
 import { statusColumnKeys } from "@multica/core/issues";
 import {
   isFixedWorkflowStatus,
+  issueWorkflowKeys,
   statusAcceptsHandoff,
   useCreateIssueWorkflow,
   useIssueWorkflows,
   useUpdateIssueWorkflow,
 } from "@multica/core/issue-workflows";
 import { projectListOptions } from "@multica/core/projects/queries";
-import type { FactoryLive, FactoryWorkflow, IssueWorkflowMappingPlan } from "@multica/core/types";
+import type {
+  FactoryLive,
+  FactoryWorkflow,
+  IssueStatusCategory,
+  IssueStatusIcon,
+  IssueWorkflowMappingPlan,
+  ListIssueWorkflowsResponse,
+} from "@multica/core/types";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import {
   AlertDialog,
@@ -47,17 +56,18 @@ import { AddStepDialog } from "./add-step";
 import {
   addStep,
   blankStep,
+  documentOf,
   isNewKey,
   MAX_STEPS,
   moveStep,
-  needsSecondSave,
   pathOf,
+  pointsAtNew,
   problems,
   removeStep,
+  replaceStatus,
   referrers,
   REQUIRED,
   stepOf,
-  withCreatedKeys,
   withExistingStatuses,
   writeOf,
   type Change,
@@ -79,6 +89,14 @@ import { useFactoryNames, useModelWords } from "./use-factory";
 import { PANEL_OVERLAY_BELOW, useElementWidth } from "./use-width";
 
 const FACTORY = "__factory__";
+
+/** The color a new status gets when its draft names none, as the server picks it. */
+const CATEGORY_COLOR: Record<IssueStatusCategory, string> = {
+  unstarted: PALETTE_PRESETS.gray,
+  started: PALETTE_PRESETS.blue,
+  done: PALETTE_PRESETS.green,
+  closed: PALETTE_PRESETS.gray,
+};
 
 export interface FactoryEditorProps {
   /** Null for a factory not created yet. */
@@ -125,6 +143,9 @@ export function FactoryEditor({
   const create = useCreateIssueWorkflow();
   const update = useUpdateIssueWorkflow();
   const updateStatus = useUpdateIssueStatus();
+  const createStatus = useCreateIssueStatus();
+  const saveDraft = useSaveFactoryDraft();
+  const publishDraft = usePublishFactoryDraft();
   const startChat = useStartChatWithDraft();
   const editor = useDraftEditor({ workflow, seed, storageId, canEdit });
   const catalogStatuses = names.catalog.activeStatuses;
@@ -273,25 +294,59 @@ export function FactoryEditor({
   const creating = !workflow;
   const canPublish = canEdit && !busy && found.length === 0 && (creating || editor.dirty);
 
+  /**
+   * A new factory is one create. A saved one is put in use from its server
+   * draft, which names statuses by key: the ones it wants are created first.
+   */
   const publish = async (statusMapping?: Record<string, string>) => {
     setBusy(true);
+    editor.hold(true);
     try {
+      if (workflow) {
+        // Someone may have published or drafted since the page was read.
+        const list = issueWorkflowKeys.list(wsId);
+        await qc.refetchQueries({ queryKey: list });
+        const current = qc.getQueryData<ListIssueWorkflowsResponse>(list)?.workflows.find((w) => w.id === workflow.id);
+        if (current && editor.conflictIn(current as FactoryWorkflow)) return setMapping(null);
+      }
+      let next = draft;
+      // A new factory makes its own statuses in one go, unless a line has to
+      // name one of them by key.
+      for (const step of workflow || pointsAtNew(draft) ? draft.steps : []) {
+        if (!step.new_status) continue;
+        const { name, category = "started", color, icon } = step.new_status;
+        const entry = await createStatus.mutateAsync({
+          name: name.trim(),
+          category,
+          color: color ?? CATEGORY_COLOR[category],
+          ...(icon ? { icon: icon as IssueStatusIcon } : {}),
+        });
+        next = replaceStatus(next, step.status_key, entry.key);
+        setSelected((now) => (now === step.status_key ? entry.key : now));
+      }
+      // So a second try does not create them again.
+      if (next !== draft) editor.edit(next);
       // Icons and colors belong to the status, not to the workflow.
-      for (const [key, look] of Object.entries(draft.status_edits ?? {})) {
+      for (const [key, look] of Object.entries(next.status_edits ?? {})) {
         const entry = catalog.entryOf(key);
         if (entry) await updateStatus.mutateAsync({ id: entry.id, ...(look as { color?: string; icon?: never }) });
       }
-      const write = { ...writeOf(draft, { isDefault }), ...(statusMapping ? { status_mapping: statusMapping } : {}) };
-      const saved = (
-        workflow ? await update.mutateAsync({ id: workflow.id, ...write }) : await create.mutateAsync({ ...write, name: draft.name.trim() })
-      ) as FactoryWorkflow;
-      if (needsSecondSave(draft)) {
-        const listed = await qc.fetchQuery({ ...issueStatusListOptions(wsId), staleTime: 0 });
-        const next = withCreatedKeys(draft, saved, (key) => (listed as unknown as { statuses?: { key: string; name: string }[] }).statuses?.find((s) => s.key === key)?.name ?? "");
-        await update.mutateAsync({ id: saved.id, ...writeOf(next, { isDefault }) });
+      const write = { ...writeOf(next, { isDefault }), ...(statusMapping ? { status_mapping: statusMapping } : {}) };
+      let saved: FactoryWorkflow;
+      if (!workflow) {
+        saved = (await create.mutateAsync({ ...write, name: next.name.trim() })) as FactoryWorkflow;
+      } else {
+        try {
+          await saveDraft.mutateAsync({ workflowId: workflow.id, ...documentOf(next, isDefault ? workflow.name : undefined) });
+          saved = await publishDraft.mutateAsync({ workflowId: workflow.id, status_mapping: statusMapping });
+        } catch (error) {
+          // A server without drafts takes the save itself.
+          if (!(error instanceof ApiError && (error.status === 404 || error.status === 405))) throw error;
+          saved = (await update.mutateAsync({ id: workflow.id, ...write })) as FactoryWorkflow;
+        }
       }
       setMapping(null);
-      await editor.afterPublish();
+      await editor.afterPublish(saved);
       toast.success(creating ? t(($) => $.edit.created) : t(($) => $.edit.published));
       if (creating) onCreated(saved.id);
     } catch (error) {
@@ -299,6 +354,7 @@ export function FactoryEditor({
       if (plan) setMapping(plan);
       else toast.error(clientErrorMessage(error) ?? t(($) => $.edit.publish_failed));
     } finally {
+      editor.hold(false);
       setBusy(false);
     }
   };
@@ -329,7 +385,11 @@ export function FactoryEditor({
   const stepModel = step ? [...model.path, ...model.aside, ...(model.done ? [model.done] : [])].find((s) => s.key === step.status_key) : undefined;
   const askName = names.agents.find((a) => !a.archived_at)?.name;
   const otherName = editor.conflict?.kind === "draft" ? (names.members.find((m) => editor.conflict?.kind === "draft" && m.user_id === editor.conflict.userId)?.name ?? "") : "";
-  const saveText = { idle: "", saving: t(($) => $.edit.saving), saved: t(($) => $.edit.saved), local: t(($) => $.edit.local), failed: t(($) => $.edit.save_failed) }[editor.saveState];
+  // One draft per workflow, and whoever saved it last owns it.
+  const owner = workflow?.draft?.updated_by;
+  const ownerName = owner ? names.members.find((m) => m.user_id === owner)?.name : undefined;
+  const savedText = ownerName ? t(($) => $.edit.saved_by, { name: ownerName }) : t(($) => $.edit.saved);
+  const saveText = { idle: "", saving: t(($) => $.edit.saving), saved: savedText, local: t(($) => $.edit.local), failed: t(($) => $.edit.save_failed) }[editor.saveState];
 
   return (
     <div ref={setRoot} onKeyDown={onKeyDown} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
@@ -339,7 +399,7 @@ export function FactoryEditor({
           <span className={cn("rounded-full px-2 py-0.5", editor.changes.length ? "bg-warning/15 text-foreground" : "bg-muted text-muted-foreground")}>
             {editor.changes.length ? t(($) => $.edit.changes, { count: editor.changes.length }) : t(($) => $.edit.no_changes)}
           </span>
-          <span role="status" className="truncate">{saveText}</span>
+          <span role="status" className="truncate" title={saveText}>{saveText}</span>
           {running > 0 && editor.dirty && <span className="truncate">{t(($) => $.edit.running, { count: running })}</span>}
         </span>
         <div className="ml-auto flex flex-wrap items-center gap-1.5">

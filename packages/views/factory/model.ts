@@ -79,7 +79,9 @@ export function laneLetters(lanes: readonly WorkflowLane[]): Record<string, stri
     let size = 1;
     const prefix = (parts: string[]) => parts.slice(0, size).join("").toLocaleUpperCase();
     while (size < 3 && lanes.some((other) => other !== lane && prefix(chars(other)) === prefix(own))) size++;
-    let letter = prefix(own);
+    // "Lane 1" and "Lane 2" read as L1 and L2.
+    const number = size > 1 ? /\d{1,2}$/.exec(lane.name.trim())?.[0] : undefined;
+    let letter = number ? `${prefix(own).slice(0, 1)}${number}` : prefix(own);
     if (Object.values(out).includes(letter)) letter = `${prefix(own).slice(0, 1)}${lanes.indexOf(lane) + 1}`;
     out[lane.key] = letter;
   }

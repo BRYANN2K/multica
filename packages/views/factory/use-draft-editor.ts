@@ -13,7 +13,7 @@ import { useDiscardFactoryDraft, useSaveFactoryDraft } from "@multica/core/facto
 import { factoryDraftKey, useFactoryUiStore } from "@multica/core/factory-ui";
 import { useWorkspaceId } from "@multica/core/hooks";
 import type { FactoryWorkflow } from "@multica/core/types";
-import { changes, draftOf, push, redo, startHistory, undo, type Draft, type History } from "./draft";
+import { changes, documentOf, draftOf, push, redo, startHistory, undo, type Draft, type History } from "./draft";
 
 export type SaveState = "idle" | "saving" | "saved" | "local" | "failed";
 export type Conflict = { kind: "published" } | { kind: "draft"; userId: string; draft: Draft } | null;
@@ -51,7 +51,10 @@ export function useDraftEditor({
     const server = workflow?.draft ? draftOf(workflow.draft) : null;
     const mine = canEdit ? local : undefined;
     const present = mine ? (mine.draft as Draft) : (server ?? published);
-    return { present, base: mine?.base ?? workflow?.updated_at ?? "", restored: !!mine || !!server };
+    // With a copy kept here, a server draft saved since is news; without one,
+    // the server draft is what is being opened.
+    const seen = mine ? mine.changed : (workflow?.draft?.updated_at ?? "");
+    return { present, seen, base: mine?.base ?? workflow?.updated_at ?? "", restored: !!mine || !!server };
   });
 
   const [history, setHistory] = useState<History>(() => startHistory(start.present));
@@ -65,12 +68,19 @@ export function useDraftEditor({
   const touched = useRef(false);
   const serverUnsupported = useRef(false);
   /** Server drafts this editor wrote or has seen, so they do not read as a conflict. */
-  const seenDraft = useRef(workflow?.draft?.updated_at ?? "");
-  const writingUntil = useRef(0);
+  const seenDraft = useRef(start.seen);
+  /** Set while publishing, so no late save brings the draft back. */
+  const held = useRef(false);
+  const pending = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const edit = useCallback((next: Draft | ((now: Draft) => Draft), tag: string | null = null) => {
-    touched.current = true;
-    setHistory((h) => push(h, typeof next === "function" ? next(h.present) : next, tag));
+    setHistory((h) => {
+      const after = push(h, typeof next === "function" ? next(h.present) : next, tag);
+      // A field that only reports what it was given is not an edit: it must
+      // not turn someone else's draft into this person's.
+      if (after !== h) touched.current = true;
+      return after;
+    });
   }, []);
   const stepBack = useCallback(() => {
     touched.current = true;
@@ -89,34 +99,50 @@ export function useDraftEditor({
     setBase(stamp);
   }, [workflow?.updated_at, base, dirty, published]);
 
+  /** What happened to a saved workflow that this draft does not know about. */
+  const conflictIn = useCallback(
+    (current: FactoryWorkflow): Conflict => {
+      if (base && current.updated_at !== base && dirty) return { kind: "published" };
+      const other = current.draft;
+      if (other && other.updated_by && other.updated_by !== me && Date.parse(other.updated_at) > (Date.parse(seenDraft.current) || 0)) {
+        const theirs = draftOf(other);
+        if (changes(theirs, draft).length > 0) return { kind: "draft", userId: other.updated_by, draft: theirs };
+      }
+      return null;
+    },
+    [base, dirty, me, draft],
+  );
+  // `seen` moves with a choice between two drafts, which also changes `draft` or `base`.
+  const conflict: Conflict = useMemo(() => (workflow && canEdit ? conflictIn(workflow) : null), [workflow, canEdit, conflictIn]);
+  const blocked = conflict !== null;
+
   const workflowId = workflow?.id;
   const saveServer = save.mutate;
   const dropServer = discard.mutate;
   const hasServerDraft = useRef(!!workflow?.draft);
 
   useEffect(() => {
-    if (!touched.current || !canEdit) return;
+    if (!touched.current || !canEdit || held.current) return;
     if (!dirty) {
       setLocal(key, null);
       setSaveState("idle");
-      if (workflowId && hasServerDraft.current) {
+      if (!blocked && workflowId && hasServerDraft.current) {
         hasServerDraft.current = false;
         dropServer({ workflowId });
       }
       return;
     }
-    const { status_edits: _, ...stored } = draft;
-    setLocal(key, { draft: draft as typeof stored, base, changed: new Date().toISOString() });
-    if (!workflowId || serverUnsupported.current || !storable(draft)) {
+    setLocal(key, { draft, base, changed: new Date().toISOString() });
+    // While someone else's work is in question, nothing is written over it.
+    if (!workflowId || blocked || serverUnsupported.current || !storable(draft)) {
       setSaveState("local");
       return;
     }
     setSaveState("saving");
-    const timer = setTimeout(() => {
-      writingUntil.current = Date.now() + 5000;
+    pending.current = setTimeout(() => {
       hasServerDraft.current = true;
       saveServer(
-        { workflowId, ...stored },
+        { workflowId, ...documentOf(draft) },
         {
           onSuccess: () => setSaveState("saved"),
           onError: (error) => {
@@ -127,29 +153,25 @@ export function useDraftEditor({
         },
       );
     }, SERVER_DELAY);
-    return () => clearTimeout(timer);
-  }, [draft, dirty, canEdit, key, base, workflowId, setLocal, saveServer, dropServer]);
+    return () => clearTimeout(pending.current);
+  }, [draft, dirty, blocked, canEdit, key, base, workflowId, setLocal, saveServer, dropServer]);
 
-  const conflict: Conflict = useMemo(() => {
-    if (!workflow || !canEdit) return null;
-    if (base && workflow.updated_at !== base && dirty) return { kind: "published" };
-    const other = workflow.draft;
-    if (other && other.updated_by && other.updated_by !== me && other.updated_at > seenDraft.current) {
-      const theirs = draftOf(other);
-      if (changes(theirs, draft).length > 0) return { kind: "draft", userId: other.updated_by, draft: theirs };
-    }
-    return null;
-  }, [workflow, canEdit, base, dirty, me, draft]);
+  /** Stops the autosave while publishing; `false` lets it run again. */
+  const hold = useCallback((on: boolean) => {
+    held.current = on;
+    if (on) clearTimeout(pending.current);
+  }, []);
 
   const takeTheirs = useCallback(() => {
     if (!workflow) return;
-    const next = conflict?.kind === "draft" ? conflict.draft : published;
+    const theirs = conflict?.kind === "draft" ? conflict.draft : null;
     seenDraft.current = workflow.draft?.updated_at ?? "";
-    touched.current = conflict?.kind === "draft";
-    if (conflict?.kind === "published") setLocal(key, null);
-    setHistory((h) => push(h, next));
+    touched.current = false;
+    hasServerDraft.current = !!theirs;
+    setLocal(key, null);
+    setHistory((h) => push(h, theirs ?? published));
     setBase(workflow.updated_at);
-    setSaveState("idle");
+    setSaveState(theirs ? "saved" : "idle");
   }, [workflow, conflict, published, setLocal, key]);
 
   const keepMine = useCallback(() => {
@@ -174,16 +196,25 @@ export function useDraftEditor({
     }
   }, [setLocal, key, published, workflow?.updated_at, workflowId, discard]);
 
-  /** After publishing: nothing is left to keep. */
-  const published_ = useCallback(async () => {
-    touched.current = false;
-    setLocal(key, null);
-    setSaveState("idle");
-    if (workflowId && hasServerDraft.current) {
-      hasServerDraft.current = false;
-      await discard.mutateAsync({ workflowId }).catch(() => undefined);
-    }
-  }, [setLocal, key, workflowId, discard]);
+  /** After publishing: nothing is left to keep, and the draft is what was saved. */
+  const published_ = useCallback(
+    async (saved: FactoryWorkflow) => {
+      touched.current = false;
+      setLocal(key, null);
+      // An answer that could not be read leaves the draft as it was.
+      // (A factory just created is opened afresh.)
+      if (workflowId && saved?.id) {
+        setHistory(startHistory(draftOf(saved)));
+        setBase(saved.updated_at);
+      }
+      setSaveState("idle");
+      if (workflowId && hasServerDraft.current) {
+        hasServerDraft.current = false;
+        await discard.mutateAsync({ workflowId }).catch(() => undefined);
+      }
+    },
+    [setLocal, key, workflowId, discard],
+  );
 
   return {
     draft,
@@ -197,6 +228,8 @@ export function useDraftEditor({
     canRedo: history.future.length > 0,
     saveState,
     conflict,
+    conflictIn,
+    hold,
     takeTheirs,
     keepMine,
     reset,

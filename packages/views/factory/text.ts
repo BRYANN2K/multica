@@ -33,10 +33,12 @@ export function parseLines(text: string): WrittenLine[] {
 }
 
 export interface WrittenContext {
-  /** Words that mean nobody, the creator or the project lead, in the reader's language. */
+  /** Words that mean nobody, the writer or the project lead, in the reader's language. */
   nobody: readonly string[];
   me: readonly string[];
   lead: readonly string[];
+  /** Who is writing: the server hands a step to a person, not to "me". */
+  author: string | null;
   actors: readonly { type: "agent" | "squad" | "member"; id: string; name: string }[];
   statuses: readonly { key: string; name: string; label: string }[];
 }
@@ -68,7 +70,7 @@ export function draftFromText(text: string, name: string, context: WrittenContex
   const handlerOf = (who: string): IssueWorkflowHandler => {
     const wanted = fold(who.replace(/^@/, ""));
     if (!wanted || context.nobody.some((w) => fold(w) === wanted)) return { type: "none" };
-    if (context.me.some((w) => fold(w) === wanted)) return { type: "creator" };
+    if (context.author && context.me.some((w) => fold(w) === wanted)) return { type: "member", id: context.author };
     if (context.lead.some((w) => fold(w) === wanted)) return { type: "project_lead" };
     const actor = context.actors.find((a) => fold(a.name) === wanted) ?? context.actors.find((a) => fold(a.name).split(/\s+/)[0] === wanted);
     if (actor) return { type: actor.type, id: actor.id };

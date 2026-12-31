@@ -17,14 +17,13 @@ import { countText, durationText, sinceSeconds } from "./format";
 import { STATE_ORDER } from "./heap";
 import { stateFill } from "./heap-view";
 import type { FactoryModel, FactoryStepModel } from "./model";
+import { FactorySelect } from "./select";
 import { SidePanel } from "./side-panel";
 import { useWho } from "./step-card";
 import { StepGlyph } from "./step-glyph";
 import { TaskActions } from "./task-actions";
 import { useStepTasks, type StepFilters } from "./use-step-tasks";
 import { useFactoryNames } from "./use-factory";
-
-const SELECT = "h-7 min-w-0 flex-1 rounded-md border border-surface-border bg-card px-1.5 text-caption text-foreground";
 
 function TaskRow({
   task,
@@ -172,34 +171,38 @@ export function StepSheet({
         <>
           <div className="space-y-1.5 px-5 pb-2">
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(($) => $.sheet.search)} aria-label={t(($) => $.sheet.search)} className="h-8" />
-            <div className="flex flex-wrap gap-1.5">
-              <select aria-label={t(($) => $.sheet.state)} className={SELECT} value={filters.state ?? ""} onChange={(e) => set({ state: (e.target.value || undefined) as FactoryTaskState | undefined })}>
-                <option value="">{t(($) => $.sheet.state)}</option>
-                {STATE_ORDER.map((state) => (
-                  <option key={state} value={state}>{t(($) => $.state[state])}</option>
-                ))}
-              </select>
-              <select aria-label={t(($) => $.sheet.agent)} className={SELECT} value={filters.agentId ?? ""} onChange={(e) => set({ agentId: e.target.value || undefined })}>
-                <option value="">{t(($) => $.sheet.agent)}</option>
-                {names.agents.filter((a) => !a.archived_at).map((a) => (
-                  <option key={a.id} value={a.id}>{a.name}</option>
-                ))}
-              </select>
+            <div className="flex flex-wrap gap-1.5 *:min-w-28">
+              <FactorySelect
+                label={t(($) => $.sheet.state)}
+                className="flex-1"
+                value={filters.state ?? ""}
+                onChange={(value) => set({ state: (value || undefined) as FactoryTaskState | undefined })}
+                options={[{ value: "", label: t(($) => $.sheet.state) }, ...STATE_ORDER.map((state) => ({ value: state, label: t(($) => $.state[state]) }))]}
+              />
+              <FactorySelect
+                label={t(($) => $.sheet.agent)}
+                className="flex-1"
+                value={filters.agentId ?? ""}
+                onChange={(value) => set({ agentId: value || undefined })}
+                options={[{ value: "", label: t(($) => $.sheet.agent) }, ...names.agents.filter((a) => !a.archived_at).map((a) => ({ value: a.id, label: a.name }))]}
+              />
               {!projectId && (
-                <select aria-label={t(($) => $.sheet.project)} className={SELECT} value={filters.projectId ?? ""} onChange={(e) => set({ projectId: e.target.value || undefined })}>
-                  <option value="">{t(($) => $.sheet.project)}</option>
-                  {(projects.data ?? []).map((p) => (
-                    <option key={p.id} value={p.id}>{p.title}</option>
-                  ))}
-                </select>
+                <FactorySelect
+                  label={t(($) => $.sheet.project)}
+                  className="flex-1"
+                  value={filters.projectId ?? ""}
+                  onChange={(value) => set({ projectId: value || undefined })}
+                  options={[{ value: "", label: t(($) => $.sheet.project) }, ...(projects.data ?? []).map((p) => ({ value: p.id, label: p.title }))]}
+                />
               )}
               {model.lanes.length > 0 && (
-                <select aria-label={t(($) => $.sheet.lane)} className={SELECT} value={filters.laneKey ?? ""} onChange={(e) => set({ laneKey: e.target.value || undefined })}>
-                  <option value="">{t(($) => $.sheet.lane)}</option>
-                  {model.lanes.map((l) => (
-                    <option key={l.key} value={l.key}>{l.name}</option>
-                  ))}
-                </select>
+                <FactorySelect
+                  label={t(($) => $.sheet.lane)}
+                  className="flex-1"
+                  value={filters.laneKey ?? ""}
+                  onChange={(value) => set({ laneKey: value || undefined })}
+                  options={[{ value: "", label: t(($) => $.sheet.lane) }, ...model.lanes.map((l) => ({ value: l.key, label: l.name }))]}
+                />
               )}
             </div>
           </div>

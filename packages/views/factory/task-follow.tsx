@@ -7,14 +7,17 @@ import { agentTaskSnapshotOptions } from "@multica/core/agents";
 import { useAuthStore } from "@multica/core/auth";
 import { issueVerdictsOptions } from "@multica/core/factory/queries";
 import { useWorkspaceId } from "@multica/core/hooks";
+import { useUpdateIssue } from "@multica/core/issues/mutations";
 import { childIssuesOptions } from "@multica/core/issues/queries";
 import { useWorkspacePaths } from "@multica/core/paths";
-import type { FactoryTaskState, Issue } from "@multica/core/types";
+import type { FactoryTaskState, Issue, UpdateIssueRequest } from "@multica/core/types";
 import { Button } from "@multica/ui/components/ui/button";
 import { CheckCircle2, Circle, CircleAlert, CircleDashed, Square } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { ActorAvatar } from "../common/actor-avatar";
 import { useStartChatWithDraft } from "../chat/use-start-chat-with-draft";
+import { AssigneePicker } from "../issues/components/pickers/assignee-picker";
+import { StatusPicker } from "../issues/components/pickers/status-picker";
 import { AppLink } from "../navigation";
 import { useT } from "../i18n";
 import { durationText, sinceSeconds } from "./format";
@@ -101,6 +104,9 @@ export function TaskFollow({
   const paths = useWorkspacePaths();
   const names = useFactoryNames();
   const startChat = useStartChatWithDraft();
+  const update = useUpdateIssue();
+  const change = (patch: Partial<UpdateIssueRequest>) =>
+    update.mutate({ id: issue.id, ...patch }, { onError: () => toast.error(t(($) => $.sheet.move_failed)) });
   const verdicts = useQuery(issueVerdictsOptions(wsId, issue.id));
   const children = useQuery(childIssuesOptions(wsId, issue.id));
   const runs = useQuery(agentTaskSnapshotOptions(wsId));
@@ -136,7 +142,7 @@ export function TaskFollow({
     >
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 pt-1 pb-5 text-body">
         <div className="flex items-center gap-2">
-          {agentId && <ActorAvatar actorType="agent" actorId={agentId} size="sm" />}
+          {agentId && <ActorAvatar actorType="agent" actorId={agentId} size="sm" activity={state === "working" ? "running" : state === "waits" ? "waiting" : undefined} />}
           <span className={cn("min-w-0 flex-1 truncate", state === "failed" && "text-destructive", state === "waits" && "text-warning")}>{stateLine}</span>
           {since && <span className="shrink-0 text-caption text-muted-foreground tabular-nums">{since}</span>}
         </div>
@@ -202,6 +208,18 @@ export function TaskFollow({
           <Button variant="outline" size="sm" nativeButton={false} render={<AppLink href={paths.issueDetail(issue.identifier as never)} />}>
             {t(($) => $.follow.open_task)}
           </Button>
+          <AssigneePicker
+            assigneeType={issue.assignee_type}
+            assigneeId={issue.assignee_id}
+            onUpdate={change}
+            triggerRender={<Button variant="ghost" size="sm">{t(($) => $.sheet.assign)}</Button>}
+          />
+          <StatusPicker
+            status={issue.status}
+            projectId={issue.project_id}
+            onUpdate={change}
+            triggerRender={<Button variant="ghost" size="sm">{t(($) => $.sheet.move)}</Button>}
+          />
           {agentName && startChat && (
             <Button variant="ghost" size="sm" onClick={() => startChat(t(($) => $.follow.write_prompt, { id: issue.identifier, title: issue.title }))}>
               {t(($) => $.follow.write_to, { name: agentName })}

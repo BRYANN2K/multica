@@ -178,7 +178,8 @@
     "ask_placeholder": "{{name}} に変更内容を伝える",
     "ask_prompt": "multica workflow コマンドで、ワークフロー「{{factory}}」(id {{id}}) を公開せず下書きとして変更してください: ",
     "ask_note": "{{name}} が変えるのは下書きだけで、使用中のファクトリーは変わりません。",
-    "send": "送信"
+    "send": "送信",
+    "saved_by": "{{name}} が下書きを保存"
   },
   "editor": {
     "choose": "選ぶ",
@@ -284,7 +285,8 @@
     "word_me": "私",
     "word_lead": "リーダー",
     "resume": "「{{name}}」を続ける",
-    "choose": "選ぶ"
+    "choose": "選ぶ",
+    "describe_agent": "エージェント"
   },
   "list": {
     "title": "すべてのファクトリー",

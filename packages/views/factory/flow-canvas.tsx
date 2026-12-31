@@ -48,6 +48,9 @@ export function pointAt(trace: Trace, distance: number): [number, number, number
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, (b[0] - a[0]) / length, (b[1] - a[1]) / length];
 }
 
+/** The lines and what moves on them: the quiet steel blue of the matter behind. */
+export const LINE_INK = "text-[color-mix(in_oklab,var(--info)_45%,var(--muted-foreground))]";
+
 const MAX_PARTICLES = 1400;
 const SPACING = 7;
 const SPEED = 24;
@@ -100,7 +103,7 @@ export function FlowCanvas({
     const length = traces.reduce((sum, t) => sum + t.trace.total, 0);
     const spacing = Math.max(SPACING, length / MAX_PARTICLES);
     const particles = traces.map(({ trace }) =>
-      Array.from({ length: Math.floor(trace.total / spacing) }, () => [random() * trace.total, (random() + random() + random() - 1.5) * 5, random(), 0.6 + random() * 0.8] as const),
+      Array.from({ length: Math.floor(trace.total / spacing) }, () => [random() * trace.total, (random() + random() + random() - 1.5) * 3.5, random(), 0.6 + random() * 0.8] as const),
     );
     let frame = 0;
     let last = 0;
@@ -130,7 +133,7 @@ export function FlowCanvas({
           if (y < top - 12 || y > top + shown + 12) continue;
           const fade = Math.min(1, distance / 14, (trace.total - distance) / 14);
           const size = k > 0.86 ? 4 : k > 0.5 ? 3 : 2;
-          context.globalAlpha = (0.1 + 0.35 * k * k) * fade * alpha;
+          context.globalAlpha = (0.12 + 0.4 * k * k) * fade * alpha;
           context.fillRect(Math.round((x - dy * off) / 2) * 2 - size / 2, Math.round((y + dx * off) / 2) * 2 - size / 2, size, size);
         }
       });
@@ -183,5 +186,5 @@ export function FlowCanvas({
     return () => cancelAnimationFrame(frame);
   }, [routes, dim, width, height, calm, scroller]);
 
-  return <canvas ref={canvasRef} aria-hidden className="pointer-events-none absolute top-0 left-0 text-info" style={{ width }} />;
+  return <canvas ref={canvasRef} aria-hidden className={`pointer-events-none absolute top-0 left-0 ${LINE_INK}`} style={{ width }} />;
 }

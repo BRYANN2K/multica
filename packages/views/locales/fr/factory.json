@@ -190,7 +190,8 @@
     "ask_placeholder": "Dites à {{name}} ce qu’il faut changer",
     "ask_prompt": "Modifiez le workflow « {{factory}} » (id {{id}}) avec la commande multica workflow, en brouillon, sans le publier : ",
     "ask_note": "{{name}} modifie le brouillon, jamais l’usine en service.",
-    "send": "Envoyer"
+    "send": "Envoyer",
+    "saved_by": "Brouillon enregistré par {{name}}"
   },
   "editor": {
     "choose": "Choisir",
@@ -301,7 +302,8 @@
     "word_me": "moi",
     "word_lead": "responsable",
     "resume": "Reprendre « {{name}} »",
-    "choose": "Choisir"
+    "choose": "Choisir",
+    "describe_agent": "Agent"
   },
   "list": {
     "title": "Toutes les usines",

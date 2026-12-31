@@ -75,12 +75,13 @@ function Who({ step, live, context }: { step: FactoryStepModel; live: FactorySte
 
 /** Lights of the agents at work on a step: three, then how many more. */
 function Lights({ ids }: { ids: readonly string[] }) {
+  // Lights of agents at work, so they move where they are big enough to.
   const { t } = useT("factory");
   if (ids.length === 0) return null;
   return (
     <span className="pointer-events-auto flex shrink-0 items-center gap-0.5">
       {ids.slice(0, 3).map((id) => (
-        <ActorAvatar key={id} actorType="agent" actorId={id} size="xs" />
+        <ActorAvatar key={id} actorType="agent" actorId={id} size="xs" activity="running" />
       ))}
       {ids.length > 3 && <span className="text-micro text-muted-foreground tabular-nums">{t(($) => $.map.more_agents, { count: ids.length - 3 })}</span>}
     </span>
@@ -101,7 +102,7 @@ function Chip({ task, context, short }: { task: FactoryTask; context: CardContex
         task.state === "failed" && "bg-destructive/15 text-destructive hover:text-destructive",
       )}
     >
-      {task.running_agent_id && <ActorAvatar actorType="agent" actorId={task.running_agent_id} size="xs" profileLink={false} />}
+      {task.running_agent_id && <ActorAvatar actorType="agent" actorId={task.running_agent_id} size="xs" profileLink={false} activity={task.state === "waits" ? "waiting" : "running"} />}
       <span className="shrink-0 font-mono">{task.identifier}</span>
       {task.state !== "idle" && <span className={short ? "sr-only" : "truncate"}>{t(($) => $.state[task.state])}</span>}
     </button>
@@ -216,14 +217,19 @@ export const StepCard = memo(function StepCard({
       />
       <div className={cn("pointer-events-none relative z-10 flex h-full min-w-0 flex-col", compact ? "justify-center gap-0.5 px-3" : "gap-2 p-2")}>
         <div className="flex min-w-0 items-center gap-2">
-          <StepGlyph statusKey={step.key} status={step.status} size={compact ? "sm" : "md"} />
+          {/* Where a followed task is, the agent's light stands for the step. */}
+          {follow?.state === "now" && step.actor?.type === "agent" && !step.actor.missing ? (
+            <ActorAvatar actorType="agent" actorId={step.actor.id} size={compact ? "sm" : "md"} profileLink={false} />
+          ) : (
+            <StepGlyph statusKey={step.key} status={step.status} size={compact ? "sm" : "md"} />
+          )}
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-baseline gap-2">
               <span dir="auto" className="min-w-0 flex-1 truncate text-body leading-5 font-semibold" title={step.status.name}>
                 {step.status.name}
               </span>
               {lanes && step.showsLanes && !compact && (
-                <span aria-hidden className="shrink-0 font-mono text-micro tracking-wider text-muted-foreground">
+                <span aria-hidden className="shrink-0 font-mono text-[10px] leading-4 font-medium text-muted-foreground">
                   {laneKeys.map((key) => letters[key]).join(" ")}
                 </span>
               )}
@@ -338,6 +344,7 @@ export function EndBlock({ count, context, onOpen }: { count: number | null; con
 export function LanesBand({
   model,
   counts,
+  atWork,
   active,
   selected,
   onSelect,
@@ -345,6 +352,8 @@ export function LanesBand({
   model: FactoryModel;
   /** Null when the loaded tasks are not all of them. */
   counts: Record<string, number> | null;
+  /** The agents running a task of each lane; their lights show on it. */
+  atWork?: Record<string, string[]>;
   /** Following a task: the lane it takes. */
   active?: string | null;
   selected?: string | null;
@@ -375,6 +384,13 @@ export function LanesBand({
             <span dir="auto" className="block truncate text-body leading-4 font-semibold">{lane.name}</span>
             <span dir="auto" className="block truncate text-caption leading-4 text-muted-foreground">{lane.rule ?? (lane.key === model.defaultLane ? t(($) => $.map.lanes_default) : "")}</span>
           </span>
+          {atWork?.[lane.key] && (
+            <span className="flex shrink-0 items-center gap-0.5">
+              {atWork[lane.key]!.slice(0, 3).map((id) => (
+                <ActorAvatar key={id} actorType="agent" actorId={id} size="xs" profileLink={false} activity="running" />
+              ))}
+            </span>
+          )}
           {counts && <span className="shrink-0 text-caption text-muted-foreground tabular-nums">{counts[lane.key] ?? 0}</span>}
         </button>
       ))}

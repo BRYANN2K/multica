@@ -10,6 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useStore } from "zustand";
 import { toast } from "sonner";
 import { clientErrorMessage } from "@multica/core/api";
+import { factorySummariesOptions } from "@multica/core/factory/queries";
 import { useFactoryUiStore, factoryDraftKey, type FactoryLayout } from "@multica/core/factory-ui";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { issueScopeKey } from "@multica/core/issues/surface/scope";
@@ -45,6 +46,7 @@ import { emptyDraft, draftOf, type Draft } from "./draft";
 import { FactoryEditor } from "./factory-editor";
 import { FactoryList } from "./factory-list";
 import { MapScreen } from "./map-screen";
+import { FactorySelect } from "./select";
 import { useFactoryLive } from "./use-factory";
 import { useFactoryUrl } from "./url";
 
@@ -74,10 +76,17 @@ export function FactoryPage({ projectId }: { projectId?: string }) {
   const project = (projects.data ?? []).find((p) => p.id === scopeProject);
   const list = (workflows.data ?? []) as FactoryWorkflow[];
   const wanted = url.params.get("factory");
-  const workflow =
+  const named =
     list.find((w) => w.id === wanted) ??
     (project ? (resolveProjectWorkflow(list, project) as FactoryWorkflow | null) : null) ??
-    list.find((w) => w.id === remembered) ??
+    list.find((w) => w.id === remembered);
+  // Nobody asked for one: the factory with the most open tasks, not an empty one.
+  const unsure = !named && list.length > 1;
+  const summaries = useQuery({ ...factorySummariesOptions(wsId), enabled: unsure });
+  const busiest = [...(summaries.data?.workflows ?? [])].sort((a, b) => b.open - a.open)[0];
+  const workflow =
+    named ??
+    (busiest && busiest.open > 0 ? list.find((w) => w.id === busiest.workflow_id) : undefined) ??
     list.find((w) => w.is_default) ??
     list[0];
 
@@ -113,7 +122,8 @@ export function FactoryPage({ projectId }: { projectId?: string }) {
 
   if (layout !== "map") return <Surface projectId={projectId} project={project} scope={scope} switcher={<Switcher layout={layout} onChange={changeLayout} />} />;
 
-  if (workflows.isPending && !workflows.isError)
+  // Waited for, so the factory shown first does not change under the person.
+  if ((workflows.isPending && !workflows.isError) || (unsure && summaries.isLoading))
     return (
       <div role="status" className="flex flex-1 items-center justify-center">
         <Spinner className="size-4" aria-label={t(($) => $.sheet.loading)} />
@@ -327,16 +337,16 @@ function Factory({
           {switcher}
           <div className="ml-auto flex flex-wrap items-center gap-1.5">
             {!scoped && usedBy.length > 0 && (
-              <label className="flex items-center gap-1.5 text-caption text-muted-foreground">
+              <div className="flex items-center gap-1.5 text-caption text-muted-foreground">
                 <ListFilter aria-hidden className="size-3.5" />
-                <span className="sr-only">{t(($) => $.header.filter)}</span>
-                <select value={projectId ?? ""} onChange={(e) => url.swap({ project: e.target.value || null })} className="h-7 max-w-44 rounded-md border border-surface-border bg-card px-1.5 text-foreground">
-                  <option value="">{t(($) => $.header.all_projects)}</option>
-                  {usedBy.map((p) => (
-                    <option key={p.id} value={p.id}>{p.title}</option>
-                  ))}
-                </select>
-              </label>
+                <FactorySelect
+                  label={t(($) => $.header.filter)}
+                  value={projectId ?? ""}
+                  onChange={(value) => url.swap({ project: value || null })}
+                  options={[{ value: "", label: t(($) => $.header.all_projects) }, ...usedBy.map((p) => ({ value: p.id, label: p.title }))]}
+                  className="max-w-44"
+                />
+              </div>
             )}
             <Button variant="ghost" size="sm" aria-pressed={url.params.get("measures") === "1"} onClick={() => url.go({ measures: url.params.get("measures") ? null : "1", task: null, step: null })}>
               <Gauge aria-hidden />
