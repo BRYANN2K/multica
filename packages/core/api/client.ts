@@ -6656,8 +6656,6 @@ export class ApiClient {
       laneKey?: string;
       state?: FactoryTaskState;
       projectId?: string | null;
-      agentId?: string;
-      laneKey?: string;
       q?: string;
       limit?: number;
     },
@@ -6670,8 +6668,6 @@ export class ApiClient {
     if (filters.laneKey) query.set("lane_key", filters.laneKey);
     if (filters.state) query.set("state", filters.state);
     if (filters.projectId) query.set("project_id", filters.projectId);
-    if (filters.agentId) query.set("agent_id", filters.agentId);
-    if (filters.laneKey) query.set("lane_key", filters.laneKey);
     if (filters.q) query.set("q", filters.q);
     if (filters.limit) query.set("limit", String(filters.limit));
     if (cursor) query.set("cursor", cursor);

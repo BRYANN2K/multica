@@ -42,10 +42,6 @@ export interface FactoryTaskFilters {
   laneKey?: string;
   state?: FactoryTaskState;
   projectId?: string | null;
-  /** Tasks this agent is running or assigned to. */
-  agentId?: string;
-  /** Tasks in this lane, counting those that take it by default. */
-  laneKey?: string;
   /** Part of a title or an identifier. */
   q?: string;
   limit?: number;
