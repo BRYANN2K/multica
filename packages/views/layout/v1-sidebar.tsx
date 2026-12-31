@@ -123,7 +123,7 @@ import {
   countV1InboxUnread,
   countV1InboxWorking,
 } from "../inbox/components/v1-inbox-sections";
-import { useHostNav } from "../extensions";
+import { HostNavBadge, useHostNav } from "../extensions";
 import { usePlanCount } from "../projects/components/plan/use-plan-count";
 import { useV1InboxPlacement } from "../inbox/components/use-v1-inbox-placement";
 import { deriveIssueSurfaceActivity } from "../issues/surface/activity";
@@ -1881,7 +1881,7 @@ function V1WorkspaceSidebarContent({
                   icon={icon}
                   label={label}
                   active={isPathWithin(pathname, p.host(path))}
-                  badge={Badge ? <Badge /> : null}
+                  badge={Badge ? <HostNavBadge Badge={Badge} /> : null}
                 />
               ))
             : null}

@@ -772,6 +772,10 @@ html[data-resizing] [data-right-sidebar-panel] [data-sidebar-scroller] {
 
 /* ── Multica Toast stack & persistent Corner Notice surfaces ────────────────── */
 
+/* Where a composer is, a toast stands above its send button, not on it. */
+:root:has([data-slot="chat-input-surface"]) {
+  --mc-toast-bottom-clearance: 112px;
+}
 .mc-toaster {
   --mc-toast-width: 356px;
   --mc-toast-offset-x: 24px;

@@ -13,6 +13,7 @@ import { SquadsPage } from "./squads-page";
 const mocks = vi.hoisted(() => ({
   v1Enabled: false,
   squads: [] as Squad[],
+  failed: false,
   openModal: vi.fn(),
   viewState: {
     scope: "all" as SquadsScope | null,
@@ -34,6 +35,8 @@ vi.mock("@tanstack/react-query", () => ({
   useQuery: (options: { queryKey?: readonly unknown[] }) => ({
     data: options.queryKey?.[0] === "squads" ? mocks.squads : [],
     isLoading: false,
+    isError: options.queryKey?.[0] === "squads" && mocks.failed,
+    refetch: vi.fn(),
   }),
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
   useMutation: () => ({ mutate: vi.fn(), isPending: false }),
@@ -115,6 +118,17 @@ beforeEach(() => {
 });
 
 describe("SquadsPage header", () => {
+  it("says the squads did not load rather than asking to create the first one", () => {
+    const squads = mocks.squads;
+    mocks.squads = [];
+    mocks.failed = true;
+    renderPage();
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not load the squads");
+    mocks.squads = squads;
+    mocks.failed = false;
+  });
+
   it("titles the page with the scope and picks another scope from the title menu", async () => {
     const user = userEvent.setup();
     renderPage();

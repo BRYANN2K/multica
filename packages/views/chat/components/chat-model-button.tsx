@@ -161,7 +161,10 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
     return <span data-slot="chat-model" className={valueClass}>{value}</span>;
   }
 
-  const label = `${t(($) => $.model_menu.label)}: ${[modelLabel, levelLabel].filter(Boolean).join(" ")}`;
+  const label = t(($) => $.model_menu.current, {
+    label: t(($) => $.model_menu.label),
+    value: [modelLabel, levelLabel].filter(Boolean).join(" "),
+  });
   const triggerClass = cn(
     valueClass,
     "cursor-pointer outline-none transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",

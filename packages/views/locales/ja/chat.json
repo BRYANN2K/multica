@@ -532,6 +532,7 @@
   },
   "model_menu": {
     "label": "モデルと思考量",
+    "current": "{{label}}：{{value}}",
     "note": "{{name}} の今後のすべての実行（チャットとタスク）に適用されます。",
     "effort": "思考量",
     "effort_default": "CLI の設定",
