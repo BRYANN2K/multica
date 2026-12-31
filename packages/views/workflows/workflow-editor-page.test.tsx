@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildIssueStatusCatalog } from "@multica/core/issue-statuses";
 import { issueWorkflowKeys } from "@multica/core/issue-workflows";
-import { agentListOptions, memberListOptions } from "@multica/core/workspace/queries";
+import { agentListOptions, memberListOptions, squadListOptions } from "@multica/core/workspace/queries";
+import { useFactoryUiStore } from "@multica/core/factory-ui";
 import { projectListOptions } from "@multica/core/projects/queries";
 import { renderWithI18n } from "../test/i18n";
 import type { IssueWorkflow } from "@multica/core/types";
@@ -22,10 +23,21 @@ const { createWorkflow, deleteWorkflow, presence, toast, statusEntries, savedWor
   previewWorkflowBrief: vi.fn(),
 }));
 
-vi.mock("@multica/core/api", () => ({ api: { previewWorkflowBrief }, ApiError: class extends Error {}, clientErrorMessage: () => null }));
+vi.mock("@multica/core/api", () => ({
+  api: { previewWorkflowBrief, request: async () => ({ workflow_id: "wf-1", steps: [] }), listIssues: async () => ({ issues: [], total: 0 }) },
+  ApiError: class extends Error {},
+  clientErrorMessage: () => null,
+  parseWithFallback: (value: unknown) => value,
+}));
+vi.mock("@multica/core/auth", () => ({ useAuthStore: (select: (s: unknown) => unknown) => select({ user: { id: "user-1" } }) }));
+vi.mock("../chat/use-start-chat-with-draft", () => ({ useStartChatWithDraft: () => null }));
+vi.mock("../navigation", () => ({ AppLink: ({ children }: { children: React.ReactNode }) => <a>{children}</a> }));
 vi.mock("sonner", () => ({ toast }));
 vi.mock("@multica/core/hooks", () => ({ useWorkspaceId: () => "ws-1" }));
-vi.mock("@multica/core/paths", () => ({ useCurrentWorkspace: () => ({ id: "ws-1", name: "Acme" }) }));
+vi.mock("@multica/core/paths", () => ({
+  useCurrentWorkspace: () => ({ id: "ws-1", name: "Acme" }),
+  useWorkspacePaths: () => ({ agentDetail: () => "/", memberDetail: () => "/", squadDetail: () => "/", issueDetail: () => "/" }),
+}));
 vi.mock("@multica/core/issue-statuses/hooks", () => ({
   useIssueStatuses: () => buildIssueStatusCatalog(statusEntries.current as never),
 }));
@@ -47,6 +59,7 @@ function renderEditor(props: { template?: "content"; canCreateStatus?: boolean; 
   qc.setQueryData(projectListOptions("ws-1").queryKey, [] as never);
   qc.setQueryData(agentListOptions("ws-1").queryKey, [{ id: "agent-1", name: "Builder", archived_at: null }] as never);
   qc.setQueryData(memberListOptions("ws-1").queryKey, [] as never);
+  qc.setQueryData(squadListOptions("ws-1").queryKey, [] as never);
   const page = () => (
     <QueryClientProvider client={qc}>
       <WorkflowEditorPage workflowId={props.workflowId ?? null} seed={props.seed ?? null} canEdit onBack={props.onBack ?? vi.fn()} onGone={props.onGone ?? vi.fn()} onOpen={vi.fn()} template={props.template} canCreateStatus={props.canCreateStatus} />
@@ -58,6 +71,7 @@ function renderEditor(props: { template?: "content"; canCreateStatus?: boolean; 
 
 afterEach(() => {
   cleanup();
+  useFactoryUiStore.setState({ drafts: {} });
   createWorkflow.mockReset();
   deleteWorkflow.mockReset();
   for (const show of Object.values(toast)) show.mockReset();
@@ -67,69 +81,86 @@ afterEach(() => {
   savedWorkflows.current = [];
 });
 
+const step = (status_key: string) => ({ status_key, handler: { type: "none" as const }, instructions: "" });
+const workflow = (rest: Partial<IssueWorkflow> = {}): IssueWorkflow => ({
+  id: "wf-1", workspace_id: "ws-1", name: "Delivery", description: "", is_default: false, owner_id: null,
+  project_ids: [], created_at: "", updated_at: "1", steps: [step("todo"), step("done"), step("cancelled")],
+  ...rest,
+});
+
+const createButton = () => screen.getByRole("button", { name: "Create the factory" });
+const openSettings = () => {
+  if (!screen.queryByRole("textbox", { name: "Factory name" })) fireEvent.click(screen.getByRole("button", { name: "Factory" }));
+};
+/** A step on the map; its button name starts with the step's name. */
+const openStep = (name: string) => fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${name},`) }));
+const describeFactory = (value: string) => {
+  openSettings();
+  fireEvent.change(screen.getByRole("textbox", { name: "Description" }), { target: { value } });
+};
+const nameFactory = (value: string) => {
+  openSettings();
+  fireEvent.change(screen.getByRole("textbox", { name: "Factory name" }), { target: { value } });
+};
+
+async function addNewStatus(name: string) {
+  fireEvent.click(screen.getByRole("button", { name: "Add a step" }));
+  const input = await screen.findByRole("textbox", { name: "Step name" });
+  fireEvent.change(input, { target: { value: name } });
+  fireEvent.submit(input.closest("form")!);
+  await screen.findByRole("heading", { name });
+}
+
+async function handToBuilder() {
+  fireEvent.click(screen.getByRole("button", { name: "Choose who to hand to" }));
+  // Step cards name a saved agent step "Builder" too; the picker row is last.
+  fireEvent.click((await screen.findAllByText("Builder")).at(-1)!);
+}
+
 describe("WorkflowEditorPage", () => {
   it("edits a new status step's handoff before the save (MUL-8118)", async () => {
-    createWorkflow.mockResolvedValue({ id: "wf-1" });
+    createWorkflow.mockResolvedValue({ id: "wf-1", steps: [] });
     renderEditor();
-
-    fireEvent.click(screen.getByRole("button", { name: /Add step/ }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: /New status/ }));
-    const input = screen.getByPlaceholderText("Status name");
-    fireEvent.change(input, { target: { value: "Deploy" } });
-    fireEvent.keyDown(input, { key: "Enter" });
-
-    // The new step is selected, and its handoff can be edited right away.
-    expect(screen.getByRole("heading", { name: "Deploy" })).toBeTruthy();
-    const picker = screen.getByRole("button", { name: "Choose who to hand to" });
-    expect((picker as HTMLButtonElement).disabled).toBe(false);
-    fireEvent.click(picker);
-    fireEvent.click(await screen.findByText("Builder"));
-
-    fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "Release" } });
-    fireEvent.click(screen.getByRole("button", { name: "Create" }));
+    await addNewStatus("Deploy");
+    await handToBuilder();
+    nameFactory("Release");
+    fireEvent.click(createButton());
 
     await waitFor(() => expect(createWorkflow).toHaveBeenCalled());
     const steps = createWorkflow.mock.calls[0]![0].steps as unknown[];
-    expect(steps).toContainEqual({
-      new_status: { name: "Deploy" },
-      handler: { type: "agent", id: "agent-1" },
-      instructions: "",
-      // A new agent step routes by its instructions.
-      route_by_instructions: true,
-    });
+    expect(steps).toContainEqual(
+      expect.objectContaining({
+        new_status: { name: "Deploy", category: "started" },
+        handler: { type: "agent", id: "agent-1" },
+        instructions: "",
+        // A new agent step routes by its instructions.
+        route_by_instructions: true,
+      }),
+    );
   });
 
   it("resolves a default next over the unsaved steps, as the save will", async () => {
     renderEditor();
     await addNewStatus("QA");
     await addNewStatus("Deploy");
-
-    // QA is followed by Deploy on the board, so that is where its agent goes
-    // next — not Done, the next status that exists before the save.
-    fireEvent.click(stepCard("QA"));
-    fireEvent.click(screen.getByRole("button", { name: "Choose who to hand to" }));
-    fireEvent.click(await screen.findByText("Builder"));
-    expect(stepCard("QA").textContent).toContain("by instructions");
+    openStep("QA");
+    await handToBuilder();
     await userEvent.click(screen.getByRole("combobox", { name: "Next step" }));
     await userEvent.click(await screen.findByRole("option", { name: "Set routes" }));
 
+    // QA's agent goes to Deploy next, not to Done.
     expect((await screen.findByRole("combobox", { name: "When done, move to" })).textContent).toContain("Next column (Deploy)");
-    expect(stepCard("QA").textContent).toContain("then → Deploy");
-    // The explicit choices still list only statuses that exist before the save.
+    // The explicit choices list only statuses that exist before the save.
     fireEvent.click(screen.getByRole("combobox", { name: "When done, move to" }));
     expect(screen.queryByRole("option", { name: "Deploy" })).toBeNull();
   });
 
   // The agent's brief never routes finished work into a closed column, so
   // the editor's default must not either (MUL-9913).
-  it("skips a custom closed column when showing the default next", () => {
+  it("skips a custom closed column when showing the default next", async () => {
     statusEntries.current = [{ key: "wont_fix", name: "Won't Fix", category: "closed", description: "", color: "", icon: "", position: 0 }];
-    const step = (status_key: string) => ({ status_key, handler: { type: "none" as const }, instructions: "" });
-    // Seeded as a duplicate: a new draft pre-filled with these columns.
     renderEditor({
-      seed: {
-        id: "wf-1", workspace_id: "ws-1", name: "Delivery", description: "", is_default: false, owner_id: null,
-        project_ids: [], created_at: "", updated_at: "",
+      seed: workflow({
         steps: [
           step("todo"),
           { status_key: "in_review", handler: { type: "agent", id: "agent-1" }, instructions: "" },
@@ -137,20 +168,17 @@ describe("WorkflowEditorPage", () => {
           step("done"),
           step("cancelled"),
         ],
-      },
+      }),
     });
-    fireEvent.click(stepCard("In Review"));
+    openStep("In Review");
     expect(screen.getByRole("combobox", { name: "When done, move to" }).textContent).toContain("Next column (Done)");
   });
 });
 
 describe("WorkflowEditorPage step references (MUL-11131)", () => {
   it("marks a reference to a step the draft removes", async () => {
-    const step = (status_key: string) => ({ status_key, handler: { type: "none" as const }, instructions: "" });
     renderEditor({
-      seed: {
-        id: "wf-1", workspace_id: "ws-1", name: "Delivery", description: "", is_default: false, owner_id: null,
-        project_ids: [], created_at: "", updated_at: "",
+      seed: workflow({
         steps: [
           step("todo"),
           step("in_progress"),
@@ -161,28 +189,23 @@ describe("WorkflowEditorPage step references (MUL-11131)", () => {
           step("done"),
           step("cancelled"),
         ],
-      },
+      }),
     });
-    expect(stepCard("In Review").textContent).toContain("by instructions");
-
-    fireEvent.click(stepCard("In Progress"));
-    fireEvent.click(screen.getByRole("button", { name: "Remove column" }));
-    fireEvent.click(stepCard("In Review"));
+    openStep("In Progress");
+    fireEvent.click(screen.getByRole("button", { name: "Delete the step" }));
+    openStep("In Review");
 
     await waitFor(() =>
       expect(document.querySelector('[data-step-ref="in_progress"]')?.hasAttribute("data-missing")).toBe(true),
     );
     // The server refuses the reference, so saving waits for the fix.
-    expect(screen.getByRole("alert").textContent).toMatch(/In Review.*reference a step this workflow no longer has/);
-    expect(screen.getByRole("button", { name: "Create" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("alert").textContent).toMatch(/In Review mentions a step that is no longer here/);
+    expect(createButton().hasAttribute("disabled")).toBe(true);
   });
 
   it("keeps set routes in the draft while the step routes by its instructions", async () => {
-    const step = (status_key: string) => ({ status_key, handler: { type: "none" as const }, instructions: "" });
     renderEditor({
-      seed: {
-        id: "wf-1", workspace_id: "ws-1", name: "Delivery", description: "", is_default: false, owner_id: null,
-        project_ids: [], created_at: "", updated_at: "",
+      seed: workflow({
         steps: [
           step("todo"),
           step("in_progress"),
@@ -190,9 +213,9 @@ describe("WorkflowEditorPage step references (MUL-11131)", () => {
           step("done"),
           step("cancelled"),
         ],
-      },
+      }),
     });
-    fireEvent.click(stepCard("In Review"));
+    openStep("In Review");
     const routing = () => screen.getByRole("combobox", { name: "Next step" });
     await userEvent.click(routing());
     await userEvent.click(await screen.findByRole("option", { name: "By instructions" }));
@@ -207,26 +230,23 @@ describe("WorkflowEditorPage step references (MUL-11131)", () => {
 
 // The preview shows what the save would run, so it renders the same draft.
 describe("WorkflowEditorPage brief preview (MUL-11131)", () => {
-  const step = (status_key: string) => ({ status_key, handler: { type: "none" as const }, instructions: "" });
-  const saved = {
-    id: "wf-1", workspace_id: "ws-1", name: "Delivery", description: "", is_default: false, owner_id: null,
-    project_ids: [], created_at: "", updated_at: "1",
+  const saved = workflow({
     steps: [
       step("todo"),
-      { status_key: "in_review", handler: { type: "agent" as const, id: "agent-1" }, instructions: "", next_status_key: "in_progress" },
+      { status_key: "in_review", handler: { type: "agent", id: "agent-1" }, instructions: "", next_status_key: "in_progress" },
       step("in_progress"),
       step("done"),
       step("cancelled"),
     ],
-  };
+  });
 
   it("previews the draft the save writes, without a removed step", async () => {
     savedWorkflows.current = [saved];
     previewWorkflowBrief.mockResolvedValue("brief");
     renderEditor({ workflowId: "wf-1" });
-    fireEvent.click(stepCard("In Progress"));
-    fireEvent.click(screen.getByRole("button", { name: "Remove column" }));
-    fireEvent.click(stepCard("In Review"));
+    openStep("In Progress");
+    fireEvent.click(screen.getByRole("button", { name: "Delete the step" }));
+    openStep("In Review");
     fireEvent.click(screen.getByRole("button", { name: "Preview the agent’s brief" }));
 
     await waitFor(() => expect(previewWorkflowBrief).toHaveBeenCalled());
@@ -242,14 +262,12 @@ describe("WorkflowEditorPage brief preview (MUL-11131)", () => {
     previewWorkflowBrief.mockResolvedValue("brief");
     renderEditor({ workflowId: "wf-1" });
     await addNewStatus("Deploy");
-    fireEvent.click(screen.getByRole("button", { name: "Choose who to hand to" }));
-    // The step cards name the saved agent step "Builder" too; the picker row is last.
-    fireEvent.click((await screen.findAllByText("Builder")).at(-1)!);
+    await handToBuilder();
 
-    // Someone adds the status to the library before this draft is saved: the
-    // column now names it, but its handoff stays keyed by the draft column.
+    // Someone adds the status to the library before this draft is saved.
     statusEntries.current = [{ key: "deploy", name: "Deploy", category: "started", description: "", color: "", icon: "", position: 0 }];
-    fireEvent.change(screen.getByRole("textbox", { name: "Description" }), { target: { value: "Ships" } });
+    describeFactory("Ships");
+    openStep("Deploy");
     fireEvent.click(await screen.findByRole("button", { name: "Preview the agent’s brief" }));
 
     await waitFor(() => expect(previewWorkflowBrief).toHaveBeenCalled());
@@ -264,7 +282,7 @@ describe("WorkflowEditorPage brief preview (MUL-11131)", () => {
     savedWorkflows.current = [saved];
     renderEditor({ workflowId: "wf-1" });
     await addNewStatus("Deploy");
-    fireEvent.click(stepCard("In Review"));
+    openStep("In Review");
     expect(screen.queryByRole("button", { name: "Preview the agent’s brief" })).toBeNull();
     expect(screen.getByText(/Save first to preview the agent’s brief/)).toBeTruthy();
   });
@@ -274,48 +292,46 @@ describe("WorkflowEditorPage brief preview (MUL-11131)", () => {
 describe("WorkflowEditorPage status creation", () => {
   it("blocks saving a template that needs new statuses for a member", () => {
     renderEditor({ template: "content", canCreateStatus: false });
-    expect(screen.getByRole("alert").textContent).toMatch(/Only workspace admins can add statuses/);
-    expect(screen.getByRole("button", { name: "Create" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("alert").textContent).toMatch(/Only a workspace admin can create these steps/);
+    expect(createButton().hasAttribute("disabled")).toBe(true);
   });
 
   it("lets an admin save the same template", () => {
     renderEditor({ template: "content", canCreateStatus: true });
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.getByRole("button", { name: "Create" }).hasAttribute("disabled")).toBe(false);
+    expect(createButton().hasAttribute("disabled")).toBe(false);
   });
 });
 
 // The catalog refetches whenever anyone adds or archives a status.
 describe("WorkflowEditorPage when the status catalog changes", () => {
   const status = (key: string, name: string) => ({ key, name, category: "started", description: "", color: "", icon: "", position: 0 });
-  const changeDescription = (value: string) =>
-    fireEvent.change(screen.getByRole("textbox", { name: "Description" }), { target: { value } });
 
   it("keeps an unsaved new workflow", async () => {
     renderEditor();
-    fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "Release" } });
+    nameFactory("Release");
     await addNewStatus("Deploy");
 
     statusEntries.current = [status("triage", "Triage")];
-    changeDescription("Ships weekly");
+    describeFactory("Ships weekly");
 
-    expect((screen.getByRole("textbox", { name: "Name" }) as HTMLInputElement).value).toBe("Release");
+    expect((screen.getByRole("textbox", { name: "Factory name" }) as HTMLInputElement).value).toBe("Release");
     expect((screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement).value).toBe("Ships weekly");
-    expect(stepCard("Deploy")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Deploy,/ })).toBeTruthy();
   });
 
   it("uses a status an admin adds for a template without dropping the member's edits", async () => {
-    createWorkflow.mockResolvedValue({ id: "wf-1" });
+    createWorkflow.mockResolvedValue({ id: "wf-1", steps: [] });
     renderEditor({ template: "content", canCreateStatus: false });
-    fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "Blog" } });
+    nameFactory("Blog");
     expect(screen.getByRole("alert")).toBeTruthy();
 
     statusEntries.current = [status("drafting", "Drafting"), status("editing", "Editing"), status("scheduled", "Scheduled")];
-    changeDescription("Posts");
+    describeFactory("Posts");
 
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
-    expect((screen.getByRole("textbox", { name: "Name" }) as HTMLInputElement).value).toBe("Blog");
-    fireEvent.click(screen.getByRole("button", { name: "Create" }));
+    expect((screen.getByRole("textbox", { name: "Factory name" }) as HTMLInputElement).value).toBe("Blog");
+    fireEvent.click(createButton());
     await waitFor(() => expect(createWorkflow).toHaveBeenCalled());
     const steps = createWorkflow.mock.calls[0]![0].steps as { status_key?: string }[];
     expect(steps.map((s) => s.status_key)).toEqual(expect.arrayContaining(["drafting", "editing", "scheduled"]));
@@ -365,8 +381,7 @@ describe("WorkflowEditorPage for a workflow that is gone (MUL-12296)", () => {
     const onGone = vi.fn();
     renderEditor({ workflowId: "wf-1", onBack, onGone });
 
-    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    await deleteFromSettings();
     await waitFor(() => expect(onGone).toHaveBeenCalledTimes(1));
     expect(deleteWorkflow).toHaveBeenCalledWith("wf-1");
     expect(onBack).not.toHaveBeenCalled();
@@ -383,8 +398,7 @@ describe("WorkflowEditorPage for a workflow that is gone (MUL-12296)", () => {
     const onGone = vi.fn();
     const { unmount } = renderEditor({ workflowId: "wf-1", onGone });
 
-    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    await deleteFromSettings();
     unmount();
     finish();
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
@@ -401,8 +415,7 @@ describe("WorkflowEditorPage for a workflow that is gone (MUL-12296)", () => {
     ];
     const onGone = vi.fn();
     const { refresh } = renderEditor({ workflowId: "wf-1", onGone });
-    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    await deleteFromSettings();
 
     const confirmGone = () => {
       presence.current = "gone";
@@ -425,19 +438,8 @@ describe("WorkflowEditorPage for a workflow that is gone (MUL-12296)", () => {
   });
 });
 
-/** A step in the list (the detail panel's status picker shares its name). */
-function stepCard(name: string) {
-  const card = screen
-    .getAllByRole("button", { name: new RegExp(`^${name}`) })
-    .find((b) => b.hasAttribute("aria-pressed"));
-  if (!card) throw new Error(`no step card ${name}`);
-  return card;
-}
-
-async function addNewStatus(name: string) {
-  fireEvent.click(screen.getByRole("button", { name: /Add step/ }));
-  fireEvent.click(await screen.findByRole("menuitem", { name: /New status/ }));
-  const input = screen.getByPlaceholderText("Status name");
-  fireEvent.change(input, { target: { value: name } });
-  fireEvent.keyDown(input, { key: "Enter" });
+async function deleteFromSettings() {
+  openSettings();
+  await userEvent.click(screen.getByRole("button", { name: "Delete this factory" }));
+  await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete this factory" }));
 }

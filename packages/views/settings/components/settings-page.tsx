@@ -496,7 +496,8 @@ export function SettingsPage({
       )}
       <div
         className="flex min-h-0 min-w-0 flex-1 flex-col bg-page-canvas"
-        style={{ "--settings-column": active.wide ? "60rem" : "47.5rem" } as React.CSSProperties}
+        // A workflow being edited is a map: it takes the whole width.
+        style={{ "--settings-column": active.value === "workflows" && navigation.searchParams.has("workflow") ? "100%" : active.wide ? "60rem" : "47.5rem" } as React.CSSProperties}
       >
         {/* Slim top chrome: keeps Desktop frameless drag region, collapsed-nav
             trigger, drill-in breadcrumb trails, and a quiet sticky title once

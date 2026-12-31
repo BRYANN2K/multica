@@ -62,6 +62,8 @@ import type {
   IssueStatusIcon,
 } from "@multica/core/types";
 import { ISSUE_STATUS_ICONS, ISSUE_STATUS_SHAPES } from "@multica/core/types/issue-status";
+import { StepIconSearch } from "../../factory/icon-picker";
+import { stepIcon } from "../../factory/step-icons";
 import { isImeComposing } from "@multica/core/utils";
 import { Button } from "@multica/ui/components/ui/button";
 import { IconButton } from "@multica/ui/components/common/icon-button";
@@ -717,7 +719,7 @@ function StatusEditorDialog({
             description: status.description ?? "",
             category: normalizeIssueStatusCategory(status.category) ?? "unstarted",
             color: status.color,
-            icon: ISSUE_STATUS_ICONS.includes(status.icon as IssueStatusIcon)
+            icon: ISSUE_STATUS_ICONS.includes(status.icon as IssueStatusIcon) || stepIcon(status.icon)
               ? status.icon as IssueStatusIcon : "",
             parksAgent: isIssueStatusEntryParked(status.key, status),
           }
@@ -948,6 +950,14 @@ function StatusEditorDialog({
                 ))}
               </div>
             </fieldset>
+            <StepIconSearch
+              value={draft.icon}
+              color={draft.color}
+              onPick={(icon) => {
+                setIconChanged(true);
+                setDraft((current) => ({ ...current, icon: icon as IssueStatusIcon }));
+              }}
+            />
           </div>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>

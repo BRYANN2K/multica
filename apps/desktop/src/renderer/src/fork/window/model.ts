@@ -61,7 +61,7 @@ export function modeRoot(mode: WindowMode, slug: string, projectId: string | nul
     case "pilot":
       return workspace.inbox();
     case "tasks":
-      return projectId ? workspace.projectDetail(projectId) : workspace.issues();
+      return projectId ? workspace.projectFactory(projectId) : workspace.issues();
     case "talk":
       return workspace.chat();
     case "review":
