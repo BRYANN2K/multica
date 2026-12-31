@@ -30,10 +30,12 @@ const TITLE_ROOM = 150;
 const PICKER_ROOM = 116;
 /** Height of the shrine and its foot, in its own units. */
 const SHRINE_HEIGHT = 2.12;
+/** Between two ribs of the floor on the home, in the same units. */
+const RIB = 0.6;
 
 /** How each order stands: centre x and y, spread, depth, and where it fades. */
 const ORDERS: Record<PlaceOrder, readonly [number, number, number, number, number, number]> = {
-  home: [0.5, 0.3, 0.13, 0.66, 0.3, 0.46],
+  home: [0.5, 0.31, 0.13, 0.39, 0.36, 0.44],
   chat: [0.88, 0.16, 0.17, 0.8, 0.05, 0.5],
   tasks: [0.5, 0.4, 0.13, 0.62, 0.4, 0.72],
   review: [0.36, 0.34, 0.13, 0.72, 0.42, 0.72],
@@ -406,8 +408,8 @@ export class Simulation {
    */
   private clearance(): { lift: number; size: number; full: number } {
     const { area } = this;
-    const full = Math.min(area.height * 0.19, area.width * 0.17);
-    const foot = area.y + area.height * 0.5;
+    const full = Math.min(area.height * 0.115, area.width * 0.104);
+    const foot = area.y + (ORDERS.home[1] + 0.2) * area.height;
     const boxTop = this.home?.boxTop ?? 0;
     if (boxTop <= 0) return { lift: 0, size: full, full };
     // Room for the title when there is some; a tall box takes it, the shrine
@@ -445,7 +447,7 @@ export class Simulation {
     const middle = onHome ? smooth(0, 0.8, go) : 0;
     const ox = mix(base.x, width / 2, middle);
     if (onHome) {
-      cw = (eye + 0.815) * full * 3.3;
+      cw = (eye + 0.815) * size * 3.3;
       cx = mix(cx, width / 2, middle);
     }
 
@@ -511,7 +513,7 @@ export class Simulation {
         T: clock,
         Q: 2,
         PR: paper ? 1 : 0,
-        C: [cx, cy, order[2]! * area.width * 1.9, cw],
+        C: [cx, cy, onHome ? RIB * size * 3.3 : order[2]! * area.width * 1.9, cw],
         X: [(order[4]! * area.height) / height + area.y / height, (order[5]! * area.height) / height + area.y / height],
         M: [ox, cy, shrine ? size : 0, eye],
         A: this.assembled,

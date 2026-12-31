@@ -2,21 +2,15 @@
  * The points of the place, as x, y, z, kind quadruples. The fraction of `w`
  * carries each point's own light, the integer part what it belongs to:
  * 0 and 1 the floor (loose, then in ribs), 2 the wall behind, 3 the shrine,
- * 4 the gates, 5 the light's body, 6 the dust.
+ * 4 the hall, 5 the light's body, 6 the dust, 7 the chamber behind the door.
  */
+
+import { hallPoints } from "./hall";
+import { createRandom } from "./random";
 
 export const FLOOR_POINTS = 88_000;
 export const WALL_POINTS = 26_000;
 const WALL_ROWS = 58;
-
-/** A Park-Miller generator: the same place every time. */
-export function createRandom(seed: number): () => number {
-  let state = seed % 2147483647 || 1;
-  return () => {
-    state = (state * 16807) % 2147483647;
-    return state / 2147483647;
-  };
-}
 
 /** The floor of square points, and the far wall of scanning lines. */
 export function floorPoints(random = createRandom(7)): Float32Array {
@@ -118,46 +112,9 @@ export function shrinePoints(random = createRandom(11)): number[] {
   return out;
 }
 
-/** The gates in front of the shrine, and the dust that rises around it. */
-export function gatePoints(random = createRandom(13)): number[] {
-  const out: number[] = [];
-  const put = (x: number, y: number, z: number, light: number) => {
-    if (random() < 0.12) return;
-    const jitter = () => (random() + random() + random() - 1.5) * 0.03;
-    out.push(x + jitter(), y + jitter(), z + jitter(), 4 + Math.min(0.98, light * (0.15 + 1.1 * random() * random())));
-  };
-  for (const z of [3.1, 9.5, 13.5, 17.5]) {
-    for (const side of [-1, 1]) {
-      for (let i = 0; i < 1500; i++) {
-        const t = random();
-        const edge = random() < 0.5 ? (random() < 0.5 ? -1 : 1) : 2 * random() - 1;
-        put(
-          side * (1.98 + 0.1 * (1 - t)) + edge * 0.085,
-          -0.815 + t * 2.72,
-          z + (random() - 0.5) * 0.17,
-          (Math.abs(edge) === 1 ? 0.75 : 0.3) * (0.35 + 0.65 * t),
-        );
-      }
-    }
-    for (let i = 0; i < 1500; i++) {
-      const x = (2 * random() - 1) * 2.62;
-      const curve = 0.1 * (x / 2.62) ** 4 * 2.2;
-      const e = random();
-      put(x, 2.0 + curve + e * 0.2, z + (random() - 0.5) * 0.2, e < 0.12 || e > 0.88 ? 0.9 : 0.35);
-    }
-    for (let i = 0; i < 700; i++) {
-      const x = (2 * random() - 1) * 2.24;
-      const e = random();
-      put(x, 1.52 + e * 0.13, z + (random() - 0.5) * 0.1, e < 0.15 || e > 0.85 ? 0.75 : 0.25);
-    }
-  }
-  for (let i = 0; i < 900; i++) out.push((random() - 0.5) * 7, random(), (random() - 0.5) * 6 + 1, 6 + random() * 0.98);
-  return out;
-}
-
-/** The shrine and its gates, ready to upload. Built once, then kept. */
+/** The shrine and its hall, ready to upload. Built once, then kept. */
 let kept: Float32Array | null = null;
 export function placePoints(): Float32Array {
-  kept ??= new Float32Array([...shrinePoints(), ...gatePoints()]);
+  kept ??= new Float32Array([...shrinePoints(), ...hallPoints()]);
   return kept;
 }

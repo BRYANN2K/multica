@@ -1,6 +1,11 @@
+import { CHAMBER_Z, DOOR, GROUND, HALL_HALF } from "./hall";
+
+/** A number the shader reads as a float. */
+const f = (value: number) => value.toFixed(3);
+
 /**
  * One vertex shader places every point: the floor, the wall behind it, the
- * shrine and its gates, and the body of light. `a.w` says which (see
+ * shrine in its hall, and the body of light. `a.w` says which (see
  * `points.ts`). `B` is the calm field: low near text and cards.
  */
 export const VERTEX = `#version 300 es
@@ -16,6 +21,13 @@ uniform vec3 lo,mi,hi,LK;
 uniform vec2 X;
 out vec4 c;
 float h(float x){return fract(sin(x*127.1)*43758.5453);}
+// The wall of the door hides what stands behind it, but for the opening.
+bool walled(vec3 o){
+  vec3 m=vec3(-Z*sin(YW),M.w,Z*cos(YW));
+  if(m.z<=${f(DOOR.z)}||o.z>=${f(DOOR.z - 0.42)})return false;
+  vec3 h=m+(o-m)*((m.z-${f(DOOR.z)})/(m.z-o.z));
+  return abs(h.x)>${f(DOOR.half)}||h.y>${f(DOOR.top)};
+}
 float ring(float r){float s=0.;for(int i=0;i<4;i++){float e=(r-WR[i])/(.16+WR[i]*.06);s+=WS[i]*exp(-e*e);}return s;}
 void main(){
   vec2 p;float z=1.,sz=1.,b=0.,wall=0.,tn=0.,wv=0.,ds=0.,k=1.,dn=1.;
@@ -38,12 +50,13 @@ void main(){
     return;
   }
   if(a.w>2.5&&M.z>0.){
-    // the shrine, its gates and the dust
+    // the shrine, its hall and the dust
     float kd=floor(a.w),l=a.w-kd,q=h(a.x*3.7+a.y*9.1+a.z*5.3);
     vec3 o=a.xyz;float g=1.;
     if(kd==6.){float t=fract(a.y+T*(.012+.02*l));o.y=-.815+t*3.4;o.x+=sin(T*.3+l*40.)*.15;l=.42*l*smoothstep(0.,.15,t)*(1.-smoothstep(.5,1.,t));g=A;}
     else if(kd==3.){g=smoothstep(0.,1.,clamp(A*1.9-q*.45-(o.y+.8)*.2,0.,1.));o=mix(vec3(o.x*(1.8+q*1.4),-.815,o.z*2.+q*3.),o,g);}
     else g=FD*smoothstep(0.,.6,BT*2.4-6.+o.z);
+    if(walled(o))return;
     float cy=cos(YW),sy=sin(YW);
     o=vec3(o.x*cy+o.z*sy,o.y,-o.x*sy+o.z*cy);
     float d=Z-o.z;if(d<.05)return;
@@ -51,18 +64,19 @@ void main(){
     p=vec2(M.x+o.x*M.z*f,M.y+(M.w-o.y)*M.z*f);
     float r=length(vec3(o.x,o.y+.25,o.z));wv=ring(r);
     float sw=exp(-pow((o.y-SY)/.06,2.));
-    sz=(1.5+3.*step(.86,q)*l+1.6*l)*min(f,5.);
+    sz=(1.5+3.*step(.86,q)*l+1.6*l)*min(f,5.)*clamp(M.z/130.,.6,1.25);
+    if(kd==4.||kd==7.)sz=(1.+.9*l)*min(f,4.)*clamp(M.z/120.,.6,1.25);
     b=(.12+.82*l)*(.82+.18*sin(T*(.8+q*2.)+q*40.));
-    if(kd==4.)b*=1.05;
+    if(kd==4.||kd==7.)b=(.06+1.3*l)*(.86+.14*sin(T*(.5+q)+q*40.));
     b=(b*(1.+sw*.9*(kd==3.?1.:.25)+wv*2.)+wv*.1)*g*smoothstep(.05,.7,d);
     b*=1.-.72*DM;
     tn=kd==6.?.35*exp(-r*r*.5):exp(-max(0.,r-.25)*(3.6-2.*EF))*(.45+.55*EF);
-    if(kd==4.)tn=.25*exp(-r*.35);
+    if(kd==4.)tn=.3*exp(-r*.6);if(kd==7.)tn*=.8;
     tn*=1.-DM;sz=max(sz,kd==6.?1.5*f:1.);z=11.;ds=1.;
   }
   else if(a.w>1.5){
     // the far wall
-    if(a.w>2.5)return;
+    if(a.w>2.5||FD>.5)return;
     wall=1.;
     p=vec2(S.x*.5+a.x*S.x*.55,C.y-S.y*.16+a.y*S.y*.34);
     float r=floor(a.y*58.);float bd=h(floor(r/5.)*7.3);
@@ -75,15 +89,20 @@ void main(){
   else{
     // the floor
     float v=fract(a.y-T*.006-G);
-    z=mix(.8,9.5,v*(.55+.45*v));
+    float nz=mix(.8,.42,FD);z=mix(nz,9.5,v*(.55+.45*v));
     float u=a.x;
     p=vec2(C.x+C.z*(u+W*.16*sin(u*.9)*(z-3.)*.35)/z+W*C.z*.02*(z-1.)*(z-1.)*.35,C.y+C.w/z);
     p.y+=(sin(u*.62+T*.10)*.05+.045*sin(z*1.3+u*.3-T*.22))*C.w/z;
-    sz=(a.w>.5?17.:12.)*(.22+a.z*a.z*.98)/z;
+    sz=(a.w>.5?17.:12.)*(.22+a.z*a.z*.98)/z;if(FD>.5)sz=min(sz*clamp(M.z/130.,.6,1.25),9.);
     float tw=.78+.22*sin(T*(.25+h(a.z*91.)*.5)+a.z*40.);
     float rb=h(floor(a.x+.5)*3.71),gp=sin(z*2.3+rb*50.+T*.05)*.5+.5;
     b=(a.w>.5?(.48+.60*rb)*(.5+.5*gp):.36+.55*step(.965,h(a.z*7.7)))*tw*(.22+.78*pow(h(a.z*17.3),1.6));
-    b*=smoothstep(9.5,5.,z)*.4+.6;b*=smoothstep(.8,1.5,z);
+    b*=smoothstep(9.5,5.,z)*.4+.6;b*=smoothstep(nz,nz+.7,z);
+    if(M.z>0.&&FD>.5){
+      // On the home the floor is the hall's, then the chamber's.
+      float d=z*8./3.3;vec3 o=vec3((p.x-M.x)*d/(8.*M.z),${f(GROUND)},Z-d);
+      if(abs(o.x)>${f(HALL_HALF)}||o.z<${f(CHAMBER_Z)}||walled(o))return;
+    }
     if(M.z>0.){
       float zb=3.3*Z/8.,ld=(zb-z)/.41;
       p.x+=sin(YW)*ld*M.z*3.3/z;

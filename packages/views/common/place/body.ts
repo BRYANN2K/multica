@@ -1,6 +1,6 @@
 import type { PlaceLight } from "@multica/core/window";
 import { SOUL_POINTS, soulShape, soulShapeKey } from "../soul-shape";
-import { createRandom } from "./points";
+import { createRandom } from "./random";
 
 const MORPH_SECONDS = 0.75;
 

@@ -61,7 +61,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `vibe` | Mistral Vibe runtime | A new provider is listed in every provider registry. |
 | `queue` | Review queue | Review opens the pull requests that wait for the person, the one that waited longest first, then those still checked or worked on. Pilot reads more easily and the task page takes the new look. |
 | `lights` | Agent lights | Every agent is a light of its own, with an editor in its settings and a compact model selector. The place wears the lights of the agents at work. |
-| `place` | Place in points | The window stands in a place made of living points, on the home and behind every mode, drawn off the main thread. A setting turns it off; it stays still when the window is hidden or motion is reduced. |
+| `place` | Place in points | The window stands in a place made of living points, on the home and behind every mode, drawn off the main thread. The home is a hall seen from inside, its door open on the shrine. A setting turns it off; it stays still when the window is hidden or motion is reduced. |
 | `factory` | Factory | The live map of a workflow: watch its tasks move, follow one, edit the steps and draft a new one. The server answers lanes, zones, checks, limits, drafts, live counts and verdicts. |
 
 ## Shared files
