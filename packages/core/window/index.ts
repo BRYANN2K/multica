@@ -10,4 +10,17 @@ export {
   type WindowStart,
 } from "./store";
 export { useSideListStore } from "./side-list-store";
-export { usePlaceStore, type PlacePhase } from "./place-store";
+export {
+  PLACE_SPEED,
+  PLACE_STRENGTH,
+  beatPlace,
+  onPlaceBeat,
+  setPlaceOrder,
+  usePlaceSettings,
+  usePlaceStore,
+  type PlaceBeat,
+  type PlaceHome,
+  type PlaceOrder,
+  type PlacePhase,
+  type PlaceSpot,
+} from "./place-store";

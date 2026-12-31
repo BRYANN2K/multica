@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useState, type ReactNode, type RefObject } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { DRAFT_NEW_SESSION } from "@multica/core/chat";
 import { useChatLookStore } from "@multica/core/chat/look-store";
@@ -12,8 +12,6 @@ import type { ChatConversationStageInput } from "../use-chat-conversation";
 import { FirstBackdrop } from "./first-backdrop";
 import { FirstHero } from "./first-hero";
 import { FirstStarters } from "./first-starters";
-import type { SceneLight } from "./scene/stage";
-import { SoulFlight } from "./soul-flight";
 import { useFirstScreen, type FirstPhase, type FirstScreenOptions } from "./use-first-screen";
 import { usePlacePhase, useShown } from "./use-place-phase";
 
@@ -69,7 +67,6 @@ export function useFirstLayer({
     host,
   });
   usePlacePhase(host && scene && front ? phase : "off");
-  const light = useRef<SceneLight | null>(null);
   const [crowded, setCrowded] = useState(false);
 
   const [picking, setPicking] = useState(false);
@@ -120,7 +117,7 @@ export function useFirstLayer({
           <FirstBackdrop
             stageRef={stageRef}
             host={host}
-            light={light}
+            souls={souls}
             onCrowded={setCrowded}
             phase={phase}
             agent={looked ?? agent}
@@ -151,7 +148,6 @@ export function useFirstLayer({
             leavingHeight={phase === "leaving" ? (spots?.heroHeight ?? 0) : null}
           />
         )}
-        {phase === "landing" && scene && souls && <SoulFlight agent={agent} stageRef={stageRef} light={light} />}
       </>
     );
     if (phase !== "landing") {

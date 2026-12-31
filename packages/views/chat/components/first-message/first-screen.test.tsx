@@ -323,11 +323,9 @@ describe("the window's place", () => {
   it("is drawn behind the window when it lends a host, in the chat otherwise", () => {
     const view = render(tree(false));
     expect(view.container).toContainElement(screen.getByTestId("scene"));
-    expect(scene.props).toMatchObject({ whole: false, room: undefined });
-    const host = document.body.appendChild(document.createElement("div"));
-    act(() => usePlaceStore.getState().setHost(host));
-    expect(host).toContainElement(screen.getByTestId("scene"));
-    expect(view.container).not.toContainElement(screen.getByTestId("scene"));
+    expect(scene.props).toMatchObject({ framed: false, room: undefined });
+    act(() => void lend());
+    expect(scene.props).toMatchObject({ framed: true });
     expect(composer.mounts).toBe(1);
   });
 
@@ -337,7 +335,7 @@ describe("the window's place", () => {
     layOut(host, { left: 240, width: 500, box: 100 });
     render(tree(false));
     act(resize);
-    expect(scene.props).toMatchObject({ whole: true, room: { left: 240, right: 740 }, boxTop: 500 });
+    expect(scene.props).toMatchObject({ framed: true, room: { left: 240, right: 740 }, boxTop: 500 });
     expect(document.querySelector("[data-first-title]")).not.toHaveAttribute("inert");
   });
 
@@ -348,7 +346,6 @@ describe("the window's place", () => {
     render(tree(false));
     act(resize);
     expect(document.querySelector("[data-first-title]")).toHaveAttribute("inert");
-    expect(scene.props).toMatchObject({ title: null });
   });
 
   it("says how far the message took the window, and takes it back", async () => {

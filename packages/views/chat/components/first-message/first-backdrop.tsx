@@ -1,29 +1,23 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { createPortal } from "react-dom";
 import { useChatStore } from "@multica/core/chat";
 import type { Agent } from "@multica/core/types";
 import { cn } from "@multica/ui/lib/utils";
+import { chosenHue } from "../../../common/place/agent-hue";
 import { useAgentEffort } from "../model-panel/use-agent-effort";
 import { useSoulName } from "./agent-mark";
 import { glideLeft } from "./box-glide";
+import { landingSpot } from "./landing-spot";
 import { FirstScene } from "./scene";
-import type { SceneLight } from "./scene/stage";
 import type { FirstSceneProps } from "./scene-props";
-import { SceneVeils } from "./scene-veils";
 import type { FirstPhase } from "./use-first-screen";
 
 const BOX = '[data-slot="chat-input-surface"]';
-const BAND = '[data-slot="first-agent-band"]:not([inert])';
 /** A draft taller than this share of the window leaves the title no place. */
 const LONG_DRAFT = 0.36;
 
-type Spots = Pick<FirstSceneProps, "boxTop" | "title" | "room"> & {
-  /** The width of the window's place, for what is laid over it. */
-  width: number;
-  crowded: boolean;
-};
+type Spots = Pick<FirstSceneProps, "boxTop" | "room"> & { crowded: boolean };
 
 /** Everything is measured from the scene's corner: the window's place, or the stage itself. */
 function measure(stage: HTMLElement, host: HTMLElement | null): Spots {
@@ -31,26 +25,22 @@ function measure(stage: HTMLElement, host: HTMLElement | null): Spots {
   const scene = host?.getBoundingClientRect() ?? area;
   const surface = stage.querySelector(BOX);
   const box = surface?.getBoundingClientRect();
-  // The agents to choose from take the title's place, and its calm.
-  const title = (stage.querySelector(BAND) ?? stage.querySelector("[data-first-title]"))?.getBoundingClientRect();
   return {
     boxTop:
       surface && box ? Math.round(box.top - glideLeft(stage, surface) - scene.top) : (host ?? stage).clientHeight,
-    title: title ? { top: Math.round(title.top - scene.top), bottom: Math.round(title.bottom - scene.top) } : null,
     room: host ? { left: Math.round(area.left - scene.left), right: Math.round(area.right - scene.left) } : undefined,
-    width: Math.round(scene.width),
     crowded: Boolean(host && box && box.height > scene.height * LONG_DRAFT),
   };
 }
 
-/** Where the box, the title and the column stand, followed by size changes alone. */
+/** Where the box and the column stand, followed by size changes alone. */
 function useSpots(
   stageRef: RefObject<HTMLDivElement | null>,
   host: HTMLElement | null,
   follow: boolean,
   layout: string,
 ): Spots {
-  const [spots, setSpots] = useState<Spots>({ boxTop: 0, title: null, width: 0, crowded: false });
+  const [spots, setSpots] = useState<Spots>({ boxTop: 0, crowded: false });
   // Not a layout effect: the stage is this component's parent, whose ref is not set yet then.
   useEffect(() => {
     const stage = stageRef.current;
@@ -103,8 +93,8 @@ function useKeyBeat(stageRef: RefObject<HTMLDivElement | null>): number {
 }
 
 /**
- * Feeds the place behind the first message with what the screen knows: in the
- * chat, or behind the whole window when it lends one.
+ * Feeds the place behind the first message with what the screen knows: the one
+ * behind the whole window when it lends a host, one of its own otherwise.
  */
 export function FirstBackdrop({
   stageRef,
@@ -114,7 +104,7 @@ export function FirstBackdrop({
   picking,
   panelOpen,
   draftKey,
-  light,
+  souls,
   onCrowded,
   onArrived,
 }: {
@@ -126,7 +116,8 @@ export function FirstBackdrop({
   picking: boolean;
   panelOpen: boolean;
   draftKey: string;
-  light: RefObject<SceneLight | null>;
+  /** Agents shown as lights: the light then lands on the answer. */
+  souls: boolean;
   /** The draft has grown over the title's place. */
   onCrowded: (crowded: boolean) => void;
   onArrived: () => void;
@@ -147,32 +138,33 @@ export function FirstBackdrop({
   }, [crowded, onCrowded]);
 
   const scene = (
+    <FirstScene
+      framed={Boolean(host)}
+      soul={soulName(agent)}
+      hue={chosenHue(agent)}
+      effort={effort}
+      picking={picking}
+      awake={written || panelOpen}
+      beat={beat}
+      boxTop={spots.boxTop}
+      leaving={leaving}
+      onArrived={onArrived}
+      room={spots.room}
+      land={souls ? () => landingSpot(stageRef.current) : undefined}
+    />
+  );
+  return host ? (
+    scene
+  ) : (
     <div
       ref={place}
       data-first-overlay="scene"
       className={cn(
-        "pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-260 motion-reduce:transition-none",
-        !host && "-z-10",
+        "pointer-events-none absolute inset-0 -z-10 overflow-hidden transition-opacity duration-260 motion-reduce:transition-none",
         phase === "landing" && "opacity-0",
       )}
     >
-      <FirstScene
-        className="size-full"
-        soul={soulName(agent)}
-        effort={effort}
-        picking={picking}
-        awake={written || panelOpen || picking}
-        beat={beat}
-        boxTop={spots.boxTop}
-        title={!leaving && !panelOpen && !crowded ? spots.title : null}
-        leaving={leaving}
-        onArrived={onArrived}
-        whole={Boolean(host)}
-        room={spots.room}
-        light={light}
-      />
-      {spots.room && <SceneVeils left={spots.room.left} right={spots.width - spots.room.right} leaving={leaving} />}
+      {scene}
     </div>
   );
-  return host ? createPortal(scene, host) : scene;
 }
