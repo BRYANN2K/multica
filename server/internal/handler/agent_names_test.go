@@ -58,9 +58,9 @@ func TestListAgentNamesNamesPrivateAgentForPlainMember(t *testing.T) {
 		fields = append(fields, k)
 	}
 	sort.Strings(fields)
-	if got := strings.Join(fields, ","); got != "avatar_url,id,name" {
+	if got := strings.Join(fields, ","); got != "avatar_url,id,light,name" {
 		raw, _ := json.Marshal(row)
-		t.Fatalf("fields = %s, want only avatar_url,id,name: %s", got, raw)
+		t.Fatalf("fields = %s, want only avatar_url,id,light,name: %s", got, raw)
 	}
 
 	// Callers whose directory already has the agent get nothing here.
