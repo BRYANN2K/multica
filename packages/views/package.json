@@ -25,6 +25,7 @@
     "./editor/schema": "./editor/schema/index.ts",
     "./editor/schema/codec": "./editor/schema/codec.ts",
     "./issue-views": "./issue-views/index.ts",
+    "./factory": "./factory/index.ts",
     "./issues/components": "./issues/components/index.ts",
     "./issues/components/criteria": "./issues/components/criteria/index.ts",
     "./issues/components/status-icon": "./issues/components/status-icon.tsx",

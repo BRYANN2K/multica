@@ -22,6 +22,7 @@ import type projects from "../locales/en/projects.json";
 import type plan from "../locales/en/plan.json";
 import type workbench from "../locales/en/workbench.json";
 import type windowNs from "../locales/en/window.json";
+import type factoryNs from "../locales/en/factory.json";
 import type panel from "../locales/en/panel.json";
 import type first from "../locales/en/first.json";
 import type model from "../locales/en/model.json";
@@ -73,6 +74,7 @@ declare global {
     plan: typeof plan;
     workbench: typeof workbench;
     window: typeof windowNs;
+    factory: typeof factoryNs;
     panel: typeof panel;
     first: typeof first;
     model: typeof model;

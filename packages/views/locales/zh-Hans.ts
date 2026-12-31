@@ -18,6 +18,7 @@ import zhHansProjects from "./zh-Hans/projects.json";
 import zhHansPlan from "./zh-Hans/plan.json";
 import zhHansWorkbench from "./zh-Hans/workbench.json";
 import zhHansWindow from "./zh-Hans/window.json";
+import zhHansFactory from "./zh-Hans/factory.json";
 import zhHansPanel from "./zh-Hans/panel.json";
 import zhHansFirst from "./zh-Hans/first.json";
 import zhHansModel from "./zh-Hans/model.json";
@@ -55,6 +56,7 @@ const resources: LocaleResources = {
   plan: zhHansPlan,
   workbench: zhHansWorkbench,
   window: zhHansWindow,
+  factory: zhHansFactory,
   panel: zhHansPanel,
   first: zhHansFirst,
   model: zhHansModel,

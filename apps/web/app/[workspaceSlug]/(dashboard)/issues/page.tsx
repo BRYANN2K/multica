@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
-import { IssuesPage } from "@multica/views/issues/components";
+import { FactoryPage } from "@multica/views/factory";
 import { ErrorBoundary } from "@multica/ui/components/common/error-boundary";
 import { useIssueViewUrlSync } from "../../../../platform/use-issue-view-url-sync";
 
@@ -17,7 +17,10 @@ export default function Page() {
       <Suspense fallback={null}>
         <IssueViewUrlSync />
       </Suspense>
-      <IssuesPage />
+      {/* The factory page reads the address, which needs a Suspense boundary here. */}
+      <Suspense fallback={null}>
+        <FactoryPage />
+      </Suspense>
     </ErrorBoundary>
   );
 }

@@ -72,6 +72,8 @@ function workspaceScoped(slug: string) {
       `${ws}/issues/${encode(ref)}/deliverables/${encode(filename)}`,
     projects: () => `${ws}/projects`,
     projectDetail: (id: string) => `${ws}/projects/${encode(id)}`,
+    /** The tasks of one project, on the factory page. */
+    projectFactory: (id: string) => `${ws}/projects/${encode(id)}/factory`,
     autopilots: () => `${ws}/autopilots`,
     autopilotDetail: (id: string) => `${ws}/autopilots/${encode(id)}`,
     agents: () => `${ws}/agents`,

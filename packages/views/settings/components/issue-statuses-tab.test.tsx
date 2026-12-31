@@ -6,6 +6,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import userEvent from "@testing-library/user-event";
 import type { IssueStatusEntry } from "@multica/core/types";
 import { ISSUE_STATUS_ICONS } from "@multica/core/types/issue-status";
+import factoryEn from "../../locales/en/factory.json";
 import en from "../../locales/en/settings.json";
 import { IssueStatusesTab } from "./issue-statuses-tab";
 import { ApiError } from "@multica/core/api/client";
@@ -73,9 +74,10 @@ vi.mock("../../issues/utils/status-label", () => ({
   useStatusLabel: () => (key: string) => key,
 }));
 vi.mock("../../i18n", () => ({
-  useT: () => ({
+  useT: (namespace?: string) => ({
     t: (accessor: (dict: unknown) => string, params?: Record<string, unknown>) => {
-      const template = accessor(en);
+      // The shape picker searches the step drawings, whose names are factory words.
+      const template = accessor(namespace === "factory" ? factoryEn : en);
       if (!params) return template;
       return template.replace(/\{\{(\w+)\}\}/g, (_, k: string) => String(params[k] ?? ""));
     },

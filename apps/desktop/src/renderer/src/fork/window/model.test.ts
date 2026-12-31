@@ -31,7 +31,7 @@ describe("the side list", () => {
 
 describe("modeRoot", () => {
   it("opens the project's board for tasks, the workspace's without a project", () => {
-    expect(modeRoot("tasks", "acme", "p1")).toBe("/acme/projects/p1");
+    expect(modeRoot("tasks", "acme", "p1")).toBe("/acme/projects/p1/factory");
     expect(modeRoot("tasks", "acme", null)).toBe("/acme/issues");
     expect(modeRoot("review", "acme", "p1")).toBe("/acme/diffs");
   });

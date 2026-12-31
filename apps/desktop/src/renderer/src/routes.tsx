@@ -6,9 +6,8 @@ import { WorkspaceRouteLayout } from "./components/workspace-route-layout";
 import { DesktopRouteErrorPage } from "./components/route-error-page";
 import { IssueViewUrlSync } from "./platform/issue-view-tabs";
 import { useRenderedRouteStore } from "./stores/rendered-route-store";
-// Static on purpose: the shell (tab titles, inbox panel, search, create-issue
-// modal) already imports this barrel, so a lazy import would not split it.
-import { IssuesPage } from "@multica/views/issues/components";
+// Static like the issue surfaces it hosts: the shell already imports them.
+import { FactoryPage } from "@multica/views/factory";
 // Static too: the page is a thin wrapper over IssueDetailRoute from the same
 // barrel, so a lazy import splits nothing. It would still suspend the first
 // render, and React holds the content for 300ms after a Suspense fallback
@@ -20,6 +19,7 @@ const DocRoute = lazy(() => import("./pages/doc-pages").then((m) => ({ default: 
 const DocHistoryRoute = lazy(() => import("./pages/doc-pages").then((m) => ({ default: m.DocHistoryRoute })));
 const DocFolderRoute = lazy(() => import("./pages/doc-pages").then((m) => ({ default: m.DocFolderRoute })));
 const ProjectDetailPage = lazy(() => import("./pages/project-detail-page").then((m) => ({ default: m.ProjectDetailPage })));
+const ProjectFactoryPage = lazy(() => import("./pages/project-factory-page").then((m) => ({ default: m.ProjectFactoryPage })));
 const AutopilotDetailPage = lazy(() => import("./pages/autopilot-detail-page").then((m) => ({ default: m.AutopilotDetailPage })));
 const SkillDetailPage = lazy(() => import("./pages/skill-detail-page").then((m) => ({ default: m.SkillDetailPage })));
 const AppDetailPage = lazy(() => import("./pages/app-detail-page").then((m) => ({ default: m.AppDetailPage })));
@@ -122,7 +122,7 @@ export const appRoutes: RouteObject[] = [
             path: "issues",
             element: (
               <IssueViewUrlSync scope={WORKSPACE_VIEW_SCOPE}>
-                <IssuesPage />
+                <FactoryPage />
               </IssueViewUrlSync>
             ),
           },
@@ -135,6 +135,7 @@ export const appRoutes: RouteObject[] = [
           },
           { path: "projects", element: <ProjectsPage /> },
           { path: "projects/:id", element: <ProjectDetailPage /> },
+          { path: "projects/:id/factory", element: <ProjectFactoryPage /> },
           { path: "autopilots", element: <AutopilotsPage /> },
           { path: "autopilots/:id", element: <AutopilotDetailPage /> },
           {
