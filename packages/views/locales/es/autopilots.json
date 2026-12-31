@@ -627,7 +627,7 @@
   },
   "automation": {
     "tabs": {
-      "routines": "Rutinas",
+      "routines": "Automatizaciones",
       "followups": "Seguimientos"
     },
     "carriers": {
@@ -645,7 +645,7 @@
       "customize": "Personalizar"
     },
     "routines": {
-      "new_routine": "Nueva rutina",
+      "new_routine": "Nueva automatización",
       "active": "Activas",
       "webhook": "Al recibir un webhook",
       "api": "Al llamar a la API",
@@ -657,10 +657,10 @@
       "checkin_started": "Revisión iniciada",
       "checkin_owner_only": "Solo quien creó el chat del proyecto puede gestionar su revisión",
       "checkin_needs_lead": "Asigna primero un agente responsable al proyecto",
-      "read_only": "No puedes editar esta rutina",
-      "load_error": "No se pudieron cargar las rutinas",
-      "loading": "Cargando rutinas...",
-      "no_matches": "No hay rutinas que coincidan"
+      "read_only": "No puedes editar esta automatización",
+      "load_error": "No se pudieron cargar las automatizaciones",
+      "loading": "Cargando automatizaciones...",
+      "no_matches": "No hay automatizaciones que coincidan"
     },
     "followups": {
       "scopes": {
@@ -697,15 +697,15 @@
       "loading": "Cargando reglas..."
     },
     "popover": {
-      "title": "Seguimientos y rutinas",
+      "title": "Seguimientos y automatizaciones",
       "all_automation": "Toda la automatización",
       "next_run": "próxima: {{time}}",
       "followups_empty": "No hay seguimientos en este chat.",
-      "routines_empty": "Este agente aún no tiene rutinas."
+      "routines_empty": "Este agente aún no tiene automatizaciones."
     },
     "silence": {
       "quiet_title": "Horas de silencio predeterminadas",
-      "quiet_description": "Las rutinas programadas esperan a que termine este horario. Cada rutina puede definir el suyo.",
+      "quiet_description": "Las automatizaciones programadas esperan a que termine este horario. Cada automatización puede definir el suyo.",
       "save_error": "No se pudo guardar la configuración de automatización"
     }
   }

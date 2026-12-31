@@ -5,6 +5,7 @@ import { createShortcutChord } from "@multica/core/shortcuts";
 import { Kbd } from "@multica/ui/components/ui/kbd";
 import { ShortcutKeycaps } from "../common/shortcut-keycaps";
 import { useT } from "../i18n";
+import { useInWindow } from "../window/window-host";
 
 const UP = createShortcutChord("Up");
 const DOWN = createShortcutChord("Down");
@@ -41,6 +42,8 @@ function PrefixHint({ prefix, children }: { prefix: string; children: ReactNode 
  */
 export function PaletteFooter({ mode }: { mode: "root" | "page" }) {
   const { t } = useT("search");
+  // In the full window pages are never tabs: there is no new one to promise.
+  const tabs = !useInWindow();
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-border/80 bg-surface-hover/50 px-4 py-2 text-caption text-muted-foreground">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -55,7 +58,7 @@ export function PaletteFooter({ mode }: { mode: "root" | "page" }) {
           {t(($) => $.footer.navigate)}
         </Hint>
         <Hint keys={<ShortcutKeycaps shortcut={ENTER} decorative />}>{t(($) => $.footer.select)}</Hint>
-        {mode === "root" && (
+        {mode === "root" && tabs && (
           <Hint keys={<ShortcutKeycaps shortcut={OPEN_IN_TAB} decorative />}>
             {t(($) => $.footer.open_in_new_tab)}
           </Hint>

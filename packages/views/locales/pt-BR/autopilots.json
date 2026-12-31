@@ -627,7 +627,7 @@
   },
   "automation": {
     "tabs": {
-      "routines": "Rotinas",
+      "routines": "Automações",
       "followups": "Acompanhamentos"
     },
     "carriers": {
@@ -645,7 +645,7 @@
       "customize": "Personalizar"
     },
     "routines": {
-      "new_routine": "Nova rotina",
+      "new_routine": "Nova automação",
       "active": "Ativas",
       "webhook": "Por evento de webhook",
       "api": "Por chamada de API",
@@ -657,10 +657,10 @@
       "checkin_started": "Verificação iniciada",
       "checkin_owner_only": "Só quem criou o chat do projeto pode gerenciar a verificação",
       "checkin_needs_lead": "Defina primeiro um agente responsável pelo projeto",
-      "read_only": "Você não pode editar esta rotina",
-      "load_error": "Não foi possível carregar as rotinas",
-      "loading": "Carregando rotinas...",
-      "no_matches": "Nenhuma rotina corresponde"
+      "read_only": "Você não pode editar esta automação",
+      "load_error": "Não foi possível carregar as automações",
+      "loading": "Carregando automações...",
+      "no_matches": "Nenhuma automação corresponde"
     },
     "followups": {
       "scopes": {
@@ -697,15 +697,15 @@
       "loading": "Carregando regras..."
     },
     "popover": {
-      "title": "Acompanhamentos e rotinas",
+      "title": "Acompanhamentos e automações",
       "all_automation": "Toda a automação",
       "next_run": "próxima: {{time}}",
       "followups_empty": "Nenhum acompanhamento neste chat.",
-      "routines_empty": "Este agente ainda não tem rotinas."
+      "routines_empty": "Este agente ainda não tem automações."
     },
     "silence": {
       "quiet_title": "Horário de silêncio padrão",
-      "quiet_description": "As rotinas agendadas esperam o fim deste período. Cada rotina pode definir o seu.",
+      "quiet_description": "As automações agendadas esperam o fim deste período. Cada automação pode definir o seu.",
       "save_error": "Não foi possível salvar as configurações de automação"
     }
   }

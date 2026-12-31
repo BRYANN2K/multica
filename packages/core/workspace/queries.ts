@@ -61,6 +61,10 @@ export const AGENT_AVAILABILITY_POLL_MS = 30_000;
 export function agentListOptions(wsId: string) {
   return queryOptions({
     queryKey: workspaceKeys.agents(wsId),
+    // Every avatar reads this list. A failed read that each new one asked for
+    // again looped for good: the loading rows moved more avatars into view, and
+    // the error never showed. Retry, reconnect and events still ask again.
+    retryOnMount: false,
     queryFn: () =>
       api.listAgents({ workspace_id: wsId, include_archived: true }),
     // Projected unstable ages offline without an event, so poll only then.

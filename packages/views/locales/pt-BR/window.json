@@ -40,7 +40,9 @@
     "stop_failed": "Não foi possível parar a execução",
     "elsewhere": "Em outros lugares",
     "more_agents_one": "mais {{count}} agente",
-    "more_agents_other": "mais {{count}} agentes"
+    "more_agents_other": "mais {{count}} agentes",
+    "agents_failed": "Não foi possível carregar os agentes",
+    "retry": "Tentar novamente"
   },
   "panel": {
     "label": "Painel direito",

@@ -35,7 +35,9 @@
     "stop_run": "{{name}} を停止",
     "stop_failed": "実行を停止できませんでした",
     "elsewhere": "その他",
-    "more_agents_other": "ほか{{count}}件のエージェント"
+    "more_agents_other": "ほか{{count}}件のエージェント",
+    "agents_failed": "エージェントを読み込めません",
+    "retry": "再試行"
   },
   "panel": {
     "label": "右パネル",

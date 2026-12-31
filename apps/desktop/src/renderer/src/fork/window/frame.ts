@@ -1,12 +1,13 @@
 // The frame's state as the app sees it: the tab store read through the rules of
 // `model`, and the moves made from the top bar and the tool strip.
 
-import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { chatSessionsOptions } from "@multica/core/chat/queries";
 import { useCanonicalIssue } from "@multica/core/issues/canonical-id";
 import { issueDetailOptions } from "@multica/core/issues/queries";
-import { useCurrentWorkspace } from "@multica/core/paths";
+import { isV1SettingsPath } from "@multica/core/navigation";
+import { paths, useCurrentWorkspace } from "@multica/core/paths";
 import { usePlaceStore, useWindowStore, type WindowMode } from "@multica/core/window";
 import { useAppShell } from "@multica/views/layout";
 import { isHomeUrl } from "@/stores/home-url";
@@ -216,14 +217,22 @@ export function useBesideReturn(): void {
   }, [activeId, scope]);
 }
 
+/** The settings list and the documents tree, as they are drawn. */
+const COLUMN_WIDTH = 240;
 /** Widths in which the side list would leave the center too little room. */
 const CRAMPED = "(min-width: 901px) and (max-width: 1023px)";
-const cramped = () => window.matchMedia?.(CRAMPED).matches ?? false;
+/** The same for a page that already has a column of its own. */
+const CRAMPED_BY_COLUMN = `(min-width: 901px) and (max-width: ${SIDE_WIDTH + COLUMN_WIDTH + GUTTERS + MIDDLE_MIN - 1}px)`;
+const crampedQuery = (column: boolean) => (column ? CRAMPED_BY_COLUMN : CRAMPED);
+const cramped = (column: boolean) => window.matchMedia?.(crampedQuery(column)).matches ?? false;
 
-function watchCramped(onChange: () => void): () => void {
-  const media = window.matchMedia?.(CRAMPED);
-  media?.addEventListener("change", onChange);
-  return () => media?.removeEventListener("change", onChange);
+/** True on a page that draws a second column: settings and their kin, documents. */
+function hasColumn(url: string): boolean {
+  const { pathname } = splitTabUrl(url);
+  const slug = pathname.split("/")[1];
+  if (!slug) return false;
+  const workspace = paths.workspace(slug);
+  return isV1SettingsPath(pathname, workspace) || pathname === workspace.docs() || pathname.startsWith(`${workspace.docs()}/`);
 }
 
 /**
@@ -237,18 +246,31 @@ export function useSideList(): [boolean, (open: boolean) => void] {
   const key = onHome ? "home" : sideKey(url);
   const kept = useFrameStore((state) => state.side[key]);
   const beside = useBesideTab() !== null;
-  const narrow = useSyncExternalStore(watchCramped, cramped);
+  const column = hasColumn(url);
+  const watch = useCallback(
+    (onChange: () => void) => {
+      const media = window.matchMedia?.(crampedQuery(column));
+      media?.addEventListener("change", onChange);
+      return () => media?.removeEventListener("change", onChange);
+    },
+    [column],
+  );
+  const narrow = useSyncExternalStore(watch, () => cramped(column));
   const [passing, setPassing] = useState(false);
   useEffect(() => {
     if (!beside) setPassing(false);
   }, [beside]);
+  // Opened over a cramped page, it closes again with the next one.
+  useEffect(() => {
+    if (narrow) setPassing(false);
+  }, [url, narrow]);
   const usual = kept ?? key !== "home";
   const leaving = usePlaceStore((state) => state.phase === "leaving");
   const open = useHeld(narrow || beside ? passing : usual, leaving);
   const setOpen = (next: boolean) => {
     // Asked at the moment of the change: the shell closes it on the way into a
     // narrow window, before the width is rendered.
-    if (cramped() || beside) setPassing(next);
+    if (cramped(column) || beside) setPassing(next);
     else if (next !== usual) useFrameStore.getState().setSide(key, next);
   };
   return [open, setOpen];

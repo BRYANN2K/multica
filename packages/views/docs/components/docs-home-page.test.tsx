@@ -9,6 +9,8 @@ import enLayout from "../../locales/en/layout.json";
 
 const apiMock = vi.hoisted(() => ({ listDocTree: vi.fn(), createDoc: vi.fn() }));
 const push = vi.hoisted(() => vi.fn());
+const tree = vi.hoisted(() => ({ visible: false }));
+vi.mock("../../layout/v1-docs-tree-column", () => ({ useV1DocsTreeVisible: () => tree.visible }));
 vi.mock("@multica/core/api", () => ({ api: apiMock }));
 vi.mock("@multica/core/hooks", async (original) => ({
   ...await original<object>(), useWorkspaceId: () => "ws",
@@ -32,7 +34,7 @@ let qc: QueryClient;
 beforeEach(() => {
   qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
 });
-afterEach(() => { cleanup(); qc.clear(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); qc.clear(); vi.clearAllMocks(); tree.visible = false; });
 
 function mount(folderId?: string) {
   render(
@@ -64,6 +66,16 @@ it("lists the top level once anything exists", () => {
 
   expect(screen.queryByRole("heading", { level: 2, name: enDocs.intro.title })).toBeNull();
   expect(screen.getByRole("link", { name: "Runbook" })).toBeTruthy();
+});
+
+it("does not list again what the tree beside already lists", () => {
+  tree.visible = true;
+  qc.setQueryData(docKeys.tree("ws"), { folders: [], docs: [doc("a", "Runbook")] });
+  mount();
+
+  expect(screen.queryByRole("link", { name: "Runbook" })).toBeNull();
+  expect(screen.getByText(enDocs.page.pick.title)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "New doc" })).toBeTruthy();
 });
 
 it("offers to fill an empty folder instead of saying there are no docs", async () => {

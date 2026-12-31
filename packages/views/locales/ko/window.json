@@ -35,7 +35,9 @@
     "stop_run": "{{name}} 중지",
     "stop_failed": "실행을 중지할 수 없습니다",
     "elsewhere": "다른 곳",
-    "more_agents_other": "에이전트 {{count}}개 더"
+    "more_agents_other": "에이전트 {{count}}개 더",
+    "agents_failed": "에이전트를 불러올 수 없습니다",
+    "retry": "다시 시도"
   },
   "panel": {
     "label": "오른쪽 패널",

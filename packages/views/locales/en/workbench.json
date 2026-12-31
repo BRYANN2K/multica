@@ -627,7 +627,7 @@
       "all": "No open ticket"
     },
     "not_connected": "No tracker is connected",
-    "not_connected_hint": "Connect Linear or GitHub to see the open tickets here.",
+    "not_connected_hint": "Connect Linear or GitHub to see the open issues here.",
     "pick": "Choose a ticket to read it. Check several to make one task of them.",
     "tasks_error": "The tasks could not be read, so nothing is shown.",
     "unread": "Could not be read: {{repos}}",

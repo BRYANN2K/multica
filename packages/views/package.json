@@ -21,6 +21,7 @@
     "./common/quiet-moment": "./common/quiet-moment.ts",
     "./common/format-bytes": "./common/format-bytes.ts",
     "./common/use-debounced-value": "./common/use-debounced-value.ts",
+    "./common/use-gradual": "./common/use-gradual.ts",
     "./common/shortcut-keycaps": "./common/shortcut-keycaps.tsx",
     "./editor": "./editor/index.ts",
     "./editor/schema": "./editor/schema/index.ts",

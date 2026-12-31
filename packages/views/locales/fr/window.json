@@ -40,7 +40,9 @@
     "stop_failed": "Impossible d'arrêter l'exécution",
     "elsewhere": "Ailleurs",
     "more_agents_one": "{{count}} autre agent",
-    "more_agents_other": "{{count}} autres agents"
+    "more_agents_other": "{{count}} autres agents",
+    "agents_failed": "Impossible de charger les agents",
+    "retry": "Réessayer"
   },
   "panel": {
     "label": "Panneau de droite",

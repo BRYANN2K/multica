@@ -1,9 +1,15 @@
 import { cleanup, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderWithI18n } from "../test/i18n";
 import { PaletteFooter } from "./footer";
 
-afterEach(cleanup);
+const inWindow = vi.hoisted(() => ({ value: false }));
+vi.mock("../window/window-host", () => ({ useInWindow: () => inWindow.value }));
+
+afterEach(() => {
+  cleanup();
+  inWindow.value = false;
+});
 
 describe("PaletteFooter", () => {
   it("wraps whole hint groups without clipping and keeps every hint single-line in root mode", () => {
@@ -24,6 +30,13 @@ describe("PaletteFooter", () => {
       expect(hint?.getAttribute("class")).toContain("whitespace-nowrap");
       expect(hint?.getAttribute("class")).toContain("shrink-0");
     }
+  });
+
+  it("promises no new tab in the full window, where pages are never tabs", () => {
+    inWindow.value = true;
+    renderWithI18n(<PaletteFooter mode="root" />);
+    expect(screen.queryByText("Open in new tab")).toBeNull();
+    expect(screen.getByText("Select")).toBeTruthy();
   });
 
   it("keeps Back hint single-line in page mode", () => {

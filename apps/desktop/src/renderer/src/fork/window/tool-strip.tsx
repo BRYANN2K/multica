@@ -419,6 +419,7 @@ export function ToolStrip() {
     [group?.tabs],
   );
   useForgetGoneProjects(projects);
+  const closed = useTabStore((state) => (slug ? (state.closedTabs[slug]?.length ?? 0) > 0 : false));
   // Held here, so the shortcut also works where no strip shows yet.
   const [picking, setPicking] = useState(false);
   useEffect(() => {
@@ -449,6 +450,9 @@ export function ToolStrip() {
   const inHeader = room - (back ? 48 : 16);
   // A header that cannot show two of them leaves them to a row of their own.
   const two = Math.min(tools.length, 2) * CHIP_ROOM + ADD_ROOM + (tools.length > 2 ? MORE_ROOM : 0);
+  // With no tool to show or bring back, the top bar's own buttons open one: a
+  // second "+" beside the page's own would only be mistaken for it.
+  if (!toolInFront && tools.length === 0 && !picking && !closed) return null;
   if (slot && inHeader >= two) {
     return createPortal(
       <div className="flex min-w-0 items-center gap-1 pl-1">

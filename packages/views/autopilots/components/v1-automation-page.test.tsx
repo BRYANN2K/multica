@@ -382,7 +382,7 @@ describe("Routines", () => {
 
     const theirs = within(await row("Theirs"));
     expect(theirs.queryByRole("button")).toBeNull();
-    const locked = theirs.getByRole("switch", { name: "Theirs · You can’t edit this routine" });
+    const locked = theirs.getByRole("switch", { name: "Theirs · You can’t edit this automation" });
     expect(locked).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(locked);
     expect(api.updateAutopilot).not.toHaveBeenCalled();
@@ -414,7 +414,7 @@ describe("Routines", () => {
     useAutopilotsViewStore.setState({ filters: { ...EMPTY_AUTOPILOT_FILTERS, triggerKinds: ["webhook"] } });
     mount();
 
-    expect(await screen.findByText("No matching routines")).toBeVisible();
+    expect(await screen.findByText("No matching automations")).toBeVisible();
     fireEvent.click(screen.getAllByRole("button", { name: /Reset|Clear/ }).at(-1)!);
     expect(await row("Digest")).toBeVisible();
   });
@@ -426,7 +426,7 @@ describe("Follow-ups", () => {
 
     const intro = await screen.findByRole("region", { name: "Bring agents back at the right moment" });
     expect(within(intro).getByRole("link", { name: /Read the docs/ })).toBeVisible();
-    expect(screen.queryAllByRole("button", { name: /^New (follow-up|wakeup|routine)$/ })).toHaveLength(0);
+    expect(screen.queryAllByRole("button", { name: /^New (follow-up|wakeup|automation)$/ })).toHaveLength(0);
   });
 
   it("draws chat, project and issue follow-ups as one list, soonest first", async () => {
@@ -444,7 +444,7 @@ describe("Follow-ups", () => {
     mount(FOLLOWUPS);
 
     await row("DEV-7 Issue 7");
-    expect(screen.queryByRole("button", { name: /^New (follow-up|wakeup|routine)$/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^New (follow-up|wakeup|automation)$/ })).toBeNull();
     const waiting = within(section("Waiting 3"));
     expect(waiting.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
       "/ws/issues/DEV-7",
@@ -594,6 +594,6 @@ it("opens the routine creator from Routines", async () => {
   vi.mocked(api.listAutopilots).mockResolvedValue({ autopilots: [routine("Digest")], total: 1 });
   mount();
   await row("Digest");
-  await user.click(screen.getByRole("button", { name: "New routine" }));
+  await user.click(screen.getByRole("button", { name: "New automation" }));
   expect(await screen.findByRole("dialog")).toHaveTextContent("Create routine");
 });

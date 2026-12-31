@@ -40,7 +40,9 @@
     "stop_failed": "No se pudo detener la ejecución",
     "elsewhere": "En otros proyectos",
     "more_agents_one": "{{count}} agente más",
-    "more_agents_other": "{{count}} agentes más"
+    "more_agents_other": "{{count}} agentes más",
+    "agents_failed": "No se pudieron cargar los agentes",
+    "retry": "Reintentar"
   },
   "panel": {
     "label": "Panel derecho",

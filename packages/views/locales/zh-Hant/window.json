@@ -35,7 +35,9 @@
     "stop_run": "停止 {{name}}",
     "stop_failed": "無法停止執行",
     "elsewhere": "其他位置",
-    "more_agents_other": "另有 {{count}} 個智慧體"
+    "more_agents_other": "另有 {{count}} 個智慧體",
+    "agents_failed": "無法載入智慧體",
+    "retry": "重試"
   },
   "panel": {
     "label": "右側面板",

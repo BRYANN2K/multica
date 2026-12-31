@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { useWindowStore } from "@multica/core/window";
 import { setHomeLeads } from "@/stores/home-url";
@@ -99,6 +99,31 @@ describe("side list", () => {
     expect(side.result.current[0]).toBe(true);
     open("/acme/chat");
     expect(side.result.current[0]).toBe(false);
+  });
+});
+
+describe("side list beside a second column", () => {
+  it("starts closed where settings or documents would be left too little room, and opens on demand", () => {
+    // A 1050 px window: wide enough for a plain page, not for two columns.
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: Number(/max-width: (\d+)px/.exec(query)![1]) >= 1050,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    open("/acme/inbox");
+    const side = renderHook(() => useSideList());
+    expect(side.result.current[0]).toBe(true);
+
+    for (const url of ["/acme/settings", "/acme/runtimes", "/acme/docs/d1"]) {
+      open(url);
+      expect(side.result.current[0]).toBe(false);
+    }
+    act(() => side.result.current[1](true));
+    expect(side.result.current[0]).toBe(true);
+    open("/acme/usage");
+    expect(side.result.current[0]).toBe(false);
+    expect(useFrameStore.getState().side).toEqual({});
+    vi.unstubAllGlobals();
   });
 });
 

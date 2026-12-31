@@ -144,6 +144,9 @@
     "load_error": {
       "title": "無法載入知識庫",
       "fallback": "發生問題，請重試。"
+    },
+    "pick": {
+      "title": "選擇一份文件"
     }
   },
   "intro": {
