@@ -101,6 +101,21 @@ export function chatSessionsOptions(wsId: string) {
   });
 }
 
+/** A project's own discussion, which the list leaves out: read alone, null for
+ *  any other. Under the list's key, so what refreshes the list refreshes it. */
+export function chatProjectSessionOptions(wsId: string, sessionId: string) {
+  return queryOptions({
+    queryKey: [...chatKeys.sessions(wsId), sessionId] as const,
+    queryFn: async () => {
+      const session = await api.getChatSession(sessionId, { workspaceId: wsId });
+      return session.is_project_main ? session : null;
+    },
+    enabled: !!sessionId,
+    retry: false,
+    staleTime: Infinity,
+  });
+}
+
 /** Whether the workspace holds any task yet, asked with a page of one. */
 export function chatWorkspaceHasTasksOptions(wsId: string) {
   return queryOptions({

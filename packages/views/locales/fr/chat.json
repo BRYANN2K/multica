@@ -525,7 +525,7 @@
       "merge_when_green": "Vous pouvez fusionner {{repo}}#{{number}} dès que tout est vert, au commit {{sha}} seulement. Si un commit plus récent arrive, redemandez-moi."
     },
     "settings": {
-      "title": "PR dans le chat",
+      "title": "PR dans la discussion",
       "description": "Ce qu’une discussion fait des PR dont elle parle.",
       "hold": "Maintenir pour fusionner",
       "hold_hint": "La fusion part une fois le bouton tenu jusqu’au bout. Désactivé, un clic suffit.",

@@ -3,15 +3,38 @@
  * agent looks like under it, and what to store after a pick.
  */
 import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
+import { registerDraftCleanup } from "../drafts/cleanup-registry";
+import { defaultStorage } from "../platform/storage";
+import { createWorkspaceAwareStorage, registerForWorkspaceRehydration } from "../platform/workspace-storage";
 import type { Agent, AgentRuntime, ChatModelOverride } from "../types";
+
+interface DraftChatModel {
+  draft: ChatModelOverride | null;
+  setDraft: (draft: ChatModelOverride | null) => void;
+}
 
 /** The choice made for the discussion not started yet, stored on it as soon as
  *  its first message creates it. It names its agent, so it never applies to
- *  another one. */
-export const useDraftChatModel = create<{
-  draft: ChatModelOverride | null;
-  setDraft: (draft: ChatModelOverride | null) => void;
-}>()((set) => ({ draft: null, setDraft: (draft) => set({ draft }) }));
+ *  another one. Kept per workspace across a reload, like the words typed. */
+export const useDraftChatModel = create<DraftChatModel>()(
+  persist((set) => ({ draft: null, setDraft: (draft) => set({ draft }) }), {
+    name: "multica_chat_model_draft",
+    storage: createJSONStorage(() => createWorkspaceAwareStorage(defaultStorage)),
+    // A workspace with no choice of its own has none, not the last one's.
+    merge: (persisted, current) => ({
+      ...current,
+      draft: (persisted as Partial<DraftChatModel> | undefined)?.draft ?? null,
+    }),
+  }),
+);
+
+registerForWorkspaceRehydration(() => useDraftChatModel.persist.rehydrate());
+registerDraftCleanup({
+  storageKey: "multica_chat_model_draft",
+  workspaceScoped: true,
+  resetInMemory: () => useDraftChatModel.setState({ draft: null }),
+});
 
 /** The stored choice when it still fits this agent, else null. The server drops
  *  it the same way when the discussion changed agent or its runtime changed kind. */

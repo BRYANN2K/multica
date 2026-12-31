@@ -100,6 +100,7 @@ vi.mock("@multica/core/workspace/queries", () => ({
 }));
 vi.mock("@multica/core/projects/queries", () => ({
   projectListOptions: () => ({ queryKey: ["projects"] }),
+  projectDetailOptions: () => ({ queryKey: ["project-detail"], queryFn: async () => null }),
 }));
 // Steerable per test: the invoke rule is what decides whether an OPEN session's
 // agent is still runnable. Default true so every existing case is unaffected.
@@ -119,6 +120,8 @@ vi.mock("@multica/core/api", () => ({
     }
   },
   api: {
+    // An unlisted session is read once: not a project's, so it is dangling.
+    getChatSession: vi.fn(async () => ({})),
     sendChatMessage: vi.fn(),
     cancelTaskById: vi.fn(),
     clearQueuedChatTasks: vi.fn(),

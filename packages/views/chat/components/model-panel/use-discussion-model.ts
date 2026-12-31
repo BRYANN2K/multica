@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { applicableChatModel, useDraftChatModel, withChatModel } from "@multica/core/chat/model";
-import { chatSessionsOptions } from "@multica/core/chat/queries";
+import { chatProjectSessionOptions, chatSessionsOptions } from "@multica/core/chat/queries";
 import { useConfigStore } from "@multica/core/config";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { runtimeListOptions } from "@multica/core/runtimes";
@@ -16,13 +16,20 @@ export function useDiscussionModel(agent: Agent | null, discussionId: string | n
   const supported = useConfigStore((s) => s.chatModelSupported);
   const perDiscussion = supported && discussionId !== undefined;
   const draft = useDraftChatModel((s) => s.draft);
-  const { data: kept } = useQuery({
+  const reads = perDiscussion && !!discussionId;
+  const { data: listed } = useQuery({
     ...chatSessionsOptions(wsId),
-    select: (sessions) => sessions.find((s) => s.id === discussionId)?.model_override ?? null,
-    enabled: perDiscussion && !!discussionId,
+    select: (sessions) => sessions.find((s) => s.id === discussionId) ?? null,
+    enabled: reads,
   });
+  // A project's own discussion is not in the list: it is read alone.
+  const { data: own } = useQuery({
+    ...chatProjectSessionOptions(wsId, discussionId ?? ""),
+    enabled: reads && listed === null,
+  });
+  const kept = (listed ?? own)?.model_override ?? null;
   const { data: runtimes = [] } = useQuery(runtimeListOptions(wsId));
-  const stored: ChatModelOverride | null = !perDiscussion ? null : discussionId ? (kept ?? null) : draft;
+  const stored: ChatModelOverride | null = !perDiscussion ? null : discussionId ? kept : draft;
   const override = applicableChatModel(agent, stored, runtimes);
   return {
     /** This surface chooses for one discussion, not for the agent. */

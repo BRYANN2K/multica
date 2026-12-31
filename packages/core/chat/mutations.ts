@@ -303,6 +303,10 @@ export function useSetChatSessionModel() {
       qc.setQueryData<ChatSession[]>(key, (old) =>
         old?.map((s) => (s.id === sessionId ? { ...s, model_override: override } : s)),
       );
+      // A project's discussion is not in the list: it is cached alone.
+      qc.setQueryData<ChatSession | null>([...key, sessionId], (old) =>
+        old ? { ...old, model_override: override } : old,
+      );
       return { previous };
     },
     onError: (err, { workspaceId, sessionId }, ctx) => {

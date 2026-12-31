@@ -5740,6 +5740,15 @@ export class ApiClient {
     });
   }
 
+  async getChatSession(id: string, workspace?: WorkspaceScope): Promise<ChatSession> {
+    const raw: unknown = await this.fetch(`/api/chat/sessions/${id}`, {
+      headers: workspaceHeader(workspace),
+    });
+    return parseWithFallback(raw, ChatSessionSchema, EMPTY_CHAT_SESSION, {
+      endpoint: "GET /api/chat/sessions/:id",
+    });
+  }
+
   async createChatSession(
     data: {
       agent_id: string;
