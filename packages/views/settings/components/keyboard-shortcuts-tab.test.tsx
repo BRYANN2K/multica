@@ -298,7 +298,7 @@ describe("KeyboardShortcutsTab", () => {
 
     it("records a navigation action's two keys one after the other", () => {
       renderWithI18n(<KeyboardShortcutsTab />);
-      const recorder = recorderFor("Go to Autopilot");
+      const recorder = recorderFor("Go to Automations");
       expect(recorder).not.toHaveAttribute("data-shortcut-recorder");
       fireEvent.click(recorder);
       expect(recorder).toHaveAttribute("data-shortcut-recorder");
@@ -314,7 +314,7 @@ describe("KeyboardShortcutsTab", () => {
 
     it("keeps the first key alone on Enter, and starts over on Backspace", () => {
       renderWithI18n(<KeyboardShortcutsTab />);
-      const recorder = recorderFor("Go to Autopilot");
+      const recorder = recorderFor("Go to Automations");
       fireEvent.click(recorder);
       fireEvent.keyDown(recorder, { key: "o" });
       fireEvent.keyDown(recorder, { key: "Backspace" });
@@ -334,7 +334,7 @@ describe("KeyboardShortcutsTab", () => {
       expect(getShortcut("createIssue")).toEqual(createShortcutChord("C"));
       fireEvent.keyDown(recorder, { key: "Escape" });
 
-      const autopilot = recorderFor("Go to Autopilot");
+      const autopilot = recorderFor("Go to Automations");
       fireEvent.click(autopilot);
       fireEvent.keyDown(autopilot, { key: "c" });
       fireEvent.keyDown(autopilot, { key: "x" });
@@ -344,7 +344,7 @@ describe("KeyboardShortcutsTab", () => {
 
     it("refuses a sequence that is already taken", () => {
       renderWithI18n(<KeyboardShortcutsTab />);
-      const recorder = recorderFor("Go to Autopilot");
+      const recorder = recorderFor("Go to Automations");
       fireEvent.click(recorder);
       fireEvent.keyDown(recorder, { key: "g" });
       fireEvent.keyDown(recorder, { key: "i" });
