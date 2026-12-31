@@ -38,7 +38,9 @@
     "running": "Running now",
     "stop_run": "Stop {{name}}",
     "stop_failed": "The run could not be stopped",
-    "elsewhere": "Elsewhere"
+    "elsewhere": "Elsewhere",
+    "more_agents_one": "{{count}} more agent",
+    "more_agents_other": "{{count}} more agents"
   },
   "panel": {
     "label": "Right panel",
@@ -117,7 +119,9 @@
     "restore": "Restore",
     "delete": "Delete",
     "title": "Discussions with {{name}}",
-    "removed_agent": "a removed agent"
+    "removed_agent": "a removed agent",
+    "pinned": "Pinned",
+    "waiting": "Waiting for you"
   },
   "recent": {
     "title": "Recent pages"

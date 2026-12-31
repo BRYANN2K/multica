@@ -38,7 +38,9 @@
     "running": "En ejecución",
     "stop_run": "Detener {{name}}",
     "stop_failed": "No se pudo detener la ejecución",
-    "elsewhere": "En otros proyectos"
+    "elsewhere": "En otros proyectos",
+    "more_agents_one": "{{count}} agente más",
+    "more_agents_other": "{{count}} agentes más"
   },
   "panel": {
     "label": "Panel derecho",
@@ -117,7 +119,9 @@
     "restore": "Restaurar",
     "delete": "Eliminar",
     "title": "Conversaciones con {{name}}",
-    "removed_agent": "un agente eliminado"
+    "removed_agent": "un agente eliminado",
+    "pinned": "Fijadas",
+    "waiting": "Te esperan"
   },
   "recent": {
     "title": "Páginas recientes"

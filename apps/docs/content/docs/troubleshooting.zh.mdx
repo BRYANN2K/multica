@@ -188,7 +188,7 @@ multica issue runs <issue-id>
 </Accordion>
 <Accordion title="更新 CLI 时报 permission denied" id="cli-update-fails-with-permission-denied" value="cli-update-fails-with-permission-denied">
 
-如果 `multica update`、**运行时**页面上的**更新**或守护进程自动更新失败，并提示 `create temp file: open /usr/local/bin/multica-update-…: permission denied`，说明当前用户无法写入 CLI 所在的目录。更新会以运行 CLI 的用户身份，在原目录里替换 CLI。旧版安装脚本会用 `sudo` 把 CLI 装到 `/usr/local/bin`。
+如果 `multica update`、**机器**页面上的**更新**或守护进程自动更新失败，并提示 `create temp file: open /usr/local/bin/multica-update-…: permission denied`，说明当前用户无法写入 CLI 所在的目录。更新会以运行 CLI 的用户身份，在原目录里替换 CLI。旧版安装脚本会用 `sudo` 把 CLI 装到 `/usr/local/bin`。
 
 **如果只有你在用这个 CLI**，把它移到你的主目录。先等正在执行的任务结束，再运行：
 
@@ -206,7 +206,7 @@ multica daemon restart
 </Accordion>
 <Accordion title="升级 CLI 后 macOS 上的运行卡住" id="runs-hang-on-macos-after-a-cli-upgrade" value="runs-hang-on-macos-after-a-cli-upgrade">
 
-通过 Homebrew 安装的 `multica` CLI 升级后（无论是 `brew upgrade`、`multica update`、**运行时**页面上的**更新**，还是守护进程自动更新），读取 `~/Desktop`、`~/Documents`、`~/Downloads`、iCloud 云盘或其他受保护文件夹的运行可能停滞：智能体进程不占用 CPU，运行既不结束也不失败。
+通过 Homebrew 安装的 `multica` CLI 升级后（无论是 `brew upgrade`、`multica update`、**机器**页面上的**更新**，还是守护进程自动更新），读取 `~/Desktop`、`~/Documents`、`~/Downloads`、iCloud 云盘或其他受保护文件夹的运行可能停滞：智能体进程不占用 CPU，运行既不结束也不失败。
 
 这种情况出现在 macOS 把隐私权限（TCC）记在守护进程本身名下时，由 launchd 启动的守护进程（例如 LaunchAgent）就是如此：等待中的弹窗显示的是 `multica`，智能体启动的所有工具都沿用守护进程的授权。Homebrew 版 CLI 没有使用固定身份签名，macOS 只能把授权绑定到这一次构建及其解析后的路径，例如 `/opt/homebrew/Cellar/multica/<version>/bin/multica`。升级后，macOS 把新二进制当作另一个应用，重新请求授权。在有人处理之前，文件访问会一直阻塞，守护进程也无法感知有授权弹窗在等待。
 

@@ -13,7 +13,7 @@ import { checksOf, dayOf, keepPromises, promisesOf, type KeptPromise, type Promi
 import type { Issue, TimelineEntry } from "@multica/core/types";
 import { useT } from "../../../i18n";
 import { usePlanHost } from "../plan/plan-host";
-import { openIssuesOptions } from "../plan/use-plan";
+import { isFirstPage, openIssuesOptions } from "../plan/use-plan";
 import { changeRegister, useRegisters } from "./register";
 
 /** What went wrong the last time done cards were read. Null when nothing did. */
@@ -56,7 +56,7 @@ export function PromiseKeeper() {
 
   // A card that leaves the open ones may be done.
   const { data: open } = useQuery({ ...openIssuesOptions(wsId), enabled });
-  const openIds = useMemo(() => open?.map(({ id }) => id).toSorted().join(), [open]);
+  const openIds = useMemo(() => (isFirstPage(open) ? undefined : open?.map(({ id }) => id).toSorted().join()), [open]);
   useQuery({
     queryKey: [...keepingKey(wsId), openIds],
     enabled: enabled && openIds !== undefined && projects.length > 0,

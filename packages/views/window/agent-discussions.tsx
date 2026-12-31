@@ -3,12 +3,13 @@
 // Every discussion of one agent: all, not read, archived. What the side list
 // folds away is found here, by title, and can be renamed, archived or restored.
 
-import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useChatStore } from "@multica/core/chat";
 import { useDeleteChatSession, useSetChatSessionArchived, useUpdateChatSession } from "@multica/core/chat/mutations";
-import { pendingChatTasksOptions } from "@multica/core/chat/queries";
+import { chatSessionsOptions, pendingChatTasksOptions } from "@multica/core/chat/queries";
+import { chatSessionPagesOptions } from "@multica/core/chat/session-pages";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useWorkspacePaths } from "@multica/core/paths";
 import type { ChatSession } from "@multica/core/types";
@@ -42,6 +43,11 @@ type Row = { kind: "heading"; key: string; label: string } | { kind: "session"; 
 const sessionAt = (session: ChatSession) => Date.parse(session.last_message?.created_at ?? session.updated_at) || 0;
 const unreadOfSession = (session: ChatSession) => session.unread_count ?? (session.has_unread ? 1 : 0);
 
+/** The order the server pages in: what asks for the person comes first. */
+const REST = 3;
+const rankOf = (session: ChatSession) =>
+  session.pinned ? 0 : session.waits_for_you ? 1 : unreadOfSession(session) > 0 ? 2 : REST;
+
 export function AgentDiscussions({ agentId, initialTab = "all" }: { agentId: string; initialTab?: DiscussionTab }) {
   const { t } = useT("window");
   const { t: tChat } = useT("chat");
@@ -69,39 +75,59 @@ export function AgentDiscussions({ agentId, initialTab = "all" }: { agentId: str
   const own = useMemo(() => sessions.filter((session) => session.agent_id === agentId), [sessions, agentId]);
   const main = useMemo(() => mainChatOf(own, agentId), [own, agentId]);
 
+  // With a server that pages, the list comes in its order, a page at a time.
+  const { data: all } = useQuery(chatSessionsOptions(wsId));
+  const query = search.trim();
+  const paged = useInfiniteQuery(
+    chatSessionPagesOptions(wsId, { agentId, status: tab === "archived" ? "archived" : undefined, q: query || undefined }),
+  );
+  const served = !paged.isPlaceholderData && paged.data?.pages[0]?.paged === true;
+  const source = useMemo(() => {
+    if (!served) return own;
+    // The whole list is what an action changes at once: it wins once it is read.
+    const known = all && new Map(all.map((session) => [session.id, session]));
+    return paged.data!.pages.flatMap((page) => page.sessions).flatMap((session) => (known ? (known.get(session.id) ?? []) : session));
+  }, [served, own, all, paged.data]);
+  const last = source.at(-1);
+  // Past the first page without anything unread, no further page has any.
+  const more = served && paged.hasNextPage && (tab !== "unread" || !last || rankOf(last) < REST);
+  const grouped = tab !== "archived";
+
   const listed = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return own
+    const needle = query.toLowerCase();
+    return source
       .filter((session) =>
         tab === "archived"
           ? session.status === "archived"
           : session.status !== "archived" && (tab !== "unread" || unreadOfSession(session) > 0),
       )
-      .filter((session) => !query || (session.title ?? "").toLowerCase().includes(query))
-      .sort((a, b) => sessionAt(b) - sessionAt(a));
-  }, [own, tab, search]);
+      .filter((session) => !needle || (session.title ?? "").toLowerCase().includes(needle))
+      .sort((a, b) => (grouped ? rankOf(a) - rankOf(b) : 0) || sessionAt(b) - sessionAt(a));
+  }, [source, tab, query, grouped]);
 
-  // Today, this week, then month by month.
+  // What asks for the person, then today, this week, and month by month.
   const rows = useMemo(() => {
     const today = new Date().setHours(0, 0, 0, 0);
     const year = new Date().getFullYear();
+    const asking = [t(($) => $.discussions.pinned), t(($) => $.discussions.waiting), t(($) => $.discussions.unread)];
     const out: Row[] = [];
-    let last = "";
+    let heading = "";
     for (const session of listed) {
       const at = sessionAt(session);
       const date = new Date(at);
       const label =
-        at >= today
+        (grouped ? asking[rankOf(session)] : undefined) ??
+        (at >= today
           ? t(($) => $.discussions.today)
           : at >= today - 6 * DAY
             ? t(($) => $.discussions.week)
-            : date.toLocaleDateString(locale, { month: "long", year: date.getFullYear() === year ? undefined : "numeric" });
-      if (label !== last) out.push({ kind: "heading", key: `heading:${label}`, label });
-      last = label;
+            : date.toLocaleDateString(locale, { month: "long", year: date.getFullYear() === year ? undefined : "numeric" }));
+      if (label !== heading) out.push({ kind: "heading", key: `heading:${label}`, label });
+      heading = label;
       out.push({ kind: "session", key: session.id, session });
     }
     return out;
-  }, [listed, locale, t]);
+  }, [listed, locale, t, grouped]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const virtualizer = useVirtualizer({
@@ -112,6 +138,13 @@ export function AgentDiscussions({ agentId, initialTab = "all" }: { agentId: str
     overscan: 8,
     initialRect: { width: 720, height: 720 },
   });
+
+  // The next page is read as the end of this one comes near.
+  const lastShown = virtualizer.getVirtualItems().at(-1)?.index ?? -1;
+  const { fetchNextPage, isFetchingNextPage, isError } = paged;
+  useEffect(() => {
+    if (more && !isFetchingNextPage && !isError && lastShown >= rows.length - 8) void fetchNextPage();
+  }, [more, isFetchingNextPage, isError, lastShown, rows.length, fetchNextPage]);
 
   const pendingFocus = useRef<string | null>(null);
   useLayoutEffect(() => {
@@ -278,7 +311,9 @@ export function AgentDiscussions({ agentId, initialTab = "all" }: { agentId: str
       <PageHeader>
         {agent && <ActorAvatar actorType="agent" actorId={agent.id} size="sm" profileLink={false} />}
         <h1 className="min-w-0 truncate text-body font-medium text-foreground">{t(($) => $.discussions.title, { name })}</h1>
-        <span className="shrink-0 text-caption text-muted-foreground">{t(($) => $.discussions.count, { count: listed.length })}</span>
+        {!more && (
+          <span className="shrink-0 text-caption text-muted-foreground">{t(($) => $.discussions.count, { count: listed.length })}</span>
+        )}
         <div className="flex-1" />
         {talkable && (
           <Button size="sm" variant="ghost" onClick={() => push(paths.chatWithAgent(agentId))}>

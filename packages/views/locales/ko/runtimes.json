@@ -38,7 +38,7 @@
     },
     "groups": {
       "machines": {
-        "title": "머신"
+        "title": "컴퓨터"
       },
       "cloud": {
         "title": "클라우드 서비스",
@@ -60,7 +60,7 @@
       "no_matches": "일치하는 머신 또는 클라우드 서비스가 없습니다"
     },
     "filters": {
-      "all": "모든 런타임",
+      "all": "모든 머신",
       "online": "온라인",
       "offline": "오프라인"
     }

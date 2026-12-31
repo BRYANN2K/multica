@@ -9,6 +9,8 @@ import type { BotBlock } from "../chat/components/bot-list/bot-list-model";
 export const SHOWN_THREADS = 5;
 /** Agents on screen before the quiet ones fold. */
 export const SHOWN_AGENTS = 7;
+/** Agents on screen at most when many ask for attention at once. */
+export const SHOWN_BUSY = 12;
 /** Folded agents listed before "show all". */
 export const SHOWN_IDLE = 5;
 /** A quiet agent talked to this recently is still shown. */
@@ -44,11 +46,14 @@ const unreadCount = (session: ChatSession | null, current: string | null) =>
 const at = (value: string | null | undefined) => (value ? Date.parse(value) || 0 : 0);
 const sessionAt = (session: ChatSession) => at(session.last_message?.created_at ?? session.updated_at);
 
+const QUIET_THREAD = 3;
+
 /** A thread that asks for attention, and how much: the lower, the more. */
 function threadRank(session: ChatSession, signals: AgentSignals): number {
-  if (signals.answering.has(session.id)) return 0;
-  if (unreadCount(session, signals.currentSessionId) > 0) return 1;
-  return 2;
+  if (session.waits_for_you) return 0;
+  if (signals.answering.has(session.id)) return 1;
+  if (unreadCount(session, signals.currentSessionId) > 0) return 2;
+  return 3;
 }
 
 export function sideAgent(bot: BotBlock, signals: AgentSignals): SideAgentEntry {
@@ -58,7 +63,8 @@ export function sideAgent(bot: BotBlock, signals: AgentSignals): SideAgentEntry 
   const unread = own.reduce((sum, session) => sum + unreadCount(session, signals.currentSessionId), 0);
   const working =
     bot.state.kind === "working" || own.some((session) => signals.answering.has(session.id));
-  const rank: AgentRank = signals.waitingAgents.has(bot.agent.id)
+  const asks = signals.waitingAgents.has(bot.agent.id) || own.some((session) => session.waits_for_you);
+  const rank: AgentRank = asks
     ? "waiting"
     : working
       ? "working"
@@ -71,7 +77,7 @@ export function sideAgent(bot: BotBlock, signals: AgentSignals): SideAgentEntry 
   );
   // An agent one is talking to shows its discussions; another only those that ask for attention.
   const wanted = sorted.filter(
-    (session) => current || threadRank(session, signals) < 2 || session.id === signals.currentSessionId,
+    (session) => current || threadRank(session, signals) < QUIET_THREAD || session.id === signals.currentSessionId,
   );
   const threads = wanted.slice(0, SHOWN_THREADS);
   const onScreen = wanted.find((session) => session.id === signals.currentSessionId);
@@ -81,7 +87,7 @@ export function sideAgent(bot: BotBlock, signals: AgentSignals): SideAgentEntry 
 
 export interface SideAgents {
   shown: SideAgentEntry[];
-  /** Quiet agents, folded behind one row. */
+  /** The others, folded behind one row: the quiet ones, and past a screenful the rest. */
   idle: SideAgentEntry[];
 }
 
@@ -100,9 +106,10 @@ export function sideAgents(bots: readonly BotBlock[], signals: AgentSignals, now
   const idle: SideAgentEntry[] = [];
   for (const entry of entries) {
     const keeps =
-      entry.rank !== "quiet" ||
       entry.current ||
-      (shown.length < SHOWN_AGENTS && now - (entry.bot.activityAt ?? 0) < RECENT_MS);
+      (entry.rank !== "quiet"
+        ? shown.length < SHOWN_BUSY
+        : shown.length < SHOWN_AGENTS && now - (entry.bot.activityAt ?? 0) < RECENT_MS);
     (keeps ? shown : idle).push(entry);
   }
   // Never a list of nothing but the fold.

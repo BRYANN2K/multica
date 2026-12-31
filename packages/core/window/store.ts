@@ -37,6 +37,10 @@ interface WindowState {
   setPanelOpen: (open: boolean) => void;
   panelWidth: number;
   setPanelWidth: (width: number) => void;
+  /** The last number counted beside a mode, by workspace: shown at the next
+   *  start until it is counted again. */
+  counted: Record<string, Partial<Record<WindowMode, number>>>;
+  keepCount: (wsId: string, mode: WindowMode, count: number) => void;
 }
 
 export const useWindowStore = create<WindowState>()(
@@ -54,6 +58,13 @@ export const useWindowStore = create<WindowState>()(
       setPanelOpen: (panelOpen) => set({ panelOpen }),
       panelWidth: 384,
       setPanelWidth: (panelWidth) => set({ panelWidth }),
+      counted: {},
+      keepCount: (wsId, mode, count) =>
+        set((state) =>
+          state.counted[wsId]?.[mode] === count
+            ? state
+            : { counted: { ...state.counted, [wsId]: { ...state.counted[wsId], [mode]: count } } },
+        ),
     }),
     {
       name: "multica_window",

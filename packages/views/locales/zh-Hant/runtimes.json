@@ -38,7 +38,7 @@
     },
     "groups": {
       "machines": {
-        "title": "機器"
+        "title": "電腦"
       },
       "cloud": {
         "title": "雲服務",
@@ -60,7 +60,7 @@
       "no_matches": "沒有匹配的機器或雲服務"
     },
     "filters": {
-      "all": "全部執行時",
+      "all": "全部機器",
       "online": "線上",
       "offline": "離線"
     }

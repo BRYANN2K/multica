@@ -3202,11 +3202,14 @@ export const ChatSessionPageSchema = z.union([
   z.array(z.unknown()).transform((raw) => ({
     sessions: ChatSessionListSchema.parse(raw),
     next_cursor: null,
+    paged: false,
   })),
-  z.object({
-    sessions: ChatSessionListSchema,
-    next_cursor: z.string().nullable().catch(null).default(null),
-  }),
+  z
+    .object({
+      sessions: ChatSessionListSchema,
+      next_cursor: z.string().nullable().catch(null).default(null),
+    })
+    .transform((page) => ({ ...page, paged: true })),
 ]);
 export const EMPTY_CHAT_SESSION_PAGE: ChatSessionPage = {
   sessions: [],

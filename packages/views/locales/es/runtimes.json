@@ -38,7 +38,7 @@
     },
     "groups": {
       "machines": {
-        "title": "Máquinas"
+        "title": "Equipos"
       },
       "cloud": {
         "title": "Servicios en la nube",
@@ -60,7 +60,7 @@
       "no_matches": "Ninguna máquina ni servicio en la nube coincide"
     },
     "filters": {
-      "all": "Todos los runtimes",
+      "all": "Todas las máquinas",
       "online": "En línea",
       "offline": "Desconectado"
     }

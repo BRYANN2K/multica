@@ -34,7 +34,8 @@
     "running": "実行中",
     "stop_run": "{{name}} を停止",
     "stop_failed": "実行を停止できませんでした",
-    "elsewhere": "その他"
+    "elsewhere": "その他",
+    "more_agents_other": "ほか{{count}}件のエージェント"
   },
   "panel": {
     "label": "右パネル",
@@ -110,7 +111,9 @@
     "restore": "元に戻す",
     "delete": "削除",
     "title": "{{name}} とのチャット",
-    "removed_agent": "削除されたエージェント"
+    "removed_agent": "削除されたエージェント",
+    "pinned": "ピン留め",
+    "waiting": "対応待ち"
   },
   "recent": {
     "title": "最近のページ"

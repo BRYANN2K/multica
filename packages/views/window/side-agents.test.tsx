@@ -145,3 +145,18 @@ describe("SideRunning", () => {
     await waitFor(() => expect(stop).toHaveBeenCalledWith("t1"));
   });
 });
+
+describe("AgentDiscussions from a server that pages", () => {
+  it("puts what waits first and reads the next page as the end comes", async () => {
+    const pages = [
+      { sessions: [session("old", { updated_at: "2020-01-01T00:00:00Z" }), session("asks", { waits_for_you: true })], next_cursor: "more", paged: true },
+      { sessions: [session("older")], next_cursor: null, paged: true },
+    ];
+    const read = vi.fn(async (params: { cursor?: string }) => pages[params.cursor ? 1 : 0]);
+    Object.assign(api, { listChatSessionPage: read, getPendingChatTasks: async () => ({ tasks: [] }) });
+    mount(<AgentDiscussions agentId="a3" />, [...pages[0]!.sessions, ...pages[1]!.sessions]);
+    await waitFor(() => expect(read).toHaveBeenCalledWith(expect.objectContaining({ cursor: "more", agentId: "a3" }), expect.anything()));
+    await waitFor(() => expect(screen.getByText("Talk older")).toBeInTheDocument());
+    expect(screen.getAllByRole("heading", { level: 2 })[0]).toHaveTextContent("Waiting for you");
+  });
+});

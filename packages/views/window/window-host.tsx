@@ -2,6 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 import type { PanelPlace } from "@multica/core/panel";
+import { useWindowStore } from "@multica/core/window";
 
 /** Something the window can put in the center, or beside it. */
 export type WindowTarget =
@@ -44,3 +45,10 @@ export function WindowHostProvider({ host, children }: { host: WindowHost | null
 
 /** Null outside the full window: hide what needs it. */
 export const useWindowHost = (): WindowHost | null => useContext(Context);
+
+/** The page is drawn in the full window. The setting alone is on everywhere,
+ *  the web included: the window also has to be there. */
+export function useInWindow(): boolean {
+  const enabled = useWindowStore((s) => s.enabled);
+  return useWindowHost() !== null && enabled;
+}

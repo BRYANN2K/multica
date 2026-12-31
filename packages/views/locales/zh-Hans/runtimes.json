@@ -38,7 +38,7 @@
     },
     "groups": {
       "machines": {
-        "title": "机器"
+        "title": "计算机"
       },
       "cloud": {
         "title": "云服务",
@@ -60,7 +60,7 @@
       "no_matches": "没有匹配的机器或云服务"
     },
     "filters": {
-      "all": "全部运行时",
+      "all": "全部机器",
       "online": "在线",
       "offline": "离线"
     }

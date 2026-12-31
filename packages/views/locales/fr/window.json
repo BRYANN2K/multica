@@ -38,7 +38,9 @@
     "running": "Exécutions en cours",
     "stop_run": "Arrêter {{name}}",
     "stop_failed": "Impossible d'arrêter l'exécution",
-    "elsewhere": "Ailleurs"
+    "elsewhere": "Ailleurs",
+    "more_agents_one": "{{count}} autre agent",
+    "more_agents_other": "{{count}} autres agents"
   },
   "panel": {
     "label": "Panneau de droite",
@@ -117,7 +119,9 @@
     "restore": "Restaurer",
     "delete": "Supprimer",
     "title": "Discussions avec {{name}}",
-    "removed_agent": "un agent supprimé"
+    "removed_agent": "un agent supprimé",
+    "pinned": "Épinglées",
+    "waiting": "Vous attendent"
   },
   "recent": {
     "title": "Pages récentes"

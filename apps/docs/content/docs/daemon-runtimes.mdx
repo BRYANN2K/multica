@@ -105,13 +105,13 @@ The registered command is `multica daemon start --foreground` for that profile, 
 
 ### Restarting the CLI daemon [#restarting-cli]
 
-On **Runtimes**, open your machine and choose **Restart CLI**. Only the owner can restart a single online CLI process that supports this action. The daemon checks your login before stopping and reloads the profile from disk on startup. All workspaces sharing the process briefly disconnect. You can cancel while waiting for runs to finish. A queued request expires after 30 minutes.
+On **Machines**, open your machine and choose **Restart CLI**. Only the owner can restart a single online CLI process that supports this action. The daemon checks your login before stopping and reloads the profile from disk on startup. All workspaces sharing the process briefly disconnect. You can cancel while waiting for runs to finish. A queued request expires after 30 minutes.
 
 Use the terminal guide for an older, offline or ambiguous daemon. If you changed environment variables in another terminal, run `multica daemon restart` there with the same `--profile` and startup flags. Check `multica daemon status --output json` before and after. Wait for zero active tasks first, then verify the new PID and `running`. If the page cannot confirm the restart, check status before retrying. Review registration and fallback commands, then start a new run to verify third-party routing.
 
 ### Updating the CLI from Runtimes [#updating-cli]
 
-When a newer release is available for a standalone CLI daemon, runtime owners and workspace admins can click **Update** on the **Runtimes** page. If the machine is running tasks and the daemon supports queued updates, the update is held without interrupting active work, and the **Runtimes** page shows **Updates when idle** with the running task count and a **Cancel** button across every runtime on that machine.
+When a newer release is available for a standalone CLI daemon, runtime owners and workspace admins can click **Update** on the **Machines** page. If the machine is running tasks and the daemon supports queued updates, the update is held without interrupting active work, and the **Machines** page shows **Updates when idle** with the running task count and a **Cancel** button across every runtime on that machine.
 
 Installation starts automatically once the last running task finishes. Only one unfinished update is allowed per machine; a queued update expires after 24 hours if the machine never becomes idle, and can be cancelled until installation begins. Daemons on older CLI versions without queue support refuse remote updates while busy; retry once the machine is idle. Daemons launched by Multica Desktop are managed by Desktop and upgraded with the Desktop app instead.
 
@@ -119,7 +119,7 @@ Installation starts automatically once the last running task finishes. Only one 
 
 Once registered, a runtime keeps a persistent connection. When a new run enters the queue, the server notifies the matching daemon; the daemon also polls periodically so a dropped connection does not lose the notification. When a runtime is online with spare capacity, runs usually start immediately.
 
-By default, the daemon sends a heartbeat every 15 seconds over WebSocket. If acknowledgments stop, it sends heartbeats for the affected runtimes in HTTP batches. The server can extend the interval between batches. The server combines heartbeats and connection state to decide whether a runtime is online; after a daemon exits unexpectedly, the runtime is marked offline within about 3 minutes at the latest. For the first 5 minutes after losing contact, the **Runtimes** page shows it as "Recently lost", then as "Offline".
+By default, the daemon sends a heartbeat every 15 seconds over WebSocket. If acknowledgments stop, it sends heartbeats for the affected runtimes in HTTP batches. The server can extend the interval between batches. The server combines heartbeats and connection state to decide whether a runtime is online; after a daemon exits unexpectedly, the runtime is marked offline within about 3 minutes at the latest. For the first 5 minutes after losing contact, the **Machines** page shows it as "Recently lost", then as "Offline".
 
 When a runtime is offline:
 
@@ -320,7 +320,7 @@ On a machine's page, every row in its **Runtimes** list shows its current visibi
 **Multica Cloud**: sharing with **Specific members** requires the Business or Scale plan. Without either, existing lists keep working and you can remove members or make the runtime **Private** or **Public**, but you can't add members. See [Plans and billing](/billing#business-features).
 </Callout>
 
-From the **Runtimes** page itself, open a machine row's **⋯** menu (or right-click the row) to **Open in new tab** or jump straight to any runtime's settings page under **Runtime settings** without going through the machine page first (pending custom runtimes without a settings page yet are omitted; connected Qoder Cloud Agents rows offer only **Open in new tab**).
+From the **Machines** page itself, open a machine row's **⋯** menu (or right-click the row) to **Open in new tab** or jump straight to any runtime's settings page under **Runtime settings** without going through the machine page first (pending custom runtimes without a settings page yet are omitted; connected Qoder Cloud Agents rows offer only **Open in new tab**).
 
 When the owner removes members, narrows a public runtime to specific members, or makes it **private** again, Multica shows the affected agents and active runs, including Agent Builder sessions, before applying the change. Confirmation unbinds those teammates' agents, cancels their queued, dispatched, running, local-directory-waiting and deferred runs with `runtime_access_revoked`, and pauses active autopilots assigned to the unbound agents. Agents and runs belonging to the owner or to members who keep access are unaffected. A changed plan requires renewed confirmation; concurrent chat writes may require a retry. To resume work, bind the agent to an accessible runtime, then explicitly resume its paused autopilots.
 
@@ -383,7 +383,7 @@ A shell profile such as `~/.zshrc` that exports `MULTICA_TOKEN` replaces the tas
 
 Only workspace owners and admins can create, edit, or delete custom runtime profiles:
 
-1. Open **Runtimes** and go to a computer where the command is installed.
+1. Open **Machines** and go to a computer where the command is installed.
 2. Click **Add custom runtime**.
 3. Choose the protocol family the command is actually compatible with.
 4. Fill in the name, command, and fixed arguments, then save.
@@ -444,16 +444,16 @@ Qoder Cloud Agents runs assigned issues through remote sessions. The Multica ser
 
 ### Connect Qoder
 
-1. On the **Runtimes** page, click **Add** and choose **Qoder Cloud Agents** under **Cloud services**.
+1. On the **Machines** page, click **Add** and choose **Qoder Cloud Agents** under **Cloud services**.
 2. Under **Region**, pick the site that issued your PAT: **Global (qoder.com)** or **China (qoder.com.cn)**. A PAT only works in its own region; if it is rejected, use the button that retries on the other site.
 3. Paste the PAT into **Personal access token**. Once it is verified, the **Environment** list loads from Qoder. A single environment is selected automatically; otherwise choose one.
 4. Optional: open **GitHub authorization** and add a repository URL and token for each repository agents may clone. Agents can only clone repositories authorized here.
 5. Optional: open **Execution** to set concurrent runs (default 3, up to 10) and the run timeout (default 60 minutes, from 5 to 240).
-6. Click **Connect**. Qoder Cloud Agents appears in the cloud section of the Runtimes page and comes online within a few seconds.
+6. Click **Connect**. Qoder Cloud Agents appears in the cloud section of the Machines page and comes online within a few seconds.
 
 ### Add an agent
 
-Open Qoder Cloud Agents from the Runtimes page and click **Create an agent with it**, or create an agent as usual and choose the Qoder runtime. In the agent form, select the remote agent under **Remote agent**. For an existing agent, change the linked agent or its default repository in the agent's **Qoder Cloud Agents** tab. Several Multica agents can share one connection, each linked to a different agent in Qoder Cloud Agents.
+Open Qoder Cloud Agents from the Machines page and click **Create an agent with it**, or create an agent as usual and choose the Qoder runtime. In the agent form, select the remote agent under **Remote agent**. For an existing agent, change the linked agent or its default repository in the agent's **Qoder Cloud Agents** tab. Several Multica agents can share one connection, each linked to a different agent in Qoder Cloud Agents.
 
 Connection credentials are encrypted and shared within the workspace. Administrators manage the connection; members can select accessible agents in Qoder Cloud Agents. Projects choose the repository and starting branch; the repository's token is passed to Qoder Cloud Agents when a coding session is created. PAT values are never returned to the browser after saving.
 
@@ -465,7 +465,7 @@ Runs beyond the concurrency limit wait in the queue. A follow-up on the same iss
 
 Deleting an issue or chat archives the Qoder sessions its runs created; the server performs this cleanup asynchronously and retries transient failures.
 
-This first version supports issue runs, chat, squad leaders, creating issues with an agent, progress reporting, cancellation, and recovery from a persisted run journal. Configure models, tools, and skills in Qoder. Files and images attached to issues and chat messages reach the session, PDFs and Office documents included, up to 5 MB per file; larger files are not passed on, and the agent is told they exist. Local directories and creating agents in Qoder Cloud Agents from Multica are not supported. The Runtimes page separates remote runtimes from connected computers. In chat, files the agent delivers with DeliverArtifacts, up to 10 MB each, are attached to its reply.
+This first version supports issue runs, chat, squad leaders, creating issues with an agent, progress reporting, cancellation, and recovery from a persisted run journal. Configure models, tools, and skills in Qoder. Files and images attached to issues and chat messages reach the session, PDFs and Office documents included, up to 5 MB per file; larger files are not passed on, and the agent is told they exist. Local directories and creating agents in Qoder Cloud Agents from Multica are not supported. The Machines page separates remote runtimes from connected computers. In chat, files the agent delivers with DeliverArtifacts, up to 10 MB each, are attached to its reply.
 
 For standalone bridge setup and operational limitations, see the [Qoder runtime README](https://github.com/multica-ai/multica/blob/main/server/cmd/qoder-runtime/README.md).
 
@@ -476,7 +476,7 @@ Check in this order:
 1. Run `multica daemon status` to confirm the daemon is running.
 2. Run `multica daemon logs -f` to look for login, network, or tool-detection errors.
 3. Run `command -v <tool-command>` in the same environment to confirm the daemon can find it.
-4. Open Multica's **Runtimes** page and check whether the target computer and the matching AI coding tool show as online.
+4. Open Multica's **Machines** page and check whether the target computer and the matching AI coding tool show as online.
 5. After a tool install, a path change, or a profile update, run `multica daemon restart`.
 
 If the problem persists, see [Troubleshooting](/troubleshooting).

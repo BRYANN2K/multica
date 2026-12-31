@@ -13,7 +13,7 @@ const dataOf = (results: UseQueryResult<OpenPullFiles[]>[]) => results.map(({ da
  * Puts the pull requests that change the same files in order. The files are
  * read where the code is: without them, the cards keep their places.
  */
-export function useReadingOrder(cards: readonly PlanCard[], { pullsByIssue }: Plan): { items: readonly PlanCard[]; notes: ReadonlyMap<PlanCard, ReadingNote> } {
+export function useReadingOrder(cards: readonly PlanCard[], { pullsByIssue }: Plan, ordering = true): { items: readonly PlanCard[]; notes: ReadonlyMap<PlanCard, ReadingNote> } {
   const { readOpenPulls } = usePlanHost();
   const every = usePlanStore((s) => s.settings.branchMinutes) * 60_000;
   const { pullOf, repos } = useMemo(() => {
@@ -36,7 +36,7 @@ export function useReadingOrder(cards: readonly PlanCard[], { pullsByIssue }: Pl
     queries: repos.map(({ repo, numbers }) => ({
       queryKey: ["plan", "open-pulls", repo, numbers],
       queryFn: () => readOpenPulls!(repo, numbers),
-      enabled: !!readOpenPulls,
+      enabled: ordering && !!readOpenPulls,
       staleTime: every,
       refetchInterval: every,
       placeholderData: keepPreviousData,
