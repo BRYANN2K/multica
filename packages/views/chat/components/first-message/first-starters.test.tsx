@@ -5,17 +5,15 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { chatSessionsOptions } from "@multica/core/chat/queries";
 import { I18nProvider } from "@multica/core/i18n/react";
-import type { PlanCard } from "@multica/core/projects/plan";
 import type { Agent, ChatSession } from "@multica/core/types";
+import { useWindowStore } from "@multica/core/window";
 import enChat from "../../../locales/en/chat.json";
 import enFirst from "../../../locales/en/first.json";
 import { WindowHostProvider, type WindowHost } from "../../../window/window-host";
 import { FirstStarters } from "./first-starters";
 
-const plan = vi.hoisted(() => ({ cards: [] as PlanCard[], loading: false }));
 const push = vi.hoisted(() => vi.fn());
 
-vi.mock("../../../projects/components/plan/use-plan", () => ({ usePlan: () => plan }));
 vi.mock("../../../navigation", () => ({ useNavigation: () => ({ push }) }));
 vi.mock("@multica/core/hooks", () => ({ useWorkspaceId: () => "ws-1" }));
 vi.mock("@multica/core/paths", () => ({ useWorkspacePaths: () => ({ inbox: () => "/acme/inbox" }) }));
@@ -29,7 +27,8 @@ const agent = {
   ],
 } as unknown as Agent;
 
-const card = (number: number, ask: PlanCard["ask"]) => ({ issue: { id: `i-${number}`, number }, ask }) as PlanCard;
+/** The number beside Pilot in the top bar. */
+const waiting = (count: number) => act(() => useWindowStore.getState().keepCount("ws-1", "pilot", count));
 
 const session = (id: string, title: string, at: string, more?: Partial<ChatSession>) =>
   ({
@@ -60,8 +59,7 @@ const labels = () => screen.getAllByRole("button").map((button) => button.textCo
 const sessions = (list: ChatSession[]) => qc.setQueryData(chatSessionsOptions("ws-1").queryKey, list);
 
 beforeEach(() => {
-  plan.cards = [];
-  plan.loading = false;
+  useWindowStore.setState({ counted: {} });
   qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   sessions([]);
 });
@@ -74,20 +72,20 @@ afterEach(() => {
 
 describe("chips of the window", () => {
   it("are absent outside the full window", () => {
-    plan.cards = [card(1, "review")];
+    waiting(1);
     sessions([session("s-1", "Chat settings", "2026-01-02T00:00:00Z")]);
     render(tree(null));
     expect(labels()).toEqual(["Review a change", "Write a spec"]);
   });
 
   it("say nothing when nothing waits and nothing was said", () => {
-    plan.cards = [card(1, null)];
+    waiting(0);
     render(tree(host));
     expect(labels()).toEqual(["Review a change", "Write a spec"]);
   });
 
-  it("count the decisions of Pilot and lead there, ahead of the starters", () => {
-    plan.cards = [card(1, "review"), card(2, "decide"), card(3, null)];
+  it("show the number of Pilot and lead there, ahead of the starters", () => {
+    waiting(2);
     render(tree(host));
     expect(labels()).toEqual(["2 decisions wait for you", "Review a change", "Write a spec"]);
     const chip = screen.getByRole("button", { name: "2 decisions wait for you" });
@@ -97,12 +95,11 @@ describe("chips of the window", () => {
     expect(push).toHaveBeenCalledWith("/acme/inbox");
   });
 
-  it("say one decision in the singular, and nothing while the cards load", () => {
-    plan.cards = [card(1, "answer")];
-    const view = render(tree(host));
+  it("say one decision in the singular, and nothing once none waits", () => {
+    waiting(1);
+    render(tree(host));
     expect(screen.getByRole("button", { name: "1 decision waits for you" })).toBeInTheDocument();
-    plan.loading = true;
-    view.rerender(tree(host));
+    waiting(0);
     expect(screen.queryByText("1 decision waits for you")).not.toBeInTheDocument();
   });
 
@@ -134,7 +131,7 @@ describe("chips of the window", () => {
   });
 
   it("do not change what picking a starter does", () => {
-    plan.cards = [card(1, "review")];
+    waiting(1);
     render(tree(host));
     fireEvent.click(screen.getByRole("button", { name: "Write a spec" }));
     expect(onPick).toHaveBeenCalledWith("Write it");
@@ -145,7 +142,7 @@ describe("chips of the window", () => {
     vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (this: HTMLElement) {
       return [...(this.parentElement?.children ?? [])].indexOf(this) * 40;
     });
-    plan.cards = [card(1, "review")];
+    waiting(1);
     sessions([session("s-1", "Chat settings", "2026-01-02T00:00:00Z")]);
     render(tree(host));
     expect(labels()).toEqual(["1 decision waits for you", "Resume: Chat settings"]);
