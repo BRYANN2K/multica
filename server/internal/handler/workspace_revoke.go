@@ -149,6 +149,13 @@ func (h *Handler) revokeMember(ctx context.Context, workspaceID, userID, memberI
 			return empty, err
 		}
 
+		// Messages a discussion sent to a leaving runtime, for an agent that
+		// works elsewhere, go back there before the rest is cancelled.
+		result.ReroutedChatRuns, err = rerouteChatRunsOffRuntimes(ctx, qtx, runtimeIDs)
+		if err != nil {
+			return empty, err
+		}
+
 		// Cancel by runtime AND by archived agent. agent.runtime_id can be
 		// reassigned via UpdateAgent without rewriting the runtime_id on
 		// historical agent_task_queue rows, so an archived agent may still
@@ -481,6 +488,7 @@ type revocationResult struct {
 	ArchivedAgents     []db.Agent
 	CancelledTasks     []db.AgentTaskQueue
 	OfflineRuntimeIDs  []db.ForceOfflineRuntimesByIDsRow
+	ReroutedChatRuns   []db.AgentTaskQueue
 	RevokedTokenHashes []string
 	SharedRuntimeCount int
 	SharedTeardown     service.RuntimeTeardownResult
@@ -542,6 +550,7 @@ func (h *Handler) publishRevocation(ctx context.Context, result revocationResult
 
 	h.PublishRuntimeTeardown(ctx, result.SharedTeardown, workspaceIDStr, actorType, actorIDStr, "revoke", false)
 	if h.TaskService != nil {
+		h.TaskService.NotifyChatRunsRerouted(ctx, result.ReroutedChatRuns)
 		for _, taskID := range result.ReadyChats {
 			h.TaskService.FinalizeDeferredCancelledChat(ctx, taskID)
 		}

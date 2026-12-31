@@ -64,7 +64,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `lights` | Agent lights | Every agent is a light of its own, with an editor in its settings and a compact model selector. The place wears the lights of the agents at work. |
 | `place` | Place in points | The window stands in a place made of living points, on the home and behind every mode, drawn off the main thread. The home is a hall seen from inside, its door open on the shrine. A setting turns it off; it stays still when the window is hidden or motion is reduced. |
 | `factory` | Factory | The live map of a workflow: watch its tasks move, follow one, edit the steps and draft a new one. The server answers lanes, zones, checks, limits, drafts, live counts and verdicts. |
-| `discussion` | The model of a discussion | A model or effort chosen under the message box belongs to that discussion (migration 1109), is copied onto its runs and handed to the daemon at claim; a run can go to a runtime that is not the agent's. Chat opens on the last discussion, a message or the home's words become a task, and generic starters show only in an empty workspace. A project's own discussion opens in Chat by its link, without appearing in the side list. |
+| `discussion` | The model of a discussion | A model or effort chosen under the message box belongs to that discussion (migration 1109), is copied onto its runs and handed to the daemon at claim; a run can go to a runtime that is not the agent's. Chat opens on the last discussion, a message or the home's words become a task, and generic starters show only in an empty workspace. A project's own discussion opens in Chat by its link, without appearing in the side list., The model of a discussion | A model or effort chosen under the message box belongs to that discussion (migrations 1109 and 1110), and generic starters show only in an empty workspace. |
 
 ## Shared files
 
@@ -500,7 +500,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `scripts/agent-cli-command-names.txt` | vibe |
 | `scripts/run-frontend-quality.mjs` | window |
 | `scripts/run-frontend-quality.test.mjs` | window |
-| `server/cmd/migrate/main.go` | runfiles, panel |
+| `server/cmd/migrate/main.go` | runfiles, panel, discussion |
 | `server/cmd/migrate/migrate_platform_scan_fixes_test.go` | pulls |
 | `server/cmd/multica/cmd_agent.go` | lights |
 | `server/cmd/multica/cmd_agent_copy.go` | lights |
@@ -561,12 +561,13 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/handler/issue_workflow.go` | factory |
 | `server/internal/handler/issue_workflow_entry.go` | factory |
 | `server/internal/handler/pr_auto_complete.go` | factory |
+| `server/internal/handler/runtime.go` | discussion |
 | `server/internal/handler/runtime_rate_limit.go` | runtime-truth |
 | `server/internal/handler/runtime_rate_limit_test.go` | runtime-truth |
 | `server/internal/handler/task_transcript_purge.go` | runfiles |
 | `server/internal/handler/workspace.go` | factory, pulls |
 | `server/internal/handler/workspace_delete_manifest_test.go` | runfiles, branch, panel, factory |
-| `server/internal/handler/workspace_revoke.go` | panel |
+| `server/internal/handler/workspace_revoke.go` | panel, discussion |
 | `server/internal/inbox/registry.go` | stalled |
 | `server/internal/inbox/snooze.go` | stalled |
 | `server/internal/issueworkflow/issueworkflow.go` | factory |
@@ -582,7 +583,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/service/chat_wakeup_condition.go` | pulls |
 | `server/internal/service/issue.go` | factory |
 | `server/internal/service/issue_wakeup.go` | stalled |
-| `server/internal/service/runtime_teardown.go` | branch |
+| `server/internal/service/runtime_teardown.go` | branch, discussion |
 | `server/internal/service/task.go` | choices, factory, discussion |
 | `server/pkg/agent/agent.go` | branch, vibe, factory |
 | `server/pkg/agent/antigravity.go` | runtime-truth |
@@ -624,6 +625,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/pkg/db/generated/search_index.sql.go` | factory |
 | `server/pkg/db/generated/storage_cleanup.sql.go` | panel |
 | `server/pkg/db/generated/system_wakeup.sql.go` | factory |
+| `server/pkg/db/generated/task_cleanup.sql.go` | discussion |
 | `server/pkg/db/generated/wakeup.sql.go` | stalled, factory |
 | `server/pkg/db/generated/workspace.sql.go` | branch, panel |
 | `server/pkg/db/generated/workspace_delete.sql.go` | runfiles, branch, panel |
@@ -634,6 +636,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/pkg/db/queries/issue_workflow.sql` | factory |
 | `server/pkg/db/queries/runtime.sql` | discussion |
 | `server/pkg/db/queries/storage_cleanup.sql` | panel |
+| `server/pkg/db/queries/task_cleanup.sql` | discussion |
 | `server/pkg/db/queries/wakeup.sql` | stalled |
 | `server/pkg/db/queries/workspace.sql` | branch, panel |
 | `server/pkg/db/queries/workspace_delete.sql` | runfiles, branch, panel |

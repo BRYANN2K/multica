@@ -6,7 +6,8 @@
 -- pkg/protocol/woken_task.go.
 SELECT atq.id, (CASE
     WHEN atq.status <> 'queued' THEN 'status_' || atq.status
-    WHEN a.runtime_id IS DISTINCT FROM atq.runtime_id THEN 'agent_moved'
+    WHEN a.runtime_id IS DISTINCT FROM atq.runtime_id
+         AND atq.context->'chat_model'->>'runtime_id' IS DISTINCT FROM atq.runtime_id::text THEN 'agent_moved'
     WHEN r.status <> 'online' THEN 'runtime_offline'
     WHEN atq.context->>'wakeup_id' IS NOT NULL AND NOT EXISTS (
         SELECT 1 FROM issue_wakeup w
@@ -55,7 +56,11 @@ SELECT atq.id, (CASE
         SELECT 1 FROM agent_task_queue ahead
         WHERE ahead.chat_session_id = atq.chat_session_id
           AND ahead.agent_id = atq.agent_id
-          AND ahead.runtime_id = atq.runtime_id
+          AND (ahead.runtime_id = atq.runtime_id
+               OR ((ahead.context->'chat_model'->>'runtime_id' IS NOT NULL
+                    OR atq.context->'chat_model'->>'runtime_id' IS NOT NULL)
+                   AND EXISTS (SELECT 1 FROM agent_runtime other
+                               WHERE other.id = ahead.runtime_id AND other.status = 'online')))
           AND ahead.status = 'queued'
           AND (-ahead.priority, ahead.created_at, ahead.id) < (-atq.priority, atq.created_at, atq.id)
     ) THEN 'behind_in_chat'

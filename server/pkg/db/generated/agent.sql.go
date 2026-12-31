@@ -2068,10 +2068,13 @@ WHERE id = (
           WHERE ahead.chat_session_id = atq.chat_session_id
             AND ahead.agent_id = atq.agent_id
             -- A discussion may move to another runtime from one message to the
-            -- next; its order holds across them.
+            -- next; its order holds across them, except behind a run whose
+            -- runtime is not online: it cannot start, so it holds nothing back.
             AND (ahead.runtime_id = atq.runtime_id
-                 OR ahead.context->'chat_model'->>'runtime_id' IS NOT NULL
-                 OR atq.context->'chat_model'->>'runtime_id' IS NOT NULL)
+                 OR ((ahead.context->'chat_model'->>'runtime_id' IS NOT NULL
+                      OR atq.context->'chat_model'->>'runtime_id' IS NOT NULL)
+                     AND EXISTS (SELECT 1 FROM agent_runtime other
+                                 WHERE other.id = ahead.runtime_id AND other.status = 'online')))
             AND ahead.status = 'queued'
             AND (-ahead.priority, ahead.created_at, ahead.id) < (-atq.priority, atq.created_at, atq.id)
       )
@@ -7341,14 +7344,27 @@ func (q *Queries) ListChatFinalizeDeferredExpired(ctx context.Context, arg ListC
 
 const listClaimCandidateAgents = `-- name: ListClaimCandidateAgents :many
 SELECT a.id AS agent_id, r.id AS runtime_id
-FROM agent a
-JOIN agent_runtime r ON r.id = a.runtime_id
+FROM (
+    SELECT bound.id AS agent_id, bound.runtime_id, TRUE AS is_bound
+    FROM agent bound
+    WHERE bound.runtime_id = ANY($1::uuid[])
+    UNION
+    SELECT sent.agent_id, sent.runtime_id, FALSE
+    FROM agent_task_queue sent
+    JOIN agent borrower ON borrower.id = sent.agent_id AND borrower.runtime_id IS DISTINCT FROM sent.runtime_id
+    WHERE sent.runtime_id = ANY($1::uuid[])
+      AND sent.status = 'queued'
+      AND sent.context->'chat_model'->>'runtime_id' = sent.runtime_id::text
+) pair
+JOIN agent a ON a.id = pair.agent_id
+JOIN agent_runtime r ON r.id = pair.runtime_id
 JOIN LATERAL (
     SELECT 1
     FROM agent_task_queue atq
     WHERE atq.agent_id = a.id
       AND atq.runtime_id = r.id
       AND atq.status = 'queued'
+      AND (pair.is_bound OR atq.context->'chat_model'->>'runtime_id' = atq.runtime_id::text)
       AND (atq.context->>'wakeup_id' IS NULL OR EXISTS (SELECT 1 FROM issue_wakeup w WHERE w.id=(atq.context->>'wakeup_id')::uuid AND w.disabled_at IS NULL AND w.revision=(atq.context->>'wakeup_revision')::bigint))
     LIMIT 1
 ) queued ON TRUE
@@ -7358,6 +7374,7 @@ LEFT JOIN LATERAL (
     WHERE atq.agent_id = a.id
       AND atq.runtime_id = r.id
       AND atq.status = 'queued'
+      AND (pair.is_bound OR atq.context->'chat_model'->>'runtime_id' = atq.runtime_id::text)
       AND r.status = 'online'
       AND (atq.context->>'wakeup_id' IS NULL OR EXISTS (SELECT 1 FROM issue_wakeup w WHERE w.id=(atq.context->>'wakeup_id')::uuid AND w.disabled_at IS NULL AND w.revision=(atq.context->>'wakeup_revision')::bigint))
       AND NOT EXISTS (
@@ -7403,10 +7420,13 @@ LEFT JOIN LATERAL (
           WHERE ahead.chat_session_id = atq.chat_session_id
             AND ahead.agent_id = atq.agent_id
             -- A discussion may move to another runtime from one message to the
-            -- next; its order holds across them.
+            -- next; its order holds across them, except behind a run whose
+            -- runtime is not online: it cannot start, so it holds nothing back.
             AND (ahead.runtime_id = atq.runtime_id
-                 OR ahead.context->'chat_model'->>'runtime_id' IS NOT NULL
-                 OR atq.context->'chat_model'->>'runtime_id' IS NOT NULL)
+                 OR ((ahead.context->'chat_model'->>'runtime_id' IS NOT NULL
+                      OR atq.context->'chat_model'->>'runtime_id' IS NOT NULL)
+                     AND EXISTS (SELECT 1 FROM agent_runtime other
+                                 WHERE other.id = ahead.runtime_id AND other.status = 'online')))
             AND ahead.status = 'queued'
             AND (-ahead.priority, ahead.created_at, ahead.id) < (-atq.priority, atq.created_at, atq.id)
       )
@@ -7434,6 +7454,11 @@ type ListClaimCandidateAgentsRow struct {
 // runtime at a time (MUL-12282). Postgres cannot turn a lateral with LIMIT into
 // a join, so neither can become a semi-join that matches the runtime list
 // against every queued run on the server, which an EXISTS here did.
+// A runtime is also tried for the runs a discussion sent to it though their
+// agent is bound elsewhere. They are read from idx_agent_task_queue_pinned_chat,
+// which holds nothing else, and ranked with every other run. The laterals test
+// is_bound rather than comparing the agent's runtime: that comparison makes the
+// planner expect almost no rows and read the whole queue once per agent.
 func (q *Queries) ListClaimCandidateAgents(ctx context.Context, runtimeIds []pgtype.UUID) ([]ListClaimCandidateAgentsRow, error) {
 	rows, err := q.db.Query(ctx, listClaimCandidateAgents, runtimeIds)
 	if err != nil {
@@ -10780,8 +10805,9 @@ SET agent_id = $1,
     runtime_id = $2,
     status = 'queued',
     fire_at = CASE WHEN agent_task_queue.status = 'deferred' THEN now() ELSE agent_task_queue.fire_at END,
-    -- Two-step verification is checked again for the new agent's machine.
-    context = agent_task_queue.context - 'two_factor_hold',
+    -- Two-step verification is checked again for the new agent's machine, and
+    -- the model the discussion chose was chosen for the outgoing agent.
+    context = agent_task_queue.context - 'two_factor_hold' - 'chat_model',
     session_id = NULL,
     work_dir = NULL,
     accountable_user_id = $3,

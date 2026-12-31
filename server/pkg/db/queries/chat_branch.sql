@@ -1,11 +1,20 @@
 -- name: ListBranchableChatTasks :many
 -- The runs a chat can continue from: they ended well, their provider session
--- can be cut at their turn, and their agent still works on the machine that
--- holds that session.
+-- can be cut at their turn, and their agent or their discussion still works on
+-- the machine that holds that session.
 SELECT q.id
 FROM agent_task_queue q
-JOIN agent a ON a.id = q.agent_id AND a.runtime_id = q.runtime_id AND a.archived_at IS NULL
+JOIN agent a ON a.id = q.agent_id AND a.archived_at IS NULL
+JOIN chat_session cs ON cs.id = q.chat_session_id
 WHERE q.id = ANY(@task_ids::uuid[])
+  AND (a.runtime_id = q.runtime_id
+    -- Or the discussion sent the run to a runtime of its own, which the chat's
+    -- member may still use (the rule of RuntimeAllowsUser).
+    OR (q.context->'chat_model'->>'runtime_id' = q.runtime_id::text AND EXISTS (
+        SELECT 1 FROM agent_runtime r
+        JOIN member lender ON lender.workspace_id = r.workspace_id AND lender.user_id = r.owner_id AND lender.role <> 'guest'
+        WHERE r.id = q.runtime_id AND r.workspace_id = cs.workspace_id
+          AND (r.owner_id = cs.creator_id OR r.visibility = 'public' OR cs.creator_id = ANY(r.shared_with)))))
   AND q.status = 'completed'
   AND COALESCE(q.result->>'session_id', '') <> ''
   AND COALESCE(q.result->>'turn_point', '') <> '';
@@ -15,11 +24,21 @@ WHERE q.id = ANY(@task_ids::uuid[])
 SELECT q.agent_id, q.runtime_id,
        (q.result->>'session_id')::text AS provider_session_id,
        (q.result->>'turn_point')::text AS turn_point,
-       COALESCE(q.result->>'work_dir', '')::text AS work_dir
+       COALESCE(q.result->>'work_dir', '')::text AS work_dir,
+       q.context
 FROM chat_message m
 JOIN agent_task_queue q ON q.id = m.task_id
-JOIN agent a ON a.id = q.agent_id AND a.runtime_id = q.runtime_id AND a.archived_at IS NULL
+JOIN agent a ON a.id = q.agent_id AND a.archived_at IS NULL
+JOIN chat_session cs ON cs.id = m.chat_session_id
 WHERE m.id = @message_id AND m.chat_session_id = @chat_session_id
+  AND (a.runtime_id = q.runtime_id
+    -- Or the discussion sent the run to a runtime of its own, which the chat's
+    -- member may still use (the rule of RuntimeAllowsUser).
+    OR (q.context->'chat_model'->>'runtime_id' = q.runtime_id::text AND EXISTS (
+        SELECT 1 FROM agent_runtime r
+        JOIN member lender ON lender.workspace_id = r.workspace_id AND lender.user_id = r.owner_id AND lender.role <> 'guest'
+        WHERE r.id = q.runtime_id AND r.workspace_id = cs.workspace_id
+          AND (r.owner_id = cs.creator_id OR r.visibility = 'public' OR cs.creator_id = ANY(r.shared_with)))))
   AND m.role = 'assistant'
   AND q.status = 'completed'
   AND COALESCE(q.result->>'session_id', '') <> ''

@@ -17,6 +17,8 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/multica-ai/multica/server/internal/events"
+	"github.com/multica-ai/multica/server/internal/projectaccess"
 	"github.com/multica-ai/multica/server/internal/service"
 	"github.com/multica-ai/multica/server/pkg/agent"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
@@ -125,6 +127,16 @@ func (h *Handler) SetChatSessionModel(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusForbidden, "this runtime is private; its owner must grant the agent owner access")
 			return
 		}
+		// A removed member's machine no longer answers this workspace.
+		lender, err := h.getWorkspaceMember(r.Context(), uuidToString(runtime.OwnerID), workspaceID)
+		if err != nil && !isNotFound(err) && runtime.OwnerID.Valid {
+			writeError(w, http.StatusInternalServerError, "failed to update chat session")
+			return
+		}
+		if err != nil || projectaccess.IsGuestRole(lender.Role) {
+			writeError(w, http.StatusForbidden, "the owner of this runtime is no longer a member of the workspace")
+			return
+		}
 		if runtime.Provider == "qoder_cloud" {
 			writeError(w, http.StatusBadRequest, "a discussion cannot move to this runtime")
 			return
@@ -188,10 +200,7 @@ func (h *Handler) ClearChatSessionModel(w http.ResponseWriter, r *http.Request) 
 }
 
 func (h *Handler) writeChatSessionModel(w http.ResponseWriter, r *http.Request, userID, workspaceID string, session db.ChatSession, override []byte) {
-	updated, err := h.Queries.SetChatSessionModel(r.Context(), db.SetChatSessionModelParams{
-		ID:            session.ID,
-		ModelOverride: override,
-	})
+	updated, err := h.TaskService.SetChatModel(r.Context(), session.ID, override)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to update chat session")
 		return
@@ -220,9 +229,13 @@ func (h *Handler) applyChatModel(ctx context.Context, task db.AgentTaskQueue, ow
 	if !ok || resp.Agent == nil {
 		return
 	}
-	resp.Agent.Model = chosen.Model
-	resp.Agent.ThinkingLevel = chosen.ThinkingLevel
-	resp.Agent.ServiceTier = chosen.ServiceTier
+	// A model chosen for one tool is not passed to another: the runtime under
+	// a queued run can change.
+	if chosen.Provider == runtime.Provider {
+		resp.Agent.Model = chosen.Model
+		resp.Agent.ThinkingLevel = chosen.ThinkingLevel
+		resp.Agent.ServiceTier = chosen.ServiceTier
+	}
 	if owner.RuntimeID == runtime.ID {
 		return
 	}
@@ -265,9 +278,11 @@ func backupModelsConfig(raw json.RawMessage) json.RawMessage {
 // sessions. It also says when a discussion's choice moved it to another runtime,
 // where its earlier session does not exist.
 func (h *Handler) dropResumeAcrossModels(ctx context.Context, task db.AgentTaskQueue, session db.ChatSession, provider string, resp *AgentTaskResponse) {
-	_, hasChosen := service.TaskChatModel(task.Context)
+	chosen, ok := service.TaskChatModel(task.Context)
+	hasChosen := ok && chosen.Provider == provider
 	sessionID := resp.PriorSessionID
-	moved := sessionID == "" && !task.ForceFreshSession && session.RuntimeID.Valid && session.RuntimeID != task.RuntimeID
+	moved := sessionID == "" && !task.ForceFreshSession && session.AgentID == task.AgentID &&
+		session.RuntimeID.Valid && session.RuntimeID != task.RuntimeID
 	if moved {
 		sessionID = session.SessionID.String
 	}
@@ -278,10 +293,10 @@ func (h *Handler) dropResumeAcrossModels(ctx context.Context, task db.AgentTaskQ
 		ChatSessionID: task.ChatSessionID,
 		SessionID:     sessionID,
 	})
-	if err != nil {
-		if !errors.Is(err, pgx.ErrNoRows) {
-			slog.Warn("chat claim: read previous model failed", "task_id", uuidToString(task.ID), "error", err)
-		}
+	// No run may stand behind a session: a branch holds one of another chat.
+	noRun := errors.Is(err, pgx.ErrNoRows)
+	if err != nil && !noRun {
+		slog.Warn("chat claim: read previous model failed", "task_id", uuidToString(task.ID), "error", err)
 		return
 	}
 	// Neither run chose a model for itself: a change of the agent's own model or
@@ -291,6 +306,9 @@ func (h *Handler) dropResumeAcrossModels(ctx context.Context, task db.AgentTaskQ
 	}
 	if moved {
 		resp.PriorSessionResumeUnavailable = true
+		return
+	}
+	if noRun {
 		return
 	}
 	model, level := resp.Agent.Model, resp.Agent.ThinkingLevel
@@ -312,4 +330,67 @@ func (h *Handler) agentModel(ctx context.Context, agentID pgtype.UUID) (model, l
 		return "", ""
 	}
 	return row.Model.String, row.ThinkingLevel.String
+}
+
+// sendsChatWorkDir reports whether a claim carries the directory a run on the
+// writer runtime left. A discussion's choice can move it between machines from
+// one message to the next, and a path of one is not sent to another. A change
+// of the agent's own runtime keeps behaving as it did: the daemon checks the
+// directory before using it.
+func (h *Handler) sendsChatWorkDir(ctx context.Context, task db.AgentTaskQueue, claiming db.AgentRuntime, writer pgtype.UUID) bool {
+	if !writer.Valid || writer == claiming.ID {
+		return true
+	}
+	other, err := h.Queries.GetAgentRuntime(ctx, writer)
+	if err == nil && claiming.DaemonID.String != "" && other.DaemonID.String == claiming.DaemonID.String {
+		return true // Another tool of the same machine.
+	}
+	if service.ChatRunPinned(task) {
+		return false
+	}
+	chosen, err := h.Queries.HasPinnedChatRunOnRuntime(ctx, db.HasPinnedChatRunOnRuntimeParams{
+		ChatSessionID: task.ChatSessionID, RuntimeID: writer,
+	})
+	return err == nil && !chosen
+}
+
+// rerouteChatRunsOffRuntimes moves the discussion runs waiting on runtimes that
+// are leaving to where their discussion sends next, when their agent works
+// elsewhere. Without this they would be cancelled with the runtime.
+func rerouteChatRunsOffRuntimes(ctx context.Context, qtx *db.Queries, runtimeIDs []pgtype.UUID) ([]db.AgentTaskQueue, error) {
+	sessions, err := qtx.ListChatSessionsWaitingOnRuntimes(ctx, runtimeIDs)
+	if err != nil {
+		return nil, err
+	}
+	var moved []db.AgentTaskQueue
+	for _, sessionID := range sessions {
+		tasks, err := service.RerouteWaitingChatRuns(ctx, qtx, sessionID, runtimeIDs)
+		if err != nil {
+			return nil, err
+		}
+		moved = append(moved, tasks...)
+	}
+	return moved, nil
+}
+
+// publishChatModels tells each discussion's owner about a choice the server
+// changed itself.
+func (h *Handler) publishChatModels(workspaceID, actorType, actorID string, sessions []db.ChatSession) {
+	for _, session := range sessions {
+		sessionID := uuidToString(session.ID)
+		h.Bus.Publish(events.Event{
+			Type:               protocol.EventChatSessionUpdated,
+			WorkspaceID:        workspaceID,
+			ActorType:          actorType,
+			ActorID:            actorID,
+			ChatSessionID:      sessionID,
+			ChatSessionOwnerID: uuidToString(session.CreatorID),
+			Payload: protocol.ChatSessionUpdatedPayload{
+				ChatSessionID: sessionID,
+				Title:         session.Title,
+				UpdatedAt:     timestampToString(session.UpdatedAt),
+				ModelOverride: chatModelEventValue(session.ModelOverride),
+			},
+		})
+	}
 }

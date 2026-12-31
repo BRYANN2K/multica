@@ -75,6 +75,7 @@ type claimedChatRun struct {
 	ID                            string `json:"id"`
 	PriorSessionID                string `json:"prior_session_id"`
 	PriorSessionResumeUnavailable bool   `json:"prior_session_resume_unavailable"`
+	PriorWorkDir                  string `json:"prior_work_dir"`
 	Agent                         struct {
 		Model         string   `json:"model"`
 		ThinkingLevel string   `json:"thinking_level"`
