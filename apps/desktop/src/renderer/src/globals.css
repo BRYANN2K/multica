@@ -9,7 +9,7 @@
 @import "@multica/ui/styles/window-glass.css";
 @import "@multica/ui/styles/construct.css";
 @import "@multica/ui/styles/scene.css";
-@import "../../../../../packages/ui/styles/place.css";
+@import "@multica/ui/styles/place.css";
 
 @custom-variant dark (&:is(.dark *));
 

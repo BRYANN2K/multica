@@ -39,6 +39,7 @@
     "./styles/bot-ring.css": "./styles/bot-ring.css",
     "./styles/window-glass.css": "./styles/window-glass.css",
     "./styles/construct.css": "./styles/construct.css",
+    "./styles/place.css": "./styles/place.css",
     "./styles/scene.css": "./styles/scene.css"
   },
   "dependencies": {

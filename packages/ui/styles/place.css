@@ -33,22 +33,13 @@
   background: var(--place-ground);
 }
 
-/* The place's own ground behind the top and the bottom, where text is read. */
+/* The app's own ground, coming back at the landing. Until then the scene draws
+   what keeps the words of the frame readable (scene.css). */
 [data-slot="place-veil"] {
-  --veil: color-mix(in oklab, var(--place-ground) 80%, transparent);
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background:
-    linear-gradient(to bottom, var(--place-ground) 40px, var(--veil) 78px, transparent 116px),
-    linear-gradient(to top, var(--place-ground) 22px, transparent 60px);
-}
-
-.dark [data-slot="place-veil"] {
-  background:
-    linear-gradient(to bottom, var(--veil), transparent 104px),
-    linear-gradient(to top, var(--veil), transparent 54px);
 }
 
 /* ── The frame in the place's colors ── */
@@ -96,27 +87,9 @@
   background-color: transparent;
 }
 
-/* An open list has a veil of its own, fading toward the middle. */
-[data-place]:is([data-place="first"], [data-place="leaving"]) :is([data-slot="window-side"]:not([inert]), [data-slot="window-panel"])::before {
-  content: "";
-  position: absolute;
-  /* From edge to edge of the window: a veil that stops short shows its corner. */
-  top: -88px;
-  bottom: -32px;
-  z-index: -1;
-  pointer-events: none;
-}
-
-[data-place]:is([data-place="first"], [data-place="leaving"]) [data-slot="window-side"]:not([inert])::before {
-  left: -8px;
-  right: -32px;
-  background: linear-gradient(to right, color-mix(in oklab, var(--place-ground) 86%, transparent) 76%, transparent);
-}
-
-[data-place]:is([data-place="first"], [data-place="leaving"]) [data-slot="window-panel"]::before {
-  left: -32px;
-  right: -8px;
-  background: linear-gradient(to left, color-mix(in oklab, var(--place-ground) 86%, transparent) 78%, transparent);
+/* The page's own header line would cross the place. */
+[data-place]:is([data-place="first"], [data-place="leaving"]) [data-slot="main-canvas"] [data-mc="page-header"] {
+  border-color: transparent;
 }
 
 /* The mode switch: a line around it, and the light under the mode in front. */
@@ -145,14 +118,14 @@
 /* ── Leaving: the frame goes outwards. The layout does not move. ── */
 
 [data-place]:is([data-place="first"], [data-place="leaving"])
-  :is([data-slot="main-top-bar"], [data-slot="window-tab-row"], [data-slot="window-status"], [data-slot="window-side"], [data-slot="window-panel"], [data-slot="place-veil"]) {
+  :is([data-slot="main-top-bar"], [data-slot="window-tab-row"], [data-slot="window-status"], [data-slot="window-side"], [data-slot="window-panel"]) {
   transition:
     transform var(--duration-ui-narrative) var(--ease-ui-in),
     opacity var(--duration-ui-narrative) var(--ease-ui-in);
 }
 
 [data-place="leaving"]
-  :is([data-slot="main-top-bar"], [data-slot="window-tab-row"], [data-slot="window-status"], [data-slot="window-side"], [data-slot="window-panel"], [data-slot="place-veil"]) {
+  :is([data-slot="main-top-bar"], [data-slot="window-tab-row"], [data-slot="window-status"], [data-slot="window-side"], [data-slot="window-panel"]) {
   opacity: 0;
   pointer-events: none;
 }
