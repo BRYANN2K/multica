@@ -150,6 +150,7 @@
     "title": "Páginas recentes"
   },
   "settings": {
+    "side_list": "Lista lateral",
     "agents_shown": "Agentes na lista lateral",
     "tasks_shown": "Tarefas sob um projeto",
     "running_shown": "Tarefas em execução também sob o projeto",

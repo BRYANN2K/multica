@@ -138,6 +138,7 @@
     "title": "最近的页面"
   },
   "settings": {
+    "side_list": "侧边列表",
     "agents_shown": "侧边列表中的智能体数",
     "tasks_shown": "项目下的任务数",
     "running_shown": "在项目下也显示运行中的任务",

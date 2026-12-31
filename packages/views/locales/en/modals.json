@@ -337,7 +337,7 @@
     "parked_assigned": "Nobody starts: it waits in “{{status}}”. {{name}} is assigned.",
     "you": "No agent starts: you take it.",
     "member": "No agent starts: {{name}} takes it.",
-    "checking": "Checking who starts…",
+    "checking": "Checking who starts...",
     "agent_starts": "{{name}} starts right away.",
     "squad_starts": "{{name}} shares the work out right away.",
     "agent_starts_step": "{{name}} starts right away: the factory hands “{{status}}” to them.",
@@ -378,7 +378,7 @@
   "project_settings": {
     "title": "Project settings",
     "idle": "Changes are saved as you go",
-    "saving": "Saving…",
+    "saving": "Saving...",
     "saved": "Saved",
     "offline": "Offline: saved when you reconnect",
     "not_saved": "Not saved",

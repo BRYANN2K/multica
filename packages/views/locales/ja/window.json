@@ -138,6 +138,7 @@
     "title": "最近のページ"
   },
   "settings": {
+    "side_list": "サイドリスト",
     "agents_shown": "サイドリストに表示するエージェント",
     "tasks_shown": "プロジェクトの下に表示するタスク",
     "running_shown": "実行中のタスクをプロジェクトの下にも表示",

@@ -2871,6 +2871,13 @@
     }
   },
   "sections": {
+    "skipped_tools": {
+      "title": "無法使用的工具",
+      "hint": "已在這台電腦上，但。",
+      "gone": "安裝檔案已遺失，請重新安裝。",
+      "too_old": "版本過舊，請更新。",
+      "no_start": "無法啟動。"
+    },
     "title": {
       "you": "你",
       "appearance": "外觀",

@@ -2871,6 +2871,13 @@
     }
   },
   "sections": {
+    "skipped_tools": {
+      "title": "无法使用的工具",
+      "hint": "已在这台电脑上，但智能体无法使用。",
+      "gone": "安装文件已丢失，请重新安装。",
+      "too_old": "版本过旧，请更新。",
+      "no_start": "无法启动。"
+    },
     "title": {
       "you": "你",
       "appearance": "外观",

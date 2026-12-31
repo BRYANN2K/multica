@@ -2894,6 +2894,13 @@
     }
   },
   "sections": {
+    "skipped_tools": {
+      "title": "Tools that cannot be used",
+      "hint": "Found on this computer, left out by your agents.",
+      "gone": "Its installation is gone. Install it again.",
+      "too_old": "Its version is too old. Update it.",
+      "no_start": "It does not start."
+    },
     "title": {
       "you": "You",
       "appearance": "Appearance",

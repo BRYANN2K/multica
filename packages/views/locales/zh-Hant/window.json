@@ -138,6 +138,7 @@
     "title": "最近的頁面"
   },
   "settings": {
+    "side_list": "側邊清單",
     "agents_shown": "側邊清單中的智能體數",
     "tasks_shown": "專案下的任務數",
     "running_shown": "在專案下也顯示執行中的任務",

@@ -648,7 +648,6 @@ export function DashboardPage({ embedded }: { embedded?: EmbeddedDashboard } = {
   );
 
   const allowedDims = dimsForDays(days);
-  const lessThanMinuteLabel = t(($) => $.duration.less_than_minute);
   const usageBody = (
     <>
       {usageLoading ? (
@@ -697,7 +696,6 @@ export function DashboardPage({ embedded }: { embedded?: EmbeddedDashboard } = {
               value={
                 <DurationNumberFlow
                   seconds={runTimeTotals.totalSeconds}
-                  lessThanMinuteLabel={lessThanMinuteLabel}
                   locales={locales}
                 />
               }
@@ -737,14 +735,12 @@ export function DashboardPage({ embedded }: { embedded?: EmbeddedDashboard } = {
             weeklyTokens={weeklyTokens}
             weeklyTime={weeklyTime}
             weeklyTasks={weeklyTasks}
-            lessThanMinuteLabel={lessThanMinuteLabel}
           />
 
           <Leaderboard
             rows={visibleAgentRows}
             agents={agents}
             deletedAgentCount={deletedAgentCount}
-            lessThanMinuteLabel={lessThanMinuteLabel}
             squadRows={squadDashboardRows}
             squads={squads}
             groupBy={leaderboardGroupBy}

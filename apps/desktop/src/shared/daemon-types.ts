@@ -61,6 +61,8 @@ export interface DaemonStatus {
   daemonId?: string;
   deviceName?: string;
   agents?: string[];
+  /** Tools found on this computer that cannot be used, and why. */
+  skippedAgents?: Record<string, string>;
   workspaceCount?: number;
   /** Number of claimed/in-flight tasks currently owned by the local daemon. */
   activeTaskCount?: number;

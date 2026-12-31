@@ -21,7 +21,7 @@ describe("PageStage", () => {
     <I18nProvider locale="en" resources={RESOURCES}>
     <PageStage
       size={null}
-      driver={held === null ? null : { name: "Skippy", held }}
+      driver={held === null ? null : { name: "Nova", held }}
       pointer={{ x: 40, y: 60, pressed: false }}
     >
       <p>page</p>
@@ -30,10 +30,10 @@ describe("PageStage", () => {
   );
   it("shows whose hand is on the page, until a person takes it", () => {
     const { rerender } = render(stage(false));
-    expect(screen.getByText("Skippy")).toBeInTheDocument();
+    expect(screen.getByText("Nova")).toBeInTheDocument();
     expect(screen.getByTitle(/Take over to use it yourself/)).toBeInTheDocument();
     rerender(stage(true));
-    expect(screen.queryByText("Skippy")).toBeNull();
+    expect(screen.queryByText("Nova")).toBeNull();
     rerender(stage(null));
     expect(screen.queryByTitle(/Take over/)).toBeNull();
     expect(screen.getByText("page")).toBeInTheDocument();

@@ -326,6 +326,7 @@ interface HealthPayload {
   active_tasks?: RawHealthTaskSummary[];
   recent_tasks?: RawHealthTaskSummary[];
   agents?: string[];
+  skipped_agents?: Record<string, string>;
   workspaces?: unknown[];
 }
 
@@ -717,6 +718,7 @@ async function fetchHealth(): Promise<DaemonStatus> {
     daemonId: data.daemon_id,
     deviceName: data.device_name,
     agents: data.agents ?? [],
+    skippedAgents: data.skipped_agents ?? {},
     workspaceCount: Array.isArray(data.workspaces)
       ? data.workspaces.length
       : 0,

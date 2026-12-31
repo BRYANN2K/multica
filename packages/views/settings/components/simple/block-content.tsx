@@ -31,6 +31,7 @@ import { TaxonomyTab } from "../taxonomy-tab";
 import { VoiceInputTab } from "../voice-input-tab";
 import { WorkspaceTab } from "../workspace-tab";
 import { useNavigation } from "../../../navigation";
+import { SideListSettings } from "../../../window/side-settings";
 import { SettingsBlockContext, useSettingsBlock, type SettingsBlock } from "./block-context";
 import { AppsDoor, FactoryDoor, MachineDoors, PeopleDoors, ProjectReposList, StatusLibrary } from "./doors";
 import type { BlockDef, SettingsState } from "./sections";
@@ -102,6 +103,18 @@ function DefaultAgent({ state }: { state: SettingsState }) {
   );
 }
 
+/** The lines of the full window's side list: how many agents and tasks it shows. */
+function SideListBlock() {
+  const { t } = useT("window");
+  return (
+    <SettingsSection title={t(($) => $.settings.side_list)} anchor="side-list">
+      <SettingsCard>
+        <SideListSettings />
+      </SettingsCard>
+    </SettingsSection>
+  );
+}
+
 export function BlockContent({
   block,
   state,
@@ -135,9 +148,12 @@ export function BlockContent({
         </div>
       );
     case "appearance":
-      // The lines of the side list (how many agents and tasks it shows) go after
-      // this page once the window exports them.
-      return <AppearanceTab />;
+      return (
+        <>
+          <AppearanceTab />
+          {!state.classic && !state.fullWindowOff && <SideListBlock />}
+        </>
+      );
     case "notifications":
       return <NotificationsTab />;
     case "shortcuts":

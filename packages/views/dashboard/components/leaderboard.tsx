@@ -8,13 +8,13 @@ import { UI_SPRING_GENTLE } from "@multica/ui/lib/motion";
 import { ActorAvatar as ActorAvatarBase } from "@multica/ui/components/common/actor-avatar";
 import { resolvePublicFileUrl } from "@multica/core/workspace/avatar-url";
 import { ActorAvatar } from "../../common/actor-avatar";
+import { useDurationFormat } from "../../common/duration";
 import { formatTokens } from "../../runtimes/utils";
 import { useT } from "../../i18n";
 import { PanelDisclosure } from "../../layout/panel-nav";
 import {
   DELETED_AGENTS_ROW_ID,
   DELETED_SQUADS_ROW_ID,
-  formatDuration,
   isSyntheticAgentRow,
   isSyntheticSquadRow,
   RESTRICTED_AGENTS_ROW_ID,
@@ -63,7 +63,6 @@ export function Leaderboard({
   rows,
   agents,
   deletedAgentCount,
-  lessThanMinuteLabel,
   squadRows = [],
   squads = [],
   groupBy = "agent",
@@ -73,7 +72,6 @@ export function Leaderboard({
   rows: AgentDashboardRow[];
   agents: { id: string; name: string }[];
   deletedAgentCount: number;
-  lessThanMinuteLabel: string;
   squadRows?: SquadDashboardRow[];
   squads?: LeaderboardSquad[];
   groupBy?: LeaderboardGroupBy;
@@ -84,6 +82,7 @@ export function Leaderboard({
 }) {
   const { t } = useT("usage");
   const { t: tSquads } = useT("squads");
+  const { formatDuration } = useDurationFormat();
   const reduceMotion = useReducedMotion();
   const [sortBy, setSortBy] = useState<LeaderboardSort>("tokens");
   const [showAll, setShowAll] = useState(false);
@@ -290,7 +289,7 @@ export function Leaderboard({
         >
           {isDeletedBucket
             ? "—"
-            : formatDuration(row.seconds, lessThanMinuteLabel)}
+            : formatDuration(row.seconds * 1000)}
         </div>
         <div
           className={`text-right text-caption tabular-nums ${sortBy === "tasks" ? "font-medium text-foreground" : "text-muted-foreground"}`}
@@ -528,7 +527,7 @@ export function Leaderboard({
                           <div
                             className={`text-right text-caption tabular-nums ${sortBy === "time" ? "font-medium text-foreground" : "text-muted-foreground"}`}
                           >
-                            {formatDuration(row.seconds, lessThanMinuteLabel)}
+                            {formatDuration(row.seconds * 1000)}
                           </div>
                           <div
                             className={`text-right text-caption tabular-nums ${sortBy === "tasks" ? "font-medium text-foreground" : "text-muted-foreground"}`}

@@ -150,6 +150,7 @@
     "title": "Recent pages"
   },
   "settings": {
+    "side_list": "Side list",
     "agents_shown": "Agents in the side list",
     "tasks_shown": "Tasks under a project",
     "running_shown": "Running tasks under their project too",

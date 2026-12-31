@@ -2894,6 +2894,13 @@
     }
   },
   "sections": {
+    "skipped_tools": {
+      "title": "Ferramentas que não podem ser usadas",
+      "hint": "Estão neste computador, mas seus agentes não conseguem usá-las.",
+      "gone": "A instalação sumiu. Instale novamente.",
+      "too_old": "A versão é antiga demais. Atualize.",
+      "no_start": "Não inicia."
+    },
     "title": {
       "you": "Você",
       "appearance": "Aparência",

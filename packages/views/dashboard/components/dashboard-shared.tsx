@@ -8,7 +8,7 @@ import {
   NumberFlow,
   NumberFlowGroup,
 } from "@multica/ui/components/ui/number-flow";
-import { formatDuration } from "../utils";
+import { useDurationFormat } from "../../common/duration";
 
 // Period selector — mirrors the runtime detail page so users see the same
 // option set across both dashboards. `dims` declares which chart dimensions
@@ -134,20 +134,21 @@ export function Segmented<T extends string | number>({
 
 export function DurationNumberFlow({
   seconds,
-  lessThanMinuteLabel,
   locales,
 }: {
   seconds: number;
-  lessThanMinuteLabel: string;
   locales?: Intl.LocalesArgument;
 }) {
-  const label = formatDuration(seconds, lessThanMinuteLabel);
-  const parts = Array.from(label.matchAll(/(\d+)([a-z]+)/gi), (match) => ({
+  const { formatDuration } = useDurationFormat();
+  const label = formatDuration(seconds * 1000);
+  // A number and its unit, whatever the language puts between them.
+  const parts = Array.from(label.matchAll(/(\d+)(\s*[^\d\s]+)/g), (match) => ({
     value: Number(match[1]),
+    digits: match[1]!.length,
     unit: match[2] ?? "",
   }));
 
-  if (parts.length === 0) return label;
+  if (seconds < 1 || parts.length === 0) return label;
 
   return (
     <>
@@ -160,7 +161,7 @@ export function DurationNumberFlow({
               value={part.value}
               locales={locales}
               suffix={part.unit}
-              format={{ maximumFractionDigits: 0, useGrouping: false }}
+              format={{ maximumFractionDigits: 0, minimumIntegerDigits: part.digits, useGrouping: false }}
             />
           ))}
         </span>

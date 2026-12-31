@@ -2894,6 +2894,13 @@
     }
   },
   "sections": {
+    "skipped_tools": {
+      "title": "Outils inutilisables",
+      "hint": "Présents sur cet ordinateur, mais vos agents ne peuvent pas s’en servir.",
+      "gone": "Son installation a disparu. Réinstallez-le.",
+      "too_old": "Sa version est trop ancienne. Mettez-le à jour.",
+      "no_start": "Il ne démarre pas."
+    },
     "title": {
       "you": "Vous",
       "appearance": "Apparence",

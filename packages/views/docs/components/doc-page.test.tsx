@@ -628,7 +628,7 @@ it("repaints the draft highlight when moving selection between identical words i
   }
 });
 
-it("renders the doc title as an auto-wrapping textarea that strips pasted newlines and blurs on Enter", async () => {
+it("renders the doc title as an auto-wrapping textarea that strips pasted newlines and goes on in the text on Enter", async () => {
   collabState.value = { mode: "solo" };
   mount("Steps");
 
@@ -642,13 +642,15 @@ it("renders the doc title as an auto-wrapping textarea that strips pasted newlin
   expect(title.value).toBe("Line 1 Line 2");
   expect(title.parentElement?.getAttribute("data-replicated-value")).toBe("Line 1 Line 2");
 
-  // Enter while composing (IME) must not blur; plain Enter blurs without inserting a newline.
+  // Enter while composing (IME) must not blur; plain Enter moves to the text without inserting a newline.
   title.focus();
   fireEvent.keyDown(title, { key: "Enter", isComposing: true });
   expect(document.activeElement).toBe(title);
 
+  composerFocusCalls.length = 0;
   fireEvent.keyDown(title, { key: "Enter" });
   expect(document.activeElement).not.toBe(title);
+  expect(composerFocusCalls).toHaveLength(1);
 });
 
 describe("DocPage live-settle preservation", () => {

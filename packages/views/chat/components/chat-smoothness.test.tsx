@@ -5,6 +5,7 @@ import type { Attachment } from "@multica/core/types";
 import { I18nProvider } from "@multica/core/i18n/react";
 import { TooltipProvider } from "@multica/ui/components/ui/tooltip";
 import enChat from "../../locales/en/chat.json";
+import enCommon from "../../locales/en/common.json";
 import enAgents from "../../locales/en/agents.json";
 import { ChatTurnMinimap } from "./chat-turn-minimap";
 import { InlineChatQueue } from "./chat-inline-queue";
@@ -17,7 +18,7 @@ import {
   mergeOptimisticMessages,
 } from "./use-chat-conversation";
 
-const RESOURCES = { en: { chat: enChat, agents: enAgents } };
+const RESOURCES = { en: { common: enCommon, chat: enChat, agents: enAgents } };
 
 function wrap(node: React.ReactNode) {
   return (

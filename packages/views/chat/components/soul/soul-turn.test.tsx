@@ -9,6 +9,7 @@ import { agentListOptions, workspaceListOptions } from "@multica/core/workspace/
 import { TooltipProvider } from "@multica/ui/components/ui/tooltip";
 import enAgents from "../../../locales/en/agents.json";
 import enChat from "../../../locales/en/chat.json";
+import enCommon from "../../../locales/en/common.json";
 import enSoul from "../../../locales/en/soul.json";
 import { ChatThinkingStream, type ChatThinkingStreamProps } from "../chat-thinking-stream";
 import { resetChatViewMemory } from "../chat-view-memory";
@@ -21,7 +22,7 @@ vi.mock("@multica/core/chat", async (importOriginal) => ({
     selector({ activeSessionId: null }),
 }));
 
-const RESOURCES = { en:{ chat: enChat, agents: enAgents, soul: enSoul } };
+const RESOURCES = { en: { common: enCommon, chat: enChat, agents: enAgents, soul: enSoul } };
 const AGENT = { id: "a1", name: "Ada", runtime_id: "r1" };
 
 function view(props: Partial<ChatThinkingStreamProps>) {

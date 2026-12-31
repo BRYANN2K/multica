@@ -7,7 +7,7 @@ export interface MainAgentSources {
   projects?: readonly Project[];
   /** The issue of the place, when the place is one. */
   issue?: Issue;
-  /** The agent chosen for the quick chat. */
+  /** The default agent chosen in the settings. */
   chosen?: string | null;
 }
 
@@ -21,8 +21,8 @@ function latestTalked(sessions: readonly ChatSession[], byId: (id: string) => Ag
 
 /**
  * The agent the window speaks to: the lead of the place's project, the agent of
- * the place, the leader of the largest squad, the quick chat one, the latest
- * talked to, the first. `agents` are those the person may talk to.
+ * the place, the default one the person chose, the leader of the largest squad,
+ * the latest talked to, the first. `agents` are those the person may talk to.
  */
 export function pickMainAgent(
   agents: readonly Agent[],
@@ -40,8 +40,8 @@ export function pickMainAgent(
     byId(projects.find((project) => project.id === projectId)?.lead_agent_id) ??
     byId(issue?.assignee_type === "agent" ? issue.assignee_id : null) ??
     byId(chat?.agent_id) ??
-    byId(largest?.leader_id) ??
     byId(chosen) ??
+    byId(largest?.leader_id) ??
     latestTalked(sessions, byId) ??
     agents[0] ??
     null

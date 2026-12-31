@@ -36,7 +36,7 @@ import { ModelPanelHostContext, type ModelPanelHost } from "./model-panel/panel-
 
 const agent = {
   id: "bot",
-  name: "Skippy",
+  name: "Nova",
   runtime_id: "rt",
   model: "opus",
   thinking_level: "high",
@@ -155,11 +155,11 @@ describe("ChatModelButton in a discussion", () => {
   it("on a server without it, changes the agent and says so", () => {
     act(() => configStore.getState().setChatModelSupported(false));
     mountDiscussion("s1", HAIKU);
-    expect(screen.getByRole("button", { name: "Skippy's model, everywhere: Opus 5.6 High" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Nova's model, everywhere: Opus 5.6 High" })).toBeInTheDocument();
   });
 });
 
-const NOTE = "Applies to all of Skippy's next runs, chats and tasks.";
+const NOTE = "Applies to all of Nova's next runs, chats and tasks.";
 
 describe("ChatModelButton", () => {
   beforeEach(() => {
@@ -169,7 +169,7 @@ describe("ChatModelButton", () => {
 
   it("AC-C3-13: says the change reaches every next run before anything is saved", async () => {
     mount();
-    fireEvent.click(screen.getByRole("button", { name: "Skippy's model, everywhere: Opus 5.6 High" }));
+    fireEvent.click(screen.getByRole("button", { name: "Nova's model, everywhere: Opus 5.6 High" }));
     expect(await screen.findByText(NOTE)).toBeVisible();
     expect(updateAgent).not.toHaveBeenCalled();
 

@@ -42,7 +42,7 @@ import {
 import { redactSecrets } from "../../common/task-transcript/redact";
 import { RichContent } from "../../rich-content";
 import { IssuePeekAnchorScope } from "../../issues/surface/peek-context";
-import { formatElapsedSecs } from "../lib/format";
+import { useDurationFormat } from "../../common/duration";
 import {
   buildThinkingEntries,
   type ThinkingSourceChip,
@@ -193,6 +193,7 @@ export function ChatThinkingStream({
   lead,
 }: ChatThinkingStreamProps) {
   const { t } = useT("chat");
+  const { formatDuration } = useDurationFormat();
   const reduceMotion = useReducedMotion();
   const isPage = useChatLook() === "page";
   const resolveStage = useResolveChatStage();
@@ -313,7 +314,7 @@ export function ChatThinkingStream({
   const settledHeaderLabel =
     settledElapsedSecs != null
       ? t(($) => $.message_list.thinking.worked_for, {
-          elapsed: formatElapsedSecs(settledElapsedSecs),
+          elapsed: formatDuration(settledElapsedSecs * 1000),
         })
       : stepCountLabel;
 
@@ -363,13 +364,13 @@ export function ChatThinkingStream({
   // only counts. A stage that waits for something still says what.
   const liveLabel =
     isPage && hasSteps && !stage.static
-      ? t(($) => $.message_list.thinking.working_for, { elapsed: formatElapsedSecs(liveElapsedSecs) })
+      ? t(($) => $.message_list.thinking.working_for, { elapsed: formatDuration(liveElapsedSecs * 1000) })
       : null;
 
   const headerInner = isPage ? (
     <>
       <span className="min-w-0 truncate tabular-nums">
-        {isActivePhase ? (liveLabel ?? `${stage.label} ${formatElapsedSecs(liveElapsedSecs)}`) : settledHeaderLabel}
+        {isActivePhase ? (liveLabel ?? `${stage.label} ${formatDuration(liveElapsedSecs * 1000)}`) : settledHeaderLabel}
       </span>
       {hasSteps && (
         <ChevronDown
@@ -396,7 +397,7 @@ export function ChatThinkingStream({
               {stage.label}
             </span>
             <span className="shrink-0 font-normal tabular-nums text-faint-foreground">
-              {formatElapsedSecs(liveElapsedSecs)}
+              {formatDuration(liveElapsedSecs * 1000)}
             </span>
           </>
         ) : (
@@ -448,7 +449,7 @@ export function ChatThinkingStream({
       <SoulHeadText
         live={isActivePhase}
         label={isActivePhase ? stage.label : workedFor}
-        elapsed={formatElapsedSecs(liveElapsedSecs)}
+        elapsed={formatDuration(liveElapsedSecs * 1000)}
         shimmer={!isPage && !stage.static && !reduceMotion}
       />
     </>

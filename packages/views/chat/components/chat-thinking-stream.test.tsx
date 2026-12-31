@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "@multica/core/i18n/react";
 import { TooltipProvider } from "@multica/ui/components/ui/tooltip";
 import enChat from "../../locales/en/chat.json";
+import enCommon from "../../locales/en/common.json";
 import enAgents from "../../locales/en/agents.json";
 import { ChatThinkingStream } from "./chat-thinking-stream";
 import { resetChatViewMemory } from "./chat-view-memory";
@@ -13,7 +14,7 @@ vi.mock("@multica/core/workspace/hooks", () => ({
   useActorName: () => ({ getActorName: () => "Ana" }),
 }));
 
-const RESOURCES = { en: { chat: enChat, agents: enAgents } };
+const RESOURCES = { en: { common: enCommon, chat: enChat, agents: enAgents } };
 
 function wrap(node: React.ReactNode) {
   return (

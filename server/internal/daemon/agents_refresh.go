@@ -299,10 +299,13 @@ func (d *Daemon) setSkippedAgents(skipped map[string]string) {
 func (d *Daemon) skippedAgentsSnapshot() map[string]string {
 	d.skippedAgentsMu.RLock()
 	defer d.skippedAgentsMu.RUnlock()
-	if len(d.skippedAgents) == 0 {
+	if len(d.skippedAgents)+len(d.danglingAgents) == 0 {
 		return nil
 	}
-	out := make(map[string]string, len(d.skippedAgents))
+	out := make(map[string]string, len(d.skippedAgents)+len(d.danglingAgents))
+	for name, reason := range d.danglingAgents {
+		out[name] = reason
+	}
 	for name, reason := range d.skippedAgents {
 		out[name] = reason
 	}
@@ -324,6 +327,7 @@ func (d *Daemon) skippedAgentsSnapshot() map[string]string {
 func (d *Daemon) refreshAgentAvailability() []string {
 	current := d.agents()
 	probed := probeAgentCLIs()
+	d.setDanglingAgents(danglingAgentLinks())
 
 	var gained []string
 	for name := range probed {

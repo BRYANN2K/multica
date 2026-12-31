@@ -95,7 +95,8 @@ import {
 } from "./stick-to-bottom";
 import { useScrollToEnd } from "../../layout/page-scroll-keys";
 import { JumpToLiveEndButton, useJumpToLiveEnd } from "./jump-to-live-end";
-import { formatElapsedMs, formatMessageTime } from "../lib/format";
+import { useDurationFormat } from "../../common/duration";
+import { formatMessageTime } from "../lib/format";
 import {
   canonicalAnswerText,
   extractCopyText,
@@ -2098,7 +2099,8 @@ function ElapsedCaption({
   className?: string;
 }) {
   const { t } = useT("chat");
-  const elapsed = formatElapsedMs(elapsedMs);
+  const { formatDuration } = useDurationFormat();
+  const elapsed = formatDuration(elapsedMs);
   const text =
     variant === "replied"
       ? t(($) => $.message_list.replied_in, { elapsed })
@@ -2152,6 +2154,7 @@ function FailureBubble({
   retryAction?: FailureRetryAction;
 }) {
   const { t } = useT("chat");
+  const { formatDuration } = useDurationFormat();
   const locale = useLocale();
   const hasLight = useChatSoul() !== null;
   const slug = useWorkspaceSlug();
@@ -2224,7 +2227,7 @@ function FailureBubble({
   const hasTimeline = timeline.length > 0;
   const elapsedLabel =
     !hasTimeline && !hasLight && elapsedMs != null && elapsedMs > 0
-      ? t(($) => $.message_list.elapsed_meta, { elapsed: formatElapsedMs(elapsedMs) })
+      ? t(($) => $.message_list.elapsed_meta, { elapsed: formatDuration(elapsedMs) })
       : "";
   const headerMeta = [elapsedLabel, timeLabel].filter(Boolean).join(" · ");
 

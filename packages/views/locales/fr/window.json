@@ -150,6 +150,7 @@
     "title": "Pages récentes"
   },
   "settings": {
+    "side_list": "Liste latérale",
     "agents_shown": "Agents dans la liste latérale",
     "tasks_shown": "Tâches sous un projet",
     "running_shown": "Tâches en cours aussi sous leur projet",

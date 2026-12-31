@@ -26,6 +26,7 @@ import {
   formatUptime,
 } from "../../../shared/daemon-types";
 import { daemonStateLabel } from "./daemon-i18n";
+import { SkippedTools } from "./skipped-tools";
 
 // One row inside the diagnostics block. Values that are likely to be
 // long IDs / URLs render as monospaced + truncated with a tooltip.
@@ -274,6 +275,8 @@ export function DaemonSettingsTab() {
           </SettingsRow>
         )}
       </SettingsCard>
+
+      <SkippedTools tools={status.skippedAgents} />
 
       {/* Rarely needed controls and troubleshooting details, collapsed by default. */}
       <SettingsSection>
