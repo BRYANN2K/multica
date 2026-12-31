@@ -75,6 +75,7 @@ vi.mock("@multica/views/platform", () => ({
 }));
 
 vi.mock("@multica/views/layout", () => ({
+  ToolSlotProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
   AppBottomBar: () => null,
   AppRail: () => null,
   RAIL_ICON_BUTTON_CLASS: "",

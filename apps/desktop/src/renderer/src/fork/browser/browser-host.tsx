@@ -13,6 +13,8 @@ import { BrowserView } from "./browser-view";
 interface OpenBrowser {
   id: string;
   url: string;
+  /** The project its tool was opened in. */
+  projectId?: string | null;
 }
 
 function browserOf(url: string): OpenBrowser | null {
@@ -29,7 +31,7 @@ function openBrowsers(byWorkspace: Record<string, WorkspaceTabGroup>): Map<strin
       // A tab that moved on can still come back to its page.
       for (const url of [...tab.history.stack, tab.url]) {
         const browser = browserOf(url);
-        if (browser) open.set(browser.id, browser);
+        if (browser) open.set(browser.id, { ...browser, projectId: tab.projectId });
       }
     }
   }
@@ -66,6 +68,7 @@ export function BrowserHost() {
           <BrowserView
             tabId={browser.id}
             initialUrl={browser.url}
+            projectId={browser.projectId}
             active={active}
             beside={aside}
             alone={activeId === null}

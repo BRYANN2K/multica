@@ -11,12 +11,14 @@
     "squads": "Squads",
     "agents_and_squads": "Agentes y squads",
     "usage": "Analítica",
-    "runtimes": "Runtimes",
+    "runtimes": "Máquinas",
     "skills": "Skills",
     "apps": "Apps",
     "settings": "Ajustes",
     "views": "Vistas",
-    "docs": "Documentos"
+    "docs": "Documentos",
+    "factory": "Fábrica",
+    "review": "Revisión"
   },
   "tab": {
     "issue": "Tarea",

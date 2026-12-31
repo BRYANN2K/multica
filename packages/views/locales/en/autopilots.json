@@ -620,7 +620,7 @@
     "banner_single": "1 wakeup was paused automatically: {{issue}} “{{condition}}” — {{reason}}"
   },
   "intro": {
-    "label": "Autopilot",
+    "label": "Automation",
     "title": "Let agents start work on their own",
     "description": "Set a schedule or a webhook. Each time it fires, Multica creates an issue for an agent, or runs the agent directly. Pick a template and adjust it.",
     "templates": "Start from a template"

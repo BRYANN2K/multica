@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import type { TabSelectionShortcutKey } from "../../../shared/main-renderer-messages";
 import { useTabStore } from "@/stores/tab-store";
+import { selectInWindow } from "@/fork/window/keys";
 import { visibleTabs } from "@/stores/home-url";
 import { useWindowOverlayStore } from "@/stores/window-overlay-store";
 
@@ -16,6 +17,7 @@ import { useWindowOverlayStore } from "@/stores/window-overlay-store";
  */
 export function selectTabByShortcut(key: TabSelectionShortcutKey): void {
   if (useWindowOverlayStore.getState().overlay) return;
+  if (selectInWindow(key)) return;
 
   const store = useTabStore.getState();
   const slug = store.activeWorkspaceSlug;

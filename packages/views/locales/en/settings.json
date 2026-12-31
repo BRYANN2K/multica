@@ -601,7 +601,7 @@
         "description": "Open the project list."
       },
       "goAutopilots": {
-        "label": "Go to Autopilot",
+        "label": "Go to Automations",
         "description": "Open workspace automations."
       },
       "goAgents": {

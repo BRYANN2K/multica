@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { registerDraftCleanup } from "@multica/core/drafts";
-import { createIssueDraftStore } from "@multica/core/issues/stores/draft-store";
+import { createIssueDraftStore, useIssueDraftStore } from "@multica/core/issues/stores/draft-store";
 import { useIssueOpeningStore } from "@multica/core/issues/stores/issue-opening-store";
 import { paths, workspaceSlugForPath } from "@multica/core/paths";
 import { defaultStorage } from "@multica/core/platform";
@@ -63,6 +63,25 @@ registerDraftCleanup({
   workspaceScoped: true,
   resetInMemory: () => drafts.clear(),
 });
+
+/**
+ * In the full window a new task is written in the dialog, not in a tab: what
+ * was typed in such a tab and not sent becomes the dialog's draft, when the
+ * dialog holds none. Nothing is thrown away otherwise.
+ */
+export function adoptComposeDraft(slug: string): void {
+  const group = useTabStore.getState().byWorkspace[slug];
+  if (!group || useIssueDraftStore.getState().hasDraft()) return;
+  const urls = allTabs(group).flatMap((tab) => tab.history.stack).reverse();
+  for (const url of urls) {
+    if (!isIssueDraftPath(url) || workspaceSlugForPath(url) !== slug) continue;
+    const tab = issueTabDraft(url);
+    if (!tab.getState().hasDraft()) continue;
+    useIssueDraftStore.getState().setDraft(tab.getState().draft);
+    tab.getState().clearDraft();
+    return;
+  }
+}
 
 // Only open history is persisted. Closed tabs stay in the bounded undo
 // stack for this session. Reopen pops and re-adds in two synchronous writes.

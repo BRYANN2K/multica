@@ -1,0 +1,147 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { agentTaskSnapshotOptions } from "@multica/core/agents";
+import { chatSessionsOptions } from "@multica/core/chat/queries";
+import { WorkspaceSlugProvider } from "@multica/core/paths";
+import { useSideListStore } from "@multica/core/window";
+import { agentListOptions, memberListOptions } from "@multica/core/workspace/queries";
+import { NavigationProvider } from "../navigation";
+import { renderWithI18n } from "../test/i18n";
+
+const api = vi.hoisted(() => ({ getBaseUrl: () => "" }));
+vi.mock("@multica/core/api", async (original) => ({
+  ...(await original<object>()),
+  api: new Proxy(api, { get: (o, k) => o[k as keyof typeof o] ?? (async () => { throw new Error(`not read: ${String(k)}`); }) }),
+}));
+vi.mock("@multica/core/hooks", async (original) => ({ ...(await original<object>()), useWorkspaceId: () => "ws" }));
+vi.mock("@multica/core/auth", () => ({ useAuthStore: (select: (s: unknown) => unknown) => select({ user: { id: "me" } }) }));
+vi.mock("@multica/core/chat", async (original) => {
+  const state = { activeSessionId: null, selectedAgentId: null, quickChatAgentId: null, requestComposerFocus: () => {}, setActiveSession: () => {} };
+  const useChatStore = Object.assign((select: (s: typeof state) => unknown) => select(state), { getState: () => state });
+  return { ...(await original<object>()), useChatStore };
+});
+vi.mock("../common/actor-avatar", () => ({ ActorAvatar: () => null }));
+
+import { AgentDiscussions } from "./agent-discussions";
+import { SideAgents } from "./side-agents";
+import { SideRunning } from "./side-running";
+
+const offsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight")!;
+beforeAll(() => Object.defineProperty(HTMLElement.prototype, "offsetHeight", { configurable: true, get: () => 2000 }));
+afterAll(() => Object.defineProperty(HTMLElement.prototype, "offsetHeight", offsetHeight));
+beforeEach(() => useSideListStore.setState({ folded: {} }));
+
+const NOW = new Date().toISOString();
+const agents = Array.from({ length: 16 }, (_, i) => ({
+  id: `a${i}`,
+  name: `Agent ${String(i).padStart(2, "0")}`,
+  owner_id: "me",
+  visibility: "workspace",
+  permission_mode: "public",
+  archived_at: null,
+}));
+const session = (id: string, over: object = {}) => ({
+  id,
+  agent_id: "a3",
+  title: `Talk ${id}`,
+  status: "active",
+  pinned: false,
+  unread_count: 0,
+  has_unread: false,
+  created_at: NOW,
+  updated_at: NOW,
+  last_message: { content: `last of ${id}`, role: "assistant", created_at: NOW },
+  ...over,
+});
+
+function mount(node: React.ReactNode, sessions: object[], seed?: (qc: QueryClient) => void) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity, refetchOnMount: false } } });
+  qc.setQueryData(agentListOptions("ws").queryKey, agents as never);
+  qc.setQueryData(memberListOptions("ws").queryKey, [{ user_id: "me", role: "owner" }] as never);
+  qc.setQueryData(chatSessionsOptions("ws").queryKey, sessions as never);
+  seed?.(qc);
+  const nav = { push: vi.fn(), replace: vi.fn(), back: vi.fn(), pathname: "/acme/issues", searchParams: new URLSearchParams(), hash: "", getShareableUrl: (p: string) => p, openInNewTab: vi.fn() };
+  renderWithI18n(
+    <QueryClientProvider client={qc}>
+      <WorkspaceSlugProvider slug="acme">
+        <NavigationProvider value={nav as never}>{node}</NavigationProvider>
+      </WorkspaceSlugProvider>
+    </QueryClientProvider>,
+  );
+  return nav;
+}
+const agentRows = () => [...document.querySelectorAll<HTMLElement>("[data-bot-row]")].map((el) => el.dataset.botRow);
+
+describe("SideAgents", () => {
+  it("puts an unread discussion first and folds the quiet agents, five then all", () => {
+    mount(<SideAgents wsId="ws" cards={[]} />, [session("s1", { unread_count: 2, has_unread: true })]);
+    expect(agentRows()).toEqual(["a3"]);
+    expect(screen.getByText("Talk s1")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "15 more at rest" }));
+    expect(agentRows()).toHaveLength(6);
+    fireEvent.click(screen.getByRole("button", { name: "Show all (15)" }));
+    expect(agentRows()).toHaveLength(16);
+  });
+
+  it("opens a discussion with an agent from the button at the top, and remembers the fold", async () => {
+    const nav = mount(<SideAgents wsId="ws" cards={[]} />, []);
+    fireEvent.click(screen.getByRole("button", { name: "New discussion" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Agent 07" }));
+    expect(nav.push).toHaveBeenCalledWith("/acme/chat?agent=a7");
+    fireEvent.click(screen.getByRole("button", { name: "Agents" }));
+    expect(useSideListStore.getState().folded).toEqual({ "section:agents": true });
+    expect(agentRows()).toEqual([]);
+  });
+});
+
+describe("AgentDiscussions", () => {
+  const sessions = [
+    session("s1", { unread_count: 1, has_unread: true }),
+    session("s2"),
+    session("s3", { status: "archived" }),
+  ];
+
+  it("shows all, unread and archived, and finds one by its title", () => {
+    const nav = mount(<AgentDiscussions agentId="a3" />, sessions);
+    expect(screen.getByRole("heading", { name: "Discussions with Agent 03" })).toBeInTheDocument();
+    expect(screen.getByText("Talk s2")).toBeInTheDocument();
+    expect(screen.queryByText("Talk s3")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Unread" }));
+    expect(screen.queryByText("Talk s2")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Archived" }));
+    expect(screen.getByText("Talk s3")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "s2" } });
+    expect(screen.queryByText("Talk s1")).toBeNull();
+    fireEvent.click(screen.getByText("Talk s2"));
+    expect(nav.push).toHaveBeenCalledWith("/acme/chat?session=s2");
+  });
+
+  it("offers to restore or delete an archived one", async () => {
+    mount(<AgentDiscussions agentId="a3" initialTab="archived" />, sessions);
+    fireEvent.click(screen.getByRole("button", { name: "Actions for Talk s3" }));
+    expect(await screen.findByRole("menuitem", { name: "Restore" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Delete" })).toBeInTheDocument();
+  });
+});
+
+describe("SideRunning", () => {
+  it("lists what runs now and stops one", async () => {
+    const stop = vi.fn(async () => ({}));
+    Object.assign(api, { cancelTaskById: stop });
+    mount(<SideRunning wsId="ws" agents={agents as never} sessions={[session("s1")] as never} cards={[]} />, [], (qc) =>
+      qc.setQueryData(agentTaskSnapshotOptions("ws").queryKey, [
+        { id: "t1", agent_id: "a3", issue_id: "", chat_session_id: "s1", status: "running" },
+        { id: "t2", agent_id: "a4", issue_id: "", status: "queued" },
+      ] as never),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "1 at work" }));
+    expect(await screen.findByRole("link", { name: /Talk s1/ })).toHaveAttribute("href", "/acme/chat?session=s1");
+    fireEvent.click(screen.getByRole("button", { name: "Stop Talk s1" }));
+    await waitFor(() => expect(stop).toHaveBeenCalledWith("t1"));
+  });
+});

@@ -28,6 +28,8 @@ import {
   Gauge,
   GitBranch,
   SquareTerminal,
+  Eye,
+  Workflow,
   type IconComponent,
 } from "@multica/ui/icons";
 import { resolveRouteIconName, type RouteIconName } from "@multica/core/paths/route-icons";
@@ -68,6 +70,8 @@ export const ROUTE_ICON_COMPONENTS: Record<RouteIconName, IconComponent> = {
   CircleDot,
   Gauge,
   GitBranch,
+  Eye,
+  Workflow,
   // A prompt alone has no shape to tint.
   Terminal: SquareTerminal,
 };

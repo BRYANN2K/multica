@@ -27,7 +27,8 @@ import {
   resolveDesktopEmergencyLocale,
 } from "./components/emergency-copy";
 import { useTabStore } from "./stores/tab-store";
-import { closesWindow } from "./stores/home-url";
+import { closesWindow, homeLeads } from "./stores/home-url";
+import { closeFocusedTool } from "@/fork/window/keys";
 import { useWindowOverlayStore } from "./stores/window-overlay-store";
 import { useOpenSettingsShortcut } from "./hooks/use-open-settings-shortcut";
 import { useTabSelectionShortcut } from "./hooks/use-tab-selection-shortcut";
@@ -78,6 +79,10 @@ function useCmdWCloseTab() {
       if (!activeWorkspaceSlug) {
         // No workspace — nothing to close, dismiss the window.
         window.desktopAPI.closeWindow();
+        return;
+      }
+      if (homeLeads()) {
+        closeFocusedTool();
         return;
       }
       const group = byWorkspace[activeWorkspaceSlug];

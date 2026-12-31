@@ -116,7 +116,7 @@
       "apps": "환경, 미리보기, 디스크 공간"
     },
     "not_saved": "설정을 저장하지 못했습니다",
-    "sources": "티켓 페이지",
+    "sources": "Linear와 GitHub 페이지",
     "sources_hint": "각 팀과 저장소의 티켓이 속할 프로젝트입니다.",
     "source_found": "자동",
     "source_hidden": "표시 안 함",
@@ -430,7 +430,7 @@
     "review": "리뷰",
     "review_of": "{{issue}} 리뷰",
     "terminal": "터미널",
-    "tracker": "티켓",
+    "tracker": "Linear와 GitHub",
     "results": "결과"
   },
   "files": {
@@ -475,7 +475,7 @@
     "has_changes": "변경 사항 있음"
   },
   "tickets": {
-    "title": "티켓",
+    "title": "Linear와 GitHub",
     "review": "{{title}} 리뷰",
     "status_of": "{{ticket}} 상태: {{status}}",
     "in_text_other": "본문에 {{count}}개 더 있음",

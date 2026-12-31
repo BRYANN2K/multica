@@ -33,37 +33,39 @@ afterEach(() => {
   setHomeLeads(false);
 });
 
-describe("home tab", () => {
-  it("is made once, found again, and not shown in the strip", () => {
+describe("home", () => {
+  it("takes the place of the page, and is not shown in the strip", () => {
     goHome();
     const id = front().id;
-    useTabStore.getState().setActiveTab(group().tabs[0]!.id);
+    useTabStore.getState().navigateActiveSession("/acme/issues");
     goHome();
     expect(front().id).toBe(id);
-    expect(group().tabs).toHaveLength(2);
-    expect(urls()).toEqual(["/acme/issues"]);
+    expect(group().tabs).toHaveLength(1);
+    expect(urls()).toEqual([]);
+    expect(front().url).toBe(HOME);
   });
 
   it("is never what opening the Chat page lands on", () => {
     goHome();
     useTabStore.getState().openTab("/acme/chat", "", { activate: true });
     expect(front().url).toBe("/acme/chat");
-    expect(group().tabs).toHaveLength(3);
+    expect(group().tabs).toHaveLength(1);
   });
 
-  it("becomes a normal tab with its first message", () => {
+  it("is left by its first message", () => {
     goHome();
     useTabStore.getState().navigateActiveSession("/acme/chat?session=s1", { replace: true });
-    expect(urls()).toEqual(["/acme/issues", "/acme/chat?session=s1"]);
+    expect(front().url).toBe("/acme/chat?session=s1");
+    expect(group().tabs).toHaveLength(1);
   });
 
-  it("is where closing the last tab leads, and only from there does the window close", () => {
+  it("is never closed, and only from there does the window close", () => {
     expect(closesWindow(group())).toBe(false);
     useTabStore.getState().closeActiveTab();
     expect(front().url).toBe(HOME);
     expect(group().tabs).toHaveLength(1);
     expect(closesWindow(group())).toBe(true);
-    expect(useTabStore.getState().closedTabs.acme?.map((tab) => tab.url)).toEqual(["/acme/issues"]);
+    expect(useTabStore.getState().closedTabs.acme).toBeUndefined();
   });
 
   it("comes back from the saved tabs as the home", () => {
@@ -74,7 +76,7 @@ describe("home tab", () => {
       { activeWorkspaceSlug: null, byWorkspace: {} },
     );
     const saved = (restored.byWorkspace as typeof byWorkspace).acme!;
-    expect(saved.tabs.map((tab) => tab.resourceKey)).toEqual(["/acme/issues", HOME]);
+    expect(saved.tabs.map((tab) => tab.resourceKey)).toEqual([HOME]);
   });
 
   it("takes a new chat asked from another page, and nothing else", () => {
@@ -84,17 +86,19 @@ describe("home tab", () => {
     expect(front().url).toBe(HOME);
     expect(routeHome("/acme/chat?agent=a1")).toBe(true);
     expect(front().url).toBe(`${HOME}&agent=a1`);
-    expect(urls()).toEqual(["/acme/issues"]);
+    expect(urls()).toEqual([]);
 
     setHomeLeads(false);
     expect(routeHome("/acme/chat?new=1")).toBe(false);
   });
 
-  it("is not turned into the page one goes to from it", () => {
+  it("is one step back from the page one goes to from it", () => {
     goHome();
     act(() => goMode("talk"));
     expect(front().url).toBe("/acme/chat");
-    expect(group().tabs.map((tab) => tab.url)).toContain(HOME);
+    act(() => useTabStore.getState().goBack());
+    expect(front().url).toBe(HOME);
+    act(() => goMode("talk"));
     act(() => goMode("home"));
     expect(front().url).toBe(HOME);
   });

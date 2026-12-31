@@ -4,16 +4,37 @@
     "label": "工作模式",
     "home": "首页",
     "pilot": "掌控",
-    "tasks": "任务",
+    "tasks": "工厂",
     "talk": "聊天",
-    "review": "审阅"
+    "review": "审阅",
+    "count": "{{count}} 项待处理"
   },
   "search": "搜索",
   "side": {
     "label": "侧边列表",
     "show": "显示侧边列表",
     "hide": "隐藏侧边列表",
-    "places": "导航位置"
+    "places": "导航位置",
+    "this_mac": "这台 Mac",
+    "this_computer": "这台电脑",
+    "agents": "智能体",
+    "new_discussion": "新对话",
+    "with_whom": "和谁对话？",
+    "no_agent": "还没有智能体",
+    "create_agent": "创建智能体",
+    "all_discussions": "全部对话",
+    "archives_other": "已归档 {{count}} 个",
+    "others_other": "其他 {{count}} 个对话",
+    "idle_other": "另有 {{count}} 个空闲",
+    "show_all": "显示全部（{{count}}）",
+    "thread_actions": "{{title}} 的操作",
+    "project_chat": "项目对话",
+    "new_project": "新建项目",
+    "at_work_other": "{{count}} 个运行中",
+    "running": "正在运行",
+    "stop_run": "停止 {{name}}",
+    "stop_failed": "无法停止运行",
+    "elsewhere": "其他位置"
   },
   "panel": {
     "label": "右侧面板",
@@ -37,14 +58,8 @@
   },
   "status": {
     "label": "状态",
-    "at_work_other": "{{count}} 个工作中",
-    "waiting_other": "{{count}} 项等你处理",
     "machines_offline_other": "{{count}} 台机器离线",
-    "online_names_other": "{{names}} 在线",
-    "online_count_other": "{{count}} 台机器在线",
-    "offline_more_other": "{{count}} 台离线",
-    "ahead_other": "领先 {{branch}} {{count}} 项",
-    "level": "与 {{branch}} 一致"
+    "ahead_other": "领先 {{branch}} {{count}} 项"
   },
   "menu": {
     "sidebar": "完整侧边栏"
@@ -66,5 +81,38 @@
     "description": "应用启动时显示的内容。链接或通知仍会打开对应页面。",
     "home": "首页",
     "last": "上次页面"
+  },
+  "strip": {
+    "label": "打开的工具",
+    "changes": "更改",
+    "open": "打开",
+    "add": "新建工具",
+    "search": "浏览器、文件、终端...",
+    "tools": "{{count}} 个工具",
+    "close": "关闭 {{name}}",
+    "unseen": "新",
+    "reopen": "重新打开已关闭的工具",
+    "back": "返回页面"
+  },
+  "discussions": {
+    "tabs": "对话范围",
+    "all": "全部",
+    "unread": "未读",
+    "archived": "已归档",
+    "search": "搜索标题",
+    "count_other": "{{count}} 个对话",
+    "today": "今天",
+    "week": "本周",
+    "none": "还没有对话",
+    "none_unread": "全部已读",
+    "none_archived": "没有归档内容",
+    "none_found": "没有匹配的标题",
+    "restore": "恢复",
+    "delete": "删除",
+    "title": "与 {{name}} 的对话",
+    "removed_agent": "已删除的智能体"
+  },
+  "recent": {
+    "title": "最近的页面"
   }
 }

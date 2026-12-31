@@ -4,16 +4,41 @@
     "label": "Modo de trabajo",
     "home": "Inicio",
     "pilot": "Dirigir",
-    "tasks": "Tareas",
+    "tasks": "Fábrica",
     "talk": "Conversar",
-    "review": "Revisar"
+    "review": "Revisar",
+    "count": "{{count}} en espera"
   },
   "search": "Buscar",
   "side": {
     "label": "Lista lateral",
     "show": "Mostrar la lista lateral",
     "hide": "Ocultar la lista lateral",
-    "places": "Destinos"
+    "places": "Destinos",
+    "this_mac": "Este Mac",
+    "this_computer": "Este equipo",
+    "agents": "Agentes",
+    "new_discussion": "Nueva conversación",
+    "with_whom": "¿Con quién?",
+    "no_agent": "Aún no hay agentes",
+    "create_agent": "Crear un agente",
+    "all_discussions": "Todas las conversaciones",
+    "archives_one": "{{count}} archivada",
+    "archives_other": "{{count}} archivadas",
+    "others_one": "{{count}} conversación más",
+    "others_other": "{{count}} conversaciones más",
+    "idle_one": "{{count}} más en reposo",
+    "idle_other": "{{count}} más en reposo",
+    "show_all": "Mostrar todo ({{count}})",
+    "thread_actions": "Acciones de {{title}}",
+    "project_chat": "Conversación del proyecto",
+    "new_project": "Nuevo proyecto",
+    "at_work_one": "{{count}} trabajando",
+    "at_work_other": "{{count}} trabajando",
+    "running": "En ejecución",
+    "stop_run": "Detener {{name}}",
+    "stop_failed": "No se pudo detener la ejecución",
+    "elsewhere": "En otros proyectos"
   },
   "panel": {
     "label": "Panel derecho",
@@ -37,21 +62,10 @@
   },
   "status": {
     "label": "Estado",
-    "at_work_one": "{{count}} trabajando",
-    "at_work_other": "{{count}} trabajando",
-    "waiting_one": "{{count}} te espera",
-    "waiting_other": "{{count}} te esperan",
     "machines_offline_one": "{{count}} máquina sin conexión",
     "machines_offline_other": "{{count}} máquinas sin conexión",
-    "online_names_one": "{{names}} en línea",
-    "online_names_other": "{{names}} en línea",
-    "online_count_one": "{{count}} máquina en línea",
-    "online_count_other": "{{count}} máquinas en línea",
-    "offline_more_one": "{{count}} sin conexión",
-    "offline_more_other": "{{count}} sin conexión",
     "ahead_one": "{{count}} por delante de {{branch}}",
-    "ahead_other": "{{count}} por delante de {{branch}}",
-    "level": "al día con {{branch}}"
+    "ahead_other": "{{count}} por delante de {{branch}}"
   },
   "menu": {
     "sidebar": "Barra lateral completa"
@@ -73,5 +87,39 @@
     "description": "Lo que muestra la aplicación al arrancar. Un enlace o una notificación siguen abriendo su página.",
     "home": "Inicio",
     "last": "Última página"
+  },
+  "strip": {
+    "label": "Herramientas abiertas",
+    "changes": "Cambios",
+    "open": "Abrir",
+    "add": "Nueva herramienta",
+    "search": "Navegador, archivos, terminal…",
+    "tools": "{{count}} herramientas",
+    "close": "Cerrar {{name}}",
+    "unseen": "Nueva",
+    "reopen": "Reabrir herramienta cerrada",
+    "back": "Volver a la página"
+  },
+  "discussions": {
+    "tabs": "Qué conversaciones",
+    "all": "Todas",
+    "unread": "No leídas",
+    "archived": "Archivadas",
+    "search": "Buscar un título",
+    "count_one": "{{count}} conversación",
+    "count_other": "{{count}} conversaciones",
+    "today": "Hoy",
+    "week": "Esta semana",
+    "none": "Aún no hay conversaciones",
+    "none_unread": "Todo está leído",
+    "none_archived": "Nada archivado",
+    "none_found": "Ningún título coincide",
+    "restore": "Restaurar",
+    "delete": "Eliminar",
+    "title": "Conversaciones con {{name}}",
+    "removed_agent": "un agente eliminado"
+  },
+  "recent": {
+    "title": "Páginas recientes"
   }
 }

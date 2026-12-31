@@ -11,17 +11,19 @@
     "squads": "小队",
     "agents_and_squads": "智能体与小队",
     "usage": "统计",
-    "runtimes": "运行时",
+    "runtimes": "机器",
     "skills": "Skills",
     "apps": "应用",
     "settings": "设置",
     "views": "视图",
-    "docs": "知识库"
+    "docs": "知识库",
+    "factory": "工厂",
+    "review": "审查"
   },
   "tab": {
     "issue": "任务",
     "project": "项目",
-    "autopilot": "自动化任务",
+    "autopilot": "自动化",
     "agent": "智能体",
     "member": "成员",
     "squad": "小队",

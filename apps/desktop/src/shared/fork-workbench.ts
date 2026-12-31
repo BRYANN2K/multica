@@ -245,6 +245,8 @@ export interface ForkLocalServer {
   url: string;
   port: number;
   source: "sandbox" | "process";
+  /** The folder the process runs in, when known: it tells which project it serves. */
+  cwd?: string;
 }
 
 /** What a key means to the browser, whether the page or the app has the keyboard. */
@@ -419,6 +421,8 @@ export interface ForkTerminalOpenTabEvent {
   targetId: string;
   title?: string;
   cwd?: string;
+  /** The name of the agent that asked, when it gave one. */
+  agent?: string;
 }
 
 type Unsubscribe = () => void;

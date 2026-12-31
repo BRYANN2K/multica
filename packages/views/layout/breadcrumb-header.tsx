@@ -12,6 +12,7 @@ import { TruncatedTooltip } from "@multica/ui/components/common/truncated-toolti
 import { cn } from "@multica/ui/lib/utils";
 import { useT } from "../i18n";
 import { PageHeader } from "./page-header";
+import { ToolSlot } from "./tool-slot";
 import { AppLink } from "../navigation";
 
 /**
@@ -103,7 +104,7 @@ export function BreadcrumbHeader({
   const trailingSegment = shouldCollapse ? segments[segments.length - 1] : null;
 
   return (
-    <PageHeader leading={leading} className={cn("bg-background text-body", className)}>
+    <PageHeader leading={leading} tools={false} className={cn("bg-background text-body", className)}>
       <div className="@container/crumbs flex flex-1 items-center gap-1.5 min-w-0">
         {shouldCollapse && leadingSegment && trailingSegment ? (
           <>
@@ -154,6 +155,7 @@ export function BreadcrumbHeader({
           ))
         )}
         {leaf}
+        <ToolSlot />
       </div>
       {actions ? <div className="flex items-center gap-1 shrink-0">{actions}</div> : null}
     </PageHeader>

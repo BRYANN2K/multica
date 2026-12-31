@@ -137,6 +137,7 @@
     "./search/pinyin": "./search/pinyin.ts",
     "./search-index": "./search-index/index.ts",
     "./panel": "./panel/index.ts",
+    "./factory": "./factory/index.ts",
     "./window": "./window/index.ts",
     "./projects": "./projects/index.ts",
     "./projects/deletion-permissions": "./projects/deletion-permissions.ts",

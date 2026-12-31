@@ -6,22 +6,24 @@
     "my_issues": "My issues",
     "issues": "Issues",
     "projects": "Projects",
-    "autopilots": "Autopilots",
+    "autopilots": "Automations",
     "agents": "Agents",
     "squads": "Squads",
     "agents_and_squads": "Agents & squads",
     "usage": "Analytics",
-    "runtimes": "Runtimes",
+    "runtimes": "Machines",
     "skills": "Skills",
     "apps": "Apps",
     "settings": "Settings",
     "views": "Views",
-    "docs": "Docs"
+    "docs": "Docs",
+    "factory": "Factory",
+    "review": "Review"
   },
   "tab": {
     "issue": "Issue",
     "project": "Project",
-    "autopilot": "Autopilot",
+    "autopilot": "Automation",
     "agent": "Agent",
     "member": "Member",
     "squad": "Squad",
@@ -294,7 +296,7 @@
     },
     "autopilots": {
       "all": "All autopilots",
-      "list": "Autopilots",
+      "list": "Automations",
       "templates": "From a template"
     }
   },

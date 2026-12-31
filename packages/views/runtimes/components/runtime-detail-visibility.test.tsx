@@ -278,7 +278,7 @@ describe("RuntimeDetail visibility section", () => {
     );
 
     expect(screen.getAllByRole("banner")).toHaveLength(1);
-    expect(screen.getByRole("link", { name: "Runtimes" })).toHaveAttribute("href", "/runtimes");
+    expect(screen.getByRole("link", { name: "Machines" })).toHaveAttribute("href", "/runtimes");
     expect(screen.getByRole("link", { name: "Studio Mac" })).toHaveAttribute(
       "href",
       "/runtimes/local:daemon-1",

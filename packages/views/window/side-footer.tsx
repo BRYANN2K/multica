@@ -4,13 +4,14 @@ import type { ReactNode } from "react";
 import { useInboxUnreadCount } from "@multica/core/inbox/queries";
 import { useWorkspacePaths } from "@multica/core/paths";
 import { TooltipHint } from "@multica/ui/components/common/tooltip-hint";
-import { BarChart3, Bell, Blocks, Monitor, Settings, Users, type IconComponent } from "@multica/ui/icons";
+import { Bell, Monitor, Settings, type IconComponent } from "@multica/ui/icons";
 import { useT } from "../i18n";
 import { inboxTabHref } from "../inbox/components/inbox-view";
 import { AccountMenu } from "../layout/account-menu";
 import { useOwnOfflineRunsAlert } from "../layout/panels/team-status";
 import { AppLink, useNavigation } from "../navigation";
 import { RuntimeQuotaStatus } from "../runtimes/components/runtime-quota-popover";
+import { SideDoors } from "./side-doors";
 import { SideMoreMenu } from "./side-more-menu";
 import { SIDE_ICON_BUTTON } from "./side-styles";
 
@@ -54,14 +55,12 @@ export function SideFooter({ wsId, guest }: { wsId: string; guest: boolean }) {
       <div className="flex items-center gap-1 border-t border-border py-1">
         <AccountMenu variant="dock" />
         <div className="ml-auto flex items-center">
+          <SideDoors wsId={wsId} />
           {!guest && (
             <>
-              <Entry href={paths.agents()} icon={Users} label={tLayout(($) => $.nav.agents_and_squads)} current={within(paths.agents())} />
               <Entry href={paths.runtimes()} icon={Monitor} label={offline ? offline.label : machines} current={within(paths.runtimes())}>
                 {offline && <span aria-hidden className="absolute top-1 right-1 size-2 rounded-full bg-warning" />}
               </Entry>
-              <Entry href={paths.skills()} icon={Blocks} label={t(($) => $.side.skills)} current={within(paths.skills())} />
-              <Entry href={paths.usage()} icon={BarChart3} label={tLayout(($) => $.nav.usage)} current={within(paths.usage())} />
               <div className="flex shrink-0 empty:hidden">
                 <RuntimeQuotaStatus wsId={wsId} variant="v1-inline" />
               </div>

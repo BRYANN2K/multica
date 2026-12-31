@@ -116,7 +116,7 @@
       "apps": "环境, 预览, 磁盘空间"
     },
     "not_saved": "设置未保存",
-    "sources": "工单页面",
+    "sources": "Linear 和 GitHub 页面",
     "sources_hint": "每个团队和代码库的工单归属的项目。",
     "source_found": "自动",
     "source_hidden": "不显示",
@@ -426,11 +426,11 @@
     "browser": "浏览器",
     "files": "文件",
     "file": "文件",
-    "diffs": "差异",
+    "diffs": "更改",
     "review": "审查",
     "review_of": "审查 {{issue}}",
     "terminal": "终端",
-    "tracker": "工单",
+    "tracker": "Linear 和 GitHub",
     "results": "成果"
   },
   "files": {
@@ -475,7 +475,7 @@
     "has_changes": "包含更改"
   },
   "tickets": {
-    "title": "工单",
+    "title": "Linear 和 GitHub",
     "review": "审查 {{title}}",
     "status_of": "{{ticket}} 的状态：{{status}}",
     "in_text_other": "正文中还有 {{count}} 个",

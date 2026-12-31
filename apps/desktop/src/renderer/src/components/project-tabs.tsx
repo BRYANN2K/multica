@@ -18,7 +18,7 @@ function useOpenTabs(group: WorkspaceTabGroup): ReadonlyMap<string | null, numbe
 }
 
 /** A project that no longer exists, or is closed to the person, holds no tabs. */
-function useForgetGoneProjects(openTabs: ReadonlyMap<string | null, number>) {
+export function useForgetGoneProjects(openTabs: ReadonlyMap<string | null, number>) {
   const wsId = useWorkspaceId();
   const ids = [...openTabs.keys()].filter((id): id is string => id !== null);
   const gone = useQueries({

@@ -9,6 +9,7 @@ import { workspaceSlugForPath, paths } from "@multica/core/paths";
 import {
   useTabStore,
   getActiveTab,
+  historyOf,
   splitTabUrl,
   useActiveTabUrl,
 } from "@/stores/tab-store";
@@ -264,10 +265,7 @@ export function DesktopNavigationProvider({
       // The active tab's virtual history, same source the shell's back button
       // reads. A tab opened straight onto a destination sits at index 0 and
       // has nothing behind it.
-      canGoBack: () => {
-        const active = getActiveTab(useTabStore.getState());
-        return (active?.history.index ?? 0) > 0;
-      },
+      canGoBack: () => (historyOf(useTabStore.getState())?.index ?? 0) > 0,
       openProjectId,
       pathname: location.pathname,
       searchParams: new URLSearchParams(location.search),

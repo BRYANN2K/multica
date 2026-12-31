@@ -2,24 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  AlarmClock,
-  Archive,
-  ChevronRight,
-  Link2,
-  MessageCircle,
-  Monitor,
-  Pencil,
-  Plus,
-  Square,
-} from "@multica/ui/icons";
-import { toast } from "sonner";
+import { AlarmClock, Archive, ChevronRight, Plus } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import { Collapsible, CollapsibleContent } from "@multica/ui/components/ui/collapsible";
-import { copyText } from "@multica/ui/lib/clipboard";
 import { cn } from "@multica/ui/lib/utils";
 import { useBotListStore } from "@multica/core/chat";
-import { useSetChatSessionPinned, useUpdateChatSession } from "@multica/core/chat/mutations";
+import { useUpdateChatSession } from "@multica/core/chat/mutations";
 import { myChatWakeupsOptions } from "@multica/core/chat/queries";
 import { useWorkspacePaths } from "@multica/core/paths";
 import type { Agent, ChatSession } from "@multica/core/types";
@@ -36,6 +24,7 @@ import { BlockedCards, CardRow } from "./card-rows";
 import { BOT_CHILD_ROW_CLASS } from "./row-styles";
 import { ThreadRow } from "./thread-row";
 import { useBotList } from "./use-bot-list";
+import { useThreadActions } from "./use-thread-actions";
 
 type MenuTarget = { agentId: string; sessionId: string | null };
 const NO_SESSIONS: ReadonlySet<string> = new Set();
@@ -78,16 +67,13 @@ export function BotList({
   scrollRestoration?: boolean;
 }) {
   const { t } = useT("chat");
-  const { t: tCommon } = useT("common");
-  const { t: tLayout } = useT("layout");
   const paths = useWorkspacePaths();
-  const { getShareableUrl, openInNewTab, openInDesktop } = useNavigation();
+  const { getShareableUrl, openInNewTab } = useNavigation();
   const { list, pendingTasks, cardsFailed, retryCards } = useBotList(wsId, agents, sessions);
   const { data: wakeups } = useQuery(myChatWakeupsOptions(wsId));
   const foldedBots = useBotListStore((s) => s.folded);
   const toggleFolded = useBotListStore((s) => s.toggleFolded);
   const restoreScrollRef = useRestoredScrollRef("list");
-  const setPinned = useSetChatSessionPinned();
   const updateSession = useUpdateChatSession();
   const { stopTask, stoppingTaskId } = useStopChatTask(wsId);
 
@@ -109,6 +95,13 @@ export function BotList({
     () => new Map((pendingTasks ?? []).map((task) => [task.chat_session_id, task.task_id])),
     [pendingTasks],
   );
+  const chatActions = useThreadActions({
+    sessions,
+    running: (sessionId) => taskBySession.has(sessionId),
+    onArchive,
+    onRename: (session) => setPrompt({ sessionId: session.id, kind: "rename" }),
+    onStop: (session) => setPrompt({ sessionId: session.id, kind: "stop" }),
+  });
   const archivedCount = sessions.filter((session) => session.status === "archived").length;
 
   if (showArchived) {
@@ -134,80 +127,6 @@ export function BotList({
       return;
     }
     onSelectSession(session);
-  };
-
-  /** One main chat per bot: the new one takes the pin, the others give it back. */
-  const makeMain = (session: ChatSession) => {
-    setPinned.mutate({ sessionId: session.id, pinned: true });
-    for (const other of sessions) {
-      if (other.agent_id === session.agent_id && other.id !== session.id && other.pinned) {
-        setPinned.mutate({ sessionId: other.id, pinned: false });
-      }
-    }
-  };
-
-  const chatActions = (session: ChatSession, isMain: boolean): RowActionItem[][] => {
-    const href = `${paths.chat()}?session=${session.id}`;
-    return [
-      [
-        {
-          key: "main",
-          icon: <MessageCircle className="size-3.5" />,
-          label: isMain ? t(($) => $.bots.unset_main) : t(($) => $.bots.set_main),
-          onSelect: () =>
-            isMain
-              ? setPinned.mutate({ sessionId: session.id, pinned: false })
-              : makeMain(session),
-        },
-        ...(isMain
-          ? []
-          : [
-              {
-                key: "rename",
-                icon: <Pencil className="size-3.5" />,
-                label: t(($) => $.header.rename),
-                onSelect: () => setPrompt({ sessionId: session.id, kind: "rename" }),
-              },
-            ]),
-        {
-          key: "copy-link",
-          icon: <Link2 className="size-3.5" />,
-          label: tLayout(($) => $.rail.copy_link),
-          onSelect: () => {
-            void copyText(getShareableUrl(href)).then((ok) => {
-              if (ok) toast.success(tLayout(($) => $.rail.link_copied));
-            });
-          },
-        },
-        ...(openInDesktop
-          ? [
-              {
-                key: "open-in-desktop",
-                icon: <Monitor className="size-3.5" />,
-                label: tCommon(($) => $.navigation.open_in_desktop),
-                onSelect: () => openInDesktop(href),
-              },
-            ]
-          : []),
-      ],
-      [
-        taskBySession.has(session.id) && !isMain
-          ? {
-              key: "stop",
-              icon: <Square className="size-3 fill-current" />,
-              label: t(($) => $.session_history.row_stop_aria),
-              danger: true,
-              onSelect: () => setPrompt({ sessionId: session.id, kind: "stop" }),
-            }
-          : {
-              key: "archive",
-              icon: <Archive className="size-3.5" />,
-              label: t(($) => $.list.archive),
-              disabled: taskBySession.has(session.id),
-              onSelect: () => onArchive(session),
-            },
-      ],
-    ];
   };
 
   const menuGroups = (target: MenuTarget | null): RowActionItem[][] => {

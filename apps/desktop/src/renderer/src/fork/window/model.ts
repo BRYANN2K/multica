@@ -16,13 +16,16 @@ function parse(url: string) {
 /** The place of a tab, per workspace and project: what each project remembers. */
 export const scopeOf = (slug: string, projectId: string | null): string => `${slug}/${projectId ?? ""}`;
 
-/** Null for a page that belongs to no mode. */
+/** Null for a page that belongs to no mode, and for every tool. */
 export function modeOfUrl(url: string): WindowMode | null {
   if (isHomeUrl(url)) return "home";
-  const { page, id } = parse(url);
+  const { page, id, query } = parse(url);
   switch (page) {
     case "inbox":
-      return "pilot";
+      // The notifications are read over the work, they are not a place of Pilot.
+      return query.get("view") === "inbox" ? null : "pilot";
+    case "factory":
+    case "workflows":
     case "issues":
     case "compose":
     case "my-issues":
@@ -32,7 +35,6 @@ export function modeOfUrl(url: string): WindowMode | null {
       return id ? "tasks" : null;
     case "chat":
       return "talk";
-    case "diffs":
     case "review":
       return "review";
     default:
@@ -40,7 +42,7 @@ export function modeOfUrl(url: string): WindowMode | null {
   }
 }
 
-/** A list of tasks, not one of them: the side list starts closed there. */
+/** A list of tasks, not one of them: the side list remembers its own choice there. */
 export function isBoard(url: string): boolean {
   const { page, id } = parse(url);
   if (page === "issues") return !id;
@@ -53,7 +55,8 @@ export type SideKey = WindowMode | "board" | "page";
 
 export const sideKey = (url: string): SideKey => (isBoard(url) ? "board" : (modeOfUrl(url) ?? "page"));
 
-export function modeRoot(mode: WindowMode, slug: string, projectId: string | null): string {
+/** The first page of a mode. */
+export function modeRoot(mode: WindowMode, slug: string): string {
   const workspace = paths.workspace(slug);
   switch (mode) {
     case "home":
@@ -61,11 +64,11 @@ export function modeRoot(mode: WindowMode, slug: string, projectId: string | nul
     case "pilot":
       return workspace.inbox();
     case "tasks":
-      return projectId ? workspace.projectDetail(projectId) : workspace.issues();
+      return `/${slug}/factory`;
     case "talk":
       return workspace.chat();
     case "review":
-      return `/${slug}/diffs`;
+      return `/${slug}/review`;
   }
 }
 

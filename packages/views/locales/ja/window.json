@@ -4,16 +4,37 @@
     "label": "作業モード",
     "home": "ホーム",
     "pilot": "指揮",
-    "tasks": "タスク",
+    "tasks": "ファクトリー",
     "talk": "チャット",
-    "review": "レビュー"
+    "review": "レビュー",
+    "count": "対応待ち {{count}} 件"
   },
   "search": "検索",
   "side": {
     "label": "サイドリスト",
     "show": "サイドリストを表示",
     "hide": "サイドリストを隠す",
-    "places": "移動先"
+    "places": "移動先",
+    "this_mac": "この Mac",
+    "this_computer": "このコンピュータ",
+    "agents": "エージェント",
+    "new_discussion": "新しいチャット",
+    "with_whom": "誰と話しますか？",
+    "no_agent": "エージェントはまだいません",
+    "create_agent": "エージェントを作成",
+    "all_discussions": "すべてのチャット",
+    "archives_other": "アーカイブ {{count}} 件",
+    "others_other": "ほかのチャット {{count}} 件",
+    "idle_other": "ほか {{count}} 件が待機中",
+    "show_all": "すべて表示（{{count}}）",
+    "thread_actions": "{{title}} の操作",
+    "project_chat": "プロジェクトのチャット",
+    "new_project": "新しいプロジェクト",
+    "at_work_other": "{{count}} 件実行中",
+    "running": "実行中",
+    "stop_run": "{{name}} を停止",
+    "stop_failed": "実行を停止できませんでした",
+    "elsewhere": "その他"
   },
   "panel": {
     "label": "右パネル",
@@ -37,14 +58,8 @@
   },
   "status": {
     "label": "ステータス",
-    "at_work_other": "{{count}} 件が作業中",
-    "waiting_other": "{{count}} 件が対応待ち",
     "machines_offline_other": "{{count}} 台のマシンがオフライン",
-    "online_names_other": "{{names}} がオンライン",
-    "online_count_other": "{{count}} 台のマシンがオンライン",
-    "offline_more_other": "{{count}} 台がオフライン",
-    "ahead_other": "{{branch}} より {{count}} 件先行",
-    "level": "{{branch}} と同じ状態"
+    "ahead_other": "{{branch}} より {{count}} 件先行"
   },
   "menu": {
     "sidebar": "すべてのサイドバー"
@@ -66,5 +81,38 @@
     "description": "アプリの起動時に表示する画面です。リンクや通知からは引き続きそのページが開きます。",
     "home": "ホーム",
     "last": "前回のページ"
+  },
+  "strip": {
+    "label": "開いているツール",
+    "changes": "変更",
+    "open": "開く",
+    "add": "新しいツール",
+    "search": "ブラウザ、ファイル、ターミナル…",
+    "tools": "ツール {{count}} 件",
+    "close": "{{name}} を閉じる",
+    "unseen": "新着",
+    "reopen": "閉じたツールを開き直す",
+    "back": "ページに戻る"
+  },
+  "discussions": {
+    "tabs": "表示するチャット",
+    "all": "すべて",
+    "unread": "未読",
+    "archived": "アーカイブ",
+    "search": "タイトルを検索",
+    "count_other": "{{count}} 件",
+    "today": "今日",
+    "week": "今週",
+    "none": "チャットはまだありません",
+    "none_unread": "すべて既読です",
+    "none_archived": "アーカイブはありません",
+    "none_found": "一致するタイトルはありません",
+    "restore": "元に戻す",
+    "delete": "削除",
+    "title": "{{name}} とのチャット",
+    "removed_agent": "削除されたエージェント"
+  },
+  "recent": {
+    "title": "最近のページ"
   }
 }

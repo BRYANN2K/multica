@@ -1,6 +1,8 @@
 // One browser tab: the address bar, the page itself, and the tools around it.
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCurrentWorkspace } from "@multica/core/paths";
+import { projectResourcesOptions } from "@multica/core/projects";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -97,6 +99,7 @@ export function pageHandOver(task: string, tabId: string, url: string): string {
 export function BrowserView({
   tabId,
   initialUrl,
+  projectId,
   active,
   beside = false,
   alone = false,
@@ -104,6 +107,8 @@ export function BrowserView({
 }: {
   tabId: string;
   initialUrl: string;
+  /** The project this tool was opened in. */
+  projectId?: string | null;
   /** In the center. */
   active: boolean;
   /** Shown beside the center. */
@@ -539,7 +544,7 @@ export function BrowserView({
               />
             </PageStage>
           ) : (
-            <StartPage onOpen={go} />
+            <StartPage projectId={projectId} onOpen={go} />
           )}
           {page.error ? (
             <div className="absolute inset-0 bg-page-canvas">
@@ -627,9 +632,15 @@ function PageFind({ webview, onClose }: { webview: Webview; onClose: () => void 
   );
 }
 
-/** An empty tab offers what is running on this Mac right now. */
-function StartPage({ onOpen }: { onOpen: (url: string) => void }) {
+/** An empty tab offers what is running on this Mac right now, its project's servers first. */
+function StartPage({ projectId, onOpen }: { projectId?: string | null; onOpen: (url: string) => void }) {
   const { t } = useT("workbench");
+  const { t: tWindow } = useT("window");
+  const wsId = useCurrentWorkspace()?.id;
+  const resources = useQuery({
+    ...projectResourcesOptions(wsId ?? "", projectId ?? ""),
+    enabled: Boolean(wsId && projectId),
+  });
   const servers = useQuery({
     queryKey: ["fork", "local-servers"],
     queryFn: () => window.desktopAPI.forkWorkbench.listLocalServers(),
@@ -643,26 +654,40 @@ function StartPage({ onOpen }: { onOpen: (url: string) => void }) {
       </Message>
     );
   }
+  const folders = (resources.data ?? []).flatMap((resource) => {
+    const path = (resource.resource_ref as { local_path?: unknown } | undefined)?.local_path;
+    return resource.resource_type === "local_directory" && typeof path === "string" && path ? [path] : [];
+  });
+  const inProject = (cwd?: string) => Boolean(cwd && folders.some((folder) => cwd === folder || cwd.startsWith(`${folder}/`)));
+  const here = servers.data.filter((server) => inProject(server.cwd));
+  const elsewhere = servers.data.filter((server) => !inProject(server.cwd));
+  const rows = (list: typeof servers.data) => (
+    <ul>
+      {list.map((server) => (
+        <li key={server.url}>
+          <button
+            type="button"
+            onClick={() => onOpen(server.url)}
+            className="flex h-9 w-full items-center gap-2 rounded-md px-2 text-left text-label outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Globe className="size-4 shrink-0 text-muted-foreground" />
+            <span className="truncate">{server.name}</span>
+            <span className="ml-auto shrink-0 font-mono text-caption text-muted-foreground">
+              {shortAddress(server.url)}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <div className="mx-auto w-full max-w-lg px-6 pt-16">
       <h2 className="mb-2 px-2 text-caption text-muted-foreground">{t(($) => $.browser.running_here)}</h2>
-      <ul>
-        {servers.data.map((server) => (
-          <li key={server.url}>
-            <button
-              type="button"
-              onClick={() => onOpen(server.url)}
-              className="flex h-9 w-full items-center gap-2 rounded-md px-2 text-left text-label outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <Globe className="size-4 shrink-0 text-muted-foreground" />
-              <span className="truncate">{server.name}</span>
-              <span className="ml-auto shrink-0 font-mono text-caption text-muted-foreground">
-                {shortAddress(server.url)}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      {here.length > 0 && rows(here)}
+      {here.length > 0 && elsewhere.length > 0 && (
+        <h3 className="mt-3 mb-2 px-2 text-caption text-muted-foreground">{tWindow(($) => $.side.elsewhere)}</h3>
+      )}
+      {elsewhere.length > 0 && rows(elsewhere)}
     </div>
   );
 }

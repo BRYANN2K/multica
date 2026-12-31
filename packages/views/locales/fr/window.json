@@ -4,16 +4,41 @@
     "label": "Mode de travail",
     "home": "Accueil",
     "pilot": "Piloter",
-    "tasks": "Tâches",
+    "tasks": "Usine",
     "talk": "Discuter",
-    "review": "Relire"
+    "review": "Relire",
+    "count": "{{count}} en attente"
   },
   "search": "Rechercher",
   "side": {
     "label": "Liste latérale",
     "show": "Afficher la liste latérale",
     "hide": "Masquer la liste latérale",
-    "places": "Destinations"
+    "places": "Destinations",
+    "this_mac": "Ce Mac",
+    "this_computer": "Cet ordinateur",
+    "agents": "Agents",
+    "new_discussion": "Nouvelle discussion",
+    "with_whom": "Avec qui ?",
+    "no_agent": "Aucun agent pour l'instant",
+    "create_agent": "Créer un agent",
+    "all_discussions": "Toutes les discussions",
+    "archives_one": "{{count}} archivée",
+    "archives_other": "{{count}} archivées",
+    "others_one": "{{count}} autre discussion",
+    "others_other": "{{count}} autres discussions",
+    "idle_one": "{{count}} autre au repos",
+    "idle_other": "{{count}} autres au repos",
+    "show_all": "Tout afficher ({{count}})",
+    "thread_actions": "Actions pour {{title}}",
+    "project_chat": "Discussion du projet",
+    "new_project": "Nouveau projet",
+    "at_work_one": "{{count}} au travail",
+    "at_work_other": "{{count}} au travail",
+    "running": "Exécutions en cours",
+    "stop_run": "Arrêter {{name}}",
+    "stop_failed": "Impossible d'arrêter l'exécution",
+    "elsewhere": "Ailleurs"
   },
   "panel": {
     "label": "Panneau de droite",
@@ -37,21 +62,10 @@
   },
   "status": {
     "label": "État",
-    "at_work_one": "{{count}} au travail",
-    "at_work_other": "{{count}} au travail",
-    "waiting_one": "{{count}} vous attend",
-    "waiting_other": "{{count}} vous attendent",
     "machines_offline_one": "{{count}} machine hors ligne",
     "machines_offline_other": "{{count}} machines hors ligne",
-    "online_names_one": "{{names}} en ligne",
-    "online_names_other": "{{names}} en ligne",
-    "online_count_one": "{{count}} machine en ligne",
-    "online_count_other": "{{count}} machines en ligne",
-    "offline_more_one": "{{count}} hors ligne",
-    "offline_more_other": "{{count}} hors ligne",
     "ahead_one": "{{count}} d'avance sur {{branch}}",
-    "ahead_other": "{{count}} d'avance sur {{branch}}",
-    "level": "au niveau de {{branch}}"
+    "ahead_other": "{{count}} d'avance sur {{branch}}"
   },
   "menu": {
     "sidebar": "Barre latérale complète"
@@ -73,5 +87,39 @@
     "description": "Ce que l'application affiche au démarrage. Un lien ou une notification ouvre toujours sa page.",
     "home": "Accueil",
     "last": "Dernière page"
+  },
+  "strip": {
+    "label": "Outils ouverts",
+    "changes": "Modifications",
+    "open": "Ouvrir",
+    "add": "Nouvel outil",
+    "search": "Navigateur, fichiers, terminal…",
+    "tools": "{{count}} outils",
+    "close": "Fermer {{name}}",
+    "unseen": "Nouveau",
+    "reopen": "Rouvrir l’outil fermé",
+    "back": "Revenir à la page"
+  },
+  "discussions": {
+    "tabs": "Quelles discussions",
+    "all": "Toutes",
+    "unread": "Non lues",
+    "archived": "Archivées",
+    "search": "Chercher un titre",
+    "count_one": "{{count}} discussion",
+    "count_other": "{{count}} discussions",
+    "today": "Aujourd'hui",
+    "week": "Cette semaine",
+    "none": "Aucune discussion pour l'instant",
+    "none_unread": "Tout est lu",
+    "none_archived": "Rien d'archivé",
+    "none_found": "Aucun titre ne correspond",
+    "restore": "Restaurer",
+    "delete": "Supprimer",
+    "title": "Discussions avec {{name}}",
+    "removed_agent": "un agent supprimé"
+  },
+  "recent": {
+    "title": "Pages récentes"
   }
 }

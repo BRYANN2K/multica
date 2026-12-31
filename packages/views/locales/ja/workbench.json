@@ -116,7 +116,7 @@
       "apps": "環境, プレビュー, ディスク容量"
     },
     "not_saved": "設定を保存できませんでした",
-    "sources": "チケットページ",
+    "sources": "LinearとGitHubページ",
     "sources_hint": "各チームとリポジトリのチケットをどのプロジェクトに入れるか。",
     "source_found": "自動",
     "source_hidden": "表示しない",
@@ -426,11 +426,11 @@
     "browser": "ブラウザ",
     "files": "ファイル",
     "file": "ファイル",
-    "diffs": "差分",
+    "diffs": "変更",
     "review": "レビュー",
     "review_of": "{{issue}} のレビュー",
     "terminal": "ターミナル",
-    "tracker": "チケット",
+    "tracker": "LinearとGitHub",
     "results": "成果"
   },
   "files": {
@@ -475,7 +475,7 @@
     "has_changes": "変更あり"
   },
   "tickets": {
-    "title": "チケット",
+    "title": "LinearとGitHub",
     "review": "{{title}} をレビュー",
     "status_of": "{{ticket}} のステータス: {{status}}",
     "in_text_other": "本文にあと {{count}} 件",

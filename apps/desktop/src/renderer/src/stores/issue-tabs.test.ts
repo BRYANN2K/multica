@@ -3,7 +3,7 @@ import { useIssueOpeningStore } from "@multica/core/issues/stores/issue-opening-
 import { useIssueDraftStore } from "@multica/core/issues/stores/draft-store";
 import { resetAllRegisteredDrafts } from "@multica/core/drafts";
 import { getActiveTab, useTabStore } from "./tab-store";
-import { issueTabDraft, openIssueTab, replaceIssueTab, trackIssueTabs } from "./issue-tabs";
+import { adoptComposeDraft, issueTabDraft, openIssueTab, replaceIssueTab, trackIssueTabs } from "./issue-tabs";
 
 const store = useTabStore.getState;
 const current = () => getActiveTab(store())!;
@@ -121,5 +121,28 @@ describe("desktop issue drafts", () => {
     resetAllRegisteredDrafts();
     next.getState().setDraft({ description: "late" });
     expect(issueTabDraft(current().url).getState().draft.description).toBe("");
+  });
+});
+
+describe("adoptComposeDraft", () => {
+  it("moves the unsent task of an old tab into the dialog's empty draft, once", () => {
+    openIssueTab();
+    const url = getActiveTab(useTabStore.getState())!.url;
+    issueTabDraft(url).getState().setDraft({ title: "Half written", projectId: "p1" });
+
+    adoptComposeDraft("acme");
+    expect(useIssueDraftStore.getState().draft).toMatchObject({ title: "Half written", projectId: "p1" });
+    expect(issueTabDraft(url).getState().hasDraft()).toBe(false);
+  });
+
+  it("leaves both alone when the dialog already holds one", () => {
+    openIssueTab();
+    const url = getActiveTab(useTabStore.getState())!.url;
+    issueTabDraft(url).getState().setDraft({ title: "From the tab" });
+    useIssueDraftStore.getState().setDraft({ title: "In the dialog" });
+
+    adoptComposeDraft("acme");
+    expect(useIssueDraftStore.getState().draft.title).toBe("In the dialog");
+    expect(issueTabDraft(url).getState().draft.title).toBe("From the tab");
   });
 });

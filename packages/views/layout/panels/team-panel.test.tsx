@@ -368,7 +368,7 @@ describe("TeamPanel runtime badge", () => {
       }),
     ]);
 
-    const link = screen.getByRole("link", { name: /^Runtimes/ });
+    const link = screen.getByRole("link", { name: /^Machines/ });
     expect(within(link).getByText("4 online")).toHaveClass("text-success");
     expect(link).not.toHaveTextContent(/offline|\//);
   });
@@ -377,7 +377,7 @@ describe("TeamPanel runtime badge", () => {
     const online = runtime();
     const stale = runtime({ id: "rt-stale", provider: "codex", status: "offline" });
     renderPanel([online, stale]);
-    const link = screen.getByRole("link", { name: /^Runtimes/ });
+    const link = screen.getByRole("link", { name: /^Machines/ });
 
     expect(within(link).getByText("1 online")).toHaveClass("text-success");
 
@@ -407,14 +407,14 @@ describe("TeamPanel runtime badge", () => {
       }),
     ]);
 
-    const link = screen.getByRole("link", { name: /^Runtimes/ });
+    const link = screen.getByRole("link", { name: /^Machines/ });
     expect(within(link).getByText("1 online")).toHaveClass("text-success");
   });
 
   it("hides the badge when there are no machines", () => {
     renderPanel([]);
 
-    expect(screen.getByRole("link", { name: "Runtimes" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Machines" })).toBeInTheDocument();
     expect(screen.queryByText(/online|offline/)).not.toBeInTheDocument();
   });
 });

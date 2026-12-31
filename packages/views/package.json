@@ -10,6 +10,8 @@
   },
   "exports": {
     "./navigation": "./navigation/index.ts",
+    "./factory": "./factory/index.tsx",
+    "./review-queue": "./review-queue/index.tsx",
     "./dev-toolbar": "./dev-toolbar/index.ts",
     "./common/actor-avatar": "./common/actor-avatar.tsx",
     "./common/appearance-sync": "./common/appearance-sync.tsx",

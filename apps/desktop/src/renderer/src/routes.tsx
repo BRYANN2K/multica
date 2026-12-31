@@ -14,6 +14,7 @@ import { IssuesPage } from "@multica/views/issues/components";
 // render, and React holds the content for 300ms after a Suspense fallback
 // shows, which delayed opening an issue on launch by ~140ms (MUL-11039).
 import { IssueDetailPage } from "./pages/issue-detail-page";
+import { DiscussionsRoute } from "./fork/window/discussions-route";
 
 const DocsHomePage = lazy(() => import("@multica/views/docs").then((m) => ({ default: m.DocsHomePage })));
 const DocRoute = lazy(() => import("./pages/doc-pages").then((m) => ({ default: m.DocRoute })));
@@ -53,6 +54,8 @@ const IssueReviewPage = lazy(() =>
   import("./fork/review/issue-review-page").then((m) => ({ default: m.IssueReviewPage })),
 );
 const ResultsPage = lazy(() => import("@multica/views/projects/scoreboard").then((m) => ({ default: m.ResultsPage })));
+const FactoryPage = lazy(() => import("@multica/views/factory").then((m) => ({ default: m.FactoryPage })));
+const ReviewQueuePage = lazy(() => import("@multica/views/review-queue").then((m) => ({ default: m.ReviewQueuePage })));
 const TrackerPage = lazy(() => import("./fork/tracker/tracker-page").then((m) => ({ default: m.TrackerPage })));
 const TerminalPage = lazy(() => import("./fork/terminal/terminal-page").then((m) => ({ default: m.TerminalPage })));
 
@@ -171,6 +174,7 @@ export const appRoutes: RouteObject[] = [
           { path: "squads/:id", element: <SquadDetailPageView /> },
           { path: "inbox", element: <InboxPage /> },
           { path: "chat", element: <ChatPage /> },
+          { path: "chat/all/:agentId", element: <DiscussionsRoute /> },
           { path: "chat-preview/:sessionId/:messageId/:previewKey", element: <ChatPreviewRoute /> },
           { path: "attachments/:id/preview", element: <AttachmentPreviewRoute /> },
           { path: "usage", element: <DashboardPage /> },
@@ -182,6 +186,8 @@ export const appRoutes: RouteObject[] = [
           { path: "diffs", element: <DiffsPage /> },
           { path: "tracker", element: <TrackerPage /> },
           { path: "results", element: <ResultsPage /> },
+          { path: "factory", element: <FactoryPage /> },
+          { path: "review", element: <ReviewQueuePage /> },
           { path: "review/:issueId", element: <IssueReviewPage /> },
           { path: "terminal/:termId", element: <TerminalPage /> },
         ],
