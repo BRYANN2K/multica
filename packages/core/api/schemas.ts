@@ -1509,6 +1509,12 @@ const agentQuestionFields = {
   question_dismissed: z.boolean().optional().catch(undefined),
   reply_actions: CommentReplyActionsSchema,
   reply_actions_text: z.string().nullable().optional().catch(undefined),
+  // A server notice; anything malformed leaves the English text as it is.
+  notice: z
+    .object({ code: z.string(), values: z.record(z.string(), z.unknown()).optional().catch(undefined) })
+    .nullable()
+    .optional()
+    .catch(undefined),
 };
 
 const TimelineEntrySchema = z.object({

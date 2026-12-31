@@ -14,6 +14,8 @@ export interface TaskHistory {
   steps: Map<string, StepVisit>;
   /** Times it came back to a step earlier in the path. */
   returns: Map<string, number>;
+  /** When each of those happened, by the step come back to. */
+  returnTimes: Map<string, number[]>;
   /** When it entered the step it is on. */
   since: number;
 }
@@ -36,6 +38,7 @@ export function historyOf(
 
   const steps = new Map<string, StepVisit>();
   const returns = new Map<string, number>();
+  const returnTimes = new Map<string, number[]>();
   const spend = (key: string, start: number, end: number) => {
     const visit = steps.get(key) ?? { seconds: 0, visits: 0, last: 0 };
     visit.seconds += Math.max(0, (end - start) / 1000);
@@ -50,7 +53,10 @@ export function historyOf(
     spend(current, start, move.at);
     const before = order.indexOf(current);
     const after = order.indexOf(move.to);
-    if (before >= 0 && after >= 0 && after < before) returns.set(move.to, (returns.get(move.to) ?? 0) + 1);
+    if (before >= 0 && after >= 0 && after < before) {
+      returns.set(move.to, (returns.get(move.to) ?? 0) + 1);
+      returnTimes.set(move.to, [...(returnTimes.get(move.to) ?? []), move.at]);
+    }
     current = move.to;
     start = move.at;
   }
@@ -61,5 +67,14 @@ export function historyOf(
     start = now;
   }
   spend(current, start, now);
-  return { steps, returns, since: start };
+  return { steps, returns, returnTimes, since: start };
+}
+
+/**
+ * How often the task came back to a step, as its returns limit counts it: from
+ * the last time a person let it go, and not from a step it was set aside on.
+ */
+export function returnsSince(history: TaskHistory, step: string, since: string | null): number {
+  const from = since ? Date.parse(since) : Number.NEGATIVE_INFINITY;
+  return (history.returnTimes.get(step) ?? []).filter((at) => at > from).length;
 }

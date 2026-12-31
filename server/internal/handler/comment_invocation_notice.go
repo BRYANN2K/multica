@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -46,24 +47,30 @@ func (h *Handler) noteCommentInvocationDenied(ctx context.Context, issue db.Issu
 	}
 	var content strings.Builder
 	fmt.Fprintf(&content, "These mentions did not start when the parent comment was submitted on %s:\n", comment.UpdatedAt.Time.UTC().Format("Jan 2, 2006 at 15:04:05 MST"))
+	// The same labels, and nothing more, go to the app.
+	named := make([]string, 0, len(denied))
 	for _, outcome := range denied {
 		label := labels[outcome.TargetType+":"+outcome.TargetID]
 		if label == "" {
 			label = outcome.TargetType + " " + outcome.TargetID
 		}
+		named = append(named, label)
 		fmt.Fprintf(&content, "\n- **%s**: Target not found or permission not granted.", escapeMarkdownInline(label))
 	}
-	h.noteTriggerFailure(ctx, issue, content.String(), comment.ID)
+	h.noteTriggerFailure(ctx, issue, content.String(), service.CommentNotice{
+		Code:   service.NoticeMentionsDenied,
+		Values: map[string]any{"at": comment.UpdatedAt.Time.UTC().Format(time.RFC3339), "mentions": named},
+	}, comment.ID)
 }
 
 // noteTriggerFailure extends the existing runtime refusal comments. Notices
 // are best-effort and bypass the comment-trigger pipeline to avoid new runs.
-func (h *Handler) noteTriggerFailure(ctx context.Context, issue db.Issue, content string, parentID pgtype.UUID, logAttrs ...slog.Attr) {
+func (h *Handler) noteTriggerFailure(ctx context.Context, issue db.Issue, content string, notice service.CommentNotice, parentID pgtype.UUID, logAttrs ...slog.Attr) {
 	params := db.CreateCommentParams{
 		ID: dbid.NewV7(), IssueID: issue.ID, WorkspaceID: issue.WorkspaceID,
 		AuthorType: "system", AuthorID: pgtype.UUID{Valid: true},
 		// A notice is cut to the comment limit rather than lost.
-		Content: fieldlimit.TruncateCommentContent(content), Type: "system", ParentID: parentID,
+		Content: fieldlimit.TruncateCommentContent(content), Type: "system", ParentID: parentID, Notice: notice.JSON(),
 	}
 	created, err := h.createTriggerFailureComment(ctx, params)
 	if err != nil {

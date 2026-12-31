@@ -152,7 +152,7 @@ export function timelineRowContent(
     const bodies: TimelineRowBody[] = [];
     for (const entry of item.entries) {
       if (!isDeletedComment(entry) && entry.content) {
-        bodies.push({ key: entry.id, anchorId: entry.id, markdown: entry.content });
+        bodies.push({ key: entry.id, anchorId: entry.id, markdown: entry.notice_text ?? entry.content });
       }
     }
     return { shape: "thread", bodies };

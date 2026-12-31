@@ -73,6 +73,7 @@ function toAnswer(question: AgentQuestionItem, draft: QuestionItemDraft | undefi
  * interactive buttons.
  */
 export function commentVisibleText(entry: TimelineEntry): string {
+  if (!isDeletedComment(entry) && entry.notice_text) return entry.notice_text;
   if (
     !isDeletedComment(entry) &&
     entry.reply_actions &&

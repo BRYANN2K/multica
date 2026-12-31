@@ -164,8 +164,13 @@ func (h *Handler) runWorkflowGate(ctx context.Context, workspaceID, issueID pgty
 		if current, ok := view.Step(issue.Status); ok {
 			target = current.BackStatusKey
 		}
-		h.noteTriggerFailure(ctx, issue, failedChecksComment(prs,
-			resolver.Words(ctx, h.Queries, issue.Status), target, resolver.Words(ctx, h.Queries, target)), pgtype.UUID{})
+		step := resolver.Words(ctx, h.Queries, issue.Status)
+		targetName := ""
+		if target != "" {
+			targetName = resolver.Words(ctx, h.Queries, target)
+		}
+		h.noteTriggerFailure(ctx, issue, failedChecksComment(prs, step, target, targetName),
+			failedChecksNotice(prs, issue.Status, step, target, targetName), pgtype.UUID{})
 		// The comment moved the task's revision on, which would refuse the move
 		// below. Read it again, and let a move made meanwhile win.
 		current, err := h.Queries.GetIssueInWorkspace(ctx, db.GetIssueInWorkspaceParams{ID: issueID, WorkspaceID: workspaceID})
@@ -187,6 +192,29 @@ func (h *Handler) runWorkflowGate(ctx context.Context, workspaceID, issueID pgty
 	return err
 }
 
+// failedChecksNotice is what failedChecksComment says, for the app.
+func failedChecksNotice(prs []service.GatePullRequest, step, stepName, target, targetName string) service.CommentNotice {
+	failed := []map[string]any{}
+	for _, pr := range prs {
+		if pr.Result != service.GateFailed {
+			continue
+		}
+		names, more := namedChecks(pr)
+		failed = append(failed, map[string]any{"label": pr.Label, "url": pr.URL, "checks": names, "more": more})
+	}
+	return service.CommentNotice{Code: service.NoticeChecksFailed, Values: map[string]any{
+		"step": step, "step_name": stepName, "target": target, "target_name": targetName, "pull_requests": failed,
+	}}
+}
+
+// namedChecks is the failed checks a notice names, and how many more there are.
+func namedChecks(pr service.GatePullRequest) ([]string, int) {
+	if len(pr.FailedNames) > maxNamedFailedChecks {
+		return pr.FailedNames[:maxNamedFailedChecks], len(pr.FailedNames) - maxNamedFailedChecks
+	}
+	return append([]string{}, pr.FailedNames...), 0
+}
+
 // failedChecksComment names what failed, for the people and the agent that
 // read the task next.
 func failedChecksComment(prs []service.GatePullRequest, step, target, targetName string) string {
@@ -196,12 +224,7 @@ func failedChecksComment(prs []service.GatePullRequest, step, target, targetName
 		if pr.Result != service.GateFailed {
 			continue
 		}
-		names := pr.FailedNames
-		more := 0
-		if len(names) > maxNamedFailedChecks {
-			more = len(names) - maxNamedFailedChecks
-			names = names[:maxNamedFailedChecks]
-		}
+		names, more := namedChecks(pr)
 		list := strings.Join(names, ", ")
 		if list == "" {
 			list = "a check without a name"

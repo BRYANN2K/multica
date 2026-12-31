@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/multica-ai/multica/server/internal/fieldlimit"
+	"github.com/multica-ai/multica/server/internal/service"
 	"github.com/multica-ai/multica/server/internal/testutil"
 	publicapiv1 "github.com/multica-ai/multica/server/pkg/publicapi/v1"
 )
@@ -142,7 +143,7 @@ func TestTriggerFailureNoticeIsTruncated(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	testHandler.noteTriggerFailure(context.Background(), issue, strings.Repeat("界", commentMax+10), pgtype.UUID{})
+	testHandler.noteTriggerFailure(context.Background(), issue, strings.Repeat("界", commentMax+10), service.CommentNotice{}, pgtype.UUID{})
 	var content string
 	if err := testPool.QueryRow(context.Background(), `SELECT content FROM comment WHERE issue_id = $1 AND author_type = 'system'`, issueID).Scan(&content); err != nil {
 		t.Fatalf("notice was not written: %v", err)

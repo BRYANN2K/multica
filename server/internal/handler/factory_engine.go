@@ -127,7 +127,10 @@ func (h *Handler) recordWorkflowHold(ctx context.Context, issue db.Issue, hold w
 	step := resolver.Words(ctx, h.Queries, issue.Status)
 	h.noteTriggerFailure(ctx, issue, fmt.Sprintf(
 		"This task came back to %q %d times; the step allows %d. No run starts: it waits for a person, who can let it go again.",
-		step, hold.returns, hold.maxReturns), pgtype.UUID{})
+		step, hold.returns, hold.maxReturns), service.CommentNotice{
+		Code:   service.NoticeReturnsHeld,
+		Values: map[string]any{"step": issue.Status, "step_name": step, "returns": hold.returns, "max_returns": hold.maxReturns},
+	}, pgtype.UUID{})
 	if !hold.personID.Valid {
 		return
 	}
@@ -274,7 +277,11 @@ func (h *Handler) startWorkflowRun(ctx context.Context, issue db.Issue) {
 	}
 	if err != nil && !errors.Is(err, service.ErrDuplicatePendingTask) {
 		slog.Warn("workflow: run for the step did not start", "issue_id", uuidToString(issue.ID), "error", err)
-		h.noteTriggerFailure(ctx, issue, "The workflow moved this task, but the step's run could not start.", pgtype.UUID{})
+		resolver := issuestatus.NewResolver(issue.WorkspaceID)
+		h.noteTriggerFailure(ctx, issue, "The workflow moved this task, but the step's run could not start.", service.CommentNotice{
+			Code:   service.NoticeRunNotStarted,
+			Values: map[string]any{"step": issue.Status, "step_name": resolver.Words(ctx, h.Queries, issue.Status)},
+		}, pgtype.UUID{})
 	}
 }
 

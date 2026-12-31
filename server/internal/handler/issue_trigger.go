@@ -155,7 +155,7 @@ func (h *Handler) resolveIssueRun(r *http.Request, issue db.Issue, trigger servi
 		return nil
 	}
 	if reason == ReasonInvocationNotAllowed && !suppressRun {
-		h.noteTriggerFailure(r.Context(), issue, issueRunInvocationDeniedNotice, pgtype.UUID{})
+		h.noteTriggerFailure(r.Context(), issue, issueRunInvocationDeniedNotice, service.CommentNotice{Code: service.NoticeInvocationDenied}, pgtype.UUID{})
 	}
 	if !h.callerCanInvokeIssueAssignee(r.Context(), issue, actorType, actorID, actor, workspaceID) {
 		status, reason = DispatchBlocked, ReasonInvocationNotAllowed

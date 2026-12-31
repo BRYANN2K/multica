@@ -87,5 +87,24 @@
     "told": "{{name}} was told.",
     "release": "Let it go again",
     "failed": "The task is still held"
+  },
+  "notice": {
+    "returns_held_one": "This task came back to “{{step}}” {{count}} time; the step allows {{max}}. No run starts: it waits for a person, who can let it go again.",
+    "returns_held_other": "This task came back to “{{step}}” {{count}} times; the step allows {{max}}. No run starts: it waits for a person, who can let it go again.",
+    "run_not_started": "The workflow moved this task to “{{step}}”, but the step’s run could not start.",
+    "checks_failed": "Checks failed.",
+    "unnamed_check": "a check without a name",
+    "and_more": "{{checks}} and {{count}} more",
+    "sent_back": "Sent back to “{{step}}”.",
+    "stays": "The task stays on “{{step}}”: the step has no send-back status.",
+    "invocation_denied": "This change did not start the assignee: whoever made it is not allowed to invoke it, and it will not start on its own when blockers finish. Someone allowed to invoke it can start it, for example by mentioning it in a comment.",
+    "mentions_denied": "These mentions did not start when the parent comment was submitted on {{date}}:",
+    "mention_denied": "**{{name}}**: Target not found or permission not granted.",
+    "assigned_agent": "The assigned agent",
+    "runtime_access_denied": "{{name}} cannot run on this private runtime, so this trigger was not queued. Ask its owner to share the runtime with the agent owner or make it public, or rebind or copy the agent to a runtime its owner can use.",
+    "runtime_profile_missing": "{{name}} could not start: the DeepSeek Harness CLI is installed on that machine, but its `multica` runtime profile is missing or needs migration, so this trigger was not queued.\n\nBuild a compatible `@multica-ai/dsh-runtime` bundle from [multica-ai/dsh-multica-runtime](https://github.com/multica-ai/dsh-multica-runtime#local-development), following its README’s DSH version requirements. For a missing profile, install the built directory or tarball with `dsh plugin --profile multica add`, or set `MULTICA_DSH_PROFILE_BUNDLE` for the daemon to install it.\n\nFor an existing bridge configuration, back up the profile and install the compatible bundle manually. In `dsh.profile.bundles`, replace `dsh-profile-multica` with `@multica-ai/dsh-runtime`; if both are listed, remove `dsh-profile-multica`. If the first-party runtime is only in `dependencies`, add it to `dsh.profile.bundles`. `MULTICA_DSH_PROFILE_BUNDLE` will not migrate an existing bridge configuration.\n\nIf the profile probe names incompatible DSH core packages after an application upgrade, back up the profile manifest and review its profile-local core dependency overrides. Use core packages compatible with the installed application while keeping the independent plugins you need. Check the daemon’s profile diagnostic for the package versions and manifest location, then rerun `dsh --profile multica --probe`.\n\nThe runtime registers on its own within a couple of minutes after that; trigger the agent again then.",
+    "runtime_reinstall": "{{name}} could not start: its CLI is installed but cannot be executed on that machine, so this trigger was not queued. Reinstall the agent CLI on that machine with install scripts enabled; the runtime comes back on its own within a couple of minutes.",
+    "runtime_repair": "{{name}} could not start: its CLI is installed but cannot be executed on that machine, so this trigger was not queued.\n\nUsually the package’s postinstall was blocked (npm 12 allowScripts, pnpm 10 approve-builds, `--ignore-scripts`, `--omit=optional`) and the bin entry is still a placeholder. On that machine, run:",
+    "runtime_repair_after": "The runtime comes back on its own within a couple of minutes; trigger the agent again after that."
   }
 }

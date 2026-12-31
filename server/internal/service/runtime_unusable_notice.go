@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"log/slog"
 
 	"github.com/jackc/pgx/v5/pgtype"
@@ -41,6 +42,7 @@ func (s *IssueService) noteRuntimeUnusable(ctx context.Context, issue db.Issue, 
 		Content:     fieldlimit.TruncateCommentContent(RuntimeUnusableNotice(name, verdict)),
 		Type:        "system",
 		ParentID:    pgtype.UUID{Valid: false},
+		Notice:      RuntimeUnusableCode(util.UUIDToString(issue.AssigneeID), name, verdict).JSON(),
 	})
 	if err != nil {
 		slog.Warn("runtime unusable notice: create system comment failed",
@@ -60,6 +62,7 @@ func (s *IssueService) noteRuntimeUnusable(ctx context.Context, issue db.Issue, 
 			"content":     comment.Content,
 			"type":        comment.Type,
 			"revision":    comment.Revision,
+			"notice":      json.RawMessage(comment.Notice),
 		},
 		"issue_title":    issue.Title,
 		"issue_revision": created.IssueRevision,

@@ -292,6 +292,24 @@ func RuntimeUnusableNotice(agentName string, verdict AgentVerdict) string {
 	)
 }
 
+// RuntimeUnusableCode is RuntimeUnusableNotice for the app, chosen by the same
+// reasons.
+func RuntimeUnusableCode(agentID, agentName string, verdict AgentVerdict) CommentNotice {
+	values := map[string]any{"agent_id": agentID, "agent_name": agentName}
+	code := NoticeRuntimeReinstall
+	switch {
+	case verdict.Reason == dispatch.ReasonRuntimeAccessDenied:
+		code = NoticeRuntimeAccessDenied
+	case verdict.Reason == dispatch.ReasonRuntimeProfileMissing:
+		code = NoticeRuntimeProfileMissing
+	case verdict.Repair != nil && verdict.Repair.Command != "":
+		code = NoticeRuntimeRepair
+		values["command"] = verdict.Repair.Command
+		values["shell"] = repairFenceLanguage(verdict.Repair.Shell)
+	}
+	return CommentNotice{Code: code, Values: values}
+}
+
 // runtimeProfileMissingNotice explains a runtime whose CLI runs but whose
 // Multica runtime profile is absent or needs manual migration.
 //

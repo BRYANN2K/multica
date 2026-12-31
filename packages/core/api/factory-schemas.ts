@@ -158,6 +158,8 @@ const CardFactsSchema = z.object({
   issue_id: z.string(),
   lane_key: z.string().nullable().default(null).catch(null),
   hold: IssueHoldSchema.nullable().default(null).catch(null),
+  /** When a person last let the task go; the returns limit counts from there. */
+  returns_since: z.string().nullable().default(null).catch(null),
   question: z
     .object({
       comment_id: z.string(),

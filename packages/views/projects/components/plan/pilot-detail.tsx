@@ -25,6 +25,7 @@ import { ReadonlyContent } from "../../../editor";
 import { useT, useTimeAgo } from "../../../i18n";
 import { AgentQuestionBody, commentQuestion, isOpenQuestion } from "../../../issues/components/agent-question-card";
 import { LanePicker, ReleaseButton } from "../../../issues/components/task-flow";
+import { issueCardFactsOptions } from "@multica/core/factory/card-facts";
 import { LookedAt } from "./looked-at";
 import { useStatusLabel } from "../../../issues/utils/status-label";
 import { AppLink } from "../../../navigation";
@@ -441,8 +442,12 @@ function Held({ decision, card, onDone }: BodyProps & { card?: PlanCard }) {
   const { t } = useT("tasks");
   const wsId = useWorkspaceId();
   const statusLabel = useStatusLabel(wsId);
-  const details = decision.notice?.details ?? {};
   const issue = card?.issue ?? decision.card?.issue;
+  // The notice is from when the task was held: the hold as it stands wins.
+  const held = useQuery(issueCardFactsOptions(wsId, decision.issueId ? [decision.issueId] : [])).data?.byId.get(decision.issueId ?? "")?.hold;
+  const details: Record<string, unknown> = held
+    ? { returns: held.returns, max_returns: held.max_returns, step: held.status_key }
+    : (decision.notice?.details ?? {});
   return (
     <>
       <p className="text-body text-foreground">
