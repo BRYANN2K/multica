@@ -151,8 +151,9 @@ export function FactoryPage({ projectId }: { projectId?: string }) {
   }, [param, projects.isSuccess, projects.isFetching, !!project]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (workflow && !everything && !creating) setWorkflow(wsId, workflow.id);
-  }, [workflow?.id, everything, creating, wsId, setWorkflow]); // eslint-disable-line react-hooks/exhaustive-deps
+    // While the factories are being counted, the one shown is nobody's choice yet.
+    if (workflow && !everything && !creating && !(unsure && summaries.isLoading)) setWorkflow(wsId, workflow.id);
+  }, [workflow?.id, everything, creating, unsure, summaries.isLoading, wsId, setWorkflow]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const here = everything ? "all" : (workflow?.id ?? null);
   const goTo = useCallback(

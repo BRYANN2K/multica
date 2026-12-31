@@ -11,11 +11,12 @@ import type { Agent, AgentTask } from "@multica/core/types";
 import { cn } from "@multica/ui/lib/utils";
 import { ActorAvatar } from "../../../common/actor-avatar";
 import { BotRing } from "../../../common/bot-ring";
+import { useDurationFormat } from "../../../common/duration";
 import { useViewingTimezone } from "../../../common/use-viewing-timezone";
 import { useLocale, useT } from "../../../i18n";
 import { useIssuePeekActions } from "../../../issues/surface/peek-context";
 import { useNavigation } from "../../../navigation";
-import { dayFrom, dayStart, elapsed, hourMarks, ridge, runsOfDay, type DayRun } from "./pilot-day";
+import { dayFrom, dayStart, hourMarks, ridge, runsOfDay, type DayRun } from "./pilot-day";
 import { useFirstRows } from "./show-more";
 
 const SLICES = 72;
@@ -296,6 +297,7 @@ function Doing({ wsId, agentId, ran, cards }: { wsId: string; agentId: string; r
   const { byAgent } = useWorkspacePresenceMap(wsId);
   const { data: snapshot } = useQuery(agentTaskSnapshotOptions(wsId));
   const running = snapshot?.find((task) => task.agent_id === agentId && task.status === "running");
+  const { formatSince } = useDurationFormat();
   const second = useSecond(!!running);
   const presence = byAgent.get(agentId);
   const issueId = running?.issue_id;
@@ -307,7 +309,7 @@ function Doing({ wsId, agentId, ran, cards }: { wsId: string; agentId: string; r
     const what = title ?? (running.chat_session_id ? t(($) => $.day.replying) : t(($) => $.day.working));
     return (
       <span className="truncate text-caption text-muted-foreground" title={what}>
-        {running.started_at && <span className="mr-1 text-success tabular-nums">{elapsed(second - Date.parse(running.started_at))}</span>}
+        {running.started_at && <span className="mr-1 text-success tabular-nums">{formatSince(running.started_at, second)}</span>}
         {what}
       </span>
     );

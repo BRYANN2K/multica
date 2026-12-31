@@ -13,7 +13,7 @@ import { useChatStore } from "@multica/core/chat";
 import { useSetChatSessionArchived, useUpdateChatSession } from "@multica/core/chat/mutations";
 import { myChatWakeupsOptions, sortChatSessions } from "@multica/core/chat/queries";
 import { inboxListOptions } from "@multica/core/inbox/queries";
-import { useWorkspacePaths } from "@multica/core/paths";
+import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
 import { agentListOptions } from "@multica/core/workspace/queries";
 import type { PlanCard } from "@multica/core/projects/plan";
 import type { Agent, ChatSession } from "@multica/core/types";
@@ -72,6 +72,14 @@ const agentKey = (id: string) => `agent:${id}`;
 type MenuTarget = { agentId: string; sessionId: string | null };
 
 const SMALL_ROW = "flex h-7 w-full items-center gap-1 rounded-md px-2 text-left text-caption text-muted-foreground hover:bg-surface-hover hover:text-foreground";
+
+/** Rows brought into view when an agent's other discussions unfold. */
+const FIRST_ROWS = 5;
+function showFirstRows(line: Element | null) {
+  let row = line;
+  for (let i = 0; i < FIRST_ROWS && row?.nextElementSibling; i++) row = row.nextElementSibling;
+  row?.scrollIntoView?.({ block: "nearest" });
+}
 
 /** The discussion on screen, and the agent an unsent one is addressed to. */
 function useOnScreen() {
@@ -173,7 +181,7 @@ export function SideAgents({ wsId, cards }: { wsId: string; cards: readonly Plan
   const { t: tSettings } = useT("settings");
   const { t: tProjects } = useT("projects");
   const paths = useWorkspacePaths();
-  const { push } = useNavigation();
+  const { push, pathname } = useNavigation();
   const { available, sessions } = useMainAgent(wsId);
   const { list, pendingTasks } = useBotList(wsId, available, sessions);
   const presence = useWorkspacePresenceMap(wsId);
@@ -471,11 +479,14 @@ export function SideAgents({ wsId, cards }: { wsId: string; cards: readonly Plan
     const waits = !!questions.get(agentId)?.has(issueId);
     const card = bot.cards.find((c) => c.issueId === issueId);
     const title = titles.get(issueId) ?? card?.title ?? card?.identifier ?? "…";
-    const current = onScreen.run === issueId && onScreen.runAgentId === agentId;
+    const identifier = card?.identifier ?? cards.find((c) => c.issue.id === issueId)?.issue.identifier ?? null;
+    const page = paths.issueDetail(issueRouteRef({ id: issueId, identifier }));
+    const current = waits ? pathname === page : onScreen.run === issueId && onScreen.runAgentId === agentId;
     return (
       <AppLink
         key={issueId}
-        href={paths.chatRun(issueId, agentId)}
+        // A question is read and answered on the task; its run has nowhere to.
+        href={waits ? page : paths.chatRun(issueId, agentId)}
         data-line
         data-side-run={issueId}
         aria-current={current ? "page" : undefined}
@@ -566,13 +577,16 @@ export function SideAgents({ wsId, cards }: { wsId: string; cards: readonly Plan
                   aria-expanded={open}
                   aria-label={othersLabel}
                   title={othersLabel}
-                  onClick={() =>
+                  onClick={(event) => {
+                    const line = event.currentTarget.parentElement;
                     setUnfolded((was) => {
                       const next = new Set(was);
                       if (!next.delete(agent.id)) next.add(agent.id);
                       return next;
-                    })
-                  }
+                    });
+                    // Under the last agent in view, the rows open below the edge: bring the first ones up.
+                    if (!open) requestAnimationFrame(() => showFirstRows(line));
+                  }}
                   className={cn("flex h-7 min-w-7 shrink-0 items-center justify-center rounded-md px-1 text-caption text-muted-foreground tabular-nums hover:bg-surface-hover hover:text-foreground", open && "bg-surface-hover text-foreground", SIDE_FOCUS)}
                 >
                   +{others.length}
@@ -712,6 +726,8 @@ export function SideAgents({ wsId, cards }: { wsId: string; cards: readonly Plan
           <div className="flex shrink-0 items-center text-caption text-muted-foreground">
             <AppLink href={paths.agents()} className={cn("flex h-7 items-center rounded-md px-2 hover:bg-surface-hover hover:text-foreground", SIDE_FOCUS)}>
               {t(($) => $.side.all_agents)}
+              {/* Fewer may be in view than there are. */}
+              {entries.length > 0 && <span className="ml-1 tabular-nums">{entries.length}</span>}
             </AppLink>
             <span aria-hidden>·</span>
             <AppLink href={paths.newAgent()} className={cn("flex h-7 items-center rounded-md px-2 hover:bg-surface-hover hover:text-foreground", SIDE_FOCUS)}>

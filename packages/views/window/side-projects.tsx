@@ -177,7 +177,7 @@ export function ProjectRow({
               role="img"
               aria-label={waitingLabel}
               className={cn(
-                "mr-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-warning/15 px-1 text-caption leading-none text-warning tabular-nums",
+                "pointer-events-none mr-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-warning/15 px-1 text-caption leading-none text-warning tabular-nums",
                 hasMenu && "[@media(hover:hover)]:group-focus-within/project:opacity-0 [@media(hover:hover)]:group-hover/project:opacity-0",
                 rowMenu.menu.open && "[@media(hover:hover)]:opacity-0",
               )}
@@ -216,6 +216,8 @@ export function ProjectRow({
           <CollectionRowContext.Provider value={rowMenu}>
             <ProjectMenu
               project={project}
+              // Its settings lead the menu.
+              inSettings
               triggerHidden
               // The menu has no trigger to give the focus back to. A dialog it opened keeps it.
               finalFocus={() => {

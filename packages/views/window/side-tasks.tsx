@@ -340,6 +340,8 @@ export function SideTasks({ wsId, plan, guest }: { wsId: string; plan: Plan; gue
         className={cn("flex h-7 shrink-0 items-center rounded-md px-2 text-caption text-muted-foreground hover:bg-surface-hover hover:text-foreground", SIDE_FOCUS)}
       >
         {t(($) => $.side.all_projects)}
+        {/* Fewer may be in view than there are. */}
+        {order.projects.length > 0 && <span className="ml-1 tabular-nums">{order.projects.length}</span>}
       </AppLink>
     </section>
   );

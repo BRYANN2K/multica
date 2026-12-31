@@ -23,6 +23,7 @@ vi.mock("@multica/core/chat", async (original) => {
 });
 vi.mock("../common/actor-avatar", () => ({ ActorAvatar: () => null }));
 
+import { inboxListOptions } from "@multica/core/inbox/queries";
 import { AgentDiscussions } from "./agent-discussions";
 import { SideAgents } from "./side-agents";
 import { SideRunning } from "./side-running";
@@ -79,7 +80,7 @@ describe("SideAgents", () => {
     // The one with something unread is chosen, and stays at its place in the alphabet.
     expect(agentRows()).toEqual(["a0", "a1", "a2", "a3", "a4", "a5"]);
     expect(screen.getByText("Talk s1")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "All agents" })).toHaveAttribute("href", "/acme/agents");
+    expect(screen.getByRole("link", { name: "All agents 16" })).toHaveAttribute("href", "/acme/agents");
     expect(screen.getByRole("link", { name: "New agent" })).toHaveAttribute("href", "/acme/agents/new");
 
     fireEvent.click(screen.getByRole("button", { name: "10 more agents" }));
@@ -126,6 +127,17 @@ describe("SideAgents under an agent", () => {
   it("shows each run in progress and opens its conversation, discussion or not", () => {
     mount(<SideAgents wsId="ws" cards={[]} />, [], working);
     expect(run("i1")).toHaveAttribute("href", "/acme/chat?run=i1&by=a0");
+    expect(run("i2")).toHaveAttribute("href", "/acme/chat?run=i2&by=a0");
+  });
+
+  it("opens the task when the run waits for an answer: only the task has the question", () => {
+    mount(<SideAgents wsId="ws" cards={[]} />, [], (qc) => {
+      working(qc);
+      qc.setQueryData(inboxListOptions("ws").queryKey, [
+        { id: "n1", type: "agent_question", archived: false, issue_id: "i1", actor_type: "agent", actor_id: "a0", title: "Which one?" },
+      ] as never);
+    });
+    expect(run("i1")).toHaveAttribute("href", "/acme/issues/i1");
     expect(run("i2")).toHaveAttribute("href", "/acme/chat?run=i2&by=a0");
   });
 
