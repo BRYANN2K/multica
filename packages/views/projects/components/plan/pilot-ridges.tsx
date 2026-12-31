@@ -108,6 +108,8 @@ export function PilotRidges({ wsId, agents, cards, now }: { wsId: string; agents
         <span className="@container relative h-4">
           {hourMarks(from, now).map((at) => {
             const share = (at - from) / (now - from);
+            // An hour this close to the end would print over the word that says now.
+            if (share > 0.78) return null;
             return (
               // Where the drawing is narrow, the last hours make room for the word that says now.
               <span key={at} className={cn("absolute top-0", share > 0.6 && "hidden @md:inline")} style={{ left: `${share * 100}%` }}>

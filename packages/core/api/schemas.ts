@@ -2995,6 +2995,7 @@ export const AgentActivityBucketListSchema = z.array(z.object({
 }).loose());
 
 export const AgentTaskListSchema = z.array(AgentTaskSchema);
+export const IssueRunFailuresSchema = z.object({ tasks: AgentTaskListSchema });
 
 // Working-agent summary rows power live status chips across issue headers and
 // the project chat running-agents pill. Malformed optional fields (such as a

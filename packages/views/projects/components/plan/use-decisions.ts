@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@multica/core/auth";
+import { chatSessionsOptions } from "@multica/core/chat/queries";
 import { issueCardFactsOptions } from "@multica/core/factory/card-facts";
 import { inboxListOptions } from "@multica/core/inbox/queries";
 import { forYou } from "@multica/core/projects/plan";
@@ -11,7 +12,7 @@ import { isTrainLive } from "@multica/core/projects/train";
 import type { PlanCard } from "@multica/core/projects/plan";
 import { useReviewQueue } from "../../../review-queue/use-review-queue";
 import { usePlanHost } from "./plan-host";
-import { buildDecisions, isHoldNotice, type Decision } from "./pilot-model";
+import { buildDecisions, decisionProject, isHoldNotice, type Decision } from "./pilot-model";
 import { useTrainRuns } from "./train";
 import { useReadingOrder } from "./use-reading-order";
 import type { Plan } from "./use-plan";
@@ -35,6 +36,7 @@ export function useDecisions(wsId: string, enabled = true, quiet = false): Decis
   const runs = useTrainRuns(train);
   const userId = useAuthStore((s) => s.user?.id ?? null);
   const { data: inbox } = useQuery({ ...inboxListOptions(wsId), enabled });
+  const chats = useQuery({ ...chatSessionsOptions(wsId), enabled });
   const asked = useMemo(() => forYou(plan.cards), [plan.cards]);
   // The order does not change a number: a number in a corner reads no file.
   const { items, notes } = useReadingOrder(asked, plan, !quiet);
@@ -56,20 +58,24 @@ export function useDecisions(wsId: string, enabled = true, quiet = false): Decis
       inbox: inbox ?? [],
       userId,
       leadOf: (projectId) => leads.get(projectId) ?? null,
+      failures: plan.failures,
+      isParked: plan.isParked,
+      chats: chats.data,
     }).filter(
       (decision) =>
         !done.has(decision.key) &&
         !(decision.kind === "held" && holds && !holds.get(decision.issueId!)?.hold) &&
         !(decision.kind === "review" && plan.pullsByIssue[decision.issueId!]?.some((p) => onTrain.has(`${p.repo_owner}/${p.repo_name}#${p.number}`))),
     );
-  }, [items, plan.cards, plan.tasksByIssue, plan.projects, plan.pullsByIssue, queue.waiting, queue.soon, inbox, userId, done, runs, holds]);
+  }, [items, plan.cards, plan.tasksByIssue, plan.failures, plan.isParked, plan.projects, plan.pullsByIssue, queue.waiting, queue.soon, inbox, chats.data, userId, done, runs, holds]);
+  const asking = enabled && chats.isPending && !chats.isError;
   return {
     list,
     notes,
     markDone: (decision) => setDone((old) => new Set(old).add(decision.key)),
     plan,
-    loading: plan.loading,
-    counted: enabled && !queue.loading && !queue.failed,
+    loading: plan.loading || asking,
+    counted: enabled && !queue.loading && !queue.failed && !asking,
   };
 }
 
@@ -85,8 +91,8 @@ export function useDecisionsByProject(wsId: string, enabled: boolean): ReadonlyM
   return useMemo(() => {
     if (!counted) return undefined;
     const map = new Map<string, number>();
-    for (const { card } of list) {
-      const id = card?.issue.project_id ?? "";
+    for (const decision of list) {
+      const id = decisionProject(decision) ?? "";
       map.set(id, (map.get(id) ?? 0) + 1);
     }
     return map;

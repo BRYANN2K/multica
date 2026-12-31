@@ -30,7 +30,6 @@
     "answer": "回答",
     "read_pull": "阅读 PR #{{number}}",
     "read": "审阅",
-    "approve": "批准规格",
     "unblock": "解除阻塞",
     "work": "由你负责",
     "button_answer": "回答",
@@ -55,12 +54,14 @@
     "read_built": "基于 {{pulls}}，请在其后阅读。"
   },
   "approve": {
-    "title": "批准此规格？",
-    "lead": "以下评论将以你的名义发布到 {{card}}：",
-    "text": "我批准此规格，可以开始构建。",
+    "title": "批准\"{{step}}\"？",
+    "lead": "以下评论将以你的名义发布到 {{card}}，任务随即进入\"{{next}}\"：",
+    "text": "我批准\"{{step}}\"这一步，可以开始\"{{next}}\"。",
     "cancel": "取消",
     "send": "发布",
-    "failed": "未发布任何内容。"
+    "send_starts": "发布，{{agent}} 开始",
+    "failed": "未发布任何内容。",
+    "not_moved": "评论已发布，但任务未能进入\"{{next}}\"。{{reason}}"
   },
   "nobody": {
     "title": "无人处理",
@@ -115,8 +116,8 @@
     "status": "{{card}}：{{status}}"
   },
   "settings": {
-    "open": "计划设置",
-    "description": "计划会提醒什么，以及何时提醒。",
+    "open": "阈值",
+    "description": "驾驶舱会提醒什么，以及何时提醒。",
     "nobody": "提醒无人处理的任务",
     "nobody_hint": "没有运行、没有人、也没有已知等待的分钟数。",
     "auto_restart": "重启崩溃的运行",
@@ -126,7 +127,7 @@
     "rows": "先显示的行数",
     "rows_hint": "每个分组先显示的行数，其余的点击按钮查看。",
     "words": "智能体如何书写检查结果",
-    "words_hint": "计划会在使用这些标题和词语的表格中统计已满足的标准。多个词语用逗号分隔。",
+    "words_hint": "驾驶舱会在使用这些标题和词语的表格中统计已满足的标准。多个词语用逗号分隔。",
     "criterion": "标准列",
     "verdict": "结论列",
     "held": "已满足",
@@ -158,9 +159,10 @@
     "decision_label": "决定的标签",
     "decision_label_hint": "带有此标签的未完成任务需要你来决定。选项取自其标题下的列表。",
     "release_branches": "发布经过的分支",
-    "release_branches_hint": "按顺序用逗号分隔。仓库中至少有两个时，计划会显示它们。",
+    "release_branches_hint": "按顺序用逗号分隔。仓库中至少有两个时，驾驶舱会显示它们。",
     "branch_minutes": "查看代码的间隔",
-    "branch_minutes_hint": "分支，以及待读 PR 的文件。分钟，仅在计划显示时。"
+    "branch_minutes_hint": "分支，以及待读 PR 的文件。分钟，仅在驾驶舱显示时。",
+    "name": "阈值"
   },
   "score": {
     "title": "成果",
@@ -300,6 +302,7 @@
     "trouble": "正在重试：{{message}}",
     "hide": "收起",
     "send_back": "退回",
+    "send_back_starts": "退回，{{agent}} 开始",
     "sent_back": "已退回",
     "back": {
       "title": "要退回吗？",

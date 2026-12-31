@@ -1,7 +1,7 @@
 "use client";
 
 // The right side of Pilot: one decision, read whole, with what settles it. A
-// question is answered here, a spec is approved only under its own text, a
+// question is answered here, a step is approved only under its own text, a
 // merge goes by the same train and the same confirmation as everywhere else.
 
 import { useState, type ReactNode } from "react";
@@ -12,13 +12,13 @@ import { inboxKeys } from "@multica/core/inbox/queries";
 import { issueDetailOptions, issueEnvironmentsOptions, issueTimelineOptions } from "@multica/core/issues/queries";
 import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
 import { openBlockers } from "@multica/core/projects/owner";
-import { specAgent, withoutStart, type PlanCard } from "@multica/core/projects/plan";
+import { stepExits, withoutStart, type PlanCard } from "@multica/core/projects/plan";
 import type { ReadingNote } from "@multica/core/projects/reading-order";
 import { runtimeRateLimitsOptions } from "@multica/core/runtimes/queries";
 import type { Issue, IssueStatus } from "@multica/core/types";
 import { Button } from "@multica/ui/components/ui/button";
 import { Skeleton } from "@multica/ui/components/ui/skeleton";
-import { ArrowUpRight, FileText, GitPullRequest, RefreshCw } from "@multica/ui/icons";
+import { ArrowRight, ArrowUpRight, FileText, GitPullRequest, RefreshCw, Undo2 } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { ActorAvatar } from "../../../common/actor-avatar";
 import { ReadonlyContent } from "../../../editor";
@@ -33,13 +33,15 @@ import { MergeButton } from "../../../review-queue/merge-button";
 import { checkState } from "../../../review-queue/queue-model";
 import { useTrainMerge } from "../../../review-queue/use-train-merge";
 import { useWindowHost } from "../../../window/window-host";
-import { ApproveDialog } from "./approve-dialog";
+import { failureReasonLabel } from "../../../agents/components/tabs/task-failure";
+import { ApproveDialog, useApproval } from "./approve-dialog";
 import { DecisionForm, useDecisionCard } from "./decision-row";
 import { ReadingReason, useOpenCard, useReviewFacts } from "./for-you";
-import { agentMention, useRefreshPlan } from "./plan-actions";
+import { ChatQuestionBody } from "./pilot-chat";
+import { agentMention, useRefreshPlan, useStarterName } from "./plan-actions";
 import { usePlanHost } from "./plan-host";
 import { useQuestionTitle } from "./pilot-list";
-import type { Decision } from "./pilot-model";
+import { PERSON_STEPS, type Decision } from "./pilot-model";
 import { useAgentName, useClock, useListText } from "./plan-text";
 import type { Plan } from "./use-plan";
 
@@ -68,7 +70,13 @@ export function PilotDetail({
   const detail = useQuery({ ...issueDetailOptions(wsId, issueId ?? ""), enabled: !!issueId });
   const issue = decision.card?.issue ?? detail.data;
   const deleted = detail.error instanceof ApiError && detail.error.status === 404;
-  const title = issue ? withoutStart(issue.title, projectTitle) : (decision.notice?.title ?? "");
+  const title = issue
+    ? withoutStart(issue.title, projectTitle)
+    : decision.session
+      ? decision.session.title.trim() || t(($) => $.kind.chat)
+      : (decision.notice?.title ?? "");
+  const stepName = useStatusLabel(wsId);
+  const step = issue && PERSON_STEPS.has(decision.kind) ? stepName(issue.status) : null;
   const who = decision.agentId ? agentName(decision.agentId) : null;
   // A question is headed by what is asked, the task named under it.
   const question = useQuestionTitle(decision);
@@ -88,7 +96,13 @@ export function PilotDetail({
           )}
           <div className="min-w-0">
             <p className={cn("truncate text-body font-semibold", decision.stopped ? "text-warning" : "text-foreground")}>
-              {who ? t(($) => $.asks[decision.kind], { agent: who }) : t(($) => $.kind[decision.kind])}
+              {step
+                ? who
+                  ? t(($) => $.asks.step, { agent: who, step })
+                  : step
+                : who
+                  ? t(($) => $.asks[decision.kind as Exclude<typeof decision.kind, "approve" | "review" | "unblock" | "work">], { agent: who })
+                  : t(($) => $.kind[decision.kind])}
             </p>
             {decision.since > 0 && (
               <p className="truncate">
@@ -127,6 +141,7 @@ function Body(props: BodyProps) {
   const { decision } = props;
   const card = decision.card;
   if (decision.kind === "notice") return <Notice {...props} />;
+  if (decision.session) return <ChatQuestionBody session={decision.session} onDone={props.onDone} />;
   if (decision.kind === "held") return <Held {...props} />;
   // Every other kind is about a task the plan holds.
   if (!card) return null;
@@ -151,7 +166,65 @@ function Body(props: BodyProps) {
 
 type CardProps = BodyProps & { card: PlanCard };
 
-const Actions = ({ children }: { children: ReactNode }) => <div className="flex flex-wrap items-center gap-2 empty:hidden">{children}</div>;
+/** The next decision takes the place of the one just settled: the second click of a double one is dropped. */
+const Actions = ({ children }: { children: ReactNode }) => (
+  <div
+    className="flex flex-wrap items-center gap-2 empty:hidden"
+    onClickCapture={(event) => {
+      if (event.detail < 2) return;
+      event.preventDefault();
+      event.stopPropagation();
+    }}
+  >
+    {children}
+  </div>
+);
+
+/** A button that names a step and an agent takes a second line rather than leave the card. */
+const WRAPS = "h-auto min-h-7 max-w-full shrink py-1 text-left whitespace-normal";
+
+/** The ways out of the step the task waits at, as its workflow draws them. */
+function Exits({ card, plan, onDone, only }: { card: PlanCard; plan: Plan; onDone: () => void; only?: "back" }) {
+  const { t } = useT("pilot");
+  const wsId = useWorkspaceId();
+  const stepName = useStatusLabel(wsId);
+  const refresh = useRefreshPlan();
+  const { next, back } = stepExits(plan.workflowOf(card.issue), card.issue.status, plan.isAside);
+  const starter = useStarterName(plan);
+  const nextStarts = next ? starter(card.issue, next) : null;
+  const backStarts = back ? starter(card.issue, back) : null;
+  const move = useMutation({
+    networkMode: "always",
+    mutationFn: (status: string) => api.updateIssue(card.issue.id, { status }),
+    onSuccess: onDone,
+    onSettled: () => refresh(card.issue.id),
+  });
+  return (
+    <>
+      {next && !only && (
+        <Button size="sm" variant="outline" className={WRAPS} disabled={move.isPending} onClick={() => move.mutate(next)}>
+          <ArrowRight />
+          {nextStarts
+            ? t(($) => $.detail.move_on_starts, { step: stepName(next), agent: nextStarts })
+            : t(($) => $.detail.move_on, { step: stepName(next) })}
+        </Button>
+      )}
+      {back && (
+        <Button size="sm" variant="outline" className={WRAPS} disabled={move.isPending} onClick={() => move.mutate(back)}>
+          <Undo2 />
+          {backStarts
+            ? t(($) => $.detail.send_back_starts, { step: stepName(back), agent: backStarts })
+            : t(($) => $.detail.send_back, { step: stepName(back) })}
+        </Button>
+      )}
+      {move.isError && (
+        <p role="alert" className="w-full text-caption text-destructive">
+          {t(($) => $.detail.not_sent)}
+        </p>
+      )}
+    </>
+  );
+}
 
 function OpenTask({ issue, variant = "outline" }: { issue: Issue; variant?: "outline" | "default" }) {
   const { t } = useT("pilot");
@@ -298,6 +371,7 @@ function Review({ card, plan, note, decision, onDone }: CardProps) {
         )}
         {decision.kind === "checks" && decision.agentId && <AskFix card={card} agentId={decision.agentId} onDone={onDone} />}
         {merge.offered && <MergeButton merge={merge} />}
+        {decision.kind === "review" && !pull && !url && <Exits card={card} plan={plan} onDone={onDone} />}
       </Actions>
     </>
   );
@@ -330,55 +404,58 @@ function AskFix({ card, agentId, onDone }: { card: PlanCard; agentId: string; on
   );
 }
 
-/** The spec first, then the button: nothing is approved unread. */
+/** The text first, then the button: nothing is approved unread, and nothing without a text. */
 function Approve({ card, plan, onDone }: CardProps) {
   const { t } = useT("pilot");
   const { t: tPlan } = useT("plan");
   const wsId = useWorkspaceId();
   const list = useListText();
-  const agentName = useAgentName();
+  const stepName = useStatusLabel(wsId);
   const [asking, setAsking] = useState(false);
   const detail = useQuery(issueDetailOptions(wsId, card.issue.id));
-  const agentId = specAgent(plan.workflowOf(card.issue), card.issue.status);
-  const agent = agentId ? { id: agentId, name: agentName(agentId) } : null;
+  const approval = useApproval(plan)(card.issue);
   const blockers = openBlockers(card.issue).map((b) => b.identifier);
   if (detail.isPending) return <Loading />;
   if (detail.isError) return <LoadError onRetry={() => void detail.refetch()} />;
-  const spec = detail.data.description ?? "";
+  const text = detail.data.description ?? "";
+  const approvable = !!approval && !!text.trim();
   return (
     <>
-      {spec.trim() ? (
+      {text.trim() ? (
         <div className="rounded-xl bg-card p-4 ring-1 ring-border">
-          <ReadonlyContent content={spec} />
+          <ReadonlyContent content={text} />
         </div>
       ) : (
         <p className="text-body text-muted-foreground">{t(($) => $.detail.no_spec)}</p>
       )}
-      <p className="text-body text-muted-foreground">
-        {blockers.length > 0
-          ? tPlan(($) => $.you.approve_held, { cards: list(blockers) })
-          : agent
-            ? tPlan(($) => $.you.approve_ready, { agent: agent.name })
-            : null}
-      </p>
+      {approvable && (
+        <p className="text-body text-muted-foreground">
+          {blockers.length > 0 ? tPlan(($) => $.you.approve_held, { cards: list(blockers) }) : tPlan(($) => $.you.approve_ready, { agent: approval.agent.name })}
+        </p>
+      )}
       <Actions>
-        {agent && (
+        {approvable && (
           <Button size="sm" onClick={() => setAsking(true)}>
             {tPlan(($) => $.you.button_approve)}
           </Button>
         )}
-        <OpenTask issue={card.issue} />
+        <OpenTask issue={card.issue} variant={approvable ? "outline" : "default"} />
+        <Exits card={card} plan={plan} onDone={onDone} only={approvable ? "back" : undefined} />
       </Actions>
-      {asking && agent && <ApproveDialog issue={card.issue} agent={agent} seen={spec} onSent={onDone} onClose={() => setAsking(false)} />}
+      {asking && approvable && (
+        <ApproveDialog issue={card.issue} approval={approval} step={stepName(card.issue.status)} seen={text} onSent={onDone} onClose={() => setAsking(false)} />
+      )}
     </>
   );
 }
 
 function Failed({ card, decision, onDone }: CardProps) {
   const { t } = useT("pilot");
+  const { t: tAgents } = useT("agents");
   const clock = useClock();
   const refresh = useRefreshPlan();
   const task = decision.task;
+  const why = task && decision.kind === "failed" ? failureReasonLabel(task.failure_reason, tAgents) : null;
   const quota = decision.kind === "quota";
   const limits = useQuery({ ...runtimeRateLimitsOptions(task?.runtime_id ?? ""), enabled: quota && !!task?.runtime_id });
   // The window that is full is the one to wait for.
@@ -397,6 +474,7 @@ function Failed({ card, decision, onDone }: CardProps) {
   return (
     <>
       <p className="text-body text-foreground">{t(($) => (quota ? $.detail.quota : $.detail.run_failed))}</p>
+      {why && <p className="text-body text-muted-foreground">{t(($) => $.detail.why, { reason: why })}</p>}
       {reset && <p className="text-body text-muted-foreground">{t(($) => $.detail.resets, { time: clock(reset) })}</p>}
       {task?.error && (
         <details className="text-caption text-muted-foreground">
@@ -421,7 +499,7 @@ function Failed({ card, decision, onDone }: CardProps) {
   );
 }
 
-function Open({ card, decision }: CardProps) {
+function Open({ card, plan, decision, onDone }: CardProps) {
   const { t: tPlan } = useT("plan");
   const clock = useClock();
   const stopped = decision.kind === "unblock";
@@ -432,6 +510,7 @@ function Open({ card, decision }: CardProps) {
       </p>
       <Actions>
         <OpenTask issue={card.issue} variant="default" />
+        <Exits card={card} plan={plan} onDone={onDone} />
       </Actions>
     </>
   );

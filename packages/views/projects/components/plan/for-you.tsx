@@ -6,18 +6,20 @@ import { Button } from "@multica/ui/components/ui/button";
 import { cn } from "@multica/ui/lib/utils";
 import { issuePullRequestsOptions } from "@multica/core/github/queries";
 import { readCriteria } from "@multica/core/issues/criteria";
-import { issueTimelineOptions } from "@multica/core/issues/queries";
+import { useWorkspaceId } from "@multica/core/hooks";
+import { issueDetailOptions, issueTimelineOptions } from "@multica/core/issues/queries";
 import { openBlockers } from "@multica/core/projects/owner";
-import { specAgent, withoutStart, type PlanCard } from "@multica/core/projects/plan";
+import { withoutStart, type PlanCard } from "@multica/core/projects/plan";
 import type { ReadingNote } from "@multica/core/projects/reading-order";
 import { usePlanStore } from "@multica/core/projects/plan-store";
 import type { Issue } from "@multica/core/types";
 import { useT } from "../../../i18n";
 import { AgentQuestionBody, commentQuestion, isOpenQuestion } from "../../../issues/components/agent-question-card";
 import { useIssuePeekActions } from "../../../issues/surface/peek-context";
+import { useStatusLabel } from "../../../issues/utils/status-label";
 import { useNavigation } from "../../../navigation";
 import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
-import { ApproveDialog } from "./approve-dialog";
+import { ApproveDialog, useApproval } from "./approve-dialog";
 import { CardLink, LINKED_ROW, OVER_ROW_LINK, ROW_LINK } from "./card-link";
 import { DecisionForm, useDecisionCard } from "./decision-row";
 import { usePlanHost } from "./plan-host";
@@ -283,27 +285,30 @@ function CriteriaLink({ card, commentId }: { card: Issue; commentId: string }) {
 function ApproveRow({ card, plan, first, title }: AskRowProps) {
   const { t } = useT("plan");
   const list = useListText();
-  const agentName = useAgentName();
   const openCard = useOpenCard();
   const [asking, setAsking] = useState(false);
-  const agentId = specAgent(plan.workflowOf(card.issue), card.issue.status);
+  const approval = useApproval(plan)(card.issue);
   const blockers = openBlockers(card.issue).map((b) => b.identifier);
-  const agent = agentId ? { id: agentId, name: agentName(agentId) } : null;
+  const wsId = useWorkspaceId();
+  const step = useStatusLabel(wsId)(card.issue.status);
+  // The lists carry no text: without one there is nothing to approve.
+  const text = useQuery({ ...issueDetailOptions(wsId, card.issue.id), enabled: !!approval }).data?.description ?? "";
+  const approvable = !!approval && !!text.trim();
   return (
     <Row
       card={card}
       first={first}
-      what={t(($) => $.you.approve)}
+      what={step}
       title={title}
-      button={agent ? t(($) => $.you.button_approve) : t(($) => $.you.button_open)}
-      onPress={() => (agent ? setAsking(true) : openCard(card.issue))}
-      below={asking && agent ? <ApproveDialog issue={card.issue} agent={agent} onClose={() => setAsking(false)} /> : null}
+      button={approvable ? t(($) => $.you.button_approve) : t(($) => $.you.button_open)}
+      onPress={() => (approvable ? setAsking(true) : openCard(card.issue))}
+      below={asking && approvable ? <ApproveDialog issue={card.issue} approval={approval} step={step} seen={text} onClose={() => setAsking(false)} /> : null}
     >
-      {blockers.length > 0
-        ? t(($) => $.you.approve_held, { cards: list(blockers) })
-        : agent
-          ? t(($) => $.you.approve_ready, { agent: agent.name })
-          : null}
+      {!approvable
+        ? null
+        : blockers.length > 0
+          ? t(($) => $.you.approve_held, { cards: list(blockers) })
+          : t(($) => $.you.approve_ready, { agent: approval.agent.name })}
     </Row>
   );
 }

@@ -63,13 +63,6 @@
       "rest": "en reposo"
     }
   },
-  "words": {
-    "title": "Última respuesta de {{agent}}",
-    "replying": "respondiendo…",
-    "quote": "Citar",
-    "open": "En la conversación",
-    "placeholder": "Escribir a {{agent}}"
-  },
   "heading": "Lo que te espera",
   "count_one": "{{count}} decisión",
   "count_other": "{{count}} decisiones",
@@ -79,50 +72,44 @@
     "done": "Ya hecho"
   },
   "group": {
-    "stopped": "Un agente está detenido",
-    "open": "Nada detenido",
-    "running": "En marcha, sin ti"
+    "stopped": "Detenido",
+    "waiting": "Te espera, por paso",
+    "news": "Novedades desde que te fuiste"
   },
   "list": {
     "label": "Decisiones"
   },
-  "keys": "J y K pasan a la siguiente",
+  "keys": "J y K avanzan, Intro abre",
   "empty": {
     "title": "Nada te espera",
     "running_one": "{{count}} tarea avanza sin ti.",
     "running_other": "{{count}} tareas avanzan sin ti.",
     "idle": "No hay ninguna tarea en marcha."
   },
-  "running": {
-    "row": "{{agent}} está trabajando",
-    "someone": "En marcha",
-    "hint": "No hay nada que decidir. Avanza sin ti."
-  },
   "kind": {
     "answer": "Pregunta",
     "decide": "Decisión",
     "review": "Por revisar",
-    "approve": "Especificación por aprobar",
+    "approve": "Por aprobar",
     "unblock": "Bloqueada",
     "work": "Te toca",
     "failed": "Ejecución fallida",
     "quota": "Sin cuota",
     "checks": "Comprobaciones fallidas",
     "notice": "Te necesita",
-    "held": "Retenida"
+    "held": "Retenida",
+    "chat": "Pregunta"
   },
   "asks": {
     "answer": "{{agent}} te pregunta",
     "decide": "{{agent}} espera tu decisión",
-    "review": "{{agent}} te pide una revisión",
-    "approve": "{{agent}} te pide aprobación",
-    "unblock": "{{agent}} está bloqueado",
-    "work": "{{agent}} te lo deja",
     "failed": "Falló la ejecución de {{agent}}",
     "quota": "{{agent}} no tiene cuota",
     "checks": "Fallaron las comprobaciones del trabajo de {{agent}}",
     "notice": "{{agent}} te necesita",
-    "held": "La tarea de {{agent}} está retenida"
+    "held": "La tarea de {{agent}} está retenida",
+    "step": "{{agent}} te espera en «{{step}}»",
+    "chat": "{{agent}} te pregunta en una conversación"
   },
   "detail": {
     "stopped_ago": "Detenido {{ago}}",
@@ -137,7 +124,7 @@
     "retry": "Reintentar",
     "unread_question": "La pregunta no se puede leer aquí. Abre la tarea.",
     "deleted": "Esta tarea se eliminó.",
-    "no_spec": "La tarea no tiene texto que aprobar. Ábrela para leer la conversación.",
+    "no_spec": "No hay texto que aprobar en este paso.",
     "quota": "La cuenta que usa este agente se quedó sin cuota y la ejecución se detuvo.",
     "run_failed": "La ejecución se detuvo por un error. No pasará nada hasta que se vuelva a ejecutar.",
     "resets": "La cuota vuelve a las {{time}}.",
@@ -151,6 +138,38 @@
     "ask_fix": "Pedir a {{agent}} que arregle las comprobaciones",
     "fix_text": "Las comprobaciones de este pull request fallan. Arréglalas, por favor.",
     "looked": "{{agent}} consultó",
-    "advises_looked": "{{agent}} aconseja «{{option}}» y consultó"
+    "advises_looked": "{{agent}} aconseja «{{option}}» y consultó",
+    "move_on": "Pasar a {{step}}",
+    "move_on_starts": "Pasar a {{step}}, empieza {{agent}}",
+    "send_back": "Devolver a {{step}}",
+    "send_back_starts": "Devolver a {{step}}, empieza {{agent}}",
+    "open_chat": "Abrir la conversación",
+    "why": "Por qué se detuvo: {{reason}}",
+    "no_reply": "No se puede leer el mensaje aquí. Abre la conversación."
+  },
+  "filter": {
+    "label": "Proyecto",
+    "all": "Todos los proyectos",
+    "none": "Nada te espera en {{project}}."
+  },
+  "closed": "Abre un grupo para leer lo que espera.",
+  "news": {
+    "menu": "Acciones de notificaciones",
+    "read_all": "Marcar todo como leído",
+    "archive_read": "Archivar lo leído",
+    "open_all": "Todas las notificaciones",
+    "details": "Detalles y más acciones",
+    "read": "Marcar como leído",
+    "archive": "Archivar",
+    "snooze": "Posponer",
+    "failed": "No se pudieron cargar las notificaciones."
+  },
+  "history": {
+    "title": "Qué cambió",
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "older": "Ver anteriores",
+    "empty": "Aquí aún no ha cambiado nada.",
+    "failed": "No se pudieron leer algunos cambios."
   }
 }
