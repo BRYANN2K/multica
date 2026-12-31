@@ -301,6 +301,7 @@ describe("IssueDetail (inbox and activity)", () => {
       renderIssueDetail();
 
       fireEvent.click(await screen.findByRole("button", { name: enCommon.more_actions }));
+      fireEvent.click(await screen.findByRole("menuitem", { name: enIssues.actions.more }));
       expect(
         await screen.findByRole("menuitem", { name: enIssues.actions.unpin_from_sidebar }),
       ).toBeInTheDocument();
