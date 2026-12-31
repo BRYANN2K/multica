@@ -91,6 +91,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/desktop/src/preload/index.d.ts` | annotate, runfiles, workbench, window |
 | `apps/desktop/src/preload/index.ts` | annotate, runfiles, workbench, window |
 | `apps/desktop/src/renderer/src/App.tsx` | tabs, window |
+| `apps/desktop/src/renderer/src/components/daemon-settings-tab.tsx` | settings |
 | `apps/desktop/src/renderer/src/components/desktop-layout-v1.test.tsx` | diffs-pr, workbench, plan, window |
 | `apps/desktop/src/renderer/src/components/desktop-layout.search-workspace.test.tsx` | diffs-pr, workbench, plan |
 | `apps/desktop/src/renderer/src/components/desktop-layout.test.tsx` | diffs-pr, workbench, plan, window |
@@ -116,6 +117,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/desktop/src/renderer/src/stores/issue-tabs.ts` | tabs, window |
 | `apps/desktop/src/renderer/src/stores/tab-store.test.ts` | ux |
 | `apps/desktop/src/renderer/src/stores/tab-store.ts` | annotate, tabs, ux, window |
+| `apps/desktop/src/shared/daemon-types.ts` | settings |
 | `apps/desktop/tsconfig.node.json` | annotate |
 | `apps/desktop/tsconfig.web.json` | annotate |
 | `apps/desktop/vitest.config.ts` | annotate |
@@ -168,6 +170,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/issues/stores/comment-draft-store.ts` | runfiles |
 | `packages/core/issues/stores/issue-sidebar-sections-persistence.test.ts` | window |
 | `packages/core/issues/stores/issue-sidebar-sections-store.ts` | window |
+| `packages/core/modals/store.ts` | window |
 | `packages/core/package.json` | runfiles, external, chat, plan, tabs, branch, pulls, window, first, factory, queue, discussion |
 | `packages/core/paths/paths.test.ts` | factory |
 | `packages/core/paths/paths.ts` | external, chat, factory, window |
@@ -240,6 +243,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/chat/components/chat-message-list.test.tsx` | calls, chat |
 | `packages/views/chat/components/chat-message-list.tsx` | chat, ux, branch, pulls, first, discussion |
 | `packages/views/chat/components/chat-session-header.tsx` | chat, discussion |
+| `packages/views/chat/components/chat-smoothness.test.tsx` | discussion |
 | `packages/views/chat/components/chat-thinking-stream.test.tsx` | calls |
 | `packages/views/chat/components/chat-thinking-stream.tsx` | calls, chat, first |
 | `packages/views/chat/components/chat-thread-list.tsx` | chat |
@@ -256,6 +260,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/chat/components/use-chat-controller.v1-sidebar.test.tsx` | discussion |
 | `packages/views/chat/components/use-chat-controller.workspace.test.tsx` | discussion |
 | `packages/views/chat/components/use-chat-conversation.ts` | ux |
+| `packages/views/chat/lib/format.ts` | discussion |
 | `packages/views/chat/lib/thinking-steps.test.ts` | calls |
 | `packages/views/chat/lib/thinking-steps.ts` | calls |
 | `packages/views/common/actor-avatar.tsx` | look, lights |
@@ -274,10 +279,14 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/common/task-transcript/waterfall.ts` | window |
 | `packages/views/common/use-now.ts` | window |
 | `packages/views/dashboard/components/dashboard-page.tsx` | window, factory |
+| `packages/views/dashboard/components/dashboard-shared.tsx` | factory |
+| `packages/views/dashboard/components/leaderboard.tsx` | factory |
+| `packages/views/dashboard/components/usage-trend-card.tsx` | factory |
 | `packages/views/dashboard/index.ts` | factory |
 | `packages/views/docs/components/doc-history-page.test.tsx` | ux |
 | `packages/views/docs/components/doc-history-page.tsx` | ux |
 | `packages/views/docs/components/doc-not-found.test.tsx` | ux |
+| `packages/views/docs/components/doc-page.test.tsx` | window |
 | `packages/views/docs/components/doc-page.tsx` | ux |
 | `packages/views/docs/components/docs-home-page.tsx` | window |
 | `packages/views/editor/attachment.tsx` | chat |
@@ -423,6 +432,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/modals/keyboard-shortcuts.test.tsx` | ux |
 | `packages/views/modals/keyboard-shortcuts.tsx` | ux, enter, window |
 | `packages/views/modals/quick-assignee-bar.tsx` | window |
+| `packages/views/modals/registry.tsx` | window |
 | `packages/views/navigation/types.ts` | tabs |
 | `packages/views/package.json` | runfiles, workbench, external, chat, plan, pulls, window, factory, place, queue |
 | `packages/views/platform/index.ts` | diffs-pr, annotate, runfiles, workbench, external |
@@ -433,6 +443,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/projects/components/project-lead-picker.tsx` | window |
 | `packages/views/projects/components/project-properties.tsx` | window |
 | `packages/views/projects/components/project-row-actions.tsx` | window |
+| `packages/views/projects/components/project-running-agents-pill.tsx` | window |
 | `packages/views/projects/components/project-workbench-chat-r3.test.tsx` | chat |
 | `packages/views/projects/components/project-workbench-peek-anchor.test.tsx` | window |
 | `packages/views/projects/components/project-workbench.tsx` | plan, window, queue |
@@ -505,6 +516,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/cmd/server/private_project_routes_test.go` | runfiles, panel |
 | `server/cmd/server/router.go` | diffs-pr, runfiles, branch, panel, factory, discussion, plan |
 | `server/internal/daemon/agents_probe.go` | vibe |
+| `server/internal/daemon/agents_refresh.go` | settings |
 | `server/internal/daemon/client.go` | runfiles, fallback, branch, pickup |
 | `server/internal/daemon/client_test.go` | fallback |
 | `server/internal/daemon/config.go` | vibe |
