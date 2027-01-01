@@ -1,4 +1,4 @@
-import { getI18n } from "react-i18next";
+import i18next from "i18next";
 import runtimeWords from "../../locales/en/runtimes.json";
 import issueWords from "../../locales/en/issues.json";
 import { deriveRuntimeHealth, type RuntimeHealth } from "@multica/core/runtimes";
@@ -135,7 +135,7 @@ function placeholderLocalMachine(
   return {
     id: daemonId ? `local:${daemonId}` : "local:placeholder",
     daemonId,
-    title: options.localMachineName?.trim() || getI18n()?.getFixedT(null, "runtimes")(($) => $.machine.this_machine) || runtimeWords.machine.this_machine,
+    title: options.localMachineName?.trim() || (i18next.isInitialized ? i18next.getFixedT(null, "runtimes")(($) => $.machine.this_machine) : runtimeWords.machine.this_machine) || runtimeWords.machine.this_machine,
     subtitle: null,
     deviceSummary: null,
     deviceInfo: null,
@@ -312,7 +312,7 @@ export function sharedCustomName(runtimes: AgentRuntime[]): string | null {
 }
 
 function unknownMachine() {
-  return getI18n()?.getFixedT(null, "issues")(($) => $.environments.unknown_machine) ?? issueWords.environments.unknown_machine;
+  return (i18next.isInitialized ? i18next.getFixedT(null, "issues")(($) => $.environments.unknown_machine) : issueWords.environments.unknown_machine) || issueWords.environments.unknown_machine;
 }
 
 function machineTitle(
