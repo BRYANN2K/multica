@@ -1,5 +1,6 @@
 import type { IssueStatusCategory, IssueStatusIcon } from "./issue-status";
 import type { IssueWorkflow, IssueWorkflowHandlerType, IssueWorkflowStep } from "./issue-workflow";
+import type { ModelSetting } from "./model-setting";
 
 /**
  * The factory: a workflow drawn as a map where the work moves. Everything here
@@ -45,6 +46,12 @@ export interface FactoryStepFields {
    * Absent or empty: the document, or the review of an open pull request.
    */
   view?: string;
+  /** The model of the step's runs; see `types/model-setting`. */
+  model_setting?: ModelSetting;
+  /** The model of its runs on one lane, by lane key. */
+  lane_models?: Record<string, ModelSetting>;
+  /** "write" or "check": what the step does with the code. */
+  code_role?: string;
 }
 
 export type FactoryStep = IssueWorkflowStep & FactoryStepFields;
@@ -54,6 +61,8 @@ export interface FactoryFields {
   zones?: WorkflowZone[];
   /** Lane of a task nobody sorted yet. Absent: the first lane. */
   default_lane_key?: string;
+  /** Checking steps run on another model than the one that wrote the code. */
+  verify_other_model?: boolean;
   /** Step a task enters once its pull requests are merged. Empty: the workspace's own setting. */
   merged_status_key?: string;
   /** Step for a merge into the branch its project publishes from, before the other one. */

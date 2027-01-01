@@ -29,6 +29,7 @@ export function refreshFactoryOnEvent(qc: QueryClient, wsId: string, type: strin
     factoryKeys.pipelines(wsId),
     factoryKeys.counts(wsId),
     factoryKeys.cardFactLists(wsId),
+    factoryKeys.modelSettingLists(wsId),
   ];
   switch (prefix) {
     case "task":

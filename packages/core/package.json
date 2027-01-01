@@ -48,6 +48,7 @@
     "./factory/step-view": "./factory/step-view.ts",
     "./factory/types": "./factory/types.ts",
     "./factory-ui": "./factory-ui/store.ts",
+    "./model-settings": "./model-settings/index.ts",
     "./issue-workflows": "./issue-workflows/index.ts",
     "./issue-workflows/queries": "./issue-workflows/queries.ts",
     "./issue-workflows/hooks": "./issue-workflows/hooks.ts",
