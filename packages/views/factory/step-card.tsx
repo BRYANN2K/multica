@@ -333,39 +333,51 @@ export function LanesBand({
 }) {
   const { t } = useT("factory");
   return (
-    <div role="list" aria-label={t(($) => $.map.lanes)} className="flex h-full min-w-0 gap-2 overflow-x-auto rounded-lg border border-surface-border bg-card p-1.5">
-      {model.lanes.map((lane) => (
-        <button
-          role="listitem"
-          key={lane.key}
-          type="button"
-          onClick={() => onSelect?.(lane.key)}
-          aria-current={active === lane.key || undefined}
-          aria-pressed={selected === lane.key || undefined}
-          title={lane.rule}
-          className={cn(
-            "flex min-w-32 flex-1 items-center gap-2 rounded-md px-2 text-left transition-colors hover:bg-muted/60",
-            active && active !== lane.key && "opacity-40",
-            (active === lane.key || selected === lane.key) && "bg-muted",
-          )}
-        >
-          <span aria-hidden className={cn("flex size-6 shrink-0 items-center justify-center rounded-sm bg-muted font-mono text-micro font-semibold", active === lane.key && "bg-info text-card")}>
-            {model.letters[lane.key]}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span dir="auto" className="block truncate text-body leading-4 font-semibold">{lane.name}</span>
-            <span dir="auto" className="block truncate text-caption leading-4 text-muted-foreground">{lane.rule ?? (lane.key === model.defaultLane ? t(($) => $.map.lanes_default) : "")}</span>
-          </span>
-          {atWork?.[lane.key] && (
-            <span className="flex shrink-0 items-center gap-0.5">
-              {atWork[lane.key]!.slice(0, 3).map((id) => (
-                <ActorAvatar key={id} actorType="agent" actorId={id} size="xs" profileLink={false} activity="running" />
-              ))}
+    <div
+      role="list"
+      aria-label={t(($) => $.map.lanes)}
+      className="inline-flex max-w-full flex-wrap items-center justify-center gap-1 rounded-full border border-surface-border bg-card/85 p-1 backdrop-blur-sm"
+    >
+      {model.lanes.map((lane) => {
+        const isCurrent = active === lane.key || selected === lane.key;
+        const isDimmed = Boolean((active && active !== lane.key) || (selected && selected !== lane.key));
+        const ruleText = lane.rule ?? (lane.key === model.defaultLane ? t(($) => $.map.lanes_default) : "");
+        return (
+          <button
+            role="listitem"
+            key={lane.key}
+            type="button"
+            onClick={() => onSelect?.(lane.key)}
+            aria-current={active === lane.key || undefined}
+            aria-pressed={selected === lane.key || undefined}
+            title={ruleText ? `${lane.name} — ${ruleText}` : lane.name}
+            className={cn(
+              "flex h-7 items-center gap-1.5 rounded-full border border-transparent pr-2.5 pl-1.5 text-left text-caption font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground",
+              isDimmed && "opacity-45",
+              isCurrent && "border-surface-border bg-muted text-foreground",
+            )}
+          >
+            <span
+              aria-hidden
+              className={cn(
+                "flex size-4.5 shrink-0 items-center justify-center rounded-full bg-muted font-mono text-micro font-semibold text-foreground",
+                isCurrent && "bg-info text-card",
+              )}
+            >
+              {model.letters[lane.key]}
             </span>
-          )}
-          {counts && <span className="shrink-0 text-caption text-muted-foreground tabular-nums">{counts[lane.key] ?? 0}</span>}
-        </button>
-      ))}
+            <span dir="auto" className="truncate leading-4">{lane.name}</span>
+            {atWork?.[lane.key] && (
+              <span className="flex shrink-0 items-center gap-0.5">
+                {atWork[lane.key]!.slice(0, 2).map((id) => (
+                  <ActorAvatar key={id} actorType="agent" actorId={id} size="xs" profileLink={false} activity="running" />
+                ))}
+              </span>
+            )}
+            {counts && <span className="shrink-0 text-micro text-muted-foreground tabular-nums">{counts[lane.key] ?? 0}</span>}
+          </button>
+        );
+      })}
     </div>
   );
 }

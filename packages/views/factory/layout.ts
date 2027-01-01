@@ -43,6 +43,8 @@ export interface LayoutInput {
   editing?: boolean;
   /** Short cards in the same places: following one task needs a name and a line, not its numbers. */
   short?: boolean;
+  /** Draw zone labels on a vertical left rail instead of horizontal headers above each zone. */
+  railLabels?: boolean;
 }
 
 export type Density = "full" | "compact" | "folded";
@@ -325,12 +327,16 @@ export function layoutFactory(input: LayoutInput): Layout {
   const pad = narrow ? 28 : 40;
   const gap = density === "full" || input.editing ? (narrow ? 28 : 44) : 32;
   const preferred = density === "full" ? 208 : 176;
-  const room = Math.max(120, width - 2 * pad);
+  const hasZones = input.zones.length > 0 && input.steps.some((s) => s.zoneKey && input.zones.some((z) => z.key === s.zoneKey));
+  const railMode = !!input.railLabels && hasZones;
+  const zoneHeader = railMode ? 6 : ZONE_HEADER;
+  const leftPad = railMode ? (narrow ? 44 : 56) : pad;
+  const room = Math.max(120, width - leftPad - pad);
   let columns = Math.max(1, Math.floor((room + gap) / (preferred + gap)));
   if (columns === 1 && room >= 2 * MIN_STEP_WIDTH + gap) columns = 2;
   const cardWidth = Math.floor((room - (columns - 1) * gap) / columns);
   const height = HEIGHT[input.short ? "compact" : density];
-  const x0 = pad;
+  const x0 = leftPad;
   const x1 = width - pad;
   const rowX0 = (row: Row) => {
     if (row.band) return x0;
@@ -471,7 +477,7 @@ export function layoutFactory(input: LayoutInput): Layout {
   const marginX = (side: "left" | "right", net: string) => {
     const t = tracks[side].get(net) ?? { track: 0, count: 1 };
     const spacing = Math.min(7, marginRoom / Math.max(1, t.count - 1));
-    const centre = (pad - zonePad) / 2;
+    const centre = side === "left" && railMode ? leftPad - 8 : (pad - zonePad) / 2;
     const offset = (t.track - (t.count - 1) / 2) * spacing;
     return Math.round(side === "left" ? centre - offset : width - centre + offset);
   };
@@ -503,7 +509,7 @@ export function layoutFactory(input: LayoutInput): Layout {
       y += starts ? 10 : ROW_GAP - 14;
     }
     headerTop[r] = starts ? y : null;
-    if (starts) y += ZONE_HEADER;
+    if (starts) y += zoneHeader;
     else y += 6;
     const over = lanes[r]!.over;
     y += over.count ? over.count * over.spacing + 8 : previous ? 8 : 0;

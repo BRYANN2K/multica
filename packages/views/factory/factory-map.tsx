@@ -72,6 +72,16 @@ function arrowOf(route: LayoutRoute): string {
 
 const BASE_ALPHA: Record<LayoutRoute["kind"], number> = { next: 1, back: 0.88, skip: 0.88, route: 0.8 };
 
+// Deterministic phase accent palette assigned dynamically by zone order (zero hardcoded phase names).
+const ZONE_ACCENTS = [
+  "oklch(0.72 0.16 290)",
+  "oklch(0.75 0.14 225)",
+  "oklch(0.78 0.15 75)",
+  "oklch(0.75 0.15 162)",
+  "oklch(0.73 0.16 350)",
+  "oklch(0.74 0.14 255)",
+] as const;
+
 const Lines = memo(function Lines({
   layout,
   dim,
@@ -155,11 +165,13 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
         steps: model.path.map((s) => ({ key: s.key, zoneKey: s.zoneKey })),
         zones: model.zones,
         edges: model.edges,
-        bandBefore: model.bandBefore,
+        // Lanes render as a compact pill switcher at the top of the map instead of splitting the flow.
+        bandBefore: null,
         end: model.done?.key,
         expanded,
         editing: isEditing,
         short: isFollowing,
+        railLabels: true,
       }),
     [width, model, expanded, isEditing, isFollowing],
   );
@@ -348,10 +360,23 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
 
   const total = (key: string) => numbers.get(key)?.total ?? 0;
   const aside = model.aside;
+  const railLeft = width < 480 ? 8 : 14;
 
   return (
     <div ref={setScroller} data-tab-scroll-root={editing ? undefined : "factory-map"} className={cn("min-h-0 flex-1 overflow-x-hidden overflow-y-auto", className)}>
       <div ref={measured} className="w-full">
+        {model.lanes.length > 0 && (
+          <div className="flex justify-center px-4 pt-3 pb-1">
+            <LanesBand
+              model={model}
+              counts={counts}
+              atWork={atWork}
+              active={follow?.lane}
+              selected={activeLane}
+              onSelect={follow ? undefined : (key) => setSelectedLane((prev) => (prev === key ? null : key))}
+            />
+          </div>
+        )}
         <div
           role="group"
           aria-label={t(($) => $.map.label, { name })}
@@ -360,29 +385,62 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
           className="relative"
           style={{ height: layout.height }}
         >
-          {layout.zones.map((zone) => (
-            <div key={zone.id} className="absolute rounded-2xl bg-muted/35" style={{ left: zone.x, top: zone.y, width: zone.w, height: zone.h }} />
-          ))}
           <Lines layout={layout} dim={dim} isSpine={isSpine} />
           <FlowCanvas routes={layout.routes} dim={dim} waves={waves} width={layout.width} height={layout.height} scroller={scroller} />
           {layout.zones.map((zone) => {
-            const definition = model.zones.find((z) => z.key === zone.key);
-            return (
-              <div key={zone.id}>
-                <div className="absolute flex items-center" style={{ left: zone.title.x, top: zone.title.y, width: zone.title.w, height: zone.title.h }}>
-                  {zone.foldable ? (
-                    <button dir="auto" type="button" onClick={() => toggle(zone.id)} title={t(($) => $.map.close_zone, { name: definition?.name ?? "" })} className="max-w-full truncate rounded-xs text-body font-semibold hover:underline">
-                      {definition?.name}
-                    </button>
-                  ) : (
-                    <h3 dir="auto" className="truncate text-body font-semibold" title={definition?.name}>{definition?.name}</h3>
-                  )}
-                </div>
-                {zone.note && definition?.note && (
-                  <p dir="auto" className="absolute flex items-center text-caption leading-4 text-muted-foreground" style={{ left: zone.note.x, top: zone.note.y, width: zone.note.w, height: zone.note.h }} title={definition.note}>
-                    <span className="line-clamp-2 break-words">{definition.note}</span>
-                  </p>
-                )}
+            const zoneIndex = Math.max(0, model.zones.findIndex((z) => z.key === zone.key));
+            const definition = model.zones[zoneIndex];
+            const accent = ZONE_ACCENTS[zoneIndex % ZONE_ACCENTS.length]!;
+            const railTop = zone.y + 4;
+            const railHeight = Math.max(64, zone.h - 10);
+            const tip = definition?.note ? `${definition.name} — ${definition.note}` : (definition?.name ?? "");
+            const inner = (
+              <>
+                <span
+                  aria-hidden
+                  className="absolute top-1 bottom-1 left-0 w-0.5 rounded-full"
+                  style={{ background: `linear-gradient(180deg, ${accent}, color-mix(in oklab, ${accent} 28%, transparent))` }}
+                />
+                <span
+                  aria-hidden
+                  className="size-1.5 shrink-0 rounded-full bg-background"
+                  style={{ border: `1.5px solid ${accent}` }}
+                />
+                <span
+                  dir="auto"
+                  className="truncate text-micro font-semibold tracking-wider uppercase select-none"
+                  style={{
+                    writingMode: "vertical-rl",
+                    transform: "rotate(180deg)",
+                    color: accent,
+                    maxHeight: Math.max(40, railHeight - 20),
+                  }}
+                >
+                  {definition?.name}
+                </span>
+              </>
+            );
+            return zone.foldable ? (
+              <button
+                key={zone.id}
+                type="button"
+                data-zone-rail={zone.key}
+                onClick={() => toggle(zone.id)}
+                title={t(($) => $.map.close_zone, { name: definition?.name ?? "" })}
+                className="absolute flex w-7 flex-col items-center justify-center gap-1.5 pl-2 text-left transition-opacity hover:opacity-100"
+                style={{ left: railLeft, top: railTop, height: railHeight }}
+              >
+                {inner}
+              </button>
+            ) : (
+              <div
+                key={zone.id}
+                data-zone-rail={zone.key}
+                title={tip}
+                className="absolute flex w-7 flex-col items-center justify-center gap-1.5 pl-2"
+                style={{ left: railLeft, top: railTop, height: railHeight }}
+              >
+                {inner}
               </div>
             );
           })}
@@ -390,11 +448,7 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
             route.label && dim(route) > 0.3 ? (
               <span
                 key={route.id}
-                className={cn(
-                  "absolute flex items-center justify-center overflow-hidden rounded-xs px-1.5 text-micro whitespace-nowrap text-muted-foreground",
-                  // The same ground as what is behind, so the line stops at the words and nothing else shows.
-                  layout.zones.some((z) => route.label!.y > z.y && route.label!.y < z.y + z.h) ? "bg-[color-mix(in_oklab,var(--muted)_35%,var(--background))]" : "bg-background",
-                )}
+                className="absolute flex items-center justify-center overflow-hidden rounded-xs bg-background px-1.5 text-micro whitespace-nowrap text-muted-foreground"
                 style={{ left: route.label.x, top: route.label.y, width: route.label.w, height: route.label.h }}
                 title={route.label.text}
               >
