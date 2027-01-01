@@ -1,6 +1,7 @@
 // Factory fields of a workflow: lanes (which steps a kind of task takes),
 // zones (named groups of consecutive steps) and, per step, a gate on pull
-// request checks, a limit on returns and the workflow sub-tasks follow.
+// request checks, a limit on returns, the workflow sub-tasks follow and what
+// the centre of a studio shows.
 //
 // They are stored beside the steps (issue_workflow.factory), so a client that
 // writes only steps leaves them alone.
@@ -26,6 +27,10 @@ const (
 	GateNone   = "none"
 	GateChecks = "checks"
 )
+
+// ViewKinds are the views a step can open with, named for what they show.
+// The clients hold the same list (packages/core/factory/step-view.ts).
+var ViewKinds = []string{"document", "changes", "criteria", "preview", "review", "release"}
 
 const (
 	MaxLanes         = 12
@@ -71,10 +76,12 @@ type StepFactory struct {
 	Gate            string   `json:"gate,omitempty"`
 	MaxReturns      int      `json:"max_returns,omitempty"`
 	ChildWorkflowID string   `json:"child_workflow_id,omitempty"`
+	// View is one of ViewKinds, or empty for the client's default.
+	View string `json:"view,omitempty"`
 }
 
 func (f StepFactory) empty() bool {
-	return f.ZoneKey == "" && len(f.LaneKeys) == 0 && f.Gate == "" && f.MaxReturns == 0 && f.ChildWorkflowID == ""
+	return f.ZoneKey == "" && len(f.LaneKeys) == 0 && f.Gate == "" && f.MaxReturns == 0 && f.ChildWorkflowID == "" && f.View == ""
 }
 
 type factoryDocument struct {
@@ -136,6 +143,7 @@ type StepFactoryInput struct {
 	Gate            *string
 	MaxReturns      *int
 	ChildWorkflowID *string
+	View            *string
 }
 
 // WorkflowRefs is every workflow of a workspace with the child workflows its
@@ -301,6 +309,15 @@ func MergeFactory(def *Definition, prev Definition, in FactoryInput, steps map[s
 			if _, ok := refs[f.ChildWorkflowID]; !ok {
 				f.ChildWorkflowID = ""
 			}
+		}
+		if given.View != nil {
+			// A stored kind sent back is not a change, even one this server
+			// does not know: a newer one may have written it.
+			view := strings.TrimSpace(*given.View)
+			if view != "" && view != f.View && !slices.Contains(ViewKinds, view) {
+				return invalid("unknown view %q", view)
+			}
+			f.View = view
 		}
 		step.StepFactory = f
 	}

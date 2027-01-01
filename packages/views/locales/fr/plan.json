@@ -248,7 +248,13 @@
     "see_verdict": "Voir le contrôle de {{name}}",
     "copy": "Copier",
     "your_verdict": "Votre verdict",
-    "save_failed": "Votre verdict n’a pas été enregistré"
+    "save_failed": "Votre verdict n’a pas été enregistré",
+    "col_criterion": "Critère",
+    "col_proof": "Preuve",
+    "col_verdict": "Verdict",
+    "not_yet": "Pas encore",
+    "count_one": "{{count}} critère",
+    "count_other": "{{count}} critères"
   },
   "train": {
     "open": "Préparer un train",

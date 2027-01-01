@@ -49,6 +49,9 @@ type FactoryDraftDocument struct {
 type FactoryDraftStep struct {
 	IssueWorkflowStepPayload
 	NewStatus *NewWorkflowStatus `json:"new_status,omitempty"`
+	// View stands over the embedded one so that a draft which does not name it,
+	// written by a client that does not know it, keeps the published view.
+	View *string `json:"view,omitempty"`
 }
 
 // workflowVersion is the version of a workflow as clients send it back.
@@ -132,6 +135,7 @@ func (d FactoryDraftDocument) writeRequest() IssueWorkflowWriteRequest {
 			Gate:                &gate,
 			MaxReturns:          &returns,
 			ChildWorkflowID:     &child,
+			View:                s.View,
 		}
 		if s.NewStatus != nil {
 			status := *s.NewStatus
@@ -225,6 +229,7 @@ func stepFactoryInputs(inputs []IssueWorkflowStepInput, steps []issueworkflow.St
 			Gate:            in.Gate,
 			MaxReturns:      in.MaxReturns,
 			ChildWorkflowID: in.ChildWorkflowID,
+			View:            in.View,
 		}
 	}
 	return out

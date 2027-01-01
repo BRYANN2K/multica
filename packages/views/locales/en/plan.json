@@ -247,7 +247,13 @@
     "see_verdict": "See the check of {{name}}",
     "copy": "Copy",
     "your_verdict": "Your verdict",
-    "save_failed": "Your verdict was not saved"
+    "save_failed": "Your verdict was not saved",
+    "col_criterion": "Criterion",
+    "col_proof": "Proof",
+    "col_verdict": "Verdict",
+    "not_yet": "Not yet",
+    "count_one": "{{count}} criterion",
+    "count_other": "{{count}} criteria"
   },
   "train": {
     "open": "Prepare a train",

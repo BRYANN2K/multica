@@ -17,7 +17,9 @@ import { useForkSettings } from "../shared/settings-store";
 import type { WorkbenchT } from "../shared/workbench-t";
 import { useIssueRuns, useProofCode } from "../runs/issue-runs";
 import { isPassing } from "../runs/run-model";
+import { TicketChips } from "../tickets/ticket-chips";
 import { TicketsSection } from "../tickets/tickets-section";
+import { PreviewPage } from "./preview-page";
 import { countRead, isRead, leadFiles, splitPath } from "./review-model";
 import { useReviewStore, viewedOf } from "./review-store";
 
@@ -163,6 +165,8 @@ const ISSUE_CODE: IssueCode = {
   usePullRequest,
   open: (issueId, pr) => openReview(issueId, { pull: pullKey(pr) }),
   Tickets: TicketsSection,
+  TicketChips,
+  Page: PreviewPage,
   useRuns: useIssueRuns,
   useProofCode,
   passing: {

@@ -3,6 +3,7 @@
 /** Everything one step says, edited: who, what, where next, and its place on the map. */
 
 import { useState } from "react";
+import { isStepView, STEP_VIEWS } from "@multica/core/factory/step-view";
 import { statusAcceptsHandoff, workflowNextStatus } from "@multica/core/issue-workflows";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
@@ -197,6 +198,22 @@ export function StepEditor({ draft, step, model, edit, canEdit, workflowId, work
           )}
         </>
       ) : null}
+
+      <Section label={t(($) => $.editor.view)} note={step.view ? undefined : t(($) => $.editor.view_default_note)}>
+        <FactorySelect
+          className="w-full"
+          label={t(($) => $.editor.view)}
+          disabled={!canEdit}
+          value={step.view ?? ""}
+          onChange={(value) => change({ view: value })}
+          options={[
+            { value: "", label: t(($) => $.editor.view_default) },
+            ...STEP_VIEWS.map((kind) => ({ value: kind as string, label: t(($) => $.view.kind[kind]) })),
+            // A newer server's kind stays chosen until another is picked.
+            ...(step.view && !isStepView(step.view) ? [{ value: step.view, label: t(($) => $.editor.view_unknown, { kind: step.view }) }] : []),
+          ]}
+        />
+      </Section>
 
       {place >= 0 && (
         <>

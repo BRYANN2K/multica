@@ -227,7 +227,12 @@
     "see_verdict": "{{name}}의 확인 보기",
     "copy": "복사",
     "your_verdict": "내 판정",
-    "save_failed": "판정을 저장하지 못했습니다"
+    "save_failed": "판정을 저장하지 못했습니다",
+    "col_criterion": "기준",
+    "col_proof": "증거",
+    "col_verdict": "판정",
+    "not_yet": "아직 없음",
+    "count_other": "기준 {{count}}개"
   },
   "train": {
     "open": "트레인 준비",

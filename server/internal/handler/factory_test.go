@@ -109,6 +109,80 @@ func TestFactoryFieldsSurviveAnOlderClient(t *testing.T) {
 	}
 }
 
+func TestFactoryStepViewThroughEveryWrite(t *testing.T) {
+	if testHandler == nil {
+		t.Skip("handler test fixture not initialized (no DB?)")
+	}
+	steps := factoryStepsForTest()
+	steps[1]["view"] = "changes"
+	created, _ := createFactoryWorkflowForTest(t, "Factory: step view", steps)
+	request := func(method, suffix string, body any) *http.Request {
+		return withURLParam(workflowRequest(method, "/api/issue-workflows/"+created.ID+suffix, body), "id", created.ID)
+	}
+	view := func(w IssueWorkflowResponse) string { return factoryStepByKey(t, w, "in_progress").View }
+	patch := func(step map[string]any, want int) IssueWorkflowResponse {
+		t.Helper()
+		var out IssueWorkflowResponse
+		res := testutil.Call(t, testHandler.UpdateIssueWorkflow, request("PATCH", "", map[string]any{
+			"steps": []map[string]any{{"status_key": "backlog"}, step, {"status_key": "in_review"}, {"status_key": "blocked"}},
+		})).Want(want)
+		if want == http.StatusOK {
+			res.JSON(&out)
+		}
+		return out
+	}
+
+	if view(created) != "changes" {
+		t.Fatalf("created view = %q", view(created))
+	}
+	var list struct {
+		Workflows []IssueWorkflowResponse `json:"workflows"`
+	}
+	testutil.Call(t, testHandler.ListIssueWorkflows, workflowRequest("GET", "/api/issue-workflows", nil)).Want(http.StatusOK).JSON(&list)
+	at := slices.IndexFunc(list.Workflows, func(w IssueWorkflowResponse) bool { return w.ID == created.ID })
+	if at < 0 || view(list.Workflows[at]) != "changes" {
+		t.Fatalf("the list does not carry the view")
+	}
+	if got := view(patch(map[string]any{"status_key": "in_progress"}, http.StatusOK)); got != "changes" {
+		t.Errorf("an older client's PATCH left view %q", got)
+	}
+	patch(map[string]any{"status_key": "in_progress", "view": "hologram"}, http.StatusBadRequest)
+
+	// A draft that does not name the view keeps it; one that names "" clears it.
+	var saved IssueWorkflowResponse
+	testutil.Call(t, testHandler.GetIssueWorkflow, request("GET", "", nil)).Want(http.StatusOK).JSON(&saved)
+	old := FactoryDraftDocument{Name: saved.Name, Steps: draftStepsForTest(saved.Steps), Lanes: saved.Lanes, Zones: saved.Zones, BaseVersion: saved.Version}
+	for i := range old.Steps {
+		old.Steps[i].View = nil
+		old.Steps[i].StepFactory.View = ""
+	}
+	testutil.Call(t, testHandler.SaveIssueWorkflowDraft, request("PUT", "/draft", old)).Want(http.StatusOK)
+	var published IssueWorkflowResponse
+	testutil.Call(t, testHandler.PublishIssueWorkflowDraft, request("POST", "/draft/publish", map[string]any{})).
+		Want(http.StatusOK).JSON(&published)
+	if view(published) != "changes" {
+		t.Errorf("publishing an older draft left view %q", view(published))
+	}
+
+	empty := ""
+	old.BaseVersion = published.Version
+	for i := range old.Steps {
+		if old.Steps[i].StatusKey == "in_progress" {
+			old.Steps[i].View = &empty
+		}
+	}
+	testutil.Call(t, testHandler.SaveIssueWorkflowDraft, request("PUT", "/draft", old)).Want(http.StatusOK).JSON(&saved)
+	if saved.Draft == nil || !slices.ContainsFunc(saved.Draft.Steps, func(s FactoryDraftStep) bool { return s.View != nil }) {
+		t.Fatalf("the draft lost the named view: %+v", saved.Draft)
+	}
+	var cleared IssueWorkflowResponse
+	testutil.Call(t, testHandler.PublishIssueWorkflowDraft, request("POST", "/draft/publish", map[string]any{})).
+		Want(http.StatusOK).JSON(&cleared)
+	if got := view(cleared); got != "" {
+		t.Errorf("publishing a cleared view left %q", got)
+	}
+}
+
 func TestSetIssueLaneAndCardFacts(t *testing.T) {
 	if testHandler == nil {
 		t.Skip("handler test fixture not initialized (no DB?)")

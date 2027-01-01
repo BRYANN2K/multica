@@ -405,6 +405,7 @@ type IssueWorkflowStepInput struct {
 	Gate            *string   `json:"gate,omitempty"`
 	MaxReturns      *int      `json:"max_returns,omitempty"`
 	ChildWorkflowID *string   `json:"child_workflow_id,omitempty"`
+	View            *string   `json:"view,omitempty"`
 }
 
 type IssueWorkflowWriteRequest struct {

@@ -759,6 +759,7 @@ const IssueWorkflowStepSchema = z.object({
   gate: z.enum(["none", "checks"]).optional().catch("none"),
   max_returns: z.number().int().nonnegative().optional().catch(undefined),
   child_workflow_id: z.string().optional().catch(undefined),
+  view: z.string().optional().catch(undefined),
 }).loose();
 
 const WorkflowLaneSchema = z.object({

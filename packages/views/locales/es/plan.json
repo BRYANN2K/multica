@@ -248,7 +248,13 @@
     "see_verdict": "Ver la revisión de {{name}}",
     "copy": "Copiar",
     "your_verdict": "Su veredicto",
-    "save_failed": "No se guardó su veredicto"
+    "save_failed": "No se guardó su veredicto",
+    "col_criterion": "Criterio",
+    "col_proof": "Prueba",
+    "col_verdict": "Veredicto",
+    "not_yet": "Aún no",
+    "count_one": "{{count}} criterio",
+    "count_other": "{{count}} criterios"
   },
   "train": {
     "open": "Preparar un tren",

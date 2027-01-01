@@ -77,6 +77,7 @@ export {
 } from "./scroll-restoration";
 export {
   IssueCodeProvider,
+  type HostPageHandle,
   useIssueCode,
   type IssueCode,
   type IssueCodeSection,
