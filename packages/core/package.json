@@ -44,6 +44,7 @@
     "./factory/mutations": "./factory/mutations.ts",
     "./factory/card-facts": "./factory/card-facts.ts",
     "./factory/realtime": "./factory/realtime.ts",
+    "./factory/task-steps": "./factory/task-steps.ts",
     "./factory/types": "./factory/types.ts",
     "./factory-ui": "./factory-ui/store.ts",
     "./issue-workflows": "./issue-workflows/index.ts",
