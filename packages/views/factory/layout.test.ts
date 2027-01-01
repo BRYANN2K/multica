@@ -158,4 +158,44 @@ describe("layout", () => {
     const zRight = layout.width - (zone.x + zone.w);
     expect(Math.abs(zLeft - zRight)).toBeLessThanOrEqual(2);
   });
+
+  it("gives every zone its own row when railLabels is enabled so vertical rails never overlap", () => {
+    const layout = layoutFactory({
+      width: 1440,
+      steps: [
+        { key: "s1", zoneKey: "z1" },
+        { key: "s2", zoneKey: "z1" },
+        { key: "s3", zoneKey: "z2" },
+        { key: "s4", zoneKey: "z2" },
+        { key: "s5", zoneKey: "z3" },
+        { key: "s6", zoneKey: "z3" },
+        { key: "s7", zoneKey: "z3" },
+        { key: "s8", zoneKey: "z4" },
+      ],
+      zones: [
+        { key: "z1", name: "Phase 1" },
+        { key: "z2", name: "Phase 2" },
+        { key: "z3", name: "Phase 3" },
+        { key: "z4", name: "Phase 4" },
+      ],
+      edges: [
+        { from: "s1", to: "s2", kind: "next" },
+        { from: "s2", to: "s3", kind: "next" },
+        { from: "s3", to: "s4", kind: "next" },
+        { from: "s4", to: "s5", kind: "next" },
+        { from: "s5", to: "s6", kind: "next" },
+        { from: "s6", to: "s7", kind: "next" },
+        { from: "s7", to: "s8", kind: "next" },
+      ],
+      bandBefore: null,
+      railLabels: true,
+    });
+    expect(layout.zones).toHaveLength(4);
+    for (let i = 1; i < layout.zones.length; i++) {
+      const prev = layout.zones[i - 1]!;
+      const curr = layout.zones[i]!;
+      expect(curr.y).toBeGreaterThanOrEqual(prev.y + prev.h - 4);
+    }
+    checks(layout);
+  });
 });

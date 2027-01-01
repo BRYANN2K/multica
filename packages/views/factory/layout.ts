@@ -199,8 +199,8 @@ function toBlocks(input: LayoutInput, density: Density): Block[] {
   return blocks;
 }
 
-/** Fills rows like text. Loose cells flow together; zones keep their own rows, side by side when they fit. */
-function toRows(blocks: Block[], columns: number): Row[] {
+/** Fills rows like text. Loose cells flow together; zones keep their own rows, side by side when they fit (unless vertical rail labels give each zone its own row). */
+function toRows(blocks: Block[], columns: number, separateZones = false): Row[] {
   const rows: Row[] = [];
   let open: Row | null = null;
   let openZoned = false;
@@ -225,8 +225,8 @@ function toRows(blocks: Block[], columns: number): Row[] {
       }
       continue;
     }
-    // A zone that fits after the previous zone on the same row shares it.
-    const fits = open && openZoned && open.cells.length + block.cells.length <= columns;
+    // A zone that fits after the previous zone on the same row shares it, unless each zone has its own vertical left rail.
+    const fits = !separateZones && open && openZoned && open.cells.length + block.cells.length <= columns;
     let first = true;
     let at = 0;
     while (at < block.cells.length) {
@@ -347,7 +347,7 @@ export function layoutFactory(input: LayoutInput): Layout {
   const xOf = (row: Row, col: number) => rowX0(row) + col * (cardWidth + gap);
 
   const blocks = toBlocks(input, density);
-  const rows = toRows(blocks, columns);
+  const rows = toRows(blocks, columns, railMode);
 
   interface Placed extends LayoutNode {
     order: number;
