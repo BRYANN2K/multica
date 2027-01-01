@@ -78,8 +78,9 @@ func writeDraftChanged(w http.ResponseWriter) {
 }
 
 // renameNewKeys rewrites what points at a placeholder to the key of the status
-// created for it. keys is aligned with steps and empty for existing statuses.
-func renameNewKeys(steps []issueworkflow.Step, keys []string) {
+// created for it: lines, instructions, and the workflow's own pointers (nil
+// when not sent). keys is aligned with steps and empty for existing statuses.
+func renameNewKeys(steps []issueworkflow.Step, keys []string, pointers ...*string) {
 	pairs := []string{}
 	created := map[string]string{}
 	for i, key := range keys {
@@ -90,6 +91,11 @@ func renameNewKeys(steps []issueworkflow.Step, keys []string) {
 	}
 	if len(created) == 0 {
 		return
+	}
+	for _, p := range pointers {
+		if p != nil && created[*p] != "" {
+			*p = created[*p]
+		}
 	}
 	references := strings.NewReplacer(pairs...)
 	for i := range steps {
@@ -147,7 +153,7 @@ func (d FactoryDraftDocument) writeRequest() IssueWorkflowWriteRequest {
 		MergedStatusKey:   &after.MergedStatusKey,
 		ReleasedStatusKey: &after.ReleasedStatusKey,
 
-		newKeys:        newKeys,
+		newKeys: newKeys,
 	}
 }
 

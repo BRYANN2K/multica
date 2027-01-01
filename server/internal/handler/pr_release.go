@@ -28,6 +28,8 @@ const moveAfterMergeTries = 3
 
 type afterMerge struct {
 	target string
+	// steps are those where a merged task holds nobody.
+	steps []string
 	// past: the task already is where merges lead, or further.
 	past bool
 }
@@ -70,6 +72,7 @@ func (h *Handler) workflowAfterMerge(ctx context.Context, issue db.Issue) (after
 	return afterMerge{
 		target: def.RedirectSkipped(issue.LaneKey.String, issue.Status, target),
 		past:   def.PastMerge(issue.Status),
+		steps:  def.MergedSteps(),
 	}, nil
 }
 
@@ -103,6 +106,12 @@ func (h *Handler) publishes(ctx context.Context, issue db.Issue) (bool, error) {
 // moveAfterMerge puts a merged task on the step its workflow names and starts
 // that step.
 func (h *Handler) moveAfterMerge(ctx context.Context, issue db.Issue, d prAutoCompleteDecision) {
+	// Noted before the move, whose write releases the tasks that waited.
+	if err := h.Queries.SetIssueMergedSteps(ctx, db.SetIssueMergedStepsParams{
+		IssueID: issue.ID, WorkspaceID: issue.WorkspaceID, Steps: d.MergedSteps,
+	}); err != nil {
+		slog.Warn("after merge: the tasks behind it keep waiting", "err", err, "issue_id", uuidToString(issue.ID))
+	}
 	from := issue.Status
 	why := map[string]any{"pull_requests": prNumberList(d.PRs)}
 	for range moveAfterMergeTries {
@@ -126,6 +135,7 @@ func (h *Handler) moveAfterMerge(ctx context.Context, issue db.Issue, d prAutoCo
 type releaseRepository struct {
 	projectID    pgtype.UUID
 	repo, branch string
+	since        pgtype.Timestamptz
 }
 
 func (r releaseRepository) takes(owner, name, base string) bool {
@@ -144,7 +154,7 @@ func (h *Handler) releaseRepositories(ctx context.Context, workspaceID pgtype.UU
 			continue
 		}
 		if repo := repositoryPath(ref.URL); repo != "" {
-			out = append(out, releaseRepository{projectID: row.ProjectID, repo: repo, branch: ref.ReleaseBranch})
+			out = append(out, releaseRepository{projectID: row.ProjectID, repo: repo, branch: ref.ReleaseBranch, since: row.ReleaseBranchSince})
 		}
 	}
 	return out, nil
@@ -194,7 +204,7 @@ func (h *Handler) createRelease(ctx context.Context, pr db.GithubPullRequest, by
 		if err != nil || carried {
 			return err
 		}
-		taken, err := h.Queries.NotePullRequestRelease(ctx, pr.ID)
+		taken, err := h.Queries.NotePullRequestRelease(ctx, db.NotePullRequestReleaseParams{ID: pr.ID, Since: repo.since})
 		if err != nil || taken == 0 {
 			return err
 		}

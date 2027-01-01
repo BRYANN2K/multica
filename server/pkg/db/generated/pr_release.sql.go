@@ -75,7 +75,7 @@ func (q *Queries) ListIssuePullRequestBases(ctx context.Context, issueID pgtype.
 }
 
 const listReleaseRepositories = `-- name: ListReleaseRepositories :many
-SELECT r.project_id, r.resource_ref
+SELECT r.project_id, r.resource_ref, r.release_branch_since
 FROM project_resource r
 JOIN project p ON p.id = r.project_id
 WHERE r.workspace_id = $1
@@ -86,8 +86,9 @@ ORDER BY r.created_at, r.id
 `
 
 type ListReleaseRepositoriesRow struct {
-	ProjectID   pgtype.UUID `json:"project_id"`
-	ResourceRef []byte      `json:"resource_ref"`
+	ProjectID          pgtype.UUID        `json:"project_id"`
+	ResourceRef        []byte             `json:"resource_ref"`
+	ReleaseBranchSince pgtype.Timestamptz `json:"release_branch_since"`
 }
 
 // Every repository of a project in use that names the branch it publishes from.
@@ -100,7 +101,7 @@ func (q *Queries) ListReleaseRepositories(ctx context.Context, workspaceID pgtyp
 	items := []ListReleaseRepositoriesRow{}
 	for rows.Next() {
 		var i ListReleaseRepositoriesRow
-		if err := rows.Scan(&i.ProjectID, &i.ResourceRef); err != nil {
+		if err := rows.Scan(&i.ProjectID, &i.ResourceRef, &i.ReleaseBranchSince); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -112,13 +113,28 @@ func (q *Queries) ListReleaseRepositories(ctx context.Context, workspaceID pgtyp
 }
 
 const notePullRequestRelease = `-- name: NotePullRequestRelease :execrows
-UPDATE github_pull_request SET release_noted_at = now()
-WHERE id = $1 AND state = 'merged' AND release_noted_at IS NULL
+UPDATE github_pull_request pr SET release_noted_at = now()
+WHERE pr.id = $1 AND pr.state = 'merged' AND pr.release_noted_at IS NULL
+  AND pr.merged_at >= $2
+  AND NOT EXISTS (
+    SELECT 1 FROM github_pull_request later
+    WHERE later.workspace_id = pr.workspace_id
+      AND later.repo_owner = pr.repo_owner AND later.repo_name = pr.repo_name
+      AND later.base_ref = pr.base_ref AND later.state = 'merged'
+      AND later.merged_at > pr.merged_at
+  )
 `
 
-// Takes a merged pull request as a release, once.
-func (q *Queries) NotePullRequestRelease(ctx context.Context, id pgtype.UUID) (int64, error) {
-	result, err := q.db.Exec(ctx, notePullRequestRelease, id)
+type NotePullRequestReleaseParams struct {
+	ID    pgtype.UUID        `json:"id"`
+	Since pgtype.Timestamptz `json:"since"`
+}
+
+// Takes a merged pull request as a release, once. One merged before its
+// repository named the branch, or that a later release replaced, is history
+// someone read, not a release to look at.
+func (q *Queries) NotePullRequestRelease(ctx context.Context, arg NotePullRequestReleaseParams) (int64, error) {
+	result, err := q.db.Exec(ctx, notePullRequestRelease, arg.ID, arg.Since)
 	if err != nil {
 		return 0, err
 	}
@@ -141,5 +157,23 @@ type SetGitHubPullRequestBaseRefParams struct {
 // =====================
 func (q *Queries) SetGitHubPullRequestBaseRef(ctx context.Context, arg SetGitHubPullRequestBaseRefParams) error {
 	_, err := q.db.Exec(ctx, setGitHubPullRequestBaseRef, arg.BaseRef, arg.ID)
+	return err
+}
+
+const setIssueMergedSteps = `-- name: SetIssueMergedSteps :exec
+INSERT INTO issue_pr_automation (issue_id, workspace_id, merged_steps)
+VALUES ($1, $2, $3::text[])
+ON CONFLICT (issue_id) DO UPDATE SET merged_steps = EXCLUDED.merged_steps, updated_at = now()
+`
+
+type SetIssueMergedStepsParams struct {
+	IssueID     pgtype.UUID `json:"issue_id"`
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	Steps       []string    `json:"steps"`
+}
+
+// On these steps the merged task no longer holds the tasks behind it.
+func (q *Queries) SetIssueMergedSteps(ctx context.Context, arg SetIssueMergedStepsParams) error {
+	_, err := q.db.Exec(ctx, setIssueMergedSteps, arg.IssueID, arg.WorkspaceID, arg.Steps)
 	return err
 }

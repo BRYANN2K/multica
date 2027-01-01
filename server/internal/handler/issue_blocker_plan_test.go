@@ -39,8 +39,9 @@ ORDER BY b.issue_id,b.via,i.number`
 func blockerPlanFixture(t *testing.T) (*pgx.ConnConfig, *pgx.Conn) {
 	t.Helper()
 	ctx := t.Context()
-	var view string
-	if err := testPool.QueryRow(ctx, `SELECT pg_get_viewdef('public.effective_issue_blocker'::regclass)`).Scan(&view); err != nil {
+	var view, holdsNobody string
+	if err := testPool.QueryRow(ctx, `SELECT pg_get_viewdef('public.effective_issue_blocker'::regclass),
+		replace(pg_get_functiondef('public.issue_holds_nobody(uuid,uuid,text)'::regprocedure), 'public.', '')`).Scan(&view, &holdsNobody); err != nil {
 		t.Fatal(err)
 	}
 	schema := fmt.Sprintf("issue_blocker_plan_%d", time.Now().UnixNano())
@@ -77,6 +78,8 @@ func blockerPlanFixture(t *testing.T) (*pgx.ConnConfig, *pgx.Conn) {
 		`CREATE UNIQUE INDEX issue_blocker_unique ON issue_blocker (workspace_id, issue_id, blocker_issue_id)`,
 		`CREATE TABLE issue_status (workspace_id UUID NOT NULL, key TEXT NOT NULL, category TEXT NOT NULL)`,
 		`CREATE UNIQUE INDEX idx_issue_status_workspace_key ON issue_status (workspace_id, key)`,
+		`CREATE TABLE issue_pr_automation (issue_id UUID PRIMARY KEY, merged_steps TEXT[])`,
+		holdsNobody,
 		`CREATE TABLE project (id UUID PRIMARY KEY, workspace_id UUID NOT NULL, visibility TEXT NOT NULL)`,
 		`INSERT INTO issue (id, workspace_id, number, title, status, project_id, parent_issue_id, stage, position)
 		 SELECT md5('issue-' || w || '-' || n)::uuid, md5('ws-' || w)::uuid, n, 'Issue ' || n,

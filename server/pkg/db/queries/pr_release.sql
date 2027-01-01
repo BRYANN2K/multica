@@ -25,7 +25,7 @@ SELECT EXISTS (
 
 -- name: ListReleaseRepositories :many
 -- Every repository of a project in use that names the branch it publishes from.
-SELECT r.project_id, r.resource_ref
+SELECT r.project_id, r.resource_ref, r.release_branch_since
 FROM project_resource r
 JOIN project p ON p.id = r.project_id
 WHERE r.workspace_id = $1
@@ -35,6 +35,22 @@ WHERE r.workspace_id = $1
 ORDER BY r.created_at, r.id;
 
 -- name: NotePullRequestRelease :execrows
--- Takes a merged pull request as a release, once.
-UPDATE github_pull_request SET release_noted_at = now()
-WHERE id = $1 AND state = 'merged' AND release_noted_at IS NULL;
+-- Takes a merged pull request as a release, once. One merged before its
+-- repository named the branch, or that a later release replaced, is history
+-- someone read, not a release to look at.
+UPDATE github_pull_request pr SET release_noted_at = now()
+WHERE pr.id = sqlc.arg('id') AND pr.state = 'merged' AND pr.release_noted_at IS NULL
+  AND pr.merged_at >= sqlc.arg('since')
+  AND NOT EXISTS (
+    SELECT 1 FROM github_pull_request later
+    WHERE later.workspace_id = pr.workspace_id
+      AND later.repo_owner = pr.repo_owner AND later.repo_name = pr.repo_name
+      AND later.base_ref = pr.base_ref AND later.state = 'merged'
+      AND later.merged_at > pr.merged_at
+  );
+
+-- name: SetIssueMergedSteps :exec
+-- On these steps the merged task no longer holds the tasks behind it.
+INSERT INTO issue_pr_automation (issue_id, workspace_id, merged_steps)
+VALUES (sqlc.arg('issue_id'), sqlc.arg('workspace_id'), sqlc.arg('steps')::text[])
+ON CONFLICT (issue_id) DO UPDATE SET merged_steps = EXCLUDED.merged_steps, updated_at = now();

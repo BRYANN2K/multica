@@ -63,6 +63,8 @@ func newAfterMergeFixture(t *testing.T, name, releaseBranch string) afterMergeFi
 	}
 	testutil.Call(t, testHandler.CreateProjectResource, withURLParam(newRequest("POST", "/api/projects/"+fx.projectID+"/resources?workspace_id="+testWorkspaceID,
 		map[string]any{"resource_type": "github_repo", "resource_ref": ref}), "id", fx.projectID)).Want(http.StatusCreated)
+	// The dates below are fixed; the branch was named before them.
+	dbfx.Exec(t, `UPDATE project_resource SET release_branch_since = $1 WHERE project_id = $2 AND release_branch_since IS NOT NULL`, openedAt, fx.projectID)
 	return fx
 }
 
@@ -190,6 +192,67 @@ func TestAfterMergeAReleaseWithoutATaskGetsOne(t *testing.T) {
 	}
 }
 
+func TestAfterMergeOldMergesAreHistory(t *testing.T) {
+	fx := newAfterMergeFixture(t, "After merge: history", "main")
+	// A machine lists what was merged: one from before the branch was named,
+	// the last release, and the one it replaced.
+	fx.report(t, 1, "before", "main", "merged", "2026-12-19T20:00:00Z")
+	fx.report(t, 3, "the last release", "main", "merged", "2026-12-20T22:00:00Z")
+	fx.report(t, 2, "the one before it", "main", "merged", mergedAt)
+	for title, want := range map[string]int{"before": 0, "the last release": 1, "the one before it": 0} {
+		if got := fx.releases(t, title); len(got) != want {
+			t.Errorf("%q created %d tasks, want %d", title, len(got), want)
+		}
+	}
+}
+
+func TestAfterMergeNamingTheBranchStartsTheClock(t *testing.T) {
+	fx := newAfterMergeFixture(t, "After merge: clock", "main")
+	since := func() (set bool, recent bool) {
+		dbfx.QueryRow(t, `SELECT release_branch_since IS NOT NULL, COALESCE(release_branch_since > now() - interval '1 hour', false)
+			FROM project_resource WHERE project_id = $1`, fx.projectID).Scan(&set, &recent)
+		return
+	}
+	dbfx.Exec(t, `UPDATE project_resource SET resource_ref = resource_ref || '{"ref":"dev"}' WHERE project_id = $1`, fx.projectID)
+	if set, recent := since(); !set || recent {
+		t.Fatalf("another change of the repository restarted the clock: set=%v recent=%v", set, recent)
+	}
+	dbfx.Exec(t, `UPDATE project_resource SET resource_ref = resource_ref || '{"release_branch":"live"}' WHERE project_id = $1`, fx.projectID)
+	if set, recent := since(); !set || !recent {
+		t.Fatalf("a new branch kept the old clock: set=%v recent=%v", set, recent)
+	}
+	dbfx.Exec(t, `UPDATE project_resource SET resource_ref = resource_ref - 'release_branch' WHERE project_id = $1`, fx.projectID)
+	if set, _ := since(); set {
+		t.Fatal("no branch, yet a clock")
+	}
+}
+
+func TestAfterMergeReleasesTheTasksBehindIt(t *testing.T) {
+	fx := newAfterMergeFixture(t, "After merge: behind", "main")
+	first, key := fx.task(t, "first", "in_progress", nil)
+	second, _ := fx.task(t, "second", "in_progress", map[string]any{"blocked_by": []string{first}})
+	waits := func(want bool) {
+		t.Helper()
+		var blocked bool
+		dbfx.QueryRow(t, `SELECT issue_has_open_blockers($1, $2)`, testWorkspaceID, second).Scan(&blocked)
+		if blocked != want {
+			t.Fatalf("waits = %v, want %v", blocked, want)
+		}
+		var closed bool
+		dbfx.QueryRow(t, `SELECT issue_holds_nobody($1, id, status) FROM issue WHERE id = $2`, testWorkspaceID, first).Scan(&closed)
+		if closed == want {
+			t.Fatalf("the blocker shows closed = %v", closed)
+		}
+	}
+	waits(true)
+	fx.report(t, 1, key+": first", "dev", "merged", mergedAt)
+	fx.wantAt(t, first, fx.learn, 1)
+	waits(false)
+	// Sent back to work, it holds the others again.
+	dbfx.Exec(t, `UPDATE issue SET status = 'in_progress' WHERE id = $1`, first)
+	waits(true)
+}
+
 func TestAfterMergeWithoutAReleaseBranchNothingIsPublished(t *testing.T) {
 	fx := newAfterMergeFixture(t, "After merge: no release", "")
 	id, key := fx.task(t, "a tool", "in_progress", nil)
@@ -238,4 +301,28 @@ func TestAfterMergeKeysAreChecked(t *testing.T) {
 	id, key := fx.task(t, "as before", "in_progress", nil)
 	fx.report(t, 1, key+": as before", "main", "merged", mergedAt)
 	fx.wantAt(t, id, "done", 0)
+}
+
+func TestAfterMergeFollowsAStatusTheDraftCreates(t *testing.T) {
+	fx := newAfterMergeFixture(t, "After merge: draft", "main")
+	draft := draftWriter{t: t, id: fx.workflow.ID}
+	name := "Retro " + fx.repo
+	steps := draftStepsForTest(fx.workflow.Steps)
+	for i := range steps {
+		if steps[i].StatusKey == fx.learn {
+			steps[i].StatusKey, steps[i].NewStatus = "new:1", &NewWorkflowStatus{Name: name}
+		}
+	}
+	doc := FactoryDraftDocument{Name: fx.workflow.Name, Steps: steps, BaseVersion: fx.workflow.Version}
+	doc.MergedStatusKey, doc.ReleasedStatusKey = "new:1", "in_review"
+	draft.save(doc, "").Want(http.StatusOK)
+	var published IssueWorkflowResponse
+	testutil.Call(t, testHandler.PublishIssueWorkflowDraft, draft.request("POST", "/draft/publish", map[string]any{})).Want(http.StatusOK).JSON(&published)
+	t.Cleanup(func() {
+		testPool.Exec(context.Background(), `DELETE FROM issue_status WHERE name = $1 AND workspace_id = $2`, name, testWorkspaceID)
+	})
+	if published.MergedStatusKey == "" || published.MergedStatusKey == "new:1" || published.MergedStatusKey == fx.learn {
+		t.Fatalf("merged_status_key = %q, want the key of the new status", published.MergedStatusKey)
+	}
+	factoryStepByKey(t, published, published.MergedStatusKey)
 }

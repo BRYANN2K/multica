@@ -78,11 +78,11 @@ func (f StepFactory) empty() bool {
 }
 
 type factoryDocument struct {
-	Lanes          []Lane                 `json:"lanes,omitempty"`
-	Zones          []Zone                 `json:"zones,omitempty"`
-	DefaultLaneKey string                 `json:"default_lane_key,omitempty"`
+	Lanes          []Lane `json:"lanes,omitempty"`
+	Zones          []Zone `json:"zones,omitempty"`
+	DefaultLaneKey string `json:"default_lane_key,omitempty"`
 	AfterMerge
-	Steps          map[string]StepFactory `json:"steps,omitempty"`
+	Steps map[string]StepFactory `json:"steps,omitempty"`
 }
 
 // ApplyStoredFactory merges a stored factory document into a definition read

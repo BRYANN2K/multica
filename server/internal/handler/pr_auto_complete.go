@@ -85,6 +85,8 @@ type prAutoCompleteDecision struct {
 	// ByWorkflow: the task's workflow chose the target, so reaching it hands
 	// the task to that step's handler.
 	ByWorkflow bool
+	// MergedSteps are the steps where the merged task holds no other one.
+	MergedSteps []string
 }
 
 // prMergeStatusSetting reads the workspace's choice: "none", or the key of the
@@ -197,7 +199,7 @@ func (h *Handler) decidePRAutoComplete(ctx context.Context, ws db.Workspace, iss
 		return prAutoCompleteDecision{}, err
 	}
 	if after.target != "" {
-		d.Target, d.ByWorkflow = after.target, true
+		d.Target, d.ByWorkflow, d.MergedSteps = after.target, true, after.steps
 	}
 	// An unresolvable custom key is returned unchanged and treated as not
 	// terminal, the same direction the previous merge gate took.

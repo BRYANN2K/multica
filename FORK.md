@@ -560,6 +560,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/handler/github_test.go` | diffs-pr |
 | `server/internal/handler/handler.go` | runfiles, factory |
 | `server/internal/handler/issue.go` | factory |
+| `server/internal/handler/issue_blocker_plan_test.go` | factory |
 | `server/internal/handler/issue_fields_projection_test.go` | factory, lights |
 | `server/internal/handler/issue_payload_shape_test.go` | factory |
 | `server/internal/handler/issue_status.go` | factory |

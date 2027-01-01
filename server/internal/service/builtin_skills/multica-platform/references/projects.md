@@ -298,6 +298,14 @@ issue inside a workflow needs none of them.
   stored value. `multica issue lane <issue-id> <lane>` puts an issue on a lane,
   and steps its lane does not take are skipped. An issue that reached a step's
   returns limit waits for a person; do not move it around the limit.
+- After a merge: the same file takes `merged_status_key`, the step an issue
+  enters once all its pull requests are merged, and `released_status_key`, the
+  step for a merge into the branch its project publishes from
+  (`multica project resource update <project-id> <resource-id>
+  --release-branch <name>`). The server makes the move and starts the step's
+  handler: do not move a merged issue yourself. A merge that publishes without
+  an issue of its own creates one on the release step. An empty key falls back
+  to the workspace's setting; `--pr-auto-complete off` keeps an issue out of it.
 - Verdicts: `multica issue verdict set <issue-id> --criterion <text> --result
   pass|fail|unknown --note <evidence>` records the check of one criterion, and
   `multica issue verdict list <issue-id>` reads them back.

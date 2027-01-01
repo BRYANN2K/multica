@@ -873,7 +873,7 @@ func (h *Handler) updateIssueWorkflow(
 			writeError(w, http.StatusInternalServerError, "failed to save workflow")
 			return
 		}
-		renameNewKeys(steps, req.newKeys)
+		renameNewKeys(steps, req.newKeys, req.MergedStatusKey, req.ReleasedStatusKey)
 		stepInputs = stepFactoryInputs(*req.Steps, steps)
 	}
 	name, description, steps = issueworkflow.Normalize(name, description, steps)

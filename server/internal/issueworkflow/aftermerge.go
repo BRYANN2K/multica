@@ -84,3 +84,15 @@ func (d Definition) PastMerge(status string) bool {
 	}
 	return false
 }
+
+// MergedSteps lists the steps of PastMerge: work that is merged and that no
+// other task has to wait for any more.
+func (d Definition) MergedSteps() []string {
+	keys := []string{}
+	for _, s := range d.Steps {
+		if d.PastMerge(s.StatusKey) {
+			keys = append(keys, s.StatusKey)
+		}
+	}
+	return keys
+}
