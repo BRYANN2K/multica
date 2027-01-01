@@ -1,5 +1,17 @@
 import { WINDOW_GLASS_SET_CHANNEL } from "../shared/window-glass";
 import { STUDIO_TITLE_BAR_CHANNEL } from "../shared/studio-title-bar";
+import {
+  DESIGN_CANVAS_APPROVE_FRAME,
+  DESIGN_CANVAS_CHECK_SESSION,
+  DESIGN_CANVAS_FOCUS_OUT_EVENT,
+  DESIGN_CANVAS_READ_CANVAS_FRAMES,
+  DESIGN_CANVAS_READ_CANVAS_NAME,
+  DESIGN_CANVAS_READ_FRAME,
+  DESIGN_CANVAS_READ_THUMBNAIL,
+  DESIGN_CANVAS_RELOAD_EVENT,
+  type CanvasApproveRequest,
+  type ForkDesignCanvasApi,
+} from "../shared/design-canvas";
 import { contextBridge, ipcRenderer } from "electron";
 import { electronAPI } from "@electron-toolkit/preload";
 import type { RuntimeConfigResult } from "../shared/runtime-config";
@@ -611,6 +623,29 @@ const desktopAPI = {
   },
   /** Fork-only Orca-style Desktop Workbench (Browser bridge + Local Files + Git Diffs). */
   forkWorkbench: forkWorkbenchApi,
+  /** Isolated design canvas API (dedicated partition, allow-listed routes). */
+  designCanvas: {
+    checkSession: (canvasUrl: string) => ipcRenderer.invoke(DESIGN_CANVAS_CHECK_SESSION, canvasUrl),
+    readCanvasName: (canvasUrl: string, canvasId: string, force?: boolean) =>
+      ipcRenderer.invoke(DESIGN_CANVAS_READ_CANVAS_NAME, { canvasUrl, canvasId, force }),
+    readCanvasFrames: (canvasUrl: string, canvasId: string, force?: boolean) =>
+      ipcRenderer.invoke(DESIGN_CANVAS_READ_CANVAS_FRAMES, { canvasUrl, canvasId, force }),
+    readFrame: (canvasUrl: string, frameId: string, elementId?: string, force?: boolean) =>
+      ipcRenderer.invoke(DESIGN_CANVAS_READ_FRAME, { canvasUrl, frameId, elementId, force }),
+    readThumbnail: (canvasUrl: string, frameId: string, force?: boolean) =>
+      ipcRenderer.invoke(DESIGN_CANVAS_READ_THUMBNAIL, { canvasUrl, frameId, force }),
+    approveFrame: (request: CanvasApproveRequest) => ipcRenderer.invoke(DESIGN_CANVAS_APPROVE_FRAME, request),
+    onFocusOut: (listener: () => void) => {
+      const handler = () => listener();
+      ipcRenderer.on(DESIGN_CANVAS_FOCUS_OUT_EVENT, handler);
+      return () => ipcRenderer.removeListener(DESIGN_CANVAS_FOCUS_OUT_EVENT, handler);
+    },
+    onReload: (listener: () => void) => {
+      const handler = () => listener();
+      ipcRenderer.on(DESIGN_CANVAS_RELOAD_EVENT, handler);
+      return () => ipcRenderer.removeListener(DESIGN_CANVAS_RELOAD_EVENT, handler);
+    },
+  } satisfies ForkDesignCanvasApi,
 };
 
 type DaemonReauthResult =

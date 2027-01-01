@@ -25,6 +25,7 @@ import {
   type ForkBrowserTabAnnotation,
 } from "../shared/fork-workbench";
 import { isSafeExternalHttpUrl } from "./external-url";
+import { isDesignCanvasGuest } from "./fork/design-canvas-guest";
 import { forkSettings } from "./fork-settings";
 import { handleTerminalBridgeRequest } from "./fork-terminal-bridge";
 import { PageDrivers, type PageCaller } from "./fork/browser-drivers";
@@ -72,7 +73,7 @@ export function attachForkBrowserGuest(guest: WebContents): void {
 
 function register({ tabId, webContentsId, active }: ForkBrowserRegistration): boolean {
   const guest = webContents.fromId(webContentsId);
-  if (!tabId || !guest || guest.isDestroyed()) return false;
+  if (!tabId || !guest || guest.isDestroyed() || isDesignCanvasGuest(guest)) return false;
   if (tabs.get(tabId)?.guest !== guest) {
     watchPage(guest);
     const page = new AgentPage(guest, (point, pressed) =>

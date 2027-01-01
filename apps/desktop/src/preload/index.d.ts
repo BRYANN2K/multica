@@ -55,6 +55,7 @@ import type {
   PreviewCaptureResult,
 } from "../shared/element-grab/preview-channels";
 import type { ForkWorkbenchApi } from "../shared/fork-workbench";
+import type { ForkDesignCanvasApi } from "../shared/design-canvas";
 import type {
   VoiceHistoryAudio,
   VoiceHistoryEntry,
@@ -304,6 +305,8 @@ interface DesktopAPI {
   onDevToolbarVisibleChange: (callback: (visible: boolean) => void) => () => void;
   /** Fork-only workbench: review, files, browser tabs and terminals. */
   forkWorkbench: ForkWorkbenchApi;
+  /** Isolated design canvas API (dedicated partition, allow-listed routes). */
+  designCanvas?: ForkDesignCanvasApi;
 }
 
 type DaemonReauthResult =
