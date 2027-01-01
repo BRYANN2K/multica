@@ -88,6 +88,8 @@
     "./auth/passkey": "./auth/passkey.ts",
     "./search": "./search/index.ts",
     "./chat": "./chat/index.ts",
+    "./task-chat": "./task-chat/index.ts",
+    "./task-chat/harness": "./task-chat/harness/harness.tsx",
     "./chat/preview": "./chat/chat-preview-page.tsx",
     "./chat/discussion": "./chat/components/discussion/index.ts",
     "./panel": "./panel/index.ts",

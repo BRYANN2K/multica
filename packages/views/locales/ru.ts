@@ -24,6 +24,7 @@ import ruFirst from "./ru/first.json";
 import ruModel from "./ru/model.json";
 import ruSoul from "./ru/soul.json";
 import ruTasks from "./ru/tasks.json";
+import ruTaskchat from "./ru/taskchat.json";
 import ruPilot from "./ru/pilot.json";
 import ruReview from "./ru/review.json";
 import ruAutopilots from "./ru/autopilots.json";
@@ -63,6 +64,7 @@ const resources: LocaleResources = {
   model: ruModel,
   soul: ruSoul,
   tasks: ruTasks,
+  taskchat: ruTaskchat,
   pilot: ruPilot,
   review: ruReview,
   autopilots: ruAutopilots,

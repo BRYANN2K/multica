@@ -24,6 +24,7 @@ import koFirst from "./ko/first.json";
 import koModel from "./ko/model.json";
 import koSoul from "./ko/soul.json";
 import koTasks from "./ko/tasks.json";
+import koTaskchat from "./ko/taskchat.json";
 import koPilot from "./ko/pilot.json";
 import koReview from "./ko/review.json";
 import koAutopilots from "./ko/autopilots.json";
@@ -63,6 +64,7 @@ const resources: LocaleResources = {
   model: koModel,
   soul: koSoul,
   tasks: koTasks,
+  taskchat: koTaskchat,
   pilot: koPilot,
   review: koReview,
   autopilots: koAutopilots,

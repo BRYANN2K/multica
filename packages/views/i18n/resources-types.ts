@@ -28,6 +28,7 @@ import type first from "../locales/en/first.json";
 import type model from "../locales/en/model.json";
 import type soul from "../locales/en/soul.json";
 import type tasks from "../locales/en/tasks.json";
+import type taskchat from "../locales/en/taskchat.json";
 import type pilot from "../locales/en/pilot.json";
 import type review from "../locales/en/review.json";
 import type autopilots from "../locales/en/autopilots.json";
@@ -81,6 +82,7 @@ declare global {
     model: typeof model;
     soul: typeof soul;
     tasks: typeof tasks;
+    taskchat: typeof taskchat;
     pilot: typeof pilot;
     review: typeof review;
     autopilots: typeof autopilots;

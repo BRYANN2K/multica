@@ -24,6 +24,7 @@ import enFirst from "./en/first.json";
 import enModel from "./en/model.json";
 import enSoul from "./en/soul.json";
 import enTasks from "./en/tasks.json";
+import enTaskchat from "./en/taskchat.json";
 import enPilot from "./en/pilot.json";
 import enReview from "./en/review.json";
 import enAutopilots from "./en/autopilots.json";
@@ -63,6 +64,7 @@ const resources: LocaleResources = {
   model: enModel,
   soul: enSoul,
   tasks: enTasks,
+  taskchat: enTaskchat,
   pilot: enPilot,
   review: enReview,
   autopilots: enAutopilots,

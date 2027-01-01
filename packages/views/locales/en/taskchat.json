@@ -1,0 +1,64 @@
+{
+  "label": "Task conversation",
+  "label_named": "Conversation of {{title}}",
+  "load_failed": "The task could not be loaded",
+  "not_found": "This task does not exist or you no longer have access to it",
+  "header": {
+    "holds": "holds {{step}}",
+    "working": "working",
+    "resting": "resting",
+    "queued": "waiting to start",
+    "held": "held",
+    "asking": "waiting for your answer",
+    "yours": "waiting for your decision",
+    "theirs": "waiting for {{name}}",
+    "nobody": "Nobody holds this task",
+    "search": "Find in this task",
+    "open_task": "Open the task page"
+  },
+  "step": {
+    "you": "you",
+    "label": "Step {{step}}",
+    "label_who": "Step {{step}}, held by {{name}}",
+    "empty": "Nothing was said at this step."
+  },
+  "run": {
+    "label": "{{name}}, run",
+    "working": "working...",
+    "queued": "waiting to start",
+    "stopped": "stopped",
+    "in_progress": "in progress",
+    "quiet_single": "{{name}} ran and had nothing to report",
+    "quiet_several": "{{count}} runs ended with nothing to report"
+  },
+  "message": {
+    "you": "you",
+    "label": "Message from {{name}}, {{time}}",
+    "resume_draft": "Resume your reply"
+  },
+  "verdict": {
+    "title": "{{name}} checked the criteria",
+    "pass": "Held",
+    "fail": "Not held",
+    "unknown": "Not proven"
+  },
+  "composer": {
+    "write_to": "Write to {{name}}",
+    "answer": "Answer {{name}}",
+    "comment": "Comment on the task",
+    "gone": "{{name}} can no longer run. Your message stays on the task and wakes nobody.",
+    "replying": "Replying to {{name}}",
+    "cancel_reply": "Cancel the reply",
+    "quick_actions": "Quick actions"
+  },
+  "decision": {
+    "label": "Your decision",
+    "question": "Move on to {{step}}?",
+    "question_back": "Send this step back?",
+    "approve": "Approve",
+    "move": "Move to {{step}}",
+    "starts": "Move to {{step}}, {{agent}} starts",
+    "back": "Send back to {{step}}",
+    "failed": "The task did not move. Try again."
+  }
+}
