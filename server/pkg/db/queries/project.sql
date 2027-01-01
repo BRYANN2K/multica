@@ -350,3 +350,10 @@ SELECT ((@empty_reply::boolean OR EXISTS (
     SELECT 1 FROM chat_message u
     WHERE u.task_id IN (@input_task_id, @task_id) AND u.role = 'user' AND u.message_kind = 'message'
 ))::boolean AS is_silent;
+
+-- name: SetProjectPipelineWorkflow :one
+UPDATE project SET
+    pipeline_workflow_id = sqlc.narg('pipeline_workflow_id')::uuid,
+    updated_at = now()
+WHERE id = sqlc.arg('id')::uuid AND workspace_id = sqlc.arg('workspace_id')::uuid
+RETURNING *;

@@ -2171,6 +2171,7 @@ type Project struct {
 	CheckinInstructions      pgtype.Text        `json:"checkin_instructions"`
 	CheckinDailyTime         []byte             `json:"checkin_daily_time"`
 	ChannelCheckinUserID     pgtype.UUID        `json:"channel_checkin_user_id"`
+	PipelineWorkflowID       pgtype.UUID        `json:"pipeline_workflow_id"`
 }
 
 type ProjectChannelPost struct {

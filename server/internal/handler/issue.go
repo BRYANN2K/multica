@@ -3556,6 +3556,9 @@ type CreateIssueRequest struct {
 	AssigneeID    *string  `json:"assignee_id"`
 	ParentIssueID *string  `json:"parent_issue_id"`
 	ProjectID     *string  `json:"project_id"`
+	// WorkflowID makes the issue follow the project's workflow or a studio of
+	// its pipeline, over the one its parent's step would give it.
+	WorkflowID    *string  `json:"workflow_id,omitempty"`
 	Stage         *int32   `json:"stage,omitempty"`
 	StartDate     *string  `json:"start_date"`
 	DueDate       *string  `json:"due_date"`
@@ -3862,9 +3865,24 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 	if !h.requireAssigneeCanAccessProject(w, r, wsUUID, assigneeType, assigneeID, workflowProjectID) {
 		return
 	}
-	// A sub-issue of a step that names a child workflow follows that one.
-	var childWorkflow pgtype.UUID
-	if parentIssueID.Valid {
+	// A sub-issue of a step that names a child workflow follows that one,
+	// unless the caller chose a workflow.
+	var childWorkflow, chosenWorkflow pgtype.UUID
+	var err error
+	if req.WorkflowID != nil && *req.WorkflowID != "" {
+		if chosenWorkflow, ok = parseUUIDOrBadRequest(w, *req.WorkflowID, "workflow_id"); !ok {
+			return
+		}
+		if childWorkflow, err = issueworkflow.ChosenWorkflow(r.Context(), h.Queries, wsUUID, workflowProjectID, chosenWorkflow); err != nil {
+			if errors.Is(err, issueworkflow.ErrWorkflowNotAllowed) {
+				writeErrorCode(w, http.StatusBadRequest, "workflow_not_allowed", err.Error())
+				return
+			}
+			slog.Error("create issue: resolve chosen workflow", append(logger.RequestAttrs(r), "error", err)...)
+			writeError(w, http.StatusInternalServerError, "failed to resolve project workflow")
+			return
+		}
+	} else if parentIssueID.Valid {
 		if parent, err := h.Queries.GetIssueInWorkspace(r.Context(), db.GetIssueInWorkspaceParams{ID: parentIssueID, WorkspaceID: wsUUID}); err == nil {
 			if childWorkflow, err = issueworkflow.ChildWorkflow(r.Context(), h.Queries, parent); err != nil {
 				slog.Error("create issue: resolve sub-issue workflow", append(logger.RequestAttrs(r), "error", err)...)
@@ -4063,6 +4081,7 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 		CreatorID:              parseUUID(actualCreatorID),
 		ParentIssueID:          parentIssueID,
 		ProjectID:              projectID,
+		WorkflowID:             chosenWorkflow,
 		StartDate:              startDate,
 		DueDate:                dueDate,
 		OriginType:             originType,
@@ -4117,6 +4136,10 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 	}
 	if errors.Is(err, service.ErrProjectNotFound) {
 		writeError(w, http.StatusBadRequest, "project not found in this workspace")
+		return
+	}
+	if errors.Is(err, issueworkflow.ErrWorkflowNotAllowed) {
+		writeErrorCode(w, http.StatusBadRequest, "workflow_not_allowed", err.Error())
 		return
 	}
 	if errors.Is(err, service.ErrProjectArchived) {

@@ -60,6 +60,9 @@ type ProjectResponse struct {
 	// WorkflowID is the workflow this project uses; null means the workspace
 	// Default workflow. (MUL-7420)
 	WorkflowID *string `json:"workflow_id"`
+	// PipelineWorkflowID is the workflow whose steps are the project's studios;
+	// null means the project has no pipeline.
+	PipelineWorkflowID *string `json:"pipeline_workflow_id"`
 	// Visibility is "workspace" (every member) or "private" (project members
 	// only, whatever their workspace role). (MUL-8472, MUL-9284)
 	Visibility string `json:"visibility"`
@@ -111,6 +114,7 @@ func projectToResponse(p db.Project) ProjectResponse {
 		Visibility:     projectVisibilityOrDefault(p.Visibility),
 		Progress:       newProjectProgress(0, 0, 0, 0),
 
+		PipelineWorkflowID:  uuidToPtr(p.PipelineWorkflowID),
 		ArchivedAt:          timestampToPtr(p.ArchivedAt),
 		ArchivedByType:      textToPtr(p.ArchivedByType),
 		ArchivedByID:        uuidToPtr(p.ArchivedByID),

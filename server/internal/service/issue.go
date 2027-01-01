@@ -72,6 +72,10 @@ type IssueCreateParams struct {
 	CreatorID     pgtype.UUID
 	ParentIssueID pgtype.UUID
 	ProjectID     pgtype.UUID
+	// WorkflowID is the workflow the caller chose: the project's own or a
+	// studio of its pipeline, else Create fails with
+	// issueworkflow.ErrWorkflowNotAllowed.
+	WorkflowID    pgtype.UUID
 	StartDate     pgtype.Date
 	DueDate       pgtype.Date
 	OriginType    pgtype.Text
@@ -970,7 +974,8 @@ func classifyOrigin(issue db.Issue, opts IssueCreateOpts) (source, taskID, autop
 // createWorkflow resolves the workflow whose statuses a new issue may take:
 // the one the parent's step names for its sub-issues, else its own project's,
 // its parent's project's when it names none, or the stored Default when
-// neither has a project. child is set in the first case.
+// neither has a project. A workflow the caller chose (p.WorkflowID) wins over
+// the parent's. child is the override to store on the issue, if any.
 func (s *IssueService) createWorkflow(ctx context.Context, qtx *db.Queries, p IssueCreateParams) (def *issueworkflow.Definition, child pgtype.UUID, err error) {
 	projectID := p.ProjectID
 	if p.ParentIssueID.Valid {
@@ -982,7 +987,14 @@ func (s *IssueService) createWorkflow(ctx context.Context, qtx *db.Queries, p Is
 		if !projectID.Valid {
 			projectID = parent.ProjectID
 		}
-		if child, err = issueworkflow.ChildWorkflow(ctx, qtx, parent); err != nil {
+		if !p.WorkflowID.Valid {
+			if child, err = issueworkflow.ChildWorkflow(ctx, qtx, parent); err != nil {
+				return nil, child, err
+			}
+		}
+	}
+	if p.WorkflowID.Valid {
+		if child, err = issueworkflow.ChosenWorkflow(ctx, qtx, p.WorkspaceID, projectID, p.WorkflowID); err != nil {
 			return nil, child, err
 		}
 	}
