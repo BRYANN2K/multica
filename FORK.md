@@ -52,7 +52,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `enter` | Enter sends in the chat | The chat has its own send key, Enter unless changed in the settings. Every other field keeps Send. |
 | `look` | Calm look | Depth, softer greys and page titles that stand out, as an option of the Default theme. A ring around the picture of an agent says its state. |
 | `ux` | Reading and errors | Headers and composers stay in view, page keys work without a click, a failed load is said, one word for one thing. |
-| `window` | Full window | The frame as one window: three top-bar modes (Home, Inbox, Factory), one side list with dynamic per-machine quota dock (`views/window/side-quotas.tsx`), symmetric two-pane tab bars (`fork/window/pane-tab-bar.tsx`) scoped by project with drag-and-drop across panes and one-click merge-all-left, and a dual-slot `BrowserHost` that moves tabs without reloading `<webview>`. It has the night, the desktop or nothing behind it, and one setting goes back to the classic layout. Inbox unifies decisions, PR reviews, failed runs and local changes under one count and inline filters. Plan rings and a plan chip (`views/window/plans.tsx`) show what is left of each plan; they are not mounted yet. |
+| `window` | Full window | The frame as one window: three top-bar modes (Home, Inbox, Factory), one side list with dynamic per-machine quota dock (`views/window/side-quotas.tsx`), symmetric two-pane tab bars (`fork/window/pane-tab-bar.tsx`) scoped by project with drag-and-drop across panes and one-click merge-all-left, and a dual-slot `BrowserHost` that moves tabs without reloading `<webview>`. It has the night, the desktop or nothing behind it, and one setting goes back to the classic layout. Inbox unifies decisions, PR reviews, failed runs and local changes under one count and inline filters. A second frame, Studio, is a setting (`fork/window/studio-top.tsx`, `views/window/studio`): a top dock with Home, Inbox, Issues and the project's studios, a project menu and an agents menu in place of the side list, one list behind the gear for the space's pages and the settings' sections, and three lists under the home's message box. Plan rings (`views/window/plans.tsx`) show in its top bar what is left of each plan; the plan chip beside them is not mounted yet. |
 | `pickup` | Immediate pickup | A woken task that a claim leaves behind is asked for again within seconds, and both logs say why. |
 | `panel` | Right panel views | A person, or the agent working for them, keeps views beside the work. They are stored per person, can be undone, and are written with `multica panel`. |
 | `choices` | Choices as buttons | A question with choices ends with a `choices` block; the server keeps them as the quick actions of the answer. |
@@ -517,8 +517,8 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/settings/components/preferences-tab.tsx` | factory |
 | `packages/views/settings/components/quick-chat-agent-row.tsx` | settings |
 | `packages/views/settings/components/settings-layout.tsx` | settings |
-| `packages/views/settings/components/settings-page.test.tsx` | workbench, external |
-| `packages/views/settings/components/settings-page.tsx` | workbench, external, factory, settings |
+| `packages/views/settings/components/settings-page.test.tsx` | workbench, external, window |
+| `packages/views/settings/components/settings-page.tsx` | workbench, external, factory, settings, window |
 | `packages/views/settings/components/use-settings-search-index.ts` | workbench, external, settings |
 | `packages/views/settings/components/use-settings-tabs.ts` | workbench, external, settings |
 | `packages/views/settings/components/workspace-tab.tsx` | settings |
