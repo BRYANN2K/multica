@@ -3,18 +3,21 @@
 // What is left of each plan: rings for a top bar and a chip for a message box.
 // Both read the stored rate-limit reports; nothing here measures anything.
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { parseModelFallbacks, runtimeSupportsModelFallback } from "@multica/core/agents";
 import { useAuthStore } from "@multica/core/auth";
+import { useWorkspacePaths } from "@multica/core/paths";
 import { providerDisplayName } from "@multica/core/runtimes";
 import { runtimeListOptions, workspaceRuntimeRateLimitsOptions } from "@multica/core/runtimes/queries";
 import type { RateLimitWindowView } from "@multica/core/runtimes/rate-limits";
 import type { Agent, AgentRuntime, RuntimeRateLimits } from "@multica/core/types";
 import { agentListOptions } from "@multica/core/workspace/queries";
 import { Popover, PopoverContent, PopoverTrigger } from "@multica/ui/components/ui/popover";
+import { Gauge } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { useT, useTimeAgo } from "../i18n";
+import { AppLink } from "../navigation";
 import { ProviderLogo } from "../runtimes/components/provider-logo";
 import {
   useMinuteTick,
@@ -89,7 +92,7 @@ function WindowLine({ view }: { view: RateLimitWindowView }) {
         <span className="break-words">{text.windowLabel(view.window)}</span>
         <span aria-hidden className={cn("h-1 overflow-hidden rounded-full", view.remaining === undefined ? "border border-dashed border-foreground/25" : "bg-foreground/10")}>
           {view.remaining !== undefined && (
-            <span className={cn("block h-full", view.limited ? "bg-destructive" : low ? "bg-warning" : "bg-brand")} style={{ width: `${view.remaining}%` }} />
+            <span className={cn("block h-full", view.limited ? "bg-destructive" : low ? "bg-warning" : "bg-success")} style={{ width: `${view.remaining}%` }} />
           )}
         </span>
         <span className={cn("font-semibold tabular-nums", view.limited ? "text-destructive" : low && "text-warning")}>
@@ -172,12 +175,36 @@ function PlanDetails({ plan, agents, failed }: { plan: Plan; agents: readonly Ag
   );
 }
 
-function PlansContent({ plans, agents, failed }: { plans: Plan[]; agents: readonly Agent[]; failed: boolean }) {
+function PlansContent({
+  plans,
+  agents,
+  failed,
+  onUsage,
+}: {
+  plans: Plan[];
+  agents: readonly Agent[];
+  failed: boolean;
+  /** The link to the numbers was taken: the popover closes. */
+  onUsage: () => void;
+}) {
   const { t } = useT("window");
+  const paths = useWorkspacePaths();
+  const popup = useRef<HTMLDivElement>(null);
   return (
-    <PopoverContent align="end" aria-label={t(($) => $.plans.title)} className="max-h-96 w-96 max-w-[calc(100vw-2rem)] gap-0 overflow-y-auto p-0 text-caption">
-      <p className="px-3 py-2 text-label font-medium">{t(($) => $.plans.title)}</p>
+    // The popover itself takes the focus: on its only link, at the bottom, it would open scrolled down.
+    <PopoverContent ref={popup} initialFocus={popup} tabIndex={-1} align="end" aria-label={t(($) => $.plans.title)} className="max-h-[calc(100vh-4rem)] w-82 max-w-[calc(100vw-2rem)] gap-0 overflow-y-auto p-0 text-caption">
+      <p className="px-3 pt-3 pb-1 text-muted-foreground">{t(($) => $.plans.title)}</p>
       {plans.map((plan) => <PlanDetails key={plan.provider} plan={plan} agents={agents} failed={failed} />)}
+      <div className="border-t p-1">
+        <AppLink
+          href={paths.usage()}
+          onClick={onUsage}
+          className={cn("flex h-8 items-center gap-2 rounded-md px-2 text-body text-foreground hover:bg-surface-hover", SIDE_FOCUS)}
+        >
+          <Gauge aria-hidden className="size-4" />
+          {t(($) => $.studio.usage)}
+        </AppLink>
+      </div>
     </PopoverContent>
   );
 }
@@ -205,7 +232,7 @@ export function PlanRings({ wsId, guest = false }: { wsId: string; guest?: boole
           </span>
         ))}
       </PopoverTrigger>
-      <PlansContent plans={plans} agents={agents} failed={failed} />
+      <PlansContent plans={plans} agents={agents} failed={failed} onUsage={() => setOpen(false)} />
     </Popover>
   );
 }
@@ -232,7 +259,7 @@ export function PlanChip({ wsId, runtimeId, guest = false }: { wsId: string; run
         <span className="truncate">{plan.name}</span>
         <span className={cn("shrink-0 text-muted-foreground tabular-nums", plan.low && "text-warning")}>{value(plan)}</span>
       </PopoverTrigger>
-      <PlansContent plans={[plan]} agents={agents} failed={failed} />
+      <PlansContent plans={[plan]} agents={agents} failed={failed} onUsage={() => setOpen(false)} />
     </Popover>
   );
 }

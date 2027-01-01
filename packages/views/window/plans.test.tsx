@@ -2,9 +2,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { WorkspaceSlugProvider } from "@multica/core/paths";
 import { runtimeListOptions, workspaceRuntimeRateLimitsOptions } from "@multica/core/runtimes/queries";
 import type { Agent, AgentRuntime, RuntimeRateLimits } from "@multica/core/types";
 import { agentListOptions } from "@multica/core/workspace/queries";
+import { NavigationProvider } from "../navigation";
 import { renderWithI18n } from "../test/i18n";
 import { PlanChip, PlanRings } from "./plans";
 
@@ -41,7 +43,14 @@ function mount(
   qc.setQueryData(runtimeListOptions("ws").queryKey, runtimes);
   qc.setQueryData(workspaceRuntimeRateLimitsOptions("ws").queryKey, { rate_limits: reports });
   qc.setQueryData(agentListOptions("ws").queryKey, agents as Agent[]);
-  return renderWithI18n(<QueryClientProvider client={qc}>{ui}</QueryClientProvider>);
+  const nav = { push: vi.fn(), replace: vi.fn(), back: vi.fn(), pathname: "/acme/inbox", searchParams: new URLSearchParams(), hash: "", getShareableUrl: (path: string) => path };
+  return renderWithI18n(
+    <QueryClientProvider client={qc}>
+      <WorkspaceSlugProvider slug="acme">
+        <NavigationProvider value={nav as never}>{ui}</NavigationProvider>
+      </WorkspaceSlugProvider>
+    </QueryClientProvider>,
+  );
 }
 
 const rings = () => [...document.querySelectorAll<HTMLElement>('[data-slot="plan-ring"]')];
@@ -178,6 +187,12 @@ describe("PlanRings", () => {
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(button).toHaveFocus();
+  });
+
+  it("leads to the numbers from the foot of the popover", async () => {
+    mount([runtime("claude")], { claude: report([10]) });
+    const popup = await open();
+    expect(within(popup).getByRole("link", { name: "Usage and costs" })).toHaveAttribute("href", "/acme/usage");
   });
 
   it("asks for nothing as a guest", () => {
