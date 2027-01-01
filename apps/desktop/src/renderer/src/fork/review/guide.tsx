@@ -7,8 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { issuePullRequestSummariesOptions } from "@multica/core/github/queries";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { readChoices } from "@multica/core/issues/choices";
-import { cells, identifiers } from "@multica/core/issues/criteria";
-import { readingOrder, sharedFiles, type ReadingLine, type ReadingReason, type RefusedCriterion } from "@multica/core/issues/file-order";
+import { readingOrder, refusedCriteria, sharedFiles, type ReadingLine, type ReadingReason } from "@multica/core/issues/file-order";
 import { countHeld, type CardCriteria } from "@multica/core/issues/proofs";
 import { issueTimelineOptions } from "@multica/core/issues/queries";
 import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
@@ -37,18 +36,6 @@ export interface Guide {
   lines: ReadingLine<ForkChangedFile>[];
 }
 
-/** What is written about each criterion that is not held: its sentence, its proof and its verdict. */
-function refusedOf({ rows }: CardCriteria, timeline: readonly TimelineEntry[]): RefusedCriterion[] {
-  return rows
-    .filter(({ verdict }) => verdict && verdict.value !== "held")
-    .map(({ id, text, proof, verdict }) => {
-      const said = (timeline.find((e) => e.id === verdict!.commentId)?.content ?? "")
-        .split("\n")
-        .filter((line) => cells(line)?.some((cell) => identifiers(cell)?.includes(id)));
-      return { id, text: [text ?? "", proof?.text ?? "", proof?.redo ?? "", ...said].join("\n") };
-    });
-}
-
 export function useGuide(issue: Issue, repo: string, number: number, files: readonly ForkChangedFile[], viewed: Record<string, string>): Guide {
   const wsId = useWorkspaceId();
   const { data: timeline = NO_TIMELINE } = useQuery(issueTimelineOptions(issue.id));
@@ -64,7 +51,7 @@ export function useGuide(issue: Issue, repo: string, number: number, files: read
   const { data: read } = useQuery(openPullsOptions(repo, others));
 
   const lines = useMemo(
-    () => readingOrder(files, { viewed, refused: refusedOf(criteria, timeline), shared: sharedFiles(read ?? []) }),
+    () => readingOrder(files, { viewed, refused: refusedCriteria(criteria, timeline), shared: sharedFiles(read ?? []) }),
     [files, viewed, criteria, timeline, read],
   );
   return { criteria, timeline, lines };

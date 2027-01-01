@@ -2,6 +2,9 @@
 // its place. Computed from what is written: no score, and no guess.
 
 import { isGenerated } from "../projects/open-pulls";
+import type { TimelineEntry } from "../types";
+import { cells, identifiers } from "./criteria";
+import type { CardCriteria } from "./proofs";
 
 /** A changed file, as much as the order needs of it. */
 export interface OrderedFile {
@@ -91,6 +94,18 @@ export function readingOrder<F extends OrderedFile>(
   return files
     .map((file) => ({ file, reason: reasonOf(file), read: isRead(file, viewed) }))
     .sort((a, b) => ORDER.indexOf(a.reason.kind) - ORDER.indexOf(b.reason.kind) || size(b.file) - size(a.file) || a.file.path.localeCompare(b.file.path));
+}
+
+/** What is written about each criterion that is not held: its sentence, its proof and its verdict. */
+export function refusedCriteria({ rows }: CardCriteria, timeline: readonly TimelineEntry[]): RefusedCriterion[] {
+  return rows
+    .filter(({ verdict }) => verdict && verdict.value !== "held")
+    .map(({ id, text, proof, verdict }) => {
+      const said = (timeline.find((e) => e.id === verdict!.commentId)?.content ?? "")
+        .split("\n")
+        .filter((line) => cells(line)?.some((cell) => identifiers(cell)?.includes(id)));
+      return { id, text: [text ?? "", proof?.text ?? "", proof?.redo ?? "", ...said].join("\n") };
+    });
 }
 
 /** The files of a pull request that others change, with their numbers. */
