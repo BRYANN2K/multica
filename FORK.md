@@ -71,6 +71,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `live-context` | Live context in the chat composer | A surface beside a chat passes what is selected there (`liveContext`); the composer shows it as a removable pill and puts one link line ahead of each message (`views/chat/components/chat-live-context.tsx`), in a chat and in the task's comment box. |
 | `task-view` | Step views and task sheet | A workflow step says what the centre of a studio shows (`view`: document, changes, criteria, preview, review or release, stored with the other factory fields and edited in the step editor). The views and the task sheet are components the desktop frame mounts (`views/window/task-view`, `TaskCentre`); `apps/desktop/test/task-view-harness` shows them on synthetic data. Linear and GitHub chips and the embedded page come from the desktop app through the issue code bridge. |
 | `task-frame` | Step bar, task strip and trail | For any task, the steps of its workflow with its lane, returns and holder; the open tasks of one studio of one project; the project's studios beside a task's title (`core/factory/task-steps.ts`, `views/window/task-frame`). The frame of the desktop app mounts them; `apps/desktop/test/task-frame-harness` shows them on synthetic data. |
+| `canvas-live` | Live design canvas, actions and design documents | Adds the `canvas` step view kind, an isolated persistent webview pool (`persist:multica-design-canvas`, max 2 LRU, hidden not unmounted) with a single allow-listed main-process API client (`apps/desktop/src/main/fork/design-canvas-client.ts`), live selection context for task chat, frame notes and two-phase approval actions, and the design documents frames view (`views/window/task-view/canvas-*.tsx`). |
 
 ## Shared files
 
@@ -90,12 +91,12 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/desktop/scripts/package-cli.test.mjs` | workbench |
 | `apps/desktop/scripts/package.mjs` | workbench |
 | `apps/desktop/src/main/daemon-manager.ts` | promises |
-| `apps/desktop/src/main/main-app.ts` | annotate, runfiles, workbench, external, chat, pulls, window |
+| `apps/desktop/src/main/main-app.ts` | annotate, runfiles, workbench, external, chat, pulls, window, canvas-live |
 | `apps/desktop/src/main/renderer-web-preferences.ts` | annotate |
 | `apps/desktop/src/main/window-foreground.test.ts` | workbench |
 | `apps/desktop/src/main/window-foreground.ts` | workbench |
-| `apps/desktop/src/preload/index.d.ts` | annotate, runfiles, workbench, window |
-| `apps/desktop/src/preload/index.ts` | annotate, runfiles, workbench, window |
+| `apps/desktop/src/preload/index.d.ts` | annotate, runfiles, workbench, window, canvas-live |
+| `apps/desktop/src/preload/index.ts` | annotate, runfiles, workbench, window, canvas-live |
 | `apps/desktop/src/renderer/src/App.tsx` | tabs, window |
 | `apps/desktop/src/renderer/src/components/daemon-settings-tab.tsx` | settings |
 | `apps/desktop/src/renderer/src/components/desktop-layout-v1.test.tsx` | diffs-pr, workbench, plan, window |
@@ -417,7 +418,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/layout/v1-sidebar.tsx` | external, plan, tabs, window |
 | `packages/views/layout/workspace-presence-prefetch.tsx` | lights |
 | `packages/views/common/use-dialog-return-focus.ts` | window |
-| `packages/views/locales/*/*.json` | diffs-pr, annotate, calls, history, runfiles, stalled, fallback, chat, plan, tabs, ux, runtime-truth, factory, queue, window, task-frame, task-view |
+| `packages/views/locales/*/*.json` | diffs-pr, annotate, calls, history, runfiles, stalled, fallback, chat, plan, tabs, ux, runtime-truth, factory, queue, window, task-frame, task-view, canvas-live |
 | `packages/views/locales/*/projects.json` | canvas |
 | `packages/views/locales/en.ts` | workbench, plan, window, first, factory, queue, task-chat |
 | `packages/views/locales/en/chat.json` | discussion, live-context |
@@ -467,7 +468,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/modals/registry.tsx` | window |
 | `packages/views/navigation/types.ts` | tabs |
 | `packages/views/package.json` | runfiles, workbench, external, chat, plan, pulls, window, factory, place, queue, task-chat, task-frame, task-view |
-| `packages/views/platform/index.ts` | diffs-pr, annotate, runfiles, workbench, external, task-view |
+| `packages/views/platform/index.ts` | diffs-pr, annotate, runfiles, workbench, external, task-view, canvas-live |
 | `packages/views/plugins/plugin-panel-section.tsx` | window |
 | `packages/views/projects/components/index.ts` | tabs, window |
 | `packages/views/projects/components/project-detail.test.tsx` | ux |
@@ -546,7 +547,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/cmd/multica/cmd_issue_status.go` | factory |
 | `server/cmd/multica/cmd_project.go` | factory |
 | `server/cmd/multica/cmd_repo_gh_proxy_sync.go` | pulls, factory |
-| `server/cmd/multica/cmd_workflow.go` | factory, task-view |
+| `server/cmd/multica/cmd_workflow.go` | factory, task-view, canvas-live |
 | `server/cmd/multica/main.go` | panel |
 | `server/cmd/server/listeners.go` | panel |
 | `server/cmd/server/listeners_scope_test.go` | panel |
