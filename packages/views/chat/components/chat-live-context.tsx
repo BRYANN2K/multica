@@ -53,8 +53,11 @@ function httpUrl(value: string): URL | null {
   }
 }
 
+// Parentheses would end a Markdown destination early.
+const encodeParens = (value: string) => value.replace(/\(/g, "%28").replace(/\)/g, "%29");
+
 // A selection lives in the query; origin + path names the document.
-const documentOf = (url: URL) => `${url.origin}${url.pathname}`;
+const documentOf = (url: URL) => encodeParens(`${url.origin}${url.pathname}`);
 
 // A first line that is one Markdown link, maybe with detail, then a blank line or the end.
 const LEADING_LINK = /^\[(?:\\.|[^\]\\\n])*\]\(<?([^)\s>]+)>?\)[^\n]*(?:\n[ \t]*\n|\n?$)/;
@@ -74,9 +77,7 @@ function carriesLine(draft: string, current: URL): boolean {
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 
 function contextLine(context: ChatLiveContext, url: URL): string {
-  // Parentheses would end a Markdown destination early.
-  const href = url.href.replace(/\(/g, "%28").replace(/\)/g, "%29");
-  const link = titleLinkPayload(oneLine(context.label), href).text;
+  const link = titleLinkPayload(oneLine(context.label), encodeParens(url.href)).text;
   const detail = context.detail ? oneLine(context.detail) : "";
   return detail ? `${link} ${escapeMarkdownLabel(detail).replace(/</g, "\\<")}` : link;
 }
