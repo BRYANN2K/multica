@@ -336,7 +336,7 @@ export function LanesBand({
     <div
       role="list"
       aria-label={t(($) => $.map.lanes)}
-      className="inline-flex max-w-full flex-wrap items-center justify-center gap-1 rounded-full border border-surface-border bg-card/85 p-1 backdrop-blur-sm"
+      className="inline-flex max-w-full flex-wrap items-center justify-center gap-1 rounded-lg border border-surface-border bg-card/85 p-1 backdrop-blur-sm"
     >
       {model.lanes.map((lane) => {
         const isCurrent = active === lane.key || selected === lane.key;
@@ -352,7 +352,7 @@ export function LanesBand({
             aria-pressed={selected === lane.key || undefined}
             title={ruleText ? `${lane.name} — ${ruleText}` : lane.name}
             className={cn(
-              "flex h-7 items-center gap-1.5 rounded-full border border-transparent pr-2.5 pl-1.5 text-left text-caption font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground",
+              "flex h-7 items-center gap-1.5 rounded-md border border-transparent pr-2.5 pl-1.5 text-left text-caption font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground",
               isDimmed && "opacity-45",
               isCurrent && "border-surface-border bg-muted text-foreground",
             )}

@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { useUpdateProjectResource } from "@multica/core/projects";
 import type { GithubRepoResourceRef, ProjectResource } from "@multica/core/types";
+import { isImeComposing } from "@multica/core/utils";
 import { Button } from "@multica/ui/components/ui/button";
 import { Input } from "@multica/ui/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@multica/ui/components/ui/popover";
@@ -92,7 +93,8 @@ export function ReleaseBranchChip({
             aria-invalid={invalid || undefined}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+              if (isImeComposing(event)) return;
+              if (event.key === "Enter") {
                 event.preventDefault();
                 save();
               }
