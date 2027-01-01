@@ -65,6 +65,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `place` | Place in points | The window stands in a place made of living points, on the home and behind every mode, drawn off the main thread with GPU scroll offset tracking and smooth calm-field mask cross-fade. The home is a hall seen from inside, its door open on the shrine. A setting turns it off; it stays still when the window is hidden or motion is reduced. |
 | `factory` | Factory | The live map of a workflow: watch its tasks move, follow one, edit the steps and draft a new one. In live mode, return and branch wires stay hidden at rest and reveal on step hover or focus, lanes filter steps dynamically, and desktop task chips open in a split pane tab. The server answers lanes, zones, checks, limits, drafts, live counts and verdicts. |
 | `discussion` | The model of a discussion | A model or effort chosen under the message box belongs to that discussion (migration 1109), is copied onto its runs and handed to the daemon at claim; a run can go to a runtime that is not the agent's. Chat opens on the last discussion, a message or the home's words become a task, and generic starters show only in an empty workspace. A project's own discussion opens in Chat by its link, without appearing in the side list., The model of a discussion | A model or effort chosen under the message box belongs to that discussion (migrations 1109 and 1110), and generic starters show only in an empty workspace. |
+| `canvas` | Design canvas of a project | A project names its live design canvas, and a studio may have its own (`core/design-canvas`, `views/projects/components/design-canvas-dialog.tsx`). It is a `design_canvas` project resource, named in the agent brief. |
 
 ## Shared files
 
@@ -122,7 +123,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/desktop/tsconfig.web.json` | annotate |
 | `apps/desktop/vitest.config.ts` | annotate |
 | `apps/docs/components/demos/provider-picker-tools.ts` | runtime-truth, vibe |
-| `apps/docs/content/docs/*` | diffs-pr, annotate, envs, history, runfiles, factory, lights, window |
+| `apps/docs/content/docs/*` | diffs-pr, annotate, envs, history, runfiles, factory, lights, window, canvas |
 | `apps/docs/content/docs/chat.fr.mdx` | discussion |
 | `apps/docs/content/docs/chat.ja.mdx` | discussion |
 | `apps/docs/content/docs/chat.ko.mdx` | discussion |
@@ -150,8 +151,8 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/agents/stored-draft.ts` | lights |
 | `packages/core/agents/use-workspace-agent-availability.ts` | ux |
 | `packages/core/api/client.test.ts` | diffs-pr, runfiles |
-| `packages/core/api/client.ts` | diffs-pr, annotate, runfiles, external, branch, pulls, window, factory, discussion, plan |
-| `packages/core/api/schemas.ts` | diffs-pr, branch, pulls, runtime-truth, factory, window, discussion, plan |
+| `packages/core/api/client.ts` | diffs-pr, annotate, runfiles, external, branch, pulls, window, factory, discussion, plan, canvas |
+| `packages/core/api/schemas.ts` | diffs-pr, branch, pulls, runtime-truth, factory, window, discussion, plan, canvas |
 | `packages/core/appearance/built-in-themes.ts` | look |
 | `packages/core/appearance/index.test.ts` | look |
 | `packages/core/appearance/index.ts` | look |
@@ -172,7 +173,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/issues/stores/issue-sidebar-sections-persistence.test.ts` | window |
 | `packages/core/issues/stores/issue-sidebar-sections-store.ts` | window |
 | `packages/core/modals/store.ts` | window |
-| `packages/core/package.json` | runfiles, external, chat, plan, tabs, branch, pulls, window, first, factory, queue, discussion |
+| `packages/core/package.json` | runfiles, external, chat, plan, tabs, branch, pulls, window, first, factory, queue, discussion, canvas |
 | `packages/core/paths/paths.test.ts` | factory |
 | `packages/core/paths/paths.ts` | external, chat, factory, window |
 | `packages/core/paths/route-icons.ts` | annotate, workbench, external, plan, window |
@@ -198,10 +199,10 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/types/events.ts` | window |
 | `packages/core/types/github.ts` | diffs-pr |
 | `packages/core/types/inbox.ts` | stalled |
-| `packages/core/types/index.ts` | diffs-pr, branch, factory, lights, discussion |
+| `packages/core/types/index.ts` | diffs-pr, branch, factory, lights, discussion, canvas |
 | `packages/core/types/issue-status.ts` | factory |
 | `packages/core/types/issue.ts` | factory |
-| `packages/core/types/project.ts` | factory |
+| `packages/core/types/project.ts` | factory, canvas |
 | `packages/ui/components/common/actor-avatar.tsx` | lights |
 | `packages/ui/components/common/reaction-bar.tsx` | ux |
 | `packages/ui/components/ui/context-menu.tsx` | factory |
@@ -402,6 +403,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/layout/workspace-presence-prefetch.tsx` | lights |
 | `packages/views/common/use-dialog-return-focus.ts` | window |
 | `packages/views/locales/*/*.json` | diffs-pr, annotate, calls, history, runfiles, stalled, fallback, chat, plan, tabs, ux, runtime-truth, factory, queue, window |
+| `packages/views/locales/*/projects.json` | canvas |
 | `packages/views/locales/en.ts` | workbench, plan, window, first, factory, queue |
 | `packages/views/locales/en/chat.json` | discussion |
 | `packages/views/locales/en/search.json` | window |
@@ -448,7 +450,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/projects/components/project-detail.tsx` | ux |
 | `packages/views/projects/components/project-lead-picker.tsx` | window |
 | `packages/views/projects/components/project-properties.tsx` | window |
-| `packages/views/projects/components/project-resources-section.tsx` | factory |
+| `packages/views/projects/components/project-resources-section.tsx` | factory, canvas |
 | `packages/views/projects/components/project-row-actions.tsx` | window |
 | `packages/views/projects/components/project-running-agents-pill.tsx` | window |
 | `packages/views/projects/components/project-workbench-chat-r3.test.tsx` | chat |
@@ -533,7 +535,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/daemon/daemon.go` | runfiles, fallback, branch, runtime-truth, vibe, pickup, factory |
 | `server/internal/daemon/execenv/context.go` | vibe |
 | `server/internal/daemon/execenv/execenv.go` | fallback |
-| `server/internal/daemon/execenv/runtime_config.go` | vibe |
+| `server/internal/daemon/execenv/runtime_config.go` | vibe, canvas |
 | `server/internal/daemon/execenv/runtime_config_kind_test.go` | envs |
 | `server/internal/daemon/execenv/runtime_config_sections.go` | envs, panel, choices |
 | `server/internal/daemon/gc.go` | gc, runfiles |
@@ -572,7 +574,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/handler/issue_workflow.go` | factory |
 | `server/internal/handler/issue_workflow_entry.go` | factory |
 | `server/internal/handler/pr_auto_complete.go` | factory |
-| `server/internal/handler/project_resource.go` | factory |
+| `server/internal/handler/project_resource.go` | factory, canvas |
 | `server/internal/handler/runtime.go` | discussion |
 | `server/internal/handler/runtime_rate_limit.go` | runtime-truth |
 | `server/internal/handler/runtime_rate_limit_test.go` | runtime-truth |

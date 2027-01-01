@@ -11,7 +11,7 @@ import { LocalDirModeDemo } from "@/components/demos/local-dir-mode-demo";
 
 [Project](/projects) resources tell agents which code this body of work uses and where to run. Resources stay linked to the project, so there is no need to re-paste repository URLs or local paths into every issue.
 
-Two resource types are supported today:
+Two resource types give runs their code (a project can also [link a design canvas](#link-a-design-canvas)):
 
 | Resource | Best for | Where runs happen |
 |---|---|---|
@@ -206,6 +206,12 @@ The hidden refs never appear in `git branch`; list them with `git for-each-ref r
 
 </Tab>
 </Tabs>
+
+## Link a design canvas
+
+A project can also name its live design canvas. Click **Add** in **Resources**, choose **Design canvas**, and paste the canvas address (`https://example.com/c/<canvas_id>`). Only the origin and canvas path are kept; `/proto` links are refused. **Studio** is optional: it names the issue workflow whose page shows this canvas. A canvas without a studio is the fallback for the others. Agents see the canvas address in their run context.
+
+From the CLI: `multica project resource add <project-id> --type design_canvas --ref '{"url":"https://example.com/c/<canvas_id>"}'`.
 
 ## What gets written during a run
 
