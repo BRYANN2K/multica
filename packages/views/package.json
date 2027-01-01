@@ -94,6 +94,7 @@
     "./window": "./window/index.ts",
     "./window/task-frame": "./window/task-frame/index.ts",
     "./window/task-view": "./window/task-view/index.ts",
+    "./window/task-view/harness": "./window/task-view/harness.tsx",
     "./window/task-frame/harness": "./window/task-frame/harness.tsx",
     "./chat/run": "./chat/components/run-view/index.ts",
     "./chat/agent-chat": "./chat/agent-chat.tsx",
