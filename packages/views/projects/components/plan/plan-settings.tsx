@@ -52,7 +52,11 @@ function PipelineSettings() {
   return (
     <>
       <SettingsRow size="select" anchor="branches" label={t(($) => $.settings.release_branches)} description={t(($) => $.settings.release_branches_hint)}>
-        <Select value={projectId} onValueChange={(id) => select(id ?? "")}>
+        <Select
+          items={projects.map((project) => ({ value: project.id, label: project.title }))}
+          value={projectId}
+          onValueChange={(id) => select(id ?? "")}
+        >
           <SelectTrigger size="sm" className="w-full" aria-label={t(($) => $.promise.project)}>
             <SelectValue>{current?.title}</SelectValue>
           </SelectTrigger>

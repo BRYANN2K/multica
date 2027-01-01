@@ -1,14 +1,17 @@
-// What is shown beside the center. A terminal and a file are drawn here; a
-// browser page stays in `BrowserHost`, which lays it over this place so that it
-// is never loaded again.
+// What is shown in the right pane: its own Orca-style tab strip plus content
+// adapters for terminals, files, diffs, and task/PR views. Browser pages stay
+// in `BrowserHost`, which overlays `[data-pane-body="right"]` without reloading.
 
 import { useT } from "@multica/views/i18n";
 import { splitTabUrl, type Tab } from "@/stores/tab-store";
 import { FileScreen } from "../files/file-page";
+import { DiffsPage } from "../review/diffs-page";
+import { IssueReviewPage } from "../review/issue-review-page";
 import { ResizeHandle } from "../shared/resize-handle";
 import { TerminalScreen } from "../terminal/terminal-page";
 import { InBeside } from "./beside-button";
 import { besideWidthCss, useBesideTab, useBesideWidth, useScope } from "./frame";
+import { PaneTabBar } from "./pane-tab-bar";
 import { BESIDE_WIDTH, useFrameStore } from "./store";
 
 function Content({ tab }: { tab: Tab }) {
@@ -17,6 +20,11 @@ function Content({ tab }: { tab: Tab }) {
   const params = new URLSearchParams(suffix.split("#")[0]);
   if (page === "terminal") return <TerminalScreen key={id} termId={decodeURIComponent(id)} params={params} />;
   if (page === "file") return <FileScreen key={tab.id} params={params} />;
+  if (page === "diffs") return <DiffsPage key={tab.id} />;
+  if ((page === "issues" || page === "review") && id) {
+    return <IssueReviewPage key={tab.id} issueId={decodeURIComponent(id)} />;
+  }
+  // Browser pages are rendered in `BrowserHost` directly over `[data-pane-body="right"]`.
   return null;
 }
 
@@ -47,7 +55,10 @@ export function BesidePane() {
           onResize={(next) => setWidth(scope, next)}
         />
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-page">
-          <Content tab={tab} />
+          <PaneTabBar pane="right" />
+          <div data-pane-body="right" className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+            <Content tab={tab} />
+          </div>
         </div>
       </aside>
     </InBeside.Provider>

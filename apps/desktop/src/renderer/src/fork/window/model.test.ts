@@ -12,8 +12,8 @@ describe("modeOfUrl", () => {
     ["/acme/projects/p1", "tasks"],
     ["/acme/chat?session=s1", "talk"],
     ["/acme/diffs", null],
-    ["/acme/review", "review"],
-    ["/acme/review/AC-1", "review"],
+    ["/acme/review", "pilot"],
+    ["/acme/review/AC-1", "pilot"],
     ["/acme/projects", null],
     ["/acme/settings", null],
     ["/acme/terminal/t1", null],
@@ -65,12 +65,15 @@ describe("placeOf", () => {
 });
 
 describe("beside", () => {
-  it("takes terminals, browser pages and files only", () => {
+  it("takes tools, diffs and issue/review pages, and refuses the home page", () => {
     expect(canBeside("/acme/terminal/t1")).toBe(true);
     expect(canBeside("/acme/browser/b1")).toBe(true);
     expect(canBeside("/acme/file?path=a")).toBe(true);
+    expect(canBeside("/acme/diffs")).toBe(true);
+    expect(canBeside("/acme/issues/AC-1")).toBe(true);
     expect(canBeside("/acme/issues")).toBe(false);
     expect(canBeside("/acme/terminal")).toBe(false);
+    expect(canBeside("/acme/chat?home=1")).toBe(false);
   });
 
   it("gives the center the tab looked at before, else the first other one", () => {

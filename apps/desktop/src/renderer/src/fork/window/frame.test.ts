@@ -3,7 +3,19 @@ import { act, renderHook } from "@testing-library/react";
 import { useWindowStore } from "@multica/core/window";
 import { setHomeLeads } from "@/stores/home-url";
 import { useTabStore } from "@/stores/tab-store";
-import { closeBeside, goMode, putBeside, useBesideReturn, useBesideTab, useModeMemory, useSideList } from "./frame";
+import {
+  closeBeside,
+  goMode,
+  mergeAllLeft,
+  moveToLeft,
+  putBeside,
+  swapPanes,
+  useBesideReturn,
+  useBesideTab,
+  useBesideTabs,
+  useModeMemory,
+  useSideList,
+} from "./frame";
 import { closeFocusedTool } from "./keys";
 import { useFrameStore } from "./store";
 
@@ -13,7 +25,7 @@ const open = (url: string) => act(() => void useTabStore.getState().openTab(url,
 
 beforeEach(() => {
   localStorage.clear();
-  useFrameStore.setState({ places: {}, side: {}, beside: {}, besideWidth: {}, panelSheet: false });
+  useFrameStore.setState({ places: {}, side: {}, beside: {}, besideTabs: {}, besideWidth: {}, panelSheet: false });
   useWindowStore.setState({ enabled: true });
   useTabStore.setState({ activeWorkspaceSlug: null, byWorkspace: {} });
   useTabStore.getState().switchWorkspace("acme", "/acme/issues");
@@ -81,9 +93,73 @@ describe("beside", () => {
     expect(useFrameStore.getState().beside).toEqual({});
   });
 
-  it("refuses a page of the workspace", () => {
+  it("refuses the home page in the right pane", () => {
+    open("/acme/home");
     act(() => putBeside(front().id));
     expect(useFrameStore.getState().beside).toEqual({});
+  });
+
+  it("moves a browser tab from right to left and closes split cleanly when last right tab leaves", () => {
+    const view = renderHook(() => ({ tab: useBesideTab(), list: useBesideTabs() }));
+    open("/acme/chat");
+    open("/acme/browser/b1?url=http%3A%2F%2F127.0.0.1%3A4173");
+    const browserId = front().id;
+
+    act(() => putBeside(browserId));
+    expect(front().url).toBe("/acme/chat");
+    expect(view.result.current.tab?.id).toBe(browserId);
+
+    act(() => moveToLeft(browserId));
+    expect(front().id).toBe(browserId);
+    expect(view.result.current.tab).toBeNull();
+    expect(view.result.current.list).toEqual([]);
+  });
+
+  it("merges all right-pane tabs to the left in one action (Orca-style)", () => {
+    const view = renderHook(() => ({ tab: useBesideTab(), list: useBesideTabs() }));
+    open("/acme/chat");
+    open("/acme/browser/b1?url=http%3A%2F%2F127.0.0.1%3A4173");
+    const b1 = front().id;
+    act(() => putBeside(b1));
+    open("/acme/terminal/t1");
+    const t1 = front().id;
+    act(() => putBeside(t1));
+    expect(view.result.current.list.map((t) => t.id)).toEqual([b1, t1]);
+
+    act(() => mergeAllLeft());
+    expect(front().id).toBe(t1);
+    expect(view.result.current.list).toEqual([]);
+    expect(useFrameStore.getState().beside).toEqual({});
+  });
+
+  it("swaps active left and right tabs symmetrically", () => {
+    const view = renderHook(() => useBesideTab());
+    open("/acme/terminal/t1");
+    const t1 = front().id;
+    open("/acme/browser/b1?url=http%3A%2F%2F127.0.0.1%3A4173");
+    const b1 = front().id;
+    act(() => putBeside(b1));
+    expect(front().id).toBe(t1);
+    expect(view.result.current?.id).toBe(b1);
+
+    act(() => swapPanes());
+    expect(front().id).toBe(b1);
+    expect(view.result.current?.id).toBe(t1);
+  });
+
+  it("keeps split panes isolated per project", () => {
+    const view = renderHook(() => useBesideTab());
+    act(() => useTabStore.getState().setViewProject("proj-a"));
+    open("/acme/browser/b1?url=http%3A%2F%2F127.0.0.1%3A4173");
+    const b1 = front().id;
+    act(() => putBeside(b1));
+    expect(view.result.current?.id).toBe(b1);
+
+    act(() => useTabStore.getState().setViewProject("proj-b"));
+    expect(view.result.current).toBeNull();
+
+    act(() => useTabStore.getState().setViewProject("proj-a"));
+    expect(view.result.current?.id).toBe(b1);
   });
 });
 

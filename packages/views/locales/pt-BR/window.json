@@ -3,7 +3,7 @@
   "modes": {
     "label": "Modo de trabalho",
     "home": "Início",
-    "pilot": "Pilotar",
+    "pilot": "Inbox",
     "tasks": "Fábrica",
     "talk": "Conversar",
     "review": "Revisar",
@@ -82,7 +82,12 @@
     "back": "Voltar para as abas",
     "label": "Ao lado",
     "resize": "Redimensionar a visão lateral",
-    "drop": "Solte para colocar ao lado"
+    "drop": "Solte para colocar ao lado",
+    "move_left": "Move tab to left pane",
+    "move_right": "Move tab to right pane",
+    "merge_left": "Move all tabs to left pane",
+    "swap": "Swap panes",
+    "new_tab": "Open in this pane"
   },
   "tab": {
     "waiting": "Esperando por você",

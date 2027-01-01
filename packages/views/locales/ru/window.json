@@ -3,7 +3,7 @@
   "modes": {
     "label": "Режим работы",
     "home": "Главная",
-    "pilot": "Управление",
+    "pilot": "Inbox",
     "tasks": "Фабрика",
     "talk": "Чат",
     "review": "Ревью",
@@ -100,7 +100,12 @@
     "back": "Вернуть во вкладки",
     "label": "Сбоку",
     "resize": "Изменить ширину бокового вида",
-    "drop": "Отпустите, чтобы открыть сбоку"
+    "drop": "Отпустите, чтобы открыть сбоку",
+    "move_left": "Move tab to left pane",
+    "move_right": "Move tab to right pane",
+    "merge_left": "Move all tabs to left pane",
+    "swap": "Swap panes",
+    "new_tab": "Open in this pane"
   },
   "tab": {
     "waiting": "Ждёт вас",

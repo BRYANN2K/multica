@@ -4,6 +4,7 @@ export { BesidePane } from "./beside-pane";
 export { useBesideTab, useSideList } from "./frame";
 export { FrameSettingsNav, FrameTop } from "./frame-parts";
 export { FrameHost } from "./host";
+export { PaneTabBar } from "./pane-tab-bar";
 export { RightColumn } from "./right-column";
 export { SideColumn } from "./side-column";
 export { StatusLine } from "./status-line";

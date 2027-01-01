@@ -34,13 +34,13 @@ export function useFramed(): boolean {
 function current(): { slug: string; group: WorkspaceTabGroup; scope: string } | null {
   const { activeWorkspaceSlug: slug, byWorkspace } = useTabStore.getState();
   const group = slug ? byWorkspace[slug] : undefined;
-  // Pages are no longer kept per project: what was beside, or where a mode was left, is the workspace's.
-  return slug && group ? { slug, group, scope: scopeOf(slug, null) } : null;
+  return slug && group ? { slug, group, scope: scopeOf(slug, group.projectId ?? null) } : null;
 }
 
 export function useScope(): string {
   const slug = useTabStore((state) => state.activeWorkspaceSlug);
-  return slug ? scopeOf(slug, null) : "";
+  const projectId = useTabStore((state) => (slug ? (state.byWorkspace[slug]?.projectId ?? null) : null));
+  return slug ? scopeOf(slug, projectId) : "";
 }
 
 /** The value it had when `held` began, for as long as it lasts. */
@@ -86,16 +86,44 @@ export function usePanelOpen(): boolean {
   return onHome ? home : usual;
 }
 
-/** The tab shown beside the center, or null. The tab in front is never it. */
+/** All open tabs living in the right pane for the active project scope. */
+export function useBesideTabs(): Tab[] {
+  const scope = useScope();
+  const ids = useFrameStore((state) => state.besideTabs[scope]);
+  const single = useFrameStore((state) => state.beside[scope]);
+  const group = useActiveGroup();
+  const onHome = useOnHome();
+  if (onHome || !group) return [];
+  const list = ids && ids.length > 0 ? ids : single ? [single] : [];
+  return list
+    .filter((id) => id !== group.activeTabId)
+    .map((id) => group.tabs.find((candidate) => candidate.id === id))
+    .filter((tab): tab is Tab => Boolean(tab && canBeside(tab.url)));
+}
+
+/** All open tabs living in the left pane for the active project scope. */
+export function useLeftTabs(): Tab[] {
+  const scope = useScope();
+  const ids = useFrameStore((state) => state.besideTabs[scope]);
+  const single = useFrameStore((state) => state.beside[scope]);
+  const group = useActiveGroup();
+  if (!group) return [];
+  const rightSet = new Set(ids && ids.length > 0 ? ids : single ? [single] : []);
+  const projectId = group.projectId ?? null;
+  return group.tabs.filter((tab) => {
+    if (rightSet.has(tab.id) && tab.id !== group.activeTabId) return false;
+    if (isToolUrl(tab.url)) return (tab.projectId ?? null) === projectId;
+    return true;
+  });
+}
+
+/** The active tab shown beside the center, or null. The tab in front is never it. */
 export function useBesideTab(): Tab | null {
   const scope = useScope();
   const id = useFrameStore((state) => state.beside[scope]);
-  const group = useActiveGroup();
-  // The home shows nothing beside: it comes back with the next page.
-  const onHome = useOnHome();
-  if (onHome || !id || !group || group.activeTabId === id) return null;
-  const tab = group.tabs.find((candidate) => candidate.id === id);
-  return tab && canBeside(tab.url) ? tab : null;
+  const tabs = useBesideTabs();
+  if (tabs.length === 0) return null;
+  return tabs.find((candidate) => candidate.id === id) ?? tabs[0] ?? null;
 }
 
 export function useBesideWidth(): number {
@@ -126,16 +154,53 @@ export function usePanelRoom(sideOpen: boolean): number {
   return width - (sideOpen ? SIDE_WIDTH : 0) - GUTTERS - MIDDLE_MIN;
 }
 
-/** Move a tab out of the center. The center takes the tab looked at before it. */
-export function putBeside(tabId: string): void {
+/** Move a tab into the right pane. The left pane takes another open tab if it was active. */
+export function putBeside(tabId: string, beforeTabId?: string | null): void {
   const now = current();
   const tab = now?.group.tabs.find((candidate) => candidate.id === tabId);
   if (!now || !tab || !canBeside(tab.url)) return;
   if (now.group.activeTabId === tabId) {
-    const next = afterBeside(now.group, tabId) ?? pageSessionOf(now.group)?.id;
-    if (next) useTabStore.getState().setActiveTab(next);
+    const rightIds = new Set(useFrameStore.getState().besideTabs[now.scope] ?? []);
+    const leftPool = {
+      tabs: now.group.tabs.filter((candidate) => !rightIds.has(candidate.id)),
+      recentTabIds: now.group.recentTabIds,
+    };
+    const next = afterBeside(leftPool, tabId) ?? pageSessionOf(now.group)?.id;
+    if (next && next !== tabId) useTabStore.getState().setActiveTab(next);
   }
-  useFrameStore.getState().setBeside(now.scope, tabId);
+  useFrameStore.getState().addBesideTab(now.scope, tabId, beforeTabId ?? null);
+}
+
+/** Move a single tab from the right pane to the left pane; closes split cleanly if right becomes empty. */
+export function moveToLeft(tabId: string): void {
+  const now = current();
+  if (!now) return;
+  useFrameStore.getState().removeBesideTab(now.scope, tabId);
+  useTabStore.getState().setActiveTab(tabId);
+}
+
+/** Move EVERY tab from the right pane to the left pane and close the split view (Orca-style). */
+export function mergeAllLeft(): void {
+  const now = current();
+  if (!now) return;
+  const active = useFrameStore.getState().mergeAllLeft(now.scope);
+  if (active && now.group.tabs.some((tab) => tab.id === active)) {
+    useTabStore.getState().setActiveTab(active);
+  }
+}
+
+/** Swap the active left tab and the active right tab across the two panes. */
+export function swapPanes(): void {
+  const now = current();
+  if (!now) return;
+  const leftId = now.group.activeTabId;
+  const leftTab = now.group.tabs.find((tab) => tab.id === leftId);
+  if (!leftTab || !canBeside(leftTab.url)) {
+    mergeAllLeft();
+    return;
+  }
+  const oldRight = useFrameStore.getState().swapBesideTab(now.scope, leftId);
+  if (oldRight) useTabStore.getState().setActiveTab(oldRight);
 }
 
 export function closeBeside(): void {
@@ -217,13 +282,14 @@ export function useViewProject(): void {
   }, [url, projectId]);
 }
 
-/** Looking at the tab that was beside brings it back to the center. */
+/** Looking at a tab in the left pane that was in the right pane brings it cleanly to the left. */
 export function useBesideReturn(): void {
   const scope = useScope();
   const activeId = useActiveGroup()?.activeTabId;
   useEffect(() => {
     const store = useFrameStore.getState();
-    if (activeId && store.beside[scope] === activeId) store.setBeside(scope, null);
+    const rightIds = store.besideTabs[scope] ?? (store.beside[scope] ? [store.beside[scope]!] : []);
+    if (activeId && rightIds.includes(activeId)) store.removeBesideTab(scope, activeId);
   }, [activeId, scope]);
 }
 

@@ -93,6 +93,7 @@ import {
   FrameHost,
   FrameSettingsNav,
   FrameTop,
+  PaneTabBar,
   RightColumn,
   SideColumn,
   ToolStrip,
@@ -826,6 +827,7 @@ export function DesktopShell() {
                               above the middle alone, clear of the web pages laid over it. */}
                           {framed && <ToolStrip />}
                           <div
+                            data-pane-stage
                             className={cn(
                               "relative flex min-h-0 min-w-0 flex-1 flex-col",
                               split && "flex-row gap-2",
@@ -841,7 +843,13 @@ export function DesktopShell() {
                                   : "contents"
                               }
                             >
-                              <TabContent />
+                              {framed && <PaneTabBar pane="left" />}
+                              <div
+                                data-pane-body="left"
+                                className={framed ? "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" : "contents"}
+                              >
+                                <TabContent />
+                              </div>
                             </div>
                             {framed && <BesidePane />}
                             {slug && <BrowserHost />}

@@ -3,7 +3,7 @@
   "modes": {
     "label": "작업 모드",
     "home": "홈",
-    "pilot": "지휘",
+    "pilot": "Inbox",
     "tasks": "팩토리",
     "talk": "채팅",
     "review": "리뷰",
@@ -73,7 +73,12 @@
     "back": "탭으로 되돌리기",
     "label": "옆 화면",
     "resize": "옆 화면 크기 조절",
-    "drop": "놓으면 옆에 표시"
+    "drop": "놓으면 옆에 표시",
+    "move_left": "Move tab to left pane",
+    "move_right": "Move tab to right pane",
+    "merge_left": "Move all tabs to left pane",
+    "swap": "Swap panes",
+    "new_tab": "Open in this pane"
   },
   "tab": {
     "waiting": "내 응답 대기 중",
