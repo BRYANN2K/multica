@@ -1,5 +1,5 @@
 {
-  "title": "Piloto",
+  "title": "Inbox",
   "side": {
     "label": "Lista de trabajo",
     "find": "Buscar una tarea",
@@ -152,7 +152,13 @@
   "filter": {
     "label": "Proyecto",
     "all": "Todos los proyectos",
-    "none": "Nada te espera en {{project}}."
+    "none": "Nada te espera en {{project}}.",
+    "kind": {
+      "all": "Todo",
+      "prs": "PRs",
+      "decisions": "Decisiones",
+      "failed": "Fallos"
+    }
   },
   "closed": "Abre un grupo para leer lo que espera.",
   "news": {
@@ -174,5 +180,6 @@
     "older": "Ver anteriores",
     "empty": "Aquí aún no ha cambiado nada.",
     "failed": "No se pudieron leer algunos cambios."
-  }
+  },
+  "local_changes": "Cambios locales"
 }

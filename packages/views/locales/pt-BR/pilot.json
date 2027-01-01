@@ -1,5 +1,5 @@
 {
-  "title": "Pilotar",
+  "title": "Inbox",
   "side": {
     "label": "Lista de trabalho",
     "find": "Encontrar uma tarefa",
@@ -152,7 +152,13 @@
   "filter": {
     "label": "Projeto",
     "all": "Todos os projetos",
-    "none": "Nada aguarda você em {{project}}."
+    "none": "Nada aguarda você em {{project}}.",
+    "kind": {
+      "all": "Tudo",
+      "prs": "PRs",
+      "decisions": "Decisões",
+      "failed": "Falhas"
+    }
   },
   "closed": "Abra um grupo para ler o que aguarda.",
   "news": {
@@ -174,5 +180,6 @@
     "older": "Ver anteriores",
     "empty": "Nada mudou aqui ainda.",
     "failed": "Não foi possível ler algumas mudanças."
-  }
+  },
+  "local_changes": "Alterações locais"
 }

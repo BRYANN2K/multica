@@ -1,5 +1,5 @@
 {
-  "title": "조종",
+  "title": "Inbox",
   "side": {
     "label": "작업 목록",
     "find": "태스크 찾기",
@@ -147,7 +147,13 @@
   "filter": {
     "label": "프로젝트",
     "all": "모든 프로젝트",
-    "none": "{{project}}에는 기다리는 일이 없습니다."
+    "none": "{{project}}에는 기다리는 일이 없습니다.",
+    "kind": {
+      "all": "전체",
+      "prs": "PR",
+      "decisions": "결정",
+      "failed": "실패"
+    }
   },
   "closed": "그룹을 열어 대기 중인 항목을 확인하세요.",
   "news": {
@@ -169,5 +175,6 @@
     "older": "이전 항목 보기",
     "empty": "아직 변경된 내용이 없습니다.",
     "failed": "일부 변경 내역을 읽을 수 없습니다."
-  }
+  },
+  "local_changes": "로컬 변경"
 }

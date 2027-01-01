@@ -1,5 +1,5 @@
 {
-  "title": "駕駛艙",
+  "title": "Inbox",
   "side": {
     "label": "工作清單",
     "find": "尋找任務",
@@ -147,7 +147,13 @@
   "filter": {
     "label": "專案",
     "all": "所有專案",
-    "none": "{{project}} 中沒有等你處理的事項。"
+    "none": "{{project}} 中沒有等你處理的事項。",
+    "kind": {
+      "all": "全部",
+      "prs": "PR",
+      "decisions": "待決定",
+      "failed": "失敗"
+    }
   },
   "closed": "展開群組查看待處理事項。",
   "news": {
@@ -169,5 +175,6 @@
     "older": "查看更早",
     "empty": "這裡尚無任何變更。",
     "failed": "部分變更無法讀取。"
-  }
+  },
+  "local_changes": "本機變更"
 }

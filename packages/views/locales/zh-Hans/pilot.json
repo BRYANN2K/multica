@@ -1,5 +1,5 @@
 {
-  "title": "驾驶舱",
+  "title": "Inbox",
   "side": {
     "label": "工作列表",
     "find": "查找任务",
@@ -147,7 +147,13 @@
   "filter": {
     "label": "项目",
     "all": "所有项目",
-    "none": "{{project}} 中没有等你处理的事项。"
+    "none": "{{project}} 中没有等你处理的事项。",
+    "kind": {
+      "all": "全部",
+      "prs": "PR",
+      "decisions": "待决定",
+      "failed": "失败"
+    }
   },
   "closed": "展开分组查看待处理事项。",
   "news": {
@@ -169,5 +175,6 @@
     "older": "查看更早",
     "empty": "这里还没有任何变更。",
     "failed": "部分变更无法读取。"
-  }
+  },
+  "local_changes": "本地更改"
 }

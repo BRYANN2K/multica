@@ -1,5 +1,5 @@
 {
-  "title": "Piloter",
+  "title": "Inbox",
   "side": {
     "label": "Liste du travail",
     "find": "Trouver une tâche",
@@ -152,7 +152,13 @@
   "filter": {
     "label": "Projet",
     "all": "Tous les projets",
-    "none": "Rien ne vous attend dans {{project}}."
+    "none": "Rien ne vous attend dans {{project}}.",
+    "kind": {
+      "all": "Tout",
+      "prs": "PRs",
+      "decisions": "Décisions",
+      "failed": "Échecs"
+    }
   },
   "closed": "Ouvrez un groupe pour lire ce qui attend.",
   "news": {
@@ -174,5 +180,6 @@
     "older": "Voir plus ancien",
     "empty": "Rien n’a encore changé ici.",
     "failed": "Certains changements n’ont pas pu être lus."
-  }
+  },
+  "local_changes": "Modifs locales"
 }

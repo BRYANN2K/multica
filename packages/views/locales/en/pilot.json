@@ -1,5 +1,5 @@
 {
-  "title": "Pilot",
+  "title": "Inbox",
   "side": {
     "label": "Work list",
     "find": "Find a task",
@@ -152,7 +152,13 @@
   "filter": {
     "label": "Project",
     "all": "All projects",
-    "none": "Nothing waits for you in {{project}}."
+    "none": "Nothing waits for you in {{project}}.",
+    "kind": {
+      "all": "All",
+      "prs": "PRs",
+      "decisions": "Decisions",
+      "failed": "Failed"
+    }
   },
   "closed": "Open a group to read what waits.",
   "news": {
@@ -174,5 +180,6 @@
     "older": "Show older",
     "empty": "Nothing has changed here yet.",
     "failed": "Some changes could not be read."
-  }
+  },
+  "local_changes": "Local changes"
 }
