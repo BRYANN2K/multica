@@ -128,11 +128,21 @@ function Run({ wsId, task, issue, card, agent, leading, newer }: {
   const items = useMemo(() => buildTimeline(messages.data ?? []), [messages.data]);
   const steers = useMemo(() => deliveredSteersForTask(timeline, task.id), [timeline, task.id]);
   const endedAt = live ? null : task.completed_at ?? task.created_at;
-  const conversation = useMemo(() => buildRunConversation(items, steers, settings, endedAt), [items, steers, settings, endedAt]);
+  const runningTaskId = task.status === "running" ? task.id : undefined;
+  const conversation = useMemo(
+    () => buildRunConversation(items, steers, settings, endedAt, runningTaskId),
+    [items, steers, settings, endedAt, runningTaskId],
+  );
 
   const changes = useInfiniteQuery(fileChangesOptions(wsId, task.id));
   const files = changes.data?.pages[0]?.filesTotal ?? 0;
   const folder = useLocalFolder(wsId, task);
+  const filesAction = files > 0 && (
+    <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground" onClick={() => (openReview ? openReview(task.issue_id) : setDetails(true))}>
+      <FileText aria-hidden className="size-4" />
+      <span className="tabular-nums">{t(($) => $.run.files, { count: files })}</span>
+    </Button>
+  );
 
   // Messages the agent has not read, and those kept for after the run.
   const unread = timeline.filter((entry) =>
@@ -165,12 +175,7 @@ function Run({ wsId, task, issue, card, agent, leading, newer }: {
         leading={leading}
         actions={
           <div className="flex items-center gap-1">
-            {files > 0 && (
-              <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground" onClick={() => (openReview ? openReview(task.issue_id) : setDetails(true))}>
-                <FileText aria-hidden className="size-4" />
-                <span className="tabular-nums">{t(($) => $.run.files, { count: files })}</span>
-              </Button>
-            )}
+            {!conversation.activity && filesAction}
             <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground" onClick={() => setDetails(true)}>
               <List aria-hidden className="size-4" />
               <span className="@max-md:sr-only">{t(($) => $.run.details)}</span>
@@ -196,7 +201,7 @@ function Run({ wsId, task, issue, card, agent, leading, newer }: {
           actions={<Button size="sm" variant="outline" onClick={() => void messages.refetch()}>{t(($) => $.bots.retry)}</Button>}
         />
       ) : messages.data ? (
-        <RunRows conversation={conversation} isLive={live} footer={footer} />
+        <RunRows conversation={conversation} isLive={live} footer={footer} startedAt={task.started_at} filesAction={filesAction} />
       ) : (
         <div className="flex-1" />
       )}

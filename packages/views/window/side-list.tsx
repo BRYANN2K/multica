@@ -93,13 +93,15 @@ export function WindowSideList() {
           {createShortcut && <ShortcutKeycaps shortcut={createShortcut} decorative />}
         </button>
       </div>
-      {!guest && (
-        <>
-          <SideAgents wsId={wsId} cards={plan.cards} />
-          <SidePins wsId={wsId} />
-        </>
-      )}
-      <SideTasks wsId={wsId} plan={plan} guest={guest} />
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        {!guest && (
+          <>
+            <SideAgents wsId={wsId} cards={plan.cards} />
+            <SidePins wsId={wsId} />
+          </>
+        )}
+        <SideTasks wsId={wsId} plan={plan} guest={guest} />
+      </div>
       <SideFooter wsId={wsId} guest={guest} />
     </nav>
   );

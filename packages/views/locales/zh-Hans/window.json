@@ -11,6 +11,9 @@
   },
   "search": "搜索",
   "side": {
+    "remaining": "剩余",
+    "unmeasured": "暂无测量数据",
+    "quota_error": "无法加载配额",
     "label": "侧边列表",
     "show": "显示侧边列表",
     "hide": "隐藏侧边列表",

@@ -11,6 +11,9 @@
   },
   "search": "検索",
   "side": {
+    "remaining": "残量",
+    "unmeasured": "計測なし",
+    "quota_error": "クォータを読み込めませんでした",
     "label": "サイドリスト",
     "show": "サイドリストを表示",
     "hide": "サイドリストを隠す",

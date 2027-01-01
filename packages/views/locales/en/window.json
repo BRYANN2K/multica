@@ -11,6 +11,9 @@
   },
   "search": "Search",
   "side": {
+    "remaining": "Remaining",
+    "unmeasured": "Unmeasured",
+    "quota_error": "Could not load quotas",
     "label": "Side list",
     "show": "Show the side list",
     "hide": "Hide the side list",

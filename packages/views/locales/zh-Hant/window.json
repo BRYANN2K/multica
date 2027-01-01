@@ -11,6 +11,9 @@
   },
   "search": "搜尋",
   "side": {
+    "remaining": "剩餘",
+    "unmeasured": "暫無測量資料",
+    "quota_error": "無法載入配額",
     "label": "側邊清單",
     "show": "顯示側邊清單",
     "hide": "隱藏側邊清單",

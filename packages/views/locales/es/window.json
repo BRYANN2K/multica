@@ -11,6 +11,9 @@
   },
   "search": "Buscar",
   "side": {
+    "remaining": "Disponible",
+    "unmeasured": "Sin medición",
+    "quota_error": "No se pudieron cargar las cuotas",
     "label": "Lista lateral",
     "show": "Mostrar la lista lateral",
     "hide": "Ocultar la lista lateral",

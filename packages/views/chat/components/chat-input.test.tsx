@@ -417,6 +417,17 @@ function element(props: Partial<React.ComponentProps<typeof ChatInput>>) {
   );
 }
 
+it("keeps the run model with Add and Stop immediately beside Send", () => {
+  const { container } = renderInput({
+    modelControl: <button type="button">Model</button>,
+    trailingAction: <button type="button">Stop</button>,
+  });
+  const stop = screen.getByRole("button", { name: "Stop" });
+  expect(stop.nextElementSibling).toHaveAttribute("data-slot", "chat-send-button");
+  expect(stop.parentElement).not.toContainElement(screen.getByText("Model"));
+  expect(container.querySelector('[data-mc="chat-add"]')?.parentElement?.parentElement).toContainElement(screen.getByText("Model"));
+});
+
 it("exposes the editor area and the add menu separately from submit", () => {
   const { container } = renderInput();
   const composer = container.querySelector('[data-mc="chat-input"]')!;

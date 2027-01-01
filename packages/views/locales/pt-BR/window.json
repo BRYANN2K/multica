@@ -11,6 +11,9 @@
   },
   "search": "Buscar",
   "side": {
+    "remaining": "Restante",
+    "unmeasured": "Sem medição",
+    "quota_error": "Não foi possível carregar as cotas",
     "label": "Lista lateral",
     "show": "Mostrar a lista lateral",
     "hide": "Ocultar a lista lateral",

@@ -11,6 +11,9 @@
   },
   "search": "검색",
   "side": {
+    "remaining": "남은 양",
+    "unmeasured": "측정값 없음",
+    "quota_error": "할당량을 불러올 수 없습니다",
     "label": "사이드 목록",
     "show": "사이드 목록 표시",
     "hide": "사이드 목록 숨기기",

@@ -11,6 +11,9 @@
   },
   "search": "Rechercher",
   "side": {
+    "remaining": "Restant",
+    "unmeasured": "Sans mesure",
+    "quota_error": "Chargement des quotas impossible",
     "label": "Liste latérale",
     "show": "Afficher la liste latérale",
     "hide": "Masquer la liste latérale",

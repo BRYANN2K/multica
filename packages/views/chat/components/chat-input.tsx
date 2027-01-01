@@ -247,6 +247,8 @@ interface ChatInputProps {
   leftAdornment?: ReactNode;
   /** The bot's model and effort, shown beside Send. */
   modelControl?: ReactNode;
+  /** When supplied, keep the model by Add and put this action immediately before Send. */
+  trailingAction?: ReactNode;
   /** Makes a task of what is typed instead of sending it. */
   onAsTask?: (text: string, made: () => void) => void;
   /** The model panel opened or folded. */
@@ -341,6 +343,7 @@ export function ChatInput({
   slashSkills,
   leftAdornment,
   modelControl,
+  trailingAction,
   onAsTask,
   onModelPanelOpenChange,
   contextItems,
@@ -438,6 +441,7 @@ export function ChatInput({
   const fullWindow = useWindowStore((s) => s.enabled);
   const pageLook = useChatLook() === "page";
   const windowLook = pageLook && fullWindow;
+  const modelOnLeft = windowLook || trailingAction !== undefined;
   const stage = use(ChatStageContext);
   const inStage = stage !== null;
   const watchArg = inStage ? watchArgument(inputDraft) : null;
@@ -1782,7 +1786,7 @@ export function ChatInput({
                 />
               </div>
             )}
-            {windowLook && modelControl && <div className="shrink-0">{modelControl}</div>}
+            {modelOnLeft && modelControl && <div className="flex min-w-0 items-center">{modelControl}</div>}
             {windowLook && projectPill}
             {leftAdornment && (
               <div className="flex min-w-12 max-w-max basis-12 grow shrink-0 items-center overflow-hidden">
@@ -1803,7 +1807,7 @@ export function ChatInput({
                 {tModel(($) => $.count, { formatted: new Intl.NumberFormat(i18n.language).format(inputDraft.length) })}
               </span>
             )}
-            {!windowLook && modelControl}
+            {!modelOnLeft && modelControl}
             <VoiceMicButton voice={voice} />
             {pageContext && (
               <IconButton
@@ -1829,6 +1833,7 @@ export function ChatInput({
                 {t(($) => $.input.as_task)}
               </Button>
             )}
+            {trailingAction}
             <ContextMenu
               open={sendMenuOpen}
               onOpenChange={setSendMenuOpen}

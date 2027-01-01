@@ -6,6 +6,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import { ChevronDown } from "@multica/ui/icons";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@multica/ui/components/ui/alert-dialog";
 import { Button } from "@multica/ui/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@multica/ui/components/ui/popover";
 import { cn } from "@multica/ui/lib/utils";
@@ -37,8 +41,10 @@ import { useDiscussionModel } from "./model-panel/use-discussion-model";
  * discussion, it changes the agent itself and the button says so.
  * In a message box that has room it unfolds inside the box, elsewhere it is a popover.
  */
-export function ChatModelButton({ agent }: { agent: Agent }) {
+export function ChatModelButton({ agent, compact = false }: { agent: Agent; compact?: boolean }) {
   const { t } = useT("chat");
+  const { t: common } = useT("common");
+  const [proposed, setProposed] = useState<Record<string, string> | null>(null);
   const { t: tAgents } = useT("agents");
   const { t: tModel } = useT("model");
   const wsId = useWorkspaceId();
@@ -100,6 +106,7 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
   );
   const save = async (data: Record<string, string>) => {
     if (perDiscussion) choose(nextChatModel(agent, shown, data, runtimes));
+    else if (compact) setProposed(data);
     else await update(data);
   };
   const makeAgentModel = async () => {
@@ -194,7 +201,7 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
       {override && <span aria-hidden data-slot="chat-model-own" className="size-1.5 shrink-0 rounded-full bg-brand" />}
       <span className="min-w-0 truncate font-medium text-foreground">{modelLabel}</span>
       {levelLabel && <span className="hidden shrink-0 @sm:inline">{levelLabel}</span>}
-      {scope && (
+      {scope && !compact && (
         <>
           <span className="hidden min-w-0 truncate border-l border-surface-border pl-1.5 @lg:inline">{scope}</span>
           <span className="shrink-0 border-l border-surface-border pl-1.5 @lg:hidden">
@@ -206,8 +213,8 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
   );
   const valueClass = cn(
     "flex h-7 min-w-0 items-center gap-1.5 text-caption text-muted-foreground",
-    scope ? "max-w-44 @xs:max-w-56 @sm:max-w-80 @lg:max-w-96" : "max-w-28 @xs:max-w-36 @sm:max-w-64",
-    inline ? "rounded-lg border border-surface-border bg-surface-hover px-2" : "px-1.5",
+    scope && !compact ? "max-w-44 @xs:max-w-56 @sm:max-w-80 @lg:max-w-96" : "max-w-28 @xs:max-w-36 @sm:max-w-64",
+    inline || compact ? "rounded-lg border border-surface-border bg-surface-hover px-2" : "px-1.5",
   );
 
   if (readOnly) {
@@ -251,7 +258,7 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
     host?.setPhase("open");
     setOpen(true);
   };
-  const content = (
+  const panelContent = (
     <ModelPanel
       key={agent.id}
       ref={panel}
@@ -281,6 +288,26 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
     />
   );
 
+  const content = compact ? (
+    <>
+      {panelContent}
+      <AlertDialog open={!!proposed} onOpenChange={(next) => { if (!next) setProposed(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{scope}</AlertDialogTitle>
+            <AlertDialogDescription>{t(($) => $.model_menu.note, { name: agent.name })}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{common(($) => $.cancel)}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { if (proposed) void update(proposed); }}>
+              {common(($) => $.confirm)}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  ) : panelContent;
+
   if (inline && host?.slot) {
     return (
       <>
@@ -288,6 +315,7 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
           type="button"
           data-slot="chat-model"
           aria-label={label}
+          title={compact ? label : undefined}
           aria-expanded={open}
           aria-controls={open ? panelId : undefined}
           className={triggerClass}
@@ -318,7 +346,7 @@ export function ChatModelButton({ agent }: { agent: Agent }) {
         host?.setPhase(next ? "open" : "closed");
       }}
     >
-      <PopoverTrigger data-slot="chat-model" aria-label={label} className={triggerClass}>
+      <PopoverTrigger data-slot="chat-model" title={compact ? label : undefined} aria-label={label} className={triggerClass}>
         {value}
         <ChevronDown aria-hidden className="size-3 shrink-0" />
       </PopoverTrigger>
