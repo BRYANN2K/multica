@@ -264,7 +264,11 @@
     "after_merge_released": "Se for publicado, primeiro para",
     "after_merge_workspace": "Conforme o espaço de trabalho",
     "after_merge_same": "A mesma etapa",
-    "after_merge_note": "A branch que publica é definida no repositório do projeto. Cada etapa escolhida aciona seu responsável."
+    "after_merge_note": "A branch que publica é definida no repositório do projeto. Cada etapa escolhida aciona seu responsável.",
+    "view": "O que o centro mostra",
+    "view_default": "Padrão",
+    "view_default_note": "O pedido, ou a revisão quando há um pull request aberto.",
+    "view_unknown": "Visualização desconhecida ({{kind}})"
   },
   "changes": {
     "title": "O que muda",
@@ -288,7 +292,8 @@
     "zone_added": "Zona adicionada: {{name}}",
     "zone_removed": "Zona removida: {{name}}",
     "zone_changed": "Zona alterada: {{name}}",
-    "after_merge": "Para onde vão as tarefas após o merge"
+    "after_merge": "Para onde vão as tarefas após o merge",
+    "view": "{{name}}: o que o centro mostra"
   },
   "problems": {
     "name": "Dê um nome à fábrica.",
@@ -481,5 +486,15 @@
     "passed": "{{studio}}: concluído, sem tarefa vinculada",
     "current": "{{studio}}: atual",
     "upcoming": "{{studio}}: a seguir"
+  },
+  "view": {
+    "kind": {
+      "document": "Documento",
+      "changes": "Alterações",
+      "criteria": "Critérios",
+      "preview": "Prévia",
+      "review": "Revisão",
+      "release": "Publicação"
+    }
   }
 }

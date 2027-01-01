@@ -249,7 +249,11 @@
     "after_merge_released": "公開される場合の最初の移動先",
     "after_merge_workspace": "ワークスペースの設定に従う",
     "after_merge_same": "同じステップ",
-    "after_merge_note": "公開するブランチはプロジェクトのリポジトリで設定します。選んだステップでは担当者の作業が始まります。"
+    "after_merge_note": "公開するブランチはプロジェクトのリポジトリで設定します。選んだステップでは担当者の作業が始まります。",
+    "view": "中央に表示するもの",
+    "view_default": "既定",
+    "view_default_note": "依頼内容。プルリクエストが開いていればレビュー。",
+    "view_unknown": "不明なビュー（{{kind}}）"
   },
   "changes": {
     "title": "変更内容",
@@ -273,7 +277,8 @@
     "zone_added": "ゾーンを追加：{{name}}",
     "zone_removed": "ゾーンを削除：{{name}}",
     "zone_changed": "ゾーンを変更：{{name}}",
-    "after_merge": "マージ後のタスクの移動先"
+    "after_merge": "マージ後のタスクの移動先",
+    "view": "{{name}}：中央の表示"
   },
   "problems": {
     "name": "ファクトリーに名前を付けてください。",
@@ -454,5 +459,15 @@
     "passed": "{{studio}}：完了、関連タスクなし",
     "current": "{{studio}}：現在",
     "upcoming": "{{studio}}：これから"
+  },
+  "view": {
+    "kind": {
+      "document": "ドキュメント",
+      "changes": "変更",
+      "criteria": "基準",
+      "preview": "プレビュー",
+      "review": "レビュー",
+      "release": "リリース"
+    }
   }
 }

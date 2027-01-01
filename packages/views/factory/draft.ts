@@ -310,6 +310,7 @@ export type ChangeKind =
   | "child"
   | "step_lanes"
   | "step_zone"
+  | "view"
   | "look"
   | "lane_added"
   | "lane_removed"
@@ -352,6 +353,7 @@ export function changes(base: Draft, next: Draft): Change[] {
     if ((a.child_workflow_id ?? "") !== (b.child_workflow_id ?? "")) out.push({ kind: "child", key });
     if (!same(list(a.lane_keys), list(b.lane_keys))) out.push({ kind: "step_lanes", key });
     if ((a.zone_key ?? "") !== (b.zone_key ?? "")) out.push({ kind: "step_zone", key });
+    if ((a.view ?? "") !== (b.view ?? "")) out.push({ kind: "view", key });
   }
   for (const key of Object.keys(next.status_edits ?? {})) out.push({ kind: "look", key });
   const compare = (kind: "lane" | "zone", a: { key: string }[], b: { key: string }[]) => {
@@ -447,7 +449,7 @@ export function writeOf(draft: Draft, options: { isDefault?: boolean; placeholde
   const lanes = new Set(draft.lanes.map((l) => l.key));
   const zones = new Set(draft.zones.map((z) => z.key));
   const steps: IssueWorkflowStepInput[] = order(draft.steps).map((step) => {
-    const { status_key, new_status, handler, instructions, next_status_key, back_status_key, route_by_instructions, zone_key, lane_keys, gate, max_returns, child_workflow_id, ...rest } = step;
+    const { status_key, new_status, handler, instructions, next_status_key, back_status_key, route_by_instructions, zone_key, lane_keys, gate, max_returns, child_workflow_id, view, ...rest } = step;
     // What a handoff saves depends on who runs it, as in the handoff form: a
     // person gets no instructions and no lines, unless the step moves on by
     // itself and needs somewhere to go back to.
@@ -465,6 +467,7 @@ export function writeOf(draft: Draft, options: { isDefault?: boolean; placeholde
       gate: gate ?? "none",
       max_returns: max_returns ?? 0,
       child_workflow_id: child_workflow_id ?? "",
+      view: view ?? "",
     };
     return new_status
       ? { ...(options.placeholders ? { status_key } : {}), new_status: { name: new_status.name.trim(), ...(new_status.category ? { category: new_status.category } : {}), ...(new_status.color ? { color: new_status.color } : {}), ...(new_status.icon ? { icon: new_status.icon as never } : {}) }, ...handoff }

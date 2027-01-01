@@ -264,7 +264,11 @@
     "after_merge_released": "S’il est publié, d’abord à",
     "after_merge_workspace": "Réglage de l’espace de travail",
     "after_merge_same": "La même étape",
-    "after_merge_note": "La branche qui publie se règle sur le dépôt du projet. Chaque étape choisie lance son responsable."
+    "after_merge_note": "La branche qui publie se règle sur le dépôt du projet. Chaque étape choisie lance son responsable.",
+    "view": "Ce qu’affiche le centre",
+    "view_default": "Par défaut",
+    "view_default_note": "La demande, ou la relecture quand une pull request est ouverte.",
+    "view_unknown": "Vue inconnue ({{kind}})"
   },
   "changes": {
     "title": "Ce qui change",
@@ -288,7 +292,8 @@
     "zone_added": "Zone ajoutée : {{name}}",
     "zone_removed": "Zone retirée : {{name}}",
     "zone_changed": "Zone modifiée : {{name}}",
-    "after_merge": "Où vont les tâches après la fusion"
+    "after_merge": "Où vont les tâches après la fusion",
+    "view": "{{name}} : ce qu’affiche le centre"
   },
   "problems": {
     "name": "Donnez un nom à l’usine.",
@@ -481,5 +486,15 @@
     "passed": "{{studio}} : passé, aucune tâche liée",
     "current": "{{studio}} : en cours",
     "upcoming": "{{studio}} : à venir"
+  },
+  "view": {
+    "kind": {
+      "document": "Document",
+      "changes": "Modifications",
+      "criteria": "Critères",
+      "preview": "Aperçu",
+      "review": "Relecture",
+      "release": "Mise en production"
+    }
   }
 }

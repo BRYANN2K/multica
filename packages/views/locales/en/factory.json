@@ -264,7 +264,11 @@
     "after_merge_released": "If it publishes, first to",
     "after_merge_workspace": "As set for the workspace",
     "after_merge_same": "The same step",
-    "after_merge_note": "The project's repository says which branch publishes. Each of these steps starts the one it belongs to."
+    "after_merge_note": "The project's repository says which branch publishes. Each of these steps starts the one it belongs to.",
+    "view": "What the centre shows",
+    "view_default": "Default",
+    "view_default_note": "The request, or the review when a pull request is open.",
+    "view_unknown": "Unknown view ({{kind}})"
   },
   "changes": {
     "title": "What changes",
@@ -288,7 +292,8 @@
     "zone_added": "Zone added: {{name}}",
     "zone_removed": "Zone removed: {{name}}",
     "zone_changed": "Zone changed: {{name}}",
-    "after_merge": "Where tasks go after the merge"
+    "after_merge": "Where tasks go after the merge",
+    "view": "{{name}}: what the centre shows"
   },
   "problems": {
     "name": "Name the factory.",
@@ -481,5 +486,15 @@
     "passed": "{{studio}}: passed, no linked task",
     "current": "{{studio}}: current",
     "upcoming": "{{studio}}: to come"
+  },
+  "view": {
+    "kind": {
+      "document": "Document",
+      "changes": "Changes",
+      "criteria": "Criteria",
+      "preview": "Preview",
+      "review": "Review",
+      "release": "Release"
+    }
   }
 }

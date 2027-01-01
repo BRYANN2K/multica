@@ -249,7 +249,11 @@
     "after_merge_released": "如果會發布，先進入",
     "after_merge_workspace": "依工作區設定",
     "after_merge_same": "同一步驟",
-    "after_merge_note": "發布分支在專案的儲存庫上設定。選取的每個步驟都會啟動其負責人。"
+    "after_merge_note": "發布分支在專案的儲存庫上設定。選取的每個步驟都會啟動其負責人。",
+    "view": "中間顯示的內容",
+    "view_default": "預設",
+    "view_default_note": "請求內容；有開啟的 Pull Request 時顯示審查。",
+    "view_unknown": "未知檢視（{{kind}}）"
   },
   "changes": {
     "title": "變更內容",
@@ -273,7 +277,8 @@
     "zone_added": "已新增區域：{{name}}",
     "zone_removed": "已移除區域：{{name}}",
     "zone_changed": "已修改區域：{{name}}",
-    "after_merge": "合併後任務的去向"
+    "after_merge": "合併後任務的去向",
+    "view": "{{name}}：中間顯示的內容"
   },
   "problems": {
     "name": "請為工廠命名。",
@@ -454,5 +459,15 @@
     "passed": "{{studio}}：已通過，沒有相關任務",
     "current": "{{studio}}：目前",
     "upcoming": "{{studio}}：待進行"
+  },
+  "view": {
+    "kind": {
+      "document": "文件",
+      "changes": "變更",
+      "criteria": "標準",
+      "preview": "預覽",
+      "review": "審查",
+      "release": "發佈"
+    }
   }
 }

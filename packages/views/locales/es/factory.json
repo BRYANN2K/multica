@@ -264,7 +264,11 @@
     "after_merge_released": "Si se publica, primero a",
     "after_merge_workspace": "Según el espacio de trabajo",
     "after_merge_same": "El mismo paso",
-    "after_merge_note": "La rama que publica se define en el repositorio del proyecto. Cada paso elegido pone en marcha a su responsable."
+    "after_merge_note": "La rama que publica se define en el repositorio del proyecto. Cada paso elegido pone en marcha a su responsable.",
+    "view": "Lo que muestra el centro",
+    "view_default": "Predeterminado",
+    "view_default_note": "La solicitud, o la revisión cuando hay una pull request abierta.",
+    "view_unknown": "Vista desconocida ({{kind}})"
   },
   "changes": {
     "title": "Qué cambia",
@@ -288,7 +292,8 @@
     "zone_added": "Zona añadida: {{name}}",
     "zone_removed": "Zona quitada: {{name}}",
     "zone_changed": "Zona cambiada: {{name}}",
-    "after_merge": "Adónde van las tareas tras la fusión"
+    "after_merge": "Adónde van las tareas tras la fusión",
+    "view": "{{name}}: lo que muestra el centro"
   },
   "problems": {
     "name": "Pon nombre a la fábrica.",
@@ -481,5 +486,15 @@
     "passed": "{{studio}}: superado, sin tarea vinculada",
     "current": "{{studio}}: actual",
     "upcoming": "{{studio}}: por venir"
+  },
+  "view": {
+    "kind": {
+      "document": "Documento",
+      "changes": "Cambios",
+      "criteria": "Criterios",
+      "preview": "Vista previa",
+      "review": "Revisión",
+      "release": "Publicación"
+    }
   }
 }
