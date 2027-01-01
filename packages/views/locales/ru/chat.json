@@ -33,6 +33,8 @@
   "input": {
     "page_context_add": "Добавить эту страницу в контекст",
     "page_context_remove": "Убрать контекст страницы",
+    "live_context_remove": "Не прикреплять этот контекст",
+    "live_context_restore": "Снова прикреплять контекст",
     "placeholder_no_agent": "Создайте агента, чтобы начать общение",
     "placeholder_archived": "Этот чат в архиве",
     "placeholder_archived_agent": "Этот агент был архивирован",

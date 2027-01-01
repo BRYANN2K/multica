@@ -29,6 +29,8 @@
   "input": {
     "page_context_add": "Añadir esta página como contexto",
     "page_context_remove": "Quitar el contexto de la página",
+    "live_context_remove": "Dejar de adjuntar este contexto",
+    "live_context_restore": "Volver a adjuntar el contexto",
     "placeholder_no_agent": "Crea un agente para empezar a chatear",
     "placeholder_archived": "Este chat está archivado",
     "placeholder_archived_agent": "Este agente se ha archivado",

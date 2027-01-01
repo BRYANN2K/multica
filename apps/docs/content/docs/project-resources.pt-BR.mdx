@@ -11,7 +11,7 @@ import { LocalDirModeDemo } from "@/components/demos/local-dir-mode-demo";
 
 Os recursos do [projeto](/projects) informam aos agentes qual código essa frente de trabalho usa e onde executar. Os recursos permanecem vinculados ao projeto, dispensando colar URLs de repositório ou caminhos locais em cada tarefa.
 
-Dois tipos de recurso são compatíveis hoje:
+Dois tipos de recurso fornecem o código às execuções (um projeto também pode vincular um canvas de design, veja abaixo):
 
 | Recurso | Mais indicado para | Onde as execuções acontecem |
 |---|---|---|
@@ -206,6 +206,12 @@ As refs ocultas nunca aparecem em `git branch`; liste-as com `git for-each-ref r
 
 </Tab>
 </Tabs>
+
+## Vincular um canvas de design
+
+Um projeto também pode indicar seu canvas de design ao vivo. Clique em **Adicionar** em **Recursos**, escolha **Canvas de design** e cole o endereço do canvas (`https://example.com/c/<canvas_id>`). Somente a origem e o caminho do canvas são guardados; links `/proto` são recusados. O **Estúdio** é opcional: é o workflow cuja página mostra este canvas. Um canvas sem estúdio serve de alternativa para os demais. Os agentes veem o endereço do canvas no contexto da execução.
+
+Pela CLI: `multica project resource add <project-id> --type design_canvas --ref '{"url":"https://example.com/c/<canvas_id>"}'`.
 
 ## O que é gravado durante uma execução
 

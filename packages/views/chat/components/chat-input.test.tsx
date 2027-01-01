@@ -275,6 +275,8 @@ vi.mock("@multica/core/chat", () => {
 });
 
 import { ChatInput } from "./chat-input";
+import { resetLiveContextMemory } from "./chat-live-context";
+import { ChatStageContext } from "./extras/chat-stage-context";
 import { useChatContextItems } from "./use-chat-context-items";
 import { NavigationProvider, type NavigationAdapter } from "../../navigation";
 import { useChatStore } from "@multica/core/chat";
@@ -2730,5 +2732,187 @@ describe("ChatInput session-scoped attachment uploads (MUL-12470)", () => {
       expect.objectContaining({ chatSessionId: "ordinary-session-1" }),
       expect.any(AbortSignal),
     );
+  });
+});
+
+describe("ChatInput live context", () => {
+  const context = { key: "a", label: "Home [v2]", detail: "Hero title", href: "https://design.example.com/c/ab-C_1?frame=f1" };
+  const next = { key: "b", label: "Pricing", href: "https://design.example.com/c/ab-C_1?frame=f2" };
+  const line = "[Home \\[v2\\]](https://design.example.com/c/ab-C_1?frame=f1) Hero title";
+  const nextLine = "[Pricing](https://design.example.com/c/ab-C_1?frame=f2)";
+  const sendButton = () => screen.getByRole("button", { name: /^Send/ });
+  const pill = () => document.querySelector('[data-slot="chat-live-context"]');
+  const type = (value: string) => fireEvent.change(screen.getByTestId("editor"), { target: { value } });
+  const remove = () => fireEvent.click(screen.getByRole("button", { name: "Stop attaching this context" }));
+  const restoreButton = () => screen.queryByRole("button", { name: "Attach context again" });
+  const accept = () =>
+    vi.fn<ChatInputOnSend>((_content, _ids, commitInput) => {
+      commitInput();
+      return true;
+    });
+
+  beforeEach(() => {
+    resetLiveContextMemory();
+    (useChatStore.getState() as unknown as { activeSessionId: string | null }).activeSessionId = "session-1";
+  });
+
+  it("follows the prop and stays after a send", async () => {
+    const onSend = accept();
+    const { rerender } = renderInput({ onSend, liveContext: context });
+    expect(pill()).toHaveTextContent("Home [v2]Hero title");
+
+    type("make it bigger");
+    fireEvent.click(sendButton());
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
+    expect(onSend.mock.calls[0]![0]).toBe(`${line}\n\nmake it bigger`);
+    expect(pill()).not.toBeNull();
+
+    rerender(element({ onSend, liveContext: next }));
+    expect(pill()).toHaveTextContent("Pricing");
+    type("and this one");
+    fireEvent.click(sendButton());
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(2));
+    expect(onSend.mock.calls[1]![0]).toBe(`${nextLine}\n\nand this one`);
+
+    rerender(element({ onSend, liveContext: null }));
+    await waitFor(() => expect(pill()).toBeNull());
+  });
+
+  it("goes ahead of an attached page", async () => {
+    const onSend = accept();
+    renderInput({
+      onSend,
+      liveContext: next,
+      pageContext: { id: "doc-1", type: "doc", label: "Release notes", group: "current" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add this page as context" }));
+    type("compare");
+    fireEvent.click(sendButton());
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
+    expect(onSend.mock.calls[0]![0]).toBe(`${nextLine}\n\n[Release notes](mention://doc/doc-1)\n\ncompare`);
+  });
+
+  it("stays removed across selections and remounts, until put back", async () => {
+    const onSend = accept();
+    const first = renderInput({ onSend, liveContext: context });
+    remove();
+    first.rerender(element({ onSend, liveContext: next }));
+    await waitFor(() => expect(pill()).toBeNull());
+    type("plain");
+    fireEvent.click(sendButton());
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
+    expect(onSend.mock.calls[0]![0]).toBe("plain");
+
+    first.unmount();
+    renderInput({ onSend, liveContext: next });
+    expect(pill()).toBeNull();
+    fireEvent.click(restoreButton()!);
+    await waitFor(() => expect(pill()).toHaveTextContent("Pricing"));
+  });
+
+  it("removes it for one conversation only, and carries that to a new chat's session", async () => {
+    const state = useChatStore.getState() as unknown as { activeSessionId: string | null };
+    state.activeSessionId = null;
+    const onSend = vi.fn<ChatInputOnSend>((_content, _ids, commitInput) => {
+      commitInput({ extraDraftKeys: ["session-new"] });
+      return true;
+    });
+    const { rerender } = renderInput({ onSend, liveContext: context });
+    remove();
+    type("hello");
+    fireEvent.click(sendButton());
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
+
+    state.activeSessionId = "session-new";
+    rerender(element({ onSend, liveContext: next }));
+    expect(restoreButton()).not.toBeNull();
+
+    state.activeSessionId = null;
+    rerender(element({ onSend, liveContext: context }));
+    await waitFor(() => expect(pill()).not.toBeNull());
+  });
+
+  it("freezes the line of a queued send", async () => {
+    let finish!: (accepted: boolean) => void;
+    const onSend = vi.fn<ChatInputOnSend>(() => new Promise<boolean>((resolve) => { finish = resolve; }));
+    const props = { onSend, isRunning: true, allowSubmitWhileRunning: true, optimisticClear: true };
+    const { rerender } = renderInput({ ...props, liveContext: context });
+    type("later");
+    fireEvent.click(screen.getByRole("button", { name: /^(Send|Queue|Steer)/ }));
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
+
+    rerender(element({ ...props, liveContext: next }));
+    await act(async () => finish(true));
+    expect(onSend).toHaveBeenCalledTimes(1);
+    expect(onSend.mock.calls[0]![0]).toBe(`${line}\n\nlater`);
+  });
+
+  it("has one line when a rejected send is sent again", async () => {
+    const onSend = vi.fn<ChatInputOnSend>(async () => false);
+    renderInput({ onSend, liveContext: context, optimisticClear: true });
+    type("try me");
+    await act(async () => fireEvent.click(sendButton()));
+    await act(async () => fireEvent.click(sendButton()));
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(2));
+    expect(onSend.mock.calls[1]![0]).toBe(`${line}\n\ntry me`);
+  });
+
+  // A cancel or a failure hands back the text as it was sent, line included.
+  it.each([
+    ["the same selection", context],
+    ["a newer selection", next],
+  ])("does not add a second line to a restored draft, with %s", async (_, current) => {
+    const onSend = accept();
+    const restored = `${line}\n\nmake it bigger`;
+    renderInput({ onSend, liveContext: current, restoreDraftRequest: { id: "r1", content: restored } });
+    await waitFor(() => expect(pill()).toBeNull());
+    expect(restoreButton()).toBeNull();
+
+    fireEvent.click(sendButton());
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
+    expect(onSend.mock.calls[0]![0]).toBe(restored);
+  });
+
+  it("still attaches to a draft that only links somewhere else", async () => {
+    const onSend = accept();
+    renderInput({ onSend, liveContext: next });
+    type("[docs](https://example.com/page)\n\nread this");
+    fireEvent.click(sendButton());
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
+    expect(onSend.mock.calls[0]![0]).toBe(`${nextLine}\n\n[docs](https://example.com/page)\n\nread this`);
+  });
+
+  it.each(["javascript:alert(1)", "mention://doc/doc-1", "/c/abc", ""])(
+    "attaches nothing for the href %j",
+    async (href) => {
+      const onSend = accept();
+      renderInput({ onSend, liveContext: { ...context, href } });
+      expect(pill()).toBeNull();
+      type("hello");
+      fireEvent.click(sendButton());
+      await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
+      expect(onSend.mock.calls[0]![0]).toBe("hello");
+    },
+  );
+
+  it("does not make an empty message sendable", () => {
+    renderInput({ liveContext: context });
+    expect(sendButton()).toBeDisabled();
+  });
+
+  it("keeps a lone digit a choice", () => {
+    const onSend = accept();
+    const pick = vi.fn();
+    const stage = { offerRef: { current: { count: 2, pick } }, setTyped: vi.fn() };
+    render(
+      <ChatStageContext value={stage as never}>
+        {element({ onSend, liveContext: context })}
+      </ChatStageContext>,
+    );
+    type("1");
+    expect(stage.setTyped).toHaveBeenLastCalledWith(expect.anything());
+    fireEvent.click(sendButton());
+    expect(pick).toHaveBeenCalledTimes(1);
+    expect(onSend).not.toHaveBeenCalled();
   });
 });

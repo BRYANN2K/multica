@@ -2343,6 +2343,30 @@ const PrivateProjectOverviewSchema = z.object({
   members: z.array(ProjectMemberSchema.omit({ project_id: true })).default([]).catch([]),
 }).loose();
 
+// resource_type stays a plain string and resource_ref an open record, so a type
+// this client does not know still lists. A row without an id is dropped.
+const ProjectResourceSchema = z.object({
+  id: z.string(),
+  project_id: z.string().catch(""),
+  workspace_id: z.string().catch(""),
+  resource_type: z.string().catch(""),
+  resource_ref: z.record(z.string(), z.unknown()).catch({}),
+  label: z.string().nullable().default(null).catch(null),
+  position: z.number().catch(0),
+  created_at: z.string().catch(""),
+  created_by: z.string().nullable().default(null).catch(null),
+}).loose();
+
+export const ListProjectResourcesResponseSchema = z.object({
+  resources: z.array(z.unknown()).transform((rows) =>
+    rows.flatMap((row) => {
+      const parsed = ProjectResourceSchema.safeParse(row);
+      return parsed.success ? [parsed.data] : [];
+    }),
+  ),
+  total: z.number().catch(0),
+}).loose();
+
 export const ListPrivateProjectsResponseSchema = z.object({
   projects: z.array(z.unknown()).default([]).catch([]).transform((rows) =>
     rows.flatMap((row) => {

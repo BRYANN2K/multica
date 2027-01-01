@@ -46,6 +46,12 @@ import { useIsTouchWeb } from "@multica/ui/hooks/use-mobile";
 import { ShortcutKeycaps } from "../../common/shortcut-keycaps";
 import type { MentionItem } from "../../editor/extensions/mention-suggestion";
 import { escapeMarkdownLabel } from "../../editor/utils/escape-markdown-label";
+import {
+  ChatLiveContextPill,
+  ChatLiveContextRestore,
+  useLiveContext,
+  type ChatLiveContext,
+} from "./chat-live-context";
 import type { AgentSkillRef, Attachment, ChatQuotedMessage, ChatSendOptions, Project } from "@multica/core/types";
 import { ProjectPicker } from "../../projects/components/project-picker";
 import { ClearablePillButton } from "../../common/pill-button";
@@ -258,6 +264,9 @@ interface ChatInputProps {
   /** The issue, project, or doc behind the composer. When set, the
    *  composer offers to send it with the next message (Tab, or the button). */
   pageContext?: MentionItem | null;
+  /** Kept current by the surface beside the chat and attached to every message
+   *  until the person removes it. Only http(s) hrefs are used. */
+  liveContext?: ChatLiveContext | null;
   /** Optional project context for the draft or current chat session. */
   projects?: Project[];
   projectId?: string | null;
@@ -348,6 +357,7 @@ export function ChatInput({
   onModelPanelOpenChange,
   contextItems,
   pageContext,
+  liveContext,
   projects = [],
   projectId,
   onProjectChange,
@@ -486,6 +496,7 @@ export function ChatInput({
   const attachedPage = pageContext && attachedPageKey === pageContextKey ? pageContext : null;
   const togglePageContext = () =>
     setAttachedPageKey((current) => (current === pageContextKey ? null : pageContextKey));
+  const live = useLiveContext(liveContext, draftKey, inputDraft);
 
   // The draft whose document the editor instance is currently HOLDING.
   //
@@ -1023,6 +1034,8 @@ export function ChatInput({
         : undefined;
       // Context is for the message it went with; the next one starts without.
       const pageKeyAtSend = attachedPage ? attachedPageKey : null;
+      // Read now: a later selection must not change a message already on its way.
+      const liveAtSend = live.atSend();
       let committed = false;
       let optimisticallyCleared = false;
       let localRollbackSuppressed = false;
@@ -1034,6 +1047,7 @@ export function ChatInput({
         if (options?.suppressLocalRollback) {
           localRollbackSuppressed = true;
         }
+        liveAtSend.adopt(options?.extraDraftKeys);
         if (committed) {
           // Even when already cleared optimistically at 0ms, still clear any
           // extraDraftKeys the server session resolution produced.
@@ -1099,9 +1113,11 @@ export function ChatInput({
       });
       // The page goes ahead of the message as a mention, which is how chat
       // already hands the agent an issue, project, or doc to read.
-      const sent = attachedPage
+      const withPage = attachedPage
         ? `[${escapeMarkdownLabel(attachedPage.privateDoc ? tEditor(($) => $.mention.private_doc) : attachedPage.label)}](mention://${attachedPage.type}/${attachedPage.id})\n\n${content}`
         : content;
+      // The live line goes first, where a restored draft is checked for it.
+      const sent = liveAtSend.apply(withPage);
       const sendArgs = [
         sent,
         uniqueActiveIds.length > 0 ? uniqueActiveIds : undefined,
@@ -1651,6 +1667,13 @@ export function ChatInput({
             </span>
           </div>
         )}
+        <CollapsibleSlot slotKey="chat-live-context-slot" visible={!!live.attached || live.canRestore}>
+          {live.attached ? (
+            <ChatLiveContextPill context={live.attached} onRemove={live.remove} />
+          ) : (
+            live.canRestore && <ChatLiveContextRestore onRestore={live.restore} />
+          )}
+        </CollapsibleSlot>
         {!windowLook && projectPill && (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 pt-3">{projectPill}</div>
         )}
