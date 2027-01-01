@@ -36,7 +36,7 @@ export function modeOfUrl(url: string): WindowMode | null {
     case "chat":
       return "talk";
     case "review":
-      return "review";
+      return "pilot";
     default:
       return null;
   }
@@ -72,10 +72,12 @@ export function modeRoot(mode: WindowMode, slug: string): string {
   }
 }
 
-/** Terminals, browser pages and files are the tabs that can leave the center. */
+/** Any non-home tab (tool, task, chat, diffs, inbox, factory) can sit in either pane. */
 export function canBeside(url: string): boolean {
+  if (!url || isHomeUrl(url)) return false;
   const { page, id } = parse(url);
-  return page === "file" || ((page === "terminal" || page === "browser") && Boolean(id));
+  if (page === "terminal" || page === "browser") return Boolean(id);
+  return page === "file" || page === "diffs" || (page === "issues" && Boolean(id)) || (page === "review" && Boolean(id));
 }
 
 /** The tab the center shows once `tabId` has left it. Null: there is no other. */

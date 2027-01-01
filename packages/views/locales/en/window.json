@@ -3,7 +3,7 @@
   "modes": {
     "label": "Work mode",
     "home": "Home",
-    "pilot": "Pilot",
+    "pilot": "Inbox",
     "tasks": "Factory",
     "talk": "Chat",
     "review": "Review",
@@ -11,11 +11,14 @@
   },
   "search": "Search",
   "side": {
+    "remaining": "Remaining",
+    "unmeasured": "Unmeasured",
+    "quota_error": "Could not load quotas",
     "label": "Side list",
     "show": "Show the side list",
     "hide": "Hide the side list",
     "places": "Places",
-    "this_mac": "This Mac",
+    "this_mac": "This device",
     "this_computer": "This computer",
     "agents": "Agents",
     "new_discussion": "New discussion",
@@ -79,7 +82,12 @@
     "back": "Back to the tabs",
     "label": "Beside",
     "resize": "Resize the side view",
-    "drop": "Drop to put beside"
+    "drop": "Drop to put beside",
+    "move_left": "Move tab to left pane",
+    "move_right": "Move tab to right pane",
+    "merge_left": "Move all tabs to left pane",
+    "swap": "Swap panes",
+    "new_tab": "Open in this pane"
   },
   "tab": {
     "waiting": "Waiting for you",

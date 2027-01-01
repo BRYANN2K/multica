@@ -3,7 +3,8 @@ import type { DeliveredSteer } from "@multica/core/issues/run-steering";
 import { buildSteps, type TraceCallStep } from "../../common/task-transcript/build-steps";
 import type { TimelineItem } from "../../common/task-transcript/build-timeline";
 import { toolCallDetailsHidden } from "../../common/task-transcript/tool-call-semantics";
-import { readCommandInput } from "../../common/task-transcript/trace-event-presenter";
+import { redactSecrets } from "../../common/task-transcript/redact";
+import { readCommandInput, readImageResult, unwrapToolOutput } from "../../common/task-transcript/trace-event-presenter";
 import { interleaveTranscriptSteers } from "../../common/task-transcript/transcript-steers";
 import { isWaitCommand } from "./run-waits";
 
@@ -36,7 +37,15 @@ export interface RunOlder {
   pictures: string[];
 }
 
+export interface RunActivity {
+  key: string;
+  step: TraceCallStep;
+  command: string | null;
+  output: string | null;
+}
+
 export interface RunConversation {
+  activity: RunActivity | null;
   older: RunOlder | null;
   recent: RunEntry[];
   /** The agent's last sentence. */
@@ -73,12 +82,43 @@ export function picturesOf(steps: readonly TraceCallStep[]): string[] {
   return [...found];
 }
 
+/** The newest unfinished work wins, even when parallel calls complete out of order.
+ * A finished call is recent only until the next message, error or wait. */
+function latestActivity(steps: ReturnType<typeof buildSteps>, settings: RunViewSettings, taskId: string): RunActivity | null {
+  let active: TraceCallStep | undefined;
+  let recent: TraceCallStep | undefined;
+  let lastSeq = -Infinity;
+  for (const step of steps) {
+    if (step.kind === "thinking") continue;
+    const seq = step.kind === "call" ? step.result?.seq ?? step.seq : step.seq;
+    const command = step.kind === "call" ? commandOf(step) : null;
+    const work = step.kind === "call" && !(command && isWaitCommand(command, settings)) ? step : undefined;
+    if (work && !work.result) active = work;
+    if (seq > lastSeq) {
+      lastSeq = seq;
+      recent = work;
+    }
+  }
+  const step = active ?? recent;
+  if (!step) return null;
+  const command = commandOf(step);
+  const raw = toolCallDetailsHidden(step.call, step.result) ? null : step.result?.output;
+  const output = raw ? unwrapToolOutput(raw).trim() : "";
+  return {
+    key: `activity:${taskId}:${step.seq}`,
+    step,
+    command: command ? redactSecrets(command) : null,
+    output: output && !readImageResult(output) ? redactSecrets(output).slice(-1200) : null,
+  };
+}
+
 export function buildRunConversation(
   items: TimelineItem[],
   steers: readonly DeliveredSteer[],
   settings: RunViewSettings,
   /** When the run ended: a call without a result did not outlive it. */
   endedAt?: string | null,
+  runningTaskId?: string,
 ): RunConversation {
   const entries: RunEntry[] = [];
   const waits: TraceCallStep[] = [];
@@ -86,7 +126,9 @@ export function buildRunConversation(
   const end = ms(endedAt);
   let lastMessage: string | null = null;
 
-  for (const step of interleaveTranscriptSteers(buildSteps(items), steers)) {
+  const steps = buildSteps(items);
+  const activity = runningTaskId && !endedAt ? latestActivity(steps, settings, runningTaskId) : null;
+  for (const step of interleaveTranscriptSteers(steps, steers)) {
     if (step.kind === "steer") {
       entries.push({ kind: "steer", key: `steer:${step.steer.id}`, steer: step.steer, at: step.startedAt });
       continue;
@@ -107,6 +149,7 @@ export function buildRunConversation(
     const to = ms(step.endedAt) ?? end;
     if (kind === "wait") waits.push(step);
     if (open) running.push(step);
+    if (step === activity?.step) continue;
     const last = entries[entries.length - 1];
     if (last && last.kind === kind) {
       last.steps.push(step);
@@ -122,6 +165,7 @@ export function buildRunConversation(
   const cut = spoken.length > settings.openMessages ? spoken[spoken.length - settings.openMessages]! : 0;
   const lastItem = items[items.length - 1];
   return {
+    activity,
     older: cut > 0 ? fold(entries.slice(0, cut)) : null,
     recent: entries.slice(cut),
     lastMessage,

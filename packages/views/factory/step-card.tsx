@@ -247,7 +247,7 @@ export const StepCard = memo(function StepCard({
           <div className="flex min-h-6 min-w-0 items-center">
             {context.mode !== "follow" && live && live.total > 0 ? (
               <Tasks step={step} live={live} width={node.w - 20} context={context} />
-            ) : context.mode !== "follow" ? (
+            ) : context.mode === "edit" ? (
               <span className="truncate text-caption text-muted-foreground">{firstLine(step.step.instructions)}</span>
             ) : null}
           </div>

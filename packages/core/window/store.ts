@@ -7,6 +7,8 @@ import { defaultStorage } from "../platform";
 /** The home and the four ways to look at the work, in the order of the window's switch. */
 export const WINDOW_MODES = ["home", "pilot", "tasks", "talk", "review"] as const;
 export type WindowMode = (typeof WINDOW_MODES)[number];
+/** The three top-bar modes: Home, Inbox (fused Pilot + Review) and Factory. Chat lives in the side list. */
+export const VISIBLE_WINDOW_MODES = ["home", "pilot", "tasks"] as const satisfies readonly WindowMode[];
 
 /** What lies behind the window's glass: a painted night, the desktop, or nothing. */
 export const WINDOW_GROUNDS = ["night", "desktop", "plain"] as const;

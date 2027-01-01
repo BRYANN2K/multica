@@ -7,7 +7,7 @@ import { useT } from "../i18n";
 import { AccountMenu } from "../layout/account-menu";
 import { AppLink, useNavigation } from "../navigation";
 import { SideDoors } from "./side-doors";
-import { SidePill } from "./side-pill";
+import { SideQuotas } from "./side-quotas";
 import { SIDE_ICON_BUTTON } from "./side-styles";
 
 /** The person, the pages about the workspace itself, and a warning when there is one. */
@@ -20,7 +20,7 @@ export function SideFooter({ wsId, guest }: { wsId: string; guest: boolean }) {
 
   return (
     <div className="mt-auto shrink-0 pt-1">
-      <SidePill wsId={wsId} guest={guest} />
+      <SideQuotas wsId={wsId} guest={guest} />
       <div className="flex items-center gap-1 border-t border-border py-1">
         <AccountMenu variant="dock" />
         <div className="ml-auto flex items-center">

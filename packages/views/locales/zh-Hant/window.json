@@ -3,7 +3,7 @@
   "modes": {
     "label": "工作模式",
     "home": "首頁",
-    "pilot": "掌控",
+    "pilot": "Inbox",
     "tasks": "工廠",
     "talk": "聊天",
     "review": "審閱",
@@ -11,6 +11,9 @@
   },
   "search": "搜尋",
   "side": {
+    "remaining": "剩餘",
+    "unmeasured": "暫無測量資料",
+    "quota_error": "無法載入配額",
     "label": "側邊清單",
     "show": "顯示側邊清單",
     "hide": "隱藏側邊清單",
@@ -70,7 +73,12 @@
     "back": "放回分頁",
     "label": "並排檢視",
     "resize": "調整並排檢視寬度",
-    "drop": "拖放到此處並排顯示"
+    "drop": "拖放到此處並排顯示",
+    "move_left": "Move tab to left pane",
+    "move_right": "Move tab to right pane",
+    "merge_left": "Move all tabs to left pane",
+    "swap": "Swap panes",
+    "new_tab": "Open in this pane"
   },
   "tab": {
     "waiting": "等你處理",

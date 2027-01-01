@@ -76,7 +76,13 @@ const Lines = memo(function Lines({ layout, dim }: { layout: Layout; dim: (route
   return (
     <svg aria-hidden width={layout.width} height={layout.height} className={cn("pointer-events-none absolute top-0 left-0", LINE_INK)}>
       {layout.routes.map((route) => (
-        <g key={route.id} data-route={route.id} opacity={dim(route)}>
+        <g
+          key={route.id}
+          data-route={route.id}
+          data-route-kind={route.kind}
+          opacity={dim(route)}
+          className="transition-opacity duration-150 motion-reduce:transition-none"
+        >
           <path
             d={roundedPath(route.points)}
             fill="none"
@@ -125,6 +131,9 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
   const width = useWidth(measured);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [over, setOver] = useState<string | null>(null);
+  const [hoveredStep, setHoveredStep] = useState<string | null>(null);
+  const [selectedLane, setSelectedLane] = useState<string | null>(null);
+  const activeLane = !follow && selectedLane && model.lanes.some((lane) => lane.key === selectedLane) ? selectedLane : null;
 
   const steps = useMemo(() => new Map([...model.path, ...model.aside, ...(model.done ? [model.done] : [])].map((s) => [s.key, s])), [model]);
   const numbers = useMemo(() => new Map((live?.steps ?? []).map((s) => [s.status_key, s])), [live]);
@@ -163,14 +172,21 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
   }, []);
   const cards = useMemo(() => ({ ...context, onToggleZone: toggle }), [context, toggle]);
 
+  const focusedStep = hoveredStep ?? selected ?? null;
   const dim = useCallback(
     (route: LayoutRoute) => {
-      if (!follow) return BASE_ALPHA[route.kind];
-      const at = follow.keys.indexOf(route.from);
-      if (at >= 0 && follow.keys[at + 1] === route.to) return 1;
-      return route.from === "band" || route.to === "band" ? 0.8 : 0.14;
+      if (follow) {
+        const at = follow.keys.indexOf(route.from);
+        if (at >= 0 && follow.keys[at + 1] === route.to) return 1;
+        return route.from === "band" || route.to === "band" ? 0.8 : 0.14;
+      }
+      if (isEditing) return BASE_ALPHA[route.kind];
+      // Live map: keep only the primary forward spine at rest; reveal return/branch wires on hover or selection.
+      if (route.kind === "next") return BASE_ALPHA.next;
+      if (focusedStep && (route.from === focusedStep || route.to === focusedStep)) return 0.92;
+      return 0;
     },
-    [follow],
+    [follow, isEditing, focusedStep],
   );
 
   // ---- the work that moved since the last read ----
@@ -363,7 +379,16 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
             const stepLive: FactoryStepLive | undefined = numbers.get(node.key);
             let content: ReactNode = null;
             if (node.kind === "band") {
-              content = <LanesBand model={model} counts={counts} atWork={atWork} active={follow?.lane} />;
+              content = (
+                <LanesBand
+                  model={model}
+                  counts={counts}
+                  atWork={atWork}
+                  active={follow?.lane}
+                  selected={activeLane}
+                  onSelect={follow ? undefined : (key) => setSelectedLane((prev) => (prev === key ? null : key))}
+                />
+              );
             } else if (node.kind === "fold") {
               const live_ = { failed: 0, waits: 0, working: 0, queued: 0, idle: 0 };
               let sum = 0;
@@ -377,6 +402,7 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
             } else if (node.kind === "end") {
               content = <EndBlock count={live ? total(node.key) : null} context={cards} onOpen={() => context.onOpen(node.key)} />;
             } else if (step) {
+              const laneDimmed = Boolean(activeLane && step.lanes.length > 0 && !step.lanes.includes(activeLane));
               content = (
                 <StepCard
                   node={node}
@@ -387,8 +413,13 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
                   context={cards}
                   follow={follow?.info.get(step.key)}
                   selected={selected === step.key}
+                  dimmed={laneDimmed}
                   changed={editing?.changed.has(step.key)}
-                  buttonProps={{ onClick: () => context.onOpen(step.key) }}
+                  buttonProps={{
+                    onClick: () => context.onOpen(step.key),
+                    onFocus: () => setHoveredStep(step.key),
+                    onBlur: () => setHoveredStep((prev) => (prev === step.key ? null : prev)),
+                  }}
                 >
                   {editing && step.key !== "todo" && (
                     <GripVertical aria-hidden className="pointer-events-none absolute top-1 right-1 size-3 text-muted-foreground opacity-0 transition-opacity group-hover/step:opacity-100 motion-reduce:transition-none" />
@@ -404,6 +435,8 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
                   over === node.id && "rounded-lg ring-2 ring-ring",
                 )}
                 style={{ width: node.w, height: node.h, transform: `translate(${node.x}px, ${node.y}px)` }}
+                onMouseEnter={step && node.kind === "step" ? () => setHoveredStep(step.key) : undefined}
+                onMouseLeave={step && node.kind === "step" ? () => setHoveredStep((prev) => (prev === step.key ? null : prev)) : undefined}
                 {...(step && node.kind === "step" ? dropProps(node, step) : {})}
               >
                 {content}

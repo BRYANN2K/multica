@@ -3,7 +3,7 @@
 
 import type { CSSProperties, KeyboardEvent } from "react";
 import { useSearchStore } from "@multica/core/command-bar";
-import { useWindowStore, WINDOW_MODES, type WindowMode } from "@multica/core/window";
+import { useWindowStore, VISIBLE_WINDOW_MODES, type WindowMode } from "@multica/core/window";
 import { House, PanelLeft, PanelRight, Search } from "@multica/ui/icons";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { useSidebar } from "@multica/ui/components/ui/sidebar";
@@ -38,7 +38,7 @@ function ModeSwitch() {
     event.preventDefault();
     const next = (from + step + buttons.length) % buttons.length;
     buttons[next]!.focus();
-    goMode(WINDOW_MODES[next]!);
+    goMode(VISIBLE_WINDOW_MODES[next]!);
   };
 
   return (
@@ -51,7 +51,7 @@ function ModeSwitch() {
         onReselect={() => mode && goMode(mode)}
         equalWidth={false}
         buttonClassName="px-3 py-1 text-label max-[900px]:px-2 max-[900px]:text-caption focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
-        options={WINDOW_MODES.map((id) => {
+        options={VISIBLE_WINDOW_MODES.map((id) => {
           const label = t(($) => $.modes[id]);
           const count = counts[id];
           if (id !== "home") {

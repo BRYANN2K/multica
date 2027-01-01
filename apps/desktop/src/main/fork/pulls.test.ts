@@ -27,6 +27,7 @@ const page = (changes: Record<number, string>) => `${LINES.map((line, i) => chan
 const pull = (number: number, branch: string, patch: Partial<ForkPullRequest> = {}): ForkPullRequest => ({
   number,
   branch,
+  baseBranch: "dev",
   open: true,
   additions: 1,
   deletions: 1,
@@ -73,6 +74,15 @@ describe("readPullsIn", () => {
     expect(code.headSha).toBe(git("rev-parse", "one"));
     expect(code.files.map(({ path, additions, deletions }) => [path, additions, deletions])).toEqual([["page.txt", 1, 1]]);
     expect(code.conflicts).toEqual([]);
+  });
+
+  it("prioritizes the PR target, then the selection, then the bare clone default", async () => {
+    const target = await read(pull(1, "one", { selectedBase: "main" }));
+    expect(target.baseBranch).toBe("dev");
+    const chosen = await read(pull(1, "one", { baseBranch: undefined, selectedBase: "dev" }));
+    expect(chosen.baseBranch).toBe("dev");
+    const fallback = await read(pull(1, "one", { baseBranch: undefined }));
+    expect(fallback.baseBranch).toBe("main");
   });
 
   it("asks nobody to read a file twice because its base moved", async () => {
@@ -138,6 +148,7 @@ describe("readCheckout", () => {
   it("lists what is not committed, and every branch made there that is ahead", async () => {
     git("switch", "-q", "two");
     write("draft.txt", "draft\n");
+    git("remote", "set-head", "origin", "dev");
     const found = await readCheckout(work);
     expect(found).toMatchObject({ branch: "two", uncommitted: 1 });
     const names = found!.branches.map(({ name }) => name);

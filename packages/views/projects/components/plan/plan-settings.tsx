@@ -1,17 +1,22 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
+import { useWorkspaceId } from "@multica/core/hooks";
+import { projectListOptions, projectResourcesOptions } from "@multica/core/projects";
+import { reposIn } from "@multica/core/projects/branches";
 import { useState } from "react";
 import { Input } from "@multica/ui/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@multica/ui/components/ui/select";
 import { Switch } from "@multica/ui/components/ui/switch";
 import type { VerdictTableWords } from "@multica/core/issues/criteria";
 import type { ProofTableWords } from "@multica/core/issues/proofs";
 import { CAUSES } from "@multica/core/projects/returns";
-import { DEFAULT_PLAN_SETTINGS, usePlanStore } from "@multica/core/projects/plan-store";
+import { DEFAULT_PLAN_SETTINGS, projectPipelines, usePlanStore } from "@multica/core/projects/plan-store";
 import { useT } from "../../../i18n";
 import { SettingsCard, SettingsRow, SettingsSection, SettingsTab } from "../../../settings/components/settings-layout";
 
 /** Keeps what is typed until the field is left, then saves it or goes back. */
-export function Field({ label, value, onSave, ...input }: { label: string; value: string; onSave: (text: string) => void; type?: string; min?: number; max?: number; disabled?: boolean }) {
+export function Field({ label, value, onSave, ...input }: { label: string; value: string; onSave: (text: string) => void; type?: string; min?: number; max?: number; disabled?: boolean; placeholder?: string }) {
   const [draft, setDraft] = useState<string | null>(null);
   return (
     <Input
@@ -30,6 +35,45 @@ export function Field({ label, value, onSave, ...input }: { label: string; value
 const WORDS = ["criterion", "verdict", "held", "notHeld", "notProven"] as const satisfies readonly (keyof VerdictTableWords)[];
 
 const PROOF_WORDS = ["proof", "redo", "commit"] as const satisfies readonly (keyof ProofTableWords)[];
+
+function PipelineSettings() {
+  const { t } = useT("plan");
+  const wsId = useWorkspaceId();
+  const { data: projects = [] } = useQuery({ ...projectListOptions(wsId), enabled: !!wsId });
+  const [selected, select] = useState("");
+  const current = projects.find((project) => project.id === selected) ?? projects[0];
+  const projectId = current?.id ?? "";
+  const { data: resources } = useQuery({ ...projectResourcesOptions(wsId, projectId), enabled: !!wsId && !!projectId });
+  const pipelines = usePlanStore((state) => projectPipelines(state, wsId, projectId));
+  const setPipeline = usePlanStore((state) => state.setPipeline);
+  // A legacy, device-wide preference is only a hint until entered for a repository.
+  const legacy = usePlanStore((state) => state.settings.releaseBranches);
+  if (!projectId) return null;
+  return (
+    <>
+      <SettingsRow size="select" anchor="branches" label={t(($) => $.settings.release_branches)} description={t(($) => $.settings.release_branches_hint)}>
+        <Select
+          items={projects.map((project) => ({ value: project.id, label: project.title }))}
+          value={projectId}
+          onValueChange={(id) => select(id ?? "")}
+        >
+          <SelectTrigger size="sm" className="w-full" aria-label={t(($) => $.promise.project)}>
+            <SelectValue>{current?.title}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {projects.map((project) => <SelectItem key={project.id} value={project.id}>{project.title}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </SettingsRow>
+      {reposIn(resources ?? []).map((repo) => (
+        <SettingsRow key={JSON.stringify([wsId, projectId, repo])} size="text" label={repo}>
+          <Field label={repo} value={pipelines?.[repo.toLowerCase()] ?? ""} placeholder={legacy}
+            onSave={(text) => setPipeline(wsId, projectId, repo, text)} />
+        </SettingsRow>
+      ))}
+    </>
+  );
+}
 
 /** The settings page of the plan. */
 export function PlanSettingsPage() {
@@ -63,13 +107,7 @@ export function PlanSettingsPage() {
           <SettingsRow size="code" anchor="rows" label={t(($) => $.settings.rows)} description={t(($) => $.settings.rows_hint)}>
             <Field label={t(($) => $.settings.rows)} {...number("firstRows", 1, 100)} />
           </SettingsRow>
-          <SettingsRow size="text" anchor="branches" label={t(($) => $.settings.release_branches)} description={t(($) => $.settings.release_branches_hint)}>
-            <Field
-              label={t(($) => $.settings.release_branches)}
-              value={settings.releaseBranches}
-              onSave={(text) => change({ releaseBranches: text || DEFAULT_PLAN_SETTINGS.releaseBranches })}
-            />
-          </SettingsRow>
+          <PipelineSettings />
           <SettingsRow size="code" label={t(($) => $.settings.branch_minutes)} description={t(($) => $.settings.branch_minutes_hint)}>
             <Field label={t(($) => $.settings.branch_minutes)} {...number("branchMinutes", 1, 24 * 60)} />
           </SettingsRow>

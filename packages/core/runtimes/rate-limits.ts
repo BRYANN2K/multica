@@ -9,7 +9,7 @@ import type {
 // calm, pace-aware view model shared across the rail popover, runtime list,
 // and runtime detail page.
 
-/** Providers whose CLI or official read-only probe reports subscription rate limits. */
+/** Probe capability only. Reports can arrive from any provider. */
 const RATE_LIMIT_PROVIDERS = new Set([
   "claude",
   "codex",
@@ -21,6 +21,11 @@ const RATE_LIMIT_PROVIDERS = new Set([
 
 export function runtimeReportsRateLimits(provider: string): boolean {
   return RATE_LIMIT_PROVIDERS.has(provider);
+}
+
+/** Received data is authoritative even when we do not know how to probe the CLI. */
+export function hasRateLimitReport(report: RuntimeRateLimits | null | undefined): boolean {
+  return !!report && (report.windows.length > 0 || hasActiveRateLimitCredits(report.credits) || !!report.unavailable);
 }
 
 /** Used % that triggers warning when consumption runs ahead of elapsed time. */

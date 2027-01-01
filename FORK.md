@@ -44,7 +44,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `branch` | Continue from an answer | A new chat continues from an earlier answer: the daemon forks the provider session at that turn, the first chat keeps its own. |
 | `promises` | Kept promises | Held criteria of done tasks, in one document per project. Their commands run again after each merge, in a folder macOS closes on the rest. |
 | `reading` | Which pull request first | In "For you", the ones that change the same files are put in order, and each says why. |
-| `release` | Where the code is | One line for each branch a release goes through: its last arrival, what it waits for, and a card to promote it. Read only. |
+| `release` | Where the code is | Off until configured per workspace, project and repository. One line for each branch a release goes through: its last arrival, what it waits for, and a card to promote it. Read only. |
 | `decisions` | Decisions in the Plan | An open card with the label of the setting asks for a choice, says what it frees, and closes once answered. |
 | `returns` | Rules drawn from returns | The results list what was refused and why. The third return with one cause proposes one line for a skill, which a person accepts, edits, refuses or takes out. |
 | `guide` | Review guide | A review opens on what moved, what changes for the user, what the agent chose alone, and the files in the order to read them. |
@@ -52,7 +52,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `enter` | Enter sends in the chat | The chat has its own send key, Enter unless changed in the settings. Every other field keeps Send. |
 | `look` | Calm look | Depth, softer greys and page titles that stand out, as an option of the Default theme. A ring around the picture of an agent says its state. |
 | `ux` | Reading and errors | Headers and composers stay in view, page keys work without a click, a failed load is said, one word for one thing. |
-| `window` | Full window | The frame as one window: five modes, one side list, pages that are never tabs, and a strip of the tools open on the project (terminal, browser, files, changes). It has the night, the desktop or nothing behind it, and one setting goes back to the classic layout. It opens on a home, the Chat page with nothing sent, or on the last page. Past a screenful the busiest agents stay and the rest fold; the badges are counted when the window is quiet and kept for the next start. |
+| `window` | Full window | The frame as one window: three top-bar modes (Home, Inbox, Factory), one side list with dynamic per-machine quota dock (`views/window/side-quotas.tsx`), symmetric two-pane tab bars (`fork/window/pane-tab-bar.tsx`) scoped by project with drag-and-drop across panes and one-click merge-all-left, and a dual-slot `BrowserHost` that moves tabs without reloading `<webview>`. It has the night, the desktop or nothing behind it, and one setting goes back to the classic layout. Inbox unifies decisions, PR reviews, failed runs and local changes under one count and inline filters. |
 | `pickup` | Immediate pickup | A woken task that a claim leaves behind is asked for again within seconds, and both logs say why. |
 | `panel` | Right panel views | A person, or the agent working for them, keeps views beside the work. They are stored per person, can be undone, and are written with `multica panel`. |
 | `choices` | Choices as buttons | A question with choices ends with a `choices` block; the server keeps them as the quick actions of the answer. |
@@ -62,8 +62,8 @@ files it **shares** with the original, because those are the ones a merge can br
 | `vibe` | Mistral Vibe runtime | A new provider is listed in every provider registry. |
 | `queue` | Review queue | Review opens the pull requests that wait for the person, the one that waited longest first, then those still checked or worked on. Pilot reads more easily and the task page takes the new look. |
 | `lights` | Agent lights | Every agent is a light of its own, with an editor in its settings and a compact model selector. The place wears the lights of the agents at work. |
-| `place` | Place in points | The window stands in a place made of living points, on the home and behind every mode, drawn off the main thread. The home is a hall seen from inside, its door open on the shrine. A setting turns it off; it stays still when the window is hidden or motion is reduced. |
-| `factory` | Factory | The live map of a workflow: watch its tasks move, follow one, edit the steps and draft a new one. The server answers lanes, zones, checks, limits, drafts, live counts and verdicts. |
+| `place` | Place in points | The window stands in a place made of living points, on the home and behind every mode, drawn off the main thread with GPU scroll offset tracking and smooth calm-field mask cross-fade. The home is a hall seen from inside, its door open on the shrine. A setting turns it off; it stays still when the window is hidden or motion is reduced. |
+| `factory` | Factory | The live map of a workflow: watch its tasks move, follow one, edit the steps and draft a new one. In live mode, return and branch wires stay hidden at rest and reveal on step hover or focus, lanes filter steps dynamically, and desktop task chips open in a split pane tab. The server answers lanes, zones, checks, limits, drafts, live counts and verdicts. |
 | `discussion` | The model of a discussion | A model or effort chosen under the message box belongs to that discussion (migration 1109), is copied onto its runs and handed to the daemon at claim; a run can go to a runtime that is not the agent's. Chat opens on the last discussion, a message or the home's words become a task, and generic starters show only in an empty workspace. A project's own discussion opens in Chat by its link, without appearing in the side list., The model of a discussion | A model or effort chosen under the message box belongs to that discussion (migrations 1109 and 1110), and generic starters show only in an empty workspace. |
 
 ## Shared files
@@ -187,6 +187,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/realtime/use-realtime-sync-task-messages.test.tsx` | runfiles |
 | `packages/core/realtime/use-realtime-sync.ts` | runfiles, pulls, window, factory, discussion |
 | `packages/core/runtimes/display.ts` | vibe |
+| `packages/core/runtimes/rate-limits.test.ts` | runtime-truth |
 | `packages/core/runtimes/rate-limits.ts` | runtime-truth, vibe |
 | `packages/core/shortcuts/definitions.ts` | enter |
 | `packages/core/shortcuts/index.ts` | enter |
@@ -461,9 +462,11 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/runtimes/components/rate-limit-section.tsx` | runtime-truth |
 | `packages/views/runtimes/components/runtime-detail-page.test.tsx` | window |
 | `packages/views/runtimes/components/runtime-detail-visibility.test.tsx` | window |
+| `packages/views/runtimes/components/runtime-detail.tsx` | runtime-truth |
 | `packages/views/runtimes/components/runtime-machines.ts` | fallback |
 | `packages/views/runtimes/components/runtime-profile-catalog.ts` | vibe |
 | `packages/views/runtimes/components/runtime-profiles-dialog.tsx` | settings |
+| `packages/views/runtimes/components/runtime-quota-popover.test.tsx` | runtime-truth |
 | `packages/views/runtimes/components/runtimes-intro.tsx` | window |
 | `packages/views/runtimes/components/runtimes-page.test.tsx` | window |
 | `packages/views/runtimes/components/runtimes-page.tsx` | window, settings |

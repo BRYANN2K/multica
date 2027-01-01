@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Clock, Square } from "@multica/ui/icons";
-import { IconButton } from "@multica/ui/components/common/icon-button";
+import { Button } from "@multica/ui/components/ui/button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -46,7 +46,7 @@ export function RunComposer({ issueId, task, agent, botName, cardName, onSentAft
   const [confirming, setConfirming] = useState(false);
   const ended = hasEnded(task);
   const steerable = isSteerableTask(task);
-  const draftKey = `run:${issueId}:${task.agent_id}`;
+  const draftKey = `run:${issueId}:${task.agent_id}:${task.id}`;
 
   const send = async (text: string, attachmentIds: string[] | undefined): Promise<boolean> => {
     try {
@@ -108,22 +108,20 @@ export function RunComposer({ issueId, task, agent, botName, cardName, onSentAft
           if (sent) commitInput();
           return sent;
         }}
-        modelControl={
-          <>
-            {agent && <ChatModelButton agent={agent} />}
-            {!ended && (
-              <IconButton
-                label={t(($) => $.session_history.stop_action)}
-                variant="outline"
-                size="icon-sm"
-                className="text-foreground"
-                onClick={() => setConfirming(true)}
-              >
-                <Square className="size-3 fill-current" />
-              </IconButton>
-            )}
-          </>
-        }
+        modelControl={agent && <ChatModelButton agent={agent} compact />}
+        trailingAction={!ended && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={cancelRun.isPending}
+            className="shrink-0 gap-1 px-2"
+            onClick={() => setConfirming(true)}
+          >
+            <Square aria-hidden className="size-3 fill-current" />
+            {t(($) => $.session_history.stop_action)}
+          </Button>
+        )}
       />
       {/* A run that ends by itself takes the question away. */}
       <AlertDialog open={confirming && !ended} onOpenChange={setConfirming}>

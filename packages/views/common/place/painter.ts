@@ -24,6 +24,9 @@ const LATE_MS = 40;
 /** How often the page is asked where the answer is, until it says. */
 const ASK_MS = 100;
 
+/** How long a new calm-field mask takes to blend in smoothly. */
+const MASK_BLEND_S = 0.18;
+
 export type Surface = HTMLCanvasElement | OffscreenCanvas;
 
 export interface Canvases {
@@ -37,6 +40,8 @@ export type ToPainter =
   | { type: "input"; input: SimInput }
   /** Where the pane stands, its color, and what is read over it (absent: unchanged). */
   | { type: "layout"; page: Box | null; radius: number; ground: string; mask: Mask | null }
+  /** Live scroll offset of the readable content: shifts the calm field on GPU without DOM reads. */
+  | { type: "scroll"; dx: number; dy: number; active: boolean }
   | { type: "beat"; beat: PlaceBeat }
   | { type: "pointer"; x: number; y: number }
   | { type: "seen"; seen: boolean }
@@ -86,6 +91,9 @@ export function createPainter(canvases: Canvases, still: boolean, post: (message
   let input: SimInput | null = null;
   let layout: { page: Box | null; radius: number; ground: string } = { page: null, radius: 0, ground: "" };
   let mask: Mask | null = null;
+  let scrollOffset = { x: 0, y: 0 };
+  let scrolling = false;
+  let maskBlend = 1;
   let width = 0;
   let height = 0;
   let ratio = 1;
@@ -176,11 +184,17 @@ export function createPainter(canvases: Canvases, still: boolean, post: (message
     request = 0;
     if (!seen || lost) return;
     const interval = last ? time - last : 1000 / 30;
-    if (interval < (simulation.fast ? FAST_MS : CALM_MS)) return schedule();
+    const smooth = simulation.fast || scrolling || maskBlend < 1;
+    if (interval < (smooth ? FAST_MS : CALM_MS)) return schedule();
     // The first frame after a dive began still carries the calm before it.
     if (last) judge(interval);
     last = time;
-    simulation.step(interval / 1000);
+    const dt = interval / 1000;
+    if (maskBlend < 1) {
+      maskBlend = Math.min(1, maskBlend + dt / MASK_BLEND_S);
+      renderer!.setMaskBlend?.(maskBlend);
+    }
+    simulation.step(dt);
     draw();
     schedule();
   };
@@ -255,9 +269,21 @@ export function createPainter(canvases: Canvases, still: boolean, post: (message
         case "layout": {
           layout = message;
           if (message.mask) {
+            const hadMask = mask !== null;
             mask = message.mask;
-            renderer!.setMask(mask);
+            renderer!.setMask(mask, scrollOffset);
+            scrollOffset = { x: 0, y: 0 };
+            maskBlend = still || !hadMask ? 1 : 0;
+            renderer!.setMaskBlend?.(maskBlend);
           }
+          if (still) redraw();
+          else schedule();
+          return;
+        }
+        case "scroll": {
+          scrolling = message.active;
+          scrollOffset = { x: message.dx, y: message.dy };
+          renderer!.setScroll?.(message.dx, message.dy);
           if (still) redraw();
           else schedule();
           return;

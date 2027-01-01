@@ -3,7 +3,7 @@
 // Pilot: what waits for the person on the left, the one thing being read on the
 // right. The whole plan and what was done are one tab away.
 
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useWorkspacePresenceMap } from "@multica/core/agents";
@@ -17,7 +17,7 @@ import type { InboxItem, Project } from "@multica/core/types";
 import { Button } from "@multica/ui/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@multica/ui/components/ui/select";
 import { Skeleton } from "@multica/ui/components/ui/skeleton";
-import { Settings } from "@multica/ui/icons";
+import { GitBranch, Settings } from "@multica/ui/icons";
 import { useHostSettings } from "../../../extensions/host-settings";
 import { SegmentedToggle } from "../../../common/segmented-toggle";
 import { useT } from "../../../i18n";
@@ -27,6 +27,7 @@ import { IssuePeekHost } from "../../../issues/components/issue-peek";
 import { useIssuePeekActions } from "../../../issues/surface/peek-context";
 import { AppLink, useNavigation } from "../../../navigation";
 import { useMainAgent, useProjectPlace } from "../../../window/use-main-agent";
+import { useWindowHost } from "../../../window/window-host";
 import { useOpenCard } from "./for-you";
 import { useOpenDiscussion } from "./pilot-chat";
 import { PilotDetail } from "./pilot-detail";
@@ -42,10 +43,17 @@ import { PlanView } from "./plan-view";
 import { useDecisions, type Decisions } from "./use-decisions";
 
 export type PilotTab = "todo" | "all" | "done";
+export type InboxKindFilter = "all" | "prs" | "decisions" | "failed";
 
 const ALL = "all";
 const NO_INBOX: InboxItem[] = [];
 const NO_FOLDS: Record<string, boolean> = {};
+
+function inboxBucketOf(decision: Decision): Exclude<InboxKindFilter, "all"> {
+  if (decision.kind === "review" || decision.kind === "checks") return "prs";
+  if (decision.kind === "failed" || decision.kind === "quota" || decision.kind === "held") return "failed";
+  return "decisions";
+}
 
 export function PilotPage() {
   const { searchParams } = useNavigation();
@@ -56,9 +64,22 @@ export function PilotPage() {
   const stored = usePilotPlaceStore((s) => s.places[wsId]?.project);
   const keep = usePilotPlaceStore((s) => s.keep);
   const { list, plan, loading } = decisions;
+  const [kindFilter, setKindFilter] = useState<InboxKindFilter>("all");
   // A project that is gone filters nothing.
   const project = plan.projects.some((p) => p.id === stored) ? stored! : null;
-  const shown = useMemo(() => (project ? list.filter((d) => decisionProject(d) === project) : list), [list, project]);
+  const byProject = useMemo(() => (project ? list.filter((d) => decisionProject(d) === project) : list), [list, project]);
+  const bucketCounts = useMemo(() => {
+    const counts = { prs: 0, decisions: 0, failed: 0 };
+    for (const d of byProject) counts[inboxBucketOf(d)] += 1;
+    return counts;
+  }, [byProject]);
+  const activeBuckets = (bucketCounts.prs > 0 ? 1 : 0) + (bucketCounts.decisions > 0 ? 1 : 0) + (bucketCounts.failed > 0 ? 1 : 0);
+  const effectiveKind: InboxKindFilter =
+    kindFilter === "all" || bucketCounts[kindFilter] > 0 ? kindFilter : "all";
+  const shown = useMemo(
+    () => (effectiveKind === "all" ? byProject : byProject.filter((d) => inboxBucketOf(d) === effectiveKind)),
+    [byProject, effectiveKind],
+  );
   // Worth a filter only when what waits comes from more than one place.
   const waitingIn = new Set(list.map(decisionProject));
   const choices = plan.projects.filter((p) => p.id === project || waitingIn.has(p.id));
@@ -67,8 +88,15 @@ export function PilotPage() {
     <div className="@container/pilot flex min-h-0 flex-1 flex-col">
       {/* The plan counts its own cards, which is not the number of decisions: one count a page. */}
       <PilotHeader tab={tab} count={loading || plan.failed || tab === "all" ? null : list.length}>
-        {tab === "todo" && !loading && (project || waitingIn.size > 1) && choices.length > 0 && (
-          <ProjectFilter projects={choices} value={project} onChange={(next) => keep(wsId, { project: next })} />
+        {tab === "todo" && !loading && (
+          <div className="flex flex-wrap items-center gap-2">
+            {(project || waitingIn.size > 1) && choices.length > 0 && (
+              <ProjectFilter projects={choices} value={project} onChange={(next) => keep(wsId, { project: next })} />
+            )}
+            {activeBuckets > 1 && (
+              <KindFilter value={effectiveKind} counts={bucketCounts} onChange={setKindFilter} />
+            )}
+          </div>
         )}
       </PilotHeader>
       <IssuePeekHost>
@@ -84,11 +112,29 @@ export function PilotPage() {
   );
 }
 
+function KindFilter({
+  value,
+  counts,
+  onChange,
+}: {
+  value: InboxKindFilter;
+  counts: { prs: number; decisions: number; failed: number };
+  onChange: (next: InboxKindFilter) => void;
+}) {
+  const { t } = useT("pilot");
+  const options: [InboxKindFilter, string][] = [["all", t(($) => $.filter.kind.all)]];
+  if (counts.prs > 0) options.push(["prs", `${t(($) => $.filter.kind.prs)} · ${counts.prs}`]);
+  if (counts.decisions > 0) options.push(["decisions", `${t(($) => $.filter.kind.decisions)} · ${counts.decisions}`]);
+  if (counts.failed > 0) options.push(["failed", `${t(($) => $.filter.kind.failed)} · ${counts.failed}`]);
+  return <SegmentedToggle<InboxKindFilter> value={value} onChange={onChange} options={options} />;
+}
+
 function PilotHeader({ tab, count, children }: { tab: PilotTab; count: number | null; children: ReactNode }) {
   const { t } = useT("pilot");
   const { t: tPlan } = useT("plan");
   const paths = useWorkspacePaths();
   const { replace } = useNavigation();
+  const windowHost = useWindowHost();
   // Only the desktop app watches tasks, so only it has something to set.
   const hasSettings = useHostSettings().some((page) => page.value === "plan");
   return (
@@ -98,6 +144,17 @@ function PilotHeader({ tab, count, children }: { tab: PilotTab; count: number | 
         {count === null ? null : t(($) => $.count, { count })}
       </span>
       <div className="mr-auto min-w-0">{children}</div>
+      {windowHost && (
+        <Button
+          size="xs"
+          variant="ghost"
+          className="gap-1.5 text-muted-foreground hover:text-foreground"
+          onClick={() => windowHost.open({ kind: "changes" }, { beside: true })}
+        >
+          <GitBranch aria-hidden className="size-3.5" />
+          <span>{t(($) => $.local_changes)}</span>
+        </Button>
+      )}
       <SegmentedToggle<PilotTab>
         value={tab}
         onChange={(next) => replace(next === "todo" ? paths.inbox() : `${paths.inbox()}?plan=${next}`)}
@@ -253,6 +310,9 @@ function ToDecide({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
       const target = event.target instanceof HTMLElement ? event.target : null;
+      const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      // Never steal J/K or Enter when the user is interacting with the right split pane.
+      if (target?.closest("[data-beside-pane], [data-pane-bar]") || active?.closest("[data-beside-pane], [data-pane-bar]")) return;
       if (target?.closest("input, textarea, select, [contenteditable=true], [role=radiogroup], [role=dialog], [role=alertdialog], [role=menu], [role=listbox]")) return;
       const { picks, index, cursor, activate } = keys.current;
       const row = target?.closest<HTMLElement>("[data-row-key]");

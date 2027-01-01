@@ -3,7 +3,7 @@
   "modes": {
     "label": "Mode de travail",
     "home": "Accueil",
-    "pilot": "Piloter",
+    "pilot": "Inbox",
     "tasks": "Usine",
     "talk": "Discuter",
     "review": "Relire",
@@ -11,11 +11,14 @@
   },
   "search": "Rechercher",
   "side": {
+    "remaining": "Restant",
+    "unmeasured": "Sans mesure",
+    "quota_error": "Chargement des quotas impossible",
     "label": "Liste latérale",
     "show": "Afficher la liste latérale",
     "hide": "Masquer la liste latérale",
     "places": "Destinations",
-    "this_mac": "Ce Mac",
+    "this_mac": "Cet appareil",
     "this_computer": "Cet ordinateur",
     "agents": "Agents",
     "new_discussion": "Nouvelle discussion",
@@ -79,7 +82,12 @@
     "back": "Remettre dans les onglets",
     "label": "À côté",
     "resize": "Redimensionner la vue à côté",
-    "drop": "Déposez pour mettre à côté"
+    "drop": "Déposez pour mettre à côté",
+    "move_left": "Déplacer cet onglet à gauche",
+    "move_right": "Déplacer cet onglet à droite",
+    "merge_left": "Tout basculer à gauche",
+    "swap": "Inverser les deux volets",
+    "new_tab": "Ouvrir dans ce volet"
   },
   "tab": {
     "waiting": "Vous attend",

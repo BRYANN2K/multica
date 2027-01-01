@@ -11,10 +11,10 @@ import { buildMask, readBoxes, type Box } from "./mask";
 import { createPainter, type Canvases, type FromPainter, type Painter, type ToPainter } from "./painter";
 import { OPEN_MS, type SimInput } from "./simulation";
 
-/** How often what is read is measured again. */
-const READ_MS = 500;
+/** How often what is read is measured again when idle. */
+const READ_MS = 800;
 /** After a scroll, the page is read once it rests. */
-const SETTLE_MS = 120;
+const SETTLE_MS = 110;
 /** While a dive runs, how often the pane is located again: the frame moves it. */
 const FOLLOW_MS = 100;
 const MAX_RATIO = 2;
@@ -100,6 +100,11 @@ export function mountPlace(host: HTMLElement, initial: PlaceInput, options: Plac
   let width = 0;
   let height = 0;
   let settle = 0;
+  let scrolling = false;
+  let scrollRaf = 0;
+  let scrollTarget: Element | null = null;
+  let scrollOrigin = { x: 0, y: 0 };
+  const measuredScroll = new WeakMap<Element, { x: number; y: number }>();
   let follow = 0;
   let followUntil = 0;
   let onScreen = true;
@@ -201,6 +206,8 @@ export function mountPlace(host: HTMLElement, initial: PlaceInput, options: Plac
     let mask = null;
     const root = quick ? null : options.read();
     if (root) {
+      measuredScroll.set(root, { x: root.scrollLeft, y: root.scrollTop });
+      if (scrollTarget) measuredScroll.set(scrollTarget, { x: scrollTarget.scrollLeft, y: scrollTarget.scrollTop });
       const { box, scale } = frameOf();
       const boxes = readBoxes(root, box, options.self).map((found) => ({
         left: found.left / scale,
@@ -282,10 +289,46 @@ export function mountPlace(host: HTMLElement, initial: PlaceInput, options: Plac
     looked = { x, y };
     send({ type: "pointer", x, y });
   };
-  // What scrolls moves what is read.
-  const onScroll = () => {
+  // Track live scroll on the GPU without touching layout; re-read once it rests.
+  const onScroll = (event: Event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const root = options.read();
+    if (target && root && (target === root || root.contains(target))) {
+      if (!scrolling || scrollTarget !== target) {
+        scrollTarget = target;
+        scrollOrigin = measuredScroll.get(target) ?? { x: 0, y: 0 };
+      }
+      scrolling = true;
+      if (!scrollRaf) {
+        scrollRaf = requestAnimationFrame(() => {
+          scrollRaf = 0;
+          if (disposed || !scrollTarget) return;
+          const { scale } = frameOf();
+          send({
+            type: "scroll",
+            dx: (scrollTarget.scrollLeft - scrollOrigin.x) / scale,
+            dy: (scrollTarget.scrollTop - scrollOrigin.y) / scale,
+            active: true,
+          });
+        });
+      }
+    }
     window.clearTimeout(settle);
     settle = window.setTimeout(() => {
+      const wasScrolling = scrolling;
+      scrolling = false;
+      const lastTarget = scrollTarget;
+      scrollTarget = null;
+      if (wasScrolling && lastTarget) {
+        measuredScroll.set(lastTarget, { x: lastTarget.scrollLeft, y: lastTarget.scrollTop });
+        const { scale } = frameOf();
+        send({
+          type: "scroll",
+          dx: (lastTarget.scrollLeft - scrollOrigin.x) / scale,
+          dy: (lastTarget.scrollTop - scrollOrigin.y) / scale,
+          active: false,
+        });
+      }
       if (onScreenAndShown()) measure();
     }, SETTLE_MS);
   };
@@ -294,7 +337,7 @@ export function mountPlace(host: HTMLElement, initial: PlaceInput, options: Plac
 
   const watch = window.setInterval(() => {
     see();
-    if (onScreenAndShown() && !follow) measure();
+    if (onScreenAndShown() && !follow && !scrolling) measure();
   }, READ_MS);
 
   size();
@@ -328,6 +371,7 @@ export function mountPlace(host: HTMLElement, initial: PlaceInput, options: Plac
       stopFollowing();
       window.clearInterval(watch);
       window.clearTimeout(settle);
+      if (scrollRaf) cancelAnimationFrame(scrollRaf);
       resizes?.disconnect();
       sights?.disconnect();
       themes.disconnect();

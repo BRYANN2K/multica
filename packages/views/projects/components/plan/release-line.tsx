@@ -8,9 +8,9 @@ import { GitBranch } from "@multica/ui/icons";
 import { api } from "@multica/core/api";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { projectResourcesOptions } from "@multica/core/projects";
-import { branchNames, isPromotion, PROMOTION_KEY, promotionOf, reposIn, type ReadBranches, type ReleaseBranch, type ReleaseBranches } from "@multica/core/projects/branches";
+import { isPromotion, PROMOTION_KEY, promotionOf, reposIn, type ReadBranches, type ReleaseBranch, type ReleaseBranches } from "@multica/core/projects/branches";
 import type { PlanCard } from "@multica/core/projects/plan";
-import { usePlanStore } from "@multica/core/projects/plan-store";
+import { projectPipelines, releaseOptions, releasePipelines, usePlanStore } from "@multica/core/projects/plan-store";
 import type { Project } from "@multica/core/types";
 import { useT, useTimeAgo } from "../../../i18n";
 import { CardLink } from "./card-link";
@@ -24,11 +24,14 @@ const short = (sha: string) => sha.slice(0, 7);
 /** Where the code of a project is, one line for each of its repositories. */
 export function ReleaseLines({ project, cards, plan }: { project: Project; cards: readonly PlanCard[]; plan: Plan }) {
   const { readBranches } = usePlanHost();
-  const names = branchNames(usePlanStore((s) => s.settings.releaseBranches));
-  const { data: resources } = useQuery({ ...projectResourcesOptions(useWorkspaceId(), project.id), enabled: !!readBranches && names.length > 1 });
-  if (!readBranches || !resources || names.length < 2) return null;
+  const wsId = useWorkspaceId();
+  const pipelines = usePlanStore((state) => projectPipelines(state, wsId, project.id));
+  const { data: resources } = useQuery({ ...projectResourcesOptions(wsId, project.id), enabled: !!readBranches && !!pipelines });
+  if (!readBranches || !pipelines || !resources) return null;
   const repos = reposIn(resources);
-  return repos.map((repo) => <ReleaseLine key={repo} repo={repo} named={repos.length > 1} names={names} read={readBranches} project={project} cards={cards} plan={plan} />);
+  return releasePipelines(pipelines, repos).map(({ repo, names }) => (
+    <ReleaseLine key={repo} repo={repo} named={repos.length > 1} names={names} read={readBranches} project={project} cards={cards} plan={plan} />
+  ));
 }
 
 interface LineProps {
@@ -46,15 +49,8 @@ function ReleaseLine({ repo, named, names, read, project, cards, plan }: LinePro
   const { t } = useT("plan");
   const timeAgo = useTimeAgo();
   const clock = useClock();
-  const every = usePlanStore((s) => s.settings.branchMinutes) * 60_000;
-  // Read again while the plan is on screen only.
-  const state: UseQueryResult<ReleaseBranches> = useQuery({
-    queryKey: ["plan", "branches", repo, names],
-    queryFn: () => read(repo, names),
-    staleTime: every,
-    refetchInterval: every,
-    networkMode: "always",
-  });
+  const minutes = usePlanStore((s) => s.settings.branchMinutes);
+  const state: UseQueryResult<ReleaseBranches> = useQuery(releaseOptions(useWorkspaceId(), project.id, repo, names, read, minutes));
   const { data } = state;
   const said = state.isError
     ? t(($) => $.release.failed, { repo, message: state.error.message })

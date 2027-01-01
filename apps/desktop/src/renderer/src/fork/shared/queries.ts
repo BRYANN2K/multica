@@ -174,7 +174,7 @@ export const fileOptions = (root: string, path: string, ref: string) =>
 /** The newest branch that is not the base: what a git cache is opened for. */
 function newestFeature(refs: ForkGitRefsResult): string | undefined {
   const plain = (name: string) => name.replace(/^origin\//, "");
-  const settled = new Set([plain(refs.defaultBase), "main", "master", "dev", "HEAD"]);
+  const settled = new Set([plain(refs.defaultBase), "HEAD"]);
   return [...refs.localBranches, ...refs.remoteBranches].find((name) => !settled.has(plain(name)));
 }
 
@@ -184,11 +184,11 @@ export function scopeCandidates(refs: ForkGitRefsResult): ForkReviewScope[] {
   const base = refs.defaultBase;
   if (refs.isBare) {
     const head = newestFeature(refs);
-    if (head) candidates.push({ kind: "branch", base, head });
+    if (base && head) candidates.push({ kind: "branch", base, head });
   } else {
     const onBase = refs.currentBranch === base.replace(/^origin\//, "");
     // Everything the branch adds, finished or not: what a reviewer asks for first.
-    if (!onBase && base !== "HEAD") candidates.push({ kind: "branch", base, head: FORK_WORKTREE_HEAD });
+    if (base && !onBase && base !== "HEAD") candidates.push({ kind: "branch", base, head: FORK_WORKTREE_HEAD });
     candidates.push({ kind: "working", area: "all" });
   }
   const latest = refs.recentCommits[0];
@@ -199,7 +199,7 @@ export function scopeCandidates(refs: ForkGitRefsResult): ForkReviewScope[] {
 /** The first comparison that shows something, so a review never opens empty. */
 export const initialScopeOptions = (root: string, refs: ForkGitRefsResult | undefined) =>
   queryOptions({
-    queryKey: [...forkKeys.repo(root), "initial-scope"],
+    queryKey: [...forkKeys.repo(root), "initial-scope", refs?.defaultBase, refs?.currentBranch],
     queryFn: async (): Promise<ForkReviewScope> => {
       const candidates = scopeCandidates(refs!);
       for (const scope of candidates) {

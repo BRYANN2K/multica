@@ -3,7 +3,7 @@
   "modes": {
     "label": "工作模式",
     "home": "首页",
-    "pilot": "掌控",
+    "pilot": "Inbox",
     "tasks": "工厂",
     "talk": "聊天",
     "review": "审阅",
@@ -11,6 +11,9 @@
   },
   "search": "搜索",
   "side": {
+    "remaining": "剩余",
+    "unmeasured": "暂无测量数据",
+    "quota_error": "无法加载配额",
     "label": "侧边列表",
     "show": "显示侧边列表",
     "hide": "隐藏侧边列表",
@@ -70,7 +73,12 @@
     "back": "放回标签页",
     "label": "并排视图",
     "resize": "调整并排视图宽度",
-    "drop": "拖放到此处并排显示"
+    "drop": "拖放到此处并排显示",
+    "move_left": "Move tab to left pane",
+    "move_right": "Move tab to right pane",
+    "merge_left": "Move all tabs to left pane",
+    "swap": "Swap panes",
+    "new_tab": "Open in this pane"
   },
   "tab": {
     "waiting": "等你处理",

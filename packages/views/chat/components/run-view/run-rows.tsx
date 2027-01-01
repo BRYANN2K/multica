@@ -10,18 +10,20 @@ import type { TraceCallStep } from "../../../common/task-transcript/build-steps"
 import { useT } from "../../../i18n";
 import { RichContent } from "../../../rich-content";
 import { RichContentScrollRootProvider } from "../../../rich-content/scroll-root";
-import { commandOf, picturesOf, type RunConversation, type RunEntry, type RunOlder, type RunSteps } from "../../lib/run-conversation";
+import { commandOf, picturesOf, type RunActivity, type RunConversation, type RunEntry, type RunOlder, type RunSteps } from "../../lib/run-conversation";
 import { CHAT_COLUMN, CHAT_GUTTER } from "../chat-column";
 import { ChatVirtualList, type ChatListHandle } from "../chat-virtual-list";
 import { useScrollToEnd } from "../../../layout/page-scroll-keys";
 import { JumpToLiveEndButton, useJumpToLiveEnd } from "../jump-to-live-end";
 import { LIVE_END_ROW_ATTR, useStickToBottom } from "../stick-to-bottom";
+import { useNow } from "../chat-wakeups";
 import { RunPictures } from "./run-pictures";
 import { StepIcon, useStepText } from "./run-step";
 import { useClock, useDurationText, useSince } from "./run-text";
 
 type RowContent =
   | RunEntry
+  | { kind: "activity"; key: string; activity: RunActivity }
   | { kind: "older"; key: string; older: RunOlder; open: boolean }
   | { kind: "pictures"; key: string; paths: string[] }
   | { kind: "step"; key: string; step: TraceCallStep; last: boolean };
@@ -33,7 +35,7 @@ interface Row {
   content: RowContent;
 }
 
-function rowsOf({ older, recent }: RunConversation, openOlder: boolean, openSteps: ReadonlySet<string>): Row[] {
+function rowsOf({ older, recent, activity }: RunConversation, openOlder: boolean, openSteps: ReadonlySet<string>): Row[] {
   const rows: RowContent[] = [];
   const add = (entries: readonly RunEntry[]) => {
     for (const entry of entries) {
@@ -57,13 +59,20 @@ function rowsOf({ older, recent }: RunConversation, openOlder: boolean, openStep
     }
   }
   add(recent);
+  if (activity) rows.push({ kind: "activity", key: activity.key, activity });
   return rows.map((content) => ({ key: content.key, kind: "message", content }));
 }
 
 const ROW = "flex min-h-7 w-full items-center gap-2 text-left text-body text-muted-foreground";
 
 /** The log of the run, oldest first. It follows the agent until the reader scrolls up. */
-export const RunRows = memo(function RunRows({ conversation, isLive, footer }: { conversation: RunConversation; isLive: boolean; footer: ReactNode }) {
+export const RunRows = memo(function RunRows({ conversation, isLive, footer, startedAt, filesAction }: {
+  conversation: RunConversation;
+  isLive: boolean;
+  footer: ReactNode;
+  startedAt: string | null;
+  filesAction: ReactNode;
+}) {
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const listRef = useRef<ChatListHandle>(null);
   const [openOlder, setOpenOlder] = useState(false);
@@ -119,7 +128,11 @@ export const RunRows = memo(function RunRows({ conversation, isLive, footer }: {
               footer={<div className={cn(CHAT_COLUMN, "pt-2 pb-4")} {...{ [LIVE_END_ROW_ATTR]: "" }}>{footer}</div>}
               itemContent={(_, { content }) => (
                 <div className={CHAT_COLUMN} data-run-row={content.kind}>
-                  <RowBody content={content} openSteps={openSteps} onToggleOlder={toggleOlder} onToggleSteps={toggleSteps} />
+                  {content.kind === "activity" ? (
+                    <ActivityCard activity={content.activity} startedAt={startedAt} message={conversation.lastMessage} filesAction={filesAction} />
+                  ) : (
+                    <RowBody content={content} openSteps={openSteps} onToggleOlder={toggleOlder} onToggleSteps={toggleSteps} />
+                  )}
                 </div>
               )}
             />
@@ -142,7 +155,44 @@ export const RunRows = memo(function RunRows({ conversation, isLive, footer }: {
   );
 });
 
-function RowBody({ content, openSteps, onToggleOlder, onToggleSteps }: { content: RowContent; openSteps: ReadonlySet<string>; onToggleOlder: () => void; onToggleSteps: (key: string) => void }) {
+function ActivityCard({ activity, startedAt, message, filesAction }: {
+  activity: RunActivity;
+  startedAt: string | null;
+  message: string | null;
+  filesAction: ReactNode;
+}) {
+  const { step, command, output } = activity;
+  const { t } = useT("chat");
+  const duration = useDurationText();
+  const now = useNow(1000);
+  const label = useStepText()(step);
+  const since = Date.parse(step.startedAt ?? "");
+  const total = Date.parse(startedAt ?? "");
+  const elapsed = step.result ? step.durationMs : Number.isFinite(since) ? now - since : undefined;
+  return (
+    <section data-slot="run-activity" className="my-2 flex min-w-0 flex-col gap-2 rounded-xl border bg-card p-3 text-body">
+      <div className="flex items-center gap-2">
+        <StepIcon step={step} />
+        <strong className="min-w-0 flex-1 truncate font-medium" title={label}>{label}</strong>
+        {filesAction}
+      </div>
+      {message && <p className="line-clamp-2 break-words text-muted-foreground">{message}</p>}
+      {(command || output) && (
+        <div className="rounded-md bg-muted px-3 py-2 font-mono text-caption">
+          {command && <code className="line-clamp-3 break-all whitespace-pre-wrap">{command}</code>}
+          {output && <pre className="mt-1 break-all whitespace-pre-wrap text-muted-foreground">{output.split("\n").slice(-5).join("\n")}</pre>}
+        </div>
+      )}
+      <div className="flex flex-wrap gap-x-3 text-caption text-muted-foreground tabular-nums">
+        {elapsed !== undefined && <span>{step.result ? duration(elapsed) : t(($) => $.run.working_for, { time: duration(elapsed) })}</span>}
+        {Number.isFinite(total) && <span>{t(($) => $.run.total, { total: duration(now - total) })}</span>}
+      </div>
+      <RunPictures paths={picturesOf([step])} />
+    </section>
+  );
+}
+
+function RowBody({ content, openSteps, onToggleOlder, onToggleSteps }: { content: Exclude<RowContent, { kind: "activity" }>; openSteps: ReadonlySet<string>; onToggleOlder: () => void; onToggleSteps: (key: string) => void }) {
   switch (content.kind) {
     case "older":
       return <OlderRow older={content.older} open={content.open} onToggle={onToggleOlder} />;

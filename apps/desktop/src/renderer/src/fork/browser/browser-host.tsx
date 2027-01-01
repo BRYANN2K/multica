@@ -1,8 +1,13 @@
 // Every open browser tab, kept alive over the tab area. A page would lose its
 // state, its login and the agent driving it if it were unmounted with its tab,
 // so the ones in the background are only made invisible.
+//
+// In the symmetric 2-pane window, BrowserHost measures `[data-pane-body="left"]`
+// and `[data-pane-body="right"]` relative to `[data-pane-stage]` via ResizeObserver
+// so a browser webview sits cleanly under either pane's tab bar and moves between
+// left and right panes without ever unmounting or reloading.
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { allTabs } from "@/stores/project-tabs";
 import { splitTabUrl, useTabStore, type WorkspaceTabGroup } from "@/stores/tab-store";
 import { InBeside } from "../window/beside-button";
@@ -15,6 +20,13 @@ interface OpenBrowser {
   url: string;
   /** The project its tool was opened in. */
   projectId?: string | null;
+}
+
+interface SlotRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
 }
 
 function browserOf(url: string): OpenBrowser | null {
@@ -38,6 +50,66 @@ function openBrowsers(byWorkspace: Record<string, WorkspaceTabGroup>): Map<strin
   return open;
 }
 
+function measureRelative(stage: Element, body: Element | null): SlotRect | null {
+  if (!body) return null;
+  const s = stage.getBoundingClientRect();
+  const b = body.getBoundingClientRect();
+  if (b.width < 2 || b.height < 2) return null;
+  return {
+    left: Math.round(b.left - s.left),
+    top: Math.round(b.top - s.top),
+    width: Math.round(b.width),
+    height: Math.round(b.height),
+  };
+}
+
+function usePaneRects(enabled: boolean, depsKey: string): { left: SlotRect | null; right: SlotRect | null } {
+  const [rects, setRects] = useState<{ left: SlotRect | null; right: SlotRect | null }>({ left: null, right: null });
+
+  useEffect(() => {
+    if (!enabled) {
+      setRects({ left: null, right: null });
+      return;
+    }
+    const update = () => {
+      const stage = document.querySelector("[data-pane-stage]");
+      if (!stage) return;
+      const left = measureRelative(stage, stage.querySelector('[data-pane-body="left"]'));
+      const right = measureRelative(stage, stage.querySelector('[data-pane-body="right"]'));
+      setRects((prev) => {
+        const same = (a: SlotRect | null, b: SlotRect | null) =>
+          a === b || (Boolean(a && b) && a!.left === b!.left && a!.top === b!.top && a!.width === b!.width && a!.height === b!.height);
+        return same(prev.left, left) && same(prev.right, right) ? prev : { left, right };
+      });
+    };
+    update();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(update);
+    const stage = document.querySelector("[data-pane-stage]");
+    if (stage) {
+      observer.observe(stage);
+      const lb = stage.querySelector('[data-pane-body="left"]');
+      const rb = stage.querySelector('[data-pane-body="right"]');
+      if (lb) observer.observe(lb);
+      if (rb) observer.observe(rb);
+    }
+    return () => observer.disconnect();
+  }, [enabled, depsKey]);
+
+  return rects;
+}
+
+function rectToStyle(rect: SlotRect): CSSProperties {
+  return {
+    left: rect.left,
+    top: rect.top,
+    width: rect.width,
+    height: rect.height,
+    right: "auto",
+    bottom: "auto",
+  };
+}
+
 export function BrowserHost() {
   const byWorkspace = useTabStore((state) => state.byWorkspace);
   const slug = useTabStore((state) => state.activeWorkspaceSlug);
@@ -49,9 +121,11 @@ export function BrowserHost() {
   const pages = useAgentPages((state) => state.pages);
   const framed = useFramed();
   const besideTab = useBesideTab();
-  const width = besideWidthCss(useBesideWidth());
+  const rawWidth = useBesideWidth();
+  const width = besideWidthCss(rawWidth);
   const beside = framed ? besideTab : null;
   const besideId = beside ? (browserOf(beside.url)?.id ?? null) : null;
+  const rects = usePaneRects(framed && Boolean(activeId || besideId), `${activeId ?? ""}|${besideId ?? ""}|${rawWidth}`);
 
   // Tabs restored at launch load when they are first shown, not all at once.
   const visited = useRef(new Set<string>());
@@ -63,6 +137,12 @@ export function BrowserHost() {
     .map((browser) => {
       const active = browser.id === activeId;
       const aside = browser.id === besideId;
+      let split: CSSProperties | undefined;
+      if (aside) {
+        split = rects.right ? rectToStyle(rects.right) : { left: "auto", width };
+      } else if (active) {
+        split = rects.left ? rectToStyle(rects.left) : beside ? { right: `calc(${width} + 8px)` } : undefined;
+      }
       return (
         <InBeside.Provider key={browser.id} value={aside}>
           <BrowserView
@@ -72,7 +152,7 @@ export function BrowserHost() {
             active={active}
             beside={aside}
             alone={activeId === null}
-            split={aside ? { left: "auto", width } : beside && active ? { right: `calc(${width} + 8px)` } : undefined}
+            split={split}
           />
         </InBeside.Provider>
       );

@@ -3,7 +3,7 @@
 // pick a tool of the strip.
 
 import { useEffect } from "react";
-import { WINDOW_MODES } from "@multica/core/window";
+import { VISIBLE_WINDOW_MODES } from "@multica/core/window";
 import type { TabSelectionShortcutKey } from "../../../../shared/main-renderer-messages";
 import { homeLeads } from "@/stores/home-url";
 import { useTabStore } from "@/stores/tab-store";
@@ -24,7 +24,7 @@ export function closeFocusedTool(): void {
   const now = front();
   if (!now || useWindowOverlayStore.getState().overlay) return;
   const { closeTab } = useTabStore.getState();
-  const beside = useFrameStore.getState().beside[scopeOf(now.slug, null)];
+  const beside = useFrameStore.getState().beside[scopeOf(now.slug, now.group.projectId ?? null)];
   if (beside && document.activeElement?.closest("[data-beside-pane]")) return closeTab(beside);
   const tab = now.group.tabs.find((candidate) => candidate.id === now.group.activeTabId);
   if (tab && isToolUrl(tab.url)) closeTab(tab.id);
@@ -36,8 +36,8 @@ export function closeFocusedTool(): void {
  */
 export function selectInWindow(key: TabSelectionShortcutKey): boolean {
   if (!homeLeads()) return false;
-  if (window.desktopAPI.appInfo.os !== "macos" && key <= WINDOW_MODES.length) {
-    goMode(WINDOW_MODES[key - 1]!);
+  if (window.desktopAPI.appInfo.os !== "macos" && key <= VISIBLE_WINDOW_MODES.length) {
+    goMode(VISIBLE_WINDOW_MODES[key - 1]!);
     return true;
   }
   const now = front();
@@ -57,7 +57,7 @@ export function useModeKeys(): void {
       if (!event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
       // By position, so layouts that need Shift for digits work too.
       const digit = /^Digit([1-9])$/.exec(event.code)?.[1];
-      const mode = digit ? WINDOW_MODES[Number(digit) - 1] : undefined;
+      const mode = digit ? VISIBLE_WINDOW_MODES[Number(digit) - 1] : undefined;
       if (!mode || useWindowOverlayStore.getState().overlay) return;
       event.preventDefault();
       event.stopPropagation();

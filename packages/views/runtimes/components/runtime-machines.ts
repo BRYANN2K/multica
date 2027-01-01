@@ -1,3 +1,6 @@
+import { getI18n } from "react-i18next";
+import runtimeWords from "../../locales/en/runtimes.json";
+import issueWords from "../../locales/en/issues.json";
 import { deriveRuntimeHealth, type RuntimeHealth } from "@multica/core/runtimes";
 import type { AgentRuntime } from "@multica/core/types";
 import { formatDeviceInfo } from "../utils";
@@ -132,7 +135,7 @@ function placeholderLocalMachine(
   return {
     id: daemonId ? `local:${daemonId}` : "local:placeholder",
     daemonId,
-    title: options.localMachineName ?? "This machine",
+    title: options.localMachineName?.trim() || getI18n()?.getFixedT(null, "runtimes")(($) => $.machine.this_machine) || runtimeWords.machine.this_machine,
     subtitle: null,
     deviceSummary: null,
     deviceInfo: null,
@@ -308,6 +311,10 @@ export function sharedCustomName(runtimes: AgentRuntime[]): string | null {
   return names.every((n) => n === first) ? first : null;
 }
 
+function unknownMachine() {
+  return getI18n()?.getFixedT(null, "issues")(($) => $.environments.unknown_machine) ?? issueWords.environments.unknown_machine;
+}
+
 function machineTitle(
   runtimes: AgentRuntime[],
   options: { isCurrent: boolean; localMachineName?: string | null },
@@ -322,7 +329,7 @@ function machineTitle(
   }
 
   const first = runtimes[0];
-  if (!first) return "Unknown machine";
+  if (!first) return unknownMachine();
 
   const deviceName = runtimeDeviceName(first);
   if (deviceName) return deviceName;
@@ -330,7 +337,7 @@ function machineTitle(
   if (first.runtime_mode === "cloud") {
     return `${capitalize(first.provider)} cloud`;
   }
-  return first.daemon_id ? shortDaemonId(first.daemon_id) : "Unknown machine";
+  return first.daemon_id ? shortDaemonId(first.daemon_id) : unknownMachine();
 }
 
 function machineSubtitle({

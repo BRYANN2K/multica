@@ -11,7 +11,6 @@ import { chatSessionsOptions } from "@multica/core/chat/queries";
 import { useModalStore } from "@multica/core/modals";
 import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
 import { withoutStart, type PlanCard } from "@multica/core/projects/plan";
-import { getShortcutPlatform } from "@multica/core/shortcuts";
 import { useSideListStore } from "@multica/core/window";
 import { Skeleton } from "@multica/ui/components/ui/skeleton";
 import { ChevronRight, Monitor, Plus } from "@multica/ui/icons";
@@ -129,7 +128,6 @@ export function SideTasks({ wsId, plan, guest }: { wsId: string; plan: Plan; gue
   }, [closed, held, cardById, counts, folded, order.projects]);
 
   const looseTools = host?.looseTools ?? 0;
-  const thisMachine = tWindow(($) => (getShortcutPlatform() === "macos" ? $.side.this_mac : $.side.this_computer));
   // The headers that can be moved, as they read on screen.
   const movable = useMemo(
     () => rows.filter((row) => row.kind === "project" && order.members.has(row.key)).map((row) => row.key),
@@ -327,7 +325,7 @@ export function SideTasks({ wsId, plan, guest }: { wsId: string; plan: Plan; gue
                 className={cn("mt-1 flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-body text-foreground hover:bg-surface-hover", SIDE_FOCUS)}
               >
                 <Monitor aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-                <span className="min-w-0 flex-1 truncate">{thisMachine}</span>
+                <span className="min-w-0 flex-1 truncate">{t(($) => $.side.no_project)}</span>
                 <span className="shrink-0 text-caption text-faint-foreground tabular-nums">{looseTools}</span>
               </button>
             )}

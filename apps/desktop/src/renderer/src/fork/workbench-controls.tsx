@@ -10,7 +10,7 @@ import { isToolUrl } from "@/stores/window-tabs";
 import { openBrowser, openDiffs } from "./shared/open-tab";
 import { useWorkbenchStore } from "./shared/workbench-store";
 import { TerminalMenu } from "./terminal/terminal-menu";
-import { useFramed } from "./window/frame";
+import { putBeside, useFramed, useOnHome } from "./window/frame";
 
 const BUTTON = "size-7 text-faint-foreground";
 const isBrowser = (url: string) => splitTabUrl(url).pathname.split("/")[2] === "browser";
@@ -22,21 +22,35 @@ export function WorkbenchControls({ className }: { className?: string }) {
   const togglePanel = useWorkbenchStore((state) => state.togglePanel);
   const { t: tWindow } = useT("window");
   const framed = useFramed();
+  const onHome = useOnHome();
   const group = useActiveGroup();
   if (!slug) return null;
-  // In the full window the tool row only shows over a tool: from a page, these
-  // buttons are the way back to the ones already open for the project.
+  // In the full window, clicking Browser or Diffs from a page opens it directly
+  // in the right pane beside the current chat/run/factory without replacing it.
   const open =
     framed && group
       ? group.tabs.filter((tab) => isToolUrl(tab.url) && (tab.projectId ?? null) === (group.projectId ?? null))
       : [];
+  const openInRightIfFramed = (run: () => void) => {
+    if (!framed || onHome) return run();
+    const prevActive = group?.activeTabId ?? null;
+    run();
+    const nextActive = useTabStore.getState().byWorkspace[slug]?.activeTabId ?? null;
+    if (nextActive && nextActive !== prevActive) {
+      if (prevActive) useTabStore.getState().setActiveTab(prevActive);
+      putBeside(nextActive);
+    }
+  };
   const showBrowser = () => {
     const pages = open.filter((tab) => isBrowser(tab.url));
-    // Already looking at one: another is wanted.
-    if (pages.length === 0 || pages.some((tab) => tab.id === group?.activeTabId)) return openBrowser();
+    if (pages.length === 0 || pages.some((tab) => tab.id === group?.activeTabId)) {
+      return openInRightIfFramed(() => openBrowser());
+    }
     const last = group?.recentTabIds.find((id) => pages.some((tab) => tab.id === id)) ?? pages[0]!.id;
-    useTabStore.getState().setActiveTab(last);
+    if (framed && !onHome) putBeside(last);
+    else useTabStore.getState().setActiveTab(last);
   };
+  const showDiffs = () => openInRightIfFramed(openDiffs);
   return (
     <div
       data-slot="fork-workbench-controls"
@@ -54,7 +68,7 @@ export function WorkbenchControls({ className }: { className?: string }) {
       <IconButton label={t(($) => $.tab.browser)} tooltipSide="bottom" className={BUTTON} onClick={showBrowser}>
         <Globe className="size-3.5" />
       </IconButton>
-      <IconButton label={t(($) => $.tab.diffs)} tooltipSide="bottom" className={BUTTON} onClick={openDiffs}>
+      <IconButton label={t(($) => $.tab.diffs)} tooltipSide="bottom" className={BUTTON} onClick={showDiffs}>
         <GitBranch className="size-3.5" />
       </IconButton>
       <IconButton

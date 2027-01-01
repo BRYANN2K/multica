@@ -12,9 +12,10 @@ export const VERTEX = `#version 300 es
 precision highp float;
 in vec4 a;
 uniform vec2 S;
-uniform float T,D,P,E,PR,Q,A,Z,W,G,YW,BT,MK,SY,DM,FD,EF;
+uniform float T,D,P,E,PR,Q,A,Z,W,G,YW,BT,MK,SY,DM,FD,EF,MB;
 uniform vec4 C,M,OC,WR,WS;
-uniform sampler2D B;
+uniform sampler2D B,B0;
+uniform vec2 BO,BO0;
 uniform vec4 U[4];
 uniform vec3 K[4];
 uniform vec3 lo,mi,hi,LK;
@@ -116,10 +117,15 @@ void main(){
       b=b*smoothstep(0.,.6,BT-z)+exp(-fr*fr)*.8*step(BT,10.5)*h(a.z*9.);
     }
   }
-  // keep away from what is read
-  k=textureLod(B,clamp(p/S,0.,1.),0.).r;k=mix(1.,smoothstep(.36,1.,k),MK);
+  // keep away from what is read (smooth blend + live GPU scroll offset)
+  float k1=textureLod(B,clamp((p+BO)/S,0.,1.),0.).r;
+  float k0=textureLod(B0,clamp((p+BO0)/S,0.,1.),0.).r;
+  k=mix(k0,k1,MB);
+  k=mix(1.,smoothstep(.36,1.,k),MK);
   dn=ds>.5?1.02:pow(smoothstep(X.x,X.y,p.y/S.y),.8);dn*=k;
-  float t=h(a.z*311.7+a.y*13.1);bool off=t>=dn;
+  float t=h(a.z*311.7+a.y*13.1);
+  float vis=smoothstep(t-.12,t+.08,dn);
+  bool off=vis<.01;
   vec3 col=mix(lo,mi,clamp(b*2.2,0.,1.));col=mix(col,hi,clamp((b-.42)*1.9,0.,1.));
   float al=clamp(b*1.25,0.,1.);
   col=mix(col,LK*(PR>.5?.75:.5+.75*b),clamp(tn*.85+wv*.55,0.,.92));al=min(1.,al*(1.+tn*.9));
@@ -131,7 +137,7 @@ void main(){
   }
   if(E>0.){float bd=floor(p.y/9.);float g=step(.55,h(bd+floor(T*24.)))*E;p.x+=(h(bd*3.1)-.5)*90.*g;col=mix(col,vec3(1.,.16,.22),E*.8);}
   if(PR>.5)al*=.62;
-  al*=D;p=floor(p/Q)*Q;sz=max(1.,floor(sz+.5));
+  al*=D*vis;p=floor(p/Q)*Q;sz=max(1.,floor(sz+.5));
   if(off||al<.015)return;
   gl_Position=vec4(p.x/S.x*2.-1.,1.-p.y/S.y*2.,0.,1.);gl_PointSize=sz*P;c=vec4(col*al,al);
 }`;

@@ -31,8 +31,13 @@ export class Renderer {
   private readonly floor: WebGLBuffer;
   private readonly body: WebGLBuffer;
   private place: { buffer: WebGLBuffer; count: number } | null = null;
-  private readonly mask: WebGLTexture;
+  private mask: WebGLTexture;
+  private prevMask: WebGLTexture;
   private maskKey = "";
+  private hasMask = false;
+  private scrollOffset = { x: 0, y: 0 };
+  private prevScrollOffset = { x: 0, y: 0 };
+  private maskBlend = 1;
   private readonly uniforms = new Map<string, WebGLUniformLocation | null>();
   private readonly shaders: WebGLShader[];
 
@@ -51,15 +56,22 @@ export class Renderer {
     this.floor = this.upload(floor, gl.STATIC_DRAW);
     this.body = this.upload(new Float32Array(4), gl.DYNAMIC_DRAW);
 
-    this.mask = gl.createTexture()!;
-    gl.bindTexture(gl.TEXTURE_2D, this.mask);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    // Free until the page is read.
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array([255]));
+    const makeMaskTexture = (unit: number) => {
+      const tex = gl.createTexture()!;
+      gl.activeTexture(unit);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      // Free until the page is read.
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array([255]));
+      return tex;
+    };
+    this.mask = makeMaskTexture(gl.TEXTURE0);
+    this.prevMask = makeMaskTexture(gl.TEXTURE1);
+    gl.activeTexture(gl.TEXTURE0);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
@@ -93,11 +105,35 @@ export class Renderer {
     gl.bufferData(gl.ARRAY_BUFFER, points, gl.DYNAMIC_DRAW);
   }
 
-  setMask(mask: Mask): void {
-    if (mask.key === this.maskKey) return;
-    this.maskKey = mask.key;
+  setMask(mask: Mask, scrollOffset?: { x: number; y: number }): void {
+    const offset = scrollOffset ?? this.scrollOffset;
+    if (mask.key === this.maskKey && offset.x === 0 && offset.y === 0) return;
     const { gl } = this;
+    if (this.hasMask) {
+      // Swap handles so the previous mask stays on TEXTURE1 while blending.
+      const prev = this.prevMask;
+      this.prevMask = this.mask;
+      this.mask = prev;
+      this.prevScrollOffset = { x: offset.x, y: offset.y };
+      this.maskBlend = 0;
+    } else {
+      this.hasMask = true;
+      this.prevScrollOffset = { x: 0, y: 0 };
+      this.maskBlend = 1;
+    }
+    this.scrollOffset = { x: 0, y: 0 };
+    this.maskKey = mask.key;
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.mask);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, mask.width, mask.height, 0, gl.RED, gl.UNSIGNED_BYTE, mask.data);
+  }
+
+  setScroll(x: number, y: number): void {
+    this.scrollOffset = { x, y };
+  }
+
+  setMaskBlend(blend: number): void {
+    this.maskBlend = Math.max(0, Math.min(1, blend));
   }
 
   draw(frame: Frame, ratio: number, pane: Pane | null = null): void {
@@ -113,6 +149,15 @@ export class Renderer {
       gl.scissor(Math.round(pane.x * ratio), Math.round(bottom), Math.round(pane.width * ratio), Math.round(pane.height * ratio));
     }
     gl.useProgram(this.program);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.mask);
+    gl.uniform1i(this.uniform("B"), 0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, this.prevMask);
+    gl.uniform1i(this.uniform("B0"), 1);
+    gl.uniform2f(this.uniform("BO"), this.scrollOffset.x, this.scrollOffset.y);
+    gl.uniform2f(this.uniform("BO0"), this.prevScrollOffset.x, this.prevScrollOffset.y);
+    gl.uniform1f(this.uniform("MB"), this.maskBlend);
     gl.uniform1f(this.uniform("P"), ratio);
     for (const [name, value] of Object.entries(frame.uniforms)) {
       const at = this.uniform(name);
@@ -155,5 +200,6 @@ export class Renderer {
     gl.deleteBuffer(this.body);
     if (this.place) gl.deleteBuffer(this.place.buffer);
     gl.deleteTexture(this.mask);
+    gl.deleteTexture(this.prevMask);
   }
 }

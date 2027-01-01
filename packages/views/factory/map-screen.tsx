@@ -15,6 +15,7 @@ import type { FactoryTask, FactoryTaskState, FactoryWorkflow } from "@multica/co
 import { Button } from "@multica/ui/components/ui/button";
 import { Spinner } from "@multica/ui/components/ui/spinner";
 import { useT } from "../i18n";
+import { useWindowHost } from "../window/window-host";
 import { FactoryMap } from "./factory-map";
 import { durationText, hueOf, sinceSeconds } from "./format";
 import { historyOf } from "./history";
@@ -54,6 +55,7 @@ export function MapScreen({ workflow, projectId }: { workflow: FactoryWorkflow; 
   const wsId = useWorkspaceId();
   const me = useAuthStore((s) => s.user?.id) ?? null;
   const url = useFactoryUrl();
+  const windowHost = useWindowHost();
   const online = useOnline();
   const names = useFactoryNames();
   const days = useFactoryUiStore((s) => s.days);
@@ -84,7 +86,17 @@ export function MapScreen({ workflow, projectId }: { workflow: FactoryWorkflow; 
   const [side, setSide] = useState<PanelSide>("right");
 
   const open = useCallback((key: string) => url.go({ step: key, task: null }), [url]);
-  const followTask = useCallback((task: FactoryTask) => url.go({ task: task.id, step: null }), [url]);
+  const followTask = useCallback(
+    (task: FactoryTask) => {
+      // In the desktop full window, open the task in a right-pane tab beside the map instead of a floating overlay.
+      if (windowHost) {
+        windowHost.open({ kind: "issue", id: task.id }, { beside: true });
+        return;
+      }
+      url.go({ task: task.id, step: null });
+    },
+    [url, windowHost],
+  );
   const context = useMemo<CardContext>(
     () => ({
       mode: taskId ? "follow" : "live",

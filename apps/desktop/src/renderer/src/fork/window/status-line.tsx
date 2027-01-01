@@ -10,8 +10,8 @@ import { useAuthStore } from "@multica/core/auth";
 import { useCurrentWorkspace, useWorkspacePaths } from "@multica/core/paths";
 import { useIsGuest } from "@multica/core/permissions";
 import { projectResourcesOptions } from "@multica/core/projects";
-import { branchNames, reposIn } from "@multica/core/projects/branches";
-import { usePlanStore } from "@multica/core/projects/plan-store";
+import { reposIn } from "@multica/core/projects/branches";
+import { projectPipelines, releaseOptions, releasePipelines, usePlanStore } from "@multica/core/projects/plan-store";
 import { runtimeListOptions, workspaceRuntimeRateLimitsOptions } from "@multica/core/runtimes/queries";
 import type { AgentRuntime } from "@multica/core/types";
 import { GitBranch, Server } from "@multica/ui/icons";
@@ -95,26 +95,24 @@ function Machines({ runtimes, now }: { runtimes: AgentRuntime[]; now: number }) 
 
 /** How far the first branch of the release is ahead of the next, for the project at hand. */
 function Branch({ wsId }: { wsId: string }) {
-  const { t } = useT("window");
-  const p = useWorkspacePaths();
+  const minutes = usePlanStore((state) => state.settings.branchMinutes);
   const projectId = useWorkbenchStore((state) => state.context?.projectId ?? "");
   const { readBranches } = usePlanHost();
-  const names = branchNames(usePlanStore((state) => state.settings.releaseBranches));
-  const every = usePlanStore((state) => state.settings.branchMinutes) * MINUTE_MS;
+  const pipelines = usePlanStore((state) => projectPipelines(state, wsId, projectId));
   const { data: resources } = useQuery({
     ...projectResourcesOptions(wsId, projectId),
-    enabled: Boolean(readBranches && projectId && names.length > 1),
+    enabled: Boolean(readBranches && projectId && pipelines),
   });
-  const repo = resources ? reposIn(resources)[0] : undefined;
-  // The key of the plan's own lines: one look at the repository serves both.
-  const { data } = useQuery({
-    queryKey: ["plan", "branches", repo, names],
-    queryFn: () => readBranches!(repo!, names),
-    enabled: Boolean(readBranches && repo),
-    staleTime: every,
-    refetchInterval: every,
-    networkMode: "always",
-  });
+  const configured = releasePipelines(pipelines, reposIn(resources ?? []));
+  const pipeline = configured[0];
+  if (!readBranches || !pipeline || configured.length !== 1) return null;
+  return <Ahead options={releaseOptions(wsId, projectId, pipeline.repo, pipeline.names, readBranches, minutes)} repo={pipeline.repo} />;
+}
+
+function Ahead({ options, repo }: { options: ReturnType<typeof releaseOptions>; repo: string }) {
+  const { t } = useT("window");
+  const p = useWorkspacePaths();
+  const { data } = useQuery(options);
   const [first, next] = data?.branches ?? [];
   if (!first || !next?.behind) return null;
   const ahead = next.behind.pulls.length + next.behind.others;

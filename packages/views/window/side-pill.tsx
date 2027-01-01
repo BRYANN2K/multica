@@ -3,7 +3,7 @@
 // The one warning at the foot of the side list: a machine that is offline, else a
 // quota running short. Silent the rest of the time.
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@multica/core/auth";
 import { useWorkspacePaths } from "@multica/core/paths";
@@ -13,53 +13,61 @@ import { agentListOptions } from "@multica/core/workspace/queries";
 import { AppLink } from "../navigation";
 import { useT } from "../i18n";
 import { useOwnOfflineRunsAlert } from "../layout/panels/team-status";
-import { useRateLimitText } from "../runtimes/components/rate-limit-section";
+import { useMinuteTick, useRateLimitText } from "../runtimes/components/rate-limit-section";
 import { buildRuntimeMachines } from "../runtimes/components/runtime-machines";
 import { partitionRuntimeQuotas } from "../runtimes/components/runtime-quota-popover";
 import { SIDE_FOCUS } from "./side-styles";
 
-const MINUTE_MS = 60_000;
+
 const NONE: AgentRuntime[] = [];
 
-export function useMachinePill(wsId: string, guest: boolean): { label: string; href: string } | null {
+export function useMachineStatus(wsId: string, guest: boolean) {
   const { t } = useT("window");
   const paths = useWorkspacePaths();
   const userId = useAuthStore((s) => s.user?.id ?? null);
-  const text = useRateLimitText();
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), MINUTE_MS);
-    return () => clearInterval(id);
-  }, []);
+  const now = useMinuteTick();
   const waiting = useOwnOfflineRunsAlert(guest ? undefined : wsId);
-  const { data: runtimes = NONE } = useQuery({ ...runtimeListOptions(wsId), enabled: !guest });
-  const { data: agents } = useQuery({ ...agentListOptions(wsId), enabled: !guest });
-  const { data: limits } = useQuery({ ...workspaceRuntimeRateLimitsOptions(wsId), enabled: !guest });
+  const list = useQuery({ ...runtimeListOptions(wsId), enabled: !guest });
+  const runtimes = list.data ?? NONE;
+  const enabled = !guest && runtimes.length > 0;
+  const { data: agents } = useQuery({ ...agentListOptions(wsId), enabled });
+  const limits = useQuery({ ...workspaceRuntimeRateLimitsOptions(wsId), enabled });
 
-  // The person's own machines that an agent lives on and that answer no more.
-  const offline = useMemo(() => {
-    const used = new Set((agents ?? []).filter((agent) => !agent.archived_at).map((agent) => agent.runtime_id));
-    return buildRuntimeMachines([...runtimes], { now }).filter(
-      (machine) =>
-        machine.runtimes.every((r) => r.status !== "online") &&
-        machine.runtimes.some((r) => r.owner_id === userId && used.has(r.id)),
-    );
-  }, [agents, runtimes, userId, now]);
+  // A device name can recur under another owner, especially without a daemon ID.
+  const machines = useMemo(() => {
+    const groups = new Map<string | null, AgentRuntime[]>();
+    for (const runtime of runtimes) {
+      const group = groups.get(runtime.owner_id) ?? [];
+      group.push(runtime);
+      groups.set(runtime.owner_id, group);
+    }
+    return [...groups].flatMap(([owner, group]) =>
+      buildRuntimeMachines(group, { now, currentUserId: userId }).map((machine) => ({
+        ...machine, key: JSON.stringify([owner, machine.id]), mine: !!userId && owner === userId,
+      })),
+    ).sort((a, b) => Number(b.mine) - Number(a.mine) || a.title.localeCompare(b.title) || a.key.localeCompare(b.key));
+  }, [runtimes, now, userId]);
 
-  if (guest) return null;
-  if (waiting) return waiting;
+  const used = new Set((agents ?? []).filter((agent) => !agent.archived_at).map((agent) => agent.runtime_id));
+  const offline = machines.filter((m) => m.mine && !m.onlineCount && m.runtimes.some((r) => used.has(r.id)));
   const [machine] = offline;
-  if (machine) {
-    return offline.length === 1
-      ? { label: t(($) => $.side.machine_offline, { machine: machine.title }), href: paths.runtimeDetail(machine.id) }
-      : { label: t(($) => $.status.machines_offline, { count: offline.length }), href: paths.runtimes() };
-  }
-  for (const entry of partitionRuntimeQuotas(runtimes, limits?.rate_limits ?? {}, userId, now).myOnline) {
+  const alert = waiting ?? (machine && (offline.length === 1
+    ? { label: t(($) => $.side.machine_offline, { machine: machine.title }), href: paths.runtimeDetail(machine.id) }
+    : { label: t(($) => $.status.machines_offline, { count: offline.length }), href: paths.runtimes() }));
+  return { machines, alert, userId, now, limits, list };
+}
+
+export function useMachinePill(wsId: string, guest: boolean): { label: string; href: string } | null {
+  const paths = useWorkspacePaths();
+  const text = useRateLimitText();
+  const { machines, alert, userId, now, limits, list } = useMachineStatus(wsId, guest);
+  if (guest) return null;
+  if (alert) return alert;
+  for (const entry of partitionRuntimeQuotas(list.data ?? NONE, limits.data?.rate_limits ?? {}, userId, now).myOnline) {
     const view = entry.tightest;
     const used = view && !view.hasReset ? text.usageShort(view) : null;
-    // On pace, there is nothing to say.
     if (!view || !used || (!view.limited && view.tone === "normal")) continue;
-    const on = buildRuntimeMachines([...runtimes], { now }).find((m) => m.runtimes.some((r) => r.id === entry.runtime.id));
+    const on = machines.find((m) => m.runtimes.some((r) => r.id === entry.runtime.id));
     return {
       label: [`${entry.label} ${used}`, text.reset(view)].filter(Boolean).join(", "),
       href: on ? paths.runtimeDetail(on.id) : paths.runtimes(),

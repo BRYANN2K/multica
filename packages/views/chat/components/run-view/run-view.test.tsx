@@ -41,13 +41,14 @@ vi.mock("../chat-virtual-list", () => ({
   },
 }));
 vi.mock("../chat-input", () => ({
-  ChatInput: ({ onSend, placeholderOverride, modelControl }: { onSend: (text: string, ids: undefined, commit: () => void) => void; placeholderOverride?: string; modelControl: ReactNode }) => {
+  ChatInput: ({ onSend, placeholderOverride, modelControl, trailingAction, draftKeyOverride }: { onSend: (text: string, ids: undefined, commit: () => void) => void; placeholderOverride?: string; modelControl: ReactNode; trailingAction: ReactNode; draftKeyOverride: string }) => {
     const [text, setText] = useState("");
     return (
       <div>
-        <textarea aria-label="message" placeholder={placeholderOverride} value={text} onChange={(event) => setText(event.target.value)} />
+        <textarea data-draft={draftKeyOverride} aria-label="message" placeholder={placeholderOverride} value={text} onChange={(event) => setText(event.target.value)} />
         <button type="button" onClick={() => void onSend(text, undefined, () => setText(""))}>send</button>
         {modelControl}
+        {trailingAction}
       </div>
     );
   },
@@ -138,10 +139,36 @@ describe("RunView", () => {
 
   it("AC-C4-4: opens the steps of a row", async () => {
     mount({ log: { [id(10)]: messages([say(41, "Go."), ...[0, 1, 2, 3, 4].flatMap((n) => step(`c${n}`, 40 - n, { command: `echo ${n}` }, 39 - n))]) } });
-    const row = await screen.findByRole("button", { name: "5 steps · 5 min" });
+    const row = await screen.findByRole("button", { name: "4 steps · 4 min" });
     expect(screen.queryByText("echo 3")).toBeNull();
+    expect(screen.getByTestId("rows").querySelector("code")).toHaveTextContent("echo 4");
     fireEvent.click(row);
-    expect([0, 1, 2, 3, 4].every((n) => screen.getByText(`echo ${n}`))).toBe(true);
+    expect([0, 1, 2, 3].every((n) => screen.getByText(`echo ${n}`))).toBe(true);
+  });
+
+  it("keeps the active call visible, then adds its actual result under the same identity", async () => {
+    const calls = Array.from({ length: 36 }, (_, i) => step(`c${i}`, 40 - i, { command: `echo ${i}` }, 39 - i)).flat();
+    const log = messages([say(42, "Checking."), ...calls, ...step("active", 2, { command: "make test" }), ["thinking", 1, { content: "private reasoning" }]]);
+    mount({ log: { [id(10)]: log } });
+    expect(await screen.findByRole("button", { name: /^36 steps/ })).toHaveAttribute("aria-expanded", "false");
+    const card = document.querySelector("[data-slot=run-activity]")!;
+    expect(card).toHaveTextContent("Checking.");
+    expect(card).toHaveTextContent("make test");
+    expect(card.querySelector("pre")).toBeNull();
+    expect(document.body).not.toHaveTextContent("private reasoning");
+    const result = { ...log[2]!, seq: 76, call_id: "active", output: "passed\nTOKEN=hidden", created_at: at(0) };
+    act(() => { qc.setQueryData(chatKeys.taskMessages(id(10)), [...log, result]); });
+    await waitFor(() => expect(card.querySelector("pre")).toHaveTextContent("passed"));
+    expect(card).not.toHaveTextContent("TOKEN=hidden");
+    expect(screen.getByRole("textbox")).toHaveAttribute("data-draft", `run:${ISSUE}:kit:${id(10)}`);
+  });
+
+  it("withholds both sides of a restricted call", async () => {
+    const log = messages([...step("a", 9, { command: "private command" }), ["tool_result", 5,
+      { tool: "Bash", call_id: "a", output: "private output", details_hidden: true }]]);
+    mount({ log: { [id(10)]: log } });
+    await screen.findByTestId("rows");
+    expect(document.body).not.toHaveTextContent(/private command|private output/);
   });
 
   it("AC-C4-6, AC-C4-7: folds the old messages, as many as the setting says, and never an error", async () => {
@@ -233,7 +260,7 @@ describe("RunView", () => {
     view.unmount();
     readImage.mockClear();
     mount({ log, host: { readImage }, daemon: "elsewhere" });
-    await screen.findByRole("button", { name: /^2 steps/ });
+    await screen.findByRole("button", { name: /^1 step/ });
     expect(readImage).not.toHaveBeenCalled();
     expect(document.querySelector("img")).toBeNull();
   });
@@ -247,8 +274,9 @@ describe("RunView", () => {
   it("AC-C4-15: hides a token in the opened step and in the top line", async () => {
     const command = "curl -H 'Authorization: Bearer ghp_abcdefghijklmnopqrstuvwxyz0123456789' example.com";
     mount({ log: { [id(10)]: messages([say(41, "Call."), ...step("a", 40, { command })]) } });
-    fireEvent.click(await screen.findByRole("button", { name: /^1 step/ }));
+    expect(screen.queryByRole("button", { name: /^1 step/ })).toBeNull();
     expect(now().textContent).toContain("curl");
+    expect(document.querySelector("[data-slot=run-activity] pre")).toBeNull();
     expect(screen.getByTestId("rows").textContent).toContain("curl");
     expect(document.body.innerHTML).not.toContain("ghp_abc");
   });

@@ -307,4 +307,34 @@ describe("Pilot", () => {
     expect(screen.getByRole("region", { name: "For you" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "To decide" })).toBeNull();
   });
+
+  it("filters by kind inline and opens local changes beside the inbox", async () => {
+    (desktop.open as ReturnType<typeof vi.fn>).mockClear();
+    mount();
+    // Fixture contains both PR review items and decision items, so the kind filter appears.
+    const prsBtn = screen.getByRole("button", { name: /^PRs · \d+$/ });
+    fireEvent.click(prsBtn);
+    await waitFor(() => expect(read()).toHaveAttribute("data-pilot-decision", "review"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Local changes" }));
+    expect(desktop.open).toHaveBeenCalledWith({ kind: "changes" }, { beside: true });
+  });
+
+  it("ignores J and K when focus is inside the right split pane", async () => {
+    mount();
+    const first = current();
+    const beside = document.createElement("div");
+    beside.setAttribute("data-beside-pane", "true");
+    const inner = document.createElement("div");
+    inner.tabIndex = 0;
+    beside.appendChild(inner);
+    document.body.appendChild(beside);
+    try {
+      inner.focus();
+      fireEvent.keyDown(inner, { key: "j" });
+      expect(current()).toBe(first);
+    } finally {
+      beside.remove();
+    }
+  });
 });

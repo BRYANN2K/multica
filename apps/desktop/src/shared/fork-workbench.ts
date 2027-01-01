@@ -153,6 +153,8 @@ export interface ForkChangedFile {
 
 /** What GitHub says of a pull request, enough to find its code here. */
 export interface ForkPullRequest {
+  baseBranch?: string;
+  selectedBase?: string;
   number: number;
   branch: string | null;
   open: boolean;

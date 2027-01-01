@@ -3,7 +3,7 @@
   "modes": {
     "label": "作業モード",
     "home": "ホーム",
-    "pilot": "指揮",
+    "pilot": "Inbox",
     "tasks": "ファクトリー",
     "talk": "チャット",
     "review": "レビュー",
@@ -11,6 +11,9 @@
   },
   "search": "検索",
   "side": {
+    "remaining": "残量",
+    "unmeasured": "計測なし",
+    "quota_error": "クォータを読み込めませんでした",
     "label": "サイドリスト",
     "show": "サイドリストを表示",
     "hide": "サイドリストを隠す",
@@ -70,7 +73,12 @@
     "back": "タブに戻す",
     "label": "横の表示",
     "resize": "横の表示の幅を変更",
-    "drop": "ドロップして横に並べる"
+    "drop": "ドロップして横に並べる",
+    "move_left": "Move tab to left pane",
+    "move_right": "Move tab to right pane",
+    "merge_left": "Move all tabs to left pane",
+    "swap": "Swap panes",
+    "new_tab": "Open in this pane"
   },
   "tab": {
     "waiting": "あなたの対応待ち",

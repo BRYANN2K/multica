@@ -51,7 +51,7 @@ const catalog = {
   ],
 };
 
-function mount(over: Partial<Agent> = {}, status = "online") {
+function mount(over: Partial<Agent> = {}, status = "online", compact = false) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   qc.setQueryData(runtimeListOptions("ws").queryKey, [
     { id: "rt", name: "Claude (studio)", provider: "claude", status, owner_id: "me", visibility: "private" },
@@ -60,7 +60,7 @@ function mount(over: Partial<Agent> = {}, status = "online") {
   return render(
     <QueryClientProvider client={qc}>
       <I18nProvider locale="en" resources={{ en: { chat: enChat, agents: enAgents, common: enCommon } }}>
-        <ChatModelButton agent={{ ...agent, ...over }} />
+        <ChatModelButton agent={{ ...agent, ...over }} compact={compact} />
       </I18nProvider>
     </QueryClientProvider>,
   );
@@ -175,6 +175,19 @@ describe("ChatModelButton", () => {
   beforeEach(() => {
     updateAgent.mockReset().mockImplementation(async (_id, data) => ({ ...agent, ...data }));
     allowed.current = true;
+  });
+
+  it("keeps the run control compact and confirms changes to the agent", async () => {
+    mount({}, "online", true);
+    const trigger = screen.getByRole("button", { name: /everywhere/ });
+    expect(trigger).not.toHaveTextContent("everywhere");
+    expect(trigger.getAttribute("title")).toContain("everywhere");
+    fireEvent.click(trigger);
+    fireEvent.click(await screen.findByRole("button", { name: "Haiku 5.5" }));
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent(NOTE);
+    expect(updateAgent).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(updateAgent).toHaveBeenCalledTimes(1));
   });
 
   it("AC-C3-13: says the change reaches every next run before anything is saved", async () => {
