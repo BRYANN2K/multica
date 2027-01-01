@@ -163,5 +163,16 @@
     "tasks_shown": "Tareas bajo un proyecto",
     "running_shown": "Tareas en curso también bajo su proyecto",
     "show": "Mostrar {{name}}"
+  },
+  "plans": {
+    "title": "Lo que queda de sus planes",
+    "button": "Planes: {{list}}",
+    "unknown": "desconocido",
+    "used_by": "Usado por {{names}}",
+    "nobody": "Ningún agente ahora mismo",
+    "fallback": "{{agent}} pasa a {{model}} como respaldo",
+    "machines_one": "En {{count}} equipo",
+    "machines_many": "En {{count}} equipos",
+    "machines_other": "En {{count}} equipos"
   }
 }

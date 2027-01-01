@@ -151,5 +151,14 @@
     "tasks_shown": "專案下的任務數",
     "running_shown": "在專案下也顯示執行中的任務",
     "show": "顯示{{name}}"
+  },
+  "plans": {
+    "title": "方案剩餘額度",
+    "button": "方案：{{list}}",
+    "unknown": "未知",
+    "used_by": "使用者：{{names}}",
+    "nobody": "目前沒有智能體",
+    "fallback": "{{agent}} 的備用模型：{{model}}",
+    "machines_other": "{{count}} 台機器"
   }
 }
