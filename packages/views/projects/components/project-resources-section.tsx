@@ -91,6 +91,7 @@ import {
 } from "../../runtimes/components/runtime-machines";
 import { useT } from "../../i18n";
 import { repoShortLabel } from "../../common/github-url";
+import { ReleaseBranchChip } from "./release-branch-chip";
 import {
   ObjectSection,
   ObjectSectionAction,
@@ -718,7 +719,12 @@ function GithubRepoRow({
           <TooltipContent side="top">{ref.url}</TooltipContent>
         </Tooltip>
       }
-      chip={<GithubRefChip resource={resource} readOnly={readOnly} />}
+      chip={
+        <>
+          <GithubRefChip resource={resource} readOnly={readOnly} />
+          <ReleaseBranchChip resource={resource} readOnly={readOnly} className={readOnly ? readOnlyChipClassName : chipClassName} />
+        </>
+      }
       aside={liveDescription ? <span className="truncate">{liveDescription}</span> : undefined}
       menu={
         readOnly ? undefined : (

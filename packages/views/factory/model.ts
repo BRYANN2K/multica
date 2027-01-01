@@ -32,6 +32,7 @@ export interface ModelWords {
   checksPass: string;
   checksFail: string;
   returnsAtMost: (count: number) => string;
+  published: string;
 }
 
 export interface FactoryStepModel {
@@ -104,7 +105,7 @@ export function lanePath(model: Pick<FactoryModel, "path" | "done">, laneKey: st
 }
 
 export function buildModel(
-  workflow: Pick<FactoryWorkflow, "steps" | "lanes" | "zones" | "default_lane_key">,
+  workflow: Pick<FactoryWorkflow, "steps" | "lanes" | "zones" | "default_lane_key" | "merged_status_key" | "released_status_key">,
   statusOf: (key: string) => StatusInfo,
   actorOf: (type: "agent" | "squad" | "member", id: string) => ActorInfo,
   words: ModelWords,
@@ -170,6 +171,13 @@ export function buildModel(
       edges.push({ from: s.key, to: s.backKey, kind: "back", label: parts.join(" · ") || undefined });
     }
   });
+
+  // The step a merge leaves from also leads to the release step, when it publishes.
+  const released = workflow.released_status_key;
+  if (released && drawn(released))
+    for (const s of path)
+      if (s.nextKey && s.nextKey === (workflow.merged_status_key || DONE_KEY) && s.nextKey !== released && order.get(released)! > order.get(s.key)!)
+        edges.push({ from: s.key, to: released, kind: "route", label: words.published });
 
   // A lane that skips steps gets its own line over them, named by its letters.
   const skips = new Map<string, { from: string; to: string; names: string[] }>();

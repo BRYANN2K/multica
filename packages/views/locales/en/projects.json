@@ -273,7 +273,10 @@
     "toast_ref_update_failed": "Couldn't update the branch",
     "ref_error_commit": "That's a commit, not a branch. For a specific revision, use --ref with multica repo checkout.",
     "ref_default_label": "Default branch",
-    "ref_running_note": "Runs already in progress aren't affected."
+    "ref_running_note": "Runs already in progress aren't affected.",
+    "release_label": "Publishes from",
+    "release_none": "Publishes nothing",
+    "release_hint": "A pull request merged into this branch puts a version online. Leave empty if this project publishes nothing."
   },
   "delete_dialog": {
     "offline_error": "You're offline. Reconnect and try deleting again.",

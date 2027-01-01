@@ -11,6 +11,7 @@ import { Switch } from "@multica/ui/components/ui/switch";
 import { Textarea } from "@multica/ui/components/ui/textarea";
 import { Copy, Plus, Trash2, X } from "@multica/ui/icons";
 import { useT } from "../i18n";
+import { AfterMergeFields } from "./after-merge-fields";
 import { addLane, addStep, blankStep, patchLane, patchZone, removeLane, removeStep, removeZone, type Draft } from "./draft";
 import { Section } from "./step-editor";
 
@@ -20,6 +21,7 @@ export function FactorySettings({
   canEdit,
   isDefault,
   usedBy,
+  nameOf,
   onDuplicate,
   onDelete,
   naming,
@@ -30,6 +32,7 @@ export function FactorySettings({
   canEdit: boolean;
   isDefault: boolean;
   usedBy: readonly Project[];
+  nameOf: (key: string) => string;
   /** Absent for a factory not saved yet, or without the right to create one. */
   onDuplicate?: () => void;
   onDelete?: () => void;
@@ -84,6 +87,8 @@ export function FactorySettings({
           </label>
         ))}
       </Section>
+
+      <AfterMergeFields draft={draft} edit={edit} canEdit={canEdit} nameOf={nameOf} />
 
       <Section label={t(($) => $.map.lanes)} note={draft.lanes.length === 0 ? t(($) => $.editor.lanes_none) : undefined}>
         <ul className="space-y-3">

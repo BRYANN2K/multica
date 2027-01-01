@@ -9,6 +9,8 @@ export interface FactoryDraftInput {
   lanes?: WorkflowLane[];
   zones?: WorkflowZone[];
   default_lane_key?: string;
+  merged_status_key?: string;
+  released_status_key?: string;
   /** The workflow `version` the draft was made from. */
   base_version?: string;
 }

@@ -76,7 +76,8 @@
   "line": {
     "checks_pass": "检查通过",
     "checks_fail": "检查失败",
-    "returns_at_most_other": "最多退回 {{count}} 次"
+    "returns_at_most_other": "最多退回 {{count}} 次",
+    "published": "如果会发布"
   },
   "gone": {
     "agent": "已删除的智能体",
@@ -242,7 +243,13 @@
     "used_by_other": "{{count}} 个项目在使用",
     "unused": "还没有项目使用它",
     "used_default": "所有未指定其他工厂的项目都在使用",
-    "returns_hint": "只会拦下智能体和检查。成员随时可以移动任务。"
+    "returns_hint": "只会拦下智能体和检查。成员随时可以移动任务。",
+    "after_merge": "合并之后",
+    "after_merge_merged": "已合并的工作进入",
+    "after_merge_released": "如果会发布，先进入",
+    "after_merge_workspace": "按工作区设置",
+    "after_merge_same": "同一步骤",
+    "after_merge_note": "发布分支在项目的仓库上设置。选中的每个步骤都会启动其负责人。"
   },
   "changes": {
     "title": "更改内容",
@@ -265,7 +272,8 @@
     "lane_changed": "已修改泳道：{{name}}",
     "zone_added": "已添加区域：{{name}}",
     "zone_removed": "已移除区域：{{name}}",
-    "zone_changed": "已修改区域：{{name}}"
+    "zone_changed": "已修改区域：{{name}}",
+    "after_merge": "合并后任务的去向"
   },
   "problems": {
     "name": "请给工厂命名。",

@@ -76,7 +76,8 @@
   "line": {
     "checks_pass": "チェック合格",
     "checks_fail": "チェック失敗",
-    "returns_at_most_other": "差し戻しは最大 {{count}} 回"
+    "returns_at_most_other": "差し戻しは最大 {{count}} 回",
+    "published": "公開される場合"
   },
   "gone": {
     "agent": "削除されたエージェント",
@@ -242,7 +243,13 @@
     "used_by_other": "{{count}} 件のプロジェクトが使用中",
     "unused": "使用しているプロジェクトはまだありません",
     "used_default": "ほかを指定していないすべてのプロジェクトが使用",
-    "returns_hint": "止まるのはエージェントとチェックだけです。人はいつでもタスクを移動できます。"
+    "returns_hint": "止まるのはエージェントとチェックだけです。人はいつでもタスクを移動できます。",
+    "after_merge": "マージ後",
+    "after_merge_merged": "マージされた作業の移動先",
+    "after_merge_released": "公開される場合の最初の移動先",
+    "after_merge_workspace": "ワークスペースの設定に従う",
+    "after_merge_same": "同じステップ",
+    "after_merge_note": "公開するブランチはプロジェクトのリポジトリで設定します。選んだステップでは担当者の作業が始まります。"
   },
   "changes": {
     "title": "変更内容",
@@ -265,7 +272,8 @@
     "lane_changed": "レーンを変更：{{name}}",
     "zone_added": "ゾーンを追加：{{name}}",
     "zone_removed": "ゾーンを削除：{{name}}",
-    "zone_changed": "ゾーンを変更：{{name}}"
+    "zone_changed": "ゾーンを変更：{{name}}",
+    "after_merge": "マージ後のタスクの移動先"
   },
   "problems": {
     "name": "ファクトリーに名前を付けてください。",

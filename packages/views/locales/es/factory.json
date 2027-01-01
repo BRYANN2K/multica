@@ -82,7 +82,8 @@
     "checks_pass": "comprobaciones superadas",
     "checks_fail": "comprobaciones fallidas",
     "returns_at_most_one": "{{count}} retorno como máximo",
-    "returns_at_most_other": "{{count}} retornos como máximo"
+    "returns_at_most_other": "{{count}} retornos como máximo",
+    "published": "si se publica"
   },
   "gone": {
     "agent": "Agente eliminado",
@@ -257,7 +258,13 @@
     "used_by_other": "La usan {{count}} proyectos",
     "unused": "Ningún proyecto la usa todavía",
     "used_default": "La usan todos los proyectos que no indican otra",
-    "returns_hint": "Solo se detiene a los agentes y a las comprobaciones. Una persona siempre puede mover la tarea."
+    "returns_hint": "Solo se detiene a los agentes y a las comprobaciones. Una persona siempre puede mover la tarea.",
+    "after_merge": "Después de la fusión",
+    "after_merge_merged": "El trabajo fusionado va a",
+    "after_merge_released": "Si se publica, primero a",
+    "after_merge_workspace": "Según el espacio de trabajo",
+    "after_merge_same": "El mismo paso",
+    "after_merge_note": "La rama que publica se define en el repositorio del proyecto. Cada paso elegido pone en marcha a su responsable."
   },
   "changes": {
     "title": "Qué cambia",
@@ -280,7 +287,8 @@
     "lane_changed": "Carril cambiado: {{name}}",
     "zone_added": "Zona añadida: {{name}}",
     "zone_removed": "Zona quitada: {{name}}",
-    "zone_changed": "Zona cambiada: {{name}}"
+    "zone_changed": "Zona cambiada: {{name}}",
+    "after_merge": "Adónde van las tareas tras la fusión"
   },
   "problems": {
     "name": "Pon nombre a la fábrica.",

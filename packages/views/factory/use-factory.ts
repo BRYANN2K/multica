@@ -70,12 +70,13 @@ export function useModelWords(): ModelWords {
       checksPass: t(($) => $.line.checks_pass),
       checksFail: t(($) => $.line.checks_fail),
       returnsAtMost: (count: number) => t(($) => $.line.returns_at_most, { count }),
+      published: t(($) => $.line.published),
     }),
     [t],
   );
 }
 
-export function useFactoryModel(workflow: Pick<FactoryWorkflow, "steps" | "lanes" | "zones" | "default_lane_key">): FactoryModel {
+export function useFactoryModel(workflow: Pick<FactoryWorkflow, "steps" | "lanes" | "zones" | "default_lane_key" | "merged_status_key" | "released_status_key">): FactoryModel {
   const names = useFactoryNames();
   const words = useModelWords();
   return useMemo(() => buildModel(workflow, names.statusOf, names.actorOf, words), [workflow, names, words]);
