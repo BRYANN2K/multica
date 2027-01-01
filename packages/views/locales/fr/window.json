@@ -106,6 +106,35 @@
     "title": "Pleine fenêtre",
     "description": "Une barre du haut avec quatre modes de travail, des onglets, une liste latérale, un panneau à droite et une ligne d'état."
   },
+  "frame": {
+    "title": "Cadre",
+    "description": "Studio place l'accueil, l'Inbox et les studios du projet dans une barre en haut, et remplit la fenêtre.",
+    "standard": "Standard",
+    "studio": "Studio"
+  },
+  "studio": {
+    "dock": "Navigation",
+    "pipeline": "Pipeline",
+    "studios": "Studios",
+    "projects": "Projets",
+    "tasks_in_one": "{{count}} tâche",
+    "tasks_in_other": "{{count}} tâches",
+    "idle": "Au repos",
+    "documents": "Documents",
+    "usage": "Mesures et coûts",
+    "space": "L’espace",
+    "space_list": "Espace et réglages",
+    "space_and_settings": "Espace et réglages",
+    "steps": "Studios et étapes",
+    "members": "Membres et espace",
+    "tools": "Outils de ce Mac",
+    "for_you": "Pour vous",
+    "at_work": "Au travail",
+    "nothing_waits": "Rien ne vous attend",
+    "nobody_works": "Personne ne travaille",
+    "issues": "Issues",
+    "more_tools": "Outils"
+  },
   "ground": {
     "title": "Derrière la fenêtre",
     "description": "Ce qui se voit à travers le verre de la fenêtre.",

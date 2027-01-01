@@ -47,6 +47,8 @@ import { installNavigationGestures } from "./navigation-gestures";
 import { installPreviewFrameGuard } from "./fork/preview-frame-guard";
 import { groundOf, windowGlassHandler } from "./fork/window-glass";
 import { WINDOW_GLASS_SET_CHANNEL } from "../shared/window-glass";
+import { STUDIO_TITLE_BAR_CHANNEL } from "../shared/studio-title-bar";
+import { studioTitleBarHandler } from "./fork/studio-title-bar";
 import { installNavigationGuard } from "./navigation-guard";
 import { installWindowForegroundEvents, showWhenReady, windowForeground } from "./window-foreground";
 import {
@@ -1305,6 +1307,14 @@ function startPrimaryInstance(): void {
         },
         () => resolveWindowBackgroundColor("main", isWindowDark()),
       ),
+    );
+
+    ipcMain.on(
+      STUDIO_TITLE_BAR_CHANNEL,
+      studioTitleBarHandler((event) => {
+        const window = BrowserWindow.fromWebContents(event.sender);
+        return window && mainWindows.has(window) ? window : null;
+      }),
     );
 
     ipcMain.on(TRAY_ACTIVE_TASKS_REPORT_CHANNEL, (event, rawTasks: unknown) => {

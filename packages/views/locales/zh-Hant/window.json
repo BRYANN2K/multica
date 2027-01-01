@@ -95,6 +95,34 @@
     "title": "全視窗版面",
     "description": "顯示含四種工作模式的頂部列、分頁、側邊清單、右側面板和狀態列。"
   },
+  "frame": {
+    "title": "視窗框架",
+    "description": "Studio 將首頁、收件匣和專案的工作室放在頂端列，並填滿整個視窗。",
+    "standard": "標準",
+    "studio": "Studio"
+  },
+  "studio": {
+    "dock": "導覽",
+    "pipeline": "流水線",
+    "studios": "工作室",
+    "projects": "專案",
+    "tasks_in_other": "{{count}} 個任務",
+    "idle": "閒置",
+    "documents": "文件",
+    "usage": "用量與費用",
+    "space": "空間",
+    "space_list": "空間與設定",
+    "space_and_settings": "空間與設定",
+    "steps": "工作室與步驟",
+    "members": "成員與工作區",
+    "tools": "此 Mac 的工具",
+    "for_you": "等你處理",
+    "at_work": "正在工作",
+    "nothing_waits": "沒有等你處理的事項",
+    "nobody_works": "沒有代理在工作",
+    "issues": "Issues",
+    "more_tools": "工具"
+  },
   "ground": {
     "title": "視窗背後",
     "description": "透過視窗玻璃看到的內容。",

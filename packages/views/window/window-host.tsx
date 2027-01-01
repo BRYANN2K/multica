@@ -60,3 +60,9 @@ export function useInWindow(): boolean {
   const enabled = useWindowStore((s) => s.enabled);
   return useWindowHost() !== null && enabled;
 }
+
+/** The page is drawn in the full window's Studio frame. */
+export function useInStudio(): boolean {
+  const studio = useWindowStore((s) => s.frame === "studio");
+  return useInWindow() && studio;
+}

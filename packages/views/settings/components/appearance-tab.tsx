@@ -97,6 +97,7 @@ import { openExternal } from "../../platform/open-external";
 import { themeFolderAPI } from "../../platform/theme-folder";
 import { useThemeInstallDialog } from "../../common/theme-install-dialog";
 import { FullWindowRow } from "./full-window-row";
+import { WindowFrameRow } from "./window-frame-row";
 import { nothingThatCannotWork } from "../../runtimes/components/offered";
 import { WindowStartRow } from "./window-start-row";
 import { WindowGroundRow } from "./window-ground-row";
@@ -1378,6 +1379,7 @@ function LayoutSection() {
           />
         </SettingsRow>
         <FullWindowRow />
+        <WindowFrameRow />
         <WindowStartRow />
         <WindowGroundRow />
         <ChatLookRows />

@@ -145,6 +145,8 @@ interface DesktopAPI {
   setThemeMode?: (mode: ThemeMode) => void;
   /** Show the desktop through this window (macOS). */
   setWindowGlass?: (on: boolean) => void;
+  /** Center the traffic lights in the Studio frame's taller bar (macOS). */
+  setStudioTitleBar?: (on: boolean) => void;
   /** Update the OS dock / taskbar unread badge. Pass 0 to clear. */
   setUnreadBadge: (count: number) => void;
   /** Listen for inbox/chat navigation from notification clicks. Returns an unsubscribe function. */

@@ -95,6 +95,34 @@
     "title": "全窗口布局",
     "description": "显示带四种工作模式的顶部栏、标签页、侧边列表、右侧面板和状态栏。"
   },
+  "frame": {
+    "title": "窗口框架",
+    "description": "Studio 将主页、收件箱和项目的工作室放在顶部栏，并铺满整个窗口。",
+    "standard": "标准",
+    "studio": "Studio"
+  },
+  "studio": {
+    "dock": "导航",
+    "pipeline": "流水线",
+    "studios": "工作室",
+    "projects": "项目",
+    "tasks_in_other": "{{count}} 个任务",
+    "idle": "空闲",
+    "documents": "文档",
+    "usage": "用量与费用",
+    "space": "空间",
+    "space_list": "空间与设置",
+    "space_and_settings": "空间与设置",
+    "steps": "工作室与步骤",
+    "members": "成员与工作区",
+    "tools": "此 Mac 的工具",
+    "for_you": "等你处理",
+    "at_work": "正在工作",
+    "nothing_waits": "没有等你处理的事项",
+    "nobody_works": "没有智能体在工作",
+    "issues": "Issues",
+    "more_tools": "工具"
+  },
   "ground": {
     "title": "窗口背后",
     "description": "透过窗口玻璃看到的内容。",

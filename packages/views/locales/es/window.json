@@ -106,6 +106,35 @@
     "title": "Ventana completa",
     "description": "Una barra superior con cuatro modos de trabajo, pestañas, una lista lateral, un panel derecho y una línea de estado."
   },
+  "frame": {
+    "title": "Marco",
+    "description": "Studio pone el inicio, la bandeja de entrada y los estudios del proyecto en una barra superior y llena la ventana.",
+    "standard": "Estándar",
+    "studio": "Studio"
+  },
+  "studio": {
+    "dock": "Navegación",
+    "pipeline": "Pipeline",
+    "studios": "Estudios",
+    "projects": "Proyectos",
+    "tasks_in_one": "{{count}} tarea",
+    "tasks_in_other": "{{count}} tareas",
+    "idle": "En reposo",
+    "documents": "Documentos",
+    "usage": "Uso y costes",
+    "space": "El espacio",
+    "space_list": "Espacio y ajustes",
+    "space_and_settings": "Espacio y ajustes",
+    "steps": "Estudios y pasos",
+    "members": "Miembros y espacio",
+    "tools": "Herramientas de este Mac",
+    "for_you": "Para ti",
+    "at_work": "Trabajando",
+    "nothing_waits": "Nada te espera",
+    "nobody_works": "Nadie está trabajando",
+    "issues": "Issues",
+    "more_tools": "Herramientas"
+  },
   "ground": {
     "title": "Detrás de la ventana",
     "description": "Lo que se ve a través del cristal de la ventana.",

@@ -1,11 +1,13 @@
 export {
   VISIBLE_WINDOW_MODES,
+  WINDOW_FRAMES,
   WINDOW_GLASS,
   WINDOW_GROUNDS,
   WINDOW_MODES,
   WINDOW_STARTS,
   useWindowStore,
   type GlassGround,
+  type WindowFrame,
   type WindowGround,
   type WindowMode,
   type WindowStart,

@@ -106,6 +106,35 @@
     "title": "Janela completa",
     "description": "Uma barra superior com quatro modos de trabalho, abas, uma lista lateral, um painel direito e uma linha de status."
   },
+  "frame": {
+    "title": "Moldura",
+    "description": "Studio coloca o início, a caixa de entrada e os estúdios do projeto em uma barra no topo e preenche a janela.",
+    "standard": "Padrão",
+    "studio": "Studio"
+  },
+  "studio": {
+    "dock": "Navegação",
+    "pipeline": "Pipeline",
+    "studios": "Estúdios",
+    "projects": "Projetos",
+    "tasks_in_one": "{{count}} tarefa",
+    "tasks_in_other": "{{count}} tarefas",
+    "idle": "Em repouso",
+    "documents": "Documentos",
+    "usage": "Uso e custos",
+    "space": "O espaço",
+    "space_list": "Espaço e configurações",
+    "space_and_settings": "Espaço e configurações",
+    "steps": "Estúdios e etapas",
+    "members": "Membros e espaço",
+    "tools": "Ferramentas deste Mac",
+    "for_you": "Para você",
+    "at_work": "Trabalhando",
+    "nothing_waits": "Nada espera por você",
+    "nobody_works": "Ninguém está trabalhando",
+    "issues": "Issues",
+    "more_tools": "Ferramentas"
+  },
   "ground": {
     "title": "Atrás da janela",
     "description": "O que aparece através do vidro da janela.",

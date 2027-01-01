@@ -95,6 +95,34 @@
     "title": "전체 창",
     "description": "네 가지 작업 모드가 있는 상단 바, 탭, 사이드 목록, 오른쪽 패널, 상태 표시줄을 보여 줍니다."
   },
+  "frame": {
+    "title": "프레임",
+    "description": "Studio는 홈, 받은 편지함, 프로젝트의 스튜디오를 상단 바에 두고 창 전체를 사용합니다.",
+    "standard": "표준",
+    "studio": "Studio"
+  },
+  "studio": {
+    "dock": "내비게이션",
+    "pipeline": "파이프라인",
+    "studios": "스튜디오",
+    "projects": "프로젝트",
+    "tasks_in_other": "작업 {{count}}개",
+    "idle": "대기 중",
+    "documents": "문서",
+    "usage": "사용량 및 비용",
+    "space": "스페이스",
+    "space_list": "스페이스 및 설정",
+    "space_and_settings": "스페이스 및 설정",
+    "steps": "스튜디오 및 단계",
+    "members": "멤버 및 워크스페이스",
+    "tools": "이 Mac의 도구",
+    "for_you": "나를 기다림",
+    "at_work": "작업 중",
+    "nothing_waits": "기다리는 항목이 없습니다",
+    "nobody_works": "작업 중인 에이전트가 없습니다",
+    "issues": "이슈",
+    "more_tools": "도구"
+  },
   "ground": {
     "title": "창 뒤 배경",
     "description": "창의 유리 너머로 보이는 것입니다.",

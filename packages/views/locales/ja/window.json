@@ -95,6 +95,34 @@
     "title": "フルウィンドウ",
     "description": "4 つの作業モードを持つ上部バー、タブ、サイドリスト、右パネル、ステータス行を表示します。"
   },
+  "frame": {
+    "title": "フレーム",
+    "description": "Studio はホーム、受信トレイ、プロジェクトのスタジオを上部バーに置き、ウィンドウ全体を使います。",
+    "standard": "標準",
+    "studio": "Studio"
+  },
+  "studio": {
+    "dock": "ナビゲーション",
+    "pipeline": "パイプライン",
+    "studios": "スタジオ",
+    "projects": "プロジェクト",
+    "tasks_in_other": "{{count}}件のタスク",
+    "idle": "待機中",
+    "documents": "ドキュメント",
+    "usage": "使用量とコスト",
+    "space": "スペース",
+    "space_list": "スペースと設定",
+    "space_and_settings": "スペースと設定",
+    "steps": "スタジオとステップ",
+    "members": "メンバーとワークスペース",
+    "tools": "このMacのツール",
+    "for_you": "あなた待ち",
+    "at_work": "作業中",
+    "nothing_waits": "対応待ちはありません",
+    "nobody_works": "作業中のエージェントはいません",
+    "issues": "Issue",
+    "more_tools": "ツール"
+  },
   "ground": {
     "title": "ウィンドウの背景",
     "description": "ウィンドウのガラス越しに見えるものです。",

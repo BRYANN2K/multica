@@ -1,4 +1,5 @@
 import { WINDOW_GLASS_SET_CHANNEL } from "../shared/window-glass";
+import { STUDIO_TITLE_BAR_CHANNEL } from "../shared/studio-title-bar";
 import { contextBridge, ipcRenderer } from "electron";
 import { electronAPI } from "@electron-toolkit/preload";
 import type { RuntimeConfigResult } from "../shared/runtime-config";
@@ -353,6 +354,10 @@ const desktopAPI = {
   /** Show the desktop through this window (macOS). */
   setWindowGlass: (on: boolean) => {
     ipcRenderer.send(WINDOW_GLASS_SET_CHANNEL, on);
+  },
+  /** Center the traffic lights in the Studio frame's taller bar (macOS). */
+  setStudioTitleBar: (on: boolean) => {
+    ipcRenderer.send(STUDIO_TITLE_BAR_CHANNEL, on);
   },
   /**
    * Update the OS dock / taskbar unread badge. Pass 0 to clear. Values

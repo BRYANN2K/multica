@@ -106,6 +106,35 @@
     "title": "Full window",
     "description": "A top bar with four work modes, tabs, a side list, a right panel and a status line."
   },
+  "frame": {
+    "title": "Frame",
+    "description": "Studio puts Home, Inbox and the project's studios in a top bar, and fills the window.",
+    "standard": "Standard",
+    "studio": "Studio"
+  },
+  "studio": {
+    "dock": "Dock",
+    "pipeline": "Pipeline",
+    "studios": "Studios",
+    "projects": "Projects",
+    "tasks_in_one": "{{count}} task",
+    "tasks_in_other": "{{count}} tasks",
+    "idle": "Idle",
+    "documents": "Documents",
+    "usage": "Usage and costs",
+    "space": "The space",
+    "space_list": "Space and settings",
+    "space_and_settings": "Space and settings",
+    "steps": "Studios and steps",
+    "members": "Members and workspace",
+    "tools": "Tools of this Mac",
+    "for_you": "For you",
+    "at_work": "At work",
+    "nothing_waits": "Nothing waits for you",
+    "nobody_works": "Nobody is at work",
+    "issues": "Issues",
+    "more_tools": "Tools"
+  },
   "ground": {
     "title": "Behind the window",
     "description": "What shows through the glass of the window.",
