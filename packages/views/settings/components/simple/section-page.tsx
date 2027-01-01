@@ -17,6 +17,7 @@ import { SettingsBlockContext, type SettingsBlock } from "./block-context";
 import { BlockContent, blockShape, type DevicePage } from "./block-content";
 import type { BlockDef, SectionId, SettingsState } from "./sections";
 import { useRevealLine } from "./use-reveal-line";
+import { useSectionTitle } from "./use-section-title";
 
 /** Blocks named by their page's own name, where their parts say less than that. */
 const TITLED_BY_PAGE: ReadonlySet<string> = new Set([
@@ -130,6 +131,7 @@ export function SectionPage({
   anchor: string | null;
 }) {
   const { t } = useT("settings");
+  const sectionTitle = useSectionTitle();
   const root = useRef<HTMLDivElement>(null);
   const [accountEnd, setAccountEnd] = useState<HTMLElement | null>(null);
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set(arrival ? [arrival] : []));
@@ -220,7 +222,7 @@ export function SectionPage({
   return (
     <div ref={root} data-settings-section={section}>
       <h2 className="font-heading text-display-sm font-medium tracking-tight text-foreground">
-        {t(($) => $.sections.title[section])}
+        {sectionTitle(section)}
       </h2>
       <div className={cn("mt-6 space-y-9", !plain.length && "hidden")}>
         {draw(plain)}

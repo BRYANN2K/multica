@@ -22,6 +22,7 @@ import { useComposioAvailable } from "../../../common/use-composio-available";
 import { getSecretScanningExtension, useHostSettings } from "../../../extensions";
 import { useAppShell } from "../../../layout/app-shell-context";
 import { isDesktopShell } from "../../../platform/local-directory";
+import { useInStudio } from "../../../window/window-host";
 import { localVoiceAPI } from "../../../platform/local-voice";
 import type { SettingsState } from "./sections";
 
@@ -79,6 +80,7 @@ export function useSettingsStateFor(role: SettingsState["role"], devicePages: re
   const fullWindowOff = !classic && !fullWindow;
   const billing = useFeatureEnabled(BILLING_WORKSPACE_SUBSCRIPTIONS_FLAG, false);
   const plugins = useFeatureEnabled(PLUGINS_V1_FLAG, false);
+  const studio = useInStudio();
 
   return useMemo(
     () => ({
@@ -95,7 +97,8 @@ export function useSettingsStateFor(role: SettingsState["role"], devicePages: re
       channels,
       apps,
       guests,
+      studio,
     }),
-    [role, classic, fullWindowOff, canToggleLayout, hostKey, deviceKey, voice, security, billing, plugins, channels, apps, guests],
+    [role, classic, fullWindowOff, canToggleLayout, hostKey, deviceKey, voice, security, billing, plugins, channels, apps, guests, studio],
   );
 }

@@ -142,6 +142,18 @@ describe("ten sections", () => {
     expect(visibleBlocks(as({ canToggleLayout: false })).map((block) => block.id)).toContain("classic");
   });
 
+  it("moves what the Studio list does not hold itself to sections it does", () => {
+    const state = as({ studio: true });
+    expect(sectionsOf(state)).not.toContain("agents");
+    const ids = visibleBlocks(state).map((block) => block.id);
+    // The list has the machines and the skills: no door to them.
+    expect(ids).not.toContain("machine-doors");
+    expect(place("tab=daemon", state)).toEqual({ section: "tools", block: "daemon" });
+    expect(place("tab=preferences&section=default-agent", state)).toEqual({ section: "you", block: "default-agent" });
+    // The other frame is as it was.
+    expect(place("tab=daemon")).toEqual({ section: "agents", block: "daemon" });
+  });
+
   it("keeps a page it does not know, under Tools", () => {
     const state = as({ hostPages: new Set([...OWNER.hostPages, "something-new"]) });
     expect(place("tab=something-new", state)).toEqual({ section: "tools", block: "extra-something-new" });

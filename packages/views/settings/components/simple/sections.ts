@@ -60,6 +60,8 @@ export interface SettingsState {
   /** Connected apps exist on this server. */
   apps: boolean;
   guests: boolean;
+  /** The Studio frame: agents and machines are of the space, beside the settings. */
+  studio?: boolean;
 }
 
 export interface BlockDef {
@@ -141,8 +143,23 @@ export function extraBlocks(state: SettingsState): BlockDef[] {
     .map((page) => ({ id: `extra-${page}`, section: "tools" as const, page }));
 }
 
+/**
+ * Where the blocks of "Agents and machines" go in the Studio frame, whose list
+ * has the agents and the machines themselves: the doors to them are not drawn.
+ */
+const STUDIO_HOMES: Record<string, SectionId | null> = {
+  "default-agent": "you",
+  "machine-doors": null,
+  daemon: "tools",
+};
+
 export function visibleBlocks(state: SettingsState): BlockDef[] {
-  return [...BLOCKS, ...extraBlocks(state)].filter((block) => block.shows?.(state) ?? true);
+  const shown = [...BLOCKS, ...extraBlocks(state)].filter((block) => block.shows?.(state) ?? true);
+  if (!state.studio) return shown;
+  return shown.flatMap((block) => {
+    const home = STUDIO_HOMES[block.id];
+    return home === undefined ? [block] : home ? [{ ...block, section: home }] : [];
+  });
 }
 
 /** Lines of the Preferences page of before, by block. */

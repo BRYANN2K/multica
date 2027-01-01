@@ -55,6 +55,7 @@ import { useAppShell, useListColumnCollapsed } from "../../layout/app-shell-cont
 import { ListColumn } from "../../layout/list-column";
 import { WorkspaceAvatar } from "../../workspace/workspace-avatar";
 import { useT } from "../../i18n";
+import { useInStudio } from "../../window/window-host";
 import { getSecretScanningExtension, useHostSettings, type HostSettingsPage } from "../../extensions";
 
 export interface ExtraSettingsTab {
@@ -80,6 +81,14 @@ const FLASH_MS = 1600;
 const ANCHOR_WAIT_MS = 1500;
 
 const EMPTY_EXTRA_DEVICE_TABS: ExtraSettingsTab[] = [];
+
+/** The page of the space that an address of "Agents and machines" stands for. */
+function spaceOf(tab: string, section: string | null): "agents" | "runtimes" | "skills" | null {
+  if (tab === "runtimes" || tab === "skills") return tab;
+  if (tab !== "agents") return null;
+  if (!section) return "agents";
+  return section === "machines" ? "runtimes" : section === "skills" ? "skills" : null;
+}
 
 function renderTabContent(
   tabValue: string,
@@ -168,13 +177,16 @@ export function SettingsPage({
   const appsTarget = movedAppsHref(paths.apps(), navigation.searchParams, location.section);
   // In the desktop app the numbers have their own page: no section holds them.
   const usageMoved = simpleSettings() && location.tab === "usage";
-  const usageTarget = usageMoved ? paths.usage() : null;
+  // The Studio frame lists the agents, machines and skills themselves.
+  const studio = useInStudio();
+  const inSpace = studio ? spaceOf(location.tab, location.section) : null;
+  const elsewhere = usageMoved ? paths.usage() : inSpace ? paths[inSpace]() : null;
   const { replace } = navigation;
   useEffect(() => {
     if (wakeupsMoved) replace(wakeupsTarget);
     else if (appsMoved) replace(appsTarget);
-    else if (usageTarget) replace(usageTarget);
-  }, [wakeupsMoved, wakeupsTarget, appsMoved, appsTarget, usageTarget, replace]);
+    else if (elsewhere) replace(elsewhere);
+  }, [wakeupsMoved, wakeupsTarget, appsMoved, appsTarget, elsewhere, replace]);
   const candidate =
     location.tab === "billing" && !tabByValue.has("billing")
       ? "workspace"

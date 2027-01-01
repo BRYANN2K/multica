@@ -88,7 +88,13 @@ vi.mock("@multica/core/paths", () => ({
     name: "Acme",
     feature_flags: shell.v1Enabled ? { multica_v1: true } : {},
   }),
-  useWorkspacePaths: () => ({ autopilots: () => "/acme/autopilots", apps: () => "/acme/apps" }),
+  useWorkspacePaths: () => ({
+    autopilots: () => "/acme/autopilots",
+    apps: () => "/acme/apps",
+    agents: () => "/acme/agents",
+    runtimes: () => "/acme/runtimes",
+    skills: () => "/acme/skills",
+  }),
 }));
 vi.mock("@multica/core/workspace/avatar-url", () => ({
   resolvePublicFileUrl: (url: string | null | undefined) => url ?? null,
@@ -111,6 +117,12 @@ vi.mock("@multica/core/auth", () => {
   );
   return { useAuthStore };
 });
+
+const frame = vi.hoisted(() => ({ studio: false }));
+vi.mock("../../window/window-host", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../window/window-host")>()),
+  useInStudio: () => frame.studio,
+}));
 
 const replace = vi.fn();
 const push = vi.fn();
@@ -159,6 +171,7 @@ beforeEach(() => {
   shell.roleFetching = false;
   refetchRole.mockClear();
   shell.v1Enabled = false;
+  frame.studio = false;
   tabs.channelDetail = false;
   configStore.getState().setFeatureFlags({});
   replace.mockClear();
@@ -354,6 +367,22 @@ describe("SettingsPage workflows", () => {
       "aria-current",
       "page",
     );
+  });
+
+  it.each([
+    ["tab=agents", "/acme/agents"],
+    ["tab=agents&section=machines", "/acme/runtimes"],
+    ["tab=runtimes", "/acme/runtimes"],
+    ["tab=skills", "/acme/skills"],
+  ])("sends %s to its page of the space, in the Studio frame only", (search, page) => {
+    navigationState.search = search;
+    const { unmount } = renderWithI18n(<SettingsPage />);
+    expect(replace).not.toHaveBeenCalled();
+    unmount();
+
+    frame.studio = true;
+    renderWithI18n(<SettingsPage />);
+    expect(replace).toHaveBeenCalledWith(page);
   });
 
   it("sends old wakeup default links to the issue wakeups list", () => {
