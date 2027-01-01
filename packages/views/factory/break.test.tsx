@@ -10,6 +10,7 @@ import { projectListOptions } from "@multica/core/projects/queries";
 import type { FactoryWorkflow } from "@multica/core/types";
 import { agentListOptions, memberListOptions, squadListOptions } from "@multica/core/workspace/queries";
 import { renderWithI18n } from "../test/i18n";
+import { WindowHostProvider, type WindowHost } from "../window/window-host";
 import { draftOf } from "./draft";
 import { FactoryEditor } from "./factory-editor";
 import { FactoryList } from "./factory-list";
@@ -187,6 +188,78 @@ describe("the live map", { timeout: 20_000 }, () => {
     render((w) => <MapScreen workflow={w} />);
     expect(await screen.findByText(/You are offline/, undefined, SLOW)).toBeTruthy();
     online.mockRestore();
+  });
+
+  it("hides return wires at rest in live mode and reveals them on step hover", async () => {
+    server.live = live({ total: 0 });
+    const withReturn = workflow({
+      steps: [
+        step("todo"),
+        step("in_progress"),
+        { ...step("in_review"), back_status_key: "in_progress" },
+        step("done"),
+      ],
+    });
+    render((w) => <MapScreen workflow={w} />, withReturn);
+    await waitFor(() => expect(card("in_review")).toBeTruthy());
+    const backRoute = document.querySelector<SVGGElement>('[data-route-kind="back"]');
+    expect(backRoute).toBeTruthy();
+    expect(backRoute?.getAttribute("opacity")).toBe("0");
+
+    fireEvent.mouseEnter(document.querySelector('[data-step="in_review"]')!.parentElement!);
+    expect(backRoute?.getAttribute("opacity")).toBe("0.92");
+
+    fireEvent.mouseLeave(document.querySelector('[data-step="in_review"]')!.parentElement!);
+    expect(backRoute?.getAttribute("opacity")).toBe("0");
+  });
+
+  it("filters steps dynamically when clicking a lane in LanesBand", async () => {
+    server.live = live({ total: 0 });
+    const withLanes = workflow({
+      lanes: [
+        { key: "fast", name: "Fast", rule: "Small fixes" },
+        { key: "full", name: "Full", rule: "Features" },
+      ],
+      steps: [
+        step("todo"),
+        { ...step("in_progress"), lane_keys: ["fast"] },
+        { ...step("in_review"), lane_keys: ["full"] },
+        step("done"),
+      ],
+    });
+    render((w) => <MapScreen workflow={w} />, withLanes);
+    const fastLane = (await screen.findByText("Fast", undefined, SLOW)).closest("button")!;
+    fireEvent.click(fastLane);
+    expect(fastLane.getAttribute("aria-pressed")).toBe("true");
+    expect(document.querySelector('[data-step="in_review"]')?.className).toContain("opacity-40");
+    expect(document.querySelector('[data-step="in_progress"]')?.className).not.toContain("opacity-40");
+    // Clicking again clears the filter.
+    fireEvent.click(fastLane);
+    expect(fastLane.hasAttribute("aria-pressed")).toBe(false);
+    expect(document.querySelector('[data-step="in_review"]')?.className).not.toContain("opacity-40");
+  });
+
+  it("opens clicked task chips in the right split pane when inside the desktop full window", async () => {
+    const open = vi.fn();
+    const host: WindowHost = {
+      place: { kind: "overview", id: null, projectId: null },
+      open,
+      terminals: [],
+      stopTerminal: vi.fn(),
+    };
+    server.live = live({
+      total: 1,
+      by_state: { failed: 0, waits: 0, working: 1, queued: 0, idle: 0 },
+      tasks: [{ id: "task-99", identifier: "EX-99", title: "Ship split view", state: "working", running_agent_id: null }],
+    });
+    render((w) => (
+      <WindowHostProvider host={host}>
+        <MapScreen workflow={w} />
+      </WindowHostProvider>
+    ));
+    const chip = await screen.findByRole("button", { name: /EX-99/ }, SLOW);
+    fireEvent.click(chip);
+    expect(open).toHaveBeenCalledWith({ kind: "issue", id: "task-99" }, { beside: true });
   });
 });
 
