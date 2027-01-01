@@ -66,6 +66,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `factory` | Factory | The live map of a workflow: watch its tasks move, follow one, edit the steps and draft a new one. In live mode, return and branch wires stay hidden at rest and reveal on step hover or focus, lanes filter steps dynamically, and desktop task chips open in a split pane tab. The server answers lanes, zones, checks, limits, drafts, live counts and verdicts. |
 | `discussion` | The model of a discussion | A model or effort chosen under the message box belongs to that discussion (migration 1109), is copied onto its runs and handed to the daemon at claim; a run can go to a runtime that is not the agent's. Chat opens on the last discussion, a message or the home's words become a task, and generic starters show only in an empty workspace. A project's own discussion opens in Chat by its link, without appearing in the side list., The model of a discussion | A model or effort chosen under the message box belongs to that discussion (migrations 1109 and 1110), and generic starters show only in an empty workspace. |
 | `canvas` | Design canvas of a project | A project names its live design canvas, and a studio may have its own (`core/design-canvas`, `views/projects/components/design-canvas-dialog.tsx`). It is a `design_canvas` project resource, named in the agent brief. |
+| `live-context` | Live context in the chat composer | A surface beside a chat passes what is selected there (`liveContext`); the composer shows it as a removable pill and puts one link line ahead of each message (`views/chat/components/chat-live-context.tsx`). |
 
 ## Shared files
 
@@ -237,13 +238,13 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/chat/components/chat-automation-button.tsx` | chat |
 | `packages/views/chat/components/chat-column.ts` | chat |
 | `packages/views/chat/components/chat-conversation-body.test.tsx` | ux |
-| `packages/views/chat/components/chat-conversation-body.tsx` | chat, ux, pulls, first, discussion |
+| `packages/views/chat/components/chat-conversation-body.tsx` | chat, ux, pulls, first, discussion, live-context |
 | `packages/views/chat/components/chat-conversation-integration.test.tsx` | enter |
 | `packages/views/chat/components/chat-empty-state.tsx` | discussion |
 | `packages/views/chat/components/chat-empty-state.test.tsx` | discussion |
 | `packages/views/chat/components/chat-input-upload-unmount.test.tsx` | chat |
-| `packages/views/chat/components/chat-input.test.tsx` | enter, discussion |
-| `packages/views/chat/components/chat-input.tsx` | chat, enter, first, model, discussion |
+| `packages/views/chat/components/chat-input.test.tsx` | enter, discussion, live-context |
+| `packages/views/chat/components/chat-input.tsx` | chat, enter, first, model, discussion, live-context |
 | `packages/views/chat/components/chat-message-list.test.tsx` | calls, chat |
 | `packages/views/chat/components/chat-message-list.tsx` | chat, ux, branch, pulls, first, discussion |
 | `packages/views/chat/components/chat-session-header.tsx` | chat, discussion |
@@ -405,32 +406,32 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/locales/*/*.json` | diffs-pr, annotate, calls, history, runfiles, stalled, fallback, chat, plan, tabs, ux, runtime-truth, factory, queue, window |
 | `packages/views/locales/*/projects.json` | canvas |
 | `packages/views/locales/en.ts` | workbench, plan, window, first, factory, queue |
-| `packages/views/locales/en/chat.json` | discussion |
+| `packages/views/locales/en/chat.json` | discussion, live-context |
 | `packages/views/locales/en/search.json` | window |
 | `packages/views/locales/en/settings.json` | enter, factory, window |
 | `packages/views/locales/es.ts` | workbench, plan, window, first, factory, queue |
-| `packages/views/locales/es/chat.json` | discussion |
+| `packages/views/locales/es/chat.json` | discussion, live-context |
 | `packages/views/locales/es/settings.json` | enter, factory |
 | `packages/views/locales/fr.ts` | workbench, plan, window, first, factory, queue |
-| `packages/views/locales/fr/chat.json` | discussion |
+| `packages/views/locales/fr/chat.json` | discussion, live-context |
 | `packages/views/locales/fr/settings.json` | enter, factory |
 | `packages/views/locales/ja.ts` | workbench, plan, window, first, factory, queue |
-| `packages/views/locales/ja/chat.json` | discussion |
+| `packages/views/locales/ja/chat.json` | discussion, live-context |
 | `packages/views/locales/ja/settings.json` | enter, factory, window |
 | `packages/views/locales/ko.ts` | workbench, plan, window, first, factory, queue |
-| `packages/views/locales/ko/chat.json` | discussion |
+| `packages/views/locales/ko/chat.json` | discussion, live-context |
 | `packages/views/locales/ko/settings.json` | enter, factory |
 | `packages/views/locales/pt-BR.ts` | workbench, plan, window, first, factory, queue |
-| `packages/views/locales/pt-BR/chat.json` | discussion |
+| `packages/views/locales/pt-BR/chat.json` | discussion, live-context |
 | `packages/views/locales/pt-BR/settings.json` | enter, factory |
 | `packages/views/locales/ru.ts` | workbench, plan, window, first, factory, queue |
-| `packages/views/locales/ru/chat.json` | discussion |
+| `packages/views/locales/ru/chat.json` | discussion, live-context |
 | `packages/views/locales/ru/settings.json` | enter, factory, window |
 | `packages/views/locales/zh-Hans.ts` | workbench, plan, window, first, factory, queue |
-| `packages/views/locales/zh-Hans/chat.json` | discussion |
+| `packages/views/locales/zh-Hans/chat.json` | discussion, live-context |
 | `packages/views/locales/zh-Hans/settings.json` | enter, factory |
 | `packages/views/locales/zh-Hant.ts` | workbench, plan, window, first, factory, queue |
-| `packages/views/locales/zh-Hant/chat.json` | discussion |
+| `packages/views/locales/zh-Hant/chat.json` | discussion, live-context |
 | `packages/views/locales/zh-Hant/settings.json` | enter, factory |
 | `packages/views/modals/create-issue-dialog.tsx` | window |
 | `packages/views/modals/create-issue.test.tsx` | queue, window |

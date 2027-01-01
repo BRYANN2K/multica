@@ -29,6 +29,8 @@
   "input": {
     "page_context_add": "Ajouter cette page comme contexte",
     "page_context_remove": "Retirer le contexte de la page",
+    "live_context_remove": "Ne plus joindre ce contexte",
+    "live_context_restore": "Joindre à nouveau le contexte",
     "placeholder_no_agent": "Créez un agent pour commencer à discuter",
     "placeholder_archived": "Cette discussion est archivée",
     "placeholder_archived_agent": "Cet agent a été archivé",
