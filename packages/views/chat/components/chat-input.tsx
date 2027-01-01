@@ -47,8 +47,7 @@ import { ShortcutKeycaps } from "../../common/shortcut-keycaps";
 import type { MentionItem } from "../../editor/extensions/mention-suggestion";
 import { escapeMarkdownLabel } from "../../editor/utils/escape-markdown-label";
 import {
-  ChatLiveContextPill,
-  ChatLiveContextRestore,
+  ChatLiveContextSlot,
   useLiveContext,
   type ChatLiveContext,
 } from "./chat-live-context";
@@ -1667,13 +1666,7 @@ export function ChatInput({
             </span>
           </div>
         )}
-        <CollapsibleSlot slotKey="chat-live-context-slot" visible={!!live.attached || live.canRestore}>
-          {live.attached ? (
-            <ChatLiveContextPill context={live.attached} onRemove={live.remove} />
-          ) : (
-            live.canRestore && <ChatLiveContextRestore onRestore={live.restore} />
-          )}
-        </CollapsibleSlot>
+        <ChatLiveContextSlot live={live} />
         {!windowLook && projectPill && (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 pt-3">{projectPill}</div>
         )}
