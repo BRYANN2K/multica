@@ -67,7 +67,8 @@ files it **shares** with the original, because those are the ones a merge can br
 | `discussion` | The model of a discussion | A model or effort chosen under the message box belongs to that discussion (migration 1109), is copied onto its runs and handed to the daemon at claim; a run can go to a runtime that is not the agent's. Chat opens on the last discussion, a message or the home's words become a task, and generic starters show only in an empty workspace. A project's own discussion opens in Chat by its link, without appearing in the side list., The model of a discussion | A model or effort chosen under the message box belongs to that discussion (migrations 1109 and 1110), and generic starters show only in an empty workspace. |
 | `pipeline` | Pipeline of studios | A project can name a workflow whose steps name other workflows (`project.pipeline_workflow_id`, migration 1112). `GET`/`PUT /api/projects/{id}/pipeline` reads the studios with their counts and sets it, a new task can name a studio, and the project's factory page opens any of them. |
 | `canvas` | Design canvas of a project | A project names its live design canvas, and a studio may have its own (`core/design-canvas`, `views/projects/components/design-canvas-dialog.tsx`). It is a `design_canvas` project resource, named in the agent brief. |
-| `live-context` | Live context in the chat composer | A surface beside a chat passes what is selected there (`liveContext`); the composer shows it as a removable pill and puts one link line ahead of each message (`views/chat/components/chat-live-context.tsx`). |
+| `task-chat` | Chat of a task | A task read as one conversation (`views/task-chat`, exported as `TaskChat`): comments, runs, questions, steps and verdicts in the order they happened, a box that writes to the agent holding the step and carries the live context, and the step's decision. It is built from the task page's and the chat's own pieces, which it opens up: comment menu and forms, tool lines, run stop, quick actions. Nothing mounts it yet. `apps/desktop/src/renderer/src/fork/task-chat-harness` shows it alone on synthetic data. |
+| `live-context` | Live context in the chat composer | A surface beside a chat passes what is selected there (`liveContext`); the composer shows it as a removable pill and puts one link line ahead of each message (`views/chat/components/chat-live-context.tsx`), in a chat and in the task's comment box. |
 
 ## Shared files
 
@@ -191,6 +192,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/paths/tab-subject.ts` | diffs-pr, workbench, external, chat, plan, window |
 | `packages/core/platform/auth-initializer.tsx` | discussion |
 | `packages/core/platform/core-provider.tsx` | factory |
+| `packages/core/realtime/index.ts` | task-chat |
 | `packages/core/realtime/use-realtime-sync-task-messages.test.tsx` | runfiles |
 | `packages/core/realtime/use-realtime-sync.ts` | runfiles, pulls, window, factory, discussion |
 | `packages/core/runtimes/display.ts` | vibe |
@@ -250,13 +252,13 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/chat/components/chat-empty-state.test.tsx` | discussion |
 | `packages/views/chat/components/chat-input-upload-unmount.test.tsx` | chat |
 | `packages/views/chat/components/chat-input.test.tsx` | enter, discussion, live-context |
-| `packages/views/chat/components/chat-input.tsx` | chat, enter, first, model, discussion, live-context |
+| `packages/views/chat/components/chat-input.tsx` | chat, enter, first, model, discussion, live-context, task-chat |
 | `packages/views/chat/components/chat-message-list.test.tsx` | calls, chat |
 | `packages/views/chat/components/chat-message-list.tsx` | chat, ux, branch, pulls, first, discussion |
 | `packages/views/chat/components/chat-session-header.tsx` | chat, discussion |
 | `packages/views/chat/components/chat-smoothness.test.tsx` | discussion |
 | `packages/views/chat/components/chat-thinking-stream.test.tsx` | calls |
-| `packages/views/chat/components/chat-thinking-stream.tsx` | calls, chat, first |
+| `packages/views/chat/components/chat-thinking-stream.tsx` | calls, chat, first, task-chat |
 | `packages/views/chat/components/chat-thread-list.tsx` | chat |
 | `packages/views/chat/components/chat-turn-minimap.tsx` | ux |
 | `packages/views/chat/components/chat-virtual-list.tsx` | chat |
@@ -317,7 +319,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/editor/utils/html-block-document.test.ts` | chat |
 | `packages/views/editor/utils/html-block-document.ts` | chat |
 | `packages/views/extensions/index.ts` | workbench, external |
-| `packages/views/i18n/resources-types.ts` | workbench, plan, window, first, factory, queue |
+| `packages/views/i18n/resources-types.ts` | workbench, plan, window, first, factory, queue, task-chat |
 | `packages/views/inbox/components/inbox-detail-label.tsx` | stalled |
 | `packages/views/inbox/components/inbox-page-query.test.tsx` | plan |
 | `packages/views/inbox/components/inbox-page.test.tsx` | plan |
@@ -334,8 +336,9 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/issues/components/board-column.tsx` | ux, window |
 | `packages/views/issues/components/board-view-project-grouping.test.tsx` | ux |
 | `packages/views/issues/components/board-view.tsx` | ux, window |
+| `packages/views/issues/components/comment-card.tsx` | task-chat |
 | `packages/views/issues/components/comment-composers.test.tsx` | annotate, runfiles |
-| `packages/views/issues/components/comment-input.tsx` | annotate, runfiles, window |
+| `packages/views/issues/components/comment-input.tsx` | annotate, runfiles, window, task-chat |
 | `packages/views/issues/components/composer-focus.ts` | runfiles |
 | `packages/views/issues/components/create-run-hint.tsx` | queue |
 | `packages/views/issues/components/deliverables/deliverables-section.tsx` | window |
@@ -346,7 +349,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/issues/components/inline-comment-run-header-lazy.test.tsx` | window |
 | `packages/views/issues/components/inline-comment-run.focus.test.tsx` | window |
 | `packages/views/issues/components/inline-comment-run.test.tsx` | calls, window |
-| `packages/views/issues/components/inline-comment-run.tsx` | calls, window |
+| `packages/views/issues/components/inline-comment-run.tsx` | calls, window, task-chat |
 | `packages/views/issues/components/issue-agent-header-chip.focus.test.tsx` | window |
 | `packages/views/issues/components/issue-agent-header-chip.test.tsx` | window |
 | `packages/views/issues/components/issue-agent-header-chip.tsx` | queue, window |
@@ -371,7 +374,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/issues/components/pull-request-list.test.tsx` | diffs-pr, workbench, external |
 | `packages/views/issues/components/pull-request-list.tsx` | diffs-pr, ux |
 | `packages/views/issues/components/pull-requests-section.tsx` | diffs-pr, window |
-| `packages/views/issues/components/quick-actions-section.tsx` | window |
+| `packages/views/issues/components/quick-actions-section.tsx` | window, task-chat |
 | `packages/views/issues/components/reply-annotations.tsx` | runfiles |
 | `packages/views/issues/components/reply-input.tsx` | runfiles |
 | `packages/views/issues/components/retry-run-button.tsx` | window |
@@ -413,40 +416,40 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/common/use-dialog-return-focus.ts` | window |
 | `packages/views/locales/*/*.json` | diffs-pr, annotate, calls, history, runfiles, stalled, fallback, chat, plan, tabs, ux, runtime-truth, factory, queue, window |
 | `packages/views/locales/*/projects.json` | canvas |
-| `packages/views/locales/en.ts` | workbench, plan, window, first, factory, queue |
+| `packages/views/locales/en.ts` | workbench, plan, window, first, factory, queue, task-chat |
 | `packages/views/locales/en/chat.json` | discussion, live-context |
 | `packages/views/locales/en/issues.json` | pipeline |
 | `packages/views/locales/en/search.json` | window |
 | `packages/views/locales/en/settings.json` | enter, factory, window |
-| `packages/views/locales/es.ts` | workbench, plan, window, first, factory, queue |
+| `packages/views/locales/es.ts` | workbench, plan, window, first, factory, queue, task-chat |
 | `packages/views/locales/es/chat.json` | discussion, live-context |
 | `packages/views/locales/es/issues.json` | pipeline |
 | `packages/views/locales/es/settings.json` | enter, factory |
-| `packages/views/locales/fr.ts` | workbench, plan, window, first, factory, queue |
+| `packages/views/locales/fr.ts` | workbench, plan, window, first, factory, queue, task-chat |
 | `packages/views/locales/fr/chat.json` | discussion, live-context |
 | `packages/views/locales/fr/issues.json` | pipeline |
 | `packages/views/locales/fr/settings.json` | enter, factory |
-| `packages/views/locales/ja.ts` | workbench, plan, window, first, factory, queue |
+| `packages/views/locales/ja.ts` | workbench, plan, window, first, factory, queue, task-chat |
 | `packages/views/locales/ja/chat.json` | discussion, live-context |
 | `packages/views/locales/ja/issues.json` | pipeline |
 | `packages/views/locales/ja/settings.json` | enter, factory, window |
-| `packages/views/locales/ko.ts` | workbench, plan, window, first, factory, queue |
+| `packages/views/locales/ko.ts` | workbench, plan, window, first, factory, queue, task-chat |
 | `packages/views/locales/ko/chat.json` | discussion, live-context |
 | `packages/views/locales/ko/issues.json` | pipeline |
 | `packages/views/locales/ko/settings.json` | enter, factory |
-| `packages/views/locales/pt-BR.ts` | workbench, plan, window, first, factory, queue |
+| `packages/views/locales/pt-BR.ts` | workbench, plan, window, first, factory, queue, task-chat |
 | `packages/views/locales/pt-BR/chat.json` | discussion, live-context |
 | `packages/views/locales/pt-BR/issues.json` | pipeline |
 | `packages/views/locales/pt-BR/settings.json` | enter, factory |
-| `packages/views/locales/ru.ts` | workbench, plan, window, first, factory, queue |
+| `packages/views/locales/ru.ts` | workbench, plan, window, first, factory, queue, task-chat |
 | `packages/views/locales/ru/chat.json` | discussion, live-context |
 | `packages/views/locales/ru/issues.json` | pipeline |
 | `packages/views/locales/ru/settings.json` | enter, factory, window |
-| `packages/views/locales/zh-Hans.ts` | workbench, plan, window, first, factory, queue |
+| `packages/views/locales/zh-Hans.ts` | workbench, plan, window, first, factory, queue, task-chat |
 | `packages/views/locales/zh-Hans/chat.json` | discussion, live-context |
 | `packages/views/locales/zh-Hans/issues.json` | pipeline |
 | `packages/views/locales/zh-Hans/settings.json` | enter, factory |
-| `packages/views/locales/zh-Hant.ts` | workbench, plan, window, first, factory, queue |
+| `packages/views/locales/zh-Hant.ts` | workbench, plan, window, first, factory, queue, task-chat |
 | `packages/views/locales/zh-Hant/chat.json` | discussion, live-context |
 | `packages/views/locales/zh-Hant/issues.json` | pipeline |
 | `packages/views/locales/zh-Hant/settings.json` | enter, factory |
@@ -460,7 +463,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/modals/quick-assignee-bar.tsx` | window |
 | `packages/views/modals/registry.tsx` | window |
 | `packages/views/navigation/types.ts` | tabs |
-| `packages/views/package.json` | runfiles, workbench, external, chat, plan, pulls, window, factory, place, queue |
+| `packages/views/package.json` | runfiles, workbench, external, chat, plan, pulls, window, factory, place, queue, task-chat |
 | `packages/views/platform/index.ts` | diffs-pr, annotate, runfiles, workbench, external |
 | `packages/views/plugins/plugin-panel-section.tsx` | window |
 | `packages/views/projects/components/index.ts` | tabs, window |

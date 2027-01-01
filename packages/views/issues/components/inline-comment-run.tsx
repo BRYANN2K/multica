@@ -142,7 +142,7 @@ function lastPendingCall(steps: TraceStep[]): TraceCallStep | undefined {
 }
 
 /** Stop button and its confirmation, shared by the live run row and the reply's pending-call line. */
-function RunStopControl({ task }: { task: AgentTask }) {
+export function RunStopControl({ task }: { task: AgentTask }) {
   const { t } = useT("issues");
   const [confirmStop, setConfirmStop] = useState(false);
   const cancel = useCancelIssueRun(task.issue_id);

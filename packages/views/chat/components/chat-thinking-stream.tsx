@@ -759,13 +759,15 @@ function SourceChip({
 /* Timeline Step Row + Silent Click-to-Inspect Detail Surface                 */
 /* -------------------------------------------------------------------------- */
 
-function ThinkingStepRow({
+export function ThinkingStepRow({
   entry,
   isActive,
   isLiveArrival,
   reduceMotion,
   attachments,
   phase,
+  pending,
+  icon,
 }: {
   entry: ThinkingStepEntry;
   isActive: boolean;
@@ -773,6 +775,10 @@ function ThinkingStepRow({
   reduceMotion: boolean;
   attachments?: Attachment[];
   phase: "streaming" | "settled";
+  /** Where the time will be, while the step runs. */
+  pending?: ReactNode;
+  /** Replaces the dot of a step that has no mark of its own. */
+  icon?: ReactNode;
 }) {
   const { t } = useT("chat");
   const toolCallLabels = useToolCallLabels();
@@ -844,12 +850,14 @@ function ThinkingStepRow({
         <FileSearch className="size-4 text-muted-foreground" />
       )
     ) : (
-      <span
-        className={cn(
-          "chat-think__dot",
-          isActive && "chat-think__dot--active",
-        )}
-      />
+      icon ?? (
+        <span
+          className={cn(
+            "chat-think__dot",
+            isActive && "chat-think__dot--active",
+          )}
+        />
+      )
     );
 
   const isToolRow = entry.kind === "search" || Boolean(entry.call);
@@ -1077,7 +1085,7 @@ function ThinkingStepRow({
           </>
         )}
       </div>
-      {spent !== null && <StepTime ms={spent} />}
+      {spent !== null ? <StepTime ms={spent} /> : isActive && pending}
     </li>
   );
 }

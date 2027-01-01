@@ -9,6 +9,7 @@ import { getCurrentWsId } from "@multica/core/platform";
 import { Button } from "@multica/ui/components/ui/button";
 import { Scan, X } from "@multica/ui/icons";
 import { titleLinkPayload } from "../../common/title-link";
+import { CollapsibleSlot } from "./collapsible-slot";
 import { escapeMarkdownLabel } from "../../editor/utils/escape-markdown-label";
 import { useT } from "../../i18n";
 
@@ -171,5 +172,18 @@ export function ChatLiveContextRestore({ onRestore }: { onRestore: () => void })
         {t(($) => $.input.live_context_restore)}
       </Button>
     </div>
+  );
+}
+
+/** The pill, or the way to put it back, at the top of a composer. */
+export function ChatLiveContextSlot({ live }: { live: ReturnType<typeof useLiveContext> }) {
+  return (
+    <CollapsibleSlot slotKey="chat-live-context-slot" visible={!!live.attached || live.canRestore}>
+      {live.attached ? (
+        <ChatLiveContextPill context={live.attached} onRemove={live.remove} />
+      ) : (
+        live.canRestore && <ChatLiveContextRestore onRestore={live.restore} />
+      )}
+    </CollapsibleSlot>
   );
 }
