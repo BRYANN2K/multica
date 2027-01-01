@@ -11,6 +11,7 @@
  */
 
 import type { IssueStatusIcon } from "./issue-status";
+import type { StartingPoint } from "./starting-point";
 
 export type IssueWorkflowHandlerType =
   | "none"
@@ -80,6 +81,8 @@ export type IssueWorkflowStepInput = ({ status_key: string } | { new_status: New
   Partial<SetWorkflowHandoffRequest>;
 
 export interface IssueWorkflowWriteRequest {
+  /** How a task can begin. Omitted keeps the stored ones. */
+  starting_points?: StartingPoint[];
   name?: string;
   description?: string;
   /**

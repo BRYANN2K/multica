@@ -267,7 +267,7 @@
     "after_merge_note": "La rama que publica se define en el repositorio del proyecto. Cada paso elegido pone en marcha a su responsable.",
     "view": "Lo que muestra el centro",
     "view_default": "Predeterminado",
-    "view_default_note": "La solicitud, o la revisión cuando hay una pull request abierta.",
+    "view_default_note": "La solicitud o su expediente, o la revisión si hay una pull request abierta.",
     "view_unknown": "Vista desconocida ({{kind}})"
   },
   "changes": {
@@ -293,7 +293,8 @@
     "zone_removed": "Zona quitada: {{name}}",
     "zone_changed": "Zona cambiada: {{name}}",
     "after_merge": "Adónde van las tareas tras la fusión",
-    "view": "{{name}}: lo que muestra el centro"
+    "view": "{{name}}: lo que muestra el centro",
+    "starting_points": "Puntos de partida modificados"
   },
   "problems": {
     "name": "Pon nombre a la fábrica.",
@@ -494,7 +495,8 @@
       "criteria": "Criterios",
       "preview": "Vista previa",
       "review": "Revisión",
-      "release": "Publicación"
+      "release": "Publicación",
+      "dossier": "Expediente"
     },
     "past": "{{step}}: paso superado",
     "back": "Volver a {{step}}",

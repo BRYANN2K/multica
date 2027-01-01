@@ -1,0 +1,160 @@
+{
+  "editor": {
+    "title": "開始のしかた",
+    "none": "1つもなければ、新しいタスクはメッセージ欄だけです。",
+    "add": "開始のしかたを追加",
+    "add_template": "テンプレートから",
+    "new_name": "新しい開始のしかた",
+    "name": "名前",
+    "help": "1行の説明",
+    "example": "例",
+    "color": "色",
+    "lane": "開くレーン",
+    "lane_default": "既定のレーン",
+    "sections": "資料のセクション",
+    "section_add": "セクションを追加",
+    "section_new": "新しいセクション",
+    "section_title": "セクション名",
+    "section_help": "何を書くか",
+    "section_kind": "セクションの種類",
+    "key": "エージェントと CLI 用のキー",
+    "fields": "開始時に聞くこと",
+    "field_add": "質問を追加",
+    "field_new": "新しい質問",
+    "field_label": "質問",
+    "field_long": "複数行",
+    "field_required": "必須",
+    "audit": "監査: 調べるだけで何も変えない",
+    "areas": "調べられる対象",
+    "area_add": "対象を追加",
+    "area_new": "新しい対象",
+    "area_name": "名前",
+    "area_help": "含まれる内容",
+    "move_up": "上へ",
+    "move_down": "下へ",
+    "remove": "{{name}}を削除",
+    "invalid": "「{{name}}」には名前が、各項目には固有のキーが必要です。"
+  },
+  "kind": {
+    "text": "テキスト",
+    "list": "リスト",
+    "options": "比較する案",
+    "criteria": "基準",
+    "sources": "出典",
+    "findings": "指摘事項",
+    "unchecked": "未確認"
+  },
+  "templates": {
+    "feature": {
+      "name": "機能",
+      "help": "まとまった機能: 調べて、議論して、設計する。",
+      "fields": {
+        "appetite": "どれくらいの時間をかける価値がありますか？"
+      },
+      "sections": {
+        "pitch": {
+          "title": "提案",
+          "help": "課題と、役立つ最小の答え。"
+        },
+        "sources": {
+          "title": "既存のもの",
+          "help": "読んだリンクと、その内容。"
+        },
+        "options": {
+          "title": "案",
+          "help": "2〜3通りの方法（何もしない案を含む）。"
+        },
+        "criteria": {
+          "title": "受け入れ基準",
+          "help": "1行に1つ、番号付きで: AC-1, AC-2..."
+        },
+        "appetite": {
+          "title": "時間の予算",
+          "help": "見積もりではなく、かける価値のある時間。"
+        },
+        "out_of_scope": {
+          "title": "対象外",
+          "help": "やらないこと。"
+        }
+      }
+    },
+    "bug": {
+      "name": "不具合",
+      "help": "再現し、原因を突き止めて直す。",
+      "fields": {
+        "repro": "再現手順"
+      },
+      "sections": {
+        "repro": {
+          "title": "再現手順",
+          "help": "手順、実際の動きと期待する動き。"
+        },
+        "cause": {
+          "title": "原因",
+          "help": "起きる理由と、その根拠。"
+        },
+        "criteria": {
+          "title": "受け入れ基準",
+          "help": "修正後に満たすべきこと。"
+        }
+      }
+    },
+    "decision": {
+      "name": "決めたい問い",
+      "help": "ほしいのはコードではなく答え。",
+      "sections": {
+        "question": {
+          "title": "問い",
+          "help": "何をいつまでに決めるか。"
+        },
+        "options": {
+          "title": "案",
+          "help": "それぞれの答えとそのコスト。"
+        },
+        "sources": {
+          "title": "出典",
+          "help": "読んだリンクと、その内容。"
+        }
+      }
+    },
+    "audit": {
+      "name": "監査",
+      "help": "何も変えずに現状を調べる。指摘はタスクにできる。",
+      "fields": {
+        "scope": "最初に何を確認しますか？"
+      },
+      "sections": {
+        "findings": {
+          "title": "指摘事項",
+          "help": "重要度・出典・根拠を付ける。"
+        },
+        "holds": {
+          "title": "問題なかった点",
+          "help": "確認して問題なかったもの。"
+        },
+        "unchecked": {
+          "title": "未確認",
+          "help": "対象外にしたものと理由。"
+        }
+      },
+      "areas": {
+        "product": {
+          "name": "プロダクト",
+          "help": "足りない・使われない・矛盾する点"
+        },
+        "design": {
+          "name": "デザイン",
+          "help": "導線、アクセシビリティ、一貫性"
+        },
+        "code": {
+          "name": "コード",
+          "help": "セキュリティ、負債、テスト、速度"
+        },
+        "running": {
+          "name": "本番環境",
+          "help": "エラー、遅さ、バックアップ、コスト"
+        }
+      }
+    }
+  }
+}

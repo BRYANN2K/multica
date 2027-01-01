@@ -1,0 +1,160 @@
+{
+  "editor": {
+    "title": "Puntos de partida",
+    "none": "Sin ninguno, una tarea nueva es un simple cuadro de mensaje.",
+    "add": "Añadir un punto de partida",
+    "add_template": "Desde una plantilla",
+    "new_name": "Nuevo punto de partida",
+    "name": "Nombre",
+    "help": "Una línea de ayuda",
+    "example": "Un ejemplo",
+    "color": "Color",
+    "lane": "Carril que abre",
+    "lane_default": "El carril por defecto",
+    "sections": "Secciones del expediente",
+    "section_add": "Añadir una sección",
+    "section_new": "Nueva sección",
+    "section_title": "Título de la sección",
+    "section_help": "Qué va dentro",
+    "section_kind": "Tipo de sección",
+    "key": "Clave para agentes y la CLI",
+    "fields": "Preguntas al empezar",
+    "field_add": "Añadir una pregunta",
+    "field_new": "Nueva pregunta",
+    "field_label": "Pregunta",
+    "field_long": "Varias líneas",
+    "field_required": "Obligatoria",
+    "audit": "Una auditoría: mira y no cambia nada",
+    "areas": "Qué se puede mirar",
+    "area_add": "Añadir algo que mirar",
+    "area_new": "Nueva área",
+    "area_name": "Nombre",
+    "area_help": "Qué cubre",
+    "move_up": "Subir",
+    "move_down": "Bajar",
+    "remove": "Quitar {{name}}",
+    "invalid": "«{{name}}» necesita un nombre, y cada una de sus partes una clave propia."
+  },
+  "kind": {
+    "text": "Texto",
+    "list": "Lista",
+    "options": "Opciones a comparar",
+    "criteria": "Criterios",
+    "sources": "Fuentes",
+    "findings": "Hallazgos",
+    "unchecked": "Sin revisar"
+  },
+  "templates": {
+    "feature": {
+      "name": "Función",
+      "help": "Un trozo real de producto: investigar, discutir y diseñar.",
+      "fields": {
+        "appetite": "¿Cuánto tiempo merece?"
+      },
+      "sections": {
+        "pitch": {
+          "title": "Propuesta",
+          "help": "El problema y la respuesta útil más pequeña."
+        },
+        "sources": {
+          "title": "Lo que existe",
+          "help": "Enlaces leídos y qué dice cada uno."
+        },
+        "options": {
+          "title": "Opciones",
+          "help": "Dos o tres caminos, incluido no hacer nada."
+        },
+        "criteria": {
+          "title": "Criterios",
+          "help": "Una línea numerada cada uno: AC-1, AC-2..."
+        },
+        "appetite": {
+          "title": "Presupuesto de tiempo",
+          "help": "El tiempo que merece, no una estimación."
+        },
+        "out_of_scope": {
+          "title": "Fuera de alcance",
+          "help": "Lo que no se hará."
+        }
+      }
+    },
+    "bug": {
+      "name": "Error",
+      "help": "Reproducirlo, hallar la causa y corregirlo.",
+      "fields": {
+        "repro": "Cómo verlo"
+      },
+      "sections": {
+        "repro": {
+          "title": "Cómo verlo",
+          "help": "Pasos, qué pasa y qué debería pasar."
+        },
+        "cause": {
+          "title": "Causa",
+          "help": "Por qué ocurre, con la prueba."
+        },
+        "criteria": {
+          "title": "Criterios",
+          "help": "Lo que debe cumplirse tras corregirlo."
+        }
+      }
+    },
+    "decision": {
+      "name": "Una cuestión por decidir",
+      "help": "Se busca una respuesta, no código.",
+      "sections": {
+        "question": {
+          "title": "Cuestión",
+          "help": "Qué hay que decidir y para cuándo."
+        },
+        "options": {
+          "title": "Opciones",
+          "help": "Cada respuesta, con lo que cuesta."
+        },
+        "sources": {
+          "title": "Fuentes",
+          "help": "Enlaces leídos y qué dice cada uno."
+        }
+      }
+    },
+    "audit": {
+      "name": "Auditoría",
+      "help": "Mirar lo que existe sin cambiar nada. Cada hallazgo puede ser una tarea.",
+      "fields": {
+        "scope": "¿Qué revisar primero?"
+      },
+      "sections": {
+        "findings": {
+          "title": "Hallazgos",
+          "help": "Cada uno con gravedad, fuente y prueba."
+        },
+        "holds": {
+          "title": "Lo que aguanta",
+          "help": "Lo revisado que está bien."
+        },
+        "unchecked": {
+          "title": "Sin revisar",
+          "help": "Lo que se dejó fuera y por qué."
+        }
+      },
+      "areas": {
+        "product": {
+          "name": "Producto",
+          "help": "Lo que falta, no se usa o se contradice"
+        },
+        "design": {
+          "name": "Diseño",
+          "help": "Recorridos, accesibilidad, coherencia"
+        },
+        "code": {
+          "name": "Código",
+          "help": "Seguridad, deuda, pruebas, velocidad"
+        },
+        "running": {
+          "name": "En producción",
+          "help": "Errores, lentitud, copias, costes"
+        }
+      }
+    }
+  }
+}

@@ -252,7 +252,7 @@
     "after_merge_note": "發布分支在專案的儲存庫上設定。選取的每個步驟都會啟動其負責人。",
     "view": "中間顯示的內容",
     "view_default": "預設",
-    "view_default_note": "請求內容；有開啟的 Pull Request 時顯示審查。",
+    "view_default_note": "請求或其檔案；有開啟的 pull request 時顯示審查。",
     "view_unknown": "未知檢視（{{kind}}）"
   },
   "changes": {
@@ -278,7 +278,8 @@
     "zone_removed": "已移除區域：{{name}}",
     "zone_changed": "已修改區域：{{name}}",
     "after_merge": "合併後任務的去向",
-    "view": "{{name}}：中間顯示的內容"
+    "view": "{{name}}：中間顯示的內容",
+    "starting_points": "起點已修改"
   },
   "problems": {
     "name": "請為工廠命名。",
@@ -467,7 +468,8 @@
       "criteria": "標準",
       "preview": "預覽",
       "review": "審查",
-      "release": "發佈"
+      "release": "發佈",
+      "dossier": "檔案"
     },
     "past": "{{step}}：已通過",
     "back": "返回 {{step}}",

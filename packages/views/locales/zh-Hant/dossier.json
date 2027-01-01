@@ -1,0 +1,160 @@
+{
+  "editor": {
+    "title": "起點",
+    "none": "沒有起點時，新任務只是一個訊息框。",
+    "add": "新增起點",
+    "add_template": "從範本新增",
+    "new_name": "新起點",
+    "name": "名稱",
+    "help": "一行說明",
+    "example": "範例",
+    "color": "顏色",
+    "lane": "進入的泳道",
+    "lane_default": "預設泳道",
+    "sections": "檔案章節",
+    "section_add": "新增章節",
+    "section_new": "新章節",
+    "section_title": "章節標題",
+    "section_help": "寫什麼",
+    "section_kind": "章節類型",
+    "key": "供智慧體和 CLI 使用的鍵",
+    "fields": "開始時詢問",
+    "field_add": "新增問題",
+    "field_new": "新問題",
+    "field_label": "問題",
+    "field_long": "多行",
+    "field_required": "必填",
+    "audit": "稽核：只檢視，不做任何變更",
+    "areas": "可檢查的內容",
+    "area_add": "新增檢查項",
+    "area_new": "新檢查項",
+    "area_name": "名稱",
+    "area_help": "涵蓋內容",
+    "move_up": "上移",
+    "move_down": "下移",
+    "remove": "移除{{name}}",
+    "invalid": "「{{name}}」需要名稱，且每個部分都要有獨立的鍵。"
+  },
+  "kind": {
+    "text": "文字",
+    "list": "清單",
+    "options": "待比較方案",
+    "criteria": "驗收標準",
+    "sources": "來源",
+    "findings": "稽核發現",
+    "unchecked": "未檢查"
+  },
+  "templates": {
+    "feature": {
+      "name": "功能",
+      "help": "一塊真正的產品能力：調研、辯論、設計。",
+      "fields": {
+        "appetite": "值得投入多少時間？"
+      },
+      "sections": {
+        "pitch": {
+          "title": "提案",
+          "help": "問題與最小可用的解法。"
+        },
+        "sources": {
+          "title": "現有情況",
+          "help": "讀過的連結及各自要點。"
+        },
+        "options": {
+          "title": "方案",
+          "help": "兩三種做法，包括什麼都不做。"
+        },
+        "criteria": {
+          "title": "驗收標準",
+          "help": "每行一條並編號：AC-1、AC-2..."
+        },
+        "appetite": {
+          "title": "投入上限",
+          "help": "值得花的時間，而不是估算。"
+        },
+        "out_of_scope": {
+          "title": "不做什麼",
+          "help": "明確不做的事。"
+        }
+      }
+    },
+    "bug": {
+      "name": "缺陷",
+      "help": "重現、找出原因、修復。",
+      "fields": {
+        "repro": "如何重現"
+      },
+      "sections": {
+        "repro": {
+          "title": "如何重現",
+          "help": "步驟、實際結果與期望結果。"
+        },
+        "cause": {
+          "title": "原因",
+          "help": "發生原因及證據。"
+        },
+        "criteria": {
+          "title": "驗收標準",
+          "help": "修復後必須滿足的條件。"
+        }
+      }
+    },
+    "decision": {
+      "name": "待定問題",
+      "help": "要的是答案，不是程式碼。",
+      "sections": {
+        "question": {
+          "title": "問題",
+          "help": "要決定什麼、何時決定。"
+        },
+        "options": {
+          "title": "方案",
+          "help": "每個答案及其代價。"
+        },
+        "sources": {
+          "title": "來源",
+          "help": "讀過的連結及各自要點。"
+        }
+      }
+    },
+    "audit": {
+      "name": "稽核",
+      "help": "只看現狀，不做變更。每條發現都可以變成任務。",
+      "fields": {
+        "scope": "優先檢查什麼？"
+      },
+      "sections": {
+        "findings": {
+          "title": "發現",
+          "help": "每條附嚴重程度、來源和證據。"
+        },
+        "holds": {
+          "title": "站得住的部分",
+          "help": "已檢查且沒有問題的內容。"
+        },
+        "unchecked": {
+          "title": "未檢查",
+          "help": "遺漏了什麼及原因。"
+        }
+      },
+      "areas": {
+        "product": {
+          "name": "產品",
+          "help": "缺少、無用或自相矛盾之處"
+        },
+        "design": {
+          "name": "設計",
+          "help": "流程、無障礙、一致性"
+        },
+        "code": {
+          "name": "程式碼",
+          "help": "安全、技術債、測試、速度"
+        },
+        "running": {
+          "name": "線上",
+          "help": "錯誤、緩慢、備份、成本"
+        }
+      }
+    }
+  }
+}

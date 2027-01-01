@@ -11,6 +11,7 @@ import type {
   IssueWorkflowHandler,
   IssueWorkflowStepInput,
   IssueWorkflowWriteRequest,
+  StartingPoint,
   WorkflowLane,
   WorkflowZone,
 } from "@multica/core/types";
@@ -38,6 +39,8 @@ export interface Draft {
   default_lane_key?: string;
   merged_status_key?: string;
   released_status_key?: string;
+  /** Absent on a draft saved before they existed: publishing keeps the published ones. */
+  starting_points?: StartingPoint[];
   /** Icon and color changes of existing statuses, applied when publishing. */
   status_edits?: Record<string, { icon?: string; color?: string; name?: string }>;
 }
@@ -53,7 +56,7 @@ const NONE: IssueWorkflowHandler = { type: "none" };
 export const blankStep = (status_key: string, rest: Partial<DraftStep> = {}): DraftStep => ({ status_key, handler: NONE, instructions: "", ...rest });
 
 /** A workflow or its saved draft, as something to edit. */
-export function draftOf(workflow: Pick<FactoryWorkflow, "name" | "description" | "steps" | "lanes" | "zones" | "default_lane_key" | "merged_status_key" | "released_status_key">): Draft {
+export function draftOf(workflow: Pick<FactoryWorkflow, "name" | "description" | "steps" | "lanes" | "zones" | "default_lane_key" | "merged_status_key" | "released_status_key" | "starting_points">): Draft {
   return {
     name: workflow.name ?? "",
     description: workflow.description ?? "",
@@ -63,6 +66,7 @@ export function draftOf(workflow: Pick<FactoryWorkflow, "name" | "description" |
     default_lane_key: workflow.default_lane_key,
     merged_status_key: workflow.merged_status_key,
     released_status_key: workflow.released_status_key,
+    starting_points: workflow.starting_points?.map((p) => ({ ...p })),
   };
 }
 
@@ -201,6 +205,9 @@ export function removeLane(draft: Draft, key: string): Draft {
     lanes,
     default_lane_key: draft.default_lane_key === key ? lanes[0]?.key : draft.default_lane_key,
     steps: draft.steps.map((s) => (s.lane_keys ? { ...s, lane_keys: s.lane_keys.filter((k) => k !== key) } : s)),
+    ...(draft.starting_points
+      ? { starting_points: draft.starting_points.map((p) => (p.lane_key === key ? { ...p, lane_key: undefined } : p)) }
+      : {}),
   };
 }
 
@@ -318,7 +325,8 @@ export type ChangeKind =
   | "zone_added"
   | "zone_removed"
   | "zone_changed"
-  | "after_merge";
+  | "after_merge"
+  | "starting_points";
 
 export interface Change {
   kind: ChangeKind;
@@ -369,6 +377,7 @@ export function changes(base: Draft, next: Draft): Change[] {
   if ((base.default_lane_key ?? "") !== (next.default_lane_key ?? "") && base.lanes.length && next.lanes.length)
     out.push({ kind: "lane_changed", key: next.default_lane_key });
   if (!same([base.merged_status_key || null, base.released_status_key || null], [next.merged_status_key || null, next.released_status_key || null])) out.push({ kind: "after_merge" });
+  if (next.starting_points && !same(base.starting_points ?? [], next.starting_points)) out.push({ kind: "starting_points" });
   return out;
 }
 
@@ -482,6 +491,7 @@ export function writeOf(draft: Draft, options: { isDefault?: boolean; placeholde
     default_lane_key: draft.default_lane_key ?? "",
     merged_status_key: options.placeholders || real.has(draft.merged_status_key ?? "") ? (draft.merged_status_key ?? "") : "",
     released_status_key: options.placeholders || real.has(draft.released_status_key ?? "") ? (draft.released_status_key ?? "") : "",
+    ...(draft.starting_points ? { starting_points: draft.starting_points.map((p) => ({ ...p, lane_key: p.lane_key && lanes.has(p.lane_key) ? p.lane_key : undefined })) } : {}),
   } as IssueWorkflowWriteRequest;
 }
 
@@ -508,5 +518,6 @@ export function documentOf(draft: Draft, name = draft.name.trim()): FactoryDraft
     default_lane_key: draft.default_lane_key ?? "",
     merged_status_key: draft.merged_status_key ?? "",
     released_status_key: draft.released_status_key ?? "",
+    ...(write.starting_points ? { starting_points: write.starting_points } : {}),
   };
 }

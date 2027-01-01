@@ -267,7 +267,7 @@
     "after_merge_note": "A branch que publica é definida no repositório do projeto. Cada etapa escolhida aciona seu responsável.",
     "view": "O que o centro mostra",
     "view_default": "Padrão",
-    "view_default_note": "O pedido, ou a revisão quando há um pull request aberto.",
+    "view_default_note": "O pedido ou o seu dossiê, ou a revisão quando há um pull request aberto.",
     "view_unknown": "Visualização desconhecida ({{kind}})"
   },
   "changes": {
@@ -293,7 +293,8 @@
     "zone_removed": "Zona removida: {{name}}",
     "zone_changed": "Zona alterada: {{name}}",
     "after_merge": "Para onde vão as tarefas após o merge",
-    "view": "{{name}}: o que o centro mostra"
+    "view": "{{name}}: o que o centro mostra",
+    "starting_points": "Pontos de partida alterados"
   },
   "problems": {
     "name": "Dê um nome à fábrica.",
@@ -494,7 +495,8 @@
       "criteria": "Critérios",
       "preview": "Prévia",
       "review": "Revisão",
-      "release": "Publicação"
+      "release": "Publicação",
+      "dossier": "Dossiê"
     },
     "past": "{{step}}: etapa concluída",
     "back": "Voltar para {{step}}",

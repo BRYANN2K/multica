@@ -19,6 +19,7 @@ import esPlan from "./es/plan.json";
 import esWorkbench from "./es/workbench.json";
 import esWindow from "./es/window.json";
 import esFactory from "./es/factory.json";
+import esDossier from "./es/dossier.json";
 import esPanel from "./es/panel.json";
 import esFirst from "./es/first.json";
 import esModel from "./es/model.json";
@@ -59,6 +60,7 @@ const resources: LocaleResources = {
   workbench: esWorkbench,
   window: esWindow,
   factory: esFactory,
+  dossier: esDossier,
   panel: esPanel,
   first: esFirst,
   model: esModel,

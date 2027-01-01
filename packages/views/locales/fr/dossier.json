@@ -1,0 +1,160 @@
+{
+  "editor": {
+    "title": "Points de départ",
+    "none": "Sans point de départ, une nouvelle tâche est un simple champ de message.",
+    "add": "Ajouter un point de départ",
+    "add_template": "À partir d’un modèle",
+    "new_name": "Nouveau point de départ",
+    "name": "Nom",
+    "help": "Une ligne d’aide",
+    "example": "Un exemple",
+    "color": "Couleur",
+    "lane": "Voie ouverte",
+    "lane_default": "La voie par défaut",
+    "sections": "Sections du dossier",
+    "section_add": "Ajouter une section",
+    "section_new": "Nouvelle section",
+    "section_title": "Titre de la section",
+    "section_help": "Ce qu’on y met",
+    "section_kind": "Type de section",
+    "key": "Clé pour les agents et la CLI",
+    "fields": "Demandé au départ",
+    "field_add": "Ajouter une question",
+    "field_new": "Nouvelle question",
+    "field_label": "Question",
+    "field_long": "Quelques lignes",
+    "field_required": "Obligatoire",
+    "audit": "Un audit : il regarde et ne change rien",
+    "areas": "Ce qu’on peut regarder",
+    "area_add": "Ajouter un sujet à regarder",
+    "area_new": "Nouveau sujet",
+    "area_name": "Nom",
+    "area_help": "Ce qu’il couvre",
+    "move_up": "Monter",
+    "move_down": "Descendre",
+    "remove": "Retirer {{name}}",
+    "invalid": "« {{name}} » a besoin d’un nom, et chaque partie de sa propre clé."
+  },
+  "kind": {
+    "text": "Texte",
+    "list": "Liste",
+    "options": "Options à comparer",
+    "criteria": "Critères",
+    "sources": "Sources",
+    "findings": "Constats",
+    "unchecked": "Pas regardé"
+  },
+  "templates": {
+    "feature": {
+      "name": "Fonctionnalité",
+      "help": "Un vrai morceau de produit : chercher, débattre, concevoir.",
+      "fields": {
+        "appetite": "Combien de temps cela mérite-t-il ?"
+      },
+      "sections": {
+        "pitch": {
+          "title": "Proposition",
+          "help": "Le problème et la plus petite réponse utile."
+        },
+        "sources": {
+          "title": "Ce qui existe",
+          "help": "Les liens lus, et ce que dit chacun."
+        },
+        "options": {
+          "title": "Options",
+          "help": "Deux ou trois voies, dont ne rien faire."
+        },
+        "criteria": {
+          "title": "Critères",
+          "help": "Une ligne numérotée chacun : AC-1, AC-2..."
+        },
+        "appetite": {
+          "title": "Appétit",
+          "help": "Le temps que cela mérite, pas une estimation."
+        },
+        "out_of_scope": {
+          "title": "Hors sujet",
+          "help": "Ce qu’on ne fera pas."
+        }
+      }
+    },
+    "bug": {
+      "name": "Bug",
+      "help": "On reproduit, on trouve la cause, puis on corrige.",
+      "fields": {
+        "repro": "Comment le voir"
+      },
+      "sections": {
+        "repro": {
+          "title": "Comment le voir",
+          "help": "Les étapes, ce qui arrive et ce qui devrait."
+        },
+        "cause": {
+          "title": "Cause",
+          "help": "Pourquoi cela arrive, avec la preuve."
+        },
+        "criteria": {
+          "title": "Critères",
+          "help": "Ce qui doit tenir une fois corrigé."
+        }
+      }
+    },
+    "decision": {
+      "name": "Question à trancher",
+      "help": "On veut une réponse, pas du code.",
+      "sections": {
+        "question": {
+          "title": "Question",
+          "help": "Ce qu’il faut décider, et pour quand."
+        },
+        "options": {
+          "title": "Options",
+          "help": "Chaque réponse, avec son coût."
+        },
+        "sources": {
+          "title": "Sources",
+          "help": "Les liens lus, et ce que dit chacun."
+        }
+      }
+    },
+    "audit": {
+      "name": "Audit",
+      "help": "Regarder ce qui existe, sans rien changer. Chaque constat peut devenir une tâche.",
+      "fields": {
+        "scope": "Que vérifier en premier ?"
+      },
+      "sections": {
+        "findings": {
+          "title": "Constats",
+          "help": "Chacun avec sa gravité, sa source et sa preuve."
+        },
+        "holds": {
+          "title": "Ce qui tient",
+          "help": "Ce qui a été vérifié et tient."
+        },
+        "unchecked": {
+          "title": "Pas regardé",
+          "help": "Ce qui a été laissé de côté, et pourquoi."
+        }
+      },
+      "areas": {
+        "product": {
+          "name": "Produit",
+          "help": "Ce qui manque, ne sert pas ou se contredit"
+        },
+        "design": {
+          "name": "Design",
+          "help": "Parcours, accessibilité, cohérence"
+        },
+        "code": {
+          "name": "Code",
+          "help": "Sécurité, dette, tests, vitesse"
+        },
+        "running": {
+          "name": "En production",
+          "help": "Erreurs, lenteurs, sauvegardes, coûts"
+        }
+      }
+    }
+  }
+}

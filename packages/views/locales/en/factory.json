@@ -267,7 +267,7 @@
     "after_merge_note": "The project's repository says which branch publishes. Each of these steps starts the one it belongs to.",
     "view": "What the centre shows",
     "view_default": "Default",
-    "view_default_note": "The request, or the review when a pull request is open.",
+    "view_default_note": "The request or its dossier, or the review when a pull request is open.",
     "view_unknown": "Unknown view ({{kind}})"
   },
   "changes": {
@@ -293,7 +293,8 @@
     "zone_removed": "Zone removed: {{name}}",
     "zone_changed": "Zone changed: {{name}}",
     "after_merge": "Where tasks go after the merge",
-    "view": "{{name}}: what the centre shows"
+    "view": "{{name}}: what the centre shows",
+    "starting_points": "Starting points changed"
   },
   "problems": {
     "name": "Name the factory.",
@@ -494,7 +495,8 @@
       "criteria": "Criteria",
       "preview": "Preview",
       "review": "Review",
-      "release": "Release"
+      "release": "Release",
+      "dossier": "Dossier"
     },
     "past": "{{step}}, done",
     "back": "Back to {{step}}",
