@@ -6,7 +6,7 @@
 import type { FactoryStep, FactoryTaskState, WorkflowLane } from "../types/factory";
 
 /** Statuses that stand beside the path; shown only while the task is on one. */
-const ASIDE: readonly string[] = ["backlog", "blocked", "cancelled"];
+export const ASIDE: readonly string[] = ["backlog", "blocked", "cancelled"];
 
 export type TaskStepState =
   | "passed"
@@ -70,7 +70,8 @@ function laneOf(input: Pick<TaskStepsInput, "lanes" | "defaultLaneKey" | "laneKe
   return known(input.laneKey) ?? known(input.defaultLaneKey) ?? lanes[0]?.key ?? null;
 }
 
-function takes(step: FactoryStep, lane: string | null, lanes: readonly WorkflowLane[]): boolean {
+/** Whether a task on `lane` goes through a step. */
+export function takes(step: FactoryStep, lane: string | null, lanes: readonly WorkflowLane[]): boolean {
   // Keys of removed lanes do not count.
   const own = (step.lane_keys ?? []).filter((key) => lanes.some((l) => l.key === key));
   return !lane || own.length === 0 || own.includes(lane);
