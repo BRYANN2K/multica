@@ -163,5 +163,16 @@
     "tasks_shown": "Tarefas sob um projeto",
     "running_shown": "Tarefas em execução também sob o projeto",
     "show": "Mostrar {{name}}"
+  },
+  "plans": {
+    "title": "O que resta dos seus planos",
+    "button": "Planos: {{list}}",
+    "unknown": "desconhecido",
+    "used_by": "Usado por {{names}}",
+    "nobody": "Nenhum agente no momento",
+    "fallback": "{{agent}} passa para {{model}} como reserva",
+    "machines_one": "Em {{count}} máquina",
+    "machines_many": "Em {{count}} máquinas",
+    "machines_other": "Em {{count}} máquinas"
   }
 }

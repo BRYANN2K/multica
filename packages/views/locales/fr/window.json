@@ -163,5 +163,16 @@
     "tasks_shown": "Tâches sous un projet",
     "running_shown": "Tâches en cours aussi sous leur projet",
     "show": "Afficher {{name}}"
+  },
+  "plans": {
+    "title": "Ce qui reste de vos forfaits",
+    "button": "Forfaits : {{list}}",
+    "unknown": "inconnu",
+    "used_by": "Utilisé par {{names}}",
+    "nobody": "Aucun agent en ce moment",
+    "fallback": "{{agent}} passe sur {{model}} en secours",
+    "machines_one": "Sur {{count}} machine",
+    "machines_many": "Sur {{count}} machines",
+    "machines_other": "Sur {{count}} machines"
   }
 }

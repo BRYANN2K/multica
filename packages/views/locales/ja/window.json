@@ -151,5 +151,14 @@
     "tasks_shown": "プロジェクトの下に表示するタスク",
     "running_shown": "実行中のタスクをプロジェクトの下にも表示",
     "show": "{{name}} を表示"
+  },
+  "plans": {
+    "title": "プランの残量",
+    "button": "プラン: {{list}}",
+    "unknown": "不明",
+    "used_by": "利用中: {{names}}",
+    "nobody": "現在利用しているエージェントはいません",
+    "fallback": "{{agent}} の予備モデル: {{model}}",
+    "machines_other": "{{count}} 台のマシン"
   }
 }

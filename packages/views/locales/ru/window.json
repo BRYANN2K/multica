@@ -187,5 +187,17 @@
     "tasks_shown": "Задач под проектом",
     "running_shown": "Выполняемые задачи также под проектом",
     "show": "Показывать: {{name}}"
+  },
+  "plans": {
+    "title": "Что осталось по вашим тарифам",
+    "button": "Тарифы: {{list}}",
+    "unknown": "неизвестно",
+    "used_by": "Используют: {{names}}",
+    "nobody": "Сейчас без агентов",
+    "fallback": "{{agent}}: резервная модель {{model}}",
+    "machines_one": "На {{count}} компьютере",
+    "machines_few": "На {{count}} компьютерах",
+    "machines_many": "На {{count}} компьютерах",
+    "machines_other": "На {{count}} компьютерах"
   }
 }
