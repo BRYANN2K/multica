@@ -176,10 +176,10 @@ func readFactoryFile(path string, body map[string]any) error {
 	}
 	for key, value := range fields {
 		switch key {
-		case "lanes", "zones", "default_lane_key", "merged_status_key", "released_status_key":
+		case "lanes", "zones", "default_lane_key", "merged_status_key", "released_status_key", "starting_points":
 			body[key] = value
 		default:
-			return fmt.Errorf("--factory-file: unknown field %q; use lanes, zones, default_lane_key, merged_status_key or released_status_key", key)
+			return fmt.Errorf("--factory-file: unknown field %q; use lanes, zones, default_lane_key, merged_status_key, released_status_key or starting_points", key)
 		}
 	}
 	return nil

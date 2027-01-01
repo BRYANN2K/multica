@@ -96,6 +96,8 @@ type IssueWorkflowResponse struct {
 	Zones          []issueworkflow.Zone `json:"zones"`
 	DefaultLaneKey string               `json:"default_lane_key,omitempty"`
 	issueworkflow.AfterMerge
+	// StartingPoints is how a task of the workflow can begin.
+	StartingPoints []issueworkflow.StartingPoint `json:"starting_points"`
 	// Draft holds saved edits that are not in use; null when there are none.
 	Draft *FactoryDraftDocument `json:"draft"`
 	// Version names this state of the workflow, finer than updated_at. A write
@@ -196,6 +198,7 @@ func issueWorkflowToResponse(row db.IssueWorkflow, def issueworkflow.Definition,
 		Zones:          append([]issueworkflow.Zone{}, def.Zones...),
 		DefaultLaneKey: def.DefaultLaneKey,
 		AfterMerge:     def.AfterMerge,
+		StartingPoints: append([]issueworkflow.StartingPoint{}, def.StartingPoints...),
 		Draft:          draft,
 		Version:        workflowVersion(row.UpdatedAt),
 
@@ -428,6 +431,8 @@ type IssueWorkflowWriteRequest struct {
 	// Where a merge, and a merge that publishes, move the task.
 	MergedStatusKey   *string `json:"merged_status_key,omitempty"`
 	ReleasedStatusKey *string `json:"released_status_key,omitempty"`
+	// StartingPoints omitted keeps the stored ones.
+	StartingPoints *[]issueworkflow.StartingPoint `json:"starting_points,omitempty"`
 	// BaseVersion is the version the edit started from. Sent, a workflow that
 	// changed since is refused with workflow_changed.
 	BaseVersion *string `json:"base_version,omitempty"`
