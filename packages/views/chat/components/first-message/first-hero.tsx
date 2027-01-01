@@ -6,6 +6,7 @@ import type { Agent, Project } from "@multica/core/types";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@multica/ui/components/ui/tooltip";
 import { cn } from "@multica/ui/lib/utils";
 import { useT } from "../../../i18n";
+import { useInStudio } from "../../../window/window-host";
 import { ProjectPicker } from "../../../projects/components/project-picker";
 import { AgentBand } from "./agent-band";
 import { AgentMark } from "./agent-mark";
@@ -62,6 +63,8 @@ export function FirstHero({
   const rootRef = useRef<HTMLDivElement>(null);
   const leaving = leavingHeight !== null;
   const project = projects.find((item) => item.id === projectId);
+  // The Studio frame's home has lists under the box: the title sits on it.
+  const studio = useInStudio();
   const description = agent.description?.trim();
   const choosable = options.agents.some((other) => other.id !== agent.id);
 
@@ -164,7 +167,7 @@ export function FirstHero({
         "z-10 flex min-h-0 flex-col justify-end px-6 pb-4 text-center",
         leaving
           ? "pointer-events-none absolute inset-x-0 top-0 -translate-y-2 opacity-0 transition-[opacity,translate] duration-150 ease-ui-in motion-reduce:transition-none"
-          : docked
+          : docked || studio
             ? "relative flex-1"
             : // A long draft takes its room from here before it scrolls.
               "relative shrink-[999] grow-0 basis-[calc(73.5%-3.25rem)] [@media(max-height:35rem)]:basis-2/5",
