@@ -199,18 +199,52 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
     return map;
   }, [model.path, model.done]);
 
-  // Primary forward links between consecutive steps stay visible even when a step routes by instructions.
-  const isSpine = useCallback(
-    (route: LayoutRoute) => {
-      if (route.kind === "next") return true;
-      if (route.kind !== "route") return false;
-      if (route.from === "band" || route.to === "band") return true;
-      const fromIndex = stepOrder.get(route.from);
-      const toIndex = stepOrder.get(route.to);
-      return fromIndex !== undefined && toIndex === fromIndex + 1;
-    },
-    [stepOrder],
-  );
+  // Keep every card connected at rest without restoring crossing spaghetti:
+  // 1) Explicit `next` edges and adjacent forward `route` edges.
+  // 2) For any step without a visible outgoing edge, its nearest forward `route` (or sole back-loop edge).
+  // 3) For any step (after the first) without a visible incoming edge, its nearest incoming forward `route`.
+  const primaryRouteIds = useMemo(() => {
+    const ids = new Set<string>();
+    const hasOut = new Set<string>();
+    const hasIn = new Set<string>();
+    const add = (r: LayoutRoute) => {
+      ids.add(r.id);
+      hasOut.add(r.from);
+      hasIn.add(r.to);
+    };
+    const distance = (r: LayoutRoute) => {
+      const a = stepOrder.get(r.from);
+      const b = stepOrder.get(r.to);
+      return a !== undefined && b !== undefined ? b - a : Number.POSITIVE_INFINITY;
+    };
+    for (const r of layout.routes) {
+      if (r.kind === "next" || (r.kind === "route" && (r.from === "band" || r.to === "band" || distance(r) === 1))) {
+        add(r);
+      }
+    }
+    for (const step of model.path) {
+      if (hasOut.has(step.key)) continue;
+      const forward = layout.routes
+        .filter((r) => r.from === step.key && r.kind === "route" && distance(r) > 0)
+        .sort((a, b) => distance(a) - distance(b));
+      if (forward[0]) {
+        add(forward[0]);
+      } else {
+        const only = layout.routes.filter((r) => r.from === step.key && r.kind === "back");
+        if (only.length === 1) add(only[0]!);
+      }
+    }
+    for (const step of model.path.slice(1)) {
+      if (hasIn.has(step.key)) continue;
+      const incoming = layout.routes
+        .filter((r) => r.to === step.key && r.kind === "route" && distance(r) > 0)
+        .sort((a, b) => distance(a) - distance(b));
+      if (incoming[0]) add(incoming[0]);
+    }
+    return ids;
+  }, [layout.routes, model.path, stepOrder]);
+
+  const isSpine = useCallback((route: LayoutRoute) => primaryRouteIds.has(route.id), [primaryRouteIds]);
 
   const focusedStep = hoveredStep ?? selected ?? null;
   const dim = useCallback(
@@ -221,7 +255,7 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
         return route.from === "band" || route.to === "band" ? 0.8 : 0.14;
       }
       if (isEditing) return BASE_ALPHA[route.kind];
-      // Live map: keep the forward spine between consecutive cards visible at rest; reveal return/jump wires on hover or selection.
+      // Live map: keep primary connections visible at rest so no card is orphaned; reveal secondary return/jump wires on hover or selection.
       if (isSpine(route)) return BASE_ALPHA.next;
       if (focusedStep && (route.from === focusedStep || route.to === focusedStep)) return 0.92;
       return 0;
