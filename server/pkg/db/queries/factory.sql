@@ -80,8 +80,10 @@ ON CONFLICT (issue_id) DO UPDATE SET
     held_at = excluded.held_at;
 
 -- name: ReleaseIssueWorkflowHold :execrows
--- Returns are counted again from now.
-UPDATE issue_workflow_state SET hold_reason = '', held_at = NULL, released_at = clock_timestamp()
+-- Returns are counted again from now, after a returns hold only: letting a task
+-- go that waited for a model forgives none.
+UPDATE issue_workflow_state SET hold_reason = '', held_at = NULL,
+    released_at = CASE WHEN hold_reason = 'returns_limit' THEN clock_timestamp() ELSE released_at END
 WHERE issue_id = sqlc.arg('issue_id')::uuid
   AND workspace_id = sqlc.arg('workspace_id')::uuid
   AND hold_reason <> '';

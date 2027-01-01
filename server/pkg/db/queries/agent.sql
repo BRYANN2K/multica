@@ -1433,6 +1433,8 @@ WHERE id = (
     WHERE atq.agent_id = @agent_id
       AND atq.runtime_id = @runtime_id
       AND atq.status = 'queued'
+      -- A queued run with a later fire_at waits for its plan (migration 1113).
+      AND (atq.fire_at IS NULL OR atq.fire_at <= now())
       AND (atq.context->>'wakeup_id' IS NULL OR EXISTS (SELECT 1 FROM issue_wakeup w WHERE w.id=(atq.context->>'wakeup_id')::uuid AND w.disabled_at IS NULL AND w.revision=(atq.context->>'wakeup_revision')::bigint))
       AND EXISTS (
           SELECT 1
@@ -3341,6 +3343,7 @@ LEFT JOIN LATERAL (
       AND atq.status = 'queued'
       AND (pair.is_bound OR atq.context->'chat_model'->>'runtime_id' = atq.runtime_id::text)
       AND r.status = 'online'
+      AND (atq.fire_at IS NULL OR atq.fire_at <= now())
       AND (atq.context->>'wakeup_id' IS NULL OR EXISTS (SELECT 1 FROM issue_wakeup w WHERE w.id=(atq.context->>'wakeup_id')::uuid AND w.disabled_at IS NULL AND w.revision=(atq.context->>'wakeup_revision')::bigint))
       AND NOT EXISTS (
           SELECT 1 FROM agent_task_queue checking
@@ -3414,7 +3417,7 @@ ORDER BY head.claim_rank ASC NULLS LAST, a.id;
 SELECT MIN(fire_at)::timestamptz
 FROM agent_task_queue t
 WHERE t.runtime_id = ANY(@runtime_ids::uuid[])
-  AND t.status = 'deferred'
+  AND (t.status = 'deferred' OR (t.status = 'queued' AND t.fire_at > now()))
   AND EXISTS (
     SELECT 1 FROM agent_runtime r
     WHERE r.id = t.runtime_id

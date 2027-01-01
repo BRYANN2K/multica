@@ -88,6 +88,7 @@ func (h *Handler) SetIssueLane(w http.ResponseWriter, r *http.Request) {
 		return
 	default:
 		actorType, actorID := h.resolveActor(r, userID, uuidToString(issue.WorkspaceID))
+		h.releaseModelWaits(ctx, issue.WorkspaceID, issue.ID)
 		h.publishIssueSnapshots(ctx, []db.Issue{updated}, actorType, actorID)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"issue_id": uuidToString(issue.ID), "lane_key": textToPtr(lane)})

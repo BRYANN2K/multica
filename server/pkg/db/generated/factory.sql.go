@@ -114,7 +114,7 @@ func (q *Queries) DeleteWorkspaceIssueWorkflowStates(ctx context.Context, worksp
 }
 
 const getIssueWorkflowState = `-- name: GetIssueWorkflowState :one
-SELECT issue_id, workspace_id, hold_reason, hold_status_key, hold_returns, hold_max_returns, hold_person_id, held_at, released_at, gate_fingerprint FROM issue_workflow_state
+SELECT issue_id, workspace_id, hold_reason, hold_status_key, hold_returns, hold_max_returns, hold_person_id, held_at, released_at, gate_fingerprint, model_settings FROM issue_workflow_state
 WHERE issue_id = $1::uuid
   AND workspace_id = $2::uuid
 `
@@ -138,6 +138,7 @@ func (q *Queries) GetIssueWorkflowState(ctx context.Context, arg GetIssueWorkflo
 		&i.HeldAt,
 		&i.ReleasedAt,
 		&i.GateFingerprint,
+		&i.ModelSettings,
 	)
 	return i, err
 }
@@ -282,7 +283,8 @@ func (q *Queries) LockIssueWorkflow(ctx context.Context, arg LockIssueWorkflowPa
 }
 
 const releaseIssueWorkflowHold = `-- name: ReleaseIssueWorkflowHold :execrows
-UPDATE issue_workflow_state SET hold_reason = '', held_at = NULL, released_at = clock_timestamp()
+UPDATE issue_workflow_state SET hold_reason = '', held_at = NULL,
+    released_at = CASE WHEN hold_reason = 'returns_limit' THEN clock_timestamp() ELSE released_at END
 WHERE issue_id = $1::uuid
   AND workspace_id = $2::uuid
   AND hold_reason <> ''
@@ -293,7 +295,8 @@ type ReleaseIssueWorkflowHoldParams struct {
 	WorkspaceID pgtype.UUID `json:"workspace_id"`
 }
 
-// Returns are counted again from now.
+// Returns are counted again from now, after a returns hold only: letting a task
+// go that waited for a model forgives none.
 func (q *Queries) ReleaseIssueWorkflowHold(ctx context.Context, arg ReleaseIssueWorkflowHoldParams) (int64, error) {
 	result, err := q.db.Exec(ctx, releaseIssueWorkflowHold, arg.IssueID, arg.WorkspaceID)
 	if err != nil {

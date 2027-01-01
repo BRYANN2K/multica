@@ -468,6 +468,8 @@ type AgentTaskResponse struct {
 	// than the Default (MUL-7420). Absent keeps the brief unchanged.
 	ProjectWorkflow       *TaskProjectWorkflowData `json:"project_workflow,omitempty"`
 	ThreadName            string                   `json:"thread_name,omitempty"` // semantic title for provider-native session/thread history
+	// RunModel is which model was chosen for the run and which one worked.
+	RunModel *TaskRunModel `json:"run_model,omitempty"`
 	Status                string                   `json:"status"`
 	Priority              int32                    `json:"priority"`
 	DispatchedAt          *string                  `json:"dispatched_at"`
@@ -944,6 +946,9 @@ type TaskAgentData struct {
 	// (issue #3260). Other providers ignore the payload entirely. Sent
 	// raw so the daemon can evolve its schema without a server roundtrip.
 	RuntimeConfig json.RawMessage `json:"runtime_config,omitempty"`
+	// RunModel names the models of this run in place of the fields above, for a
+	// daemon that advertises protocol.DaemonCapabilityRunModelV1.
+	RunModel *protocol.RunModel `json:"run_model,omitempty"`
 	// AppsOverlayMerged reports that McpConfig carries the Connected Apps
 	// overlay, and McpConfigWithoutApps is McpConfig before it was merged in:
 	// the agent's own servers and its workspace bindings. A daemon whose
@@ -1042,6 +1047,7 @@ func taskToResponse(t db.AgentTaskQueue, workspaceID string) AgentTaskResponse {
 			return ""
 		}(),
 		CancelledBy: taskCancellationActorToResponse(t),
+		RunModel:    taskRunModel(t),
 
 		ID:                     uuidToString(t.ID),
 		AgentID:                uuidToString(t.AgentID),

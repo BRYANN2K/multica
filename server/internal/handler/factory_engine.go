@@ -308,6 +308,13 @@ func (h *Handler) ReleaseIssueWorkflowHold(w http.ResponseWriter, r *http.Reques
 		writeError(w, http.StatusForbidden, "only a person can let a held task go")
 		return
 	}
+	state, err := h.Queries.GetIssueWorkflowState(r.Context(), db.GetIssueWorkflowStateParams{
+		IssueID: issue.ID, WorkspaceID: issue.WorkspaceID,
+	})
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		writeError(w, http.StatusInternalServerError, "failed to release the task")
+		return
+	}
 	released, err := h.Queries.ReleaseIssueWorkflowHold(r.Context(), db.ReleaseIssueWorkflowHoldParams{
 		IssueID: issue.ID, WorkspaceID: issue.WorkspaceID,
 	})
@@ -318,6 +325,15 @@ func (h *Handler) ReleaseIssueWorkflowHold(w http.ResponseWriter, r *http.Reques
 	if released == 0 {
 		writeErrorCode(w, http.StatusConflict, "issue_not_held", "this task is not held")
 		return
+	}
+	// A task held for a model starts the run it was waiting to start, whoever
+	// asked for it; entering the step again would start another one.
+	if state.HoldReason == HoldReasonNoModel {
+		if source, err := h.Queries.GetLastExhaustedRun(r.Context(), issue.ID); err == nil {
+			h.publishIssueSnapshots(r.Context(), []db.Issue{issue}, "member", userID)
+			h.rerunIssue(w, r, issue, source, false)
+			return
+		}
 	}
 	ctx := h.withWakeupActor(r).Context()
 	updated, moved, err := h.moveByWorkflow(ctx, issue, issue.Status, "workflow_release")
