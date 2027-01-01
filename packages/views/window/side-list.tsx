@@ -28,7 +28,7 @@ const TOP_ROW = cn(
   SIDE_FOCUS,
 );
 
-function SidePins({ wsId }: { wsId: string }) {
+export function SidePins({ wsId }: { wsId: string }) {
   const userId = useAuthStore((s) => s.user?.id);
   const { pathname } = useNavigation();
   const paths = useWorkspacePaths();

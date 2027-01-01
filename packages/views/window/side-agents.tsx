@@ -174,14 +174,11 @@ const FoldedAgent = memo(function FoldedAgent({
   );
 });
 
-export function SideAgents({ wsId, cards }: { wsId: string; cards: readonly PlanCard[] }) {
-  const { t } = useT("window");
-  const { t: tChat } = useT("chat");
-  const { t: tPilot } = useT("pilot");
-  const { t: tSettings } = useT("settings");
-  const { t: tProjects } = useT("projects");
-  const paths = useWorkspacePaths();
-  const { push, pathname } = useNavigation();
+/**
+ * The agents as the window lists them, in their order, with what each one does:
+ * the side list and the Studio agents menu say the same.
+ */
+export function useSideAgentEntries(wsId: string, cards: readonly PlanCard[]) {
   const { available, sessions } = useMainAgent(wsId);
   const { list, pendingTasks } = useBotList(wsId, available, sessions);
   const presence = useWorkspacePresenceMap(wsId);
@@ -189,20 +186,7 @@ export function SideAgents({ wsId, cards }: { wsId: string; cards: readonly Plan
   const { data: inbox } = useQuery(inboxListOptions(wsId));
   const { data: wakeups } = useQuery(myChatWakeupsOptions(wsId));
   const onScreen = useOnScreen();
-  const folded = useSideListStore((s) => s.folded);
-  const setFolded = useSideListStore((s) => s.setFolded);
   const order = useSideListStore((s) => s.agentOrder[wsId]);
-  const setOrder = useSideListStore((s) => s.setAgentOrder);
-  const pinned = useSideListStore((s) => s.pinnedAgents);
-  const setPinned = useSideListStore((s) => s.setAgentPinned);
-  const limit = useSideListStore((s) => s.agentLimit);
-  const [restOpen, setRestOpen] = useState(false);
-  const prefetch = useChatSessionPrefetch({ wsId, sessions, activeSessionId: onScreen.sessionId });
-  const updateSession = useUpdateChatSession();
-  const archive = useSetChatSessionArchived();
-  const { stopTask, stoppingTaskId } = useStopChatTask(wsId);
-  const [prompt, setPrompt] = useState<{ sessionId: string; kind: "rename" | "stop" } | null>(null);
-  const [menu, setMenu] = useState<RowMenuState & { target: MenuTarget | null }>({ ...CLOSED_ROW_MENU, target: null });
 
   const taskBySession = useMemo(
     () => new Map((pendingTasks ?? []).map((task) => [task.chat_session_id, task.task_id])),
@@ -243,11 +227,36 @@ export function SideAgents({ wsId, cards }: { wsId: string; cards: readonly Plan
     answering: new Set(taskBySession.keys()),
     questions,
   };
-
   const entries = agentsInOrder(
     list.bots.map((bot) => sideAgent(bot, signals)),
     order ?? [],
   );
+  return { available, sessions, list, presence, agentsRead, onScreen, questions, titles, taskBySession, promised, order, entries };
+}
+
+export function SideAgents({ wsId, cards }: { wsId: string; cards: readonly PlanCard[] }) {
+  const { t } = useT("window");
+  const { t: tChat } = useT("chat");
+  const { t: tPilot } = useT("pilot");
+  const { t: tSettings } = useT("settings");
+  const { t: tProjects } = useT("projects");
+  const paths = useWorkspacePaths();
+  const { push, pathname } = useNavigation();
+  const { available, sessions, list, presence, agentsRead, onScreen, questions, titles, taskBySession, promised, order, entries } =
+    useSideAgentEntries(wsId, cards);
+  const folded = useSideListStore((s) => s.folded);
+  const setFolded = useSideListStore((s) => s.setFolded);
+  const setOrder = useSideListStore((s) => s.setAgentOrder);
+  const pinned = useSideListStore((s) => s.pinnedAgents);
+  const setPinned = useSideListStore((s) => s.setAgentPinned);
+  const limit = useSideListStore((s) => s.agentLimit);
+  const [restOpen, setRestOpen] = useState(false);
+  const prefetch = useChatSessionPrefetch({ wsId, sessions, activeSessionId: onScreen.sessionId });
+  const updateSession = useUpdateChatSession();
+  const archive = useSetChatSessionArchived();
+  const { stopTask, stoppingTaskId } = useStopChatTask(wsId);
+  const [prompt, setPrompt] = useState<{ sessionId: string; kind: "rename" | "stop" } | null>(null);
+  const [menu, setMenu] = useState<RowMenuState & { target: MenuTarget | null }>({ ...CLOSED_ROW_MENU, target: null });
   const byId = new Map(entries.map((entry) => [entry.bot.agent.id, entry]));
   const picked = pickShown(entries, { pinned, limit });
   // As a string, so that the same choice is the same value from one render to the next.

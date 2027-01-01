@@ -8,7 +8,7 @@ import { StatusIcon } from "../issues/components/status-icon";
 import type { StatusInfo } from "./model";
 import { stepIcon } from "./step-icons";
 
-const BUILT_IN: Record<string, string> = {
+export const BUILT_IN: Record<string, string> = {
   backlog: "text-status-backlog",
   todo: "text-status-todo",
   in_progress: "text-status-in-progress",

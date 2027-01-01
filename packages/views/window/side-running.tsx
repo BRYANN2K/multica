@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { agentTaskSnapshotOptions } from "@multica/core/agents";
 import { api } from "@multica/core/api";
 import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
-import type { Agent, ChatSession } from "@multica/core/types";
+import type { Agent, AgentTask, ChatSession } from "@multica/core/types";
 import { Popover, PopoverContent, PopoverTrigger } from "@multica/ui/components/ui/popover";
 import { Square } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
@@ -18,6 +18,53 @@ import { useT } from "../i18n";
 import { AppLink } from "../navigation";
 import { SIDE_FOCUS } from "./side-styles";
 import { StopAllDialog } from "./stop-all-dialog";
+
+/** One run in progress, as a row says it. */
+export interface RunRow {
+  task: AgentTask;
+  name: string;
+  agentName: string | undefined;
+  href: string;
+}
+
+/** What is running right now, and the way to stop one of them. */
+export function useRunningRuns(
+  wsId: string,
+  agents: readonly Agent[],
+  sessions: readonly ChatSession[],
+  cards: readonly BotCard[],
+) {
+  const { t } = useT("window");
+  const { t: tChat } = useT("chat");
+  const paths = useWorkspacePaths();
+  const client = useQueryClient();
+  const snapshot = agentTaskSnapshotOptions(wsId);
+  const { data } = useQuery(snapshot);
+  const stop = useMutation({
+    mutationFn: (taskId: string) => api.cancelTaskById(taskId),
+    onError: () => toast.error(t(($) => $.side.stop_failed)),
+    onSettled: () => client.invalidateQueries({ queryKey: snapshot.queryKey }),
+  });
+  const runs: RunRow[] = (data ?? [])
+    .filter((task) => task.status === "running")
+    .map((task) => {
+      const card = task.issue_id ? cards.find((candidate) => candidate.issueId === task.issue_id) : undefined;
+      const session = task.chat_session_id ? sessions.find((candidate) => candidate.id === task.chat_session_id) : undefined;
+      const agent = agents.find((candidate) => candidate.id === task.agent_id);
+      const name =
+        [card?.identifier, card?.title].filter(Boolean).join(" ") ||
+        session?.title?.trim() ||
+        task.trigger_summary ||
+        (session ? tChat(($) => $.window.untitled) : (agent?.name ?? task.id));
+      const href = task.issue_id
+        ? paths.issueDetail(issueRouteRef({ id: task.issue_id, identifier: card?.identifier }))
+        : session
+          ? paths.chatSession(session.id)
+          : paths.agentDetail(task.agent_id);
+      return { task, name, agentName: agent?.name, href };
+    });
+  return { runs, stop };
+}
 
 export function SideRunning({
   wsId,
@@ -32,19 +79,9 @@ export function SideRunning({
   cards: readonly BotCard[];
 }) {
   const { t } = useT("window");
-  const { t: tChat } = useT("chat");
-  const paths = useWorkspacePaths();
-  const client = useQueryClient();
   const [open, setOpen] = useState(false);
   const [stopAll, setStopAll] = useState(false);
-  const snapshot = agentTaskSnapshotOptions(wsId);
-  const { data } = useQuery(snapshot);
-  const running = (data ?? []).filter((task) => task.status === "running");
-  const stop = useMutation({
-    mutationFn: (taskId: string) => api.cancelTaskById(taskId),
-    onError: () => toast.error(t(($) => $.side.stop_failed)),
-    onSettled: () => client.invalidateQueries({ queryKey: snapshot.queryKey }),
-  });
+  const { runs: running, stop } = useRunningRuns(wsId, agents, sessions, cards);
   // The dialog outlives the last run it was opened for.
   const dialog = <StopAllDialog wsId={wsId} open={stopAll} onOpenChange={setStopAll} />;
   if (running.length === 0) return stopAll ? dialog : null;
@@ -60,20 +97,7 @@ export function SideRunning({
         <h3 className="px-2 py-1 text-caption font-semibold text-muted-foreground">{t(($) => $.side.running)}</h3>
         {/* Only the runs scroll: stopping them all is always at hand. */}
         <ul className="min-h-0 overflow-y-auto">
-          {running.map((task) => {
-            const card = task.issue_id ? cards.find((candidate) => candidate.issueId === task.issue_id) : undefined;
-            const session = task.chat_session_id ? sessions.find((candidate) => candidate.id === task.chat_session_id) : undefined;
-            const agent = agents.find((candidate) => candidate.id === task.agent_id);
-            const name =
-              [card?.identifier, card?.title].filter(Boolean).join(" ") ||
-              session?.title?.trim() ||
-              task.trigger_summary ||
-              (session ? tChat(($) => $.window.untitled) : (agent?.name ?? task.id));
-            const href = task.issue_id
-              ? paths.issueDetail(issueRouteRef({ id: task.issue_id, identifier: card?.identifier }))
-              : session
-                ? paths.chatSession(session.id)
-                : paths.agentDetail(task.agent_id);
+          {running.map(({ task, name, agentName, href }) => {
             return (
               <li key={task.id} className="flex items-center gap-1">
                 <AppLink
@@ -84,7 +108,7 @@ export function SideRunning({
                   <ActorAvatar actorType="agent" actorId={task.agent_id} size="sm" profileLink={false} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-body text-foreground">{name}</span>
-                    <span className="block truncate text-caption text-muted-foreground">{agent?.name}</span>
+                    <span className="block truncate text-caption text-muted-foreground">{agentName}</span>
                   </span>
                 </AppLink>
                 <button
