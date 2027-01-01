@@ -440,5 +440,46 @@
     "failed": "Não foi possível excluir a fábrica",
     "steps": "Estas etapas, não usadas por nenhuma outra fábrica, também serão arquivadas, a menos que ainda haja tarefas nelas: {{names}}"
   },
-  "icon_change": "Mudar o ícone"
+  "icon_change": "Mudar o ícone",
+  "bar": {
+    "label": "Etapas de {{id}}",
+    "state": {
+      "passed": "concluída",
+      "current": "etapa atual",
+      "waiting": "aguardando",
+      "skipped": "pulada pela sua raia",
+      "optional": "opcional, não seguida",
+      "upcoming": "a seguir",
+      "held": "retida",
+      "blocked": "bloqueada",
+      "failed": "a última execução falhou"
+    },
+    "held_by": "com {{name}}",
+    "held_by_you": "com você",
+    "handled_by": "a cargo de {{name}}",
+    "you": "você",
+    "waits_you": "aguarda você",
+    "waits_for": "aguarda {{name}}",
+    "returns_one": "devolvida aqui uma vez",
+    "returns_other": "devolvida aqui {{count}} vezes",
+    "missing": "não está mais no fluxo"
+  },
+  "strip": {
+    "count_one": "{{count}} tarefa",
+    "count_other": "{{count}} tarefas",
+    "for_you_one": "{{count}} para você",
+    "for_you_other": "{{count}} para você",
+    "label": "Tarefas abertas de {{studio}}",
+    "you": "Você",
+    "progress": "etapa {{at}} de {{total}}",
+    "menu_failed": "Não foi possível abrir o menu da tarefa.",
+    "load_failed": "Não foi possível carregar as tarefas."
+  },
+  "trail": {
+    "label": "Estúdios do projeto",
+    "from": "{{studio}}: concluído, veio de {{id}} {{title}}",
+    "passed": "{{studio}}: concluído, sem tarefa vinculada",
+    "current": "{{studio}}: atual",
+    "upcoming": "{{studio}}: a seguir"
+  }
 }

@@ -416,5 +416,43 @@
     "failed": "工場を削除できませんでした",
     "steps": "他の工場で使われていない次のステップもアーカイブされます（タスクが残っているステップを除く）：{{names}}"
   },
-  "icon_change": "アイコンを変更"
+  "icon_change": "アイコンを変更",
+  "bar": {
+    "label": "{{id}} のステップ",
+    "state": {
+      "passed": "完了",
+      "current": "現在のステップ",
+      "waiting": "待機中",
+      "skipped": "レーンによりスキップ",
+      "optional": "任意（未実施）",
+      "upcoming": "これから",
+      "held": "保留中",
+      "blocked": "ブロック中",
+      "failed": "直近の実行が失敗"
+    },
+    "held_by": "担当：{{name}}",
+    "held_by_you": "担当：あなた",
+    "handled_by": "割り当て先：{{name}}",
+    "you": "あなた",
+    "waits_you": "あなたの対応待ち",
+    "waits_for": "{{name}} の対応待ち",
+    "returns_other": "{{count}} 回差し戻し",
+    "missing": "現在のワークフローにありません"
+  },
+  "strip": {
+    "count_other": "タスク {{count}} 件",
+    "for_you_other": "あなた待ち {{count}} 件",
+    "label": "{{studio}} の未完了タスク",
+    "you": "あなた",
+    "progress": "ステップ {{at}}/{{total}}",
+    "menu_failed": "タスクのメニューを開けませんでした。",
+    "load_failed": "タスクを読み込めませんでした。"
+  },
+  "trail": {
+    "label": "プロジェクトのスタジオ",
+    "from": "{{studio}}：完了、{{id}} {{title}} から作成",
+    "passed": "{{studio}}：完了、関連タスクなし",
+    "current": "{{studio}}：現在",
+    "upcoming": "{{studio}}：これから"
+  }
 }

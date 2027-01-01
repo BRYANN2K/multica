@@ -416,5 +416,43 @@
     "failed": "無法刪除工廠",
     "steps": "以下步驟未被其他工廠使用，也會一併封存（仍有任務的步驟除外）：{{names}}"
   },
-  "icon_change": "更換圖示"
+  "icon_change": "更換圖示",
+  "bar": {
+    "label": "{{id}} 的步驟",
+    "state": {
+      "passed": "已通過",
+      "current": "目前步驟",
+      "waiting": "等待中",
+      "skipped": "所在泳道略過",
+      "optional": "選用，未經過",
+      "upcoming": "待進行",
+      "held": "已暫停",
+      "blocked": "受阻",
+      "failed": "上次執行失敗"
+    },
+    "held_by": "由 {{name}} 處理",
+    "held_by_you": "由你處理",
+    "handled_by": "指派給 {{name}}",
+    "you": "你",
+    "waits_you": "等待你處理",
+    "waits_for": "等待 {{name}} 處理",
+    "returns_other": "被退回到此處 {{count}} 次",
+    "missing": "已不在工作流程中"
+  },
+  "strip": {
+    "count_other": "{{count}} 個任務",
+    "for_you_other": "{{count}} 個等你處理",
+    "label": "{{studio}} 的未完成任務",
+    "you": "你",
+    "progress": "第 {{at}} 步，共 {{total}} 步",
+    "menu_failed": "無法開啟任務選單。",
+    "load_failed": "無法載入任務。"
+  },
+  "trail": {
+    "label": "專案的工作室",
+    "from": "{{studio}}：已通過，來自 {{id}} {{title}}",
+    "passed": "{{studio}}：已通過，沒有相關任務",
+    "current": "{{studio}}：目前",
+    "upcoming": "{{studio}}：待進行"
+  }
 }

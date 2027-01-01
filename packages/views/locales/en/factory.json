@@ -440,5 +440,46 @@
     "failed": "The factory could not be deleted",
     "steps": "These steps, used by no other factory, are archived too unless a task is still on them: {{names}}"
   },
-  "icon_change": "Change the icon"
+  "icon_change": "Change the icon",
+  "bar": {
+    "label": "Steps of {{id}}",
+    "state": {
+      "passed": "passed",
+      "current": "current step",
+      "waiting": "waiting",
+      "skipped": "skipped by its lane",
+      "optional": "optional, not taken",
+      "upcoming": "to come",
+      "held": "held",
+      "blocked": "blocked",
+      "failed": "last run failed"
+    },
+    "held_by": "held by {{name}}",
+    "held_by_you": "held by you",
+    "handled_by": "handled by {{name}}",
+    "you": "you",
+    "waits_you": "waiting for you",
+    "waits_for": "waiting for {{name}}",
+    "returns_one": "sent back here once",
+    "returns_other": "sent back here {{count}} times",
+    "missing": "no longer in the workflow"
+  },
+  "strip": {
+    "count_one": "{{count}} task",
+    "count_other": "{{count}} tasks",
+    "for_you_one": "{{count}} for you",
+    "for_you_other": "{{count}} for you",
+    "label": "Open tasks of {{studio}}",
+    "you": "You",
+    "progress": "step {{at}} of {{total}}",
+    "menu_failed": "Could not open the task's menu.",
+    "load_failed": "Could not load the tasks."
+  },
+  "trail": {
+    "label": "Studios of the project",
+    "from": "{{studio}}: passed, came from {{id}} {{title}}",
+    "passed": "{{studio}}: passed, no linked task",
+    "current": "{{studio}}: current",
+    "upcoming": "{{studio}}: to come"
+  }
 }

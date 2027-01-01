@@ -416,5 +416,43 @@
     "failed": "공장을 삭제하지 못했습니다",
     "steps": "다른 공장에서 쓰지 않는 다음 단계도 보관됩니다. 작업이 남아 있는 단계는 제외됩니다: {{names}}"
   },
-  "icon_change": "아이콘 변경"
+  "icon_change": "아이콘 변경",
+  "bar": {
+    "label": "{{id}}의 단계",
+    "state": {
+      "passed": "지남",
+      "current": "현재 단계",
+      "waiting": "대기 중",
+      "skipped": "레인에서 건너뜀",
+      "optional": "선택 사항, 거치지 않음",
+      "upcoming": "예정",
+      "held": "보류됨",
+      "blocked": "차단됨",
+      "failed": "마지막 실행 실패"
+    },
+    "held_by": "담당: {{name}}",
+    "held_by_you": "담당: 나",
+    "handled_by": "배정: {{name}}",
+    "you": "나",
+    "waits_you": "내 응답 대기",
+    "waits_for": "{{name}}의 응답 대기",
+    "returns_other": "{{count}}번 되돌아옴",
+    "missing": "워크플로에서 삭제됨"
+  },
+  "strip": {
+    "count_other": "작업 {{count}}개",
+    "for_you_other": "내 차례 {{count}}개",
+    "label": "{{studio}}의 열린 작업",
+    "you": "나",
+    "progress": "{{total}}단계 중 {{at}}단계",
+    "menu_failed": "작업 메뉴를 열 수 없습니다.",
+    "load_failed": "작업을 불러올 수 없습니다."
+  },
+  "trail": {
+    "label": "프로젝트의 스튜디오",
+    "from": "{{studio}}: 지남, {{id}} {{title}}에서 생성",
+    "passed": "{{studio}}: 지남, 연결된 작업 없음",
+    "current": "{{studio}}: 현재",
+    "upcoming": "{{studio}}: 예정"
+  }
 }

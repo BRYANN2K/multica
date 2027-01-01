@@ -92,6 +92,7 @@
     "./chat/discussion": "./chat/components/discussion/index.ts",
     "./panel": "./panel/index.ts",
     "./window": "./window/index.ts",
+    "./window/task-frame": "./window/task-frame/index.ts",
     "./chat/run": "./chat/components/run-view/index.ts",
     "./chat/agent-chat": "./chat/agent-chat.tsx",
     "./chat/floating-chat": "./chat/floating-chat.tsx",

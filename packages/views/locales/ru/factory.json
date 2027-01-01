@@ -488,5 +488,52 @@
     "failed": "Не удалось удалить фабрику",
     "steps": "Эти этапы, не используемые другими фабриками, тоже будут архивированы, если на них не осталось задач: {{names}}"
   },
-  "icon_change": "Сменить значок"
+  "icon_change": "Сменить значок",
+  "bar": {
+    "label": "Шаги задачи {{id}}",
+    "state": {
+      "passed": "пройден",
+      "current": "текущий шаг",
+      "waiting": "ожидает",
+      "skipped": "пропущен на этой дорожке",
+      "optional": "необязательный, не пройден",
+      "upcoming": "впереди",
+      "held": "удержана",
+      "blocked": "заблокирована",
+      "failed": "последний запуск не удался"
+    },
+    "held_by": "у исполнителя {{name}}",
+    "held_by_you": "у вас",
+    "handled_by": "назначен: {{name}}",
+    "you": "вы",
+    "waits_you": "ждёт вас",
+    "waits_for": "ждёт: {{name}}",
+    "returns_one": "возвращали сюда {{count}} раз",
+    "returns_few": "возвращали сюда {{count}} раза",
+    "returns_many": "возвращали сюда {{count}} раз",
+    "returns_other": "возвращали сюда {{count}} раза",
+    "missing": "больше нет в процессе"
+  },
+  "strip": {
+    "count_one": "{{count}} задача",
+    "count_few": "{{count}} задачи",
+    "count_many": "{{count}} задач",
+    "count_other": "{{count}} задачи",
+    "for_you_one": "{{count}} для вас",
+    "for_you_few": "{{count}} для вас",
+    "for_you_many": "{{count}} для вас",
+    "for_you_other": "{{count}} для вас",
+    "label": "Открытые задачи: {{studio}}",
+    "you": "Вы",
+    "progress": "шаг {{at}} из {{total}}",
+    "menu_failed": "Не удалось открыть меню задачи.",
+    "load_failed": "Не удалось загрузить задачи."
+  },
+  "trail": {
+    "label": "Студии проекта",
+    "from": "{{studio}}: пройдена, из задачи {{id}} {{title}}",
+    "passed": "{{studio}}: пройдена, связанной задачи нет",
+    "current": "{{studio}}: текущая",
+    "upcoming": "{{studio}}: впереди"
+  }
 }

@@ -440,5 +440,46 @@
     "failed": "L’usine n’a pas pu être supprimée",
     "steps": "Ces étapes, qu’aucune autre usine n’utilise, sont aussi archivées, sauf si une tâche s’y trouve encore : {{names}}"
   },
-  "icon_change": "Changer l’icône"
+  "icon_change": "Changer l’icône",
+  "bar": {
+    "label": "Étapes de {{id}}",
+    "state": {
+      "passed": "passée",
+      "current": "étape en cours",
+      "waiting": "en attente",
+      "skipped": "sautée par sa voie",
+      "optional": "facultative, non prise",
+      "upcoming": "à venir",
+      "held": "retenue",
+      "blocked": "bloquée",
+      "failed": "dernière exécution en échec"
+    },
+    "held_by": "tenue par {{name}}",
+    "held_by_you": "tenue par vous",
+    "handled_by": "confiée à {{name}}",
+    "you": "vous",
+    "waits_you": "vous attend",
+    "waits_for": "attend {{name}}",
+    "returns_one": "revenue une fois",
+    "returns_other": "revenue {{count}} fois",
+    "missing": "retirée du workflow"
+  },
+  "strip": {
+    "count_one": "{{count}} tâche",
+    "count_other": "{{count}} tâches",
+    "for_you_one": "{{count}} pour vous",
+    "for_you_other": "{{count}} pour vous",
+    "label": "Tâches ouvertes de {{studio}}",
+    "you": "Vous",
+    "progress": "étape {{at}} sur {{total}}",
+    "menu_failed": "Impossible d’ouvrir le menu de la tâche.",
+    "load_failed": "Impossible de charger les tâches."
+  },
+  "trail": {
+    "label": "Studios du projet",
+    "from": "{{studio}} : passé, issue de {{id}} {{title}}",
+    "passed": "{{studio}} : passé, aucune tâche liée",
+    "current": "{{studio}} : en cours",
+    "upcoming": "{{studio}} : à venir"
+  }
 }

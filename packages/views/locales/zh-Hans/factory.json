@@ -416,5 +416,43 @@
     "failed": "无法删除工厂",
     "steps": "以下步骤未被其他工厂使用，也会一并归档（仍有任务的步骤除外）：{{names}}"
   },
-  "icon_change": "更换图标"
+  "icon_change": "更换图标",
+  "bar": {
+    "label": "{{id}} 的步骤",
+    "state": {
+      "passed": "已通过",
+      "current": "当前步骤",
+      "waiting": "等待中",
+      "skipped": "所在泳道跳过",
+      "optional": "可选，未经过",
+      "upcoming": "待进行",
+      "held": "已暂停",
+      "blocked": "受阻",
+      "failed": "上次运行失败"
+    },
+    "held_by": "由 {{name}} 处理",
+    "held_by_you": "由你处理",
+    "handled_by": "分配给 {{name}}",
+    "you": "你",
+    "waits_you": "等待你处理",
+    "waits_for": "等待 {{name}} 处理",
+    "returns_other": "被退回到此处 {{count}} 次",
+    "missing": "已不在工作流中"
+  },
+  "strip": {
+    "count_other": "{{count}} 个任务",
+    "for_you_other": "{{count}} 个等你处理",
+    "label": "{{studio}} 的未完成任务",
+    "you": "你",
+    "progress": "第 {{at}} 步，共 {{total}} 步",
+    "menu_failed": "无法打开任务菜单。",
+    "load_failed": "无法加载任务。"
+  },
+  "trail": {
+    "label": "项目的工作室",
+    "from": "{{studio}}：已通过，来自 {{id}} {{title}}",
+    "passed": "{{studio}}：已通过，没有关联任务",
+    "current": "{{studio}}：当前",
+    "upcoming": "{{studio}}：待进行"
+  }
 }

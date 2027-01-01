@@ -440,5 +440,46 @@
     "failed": "No se pudo eliminar la fábrica",
     "steps": "También se archivan estas etapas, que ninguna otra fábrica usa, salvo que aún haya tareas en ellas: {{names}}"
   },
-  "icon_change": "Cambiar el icono"
+  "icon_change": "Cambiar el icono",
+  "bar": {
+    "label": "Pasos de {{id}}",
+    "state": {
+      "passed": "superado",
+      "current": "paso actual",
+      "waiting": "en espera",
+      "skipped": "omitido por su carril",
+      "optional": "opcional, no tomado",
+      "upcoming": "por venir",
+      "held": "retenida",
+      "blocked": "bloqueada",
+      "failed": "la última ejecución falló"
+    },
+    "held_by": "a cargo de {{name}}",
+    "held_by_you": "a su cargo",
+    "handled_by": "asignado a {{name}}",
+    "you": "usted",
+    "waits_you": "le espera",
+    "waits_for": "espera a {{name}}",
+    "returns_one": "devuelta aquí una vez",
+    "returns_other": "devuelta aquí {{count}} veces",
+    "missing": "ya no está en el flujo"
+  },
+  "strip": {
+    "count_one": "{{count}} tarea",
+    "count_other": "{{count}} tareas",
+    "for_you_one": "{{count}} para usted",
+    "for_you_other": "{{count}} para usted",
+    "label": "Tareas abiertas de {{studio}}",
+    "you": "Usted",
+    "progress": "paso {{at}} de {{total}}",
+    "menu_failed": "No se pudo abrir el menú de la tarea.",
+    "load_failed": "No se pudieron cargar las tareas."
+  },
+  "trail": {
+    "label": "Estudios del proyecto",
+    "from": "{{studio}}: superado, viene de {{id}} {{title}}",
+    "passed": "{{studio}}: superado, sin tarea vinculada",
+    "current": "{{studio}}: actual",
+    "upcoming": "{{studio}}: por venir"
+  }
 }
