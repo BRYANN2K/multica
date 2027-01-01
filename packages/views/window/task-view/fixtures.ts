@@ -34,6 +34,8 @@ export interface FixtureOptions {
   lane?: string;
   /** The automation that opened the task. */
   foundBy?: string;
+  /** Optional design canvas URL linked to the project. */
+  canvasUrl?: string | null;
   studios?: { key: string; name: string; icon: string; color: string; steps: FixtureStep[] }[];
 }
 
@@ -331,7 +333,22 @@ export function fixtureApi(data: Fixture, overrides: Record<string, (...args: ne
     listIssueStatuses: () => ({ statuses: data.statuses, categories: ["unstarted", "started", "done", "closed"], total: data.statuses.length }),
     listProjects: () => ({ projects: [data.project], total: 1 }),
     getProject: () => data.project,
-    listProjectResources: () => ({ resources: [{ id: "res-1", project_id: data.project.id, resource_type: "github_repo", resource_ref: { url: "https://github.com/example/shop" } }], total: 1 }),
+    listProjectResources: () => {
+      const resources: Record<string, unknown>[] = [
+        { id: "res-1", project_id: data.project.id, position: 0, resource_type: "github_repo", resource_ref: { url: "https://github.com/example/shop" } },
+      ];
+      if (data.options.canvasUrl) {
+        resources.push({
+          id: "res-canvas-1",
+          project_id: data.project.id,
+          position: 1,
+          resource_type: "design_canvas",
+          label: "Studio Canvas",
+          resource_ref: { url: data.options.canvasUrl },
+        });
+      }
+      return { resources, total: resources.length };
+    },
     listMembers: () => data.members,
     listAgents: () => data.agents,
     listAgentNames: () => data.agents,

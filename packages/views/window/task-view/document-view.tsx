@@ -12,10 +12,11 @@ import { CriteriaSection } from "../../issues/components/criteria/criteria-secti
 import { useNavigation } from "../../navigation";
 import { DeliverableFiles, useDeliverables } from "./sheet/deliverables";
 import { TaskDescription } from "./sheet/description";
+import { CanvasFramesSection } from "./canvas-docs-view";
 import { ViewBox, ViewFailed, ViewLoading, ViewPage } from "./shell";
 import type { TaskViewProps } from "./types";
 
-export function DocumentView({ issue, stepName, readOnly, onOpenSheet }: TaskViewProps) {
+export function DocumentView({ issue, stepName, readOnly, guest, onOpenSheet }: TaskViewProps) {
   const { t } = useT("factory");
   const paths = useWorkspacePaths();
   const { push } = useNavigation();
@@ -38,6 +39,7 @@ export function DocumentView({ issue, stepName, readOnly, onOpenSheet }: TaskVie
           onComment={(commentId) => push(`${paths.issueDetail(issueRouteRef(issue))}#comment-${commentId}`)}
         />
       </div>
+      <CanvasFramesSection issue={issue} readOnly={readOnly} guest={guest} hideWhenUnlinked />
       <ViewBox icon={Package} title={t(($) => $.view.document.delivered)} aside={deliverables.files.length || undefined}>
         {deliverables.failed ? (
           <p role="alert" className="flex items-center gap-2 text-label text-muted-foreground">

@@ -87,3 +87,19 @@ export {
   IssueTickets,
 } from "./issue-code";
 export { PageAnnotationsProvider, usePageAnnotations, type PageAnnotations } from "./page-annotations";
+export {
+  DesignCanvasHostProvider,
+  useDesignCanvasHost,
+  type DesignCanvasApproveRequest,
+  type DesignCanvasApproveResult,
+  type DesignCanvasErrorKind,
+  type DesignCanvasFrameReadResult,
+  type DesignCanvasFramesResult,
+  type DesignCanvasHost,
+  type DesignCanvasNameResult,
+  type DesignCanvasSessionResult,
+  type DesignCanvasSurfaceHandle,
+  type DesignCanvasSurfaceProps,
+  type DesignCanvasSurfaceState,
+  type DesignCanvasThumbnailResult,
+} from "./design-canvas";
