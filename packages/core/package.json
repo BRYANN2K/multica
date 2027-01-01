@@ -59,6 +59,7 @@
     "./issues/queries": "./issues/queries.ts",
     "./issues/list-all": "./issues/list-all.ts",
     "./issues/choices": "./issues/choices.ts",
+    "./issues/file-order": "./issues/file-order.ts",
     "./issues/criteria": "./issues/criteria.ts",
     "./issues/proofs": "./issues/proofs.ts",
     "./issues/spec-snapshot-store": "./issues/spec-snapshot-store.ts",

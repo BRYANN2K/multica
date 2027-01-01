@@ -1,9 +1,9 @@
+// @vitest-environment node
 import { expect, it } from "vitest";
-import type { ForkChangedFile } from "@shared/fork-workbench";
-import { readingOrder, sharedFiles } from "./review-order";
+import { readingOrder, sharedFiles, type OrderedFile } from "./file-order";
 
-const file = (path: string, size = 1, patch: Partial<ForkChangedFile> = {}): ForkChangedFile => ({
-  path, status: "M", additions: size, deletions: 0, binary: false, signature: "1", ...patch,
+const file = (path: string, size = 1, patch: Partial<OrderedFile> = {}): OrderedFile => ({
+  path, status: "M", additions: size, deletions: 0, signature: "1", ...patch,
 });
 const none = { viewed: {}, refused: [], shared: new Map() };
 const told = (lines: ReturnType<typeof readingOrder>) => lines.map(({ file: { path }, reason }) => [path, reason.kind]);

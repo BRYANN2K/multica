@@ -1,9 +1,26 @@
 // The order to read the files of a pull request in, each with the reason for
 // its place. Computed from what is written: no score, and no guess.
 
-import { isGenerated } from "@multica/core/projects/open-pulls";
-import type { ForkChangedFile } from "@shared/fork-workbench";
-import { isRead, isSupporting, isTest } from "./review-model";
+import { isGenerated } from "../projects/open-pulls";
+
+/** A changed file, as much as the order needs of it. */
+export interface OrderedFile {
+  path: string;
+  /** A single letter as git writes it; `D` is a deleted file. */
+  status: string;
+  additions: number;
+  deletions: number;
+  /** Changes whenever the content does. */
+  signature: string;
+}
+
+const TEST = /(^|\/)(__tests__|tests?|e2e)\/|\.(test|spec)\.|[_-]test\.\w+$|(^|\/)test_[^/]+$/i;
+const SUPPORTING = /(^|\/)(docs?|fixtures|locales)\/|\.stories\.|\.(md|mdx)$/i;
+
+export const isTest = (path: string): boolean => TEST.test(path);
+export const isSupporting = (path: string): boolean => isTest(path) || SUPPORTING.test(path);
+export const isRead = (file: Pick<OrderedFile, "path" | "signature">, viewed: Record<string, string>) =>
+  viewed[file.path] === file.signature;
 
 export type ReadingReason =
   /** Read before, and changed since. */
@@ -20,8 +37,8 @@ export type ReadingReason =
   | { kind: "deleted" }
   | { kind: "generated" };
 
-export interface ReadingLine {
-  file: ForkChangedFile;
+export interface ReadingLine<F extends OrderedFile = OrderedFile> {
+  file: F;
   reason: ReadingReason;
   read: boolean;
 }
@@ -52,12 +69,12 @@ function names(text: string, path: string): boolean {
   return [...text.matchAll(/[\w./-]+\.\w+/g)].some(([found]) => isTest(found) && stem(found) === stem(path));
 }
 
-export function readingOrder(
-  files: readonly ForkChangedFile[],
+export function readingOrder<F extends OrderedFile>(
+  files: readonly F[],
   { viewed, refused, shared }: { viewed: Record<string, string>; refused: readonly RefusedCriterion[]; shared: ReadonlyMap<string, readonly number[]> },
-): ReadingLine[] {
+): ReadingLine<F>[] {
   const tested = new Set(files.filter(({ path, status }) => isTest(path) && status !== "D").map(({ path }) => stem(path)));
-  const reasonOf = (file: ForkChangedFile): ReadingReason => {
+  const reasonOf = (file: F): ReadingReason => {
     const { path, status } = file;
     if (viewed[path] !== undefined && !isRead(file, viewed)) return { kind: "moved" };
     if (isGenerated(path)) return { kind: "generated" };
@@ -70,7 +87,7 @@ export function readingOrder(
     if (isSupporting(path)) return { kind: "supporting" };
     return { kind: tested.has(stem(path)) ? "tested" : "untested" };
   };
-  const size = ({ additions, deletions }: ForkChangedFile) => additions + deletions;
+  const size = ({ additions, deletions }: F) => additions + deletions;
   return files
     .map((file) => ({ file, reason: reasonOf(file), read: isRead(file, viewed) }))
     .sort((a, b) => ORDER.indexOf(a.reason.kind) - ORDER.indexOf(b.reason.kind) || size(b.file) - size(a.file) || a.file.path.localeCompare(b.file.path));
