@@ -96,6 +96,7 @@ import {
   PaneTabBar,
   RightColumn,
   SideColumn,
+  SpaceColumn,
   ToolStrip,
   StatusLine,
   useBesideTab,
@@ -693,7 +694,9 @@ export function DesktopShell() {
   // In the full window the sidebar's state is the side list's, so the
   // shortcut, the menu command and the narrow sheet keep working.
   const [sideOpen, setSideOpen] = useSideList();
-  useWindowGround(framed);
+  const studio = useWindowStore((s) => s.frame === "studio") && framed;
+  // The glass and what lies behind it are the other frame's.
+  useWindowGround(framed && !studio);
   const split = useBesideTab() !== null && framed;
   const renderedPathname = useRenderedRouteStore((s) => s.pathname);
   const hasWindowOverlay = useWindowOverlayStore((s) => s.overlay !== null);
@@ -715,7 +718,7 @@ export function DesktopShell() {
         {/* Around the dialogs and the search too: they offer what the window lends. */}
         <FrameHost framed={framed}>
         <DesktopInboxBridge />
-        <PlaceFrame framed={framed}>
+        <PlaceFrame framed={framed} studio={studio}>
           {/* The wrapper alone paints the frame: a second fill under it would
               double the frame's glass over a theme's backdrop.
               bg-app-shell is the wrapper's non-inset fill, so it also owns the
@@ -759,10 +762,10 @@ export function DesktopShell() {
                       toggling v1 <-> classic only swaps surrounding chrome
                       without unmounting the active page or dropping drafts. */}
                   <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-                    {framed ? <FrameTop /> : isV1Shell ? <DesktopV1TopBar /> : null}
-                    <div className={cn("flex min-h-0 min-w-0 flex-1", framed && "px-2")}>
+                    {framed ? <FrameTop studio={studio} /> : isV1Shell ? <DesktopV1TopBar /> : null}
+                    <div className={cn("flex min-h-0 min-w-0 flex-1", framed && !studio && "px-2")}>
                       {framed ? (
-                        <SideColumn />
+                        studio ? <SpaceColumn /> : <SideColumn />
                       ) : isV1Shell ? (
                         <>
                           <V1Sidebar
@@ -802,6 +805,7 @@ export function DesktopShell() {
                           v1={isV1Shell}
                           className={cn(
                             framed && "mx-0 mb-0",
+                            studio && "rounded-none shadow-none ring-0",
                             split && "overflow-visible rounded-none bg-transparent shadow-none ring-0",
                           )}
                           leadingSlot={
@@ -868,7 +872,7 @@ export function DesktopShell() {
                         {slug && !isV1Shell && <AppBottomBar />}
                       </div>
                       {framed && <RightColumn />}
-                      {slug && <FilesPanel className={framed ? "mr-0 mb-0 ml-2" : undefined} />}
+                      {slug && <FilesPanel className={studio ? "m-0 rounded-none border-l border-border shadow-none ring-0" : framed ? "mr-0 mb-0 ml-2" : undefined} />}
                     </div>
                     {framed && <StatusLine />}
                   </div>

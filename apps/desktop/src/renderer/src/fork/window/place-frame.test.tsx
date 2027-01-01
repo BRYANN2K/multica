@@ -13,6 +13,17 @@ vi.mock("@multica/core/paths", async (original) => ({
   ...(await original<typeof import("@multica/core/paths")>()),
   useCurrentWorkspace: () => ({ id: "ws" }),
 }));
+const at = vi.hoisted(() => ({ lit: null as null | { studio: string } }));
+vi.mock("./studio", () => ({
+  useStudio: () => ({
+    shown: { projectId: "p1", studios: [{ key: "shape" }, { key: "build" }] },
+    lit: at.lit,
+  }),
+}));
+vi.mock("@multica/views/window/studio", async (original) => ({
+  ...(await original<typeof import("@multica/views/window/studio")>()),
+  StudioBeats: ({ projectId }: { projectId: string }) => <span data-testid="studio-beats">{projectId}</span>,
+}));
 vi.mock("@multica/views/common/place", () => ({
   WindowPlace: () => <span data-testid="window-place" />,
   PlaceBeats: ({ wsId }: { wsId: string }) => <span data-testid="place-beats">{wsId}</span>,
@@ -68,6 +79,28 @@ describe("place frame", () => {
       view.rerender(tree(true));
       expect(usePlaceStore.getState().order).toBe(order);
     }
+  });
+
+  it("gives a studio in front the floor of its rank, in the Studio frame only", () => {
+    front.url = "/acme/factory?project=p1";
+    at.lit = { studio: "build" };
+    const studio = (
+      <PlaceFrame framed studio>
+        <main />
+      </PlaceFrame>
+    );
+    const view = render(studio);
+    expect(view.container.firstElementChild).toHaveAttribute("data-frame", "studio");
+    expect(usePlaceStore.getState().order).toBe("review");
+    expect(screen.getByTestId("studio-beats")).toHaveTextContent("p1");
+    at.lit = null;
+    view.rerender(
+      <PlaceFrame framed>
+        <main />
+      </PlaceFrame>,
+    );
+    expect(usePlaceStore.getState().order).toBe("tasks");
+    expect(screen.queryByTestId("studio-beats")).toBeNull();
   });
 
   it("leaves the frame opaque when the background is off", () => {

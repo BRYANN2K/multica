@@ -12,16 +12,19 @@ const PANE = '[data-slot="main-canvas"]';
 
 /**
  * One canvas and what it draws. `framed`: behind the whole window, clipped to
- * its pane until a message is sent through it. Otherwise it fills its parent.
+ * its pane until a message is sent through it. `whole`: that pane is the window
+ * itself, top bar included. Otherwise it fills its parent.
  */
 function Surface({
   framed,
+  whole = false,
   order,
   shrine,
   home,
   className,
 }: {
   framed: boolean;
+  whole?: boolean;
   order: PlaceOrder;
   shrine: boolean;
   home: PlaceHome | null;
@@ -45,7 +48,10 @@ function Surface({
 
   useEffect(() => {
     const element = ref.current!;
-    const pane = () => element.closest("[data-place-root]")?.querySelector(PANE) ?? null;
+    const pane = () => {
+      const root = element.closest("[data-place-root]");
+      return (whole ? root : root?.querySelector(PANE)) ?? null;
+    };
     // In a task of its own: a cold GPU takes its time, and it must not lengthen
     // the one that shows the message box.
     const next = setTimeout(() => {
@@ -66,7 +72,7 @@ function Surface({
       place.current?.dispose();
       place.current = null;
     };
-  }, [framed, still]);
+  }, [framed, whole, still]);
 
   return (
     <div
@@ -79,12 +85,12 @@ function Surface({
 }
 
 /** The place behind the whole full window: every mode, and the home's shrine. */
-export function WindowPlace() {
+export function WindowPlace({ whole }: { whole?: boolean }) {
   const on = useChatLookStore((state) => state.firstScene);
   const order = usePlaceStore((state) => state.order);
   const home = usePlaceStore((state) => state.home);
   if (!on) return null;
-  return <Surface framed order={order} shrine={order === "home"} home={home} />;
+  return <Surface framed whole={whole} order={order} shrine={order === "home"} home={home} />;
 }
 
 /** The place inside a chat, where no window lends one. */

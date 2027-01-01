@@ -67,6 +67,32 @@
   }
 }
 
+/* ── The Studio frame: one ground, hairlines only ── */
+
+[data-frame="studio"] [data-slot="sidebar-wrapper"] {
+  background-color: var(--page-canvas);
+}
+
+:root:not([data-backdrop]) [data-frame="studio"] [data-slot="place-ground"] {
+  background: var(--page-canvas);
+}
+
+/* The home's message box, over its three lists. */
+[data-frame="studio"] [data-first="first"] {
+  --chat-column-max: 42.5rem;
+}
+
+/* The panes that were cards in the other frame. */
+[data-frame="studio"] :is([data-window-pane], [data-window-pane] > div, [data-pane-stage] > div) {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+[data-frame="studio"] [data-slot="window-panel"] {
+  padding-left: 0;
+  border-left: 1px solid var(--page-border);
+}
+
 /* ── The first message ── */
 
 /* Arriving: the words come once the camera has closed in. The box itself is
