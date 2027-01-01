@@ -22,6 +22,7 @@ import {
   orderRateLimitWindowViews,
   parseRateLimitWindowLabel,
   runtimeReportsRateLimits,
+  hasRateLimitReport,
   summarizeRateLimitViews,
   type RateLimitPeriodHint,
   type RateLimitTone,
@@ -306,7 +307,9 @@ function WindowRow({ view }: { view: RateLimitWindowView }) {
 
 export function RateLimitSection({ runtime, children }: { runtime: AgentRuntime; children?: React.ReactNode }) {
   const { t } = useT("runtimes");
+  // This endpoint reads the last stored snapshot, independently of CLI probe support.
   const { data, isLoading } = useQuery(runtimeRateLimitsOptions(runtime.id));
+  if (!runtimeReportsRateLimits(runtime.provider) && !hasRateLimitReport(data?.rate_limits)) return <>{children}</>;
   return (
     <>
       <ObjectSection title={t(($) => $.rate_limits.title)}>

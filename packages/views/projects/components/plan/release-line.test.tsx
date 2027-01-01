@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { WorkspaceSlugProvider } from "@multica/core/paths";
 import { projectResourcesOptions } from "@multica/core/projects";
 import type { ReleaseBranch, ReleaseBranches } from "@multica/core/projects/branches";
 import { DEFAULT_PLAN_SETTINGS, usePlanStore } from "@multica/core/projects/plan-store";
+import { ReleaseBlock } from "../../../panel/blocks/release";
 import { NavigationProvider } from "../../../navigation";
 import { renderWithI18n } from "../../../test/i18n";
 import { planData, seedPlan, WS } from "./plan.fixture";
@@ -21,6 +22,7 @@ vi.mock("@multica/core/auth", () => ({ useAuthStore: (select: (s: unknown) => un
 vi.mock("@multica/core/permissions", async (original) => ({ ...(await original<object>()), useIsGuest: () => false }));
 
 import { PlanHostProvider } from "./plan-host";
+import { PlanSettingsPage } from "./plan-settings";
 import { PlanView } from "./plan-view";
 
 const HOUR = 3600_000;
@@ -34,7 +36,7 @@ const STATE: ReleaseBranches = {
   ],
 };
 
-function mount(state: ReleaseBranches | Error, change: (data: ReturnType<typeof planData>) => void = () => {}) {
+function mount(state: ReleaseBranches | Error, change: (data: ReturnType<typeof planData>) => void = () => {}, settings = false) {
   const data = planData();
   change(data);
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity, refetchOnMount: false } } });
@@ -50,6 +52,8 @@ function mount(state: ReleaseBranches | Error, change: (data: ReturnType<typeof 
       <WorkspaceSlugProvider slug="acme">
         <NavigationProvider value={nav as never}>
           <PlanHostProvider value={{ readBranches }}>
+            {settings && <PlanSettingsPage />}
+            {settings && <ReleaseBlock block={{ id: "delivery", type: "release", size: "full" }} />}
             <PlanView />
           </PlanHostProvider>
         </NavigationProvider>
@@ -62,7 +66,8 @@ const line = () => screen.findByTestId("release-line");
 
 beforeEach(() => {
   vi.clearAllMocks();
-  usePlanStore.setState({ settings: { ...DEFAULT_PLAN_SETTINGS, releaseBranches: "next, trial, shop" }, notices: {}, restarted: {}, madeLabels: {} });
+  usePlanStore.setState({ settings: DEFAULT_PLAN_SETTINGS, pipelines: {}, notices: {}, restarted: {}, madeLabels: {} });
+  usePlanStore.getState().setPipeline(WS, "shop", "acme/shop", "next, trial, shop");
 });
 
 it("AC-P3-1: shows each branch with its last arrival and what it waits for", async () => {
@@ -131,4 +136,26 @@ it.each([
   mount(STATE, (data) => Object.assign(data.issues[8]!, more));
   expect(within(await line()).getByRole("link")).toHaveTextContent("Being promoted: EX-21");
   expect(within(await line()).queryByRole("button")).toBeNull();
+});
+
+it("never reads an unconfigured repository, even with a legacy setting or another pipeline", async () => {
+  const { setPipeline, changeSettings } = usePlanStore.getState();
+  setPipeline(WS, "shop", "acme/shop", "");
+  setPipeline(WS, "shop", "acme/other", "start, end");
+  setPipeline(WS, "other", "acme/shop", "start, end");
+  setPipeline("other", "shop", "acme/shop", "start, end");
+  changeSettings({ releaseBranches: "old, value" });
+  const read = mount(STATE, undefined, true);
+  expect(await screen.findByLabelText("acme/shop")).toHaveValue("");
+  expect(read).not.toHaveBeenCalled();
+  act(() => setPipeline(WS, "shop", "acme/shop", "next, trial, shop"));
+  await line();
+  expect(screen.getByRole("region", { name: "Delivery" })).toBeTruthy();
+  const field = screen.getByLabelText("acme/shop");
+  fireEvent.change(field, { target: { value: "" } });
+  fireEvent.blur(field);
+  expect(screen.queryByTestId("release-line")).toBeNull();
+  expect(screen.queryByRole("region", { name: "Delivery" })).toBeNull();
+  expect(field).toHaveValue("");
+  expect(read).toHaveBeenCalledTimes(1);
 });

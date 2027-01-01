@@ -141,37 +141,18 @@ async function firstExistingRef(cwd: string, refs: string[]): Promise<string | n
   return null;
 }
 
-/** The ref a bare cache is browsed at when none is picked. */
-export async function defaultBrowseRef(cwd: string): Promise<string> {
-  return (
-    (await firstExistingRef(cwd, [
-      "HEAD",
-      "dev",
-      "main",
-      "master",
-      "origin/dev",
-      "origin/main",
-      "origin/master",
-    ])) ?? "HEAD"
-  );
+/** Bare clones can store the remote default in HEAD without an origin/HEAD symref. */
+export async function defaultBaseRef(cwd: string, isBare: boolean): Promise<string> {
+  const remote = await gitLine(cwd, ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"]);
+  if (remote) return (await firstExistingRef(cwd, [remote])) ?? "";
+  if (!isBare) return "";
+  const branch = await gitLine(cwd, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
+  return branch ? (await firstExistingRef(cwd, [`origin/${branch}`, branch])) ?? "" : "";
 }
 
-/**
- * The branch a review compares against. A shared `dev` wins over the remote's
- * default branch because that is where feature branches merge first.
- */
-export async function defaultBaseRef(cwd: string, currentBranch: string): Promise<string> {
-  const remoteHead = await gitLine(cwd, ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"]);
-  const candidates = [
-    "origin/dev",
-    "dev",
-    ...(remoteHead ? [remoteHead] : []),
-    "origin/main",
-    "main",
-    "origin/master",
-    "master",
-  ].filter((ref) => ref !== currentBranch);
-  return (await firstExistingRef(cwd, candidates)) ?? "HEAD";
+/** Browsing still works with a detached HEAD and no comparison base. */
+export async function defaultBrowseRef(cwd: string): Promise<string> {
+  return (await defaultBaseRef(cwd, true)) || "HEAD";
 }
 
 async function listBranches(cwd: string, namespace: string, limit: number): Promise<string[]> {
@@ -194,16 +175,15 @@ export async function listGitRefs(projectRoot: string): Promise<ForkGitRefsResul
     const cwd = await realpath(resolve(projectRoot));
     const isBare = await isBareRepo(cwd);
     const currentBranch = (await gitLine(cwd, ["symbolic-ref", "--quiet", "--short", "HEAD"])) ?? "";
-    const [defaultBase, localBranches, remoteBranches, logRef] = await Promise.all([
-      defaultBaseRef(cwd, currentBranch),
+    const [defaultBase, localBranches, remoteBranches] = await Promise.all([
+      defaultBaseRef(cwd, isBare),
       listBranches(cwd, "refs/heads", 200),
       listBranches(cwd, "refs/remotes", 300),
-      defaultBrowseRef(cwd),
     ]);
     // A repository without a single commit has no log yet.
     const log = await runGit(cwd, [
       "log",
-      logRef,
+      isBare && defaultBase ? defaultBase : "HEAD",
       "-n",
       "100",
       "--format=%H%x00%h%x00%an%x00%cr%x00%s",

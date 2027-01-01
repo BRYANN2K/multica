@@ -6,6 +6,8 @@ import { defaultStorage } from "../platform";
 import { DEFAULT_CHOICE_WORDS } from "../issues/choices";
 import { DEFAULT_VERDICT_TABLE, type VerdictTableWords } from "../issues/criteria";
 import { DEFAULT_PROOF_TABLE, type ProofTableWords } from "../issues/proofs";
+import { validateGitRef } from "../github/repo-ref";
+import { branchNames, type ReadBranches } from "./branches";
 import type { NobodyNotices } from "./owner";
 import { DEFAULT_RETURN_WORDS, type ReturnWords } from "./returns";
 
@@ -32,7 +34,7 @@ export interface PlanSettings {
   proofTable: ProofTableWords;
   /** Titles of the section where an agent says what it decided alone, separated by commas. */
   choiceWords: string;
-  /** Branches a release goes through, in order, separated by commas. */
+  /** Legacy suggestion only. Never activates a pipeline. */
   releaseBranches: string;
   /** Minutes between two looks at them, while the plan is on screen. */
   branchMinutes: number;
@@ -66,7 +68,7 @@ export const DEFAULT_PLAN_SETTINGS: PlanSettings = {
   verdictTable: DEFAULT_VERDICT_TABLE,
   proofTable: DEFAULT_PROOF_TABLE,
   choiceWords: DEFAULT_CHOICE_WORDS,
-  releaseBranches: "dev, staging, main",
+  releaseBranches: "",
   branchMinutes: 5,
   decisionLabel: "decision",
   promiseMinutes: 15,
@@ -81,7 +83,34 @@ export const DEFAULT_PLAN_SETTINGS: PlanSettings = {
 /** More than the app keeps. */
 const MAX_HIDDEN_TRAINS = 50;
 
+type Pipelines = Readonly<Record<string, string>>;
+const projectKey = (wsId: string, projectId: string) => JSON.stringify([wsId, projectId]);
+
+export function projectPipelines(state: Pick<PlanState, "pipelines">, wsId: string, projectId: string) {
+  return state.pipelines[projectKey(wsId, projectId)];
+}
+
+export function releasePipelines(pipelines: Pipelines | undefined, repos: string[]) {
+  return repos.flatMap((repo) => {
+    const names = branchNames(pipelines?.[repo.toLowerCase()] ?? "");
+    if (names.length < 2 || names.some((name) => name === "HEAD" || name.startsWith("-") || !validateGitRef(name).ok)) return [];
+    return [{ repo, names }];
+  });
+}
+
+export function releaseOptions(wsId: string, projectId: string, repo: string, names: string[], read: ReadBranches, minutes: number) {
+  return {
+    queryKey: ["plan", "branches", wsId, projectId, repo, names],
+    queryFn: () => read(repo, names),
+    staleTime: minutes * 60_000,
+    refetchInterval: minutes * 60_000,
+    networkMode: "always" as const,
+  };
+}
+
 interface PlanState {
+  pipelines: Readonly<Record<string, Pipelines>>;
+  setPipeline: (wsId: string, projectId: string, repo: string, text: string) => void;
   settings: PlanSettings;
   changeSettings: (patch: Partial<PlanSettings>) => void;
   /** Cards already reported as having nobody, by workspace. */
@@ -107,6 +136,17 @@ interface PlanState {
 export const usePlanStore = create<PlanState>()(
   persist(
     (set) => ({
+      pipelines: {},
+      setPipeline: (wsId, projectId, repo, text) => set((state) => {
+        const key = projectKey(wsId, projectId);
+        const next = { ...state.pipelines[key] };
+        if (text.trim()) next[repo.toLowerCase()] = text.trim();
+        else delete next[repo.toLowerCase()];
+        const pipelines = { ...state.pipelines };
+        if (Object.keys(next).length) pipelines[key] = next;
+        else delete pipelines[key];
+        return { pipelines };
+      }),
       settings: DEFAULT_PLAN_SETTINGS,
       changeSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
       notices: {},

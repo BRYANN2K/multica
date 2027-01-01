@@ -117,6 +117,13 @@ describe("opening comparison", () => {
     expect(scopeCandidates({ ...refs, currentBranch: "dev" }).map((scope) => scope.kind)).toEqual(["working", "commit"]);
   });
 
+  it("does not exclude feature branches by name or guess a missing base", () => {
+    const cache = { ...refs, isBare: true, defaultBase: "origin/trunk", localBranches: ["main"] };
+    expect(scopeCandidates(cache)[0]).toEqual({ kind: "branch", base: "origin/trunk", head: "main" });
+    expect(scopeCandidates({ ...cache, defaultBase: "" }).map((scope) => scope.kind)).toEqual(["commit"]);
+    expect(scopeCandidates({ ...refs, defaultBase: "" })[0]).toEqual({ kind: "working", area: "all" });
+  });
+
   it("opens a git cache on its newest feature branch", () => {
     expect(scopeCandidates({ ...refs, isBare: true, localBranches: [] })[0]).toEqual({
       kind: "branch",

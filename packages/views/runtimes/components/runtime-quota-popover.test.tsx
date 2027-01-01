@@ -50,7 +50,7 @@ vi.mock("../../common/use-viewing-timezone", () => ({
   useViewingTimezone: () => "UTC",
 }));
 
-import { RuntimeQuotaStatus } from "./runtime-quota-popover";
+import { partitionRuntimeQuotas, RuntimeQuotaStatus } from "./runtime-quota-popover";
 
 const NOW = Date.parse("2026-12-18T02:00:00Z");
 
@@ -348,4 +348,11 @@ describe("RuntimeQuotaStatus", () => {
     expect(mocks.listRuntimes).not.toHaveBeenCalled();
     expect(mocks.listRuntimeRateLimits).not.toHaveBeenCalled();
   });
+});
+
+it("keeps separate reports for identically named accounts of an unknown provider", () => {
+  const runtimes = ["first", "second"].map((id) => makeRuntime({ id, provider: "unregistered", name: "shared" }));
+  const reports = { first: makeSnapshot(10), second: makeSnapshot(90) };
+  const { myOnline } = partitionRuntimeQuotas(runtimes, reports, "user-me", NOW);
+  expect(myOnline.map(({ runtime }) => runtime.id).sort()).toEqual(["first", "second"]);
 });

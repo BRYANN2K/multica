@@ -137,10 +137,17 @@ describe("status, refs and search", () => {
     expect(await readStatus(repo)).toMatchObject({ "été.md": "M", "new file.txt": "?", "spaces.txt": "M" });
   });
 
-  it("lists branches and offers the base", async () => {
+  it("does not invent a base for a local-only checkout", async () => {
     const refs = await listGitRefs(repo);
-    expect(refs).toMatchObject({ ok: true, currentBranch: "feature", defaultBase: "main", isBare: false });
+    expect(refs).toMatchObject({ ok: true, currentBranch: "feature", defaultBase: "", isBare: false });
     expect(refs.recentCommits.map((c) => c.subject)).toEqual(["second", "first"]);
+  });
+
+  it("uses the remote default even with a dev branch present", async () => {
+    git("update-ref", "refs/remotes/origin/dev", "HEAD");
+    git("update-ref", "refs/remotes/origin/trunk", "main");
+    git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/trunk");
+    expect((await listGitRefs(repo)).defaultBase).toBe("origin/trunk");
   });
 
   it("finds text in tracked and new files", async () => {

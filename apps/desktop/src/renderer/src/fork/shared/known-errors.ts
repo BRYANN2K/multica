@@ -17,9 +17,9 @@ const KNOWN: [RegExp, Words][] = [
   [/^Stopped after (\d+) minutes without a visit$/, (t, [minutes]) => t(($) => $.known.app_idle, { minutes })],
   [/^(\w+ [\w-]+) failed$/, (t, [step]) => t(($) => $.known.step_failed, { step })],
   [/^Stop it first$/, (t) => t(($) => $.known.stop_first)],
-  [/^Its commits are not on this Mac yet\.$/, (t) => t(($) => $.known.no_commits)],
-  [/^The branch it goes to is not on this Mac\.$/, (t) => t(($) => $.known.no_base)],
-  [/^No repository on this Mac has its code\.$/, (t) => t(($) => $.known.no_repo)],
+  [/^Its commits are not on this (?:Mac|device) yet\.$/, (t) => t(($) => $.known.no_commits)],
+  [/^The branch it goes to is not on this (?:Mac|device)\.$/, (t) => t(($) => $.known.no_base)],
+  [/^No repository on this (?:Mac|device) has its code\.$/, (t) => t(($) => $.known.no_repo)],
   [/^Not a regular file$/, (t) => t(($) => $.known.not_file)],
   [/^A git cache has no working tree$/, (t) => t(($) => $.known.no_tree)],
 ];

@@ -4,6 +4,7 @@ import type { RuntimeRateLimitWindow } from "../types";
 import {
   describeRateLimitWindow,
   hasActiveRateLimitCredits,
+  hasRateLimitReport,
   orderRateLimitWindowViews,
   parseRateLimitWindowLabel,
   runtimeReportsRateLimits,
@@ -317,4 +318,12 @@ describe("runtimeReportsRateLimits", () => {
     expect(runtimeReportsRateLimits("kimi")).toBe(false);
     expect(runtimeReportsRateLimits("cursor")).toBe(false);
   });
+});
+
+it("accepts a report without enabling a probe for an unknown provider", () => {
+  expect(runtimeReportsRateLimits("unregistered")).toBe(false);
+  expect(hasRateLimitReport({
+    plan_type: "", observed_at: new Date(RESET - HOUR).toISOString(), status: "", windows: [session(45)],
+  })).toBe(true);
+  expect(hasRateLimitReport(null)).toBe(false);
 });

@@ -152,6 +152,21 @@ const live = (more: Record<string, unknown>) => ({
 const SLOW = { timeout: 10_000 };
 
 describe("the live map", { timeout: 20_000 }, () => {
+  it("leaves instructions out of idle live cards and keeps them in the editor", async () => {
+    server.live = live({ total: 0 });
+    const first = workflow();
+    first.steps[1]!.handler = { type: "agent", id: "agent-1" };
+    first.steps[1]!.instructions = "Check the change\nRecord the result";
+    const view = render((w) => <MapScreen workflow={w} />, first);
+    await waitFor(() => expect(card("in_progress")).toBeTruthy());
+    expect(screen.queryByText("Check the change")).toBeNull();
+    view.unmount();
+    render(editor(true), first);
+    expect(screen.getByText("Check the change")).toBeTruthy();
+    fireEvent.click(card("in_progress"));
+    expect(await screen.findByText("Record the result")).toBeTruthy();
+  });
+
   it("shows three of forty agents and counts the rest", async () => {
     server.live = live({ agent_ids: Array.from({ length: 40 }, (_, i) => `agent-${i}`) });
     render((w) => <MapScreen workflow={w} />);

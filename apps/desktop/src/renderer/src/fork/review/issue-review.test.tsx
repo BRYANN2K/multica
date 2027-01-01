@@ -33,7 +33,7 @@ const issuePullRequestsOptions = () => ({
   queryKey: ["prs"],
   queryFn: async () => ({ pull_requests: [pr(1, { state: "merged" }), pr(2), pr(3)] }),
 });
-vi.mock("@multica/core/github", () => ({ issuePullRequestsOptions: () => issuePullRequestsOptions() }));
+vi.mock("@multica/core/github", () => ({ pullRequestDiffOptions: (_ws: string, _issue: string, id: string) => ({ queryKey: ["diff", id] }), issuePullRequestsOptions: () => issuePullRequestsOptions() }));
 vi.mock("@multica/core/github/queries", () => ({
   issuePullRequestsOptions: () => issuePullRequestsOptions(),
   issuePullRequestSummariesOptions: () => ({ queryKey: ["summaries"], queryFn: async () => ({ other: state.others }) }),

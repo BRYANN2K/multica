@@ -26,7 +26,6 @@ import {
   runtimeDisplayName,
   runtimeProfileListOptions,
 } from "@multica/core/runtimes";
-import { runtimeReportsRateLimits } from "@multica/core/runtimes/rate-limits";
 import {
   type AgentPresenceDetail,
   useWorkspacePresenceMap,
@@ -303,7 +302,7 @@ export function RuntimeDetail({
               />
             </ObjectSection>
 
-            {canReadRuntime && runtimeReportsRateLimits(runtime.provider)
+            {canReadRuntime
               ? <RateLimitSection runtime={runtime}>{usage}</RateLimitSection>
               : usage}
           </>)}

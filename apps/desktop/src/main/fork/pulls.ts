@@ -14,9 +14,6 @@ import type {
 import { DIFF_FLAGS, defaultBaseRef, gitLine, isBareRepo, listChanges, readStatus, runGit } from "./git";
 import { listSources, mapLimit, repoKey, worktreesOf } from "./sources";
 
-/** Branches pull requests usually go to. The remote's default one comes first. */
-const USUAL_BASES = ["dev", "develop", "main", "master", "staging"];
-
 const pullRef = (number: number) => `refs/multica/pull/${number}`;
 const lines = (out: string) => out.split("\n").filter(Boolean);
 
@@ -85,13 +82,6 @@ async function forkPoint(root: string, base: string, head: string): Promise<stri
   return before && before !== head ? before : null;
 }
 
-async function baseBranches(root: string): Promise<string[]> {
-  const remoteHead = await gitLine(root, ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"]);
-  const names = [...new Set([remoteHead?.replace(/^origin\//, "") ?? "", ...USUAL_BASES])].filter(Boolean);
-  const known = await Promise.all(names.map((name) => commitOf(root, [`refs/remotes/origin/${name}`])));
-  return names.filter((_, i) => known[i]);
-}
-
 /**
  * Give each file a signature made of the lines the pull request changes. Taking
  * the base in again moves everything else, and asks nobody to read twice.
@@ -124,46 +114,35 @@ async function conflictsOf(root: string, base: string, head: string): Promise<st
 const cache = new Map<string, ForkPullCode>();
 const MAX_CACHED = 200;
 
-async function readPull(root: string, isBare: boolean, bases: string[], pull: ForkPullRequest): Promise<ForkPullCode> {
+async function readPull(root: string, isBare: boolean, defaultBase: string, pull: ForkPullRequest): Promise<ForkPullCode> {
   const { number, branch } = pull;
   const head = await commitOf(root, [
     pullRef(number),
     ...(branch ? [`refs/remotes/origin/${branch}`, `refs/heads/${branch}`] : []),
   ]);
-  if (!head) return { number, ok: false, error: "Its commits are not on this Mac yet." };
+  if (!head) return { number, ok: false, error: "Its commits are not on this device yet." };
 
-  const tips = await Promise.all(bases.map((name) => commitOf(root, [`refs/remotes/origin/${name}`])));
-  const { open, additions, deletions, changedFiles } = pull;
-  const key = JSON.stringify([root, number, head, tips, open, additions, deletions, changedFiles]);
+  const name = pull.baseBranch || pull.selectedBase || defaultBase.replace(/^origin\//, "");
+  const tip = name && await commitOf(root, [`refs/remotes/origin/${name}`, `refs/heads/${name}`]);
+  const missing = { number, ok: false, error: "The branch it goes to is not on this device." } as const;
+  if (!tip) return missing;
+  const key = JSON.stringify([root, number, head, name, tip, pull.open]);
   const cached = cache.get(key);
   if (cached) return cached;
-
-  // GitHub's list does not say which branch a pull request goes to. The right
-  // one gives the same count as GitHub, or leaves the fewest commits to merge.
-  let best: { name: string; base: string; files: ForkChangedFile[]; distance: number } | null = null;
-  for (const name of bases.filter((candidate) => candidate !== branch)) {
-    const base = await forkPoint(root, `refs/remotes/origin/${name}`, head);
-    if (!base) continue;
-    const { ok, files } = await listChanges(root, { kind: "range", base, head });
-    if (!ok) continue;
-    const sum = (key: "additions" | "deletions") => files.reduce((total, file) => total + file[key], 0);
-    const same = files.length === changedFiles && sum("additions") === additions && sum("deletions") === deletions;
-    const distance = same ? -1 : Number(await gitLine(root, ["rev-list", "--count", `${base}..${head}`]));
-    if (!best || distance < best.distance) best = { name, base, files, distance };
-    if (same) break;
-  }
-  if (!best) return { number, ok: false, error: "The branch it goes to is not on this Mac." };
-
-  await signPatch(root, best.files, best.base, head);
+  const base = await forkPoint(root, tip, head);
+  if (!base) return missing;
+  const { ok, files } = await listChanges(root, { kind: "range", base, head });
+  if (!ok) return missing;
+  await signPatch(root, files, base, head);
   const code: ForkPullCode = {
     number,
     ok: true,
-    baseSha: best.base,
+    baseSha: base,
     headSha: head,
-    baseBranch: best.name,
-    files: best.files,
+    baseBranch: name,
+    files,
     // Trying a merge writes to the repository: only in Multica's own copy.
-    conflicts: open && isBare ? await conflictsOf(root, `refs/remotes/origin/${best.name}`, head) : null,
+    conflicts: pull.open && isBare ? await conflictsOf(root, tip, head) : null,
   };
   if (cache.size >= MAX_CACHED) cache.delete(cache.keys().next().value!);
   cache.set(key, code);
@@ -179,9 +158,9 @@ export async function readPulls(repo: string, pulls: ForkPullRequest[]): Promise
 export async function readPullsIn(root: string, pulls: ForkPullRequest[]): Promise<ForkPullsResult> {
   const isBare = await isBareRepo(root);
   const offline = isBare ? await update(root, pulls) : null;
-  const bases = await baseBranches(root);
+  const defaultBase = await defaultBaseRef(root, isBare);
   const read = await mapLimit(pulls, (pull) =>
-    readPull(root, isBare, bases, pull).catch((error: unknown): ForkPullCode => ({
+    readPull(root, isBare, defaultBase, pull).catch((error: unknown): ForkPullCode => ({
       number: pull.number,
       ok: false,
       error: error instanceof Error ? error.message : String(error),
@@ -200,12 +179,12 @@ async function visitedBranches(root: string, current: string): Promise<string[]>
 export async function readCheckout(path: string): Promise<ForkIssueWork | null> {
   const root = await realpath(resolve(path));
   const branch = (await gitLine(root, ["symbolic-ref", "--quiet", "--short", "HEAD"])) ?? "";
-  const base = await defaultBaseRef(root, branch);
+  const base = await defaultBaseRef(root, false);
   const [status, visited] = await Promise.all([readStatus(root), visitedBranches(root, branch)]);
-  const settled = new Set([base.replace(/^origin\//, ""), ...USUAL_BASES]);
+  const settled = base.replace(/^origin\//, "");
   const branches = await Promise.all(
     visited
-      .filter((name) => !settled.has(name))
+      .filter((name) => base && name !== settled)
       .map(async (name) => ({
         name,
         // A commit id is not a branch; neither is one deleted since.
