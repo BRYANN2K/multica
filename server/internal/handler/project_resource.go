@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"net/url"
 	"reflect"
+	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -81,6 +83,8 @@ func validateAndNormalizeResourceRef(resourceType string, ref json.RawMessage) (
 		return validateGithubRepoRef(ref)
 	case "local_directory":
 		return validateLocalDirectoryRef(ref)
+	case "design_canvas":
+		return validateDesignCanvasRef(ref)
 	default:
 		return nil, fmt.Errorf("unknown resource_type %q", resourceType)
 	}
@@ -127,6 +131,71 @@ func validateGithubRepoRef(ref json.RawMessage) (json.RawMessage, error) {
 		return nil, err
 	}
 	return out, nil
+}
+
+// designCanvasRef is the JSONB shape of resource_type=design_canvas: the
+// project's live design canvas, and optionally the issue workflow (studio)
+// whose page shows it.
+type designCanvasRef struct {
+	URL        string `json:"url"`
+	WorkflowID string `json:"workflow_id,omitempty"`
+}
+
+// Keep in sync with packages/core/design-canvas/index.ts.
+var designCanvasPath = regexp.MustCompile(`^/c/([A-Za-z0-9_-]+)/?$`)
+
+func validateDesignCanvasRef(ref json.RawMessage) (json.RawMessage, error) {
+	var payload designCanvasRef
+	if err := json.Unmarshal(ref, &payload); err != nil {
+		return nil, fmt.Errorf("invalid design_canvas payload: %w", err)
+	}
+	canvasURL, err := normalizeDesignCanvasURL(payload.URL)
+	if err != nil {
+		return nil, fmt.Errorf("design_canvas: %w", err)
+	}
+	payload.URL = canvasURL
+	if payload.WorkflowID = strings.TrimSpace(payload.WorkflowID); payload.WorkflowID != "" {
+		workflowID, err := util.ParseUUID(payload.WorkflowID)
+		if err != nil {
+			return nil, errors.New("design_canvas: workflow_id must be a UUID")
+		}
+		payload.WorkflowID = uuidToString(workflowID)
+	}
+	return json.Marshal(payload)
+}
+
+// normalizeDesignCanvasURL reduces a pasted canvas address to origin + /c/<id>,
+// spelled the way a browser spells the origin (lowercase, no default port).
+func normalizeDesignCanvasURL(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", errors.New("url is required")
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Hostname() == "" || (u.Scheme != "http" && u.Scheme != "https") {
+		return "", errors.New("url must be a valid http(s) URL")
+	}
+	if u.User != nil {
+		return "", errors.New("url must not contain credentials")
+	}
+	match := designCanvasPath.FindStringSubmatch(u.EscapedPath())
+	if match == nil {
+		return "", errors.New("url path must be /c/<canvas_id>")
+	}
+	host := strings.ToLower(u.Hostname())
+	if strings.Contains(host, ":") {
+		host = "[" + host + "]"
+	}
+	if port := u.Port(); port != "" {
+		number, err := strconv.ParseUint(port, 10, 16)
+		if err != nil {
+			return "", errors.New("url port is out of range")
+		}
+		if !(u.Scheme == "http" && number == 80) && !(u.Scheme == "https" && number == 443) {
+			host += ":" + strconv.FormatUint(number, 10)
+		}
+	}
+	return u.Scheme + "://" + host + "/c/" + match[1], nil
 }
 
 // Execution modes for resource_type=local_directory. The zero value (absent
