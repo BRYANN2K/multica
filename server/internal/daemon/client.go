@@ -236,6 +236,7 @@ func daemonCommonCapabilities() []string {
 		protocol.DaemonCapabilityGithubStarV1,
 		protocol.DaemonCapabilityFirstTurnIssueV1,
 		protocol.DaemonCapabilityModelFallbackV1,
+		protocol.DaemonCapabilityRunModelV1,
 	}
 }
 
@@ -868,6 +869,14 @@ func (c *Client) ReportTaskContextReceipt(ctx context.Context, taskID string, re
 	return c.postJSON(ctx, fmt.Sprintf("/api/daemon/tasks/%s/context-receipt", taskID), map[string]any{
 		"receipt": receipt,
 	}, nil)
+}
+
+// ReportRunModel tells the server which model a run is on, which could not
+// finish it, or that none could.
+func (c *Client) ReportRunModel(ctx context.Context, taskID string, report protocol.RunModelReport) (protocol.RunModelReply, error) {
+	var reply protocol.RunModelReply
+	err := c.postJSON(ctx, fmt.Sprintf("/api/daemon/tasks/%s/run-model", taskID), report, &reply)
+	return reply, err
 }
 
 // ReportTaskRateLimits posts the subscription rate-limit snapshot the agent
