@@ -55,6 +55,7 @@ type daemonSyncGitHubPRItem struct {
 	Merged            bool                         `json:"merged,omitempty"`
 	HTMLURL           string                       `json:"html_url"`
 	Branch            string                       `json:"branch,omitempty"`
+	BaseBranch        string                       `json:"base_branch,omitempty"`
 	AuthorLogin       string                       `json:"author_login,omitempty"`
 	AuthorAvatarURL   string                       `json:"author_avatar_url,omitempty"`
 	CreatedAt         string                       `json:"created_at,omitempty"`
@@ -344,6 +345,9 @@ func (h *Handler) syncOneDaemonLocalGitHubPR(
 			return false, err
 		}
 		pr = upserted
+		if err := notePullRequestBase(ctx, q, pr.ID, item.BaseBranch); err != nil {
+			return false, err
+		}
 
 		if pr.HeadSha != "" && (item.Mergeable != "" || item.MergeStateStatus != "" || item.ChecksRollupState != "" || len(item.CheckRuns) > 0) {
 			if _, lostOwnership := applyLocalGitHubPRSnapshotTx(ctx, q, pr.ID, pr.HeadSha, item); lostOwnership {
@@ -461,6 +465,9 @@ func (h *Handler) syncOneDaemonLocalGitHubPR(
 	completeCtx := withMemberWakeupActor(ctx, ownerUUID)
 	for issueID := range touched {
 		h.maybeAutoCompleteIssue(completeCtx, ws.ID, issueID, resolver)
+	}
+	if state == "merged" && prevState != "merged" {
+		h.noteRelease(completeCtx, pr, ownerUUID)
 	}
 	h.publish(protocol.EventPullRequestUpdated, uuidToString(ws.ID), "system", "", map[string]any{
 		"pull_request":     githubPullRequestToResponse(pr, true),

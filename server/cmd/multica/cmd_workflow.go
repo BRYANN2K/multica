@@ -163,7 +163,7 @@ func init() {
 	workflowCreateCmd.Flags().String("name", "", "Workflow name (required)")
 	workflowCreateCmd.Flags().String("description", "", "Workflow description")
 	workflowCreateCmd.Flags().String("steps-file", "", "Path to a JSON array of steps")
-	workflowCreateCmd.Flags().String("factory-file", "", "Path to a JSON object with lanes, zones and default_lane_key")
+	workflowCreateCmd.Flags().String("factory-file", "", "Path to a JSON object with lanes, zones, default_lane_key, merged_status_key and released_status_key")
 	workflowCreateCmd.Flags().String("output", "json", "Output format: table or json")
 
 	workflowUpdateCmd.Flags().String("name", "", "New name")
@@ -171,7 +171,7 @@ func init() {
 	workflowUpdateCmd.Flags().String("steps-file", "", "Path to a JSON array of steps; replaces all steps")
 	workflowUpdateCmd.Flags().StringArray("map", nil, "Move issues off a dropped status: old=new (repeatable)")
 	workflowUpdateCmd.Flags().Bool("dry-run", false, "Print the migration plan without writing")
-	workflowUpdateCmd.Flags().String("factory-file", "", "Path to a JSON object with lanes, zones and default_lane_key")
+	workflowUpdateCmd.Flags().String("factory-file", "", "Path to a JSON object with lanes, zones, default_lane_key, merged_status_key and released_status_key")
 	workflowUpdateCmd.Flags().String("output", "json", "Output format: table or json")
 
 	workflowDeleteCmd.Flags().String("output", "table", "Output format: table or json")

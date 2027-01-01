@@ -1677,6 +1677,7 @@ type SyncGitHubPRItem struct {
 	Merged            bool                   `json:"merged,omitempty"`
 	HTMLURL           string                 `json:"html_url"`
 	Branch            string                 `json:"branch,omitempty"`
+	BaseBranch        string                 `json:"base_branch,omitempty"`
 	AuthorLogin       string                 `json:"author_login,omitempty"`
 	AuthorAvatarURL   string                 `json:"author_avatar_url,omitempty"`
 	CreatedAt         string                 `json:"created_at,omitempty"`

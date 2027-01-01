@@ -35,6 +35,7 @@ type FactoryDraftDocument struct {
 	Lanes          []issueworkflow.Lane `json:"lanes"`
 	Zones          []issueworkflow.Zone `json:"zones"`
 	DefaultLaneKey string               `json:"default_lane_key,omitempty"`
+	issueworkflow.AfterMerge
 	// BaseVersion is the published version the draft was made from; publishing
 	// it over a later one is refused.
 	BaseVersion string  `json:"base_version,omitempty"`
@@ -134,7 +135,7 @@ func (d FactoryDraftDocument) writeRequest() IssueWorkflowWriteRequest {
 	}
 	lanes := append([]issueworkflow.Lane{}, d.Lanes...)
 	zones := append([]issueworkflow.Zone{}, d.Zones...)
-	name, description, defaultLane := d.Name, d.Description, d.DefaultLaneKey
+	name, description, defaultLane, after := d.Name, d.Description, d.DefaultLaneKey, d.AfterMerge
 	return IssueWorkflowWriteRequest{
 		Name:           &name,
 		Description:    &description,
@@ -142,6 +143,10 @@ func (d FactoryDraftDocument) writeRequest() IssueWorkflowWriteRequest {
 		Lanes:          &lanes,
 		Zones:          &zones,
 		DefaultLaneKey: &defaultLane,
+
+		MergedStatusKey:   &after.MergedStatusKey,
+		ReleasedStatusKey: &after.ReleasedStatusKey,
+
 		newKeys:        newKeys,
 	}
 }
@@ -231,7 +236,8 @@ func mergeWorkflowFactory(
 	if err != nil {
 		return nil, err
 	}
-	in := issueworkflow.FactoryInput{Lanes: req.Lanes, Zones: req.Zones, DefaultLaneKey: req.DefaultLaneKey}
+	in := issueworkflow.FactoryInput{Lanes: req.Lanes, Zones: req.Zones, DefaultLaneKey: req.DefaultLaneKey,
+		AfterMergeInput: issueworkflow.AfterMergeInput{MergedStatusKey: req.MergedStatusKey, ReleasedStatusKey: req.ReleasedStatusKey}}
 	if err := issueworkflow.MergeFactory(next, prev, in, stepInputs, issueworkflow.RefsOf(rows), selfID); err != nil {
 		return nil, err
 	}

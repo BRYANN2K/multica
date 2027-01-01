@@ -61,6 +61,7 @@ type Factory struct {
 	Lanes          []Lane
 	Zones          []Zone
 	DefaultLaneKey string
+	AfterMerge
 }
 
 // StepFactory is the per-step part.
@@ -80,6 +81,7 @@ type factoryDocument struct {
 	Lanes          []Lane                 `json:"lanes,omitempty"`
 	Zones          []Zone                 `json:"zones,omitempty"`
 	DefaultLaneKey string                 `json:"default_lane_key,omitempty"`
+	AfterMerge
 	Steps          map[string]StepFactory `json:"steps,omitempty"`
 }
 
@@ -94,7 +96,7 @@ func ApplyStoredFactory(def *Definition, raw []byte) {
 	if err := json.Unmarshal(raw, &doc); err != nil {
 		return
 	}
-	def.Lanes, def.Zones, def.DefaultLaneKey = doc.Lanes, doc.Zones, doc.DefaultLaneKey
+	def.Lanes, def.Zones, def.DefaultLaneKey, def.AfterMerge = doc.Lanes, doc.Zones, doc.DefaultLaneKey, doc.AfterMerge
 	for i := range def.Steps {
 		if f, ok := doc.Steps[def.Steps[i].StatusKey]; ok {
 			def.Steps[i].StepFactory = f
@@ -104,7 +106,7 @@ func ApplyStoredFactory(def *Definition, raw []byte) {
 
 // EncodeFactory serializes a definition's factory fields for storage.
 func EncodeFactory(def Definition) ([]byte, error) {
-	doc := factoryDocument{Lanes: def.Lanes, Zones: def.Zones, DefaultLaneKey: def.DefaultLaneKey}
+	doc := factoryDocument{Lanes: def.Lanes, Zones: def.Zones, DefaultLaneKey: def.DefaultLaneKey, AfterMerge: def.AfterMerge}
 	for _, s := range def.Steps {
 		if s.StepFactory.empty() {
 			continue
@@ -123,6 +125,7 @@ type FactoryInput struct {
 	Lanes          *[]Lane
 	Zones          *[]Zone
 	DefaultLaneKey *string
+	AfterMergeInput
 }
 
 // StepFactoryInput is what a write asks of one step. A nil field keeps what
@@ -211,6 +214,10 @@ func MergeFactory(def *Definition, prev Definition, in FactoryInput, steps map[s
 		def.DefaultLaneKey = prev.DefaultLaneKey
 	} else {
 		def.DefaultLaneKey = ""
+	}
+
+	if def.AfterMerge, err = mergeAfterMerge(*def, prev.AfterMerge, in.AfterMergeInput); err != nil {
+		return err
 	}
 
 	zonesNamed := false
