@@ -39,6 +39,12 @@ export interface FactoryStepFields {
   max_returns?: number;
   /** Workflow that sub-tasks created during this step follow, instead of the project's. */
   child_workflow_id?: string;
+  /**
+   * What the centre of a studio shows on this step (`core/factory/step-view`).
+   * A string, not the known kinds: a newer server's kind is kept on save.
+   * Absent or empty: the document, or the review of an open pull request.
+   */
+  view?: string;
 }
 
 export type FactoryStep = IssueWorkflowStep & FactoryStepFields;

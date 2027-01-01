@@ -76,6 +76,49 @@ func TestStoredFactoryRoundTripAndOlderWrites(t *testing.T) {
 	}
 }
 
+func TestStepViewIsCheckedAndKept(t *testing.T) {
+	base := func() Definition {
+		return Definition{Steps: []Step{{StatusKey: "todo"}, {StatusKey: "build"}, {StatusKey: "done"}}}
+	}
+	write := func(prev Definition, view *string) (Definition, error) {
+		next := base()
+		err := MergeFactory(&next, prev, FactoryInput{}, map[string]StepFactoryInput{"build": {View: view}}, WorkflowRefs{}, "")
+		return next, err
+	}
+	for _, kind := range ViewKinds {
+		next, err := write(Definition{}, ptr(kind))
+		if err != nil || next.Steps[1].View != kind {
+			t.Fatalf("view %q: %q, %v", kind, next.Steps[1].View, err)
+		}
+	}
+	set, _ := write(Definition{}, ptr("criteria"))
+	raw, err := EncodeFactory(set)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stored := base()
+	ApplyStoredFactory(&stored, raw)
+	if stored.Steps[1].View != "criteria" {
+		t.Fatalf("a step with only a view is not stored: %s", raw)
+	}
+	if next, _ := write(stored, nil); next.Steps[1].View != "criteria" {
+		t.Errorf("a write without the field lost the view: %+v", next.Steps[1])
+	}
+	if next, _ := write(stored, ptr("")); next.Steps[1].View != "" {
+		t.Errorf("an empty view must clear it, got %q", next.Steps[1].View)
+	}
+	var invalid *ValidationError
+	if _, err := write(stored, ptr("hologram")); !errors.As(err, &invalid) {
+		t.Errorf("an unknown view: err = %v", err)
+	}
+	// Written by a newer server: a client echoing it back must still save.
+	newer := base()
+	newer.Steps[1].View = "hologram"
+	if next, err := write(newer, ptr("hologram")); err != nil || next.Steps[1].View != "hologram" {
+		t.Errorf("stored unknown view: %q, %v", next.Steps[1].View, err)
+	}
+}
+
 func TestMergeFactoryRefusesWithAReason(t *testing.T) {
 	cases := map[string]struct {
 		in    FactoryInput
@@ -87,6 +130,7 @@ func TestMergeFactoryRefusesWithAReason(t *testing.T) {
 		"unknown default":   {in: FactoryInput{DefaultLaneKey: ptr("nope")}},
 		"unknown step lane": {steps: map[string]StepFactoryInput{"build": {LaneKeys: &[]string{"nope"}}}},
 		"unknown gate":      {steps: map[string]StepFactoryInput{"build": {Gate: ptr("magic")}}},
+		"unknown view":      {steps: map[string]StepFactoryInput{"build": {View: ptr("magic")}}},
 		"negative returns":  {steps: map[string]StepFactoryInput{"build": {MaxReturns: ptr(-1)}}},
 		"missing child":     {steps: map[string]StepFactoryInput{"build": {ChildWorkflowID: ptr("nope")}}},
 		"child loops back":  {steps: map[string]StepFactoryInput{"build": {ChildWorkflowID: ptr("b")}}, refs: WorkflowRefs{"a": nil, "b": {"c"}, "c": {"a"}}},
