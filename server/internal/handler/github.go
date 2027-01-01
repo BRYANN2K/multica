@@ -1693,6 +1693,9 @@ type ghPullRequestPayload struct {
 			Ref string `json:"ref"`
 			SHA string `json:"sha"`
 		} `json:"head"`
+		Base struct {
+			Ref string `json:"ref"`
+		} `json:"base"`
 		User struct {
 			Login     string `json:"login"`
 			AvatarURL string `json:"avatar_url"`
@@ -2056,6 +2059,10 @@ func (h *Handler) mirrorPullRequestForWorkspace(ctx context.Context, wsID pgtype
 		return
 	}
 
+	if err := notePullRequestBase(ctx, h.Queries, pr.ID, p.PullRequest.Base.Ref); err != nil {
+		slog.Warn("github: store pr base failed", "err", err)
+	}
+
 	workspaceID := uuidToString(wsID)
 	resp := githubPullRequestToResponse(pr, h.PRRefresh.Enabled())
 	linkedIssueIDs := make([]string, 0)
@@ -2099,6 +2106,9 @@ func (h *Handler) mirrorPullRequestForWorkspace(ctx context.Context, wsID pgtype
 		resolver := issuestatus.NewResolver(wsID)
 		for issueID := range touched {
 			h.maybeAutoCompleteIssue(ctx, wsID, issueID, resolver)
+		}
+		if state == "merged" && prevState != "merged" {
+			h.noteRelease(ctx, pr, pgtype.UUID{})
 		}
 	}
 

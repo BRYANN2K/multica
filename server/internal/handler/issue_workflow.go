@@ -95,6 +95,7 @@ type IssueWorkflowResponse struct {
 	Lanes          []issueworkflow.Lane `json:"lanes"`
 	Zones          []issueworkflow.Zone `json:"zones"`
 	DefaultLaneKey string               `json:"default_lane_key,omitempty"`
+	issueworkflow.AfterMerge
 	// Draft holds saved edits that are not in use; null when there are none.
 	Draft *FactoryDraftDocument `json:"draft"`
 	// Version names this state of the workflow, finer than updated_at. A write
@@ -194,6 +195,7 @@ func issueWorkflowToResponse(row db.IssueWorkflow, def issueworkflow.Definition,
 		Lanes:          append([]issueworkflow.Lane{}, def.Lanes...),
 		Zones:          append([]issueworkflow.Zone{}, def.Zones...),
 		DefaultLaneKey: def.DefaultLaneKey,
+		AfterMerge:     def.AfterMerge,
 		Draft:          draft,
 		Version:        workflowVersion(row.UpdatedAt),
 
@@ -422,6 +424,9 @@ type IssueWorkflowWriteRequest struct {
 	Lanes          *[]issueworkflow.Lane `json:"lanes,omitempty"`
 	Zones          *[]issueworkflow.Zone `json:"zones,omitempty"`
 	DefaultLaneKey *string               `json:"default_lane_key,omitempty"`
+	// Where a merge, and a merge that publishes, move the task.
+	MergedStatusKey   *string `json:"merged_status_key,omitempty"`
+	ReleasedStatusKey *string `json:"released_status_key,omitempty"`
 	// BaseVersion is the version the edit started from. Sent, a workflow that
 	// changed since is refused with workflow_changed.
 	BaseVersion *string `json:"base_version,omitempty"`
@@ -868,7 +873,7 @@ func (h *Handler) updateIssueWorkflow(
 			writeError(w, http.StatusInternalServerError, "failed to save workflow")
 			return
 		}
-		renameNewKeys(steps, req.newKeys)
+		renameNewKeys(steps, req.newKeys, req.MergedStatusKey, req.ReleasedStatusKey)
 		stepInputs = stepFactoryInputs(*req.Steps, steps)
 	}
 	name, description, steps = issueworkflow.Normalize(name, description, steps)

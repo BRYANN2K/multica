@@ -284,6 +284,8 @@ func init() {
 	// project resource update — mirrors `add` flags, but every field is
 	// optional so the caller can edit one thing at a time.
 	projectResourceUpdateCmd.Flags().String("url", "", "Shortcut: new repo URL (github_repo)")
+	projectResourceAddCmd.Flags().String("release-branch", "", "Shortcut: the branch this project publishes from (only used when --type github_repo)")
+	projectResourceUpdateCmd.Flags().String("release-branch", "", "Shortcut: new branch this project publishes from, empty to clear (github_repo)")
 	projectResourceUpdateCmd.Flags().String("default-branch-hint", "", "Shortcut: new default branch hint (github_repo)")
 	projectResourceUpdateCmd.Flags().StringSlice("sparse-paths", nil, "Shortcut: new cone-mode sparse-checkout directories, comma-separated or repeated (github_repo)")
 	projectResourceUpdateCmd.Flags().Bool("clear-sparse-paths", false, "Shortcut: clear sparse-checkout directories back to full checkout (github_repo)")
@@ -1268,7 +1270,8 @@ func buildResourceRefFromFlags(cmd *cobra.Command, resourceType string, existing
 		refSet := cmd.Flags().Changed("ref")
 		sparseSet := cmd.Flags().Changed("sparse-paths")
 		clearSparse, _ := cmd.Flags().GetBool("clear-sparse-paths")
-		if !urlSet && !hintSet && !refSet && !sparseSet && !clearSparse {
+		releaseSet := cmd.Flags().Changed("release-branch")
+		if !urlSet && !hintSet && !refSet && !sparseSet && !clearSparse && !releaseSet {
 			return nil, false, nil
 		}
 		if sparseSet && clearSparse {
@@ -1290,6 +1293,16 @@ func buildResourceRefFromFlags(cmd *cobra.Command, resourceType string, existing
 			}
 			if sp := existingStringSlice(existingRef, "sparse_paths"); len(sp) > 0 {
 				ref["sparse_paths"] = sp
+			}
+			if b, ok := existingRef["release_branch"].(string); ok && strings.TrimSpace(b) != "" {
+				ref["release_branch"] = strings.TrimSpace(b)
+			}
+		}
+		if releaseSet {
+			if branch := strings.TrimSpace(mustString(cmd, "release-branch")); branch != "" {
+				ref["release_branch"] = branch
+			} else {
+				delete(ref, "release_branch")
 			}
 		}
 		if urlSet {

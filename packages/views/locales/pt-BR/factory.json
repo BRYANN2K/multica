@@ -82,7 +82,8 @@
     "checks_pass": "verificações aprovadas",
     "checks_fail": "verificações com falha",
     "returns_at_most_one": "no máximo {{count}} retorno",
-    "returns_at_most_other": "no máximo {{count}} retornos"
+    "returns_at_most_other": "no máximo {{count}} retornos",
+    "published": "se publicar"
   },
   "gone": {
     "agent": "Agente excluído",
@@ -257,7 +258,13 @@
     "used_by_other": "Usada por {{count}} projetos",
     "unused": "Nenhum projeto a usa ainda",
     "used_default": "Usada por todos os projetos que não indicam outra",
-    "returns_hint": "Só os agentes e as verificações são barrados. Uma pessoa sempre pode mover a tarefa."
+    "returns_hint": "Só os agentes e as verificações são barrados. Uma pessoa sempre pode mover a tarefa.",
+    "after_merge": "Depois do merge",
+    "after_merge_merged": "O trabalho mesclado vai para",
+    "after_merge_released": "Se for publicado, primeiro para",
+    "after_merge_workspace": "Conforme o espaço de trabalho",
+    "after_merge_same": "A mesma etapa",
+    "after_merge_note": "A branch que publica é definida no repositório do projeto. Cada etapa escolhida aciona seu responsável."
   },
   "changes": {
     "title": "O que muda",
@@ -280,7 +287,8 @@
     "lane_changed": "Raia alterada: {{name}}",
     "zone_added": "Zona adicionada: {{name}}",
     "zone_removed": "Zona removida: {{name}}",
-    "zone_changed": "Zona alterada: {{name}}"
+    "zone_changed": "Zona alterada: {{name}}",
+    "after_merge": "Para onde vão as tarefas após o merge"
   },
   "problems": {
     "name": "Dê um nome à fábrica.",

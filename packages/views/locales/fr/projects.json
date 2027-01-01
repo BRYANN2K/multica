@@ -273,7 +273,10 @@
     "toast_ref_update_failed": "Impossible de mettre à jour la branche",
     "ref_error_commit": "Ceci est un commit, pas une branche. Pour une révision précise, utilisez multica repo checkout --ref.",
     "ref_default_label": "Branche par défaut",
-    "ref_running_note": "Les exécutions déjà en cours ne sont pas affectées."
+    "ref_running_note": "Les exécutions déjà en cours ne sont pas affectées.",
+    "release_label": "Publie depuis",
+    "release_none": "Ne publie rien",
+    "release_hint": "Une pull request fusionnée dans cette branche met une version en ligne. Laissez vide si ce projet ne publie rien."
   },
   "delete_dialog": {
     "offline_error": "Vous êtes hors ligne. Reconnectez-vous, puis réessayez la suppression.",

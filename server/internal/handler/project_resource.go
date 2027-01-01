@@ -91,6 +91,9 @@ type githubRepoRef struct {
 	DefaultBranchHint string   `json:"default_branch_hint,omitempty"`
 	Ref               string   `json:"ref,omitempty"`
 	SparsePaths       []string `json:"sparse_paths,omitempty"`
+	// ReleaseBranch is the branch this project publishes from: a pull request
+	// merged into it puts a version online.
+	ReleaseBranch string `json:"release_branch,omitempty"`
 }
 
 func validateGithubRepoRef(ref json.RawMessage) (json.RawMessage, error) {
@@ -109,6 +112,10 @@ func validateGithubRepoRef(ref json.RawMessage) (json.RawMessage, error) {
 	payload.Ref = strings.TrimSpace(payload.Ref)
 	if err := validateGitRef(payload.Ref); err != nil {
 		return nil, fmt.Errorf("github_repo: %w", err)
+	}
+	payload.ReleaseBranch = strings.TrimSpace(payload.ReleaseBranch)
+	if err := validateGitRef(payload.ReleaseBranch); err != nil {
+		return nil, fmt.Errorf("github_repo: release branch: %w", err)
 	}
 	sparsePaths, err := util.NormalizeSparsePaths(payload.SparsePaths)
 	if err != nil {

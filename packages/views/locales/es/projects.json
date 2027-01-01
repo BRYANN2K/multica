@@ -273,7 +273,10 @@
     "toast_ref_update_failed": "No se ha podido actualizar la rama",
     "ref_error_commit": "Eso es un commit, no una rama. Para una revisión concreta, usa --ref con multica repo checkout.",
     "ref_default_label": "Rama por defecto",
-    "ref_running_note": "Las ejecuciones ya en curso no se ven afectadas."
+    "ref_running_note": "Las ejecuciones ya en curso no se ven afectadas.",
+    "release_label": "Publica desde",
+    "release_none": "No publica nada",
+    "release_hint": "Un pull request fusionado en esta rama pone una versión en línea. Déjalo vacío si este proyecto no publica nada."
   },
   "delete_dialog": {
     "offline_error": "Estás sin conexión. Vuelve a conectarte e intenta eliminar de nuevo.",

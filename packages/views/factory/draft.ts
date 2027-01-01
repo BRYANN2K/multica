@@ -36,6 +36,8 @@ export interface Draft {
   lanes: WorkflowLane[];
   zones: WorkflowZone[];
   default_lane_key?: string;
+  merged_status_key?: string;
+  released_status_key?: string;
   /** Icon and color changes of existing statuses, applied when publishing. */
   status_edits?: Record<string, { icon?: string; color?: string; name?: string }>;
 }
@@ -51,7 +53,7 @@ const NONE: IssueWorkflowHandler = { type: "none" };
 export const blankStep = (status_key: string, rest: Partial<DraftStep> = {}): DraftStep => ({ status_key, handler: NONE, instructions: "", ...rest });
 
 /** A workflow or its saved draft, as something to edit. */
-export function draftOf(workflow: Pick<FactoryWorkflow, "name" | "description" | "steps" | "lanes" | "zones" | "default_lane_key">): Draft {
+export function draftOf(workflow: Pick<FactoryWorkflow, "name" | "description" | "steps" | "lanes" | "zones" | "default_lane_key" | "merged_status_key" | "released_status_key">): Draft {
   return {
     name: workflow.name ?? "",
     description: workflow.description ?? "",
@@ -59,6 +61,8 @@ export function draftOf(workflow: Pick<FactoryWorkflow, "name" | "description" |
     lanes: (workflow.lanes ?? []).map((l) => ({ ...l })),
     zones: (workflow.zones ?? []).map((z) => ({ ...z })),
     default_lane_key: workflow.default_lane_key,
+    merged_status_key: workflow.merged_status_key,
+    released_status_key: workflow.released_status_key,
   };
 }
 
@@ -133,10 +137,21 @@ export function referrers(draft: Draft, key: string): string[] {
     .map((s) => s.status_key);
 }
 
+/** Where merges lead follows a step that is switched to another status or removed. */
+const repointMerges = (draft: Draft, key: string, next: string | undefined): Draft => ({
+  ...draft,
+  merged_status_key: draft.merged_status_key === key ? next : draft.merged_status_key,
+  released_status_key: draft.released_status_key === key ? next : draft.released_status_key,
+});
+
+/** Steps a merge may lead to: merged work neither waits to start nor is given up. */
+export const afterMergeSteps = (draft: Draft) =>
+  draft.steps.filter((s) => s.status_key === "done" || !FIXED.has(s.status_key)).map((s) => s.status_key);
+
 export function removeStep(draft: Draft, key: string): Draft {
   if ((REQUIRED as readonly string[]).includes(key)) return draft;
   return {
-    ...draft,
+    ...repointMerges(draft, key, undefined),
     steps: draft.steps
       .filter((s) => s.status_key !== key)
       .map((s) => ({
@@ -152,7 +167,7 @@ export function replaceStatus(draft: Draft, key: string, next: string): Draft {
   if (FIXED.has(key) || draft.steps.some((s) => s.status_key === next)) return draft;
   const re = new RegExp(`\\{\\{status:${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\}\\}`, "g");
   return {
-    ...draft,
+    ...repointMerges(draft, key, next),
     steps: draft.steps.map((s) => ({
       ...s,
       ...(s.status_key === key ? { status_key: next, new_status: undefined } : {}),
@@ -301,7 +316,8 @@ export type ChangeKind =
   | "lane_changed"
   | "zone_added"
   | "zone_removed"
-  | "zone_changed";
+  | "zone_changed"
+  | "after_merge";
 
 export interface Change {
   kind: ChangeKind;
@@ -350,6 +366,7 @@ export function changes(base: Draft, next: Draft): Change[] {
   compare("zone", base.zones, next.zones);
   if ((base.default_lane_key ?? "") !== (next.default_lane_key ?? "") && base.lanes.length && next.lanes.length)
     out.push({ kind: "lane_changed", key: next.default_lane_key });
+  if (!same([base.merged_status_key || null, base.released_status_key || null], [next.merged_status_key || null, next.released_status_key || null])) out.push({ kind: "after_merge" });
   return out;
 }
 
@@ -440,7 +457,8 @@ export function writeOf(draft: Draft, options: { isDefault?: boolean; placeholde
       ...rest,
       ...(handler.type === "none" ? {} : { handler, instructions: runs ? instructions : "" }),
       ...(runs ? { route_by_instructions: !!route_by_instructions } : {}),
-      ...(lines && next_status_key && real.has(next_status_key) ? { next_status_key } : {}),
+      // Where the work of a person leads is drawn, and kept when it was set.
+      ...((lines || handler.type === "member") && next_status_key && real.has(next_status_key) ? { next_status_key } : {}),
       ...(lines && back_status_key && real.has(back_status_key) ? { back_status_key } : {}),
       zone_key: zone_key && zones.has(zone_key) ? zone_key : "",
       lane_keys: (lane_keys ?? []).filter((k) => lanes.has(k)),
@@ -459,11 +477,15 @@ export function writeOf(draft: Draft, options: { isDefault?: boolean; placeholde
     lanes: draft.lanes,
     zones: draft.zones,
     default_lane_key: draft.default_lane_key ?? "",
+    merged_status_key: options.placeholders || real.has(draft.merged_status_key ?? "") ? (draft.merged_status_key ?? "") : "",
+    released_status_key: options.placeholders || real.has(draft.released_status_key ?? "") ? (draft.released_status_key ?? "") : "",
   } as IssueWorkflowWriteRequest;
 }
 
 /** Whether lines or instructions point at a step whose status does not exist yet. */
 export const pointsAtNew = (draft: Draft) =>
+  isNewKey(draft.merged_status_key ?? "") ||
+  isNewKey(draft.released_status_key ?? "") ||
   draft.steps.some(
     (s) => (s.next_status_key && isNewKey(s.next_status_key)) || (s.back_status_key && isNewKey(s.back_status_key)) || referencedKeys(s.instructions).some(isNewKey),
   );
@@ -481,5 +503,7 @@ export function documentOf(draft: Draft, name = draft.name.trim()): FactoryDraft
     lanes: draft.lanes,
     zones: draft.zones,
     default_lane_key: draft.default_lane_key ?? "",
+    merged_status_key: draft.merged_status_key ?? "",
+    released_status_key: draft.released_status_key ?? "",
   };
 }

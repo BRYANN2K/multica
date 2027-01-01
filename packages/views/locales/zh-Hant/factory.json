@@ -76,7 +76,8 @@
   "line": {
     "checks_pass": "檢查通過",
     "checks_fail": "檢查失敗",
-    "returns_at_most_other": "最多退回 {{count}} 次"
+    "returns_at_most_other": "最多退回 {{count}} 次",
+    "published": "如果會發布"
   },
   "gone": {
     "agent": "已刪除的 AI 代理",
@@ -242,7 +243,13 @@
     "used_by_other": "{{count}} 個專案正在使用",
     "unused": "還沒有專案使用它",
     "used_default": "所有未指定其他工廠的專案都在使用",
-    "returns_hint": "只會擋下智能體和檢查。成員隨時可以移動任務。"
+    "returns_hint": "只會擋下智能體和檢查。成員隨時可以移動任務。",
+    "after_merge": "合併之後",
+    "after_merge_merged": "已合併的工作進入",
+    "after_merge_released": "如果會發布，先進入",
+    "after_merge_workspace": "依工作區設定",
+    "after_merge_same": "同一步驟",
+    "after_merge_note": "發布分支在專案的儲存庫上設定。選取的每個步驟都會啟動其負責人。"
   },
   "changes": {
     "title": "變更內容",
@@ -265,7 +272,8 @@
     "lane_changed": "已修改泳道：{{name}}",
     "zone_added": "已新增區域：{{name}}",
     "zone_removed": "已移除區域：{{name}}",
-    "zone_changed": "已修改區域：{{name}}"
+    "zone_changed": "已修改區域：{{name}}",
+    "after_merge": "合併後任務的去向"
   },
   "problems": {
     "name": "請為工廠命名。",

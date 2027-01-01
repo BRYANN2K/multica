@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
 	"slices"
 
@@ -159,6 +160,11 @@ func (h *Handler) recordWorkflowHold(ctx context.Context, issue db.Issue, hold w
 // a person moving it there would. ok is false when someone else changed the
 // task first. source names the rule on the event.
 func (h *Handler) moveByWorkflow(ctx context.Context, issue db.Issue, target, source string) (db.Issue, bool, error) {
+	return h.moveByWorkflowBecause(ctx, issue, target, source, nil)
+}
+
+// moveByWorkflowBecause is moveByWorkflow with more said about why on the event.
+func (h *Handler) moveByWorkflowBecause(ctx context.Context, issue db.Issue, target, source string, why map[string]any) (db.Issue, bool, error) {
 	def, project, err := h.workflowDefinition(ctx, issue)
 	if err != nil || def == nil || !def.Has(target) {
 		return issue, false, err
@@ -237,6 +243,7 @@ func (h *Handler) moveByWorkflow(ctx context.Context, issue db.Issue, target, so
 		"creator_id":         uuidToString(issue.CreatorID),
 		"source":             source,
 	}
+	maps.Copy(payload, why)
 	runs := hold == nil && handoff != nil &&
 		(updated.AssigneeType.String == "agent" || updated.AssigneeType.String == "squad")
 	brief := ""

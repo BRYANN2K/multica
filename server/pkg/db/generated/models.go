@@ -1228,6 +1228,8 @@ type GithubPullRequest struct {
 	ChecksRollupState   pgtype.Text        `json:"checks_rollup_state"`
 	SnapshotHeadSha     string             `json:"snapshot_head_sha"`
 	SnapshotFetchedAt   pgtype.Timestamptz `json:"snapshot_fetched_at"`
+	BaseRef             pgtype.Text        `json:"base_ref"`
+	ReleaseNotedAt      pgtype.Timestamptz `json:"release_noted_at"`
 }
 
 type GithubPullRequestCheckRun struct {
@@ -1474,6 +1476,7 @@ type IssuePrAutomation struct {
 	UpdatedByType        pgtype.Text        `json:"updated_by_type"`
 	UpdatedByID          pgtype.UUID        `json:"updated_by_id"`
 	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
+	MergedSteps          []string           `json:"merged_steps"`
 }
 
 type IssueProperty struct {
@@ -2241,15 +2244,16 @@ type ProjectMemberChat struct {
 }
 
 type ProjectResource struct {
-	ID           pgtype.UUID        `json:"id"`
-	ProjectID    pgtype.UUID        `json:"project_id"`
-	WorkspaceID  pgtype.UUID        `json:"workspace_id"`
-	ResourceType string             `json:"resource_type"`
-	ResourceRef  []byte             `json:"resource_ref"`
-	Label        pgtype.Text        `json:"label"`
-	Position     int32              `json:"position"`
-	CreatedAt    pgtype.Timestamptz `json:"created_at"`
-	CreatedBy    pgtype.UUID        `json:"created_by"`
+	ID                 pgtype.UUID        `json:"id"`
+	ProjectID          pgtype.UUID        `json:"project_id"`
+	WorkspaceID        pgtype.UUID        `json:"workspace_id"`
+	ResourceType       string             `json:"resource_type"`
+	ResourceRef        []byte             `json:"resource_ref"`
+	Label              pgtype.Text        `json:"label"`
+	Position           int32              `json:"position"`
+	CreatedAt          pgtype.Timestamptz `json:"created_at"`
+	CreatedBy          pgtype.UUID        `json:"created_by"`
+	ReleaseBranchSince pgtype.Timestamptz `json:"release_branch_since"`
 }
 
 type ProjectSubscriber struct {

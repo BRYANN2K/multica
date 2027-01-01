@@ -200,6 +200,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/types/index.ts` | diffs-pr, branch, factory, lights, discussion |
 | `packages/core/types/issue-status.ts` | factory |
 | `packages/core/types/issue.ts` | factory |
+| `packages/core/types/project.ts` | factory |
 | `packages/ui/components/common/actor-avatar.tsx` | lights |
 | `packages/ui/components/common/reaction-bar.tsx` | ux |
 | `packages/ui/components/ui/context-menu.tsx` | factory |
@@ -446,6 +447,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/projects/components/project-detail.tsx` | ux |
 | `packages/views/projects/components/project-lead-picker.tsx` | window |
 | `packages/views/projects/components/project-properties.tsx` | window |
+| `packages/views/projects/components/project-resources-section.tsx` | factory |
 | `packages/views/projects/components/project-row-actions.tsx` | window |
 | `packages/views/projects/components/project-running-agents-pill.tsx` | window |
 | `packages/views/projects/components/project-workbench-chat-r3.test.tsx` | chat |
@@ -512,7 +514,8 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/cmd/multica/cmd_environment.go` | envs |
 | `server/cmd/multica/cmd_issue.go` | factory |
 | `server/cmd/multica/cmd_issue_status.go` | factory |
-| `server/cmd/multica/cmd_repo_gh_proxy_sync.go` | pulls |
+| `server/cmd/multica/cmd_project.go` | factory |
+| `server/cmd/multica/cmd_repo_gh_proxy_sync.go` | pulls, factory |
 | `server/cmd/multica/cmd_workflow.go` | factory |
 | `server/cmd/multica/main.go` | panel |
 | `server/cmd/server/listeners.go` | panel |
@@ -521,7 +524,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/cmd/server/router.go` | diffs-pr, runfiles, branch, panel, factory, discussion, plan |
 | `server/internal/daemon/agents_probe.go` | vibe |
 | `server/internal/daemon/agents_refresh.go` | settings |
-| `server/internal/daemon/client.go` | runfiles, fallback, branch, pickup |
+| `server/internal/daemon/client.go` | runfiles, fallback, branch, pickup, factory |
 | `server/internal/daemon/client_test.go` | fallback |
 | `server/internal/daemon/config.go` | vibe |
 | `server/internal/daemon/daemon.go` | runfiles, fallback, branch, runtime-truth, vibe, pickup, factory |
@@ -533,7 +536,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/daemon/gc.go` | gc, runfiles |
 | `server/internal/daemon/gc_git_state.go` | gc |
 | `server/internal/daemon/gc_policy_test.go` | gc |
-| `server/internal/daemon/gh_pr_sync.go` | pulls |
+| `server/internal/daemon/gh_pr_sync.go` | pulls, factory |
 | `server/internal/daemon/health.go` | runfiles |
 | `server/internal/daemon/local_skills.go` | vibe |
 | `server/internal/daemon/prompt.go` | fallback, branch |
@@ -552,11 +555,12 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/handler/comment_reply_actions.go` | factory |
 | `server/internal/handler/config.go` | discussion |
 | `server/internal/handler/daemon.go` | stalled, branch, pickup, discussion |
-| `server/internal/handler/github.go` | diffs-pr |
-| `server/internal/handler/github_local_pr.go` | pulls |
+| `server/internal/handler/github.go` | diffs-pr, factory |
+| `server/internal/handler/github_local_pr.go` | pulls, factory |
 | `server/internal/handler/github_test.go` | diffs-pr |
 | `server/internal/handler/handler.go` | runfiles, factory |
 | `server/internal/handler/issue.go` | factory |
+| `server/internal/handler/issue_blocker_plan_test.go` | factory |
 | `server/internal/handler/issue_fields_projection_test.go` | factory, lights |
 | `server/internal/handler/issue_payload_shape_test.go` | factory |
 | `server/internal/handler/issue_status.go` | factory |
@@ -565,6 +569,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/handler/issue_workflow.go` | factory |
 | `server/internal/handler/issue_workflow_entry.go` | factory |
 | `server/internal/handler/pr_auto_complete.go` | factory |
+| `server/internal/handler/project_resource.go` | factory |
 | `server/internal/handler/runtime.go` | discussion |
 | `server/internal/handler/runtime_rate_limit.go` | runtime-truth |
 | `server/internal/handler/runtime_rate_limit_test.go` | runtime-truth |
@@ -617,13 +622,16 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/pkg/db/generated/agent.sql.go` | lights, discussion |
 | `server/pkg/db/generated/chat.sql.go` | factory, discussion |
 | `server/pkg/db/generated/comment_delivery_obligation.sql.go` | lights |
-| `server/pkg/db/generated/github.sql.go` | pulls |
+| `server/pkg/db/generated/github.sql.go` | pulls, factory |
+| `server/pkg/db/generated/github_snapshot.sql.go` | factory |
 | `server/pkg/db/generated/issue.sql.go` | factory |
+| `server/pkg/db/generated/issue_blocker.sql.go` | factory |
 | `server/pkg/db/generated/issue_description_collab.sql.go` | factory |
 | `server/pkg/db/generated/issue_property.sql.go` | factory |
 | `server/pkg/db/generated/issue_workflow.sql.go` | factory |
 | `server/pkg/db/generated/models.go` | runfiles, branch, panel, factory, lights, discussion |
 | `server/pkg/db/generated/pr_automation.sql.go` | factory |
+| `server/pkg/db/generated/project_resource.sql.go` | factory |
 | `server/pkg/db/generated/qoder_issue_lifecycle.sql.go` | factory |
 | `server/pkg/db/generated/runtime.sql.go` | lights, discussion |
 | `server/pkg/db/generated/search_index.sql.go` | factory |
@@ -637,6 +645,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/pkg/db/queries/chat.sql` | factory, discussion |
 | `server/pkg/db/queries/github.sql` | pulls |
 | `server/pkg/db/queries/issue.sql` | factory |
+| `server/pkg/db/queries/issue_blocker.sql` | factory |
 | `server/pkg/db/queries/issue_workflow.sql` | factory |
 | `server/pkg/db/queries/runtime.sql` | discussion |
 | `server/pkg/db/queries/storage_cleanup.sql` | panel |

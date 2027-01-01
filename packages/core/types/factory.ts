@@ -48,6 +48,10 @@ export interface FactoryFields {
   zones?: WorkflowZone[];
   /** Lane of a task nobody sorted yet. Absent: the first lane. */
   default_lane_key?: string;
+  /** Step a task enters once its pull requests are merged. Empty: the workspace's own setting. */
+  merged_status_key?: string;
+  /** Step for a merge into the branch its project publishes from, before the other one. */
+  released_status_key?: string;
   /** Edits that are saved but not in use yet; null or absent when there are none. */
   draft?: FactoryDraft | null;
 }
@@ -68,6 +72,8 @@ export interface FactoryDraft {
   lanes?: WorkflowLane[];
   zones?: WorkflowZone[];
   default_lane_key?: string;
+  merged_status_key?: string;
+  released_status_key?: string;
   /** The workflow `version` the draft was made from. */
   base_version?: string;
   updated_at: string;

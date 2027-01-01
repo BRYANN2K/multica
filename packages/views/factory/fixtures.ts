@@ -7,6 +7,7 @@ export const WORDS: ModelWords = {
   checksPass: "checks pass",
   checksFail: "checks fail",
   returnsAtMost: (n) => `${n} returns at most`,
+  published: "if it publishes",
 };
 
 export const NAMES = {

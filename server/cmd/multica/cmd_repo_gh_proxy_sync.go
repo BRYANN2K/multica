@@ -14,7 +14,7 @@ import (
 	"github.com/multica-ai/multica/server/internal/daemon"
 )
 
-const ghProxyPRViewJSONFields = "number,title,body,state,isDraft,url,headRefName,headRefOid,author,createdAt,updatedAt,mergedAt,closedAt,additions,deletions,changedFiles,mergeable,mergeStateStatus,statusCheckRollup"
+const ghProxyPRViewJSONFields = "number,title,body,state,isDraft,url,baseRefName,headRefName,headRefOid,author,createdAt,updatedAt,mergedAt,closedAt,additions,deletions,changedFiles,mergeable,mergeStateStatus,statusCheckRollup"
 
 // preResolveCurrentBranchPR resolves the current branch's PR number and repo
 // BEFORE an implicit current-branch mutation (`gh pr ready`, `gh pr merge

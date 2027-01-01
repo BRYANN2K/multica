@@ -33,7 +33,8 @@ import (
 //     that issue, and so is one whose title or body puts it after a closing
 //     keyword ("Closes MUL-1"). A member can also link or remove a PR by hand.
 //     The keyword only links; it has no say in what the merge does.
-//   - The workspace picks what a merge does: move the issue to one status (Done
+//   - The task's workflow may name where a merge leads (pr_release.go). Without
+//     that the workspace picks what a merge does: move the issue to one status (Done
 //     by default, or any started or done status, custom ones included) or leave
 //     it alone. When every PR linked to an issue is merged, the issue moves to
 //     that status, unless someone turned the automation off for that one issue.
@@ -81,6 +82,11 @@ type prAutoCompleteDecision struct {
 	// IssueDisabled is reported independently of State so the issue menu can
 	// show the right toggle label even when another state wins.
 	IssueDisabled bool
+	// ByWorkflow: the task's workflow chose the target, so reaching it hands
+	// the task to that step's handler.
+	ByWorkflow bool
+	// MergedSteps are the steps where the merged task holds no other one.
+	MergedSteps []string
 }
 
 // prMergeStatusSetting reads the workspace's choice: "none", or the key of the
@@ -188,6 +194,13 @@ func (h *Handler) decidePRAutoComplete(ctx context.Context, ws db.Workspace, iss
 		d.State = prAutoCompleteNone
 		return d, nil
 	}
+	after, err := h.workflowAfterMerge(ctx, issue)
+	if err != nil {
+		return prAutoCompleteDecision{}, err
+	}
+	if after.target != "" {
+		d.Target, d.ByWorkflow, d.MergedSteps = after.target, true, after.steps
+	}
 	// An unresolvable custom key is returned unchanged and treated as not
 	// terminal, the same direction the previous merge gate took.
 	effective := resolver.Effective(ctx, h.issueStatusCatalog(), issue.Status)
@@ -219,7 +232,7 @@ func (h *Handler) decidePRAutoComplete(ctx context.Context, ws db.Workspace, iss
 	case issueworkflow.CheckStatus(def, d.Target) != nil:
 		d.State = prAutoCompleteNotInWorkflow
 		return d, nil
-	case issue.Status == d.Target:
+	case issue.Status == d.Target || after.past:
 		d.State = prAutoCompleteAtTarget
 		return d, nil
 	}
@@ -247,8 +260,9 @@ func (h *Handler) decidePRAutoComplete(ctx context.Context, ws db.Workspace, iss
 // moves it to the workspace's target status when every linked PR is merged.
 // Safe to call for any issue: every guard lives in decidePRAutoComplete, and
 // the status write is conditional on the status the decision saw, so
-// concurrent merges move the issue once. It starts no agent run: a merge is not
-// a person handing the issue to anyone.
+// concurrent merges move the issue once. The workspace's target starts no agent
+// run: a merge is not a person handing the issue to anyone. A step the workflow
+// names does, as its handler is what the workflow asked for.
 func (h *Handler) maybeAutoCompleteIssue(ctx context.Context, workspaceID, issueID pgtype.UUID, resolver *issuestatus.Resolver) {
 	issue, err := h.Queries.GetIssueInWorkspace(ctx, db.GetIssueInWorkspaceParams{ID: issueID, WorkspaceID: workspaceID})
 	if err != nil {
@@ -268,6 +282,11 @@ func (h *Handler) maybeAutoCompleteIssue(ctx context.Context, workspaceID, issue
 		return
 	}
 	if d.State != prAutoCompleteAllMerged {
+		return
+	}
+
+	if d.ByWorkflow {
+		h.moveAfterMerge(ctx, issue, d)
 		return
 	}
 

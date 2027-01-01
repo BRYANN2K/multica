@@ -82,7 +82,8 @@
     "checks_pass": "checks pass",
     "checks_fail": "checks fail",
     "returns_at_most_one": "{{count}} return at most",
-    "returns_at_most_other": "{{count}} returns at most"
+    "returns_at_most_other": "{{count}} returns at most",
+    "published": "if it publishes"
   },
   "gone": {
     "agent": "Deleted agent",
@@ -257,7 +258,13 @@
     "used_by_other": "Used by {{count}} projects",
     "unused": "No project uses it yet",
     "used_default": "Used by every project that names no other",
-    "returns_hint": "Only agents and checks are stopped. A person can always move the task."
+    "returns_hint": "Only agents and checks are stopped. A person can always move the task.",
+    "after_merge": "After the merge",
+    "after_merge_merged": "Merged work goes to",
+    "after_merge_released": "If it publishes, first to",
+    "after_merge_workspace": "As set for the workspace",
+    "after_merge_same": "The same step",
+    "after_merge_note": "The project's repository says which branch publishes. Each of these steps starts the one it belongs to."
   },
   "changes": {
     "title": "What changes",
@@ -280,7 +287,8 @@
     "lane_changed": "Lane changed: {{name}}",
     "zone_added": "Zone added: {{name}}",
     "zone_removed": "Zone removed: {{name}}",
-    "zone_changed": "Zone changed: {{name}}"
+    "zone_changed": "Zone changed: {{name}}",
+    "after_merge": "Where tasks go after the merge"
   },
   "problems": {
     "name": "Name the factory.",

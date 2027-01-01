@@ -522,6 +522,7 @@ export function FactoryEditor({
               canEdit={canEdit}
               isDefault={isDefault}
               usedBy={usedBy}
+              nameOf={nameOf}
               onDuplicate={workflow && canDuplicate ? onDuplicate : undefined}
               onDelete={workflow && canEdit && !isDefault && onDelete ? () => setConfirm("delete") : undefined}
             />

@@ -82,7 +82,8 @@
     "checks_pass": "contrôles réussis",
     "checks_fail": "contrôles en échec",
     "returns_at_most_one": "{{count}} retour au plus",
-    "returns_at_most_other": "{{count}} retours au plus"
+    "returns_at_most_other": "{{count}} retours au plus",
+    "published": "si ça publie"
   },
   "gone": {
     "agent": "Agent supprimé",
@@ -257,7 +258,13 @@
     "used_by_other": "Utilisée par {{count}} projets",
     "unused": "Aucun projet ne l’utilise encore",
     "used_default": "Utilisée par tous les projets qui n’en nomment pas d’autre",
-    "returns_hint": "Seuls les agents et les vérifications sont arrêtés. Une personne peut toujours déplacer la tâche."
+    "returns_hint": "Seuls les agents et les vérifications sont arrêtés. Une personne peut toujours déplacer la tâche.",
+    "after_merge": "Après la fusion",
+    "after_merge_merged": "Le travail fusionné va à",
+    "after_merge_released": "S’il est publié, d’abord à",
+    "after_merge_workspace": "Réglage de l’espace de travail",
+    "after_merge_same": "La même étape",
+    "after_merge_note": "La branche qui publie se règle sur le dépôt du projet. Chaque étape choisie lance son responsable."
   },
   "changes": {
     "title": "Ce qui change",
@@ -280,7 +287,8 @@
     "lane_changed": "Voie modifiée : {{name}}",
     "zone_added": "Zone ajoutée : {{name}}",
     "zone_removed": "Zone retirée : {{name}}",
-    "zone_changed": "Zone modifiée : {{name}}"
+    "zone_changed": "Zone modifiée : {{name}}",
+    "after_merge": "Où vont les tâches après la fusion"
   },
   "problems": {
     "name": "Donnez un nom à l’usine.",

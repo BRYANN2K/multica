@@ -778,6 +778,8 @@ const factoryFields = {
   lanes: z.array(WorkflowLaneSchema).optional().catch(undefined),
   zones: z.array(WorkflowZoneSchema).optional().catch(undefined),
   default_lane_key: z.string().optional().catch(undefined),
+  merged_status_key: z.string().optional().catch(undefined),
+  released_status_key: z.string().optional().catch(undefined),
 };
 
 const WorkflowDraftSchema = z.object({

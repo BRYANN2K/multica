@@ -163,8 +163,8 @@ func printVerdicts(cmd *cobra.Command, out map[string]any) error {
 	return nil
 }
 
-// readFactoryFile reads the lanes, zones and default lane of a workflow and
-// puts them into the request body.
+// readFactoryFile reads the workflow-wide factory fields and puts them into
+// the request body.
 func readFactoryFile(path string, body map[string]any) error {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -176,10 +176,10 @@ func readFactoryFile(path string, body map[string]any) error {
 	}
 	for key, value := range fields {
 		switch key {
-		case "lanes", "zones", "default_lane_key":
+		case "lanes", "zones", "default_lane_key", "merged_status_key", "released_status_key":
 			body[key] = value
 		default:
-			return fmt.Errorf("--factory-file: unknown field %q; use lanes, zones or default_lane_key", key)
+			return fmt.Errorf("--factory-file: unknown field %q; use lanes, zones, default_lane_key, merged_status_key or released_status_key", key)
 		}
 	}
 	return nil

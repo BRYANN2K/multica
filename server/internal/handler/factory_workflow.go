@@ -35,6 +35,7 @@ type FactoryDraftDocument struct {
 	Lanes          []issueworkflow.Lane `json:"lanes"`
 	Zones          []issueworkflow.Zone `json:"zones"`
 	DefaultLaneKey string               `json:"default_lane_key,omitempty"`
+	issueworkflow.AfterMerge
 	// BaseVersion is the published version the draft was made from; publishing
 	// it over a later one is refused.
 	BaseVersion string  `json:"base_version,omitempty"`
@@ -77,8 +78,9 @@ func writeDraftChanged(w http.ResponseWriter) {
 }
 
 // renameNewKeys rewrites what points at a placeholder to the key of the status
-// created for it. keys is aligned with steps and empty for existing statuses.
-func renameNewKeys(steps []issueworkflow.Step, keys []string) {
+// created for it: lines, instructions, and the workflow's own pointers (nil
+// when not sent). keys is aligned with steps and empty for existing statuses.
+func renameNewKeys(steps []issueworkflow.Step, keys []string, pointers ...*string) {
 	pairs := []string{}
 	created := map[string]string{}
 	for i, key := range keys {
@@ -89,6 +91,11 @@ func renameNewKeys(steps []issueworkflow.Step, keys []string) {
 	}
 	if len(created) == 0 {
 		return
+	}
+	for _, p := range pointers {
+		if p != nil && created[*p] != "" {
+			*p = created[*p]
+		}
 	}
 	references := strings.NewReplacer(pairs...)
 	for i := range steps {
@@ -134,7 +141,7 @@ func (d FactoryDraftDocument) writeRequest() IssueWorkflowWriteRequest {
 	}
 	lanes := append([]issueworkflow.Lane{}, d.Lanes...)
 	zones := append([]issueworkflow.Zone{}, d.Zones...)
-	name, description, defaultLane := d.Name, d.Description, d.DefaultLaneKey
+	name, description, defaultLane, after := d.Name, d.Description, d.DefaultLaneKey, d.AfterMerge
 	return IssueWorkflowWriteRequest{
 		Name:           &name,
 		Description:    &description,
@@ -142,7 +149,11 @@ func (d FactoryDraftDocument) writeRequest() IssueWorkflowWriteRequest {
 		Lanes:          &lanes,
 		Zones:          &zones,
 		DefaultLaneKey: &defaultLane,
-		newKeys:        newKeys,
+
+		MergedStatusKey:   &after.MergedStatusKey,
+		ReleasedStatusKey: &after.ReleasedStatusKey,
+
+		newKeys: newKeys,
 	}
 }
 
@@ -231,7 +242,8 @@ func mergeWorkflowFactory(
 	if err != nil {
 		return nil, err
 	}
-	in := issueworkflow.FactoryInput{Lanes: req.Lanes, Zones: req.Zones, DefaultLaneKey: req.DefaultLaneKey}
+	in := issueworkflow.FactoryInput{Lanes: req.Lanes, Zones: req.Zones, DefaultLaneKey: req.DefaultLaneKey,
+		AfterMergeInput: issueworkflow.AfterMergeInput{MergedStatusKey: req.MergedStatusKey, ReleasedStatusKey: req.ReleasedStatusKey}}
 	if err := issueworkflow.MergeFactory(next, prev, in, stepInputs, issueworkflow.RefsOf(rows), selfID); err != nil {
 		return nil, err
 	}
