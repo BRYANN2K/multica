@@ -37,6 +37,7 @@ import ruUsage from "./ru/usage.json";
 import ruUi from "./ru/ui.json";
 import ruSquads from "./ru/squads.json";
 import ruBilling from "./ru/billing.json";
+import ruDelivery from "./ru/delivery.json";
 
 const resources: LocaleResources = {
   docs: ruDocs,
@@ -77,6 +78,7 @@ const resources: LocaleResources = {
   ui: ruUi,
   squads: ruSquads,
   billing: ruBilling,
+  delivery: ruDelivery,
 };
 
 export default resources;

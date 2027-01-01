@@ -1,0 +1,21 @@
+{
+  "cancel": "取消",
+  "retry": "重试",
+  "preview": {
+    "failed": "环境未能启动，或因错误停止。",
+    "unanswered": "机器未响应启动请求。",
+    "expired": "环境已过期并停止。",
+    "stopped": "环境已停止。",
+    "start_again": "重新启动"
+  },
+  "verdict": {
+    "title": "你的判断",
+    "fine": "没问题",
+    "redo": "需要返工",
+    "words": "需要改什么？",
+    "send": "退回到{{step}}",
+    "then": "通过后进入{{step}}。",
+    "then_starts": "通过后进入{{step}}，{{agent}}开始处理。",
+    "failed": "任务未移动。"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "cancel": "Cancelar",
+  "retry": "Tentar de novo",
+  "preview": {
+    "failed": "O ambiente não iniciou ou parou com um erro.",
+    "unanswered": "A máquina não respondeu à inicialização.",
+    "expired": "O ambiente expirou e foi parado.",
+    "stopped": "O ambiente foi parado.",
+    "start_again": "Iniciar de novo"
+  },
+  "verdict": {
+    "title": "Seu veredito",
+    "fine": "Está bom",
+    "redo": "Refazer",
+    "words": "O que precisa mudar?",
+    "send": "Devolver para {{step}}",
+    "then": "Se estiver bom, vai para {{step}}.",
+    "then_starts": "Se estiver bom, vai para {{step}}, onde {{agent}} começa.",
+    "failed": "A tarefa não se moveu."
+  }
+}

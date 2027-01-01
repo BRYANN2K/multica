@@ -1,0 +1,21 @@
+{
+  "cancel": "Annuler",
+  "retry": "Réessayer",
+  "preview": {
+    "failed": "L’environnement n’a pas démarré, ou s’est arrêté sur une erreur.",
+    "unanswered": "La machine n’a pas répondu au lancement.",
+    "expired": "L’environnement a expiré et s’est arrêté.",
+    "stopped": "L’environnement a été arrêté.",
+    "start_again": "Relancer"
+  },
+  "verdict": {
+    "title": "Votre avis",
+    "fine": "Ça me va",
+    "redo": "À reprendre",
+    "words": "Qu’est-ce qui doit changer ?",
+    "send": "Renvoyer à {{step}}",
+    "then": "Si ça vous va, elle passe à {{step}}.",
+    "then_starts": "Si ça vous va, elle passe à {{step}}, où {{agent}} démarre.",
+    "failed": "La tâche n’a pas bougé."
+  }
+}

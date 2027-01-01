@@ -1,0 +1,21 @@
+{
+  "cancel": "取消",
+  "retry": "重試",
+  "preview": {
+    "failed": "環境未能啟動，或因錯誤停止。",
+    "unanswered": "機器未回應啟動請求。",
+    "expired": "環境已過期並停止。",
+    "stopped": "環境已停止。",
+    "start_again": "重新啟動"
+  },
+  "verdict": {
+    "title": "你的判斷",
+    "fine": "沒問題",
+    "redo": "需要重做",
+    "words": "需要改什麼？",
+    "send": "退回到{{step}}",
+    "then": "通過後進入{{step}}。",
+    "then_starts": "通過後進入{{step}}，{{agent}}開始處理。",
+    "failed": "任務未移動。"
+  }
+}

@@ -66,6 +66,18 @@ export function lastAgent(tasks: readonly AgentTask[], timeline: readonly Timeli
   return (latest as { id: string; at: number } | null)?.id ?? null;
 }
 
+/** As the plan counts it: the person's own step, or theirs by the workflow while an agent keeps the task. */
+export function waitsFor(
+  issue: Pick<Issue, "assignee_type" | "assignee_id">,
+  step: IssueWorkflowStep | null,
+  userId: string | null,
+): boolean {
+  if (!userId) return false;
+  const stepIsTheirs = step?.handler.type === "member" && step.handler.id === userId;
+  if (!issue.assignee_type || !issue.assignee_id) return !!stepIsTheirs;
+  return issue.assignee_type === "member" ? issue.assignee_id === userId : issue.assignee_type === "agent" && !!stepIsTheirs;
+}
+
 export function chatStanding(input: StandingInput): ChatStanding {
   const { issue, step, idle, timeline, tasks, agents, squads, userId, guest, asking, held } = input;
   const holder: Actor | null =
@@ -85,10 +97,7 @@ export function chatStanding(input: StandingInput): ChatStanding {
     if (last) target = { type: "agent", id: last, usable: usableAgent(last), mention: true };
   }
 
-  // As the plan counts it: the person's own step, or theirs by the workflow while an agent keeps the task.
-  const stepIsMine = step?.handler.type === "member" && step.handler.id === userId;
-  const mine = !guest && !idle && !!userId
-    && (holder?.type === "member" ? holder.id === userId : holder?.type === "agent" && stepIsMine);
+  const mine = !guest && !idle && waitsFor(issue, step, userId);
   const state: ChatState = held || tasks.some(isHeldRun)
     ? "held"
     : asking && !guest

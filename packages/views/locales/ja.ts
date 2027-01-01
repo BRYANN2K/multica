@@ -37,6 +37,7 @@ import jaUsage from "./ja/usage.json";
 import jaUi from "./ja/ui.json";
 import jaSquads from "./ja/squads.json";
 import jaBilling from "./ja/billing.json";
+import jaDelivery from "./ja/delivery.json";
 
 const resources: LocaleResources = {
   docs: jaDocs,
@@ -77,6 +78,7 @@ const resources: LocaleResources = {
   ui: jaUi,
   squads: jaSquads,
   billing: jaBilling,
+  delivery: jaDelivery,
 };
 
 export default resources;

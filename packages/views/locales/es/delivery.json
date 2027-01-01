@@ -1,0 +1,21 @@
+{
+  "cancel": "Cancelar",
+  "retry": "Reintentar",
+  "preview": {
+    "failed": "El entorno no arrancó o se detuvo con un error.",
+    "unanswered": "La máquina no respondió al arranque.",
+    "expired": "El entorno caducó y se detuvo.",
+    "stopped": "El entorno se detuvo.",
+    "start_again": "Arrancar de nuevo"
+  },
+  "verdict": {
+    "title": "Tu veredicto",
+    "fine": "Está bien",
+    "redo": "Rehacer",
+    "words": "¿Qué debe cambiar?",
+    "send": "Devolver a {{step}}",
+    "then": "Si está bien, pasa a {{step}}.",
+    "then_starts": "Si está bien, pasa a {{step}}, donde empieza {{agent}}.",
+    "failed": "La tarea no se movió."
+  }
+}

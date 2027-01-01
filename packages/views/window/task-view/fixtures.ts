@@ -13,6 +13,10 @@ export interface FixtureStep {
   icon?: string;
   view?: string;
   max_returns?: number;
+  /** The person reading holds this step. */
+  mine?: boolean;
+  /** Where the step returns work to. */
+  back?: string;
 }
 
 export interface FixtureOptions {
@@ -103,10 +107,11 @@ const workflowOf = (id: string, name: string, steps: FixtureStep[], more: Record
   updated_at: AT,
   steps: steps.map((s) => ({
     status_key: s.key,
-    handler: { type: "agent", id: "agent-1" },
+    handler: s.mine ? { type: "member", id: "me" } : { type: "agent", id: "agent-1" },
     instructions: "",
     ...(s.view !== undefined ? { view: s.view } : {}),
     ...(s.max_returns ? { max_returns: s.max_returns } : {}),
+    ...(s.back ? { back_status_key: s.back } : {}),
   })),
   ...more,
 });

@@ -1,0 +1,21 @@
+{
+  "cancel": "Cancel",
+  "retry": "Try again",
+  "preview": {
+    "failed": "The environment did not start, or stopped with an error.",
+    "unanswered": "The machine did not answer the start.",
+    "expired": "The environment expired and was stopped.",
+    "stopped": "The environment was stopped.",
+    "start_again": "Start it again"
+  },
+  "verdict": {
+    "title": "Your verdict",
+    "fine": "It's fine",
+    "redo": "Redo",
+    "words": "What should change?",
+    "send": "Send back to {{step}}",
+    "then": "Fine sends it to {{step}}.",
+    "then_starts": "Fine sends it to {{step}}, where {{agent}} starts.",
+    "failed": "The task did not move."
+  }
+}
