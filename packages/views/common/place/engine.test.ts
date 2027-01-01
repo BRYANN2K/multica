@@ -2,11 +2,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlaceHome } from "@multica/core/window";
 import { mountPlace, type PlaceInput, type PlaceOptions } from "./engine";
 
-const gpu = vi.hoisted(() => ({ draws: 0, width: 0 }));
+const gpu = vi.hoisted(() => ({ draws: 0, width: 0, scrollY: 0, scrollCalls: 0, masks: 0 }));
 vi.mock("./renderer", () => ({
   Renderer: class {
     setBody() {}
-    setMask() {}
+    setMask() {
+      gpu.masks++;
+    }
+    setScroll(_x: number, y: number) {
+      gpu.scrollY = y;
+      gpu.scrollCalls++;
+    }
+    setMaskBlend() {}
     draw(_frame: unknown, _ratio: number, pane: { width: number } | null) {
       gpu.draws++;
       gpu.width = pane?.width ?? 0;
@@ -44,6 +51,9 @@ beforeEach(() => {
     toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "requestAnimationFrame", "cancelAnimationFrame", "performance"],
   });
   gpu.draws = 0;
+  gpu.scrollY = 0;
+  gpu.scrollCalls = 0;
+  gpu.masks = 0;
   webgl = true;
   visibility = "visible";
   vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
@@ -176,6 +186,22 @@ describe("the place on a screen", () => {
     expect(canvas.style.visibility).toBe("");
     expect(onLive).toHaveBeenLastCalledWith(true);
     expect(during(1000)).toBeGreaterThan(20);
+    place.dispose();
+  });
+
+  it("tracks live scroll on the GPU without re-reading the DOM until scroll settles", () => {
+    const scroller = document.createElement("div");
+    document.body.append(scroller);
+    const place = mount(idle, { read: () => scroller });
+    const initialMasks = gpu.masks;
+    scroller.scrollTop = 140;
+    scroller.dispatchEvent(new Event("scroll"));
+    vi.advanceTimersByTime(20);
+    expect(gpu.scrollCalls).toBeGreaterThan(0);
+    expect(gpu.scrollY).toBe(140);
+    // Still scrolling: DOM mask must not thrash mid-scroll.
+    expect(gpu.masks).toBe(initialMasks);
+    vi.advanceTimersByTime(150);
     place.dispose();
   });
 });
