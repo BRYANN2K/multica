@@ -127,7 +127,7 @@ WHERE scope_id = sqlc.arg('scope_id') AND subject_id = sqlc.arg('subject_id') AN
 
 -- name: MarkAutopilotLineage :exec
 INSERT INTO autopilot_lineage (subject_id, autopilot_id, workspace_id, born)
-SELECT sqlc.arg('subject_id')::uuid, unnest(sqlc.arg('autopilot_ids')::uuid[]), sqlc.arg('workspace_id')::uuid, sqlc.arg('born')::boolean
+SELECT DISTINCT sqlc.arg('subject_id')::uuid, unnest(sqlc.arg('autopilot_ids')::uuid[]), sqlc.arg('workspace_id')::uuid, sqlc.arg('born')::boolean
 ON CONFLICT (subject_id, autopilot_id) DO UPDATE SET born = autopilot_lineage.born OR excluded.born;
 
 -- name: ListAutopilotLineage :many

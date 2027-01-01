@@ -1013,7 +1013,7 @@ func (q *Queries) MarkAutopilotFindingFollowedUp(ctx context.Context, arg MarkAu
 
 const markAutopilotLineage = `-- name: MarkAutopilotLineage :exec
 INSERT INTO autopilot_lineage (subject_id, autopilot_id, workspace_id, born)
-SELECT $1::uuid, unnest($2::uuid[]), $3::uuid, $4::boolean
+SELECT DISTINCT $1::uuid, unnest($2::uuid[]), $3::uuid, $4::boolean
 ON CONFLICT (subject_id, autopilot_id) DO UPDATE SET born = autopilot_lineage.born OR excluded.born
 `
 
