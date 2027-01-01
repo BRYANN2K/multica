@@ -332,7 +332,13 @@ export function layoutFactory(input: LayoutInput): Layout {
   const height = HEIGHT[input.short ? "compact" : density];
   const x0 = pad;
   const x1 = width - pad;
-  const xOf = (col: number) => x0 + col * (cardWidth + gap);
+  const rowX0 = (row: Row) => {
+    if (row.band) return x0;
+    const count = row.cells.length;
+    const rowWidth = count * cardWidth + Math.max(0, count - 1) * gap;
+    return x0 + Math.round((room - rowWidth) / 2);
+  };
+  const xOf = (row: Row, col: number) => rowX0(row) + col * (cardWidth + gap);
 
   const blocks = toBlocks(input, density);
   const rows = toRows(blocks, columns);
@@ -350,7 +356,7 @@ export function layoutFactory(input: LayoutInput): Layout {
         ...cell,
         row: r,
         col: c,
-        x: band ? x0 : xOf(c),
+        x: band ? x0 : xOf(row, c),
         y: 0,
         w: band ? x1 - x0 : cardWidth,
         h: band ? BAND_HEIGHT : height,
@@ -434,7 +440,7 @@ export function layoutFactory(input: LayoutInput): Layout {
     } else if (b.row === a.row + 1) {
       if (a.kind === "band") pts.push([cx(b), bottom(a)], [cx(b), top(b)]);
       else if (b.kind === "band") pts.push([cx(a), bottom(a)], [cx(a), top(b)]);
-      else if (a.col === b.col) pts.push([cx(a), bottom(a)], [cx(b), top(b)]);
+      else if (Math.abs(cx(a) - cx(b)) < 1) pts.push([cx(a), bottom(a)], [cx(b), top(b)]);
       else if (a.col === columns - 1 && columns > 1) {
         // Off the end of a full row: around by the side, like the eye does.
         const inside = blockOf.get(a.id) === blockOf.get(b.id);
@@ -547,8 +553,8 @@ export function layoutFactory(input: LayoutInput): Layout {
   const boxes = new Map<string, LayoutZoneBox & { row: number }>();
   rows.forEach((row, r) => {
     for (const span of row.spans) {
-      const left = xOf(span.from) - zonePad;
-      const right = xOf(span.to) + cardWidth + zonePad;
+      const left = xOf(row, span.from) - zonePad;
+      const right = xOf(row, span.to) + cardWidth + zonePad;
       const top = headerTop[r] ?? rowTop[r]! - 6;
       const under = lanes[r]!.under;
       const bottom = rowTop[r]! + height + (under.count ? under.count * under.spacing + 8 : 0) + ZONE_BOTTOM;

@@ -145,4 +145,17 @@ describe("layout", () => {
       }
     }
   });
+
+  it("centers partial rows horizontally inside the map", () => {
+    const layout = lay({ steps: 2, zones: [2] }, 1200);
+    const steps = layout.nodes.filter((n) => n.kind === "step");
+    expect(steps).toHaveLength(2);
+    const left = steps[0]!.x;
+    const right = layout.width - (steps[1]!.x + steps[1]!.w);
+    expect(Math.abs(left - right)).toBeLessThanOrEqual(2);
+    const zone = layout.zones[0]!;
+    const zLeft = zone.x;
+    const zRight = layout.width - (zone.x + zone.w);
+    expect(Math.abs(zLeft - zRight)).toBeLessThanOrEqual(2);
+  });
 });

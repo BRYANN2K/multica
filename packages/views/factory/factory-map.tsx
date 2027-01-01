@@ -478,7 +478,7 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
           </div>
         )}
         {(aside.length > 0 || (live?.lost ?? 0) > 0) && (
-          <div className="flex flex-wrap items-center gap-2 px-10 pb-5">
+          <div className="flex flex-wrap items-center justify-center gap-2 px-10 pb-5">
             {aside.length > 0 && <span className="mr-1 text-caption text-muted-foreground">{t(($) => $.map.aside)}</span>}
             {aside.map((step) => (
               <button
