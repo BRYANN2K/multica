@@ -358,7 +358,7 @@ function SubscriberAvatars({ subscribers }: { subscribers: IssueSubscriber[] }) 
   );
 }
 
-function SubscriberPopoverContent({
+export function SubscriberPopoverContent({
   members,
   agents,
   subscribers,
@@ -1033,7 +1033,7 @@ const SUB_ISSUE_ROW_PROPERTY_LABEL_KEY: Record<
   assignee: "card_assignee",
 };
 
-function SubIssueDisplayPopover({
+export function SubIssueDisplayPopover({
   workspaceProperties,
 }: {
   workspaceProperties: IssueProperty[];
@@ -6103,7 +6103,7 @@ function IssueDetailActionsDropdown({
 }
 
 /** The workflow the issue follows: its own, else its project's (MUL-7420). */
-function IssueWorkflowPropRow({ issue, label }: { issue: Issue; label: string }) {
+export function IssueWorkflowPropRow({ issue, label }: { issue: Issue; label: string }) {
   const { project_id: projectId, status } = issue;
   const wsId = useWorkspaceId();
   const followed = useTaskWorkflow(issue);

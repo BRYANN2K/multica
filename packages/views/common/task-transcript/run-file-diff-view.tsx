@@ -659,7 +659,7 @@ function FileDiffStatus({
   );
 }
 
-function FileCard({
+export function FileCard({
   file,
   bodyAllowed,
   rootLabel,

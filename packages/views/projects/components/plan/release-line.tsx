@@ -22,7 +22,7 @@ import type { Plan } from "./use-plan";
 const short = (sha: string) => sha.slice(0, 7);
 
 /** Where the code of a project is, one line for each of its repositories. */
-export function ReleaseLines({ project, cards, plan }: { project: Project; cards: readonly PlanCard[]; plan: Plan }) {
+export function ReleaseLines({ project, cards, plan, readOnly = false }: { project: Project; cards: readonly PlanCard[]; plan: Plan; readOnly?: boolean }) {
   const { readBranches } = usePlanHost();
   const wsId = useWorkspaceId();
   const pipelines = usePlanStore((state) => projectPipelines(state, wsId, project.id));
@@ -30,7 +30,7 @@ export function ReleaseLines({ project, cards, plan }: { project: Project; cards
   if (!readBranches || !pipelines || !resources) return null;
   const repos = reposIn(resources);
   return releasePipelines(pipelines, repos).map(({ repo, names }) => (
-    <ReleaseLine key={repo} repo={repo} named={repos.length > 1} names={names} read={readBranches} project={project} cards={cards} plan={plan} />
+    <ReleaseLine key={repo} repo={repo} named={repos.length > 1} names={names} read={readBranches} project={project} cards={cards} plan={plan} readOnly={readOnly} />
   ));
 }
 
@@ -43,9 +43,11 @@ interface LineProps {
   project: Project;
   cards: readonly PlanCard[];
   plan: Plan;
+  /** Says where the code is, and offers no promotion. */
+  readOnly: boolean;
 }
 
-function ReleaseLine({ repo, named, names, read, project, cards, plan }: LineProps) {
+function ReleaseLine({ repo, named, names, read, project, cards, plan, readOnly }: LineProps) {
   const { t } = useT("plan");
   const timeAgo = useTimeAgo();
   const clock = useClock();
@@ -78,7 +80,7 @@ function ReleaseLine({ repo, named, names, read, project, cards, plan }: LinePro
             {branch.behind && <Behind branch={branch} before={branches[i - 1]!} />}
           </p>
           {/* The last branch is for people only. */}
-          {branch.behind && i < branches.length - 1 && <Promote repo={repo} from={branches[i - 1]!} to={branch} project={project} cards={cards} plan={plan} />}
+          {!readOnly && branch.behind && i < branches.length - 1 && <Promote repo={repo} from={branches[i - 1]!} to={branch} project={project} cards={cards} plan={plan} />}
         </div>
       ))}
       {said && <p role="status" className="text-warning">{said}</p>}

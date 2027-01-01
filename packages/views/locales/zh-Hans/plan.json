@@ -227,7 +227,12 @@
     "see_verdict": "查看 {{name}} 的检查",
     "copy": "复制",
     "your_verdict": "你的判定",
-    "save_failed": "未能保存你的判定"
+    "save_failed": "未能保存你的判定",
+    "col_criterion": "标准",
+    "col_proof": "证据",
+    "col_verdict": "结论",
+    "not_yet": "暂无",
+    "count_other": "{{count}} 条标准"
   },
   "train": {
     "open": "准备合并列车",

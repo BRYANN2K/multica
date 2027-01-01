@@ -227,7 +227,12 @@
     "see_verdict": "{{name}} の確認を見る",
     "copy": "コピー",
     "your_verdict": "あなたの判定",
-    "save_failed": "判定を保存できませんでした"
+    "save_failed": "判定を保存できませんでした",
+    "col_criterion": "基準",
+    "col_proof": "証拠",
+    "col_verdict": "判定",
+    "not_yet": "まだなし",
+    "count_other": "基準 {{count}} 件"
   },
   "train": {
     "open": "トレインを準備",

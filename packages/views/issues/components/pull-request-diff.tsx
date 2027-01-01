@@ -266,7 +266,7 @@ export default function PullRequestDiff({
   );
 }
 
-function PatchView({
+export function PatchView({
   file,
   mode,
   setMode,
