@@ -72,7 +72,15 @@ function arrowOf(route: LayoutRoute): string {
 
 const BASE_ALPHA: Record<LayoutRoute["kind"], number> = { next: 1, back: 0.88, skip: 0.88, route: 0.8 };
 
-const Lines = memo(function Lines({ layout, dim }: { layout: Layout; dim: (route: LayoutRoute) => number }) {
+const Lines = memo(function Lines({
+  layout,
+  dim,
+  isSpine,
+}: {
+  layout: Layout;
+  dim: (route: LayoutRoute) => number;
+  isSpine: (route: LayoutRoute) => boolean;
+}) {
   return (
     <svg aria-hidden width={layout.width} height={layout.height} className={cn("pointer-events-none absolute top-0 left-0", LINE_INK)}>
       {layout.routes.map((route) => (
@@ -91,7 +99,7 @@ const Lines = memo(function Lines({ layout, dim }: { layout: Layout; dim: (route
             transform="translate(0.5 0.5)"
             strokeOpacity={0.34}
             strokeWidth={1}
-            strokeDasharray={route.kind === "back" ? "5 4" : route.kind === "next" ? undefined : "2 4"}
+            strokeDasharray={route.kind === "back" ? "5 4" : isSpine(route) ? undefined : "2 4"}
           />
           <path d={arrowOf(route)} fill="currentColor" fillOpacity={0.95} transform="translate(0.5 0.5)" />
         </g>
@@ -172,6 +180,26 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
   }, []);
   const cards = useMemo(() => ({ ...context, onToggleZone: toggle }), [context, toggle]);
 
+  const stepOrder = useMemo(() => {
+    const map = new Map<string, number>();
+    model.path.forEach((s, i) => map.set(s.key, i));
+    if (model.done) map.set(model.done.key, model.path.length);
+    return map;
+  }, [model.path, model.done]);
+
+  // Primary forward links between consecutive steps stay visible even when a step routes by instructions.
+  const isSpine = useCallback(
+    (route: LayoutRoute) => {
+      if (route.kind === "next") return true;
+      if (route.kind !== "route") return false;
+      if (route.from === "band" || route.to === "band") return true;
+      const fromIndex = stepOrder.get(route.from);
+      const toIndex = stepOrder.get(route.to);
+      return fromIndex !== undefined && toIndex === fromIndex + 1;
+    },
+    [stepOrder],
+  );
+
   const focusedStep = hoveredStep ?? selected ?? null;
   const dim = useCallback(
     (route: LayoutRoute) => {
@@ -181,12 +209,12 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
         return route.from === "band" || route.to === "band" ? 0.8 : 0.14;
       }
       if (isEditing) return BASE_ALPHA[route.kind];
-      // Live map: keep only the primary forward spine at rest; reveal return/branch wires on hover or selection.
-      if (route.kind === "next") return BASE_ALPHA.next;
+      // Live map: keep the forward spine between consecutive cards visible at rest; reveal return/jump wires on hover or selection.
+      if (isSpine(route)) return BASE_ALPHA.next;
       if (focusedStep && (route.from === focusedStep || route.to === focusedStep)) return 0.92;
       return 0;
     },
-    [follow, isEditing, focusedStep],
+    [follow, isEditing, isSpine, focusedStep],
   );
 
   // ---- the work that moved since the last read ----
@@ -335,7 +363,7 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
           {layout.zones.map((zone) => (
             <div key={zone.id} className="absolute rounded-2xl bg-muted/35" style={{ left: zone.x, top: zone.y, width: zone.w, height: zone.h }} />
           ))}
-          <Lines layout={layout} dim={dim} />
+          <Lines layout={layout} dim={dim} isSpine={isSpine} />
           <FlowCanvas routes={layout.routes} dim={dim} waves={waves} width={layout.width} height={layout.height} scroller={scroller} />
           {layout.zones.map((zone) => {
             const definition = model.zones.find((z) => z.key === zone.key);

@@ -194,7 +194,7 @@ describe("the live map", { timeout: 20_000 }, () => {
     server.live = live({ total: 0 });
     const withReturn = workflow({
       steps: [
-        step("todo"),
+        { ...step("todo"), route_by_instructions: true, handler: { type: "agent" as const, id: "a1" }, instructions: "Go to {{status:in_progress}} or jump to {{status:done}}" },
         step("in_progress"),
         { ...step("in_review"), back_status_key: "in_progress" },
         step("done"),
@@ -202,7 +202,12 @@ describe("the live map", { timeout: 20_000 }, () => {
     });
     render((w) => <MapScreen workflow={w} />, withReturn);
     await waitFor(() => expect(card("in_review")).toBeTruthy());
+    // Direct consecutive route (todo -> in_progress) stays visible at rest; non-adjacent jump (todo -> done) and return wire stay hidden.
+    const adjacentRoute = document.querySelector<SVGGElement>('[data-route="route:todo>in_progress"]');
+    const jumpRoute = document.querySelector<SVGGElement>('[data-route="route:todo>done"]');
     const backRoute = document.querySelector<SVGGElement>('[data-route-kind="back"]');
+    expect(adjacentRoute?.getAttribute("opacity")).toBe("1");
+    expect(jumpRoute?.getAttribute("opacity")).toBe("0");
     expect(backRoute).toBeTruthy();
     expect(backRoute?.getAttribute("opacity")).toBe("0");
 
