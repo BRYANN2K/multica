@@ -19,6 +19,7 @@ import type { ViewMode } from "@multica/core/issues/stores/view-store";
 import { ViewStoreProvider } from "@multica/core/issues/stores/view-store-context";
 import {
   issueWorkflowListOptions,
+  projectStudio,
   resolveProjectWorkflow,
   useDeleteIssueWorkflow,
 } from "@multica/core/issue-workflows";
@@ -81,8 +82,10 @@ export function FactoryPage({ projectId }: { projectId?: string }) {
   const list = (workflows.data ?? []) as FactoryWorkflow[];
   const wanted = url.params.get("factory");
   const view = url.params.get("view");
-  // The project's factory is the one that holds its tasks, whatever the address says.
-  const ofProject = project ? (resolveProjectWorkflow(list, project) as FactoryWorkflow | null) : null;
+  // The project's factory is the one that holds its tasks, whatever the address
+  // says, unless it names a studio of the project's pipeline.
+  const studio = projectStudio(list, project, wanted) as FactoryWorkflow | null;
+  const ofProject = project ? (studio ?? (resolveProjectWorkflow(list, project) as FactoryWorkflow | null)) : null;
   const named = ofProject ?? list.find((w) => w.id === wanted) ?? list.find((w) => w.id === remembered);
   // Nobody asked for one: the factory with the most open tasks, not an empty one.
   const unsure = !named && list.length > 1;
@@ -191,9 +194,13 @@ export function FactoryPage({ projectId }: { projectId?: string }) {
   );
 
   const openFactory = (id: string) => {
-    const keeps = project && (resolveProjectWorkflow(list, project)?.id ?? null) === id;
+    const inStudio = !!projectStudio(list, project, id);
+    const keeps = inStudio || (!!project && (resolveProjectWorkflow(list, project)?.id ?? null) === id);
     if (!keeps) setStoredProject(wsId, null);
-    goTo({ factory: id, project: keeps ? param : null, new: null, edit: null, step: null, task: null });
+    const place = { factory: id, project: keeps ? param : null, new: null, edit: null, step: null, task: null };
+    // Between a project's studios and its own factory, stay on its page.
+    if (keeps && project?.pipeline_workflow_id) url.go(place);
+    else goTo(place);
   };
   const allFactories = () => {
     setStoredProject(wsId, null);
@@ -201,7 +208,7 @@ export function FactoryPage({ projectId }: { projectId?: string }) {
   };
   const openProject = (id: string | null) => {
     const next = projectList.find((p) => p.id === id);
-    const target = next ? resolveProjectWorkflow(list, next) : null;
+    const target = next ? (projectStudio(list, next, workflow?.id) ?? resolveProjectWorkflow(list, next)) : null;
     if (!next) setStoredProject(wsId, null);
     if (next && target && workflow && !everything && target.id !== workflow.id)
       toast.info(t(($) => $.header.other_factory, { project: next.title, factory: target.name }));
@@ -268,7 +275,9 @@ export function FactoryPage({ projectId }: { projectId?: string }) {
     );
 
   const usedBy = workflow ? projectList.filter((p) => (p.workflow_id ? p.workflow_id === workflow.id : workflow.is_default)) : [];
-  const unused = !!workflow && !everything && !workflow.is_default && projects.isSuccess && usedBy.length === 0;
+  // A studio needs no project of its own: the pipeline's project sends it tasks.
+  const unused =
+    !!workflow && !everything && !studio && !workflow.is_default && projects.isSuccess && usedBy.length === 0;
   // With no project on screen the dialog takes one of the factory's, and says it did.
   const newTask = () =>
     useModalStore.getState().open("create-issue", {
@@ -323,6 +332,7 @@ export function FactoryPage({ projectId }: { projectId?: string }) {
         workflow={everything ? undefined : workflow}
         projects={projectList}
         projectsLoaded={projects.isSuccess}
+        studioId={studio?.id}
         surface={surface}
         renderTools={tools}
         unused={unused}
@@ -378,6 +388,7 @@ function Surface({
   workflow,
   projects,
   projectsLoaded,
+  studioId,
   surface,
   renderTools,
   unused,
@@ -387,6 +398,8 @@ function Surface({
   workflow: FactoryWorkflow | undefined;
   projects: readonly Project[];
   projectsLoaded: boolean;
+  /** The project's studio shown, which its new tasks follow. */
+  studioId: string | undefined;
   surface: ViewSurface;
   renderTools: (controller: IssueSurfaceController) => React.ReactNode;
   unused: boolean;
@@ -412,7 +425,7 @@ function Surface({
   }, [workflow, projects, projectsLoaded, projectId]);
   // A column's "+" opens the same way as "New task": the factory is said, the project only when chosen.
   const createDefaults = projectId
-    ? { project_id: projectId }
+    ? ({ project_id: projectId, ...(studioId ? { workflow_id: studioId } : {}) } as IssueCreateDefaults)
     : factory && !factory.workflow.is_default
       ? ({ source: "factory", workflow_id: factory.workflow.id } as IssueCreateDefaults)
       : undefined;

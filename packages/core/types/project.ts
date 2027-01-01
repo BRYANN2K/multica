@@ -151,6 +151,11 @@ export interface Project {
    */
   workflow_id?: string | null;
   /**
+   * The workflow whose steps are the project's studios; null without a
+   * pipeline. Optional because older servers do not send it.
+   */
+  pipeline_workflow_id?: string | null;
+  /**
    * Set while the project is archived: hidden from default lists and pickers
    * and closed to new issues, otherwise intact. Orthogonal to `status`.
    * Optional because older servers do not send it. (MUL-8861)
@@ -173,6 +178,25 @@ export interface Project {
   checkin_last_outcome?: string | null;
   checkin_last_note?: string | null;
   checkin_next_at?: string | null;
+}
+
+/** A step of a project's pipeline that names a child workflow. */
+export interface ProjectStudio {
+  step_key: string;
+  name: string;
+  icon: string;
+  color: string;
+  workflow_id: string;
+  workflow_name: string;
+  /** How many of the project's tasks are in each state. */
+  by_state: Record<string, number>;
+  total: number;
+}
+
+export interface ProjectPipeline {
+  pipeline_workflow_id: string | null;
+  /** In step order. */
+  studios: ProjectStudio[];
 }
 
 export interface CompactProjectChatResponse {

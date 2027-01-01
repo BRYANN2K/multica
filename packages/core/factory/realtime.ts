@@ -26,6 +26,7 @@ export function refreshFactoryOnEvent(qc: QueryClient, wsId: string, type: strin
     factoryKeys.lives(wsId),
     factoryKeys.taskLists(wsId),
     factoryKeys.summaries(wsId),
+    factoryKeys.pipelines(wsId),
     factoryKeys.counts(wsId),
     factoryKeys.cardFactLists(wsId),
   ];
@@ -43,6 +44,10 @@ export function refreshFactoryOnEvent(qc: QueryClient, wsId: string, type: strin
     case "inbox":
       // Questions and their answers change who waits.
       markForCoalescedRefresh(qc, wsId, filters(work()));
+      return;
+    case "issue_status":
+      // A studio is named after its step's status.
+      markForCoalescedRefresh(qc, wsId, filters([factoryKeys.pipelines(wsId)]));
       return;
     case "pull_request":
       markForCoalescedRefresh(qc, wsId, filters([factoryKeys.counts(wsId), factoryKeys.cardFactLists(wsId)]));

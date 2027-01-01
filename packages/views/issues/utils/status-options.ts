@@ -110,6 +110,7 @@ export function useIssueStatusOptions(
   wsId: string,
   projectId: string | null | undefined,
   currentStatus?: IssueStatus | null,
+  studioId?: string,
 ): {
   options: StatusOption[];
   workflow: IssueWorkflow | null;
@@ -119,7 +120,7 @@ export function useIssueStatusOptions(
   const catalogOptions = useStatusOptions(wsId);
   const { categoryOf, colorOf, iconOf } = useIssueStatuses(wsId);
   const labelOf = useStatusLabel(wsId);
-  const { workflow, project, defaultWorkflow } = useProjectWithWorkflow(wsId, projectId);
+  const { workflow, project, defaultWorkflow } = useProjectWithWorkflow(wsId, projectId, studioId);
   const defaultScope = projectId === null && !workflow ? defaultWorkflow ?? null : null;
   const options = useMemo<StatusOption[]>(() => {
     const listed = workflow ?? defaultScope;

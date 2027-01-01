@@ -256,6 +256,8 @@ export type {
 } from "./chat";
 export type { StorageAdapter } from "./storage";
 export type {
+  ProjectPipeline,
+  ProjectStudio,
   Project,
   ProjectStatus,
   ProjectVisibility,

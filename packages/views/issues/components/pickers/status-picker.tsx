@@ -33,6 +33,7 @@ export function StatusPicker({
   onMarkDuplicate,
   isDuplicate,
   projectId,
+  studioId,
   allowedStatuses,
   issue,
 }: {
@@ -71,6 +72,8 @@ export function StatusPicker({
    * MUL-8250) Omit (`undefined`) when the surface spans projects.
    */
   projectId?: string | null;
+  /** A studio of the project's pipeline a new task is meant for. */
+  studioId?: string;
   /**
    * Narrows the options to these keys — for a selection spanning projects,
    * the statuses every selected issue's workflow allows. Null offers all.
@@ -102,7 +105,7 @@ export function StatusPicker({
     workflow,
     project,
     defaultScope,
-  } = useIssueStatusOptions(wsId, projectId, status);
+  } = useIssueStatusOptions(wsId, projectId, status, studioId);
   const allOptions = useMemo(
     () => (allowedStatuses ? projectOptions.filter((o) => allowedStatuses.has(o.key)) : projectOptions),
     [projectOptions, allowedStatuses],

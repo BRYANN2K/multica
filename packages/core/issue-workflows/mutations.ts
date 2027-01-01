@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
+import { factoryKeys } from "../factory/queries";
 import { useWorkspaceId } from "../hooks";
 import { issueKeys } from "../issues/queries";
 import { projectKeys } from "../projects/queries";
@@ -68,6 +69,21 @@ export function useSetProjectWorkflow() {
       qc.invalidateQueries({ queryKey: issueWorkflowKeys.all(wsId) });
       // Remapped issues moved columns.
       qc.invalidateQueries({ queryKey: issueKeys.all(wsId) });
+    },
+  });
+}
+
+/** Chooses or removes a project's pipeline. No task moves. */
+export function useSetProjectPipeline() {
+  const qc = useQueryClient();
+  const wsId = useWorkspaceId();
+  return useMutation({
+    mutationFn: ({ projectId, workflowId }: { projectId: string; workflowId: string | null }) =>
+      api.setProjectPipeline(projectId, workflowId),
+    onSettled: (_data, _error, { projectId }) => {
+      qc.invalidateQueries({ queryKey: projectKeys.list(wsId) });
+      qc.invalidateQueries({ queryKey: projectKeys.detail(wsId, projectId) });
+      qc.invalidateQueries({ queryKey: factoryKeys.pipeline(wsId, projectId) });
     },
   });
 }

@@ -34,6 +34,8 @@ export const factoryKeys = {
         limit: filters.limit ?? null,
       },
     ] as const,
+  pipelines: (wsId: string) => [...factoryKeys.all(wsId), "pipeline"] as const,
+  pipeline: (wsId: string, projectId: string) => [...factoryKeys.pipelines(wsId), projectId] as const,
   summaries: (wsId: string) => [...factoryKeys.all(wsId), "summaries"] as const,
   verdictLists: (wsId: string) => [...factoryKeys.all(wsId), "verdicts"] as const,
   verdicts: (wsId: string, issueId: string) => [...factoryKeys.verdictLists(wsId), issueId] as const,
@@ -68,6 +70,16 @@ export function factoryTasksInfiniteOptions(wsId: string, workflowId: string, fi
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.next_cursor,
     enabled: !!workflowId,
+    staleTime: STALE,
+    retry: retryServerErrors,
+  });
+}
+
+export function projectPipelineOptions(wsId: string, projectId: string) {
+  return queryOptions({
+    queryKey: factoryKeys.pipeline(wsId, projectId),
+    queryFn: ({ signal }) => api.getProjectPipeline(wsId, projectId, signal),
+    enabled: !!projectId,
     staleTime: STALE,
     retry: retryServerErrors,
   });

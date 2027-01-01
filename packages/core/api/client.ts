@@ -66,6 +66,7 @@ import type {
   IssueMetadataValue,
   IssuePriority,
   CreateIssueRequest,
+  ProjectPipeline,
   MoveIssueRequest,
   UpdateIssueRequest,
   BatchIssueLabelOps,
@@ -546,6 +547,7 @@ import {
   type RuntimeRestart,
   SearchIssuesResponseSchema,
   ProjectSchema,
+  ProjectPipelineSchema,
   ArchiveProjectResponseSchema,
   ProjectCheckinStatusSchema,
   CompactProjectChatResponseSchema,
@@ -6670,6 +6672,29 @@ export class ApiClient {
       "GET /api/issue-workflows/{id}/live",
       { signal },
     );
+  }
+
+  async getProjectPipeline(
+    wsId: string,
+    projectId: string,
+    signal?: AbortSignal,
+  ): Promise<ProjectPipeline & { supported: boolean }> {
+    return this.fetchFactory(
+      `/api/projects/${projectId}/pipeline`,
+      wsId,
+      ProjectPipelineSchema,
+      { pipeline_workflow_id: null, studios: [] } satisfies ProjectPipeline,
+      "GET /api/projects/{id}/pipeline",
+      { signal },
+    );
+  }
+
+  /** Null removes the pipeline. No task moves. */
+  async setProjectPipeline(projectId: string, workflowId: string | null): Promise<void> {
+    await this.fetch<unknown>(`/api/projects/${projectId}/pipeline`, {
+      method: "PUT",
+      body: JSON.stringify({ pipeline_workflow_id: workflowId }),
+    });
   }
 
   async getFactorySummaries(

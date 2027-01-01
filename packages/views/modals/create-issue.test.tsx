@@ -11,7 +11,9 @@ import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { issueWorkflowListOptions } from "@multica/core/issue-workflows";
 import { recentProjectIds } from "@multica/core/projects";
+import { projectListOptions } from "@multica/core/projects/queries";
 import { useModalStore } from "@multica/core/modals";
 import { configStore } from "@multica/core/config";
 import type { Issue } from "@multica/core/types";
@@ -1234,6 +1236,31 @@ describe("CreateIssueModal", () => {
       issueId: "issue-123",
       labelId: "bbbbbbbb-1111-2222-3333-444444444444",
     });
+  });
+
+  it.each([
+    ["a studio of the project's pipeline", "pipeline", { workflow_id: "studio" }],
+    ["no pipeline", null, {}],
+  ])("sends the workflow it was opened for only with %s", async (_name, pipeline, sent) => {
+    const user = userEvent.setup();
+    const workflow = (id: string, child?: string) => ({
+      id, name: id, is_default: false, project_ids: [],
+      steps: child ? [{ status_key: "studio-step", handler: { type: "none" }, child_workflow_id: child }] : [],
+    });
+    mockListProjects.mockResolvedValue({ projects: [{ id: "project-1", workflow_id: "own", pipeline_workflow_id: pipeline }] });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    qc.setQueryData(issueWorkflowListOptions("ws-test").queryKey, {
+      workflows: [workflow("own"), workflow("studio"), workflow("pipeline", "studio")],
+    } as never);
+    qc.setQueryData(projectListOptions("ws-test").queryKey, {
+      projects: [{ id: "project-1", workflow_id: "own", pipeline_workflow_id: pipeline }],
+    } as never);
+    renderModal(<CreateIssueModal onClose={vi.fn()} data={{ project_id: "project-1", workflow_id: "studio" }} />, qc);
+    await user.type(screen.getByPlaceholderText("Issue title"), "In a studio");
+    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await waitFor(() => expect(mockCreateIssue).toHaveBeenCalled());
+    const payload = mockCreateIssue.mock.calls[0]?.[0] as { workflow_id?: string };
+    expect({ workflow_id: payload.workflow_id }).toEqual({ workflow_id: undefined, ...sent });
   });
 
   it("records the submitted project only once creation succeeds", async () => {

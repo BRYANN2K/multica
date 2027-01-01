@@ -2118,6 +2118,12 @@
       "switched_other": "“{{project}}” ahora usa “{{workflow}}”; {{count}} tareas actualizadas",
       "nothing_moves": "El estado de cada tarea está en ambos flujos de trabajo, así que nada se mueve."
     },
+    "pipeline": {
+      "label": "Pipeline",
+      "none": "Ninguno",
+      "error": "No se ha podido cambiar el pipeline",
+      "empty": "Ninguna fábrica tiene todavía un paso cuyas subtareas sigan otra fábrica."
+    },
     "project": {
       "label": "Flujo de trabajo",
       "switched": "Flujo de trabajo cambiado",

@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { api } from "../api";
 import type { IssueWorkflow, IssueWorkflowStep, ListIssueWorkflowsResponse, Project } from "../types";
+import type { FactoryWorkflow } from "../types/factory";
 
 /**
  * Workspace workflows (MUL-7420).
@@ -168,6 +169,27 @@ export function resolveProjectWorkflow(
   if (!project || !workflows) return null;
   const named = project.workflow_id ? workflows.find((w) => w.id === project.workflow_id) : undefined;
   return named ?? defaultWorkflow(workflows);
+}
+
+/** Whether a step of the workflow names a child workflow, so it can be a pipeline. */
+export function hasStudios(workflow: IssueWorkflow): boolean {
+  return (workflow as FactoryWorkflow).steps.some((s) => !!s.child_workflow_id);
+}
+
+/**
+ * `workflowId` when it is a studio of the project's pipeline and not the
+ * project's own workflow, else null.
+ */
+export function projectStudio(
+  workflows: readonly IssueWorkflow[] | undefined,
+  project: Pick<Project, "workflow_id" | "pipeline_workflow_id"> | null | undefined,
+  workflowId: string | null | undefined,
+): IssueWorkflow | null {
+  if (!workflowId || !project?.pipeline_workflow_id) return null;
+  if (workflowId === resolveProjectWorkflow(workflows, project)?.id) return null;
+  const pipeline = workflows?.find((w) => w.id === project.pipeline_workflow_id) as FactoryWorkflow | undefined;
+  if (!pipeline?.steps.some((s) => s.child_workflow_id === workflowId)) return null;
+  return workflows?.find((w) => w.id === workflowId) ?? null;
 }
 
 /**

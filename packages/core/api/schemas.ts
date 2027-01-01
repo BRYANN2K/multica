@@ -2201,6 +2201,7 @@ export const ProjectSchema = z.object({
   progress: ProjectProgressSchema.optional().catch(undefined),
   resource_count: z.number().default(0),
   workflow_id: z.string().nullable().default(null),
+  pipeline_workflow_id: z.string().nullable().default(null).catch(null),
   archived_at: z.string().nullable().default(null).catch(null),
   archived_by_type: z.enum(["member", "agent"]).nullable().default(null).catch(null),
   archived_by_id: z.string().nullable().default(null).catch(null),
@@ -2225,6 +2226,22 @@ export const ProjectSchema = z.object({
   checkin_last_outcome: z.string().nullable().optional().catch(null),
   checkin_last_note: z.string().nullable().optional().catch(null),
   checkin_next_at: z.string().nullable().optional().catch(null),
+}).loose();
+
+const ProjectStudioSchema = z.object({
+  step_key: z.string(),
+  name: z.string().default("").catch(""),
+  icon: z.string().default("").catch(""),
+  color: z.string().default("").catch(""),
+  workflow_id: z.string(),
+  workflow_name: z.string().default("").catch(""),
+  by_state: z.record(z.string(), z.number()).default({}).catch({}),
+  total: z.number().default(0).catch(0),
+}).loose();
+
+export const ProjectPipelineSchema = z.object({
+  pipeline_workflow_id: z.string().nullable().default(null).catch(null),
+  studios: z.array(ProjectStudioSchema).default([]),
 }).loose();
 
 export const ArchiveProjectResponseSchema = ProjectSchema.extend({

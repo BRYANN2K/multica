@@ -150,10 +150,18 @@ import { useWindowLook } from "./use-window-look";
  * Names who a new issue will be handed to when its project's workflow starts
  * it on a step with a handler and no assignee was picked. (MUL-7420)
  */
-function WorkflowHandoffHint({ projectId, status }: { projectId?: string; status: IssueStatus }) {
+function WorkflowHandoffHint({
+  projectId,
+  studioId,
+  status,
+}: {
+  projectId?: string;
+  studioId?: string;
+  status: IssueStatus;
+}) {
   const { t } = useT("issues");
   const wsId = useWorkspaceId();
-  const workflow = useProjectWorkflow(wsId, projectId);
+  const workflow = useProjectWorkflow(wsId, projectId, studioId);
   const { data: projects } = useQuery({ ...projectListOptions(wsId), enabled: !!workflow });
   const project = projects?.find((p) => p.id === projectId);
   const handlerLabel = useStepHandlerLabel(project);
@@ -537,7 +545,14 @@ export function CreateIssuePanel({
     setStage(null);
   };
 
-  const { workflow: projectWorkflow, defaultWorkflow: workspaceDefault } = useProjectWithWorkflow(wsId, projectId);
+  // Set by the factory's "New task": sent only while the project chosen has it
+  // as a studio of its pipeline.
+  const wantedStudio = data?.workflow_id as string | undefined;
+  const {
+    workflow: projectWorkflow,
+    studio,
+    defaultWorkflow: workspaceDefault,
+  } = useProjectWithWorkflow(wsId, projectId, wantedStudio);
   const createWorkflow = projectId ? projectWorkflow : workspaceDefault;
   useEffect(() => {
     if (createWorkflow && !workflowAllowsStatus(createWorkflow, status)) {
@@ -687,6 +702,7 @@ export function CreateIssuePanel({
           ...(Object.keys(propertyValues).length > 0 ? { properties: propertyValues } : {}),
           stage: parentIssueId && stage != null ? stage : undefined,
           project_id: projectId,
+          ...(studio ? { workflow_id: studio.id } : {}),
           ...(isParkedWithAgent ? { suppress_run: true } : {}),
         };
 
@@ -812,6 +828,7 @@ export function CreateIssuePanel({
                     useModalStore.getState().open("create-issue", {
                       source: "again",
                       project_id: projectId ?? null,
+                      ...(studio ? { workflow_id: studio.id } : {}),
                       status,
                       priority,
                       ...(assigneeId ? { assignee_type: assigneeType, assignee_id: assigneeId } : {}),
@@ -1293,7 +1310,7 @@ export function CreateIssuePanel({
           onSwitchToTodo={() => updateStatus("todo")}
         />
       ) : (
-        <WorkflowHandoffHint projectId={projectId} status={status} />
+        <WorkflowHandoffHint projectId={projectId} studioId={wantedStudio} status={status} />
       )}
     </>
   );
@@ -1315,6 +1332,7 @@ export function CreateIssuePanel({
             <StatusPicker
               status={status}
               projectId={projectId ?? null}
+              studioId={wantedStudio}
               onUpdate={(u) => {
                 if (u.status) updateStatus(u.status);
               }}
@@ -1772,7 +1790,8 @@ export function CreateIssuePanel({
               setAssigneeType(undefined);
               setAssigneeId(undefined);
             }}
-            screenFactoryId={(data?.workflow_id as string | undefined) ?? screen.factoryId}
+            screenFactoryId={wantedStudio ?? screen.factoryId}
+            studioId={wantedStudio}
           />
         ) : hints}
         {properties}

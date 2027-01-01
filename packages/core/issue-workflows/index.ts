@@ -2,6 +2,8 @@ export {
   issueWorkflowKeys,
   issueWorkflowListOptions,
   resolveProjectWorkflow,
+  projectStudio,
+  hasStudios,
   issueStatusWorkflow,
   sharedWorkflowStatusKeys,
   defaultWorkflow,
@@ -28,5 +30,6 @@ export {
   useUpdateIssueWorkflow,
   useDeleteIssueWorkflow,
   useSetProjectWorkflow,
+  useSetProjectPipeline,
   useSetWorkflowHandoff,
 } from "./mutations";

@@ -5,7 +5,7 @@ import { onlineManager, useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@multica/core/auth";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
-import { defaultWorkflow, resolveProjectWorkflow, useIssueWorkflows, workflowAllowsStatus, workflowStep } from "@multica/core/issue-workflows";
+import { defaultWorkflow, projectStudio, resolveProjectWorkflow, useIssueWorkflows, workflowAllowsStatus, workflowStep } from "@multica/core/issue-workflows";
 import { recentProjectIds, recordProjectUse } from "@multica/core/projects";
 import { projectListOptions } from "@multica/core/projects/queries";
 import type { IssueAssigneeType, IssueStatus, IssueWorkflow, Project } from "@multica/core/types";
@@ -49,6 +49,8 @@ export interface TaskPlanProps {
   /** Lets the factory step win over an assignee only remembered from last time. */
   onDropRemembered: () => void;
   screenFactoryId: string | undefined;
+  /** A studio of the project's pipeline the task is meant for. */
+  studioId?: string;
 }
 
 /**
@@ -69,6 +71,7 @@ export function TaskPlan({
   onAssigneeChange,
   onDropRemembered,
   screenFactoryId,
+  studioId,
 }: TaskPlanProps) {
   const { t } = useT("modals");
   const wsId = useWorkspaceId();
@@ -77,7 +80,9 @@ export function TaskPlan({
   const { data: projects = [], isSuccess: projectsLoaded } = useQuery(projectListOptions(wsId));
   const project = projects.find((p) => p.id === projectId);
   const outside = defaultWorkflow(workflows);
-  const workflow = projectId ? resolveProjectWorkflow(workflows, project) : outside;
+  const workflow = projectId
+    ? (projectStudio(workflows, project, studioId) ?? resolveProjectWorkflow(workflows, project))
+    : outside;
   const screenFactory = screenFactoryId ? workflows.find((w) => w.id === screenFactoryId) : undefined;
   // Outside a project nothing hands a task over.
   const step = projectId && project ? workflowStep(workflow, status) : undefined;

@@ -14,6 +14,7 @@ import { PROJECT_PRIORITY_ORDER, PROJECT_STATUS_CONFIG, PROJECT_STATUS_ORDER } f
 import { useActorName } from "@multica/core/workspace/hooks";
 import { ActorAvatar } from "../../common/actor-avatar";
 import { PriorityIcon } from "../../issues/components/priority-icon";
+import { ProjectPipelineControl } from "../../workflows/project-pipeline-control";
 import { ProjectWorkflowControl } from "../../workflows/project-workflow-row";
 import { ObjectPanelSection, ObjectProperty } from "../../layout/object-page";
 import { useT } from "../../i18n";
@@ -141,6 +142,9 @@ export function ProjectPropertiesPanel({
         </ObjectProperty>
         <ObjectProperty label={tIssues(($) => $.workflows.project.label)}>
           {field(<ProjectWorkflowControl project={project} onOpen={onOpenWorkflow} />)}
+        </ObjectProperty>
+        <ObjectProperty label={tIssues(($) => $.workflows.pipeline.label)}>
+          {field(<ProjectPipelineControl project={project} />)}
         </ObjectProperty>
         {project.archived_at && (
           <ObjectProperty label={t(($) => $.archive.prop_label)}>
