@@ -555,6 +555,7 @@ import {
   EMPTY_PROJECT_ACTIVITY_PAGE,
   ListProjectMembersResponseSchema,
   ListPrivateProjectsResponseSchema,
+  ListProjectResourcesResponseSchema,
   ProjectSubscriptionSchema,
   ListProjectsResponseSchema,
   EMPTY_PROJECT,
@@ -6512,7 +6513,13 @@ export class ApiClient {
   async listProjectResources(
     projectId: string,
   ): Promise<ListProjectResourcesResponse> {
-    return this.fetch(`/api/projects/${projectId}/resources`);
+    const raw = await this.fetch<unknown>(`/api/projects/${projectId}/resources`);
+    return parseWithFallback<ListProjectResourcesResponse>(
+      raw,
+      ListProjectResourcesResponseSchema,
+      { resources: [], total: 0 },
+      { endpoint: "GET /api/projects/:id/resources" },
+    );
   }
 
   async createProjectResource(

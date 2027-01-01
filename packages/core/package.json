@@ -209,6 +209,7 @@
     "./billing/trial": "./billing/trial.ts",
     "./billing/queries": "./billing/queries.ts",
     "./billing/mutations": "./billing/mutations.ts",
+    "./design-canvas": "./design-canvas/index.ts",
     "./github": "./github/index.ts",
     "./github/queries": "./github/queries.ts",
     "./github/repo-ref": "./github/repo-ref.ts",

@@ -255,7 +255,16 @@ export interface ListProjectsResponse {
 //   - github_repo: cloud-side git checkout, ref = { url, ref?, default_branch_hint?, sparse_paths?, release_branch? }
 //   - local_directory: agent execution on a specific daemon,
 //     ref = { local_path, daemon_id, label?, execution_mode? }
-export type ProjectResourceType = "github_repo" | "local_directory";
+//   - design_canvas: the project's live design canvas,
+//     ref = { url, workflow_id? }
+export type ProjectResourceType = "github_repo" | "local_directory" | "design_canvas";
+
+export interface DesignCanvasResourceRef {
+  /** Origin + /c/<canvas_id>. */
+  url: string;
+  /** The studio (issue workflow) whose page shows the canvas. */
+  workflow_id?: string;
+}
 
 export interface GithubRepoResourceRef {
   url: string;
@@ -296,6 +305,7 @@ export interface LocalDirectoryResourceRef {
 export type ProjectResourceRef =
   | GithubRepoResourceRef
   | LocalDirectoryResourceRef
+  | DesignCanvasResourceRef
   | Record<string, unknown>;
 
 export interface ProjectResource {
