@@ -40,7 +40,9 @@
       "entry": [
         "eslint.config.mjs",
         "scripts/*.node-test.mjs",
-        "test/electron-guard.ts"
+        "test/electron-guard.ts",
+        // A dev page loaded by its index.html.
+        "test/task-frame-harness/main.tsx"
       ],
       // Consumed by `extends` in tsconfig.node.json / tsconfig.web.json.
       // knip follows `extends` from the default tsconfig.json only.
