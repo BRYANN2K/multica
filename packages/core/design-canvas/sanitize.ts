@@ -64,8 +64,7 @@ export function extractElementLabelFromHtml(html: string, elementId: string): st
   const explicit =
     readAttr(attrs, "data-doop-name") ??
     readAttr(attrs, "aria-label") ??
-    readAttr(attrs, "title") ??
-    readAttr(attrs, "alt");
+    readAttr(attrs, "title");
   if (explicit) return explicit;
 
   const tagName = match[1]!;

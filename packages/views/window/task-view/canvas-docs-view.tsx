@@ -66,10 +66,12 @@ function FrameThumbnail({
   canvasUrl,
   frameId,
   frameName,
+  portrait,
 }: {
   canvasUrl: string;
   frameId: string;
   frameName: string;
+  portrait: boolean;
 }) {
   const host = useDesignCanvasHost();
   const [src, setSrc] = useState<string | null>(null);
@@ -110,11 +112,15 @@ function FrameThumbnail({
     );
   }
   return (
-    <div className="flex h-36 w-full items-center justify-center overflow-hidden bg-muted/30 p-2">
+    <div className="flex h-36 w-full items-center justify-center overflow-hidden bg-muted/40">
       <img
         src={src}
         alt={frameName}
-        className="max-h-full max-w-full rounded-sm object-contain shadow-xs"
+        className={
+          portrait
+            ? "h-full max-w-full object-contain py-1.5"
+            : "h-full w-full object-cover object-top"
+        }
       />
     </div>
   );
@@ -415,7 +421,12 @@ export function CanvasFramesSection({
                 data-slot="canvas-doc-frame"
                 className="flex min-w-0 flex-col overflow-hidden rounded-lg border bg-surface-raised"
               >
-                <FrameThumbnail canvasUrl={validCanvasUrl} frameId={frame.id} frameName={safeName} />
+                <FrameThumbnail
+                  canvasUrl={validCanvasUrl}
+                  frameId={frame.id}
+                  frameName={safeName}
+                  portrait={frame.height > frame.width && frame.width > 0}
+                />
                 <div className="flex min-w-0 flex-1 flex-col gap-2 border-t p-3">
                   <div className="flex min-w-0 items-start justify-between gap-2">
                     <h4 dir="auto" className="min-w-0 truncate text-label font-semibold text-foreground">

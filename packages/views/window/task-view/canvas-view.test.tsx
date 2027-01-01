@@ -109,7 +109,7 @@ describe("CanvasView", () => {
     const data = fixtureData({
       steps: [{ key: "sketch", name: "Sketch", view: "canvas" }],
       status: "sketch",
-      canvasUrl: "http://canvas.example.com/c/insecure_1",
+      canvasUrl: "http://canvas.example.com/c/insec_1",
     });
 
     render(

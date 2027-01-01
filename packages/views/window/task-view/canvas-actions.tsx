@@ -255,7 +255,7 @@ export function CanvasTaskActions({
         title={noNotesKnown ? t(($) => $.view.canvas.no_notes) : t(($) => $.view.canvas.read_notes)}
       >
         <PencilLine aria-hidden className="size-3.5" />
-        <span className="hidden @xl/canvas:inline">{t(($) => $.view.canvas.read_notes)}</span>
+        <span className="hidden @3xl/canvas:inline">{t(($) => $.view.canvas.read_notes)}</span>
         {typeof noteCount === "number" && noteCount > 0 && (
           <span className="rounded-full bg-muted px-1.5 text-micro tabular-nums text-foreground">
             {noteCount}
@@ -438,7 +438,7 @@ export function CanvasApproveDialog({
 
         <div
           role="note"
-          className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-2.5 text-caption text-foreground"
+          className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-caption text-foreground"
         >
           <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
           <p>{t(($) => $.view.canvas.approve_automation_warning)}</p>
@@ -447,7 +447,7 @@ export function CanvasApproveDialog({
         {phase === "stale-version" && (
           <div
             role="alert"
-            className="rounded-md border border-warning/50 bg-warning/10 p-2.5 text-caption text-foreground"
+            className="rounded-md border border-warning/50 bg-warning/10 p-3 text-caption text-foreground"
           >
             <p className="font-medium">{errorMessage}</p>
             <p className="mt-1 text-muted-foreground">
@@ -461,7 +461,7 @@ export function CanvasApproveDialog({
         {(phase === "canvas-failed" || phase === "task-move-failed") && errorMessage && (
           <div
             role="alert"
-            className="rounded-md border border-destructive/40 bg-destructive/10 p-2.5 text-caption text-destructive"
+            className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-caption text-destructive"
           >
             {errorMessage}
           </div>

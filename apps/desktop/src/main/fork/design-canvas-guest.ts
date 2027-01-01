@@ -142,9 +142,18 @@ export function handleCanvasWindowOpen(
   return DENY;
 }
 
+export interface CanvasKeyInput {
+  type: string;
+  key: string;
+  meta: boolean;
+  control: boolean;
+  alt: boolean;
+  shift: boolean;
+}
+
 /** Decide whether a keydown inside the canvas webview should move focus out or reload. */
 export function canvasKeyboardAction(
-  input: Pick<Input, "type" | "key" | "meta" | "control" | "alt" | "shift">,
+  input: CanvasKeyInput,
   platform: NodeJS.Platform = process.platform,
 ): "focus-out" | "reload" | null {
   if (input.type !== "keyDown") return null;
