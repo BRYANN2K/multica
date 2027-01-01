@@ -27,6 +27,8 @@
   "input": {
     "page_context_add": "このページをコンテキストに追加",
     "page_context_remove": "ページのコンテキストを削除",
+    "live_context_remove": "このコンテキストの添付をやめる",
+    "live_context_restore": "コンテキストを再び添付",
     "placeholder_no_agent": "チャットを始めるにはエージェントを作成してください",
     "placeholder_archived": "このチャットはアーカイブされています",
     "placeholder_archived_agent": "このエージェントはアーカイブされています",

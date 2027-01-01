@@ -27,6 +27,8 @@
   "input": {
     "page_context_add": "将当前页面添加为上下文",
     "page_context_remove": "移除页面上下文",
+    "live_context_remove": "不再附加此上下文",
+    "live_context_restore": "重新附加上下文",
     "placeholder_no_agent": "创建一个智能体后才能开始对话",
     "placeholder_archived": "此对话已归档",
     "placeholder_archived_agent": "该智能体已归档",
