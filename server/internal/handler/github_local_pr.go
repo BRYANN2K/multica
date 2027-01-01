@@ -259,6 +259,9 @@ func (h *Handler) SyncDaemonGitHubPRs(w http.ResponseWriter, r *http.Request) {
 			synced++
 			h.noteChatTurnPullRequest(r.Context(), ws, ownerUUID, req.TaskID, item)
 		}
+		// Also for a report the sync turned down: the App's webhook may have
+		// told of the merge first, and only this one says which run made it.
+		h.noteAutomationPullRequest(r.Context(), wsUUID, strings.TrimSpace(item.RepoOwner), strings.TrimSpace(item.RepoName), item.Number, req.TaskID)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"synced": synced})
 }
@@ -468,6 +471,7 @@ func (h *Handler) syncOneDaemonLocalGitHubPR(
 	}
 	if state == "merged" && prevState != "merged" {
 		h.noteRelease(completeCtx, pr, ownerUUID)
+		h.noteAutomationMerge(completeCtx, pr.ID)
 	}
 	h.publish(protocol.EventPullRequestUpdated, uuidToString(ws.ID), "system", "", map[string]any{
 		"pull_request":     githubPullRequestToResponse(pr, true),

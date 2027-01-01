@@ -223,6 +223,8 @@ type AutopilotTriggerResponse struct {
 	// a JSON array of {event, actions?} objects — never as a base64 string
 	// (which is what []byte would produce through encoding/json).
 	EventFilters []WebhookEventFilter `json:"event_filters,omitempty"`
+	// AppEvent is only present for event triggers.
+	AppEvent *service.AppEvent `json:"app_event,omitempty"`
 }
 
 type AutopilotRunResponse struct {
@@ -301,6 +303,10 @@ func (h *Handler) triggerToResponse(t db.AutopilotTrigger) AutopilotTriggerRespo
 		LastFiredAt:    timestampToPtr(t.LastFiredAt),
 		CreatedAt:      timestampToString(t.CreatedAt),
 		UpdatedAt:      timestampToString(t.UpdatedAt),
+	}
+	if t.Kind == "event" {
+		event := service.ParseAppEvent(t.AppEvent)
+		resp.AppEvent = &event
 	}
 	if t.Kind == "webhook" && t.WebhookToken.Valid && t.WebhookToken.String != "" {
 		path := webhookPathForToken(t.WebhookToken.String)
@@ -477,6 +483,8 @@ type CreateAutopilotTriggerRequest struct {
 	// EventFilters is an optional list of {event, actions?} scopes. Only
 	// meaningful for webhook triggers. nil/empty means "accept all events".
 	EventFilters []WebhookEventFilter `json:"event_filters,omitempty"`
+	// AppEvent is what a trigger of kind "event" waits for.
+	AppEvent *service.AppEvent `json:"app_event,omitempty"`
 }
 
 // SetSigningSecretRequest is the body shape for PUT
@@ -937,8 +945,8 @@ func (h *Handler) CreateAutopilot(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "execution_mode is required")
 		return
 	}
-	if req.ExecutionMode != "create_issue" && req.ExecutionMode != "run_only" && req.ExecutionMode != "chat_turn" {
-		writeError(w, http.StatusBadRequest, "execution_mode must be create_issue, run_only, or chat_turn")
+	if !isValidExecutionMode(req.ExecutionMode) {
+		writeError(w, http.StatusBadRequest, executionModeError)
 		return
 	}
 	if req.Description != nil && writeIfFieldTooLong(w, fieldlimit.CheckAutopilotPrompt(*req.Description, "")) {
@@ -1061,6 +1069,18 @@ func (h *Handler) CreateAutopilot(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to create autopilot")
+		return
+	}
+
+	// An automation that an agent creates while it prepares a draft is a draft
+	// too: only a person switches one on.
+	if h.draftingRun(r, workspaceID) {
+		if autopilot, err = qtx.MarkAutopilotDraft(r.Context(), db.MarkAutopilotDraftParams{ID: autopilot.ID, WorkspaceID: wsUUID}); err != nil {
+			writeError(w, http.StatusInternalServerError, "failed to create autopilot")
+			return
+		}
+	}
+	if !h.checkSwitchedOnRoad(w, r, qtx, autopilot) {
 		return
 	}
 
@@ -1198,6 +1218,7 @@ func (h *Handler) UpdateAutopilot(w http.ResponseWriter, r *http.Request) {
 	// The publisher recorded below is the member the gate just judged, so the
 	// rule version names whoever actually authorized the edit (MUL-7108).
 	userID := uuidToString(actor.UserID)
+	actorType, _ := h.resolveActor(r, requestUserID(r), workspaceID)
 
 	bodyBytes, err := io.ReadAll(r.Body)
 	if err != nil {
@@ -1244,10 +1265,14 @@ func (h *Handler) UpdateAutopilot(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		params.Status = pgtype.Text{String: *req.Status, Valid: true}
+		if prev.PauseReason.String == service.AutopilotPauseDraft && *req.Status == "active" && actorType == "agent" {
+			writeErrorCode(w, http.StatusForbidden, "autopilot_draft_needs_person", "only a person can accept a draft")
+			return
+		}
 	}
 	if req.ExecutionMode != nil {
-		if m := *req.ExecutionMode; m != "create_issue" && m != "run_only" && m != "chat_turn" {
-			writeError(w, http.StatusBadRequest, "execution_mode must be create_issue, run_only, or chat_turn")
+		if !isValidExecutionMode(*req.ExecutionMode) {
+			writeError(w, http.StatusBadRequest, executionModeError)
 			return
 		}
 		params.ExecutionMode = pgtype.Text{String: *req.ExecutionMode, Valid: true}
@@ -1425,6 +1450,12 @@ func (h *Handler) UpdateAutopilot(w http.ResponseWriter, r *http.Request) {
 	autopilot, err := qtx.UpdateAutopilot(r.Context(), params)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to update autopilot")
+		return
+	}
+	// Only a change that bears on where tasks go is checked: renaming an
+	// automation whose road broke since stays possible.
+	if (autopilot.ExecutionMode != prev.ExecutionMode || autopilot.Status != prev.Status || autopilot.ProjectID != prev.ProjectID) &&
+		!h.checkSwitchedOnRoad(w, r, qtx, autopilot) {
 		return
 	}
 
@@ -1920,13 +1951,13 @@ func (h *Handler) CreateAutopilotTrigger(w http.ResponseWriter, r *http.Request)
 		writeError(w, http.StatusBadRequest, "kind is required")
 		return
 	}
-	if req.Kind != "schedule" && req.Kind != "webhook" {
+	if req.Kind != "schedule" && req.Kind != "webhook" && req.Kind != "event" {
 		// "api" kind is deprecated: it was reserved-but-inert (no scheduler,
 		// no ingress route), and the only way to actually fire one was via
 		// the manual /trigger endpoint — which already works regardless of
 		// trigger kind. Surface stragglers with 400 so callers move to
 		// schedule or webhook.
-		writeError(w, http.StatusBadRequest, "kind must be schedule or webhook")
+		writeError(w, http.StatusBadRequest, "kind must be schedule, webhook or event")
 		return
 	}
 	if req.Kind == "schedule" && (req.CronExpression == nil || *req.CronExpression == "") {
@@ -1972,6 +2003,22 @@ func (h *Handler) CreateAutopilotTrigger(w http.ResponseWriter, r *http.Request)
 			writeError(w, http.StatusBadRequest, err.Error())
 			return
 		}
+	}
+
+	var appEvent []byte
+	if req.Kind == "event" {
+		if req.CronExpression != nil && *req.CronExpression != "" || req.Timezone != nil && *req.Timezone != "" {
+			writeError(w, http.StatusBadRequest, "cron_expression and timezone are not valid for event triggers")
+			return
+		}
+		encoded, ok := h.validateAppEvent(w, r, ap, req.AppEvent)
+		if !ok {
+			return
+		}
+		appEvent = encoded
+	} else if req.AppEvent != nil {
+		writeError(w, http.StatusBadRequest, "app_event is only valid for event triggers")
+		return
 	}
 
 	// kind-specific normalization. Webhook triggers ignore cron/timezone/
@@ -2051,6 +2098,7 @@ func (h *Handler) CreateAutopilotTrigger(w http.ResponseWriter, r *http.Request)
 		// as this member forever, so no edit may move it (MUL-6951).
 		CreatedByType: pgtype.Text{String: "member", Valid: publisherID.Valid},
 		CreatedByID:   publisherID,
+		AppEvent:      appEvent,
 	})
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to create trigger")
@@ -2801,10 +2849,13 @@ func (h *Handler) TriggerAutopilot(w http.ResponseWriter, r *http.Request) {
 		idempotencyKey = service.NewRequestIdempotencyKey()
 	}
 	startedBy := service.ManualRunStartedByMember
-	if actorType, _ := h.resolveActor(r, requestUserID(r), workspaceID); actorType == "agent" {
+	var lineage []pgtype.UUID
+	if actorType, actorID := h.resolveActor(r, requestUserID(r), workspaceID); actorType == "agent" {
 		startedBy = service.ManualRunStartedByAgent
+		// A run started from another automation's work carries what led to it.
+		lineage = h.actorLineage(r.Context(), autopilot.WorkspaceID, actorID, r.Header.Get("X-Task-ID"))
 	}
-	run, reasonCode, err := h.AutopilotService.DispatchAutopilotManualWithKey(r.Context(), autopilot, pgtype.UUID{}, nil, invokerUserID, idempotencyKey, startedBy)
+	run, reasonCode, err := h.AutopilotService.DispatchAutopilotManualWithKey(r.Context(), autopilot, pgtype.UUID{}, nil, invokerUserID, idempotencyKey, startedBy, lineage...)
 	if err != nil {
 		var quotaErr *service.AutopilotQuotaExceededError
 		if errors.As(err, &quotaErr) {

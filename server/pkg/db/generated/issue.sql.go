@@ -602,6 +602,9 @@ deleted_workflow_state AS (
 ),
 deleted_verdicts AS (
     DELETE FROM issue_verdict WHERE issue_id IN (SELECT target.id FROM target)
+),
+deleted_automation_lineage AS (
+    DELETE FROM autopilot_lineage WHERE subject_id IN (SELECT target.id FROM target)
 )
 DELETE FROM comment WHERE comment.id IN (SELECT target_comments.id FROM target_comments)
 `

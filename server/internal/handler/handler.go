@@ -261,6 +261,8 @@ type Handler struct {
 	PluginService          *service.PluginService
 	IssueService           *service.IssueService
 	AutopilotService       *service.AutopilotService
+	// automationKick wakes the sweeper of automation jobs.
+	automationKick chan struct{}
 	// Entitlements supplies workspace-scoped commercial gates. A nil provider
 	// preserves self-hosted behavior without extra reads.
 	Entitlements entitlement.Provider
@@ -632,6 +634,7 @@ func New(queries *db.Queries, txStarter txStarter, hub *realtime.Hub, bus *event
 		PluginService:                service.NewPluginService(queries, txStarter),
 		IssueService:                 service.NewIssueService(queries, txStarter, bus, analyticsClient, taskSvc),
 		AutopilotService:             service.NewAutopilotService(queries, txStarter, bus, taskSvc),
+		automationKick:               make(chan struct{}, 1),
 		EmailService:                 emailService,
 		Restarts:                     NewRestartStore(nil),
 		UpdateStore:                  NewInMemoryUpdateStore(),
@@ -684,6 +687,7 @@ func New(queries *db.Queries, txStarter txStarter, hub *realtime.Hub, bus *event
 	h.PRRefresh = ghsnapshot.NewManager(ghClient, queries, txStarter, h.broadcastPRSnapshotApplied)
 	taskSvc.PRSnapshotsEnabled = h.PRRefresh.Enabled()
 	h.subscribeWorkflowGate()
+	h.subscribeAutomations()
 
 	return h
 }

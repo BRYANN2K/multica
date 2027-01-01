@@ -138,6 +138,9 @@ const (
 	// read and comment scan (MUL-11514). The server only reads and renders the
 	// issue for daemons that say so; an older one would drop it unread.
 	DaemonCapabilityFirstTurnIssueV1 = "first-turn-issue-v1"
+	// DaemonCapabilityAutomationFindingsV1 advertises that the multica CLI this
+	// daemon gives its agents can report the findings of an automation.
+	DaemonCapabilityAutomationFindingsV1 = "automation-findings-v1"
 
 	TaskSupplementFailureTurnNotStarted   = "turn_not_started"
 	TaskSupplementFailureProviderRejected = "provider_rejected"

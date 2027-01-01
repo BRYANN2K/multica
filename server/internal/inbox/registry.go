@@ -58,6 +58,8 @@ var typeGroups = map[string]string{
 	"quick_create_unconfirmed": "",
 	"autopilot_paused":         "",
 	"autopilot_quota_exceeded": "",
+	// A serious finding of an automation, to who asked to hear of it at once.
+	"autopilot_finding": "",
 	// The workspace used its monthly app calls (MUL-10047); owners and admins.
 	"app_tool_calls_quota_exceeded": "",
 	// An upload was refused at the storage limit (MUL-12471); owners and admins.

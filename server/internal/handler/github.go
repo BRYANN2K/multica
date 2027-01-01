@@ -2109,6 +2109,7 @@ func (h *Handler) mirrorPullRequestForWorkspace(ctx context.Context, wsID pgtype
 		}
 		if state == "merged" && prevState != "merged" {
 			h.noteRelease(ctx, pr, pgtype.UUID{})
+			h.noteAutomationMerge(ctx, pr.ID)
 		}
 	}
 

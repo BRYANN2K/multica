@@ -361,6 +361,7 @@ type Autopilot struct {
 	PauseReason         pgtype.Text        `json:"pause_reason"`
 	TargetChatSessionID pgtype.UUID        `json:"target_chat_session_id"`
 	QuietHours          []byte             `json:"quiet_hours"`
+	FindingPolicy       []byte             `json:"finding_policy"`
 }
 
 type AutopilotCollaborator struct {
@@ -368,6 +369,47 @@ type AutopilotCollaborator struct {
 	UserType    string             `json:"user_type"`
 	UserID      pgtype.UUID        `json:"user_id"`
 	GrantedBy   pgtype.UUID        `json:"granted_by"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+}
+
+type AutopilotFinding struct {
+	AutopilotID    pgtype.UUID        `json:"autopilot_id"`
+	Key            string             `json:"key"`
+	RunID          pgtype.UUID        `json:"run_id"`
+	WorkspaceID    pgtype.UUID        `json:"workspace_id"`
+	ProjectID      pgtype.UUID        `json:"project_id"`
+	Title          string             `json:"title"`
+	Body           string             `json:"body"`
+	Severity       string             `json:"severity"`
+	Source         string             `json:"source"`
+	ReporterUserID pgtype.UUID        `json:"reporter_user_id"`
+	Outcome        pgtype.Text        `json:"outcome"`
+	IssueID        pgtype.UUID        `json:"issue_id"`
+	DecidedAt      pgtype.Timestamptz `json:"decided_at"`
+	FollowedUpAt   pgtype.Timestamptz `json:"followed_up_at"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+}
+
+type AutopilotJob struct {
+	ScopeID     pgtype.UUID        `json:"scope_id"`
+	SubjectID   pgtype.UUID        `json:"subject_id"`
+	Kind        string             `json:"kind"`
+	WorkspaceID pgtype.UUID        `json:"workspace_id"`
+	AutopilotID pgtype.UUID        `json:"autopilot_id"`
+	Lineage     []pgtype.UUID      `json:"lineage"`
+	Payload     []byte             `json:"payload"`
+	DueAt       pgtype.Timestamptz `json:"due_at"`
+	DoneAt      pgtype.Timestamptz `json:"done_at"`
+	RunID       pgtype.UUID        `json:"run_id"`
+	Note        pgtype.Text        `json:"note"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+}
+
+type AutopilotLineage struct {
+	SubjectID   pgtype.UUID        `json:"subject_id"`
+	AutopilotID pgtype.UUID        `json:"autopilot_id"`
+	WorkspaceID pgtype.UUID        `json:"workspace_id"`
+	Born        bool               `json:"born"`
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
 }
 
@@ -429,6 +471,8 @@ type AutopilotRun struct {
 	QuotaReservationID pgtype.UUID        `json:"quota_reservation_id"`
 	ReasonCode         pgtype.Text        `json:"reason_code"`
 	IdempotencyKey     pgtype.Text        `json:"idempotency_key"`
+	Lineage            []pgtype.UUID      `json:"lineage"`
+	FindingsSummary    []byte             `json:"findings_summary"`
 }
 
 type AutopilotSubscriber struct {
@@ -463,6 +507,7 @@ type AutopilotTrigger struct {
 	// The member a schedule/webhook run fires AS: dispatch admission, the task's originator/accountable, and every delegated run all resolve to this one human (MUL-6951). For a trigger created since MUL-6951 it is the creator, written at creation. For a legacy trigger it is a best-effort principal inferred once by backfill and frozen (the last publisher, migration 449, else the autopilot's creator, migration 467), not proof of who created it. Ordinary edits never rewrite it, so editing the trigger cannot re-authorize its runs as the editor. NULL means no principal and the dispatch fails closed. No FK; workspace membership is re-validated on every dispatch.
 	CreatedByID       pgtype.UUID        `json:"created_by_id"`
 	ScheduleChangedAt pgtype.Timestamptz `json:"schedule_changed_at"`
+	AppEvent          []byte             `json:"app_event"`
 }
 
 type BrowserPush struct {
@@ -2172,6 +2217,7 @@ type Project struct {
 	CheckinDailyTime         []byte             `json:"checkin_daily_time"`
 	ChannelCheckinUserID     pgtype.UUID        `json:"channel_checkin_user_id"`
 	PipelineWorkflowID       pgtype.UUID        `json:"pipeline_workflow_id"`
+	UnattendedMergeAllowed   bool               `json:"unattended_merge_allowed"`
 }
 
 type ProjectChannelPost struct {

@@ -236,6 +236,7 @@ func daemonCommonCapabilities() []string {
 		protocol.DaemonCapabilityGithubStarV1,
 		protocol.DaemonCapabilityFirstTurnIssueV1,
 		protocol.DaemonCapabilityModelFallbackV1,
+		protocol.DaemonCapabilityAutomationFindingsV1,
 	}
 }
 
