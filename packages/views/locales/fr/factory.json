@@ -633,5 +633,33 @@
     "subscribers_one": "{{count}} abonné",
     "subscribers_other": "{{count}} abonnés",
     "stage": "Palier"
+  },
+  "pipeline": {
+    "layout": {
+      "tracks": "Pistes",
+      "columns": "Colonnes",
+      "list": "Liste"
+    },
+    "count_one": "{{count}} tâche",
+    "count_many": "{{count}} de tâches",
+    "count_other": "{{count}} tâches",
+    "count_of_one": "{{shown}} sur {{count}} tâche",
+    "count_of_many": "{{shown}} sur {{count}} de tâches",
+    "count_of_other": "{{shown}} sur {{count}} tâches",
+    "furthest": "La plus avancée en haut",
+    "edit": "Modifier la chaîne",
+    "edit_workflow": "Modifier le workflow",
+    "new_task": "Nouvelle tâche",
+    "search": "Chercher une tâche",
+    "clear_search": "Effacer la recherche",
+    "outside": "Hors des studios",
+    "empty": "Aucune tâche ouverte",
+    "none_matching": "Aucune tâche ne correspond",
+    "clear": "Effacer les filtres",
+    "failed": "Les tâches n’ont pas pu être chargées.",
+    "not_found": "Ce projet est introuvable.",
+    "label": "Pipeline de {{project}}",
+    "from": "{{studio}} : depuis {{id}}",
+    "unknown": "{{studio}} : aucune tâche liée"
   }
 }

@@ -165,6 +165,7 @@
     "./projects/plan-store": "./projects/plan-store.ts",
     "./projects/plan-failures": "./projects/plan-failures.ts",
     "./projects/plan-place-store": "./projects/plan-place-store.ts",
+    "./projects/pipeline-view-store": "./projects/pipeline-view-store.ts",
     "./projects/retry": "./projects/retry.ts",
     "./projects/promises": "./projects/promises.ts",
     "./projects/branches": "./projects/branches.ts",

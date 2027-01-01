@@ -693,5 +693,35 @@
     "subscribers_few": "{{count}} подписчика",
     "subscribers_many": "{{count}} подписчиков",
     "stage": "Этап"
+  },
+  "pipeline": {
+    "layout": {
+      "tracks": "Дорожки",
+      "columns": "Колонки",
+      "list": "Список"
+    },
+    "count_one": "{{count}} задача",
+    "count_few": "{{count}} задачи",
+    "count_many": "{{count}} задач",
+    "count_other": "{{count}} задачи",
+    "count_of_one": "{{shown}} из {{count}} задачи",
+    "count_of_few": "{{shown}} из {{count}} задач",
+    "count_of_many": "{{shown}} из {{count}} задач",
+    "count_of_other": "{{shown}} из {{count}} задач",
+    "furthest": "Самые продвинутые сверху",
+    "edit": "Изменить цепочку",
+    "edit_workflow": "Изменить процесс",
+    "new_task": "Новая задача",
+    "search": "Поиск задач",
+    "clear_search": "Очистить поиск",
+    "outside": "Вне студий",
+    "empty": "Нет открытых задач",
+    "none_matching": "Подходящих задач нет",
+    "clear": "Сбросить фильтры",
+    "failed": "Не удалось загрузить задачи.",
+    "not_found": "Проект не найден.",
+    "label": "Конвейер проекта {{project}}",
+    "from": "{{studio}}: из {{id}}",
+    "unknown": "{{studio}}: нет связанной задачи"
   }
 }
