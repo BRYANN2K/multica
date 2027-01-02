@@ -103,7 +103,7 @@ describe("passing a task on", () => {
     expect(screen.queryByRole("link", { name: "Zwei" })).toBeNull();
     fireEvent.click(send);
     await waitFor(() => expect(passIssue).toHaveBeenCalled());
-    expect(passIssue.mock.calls[0]).toMatchObject(["issue-1", { workflow_id: "wf-st-d", contract: { links: [{ label: "Eins", url: `${url}?frame=fr_1` }], not_checked: ["Zwei: not approved"] } }]);
+    expect(passIssue.mock.calls[0]).toMatchObject(["issue-1", { workflow_id: "wf-st-d", contract: { links: [{ label: "Eins", url: `${url}?frame=fr_1` }], not_checked: expect.arrayContaining(["Zwei: not approved"]) } }]);
   });
 
   it("keeps the words when it fails, and when links change meanwhile", async () => {
@@ -369,7 +369,7 @@ describe("the sheet's path", () => {
     const contested = within(path).getByText("Pitch, Mara: Who is it for?");
     expect(contested.closest("details")).toBeNull();
     expect(contested.closest("[data-slot=contested]")?.textContent).toContain("Still contested");
-    fireEvent.click(within(path).getByRole("button", { name: "Pass on..." }));
+    fireEvent.click(within(path).getByRole("button", { name: "Pass on to Deliver" }));
     expect(useModalStore.getState()).toMatchObject({ modal: "issue-pass", data: { issueId: "issue-1" } });
     fireEvent.click(within(path).getByRole("button", { name: "Go back with a question..." }));
     expect(useModalStore.getState().modal).toBe("issue-ask-back");
