@@ -62,3 +62,40 @@ func TestObjectionsAreAddedSettledAndKept(t *testing.T) {
 		t.Fatalf("%q", out)
 	}
 }
+
+func TestAnswersSettleNothingAndAreKept(t *testing.T) {
+	body := "> Objection 1 (open) **Ada**: no\n\nx"
+	answered, ok, err := AnswerObjection(body, 1, "Bot", " cut\nin two ")
+	if want := "> Objection 1 (open) **Ada**: no\n>\n> Answer **Bot**: cut in two\n\nx"; !ok || err != nil || answered != want {
+		t.Fatalf("%q %v %v", answered, ok, err)
+	}
+	if again, _, _ := AnswerObjection(answered, 1, "Bot", "cut in two"); again != answered {
+		t.Fatalf("said twice: %q", again)
+	}
+	if _, ok, _ := AnswerObjection(body, 2, "Bot", "x"); ok {
+		t.Fatal("answered one that does not exist")
+	}
+	if _, _, err := AnswerObjection(body, 1, "Bot", " "); err == nil {
+		t.Fatal("accepted no words")
+	}
+	if kept := KeepObjections(answered, body); kept != answered {
+		t.Fatalf("an answer was lost: %q", kept)
+	}
+}
+
+func TestTakenObjections(t *testing.T) {
+	before := "## A {#a}\n\n> Objection 1 (open) **Ada**: no\n\n> Objection 2 (settled) **Ada**: old\n\nx\n\n## B {#b}\n\ny"
+	for next, want := range map[string]int{
+		before: 0,
+		strings.Replace(before, "x", "> Objection 9 (open) **Ben**: new\n\nz", 1): 0,
+		strings.Replace(before, "1 (open)", "4 (open)", 1):                        0,
+		strings.Replace(before, "(open)", "(settled)", 1):                         1,
+		strings.Replace(before, "**Ada**: no", "**Ben**: no", 1):                  1,
+		strings.Replace(before, "## A {#a}", "## A {#c}", 1):                      1,
+		"": 1,
+	} {
+		if got := TakenObjections(before, next); len(got) != want {
+			t.Errorf("%q: %+v", next, got)
+		}
+	}
+}

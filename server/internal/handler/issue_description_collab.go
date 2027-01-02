@@ -506,6 +506,15 @@ func (h *Handler) EditIssueDescription(w http.ResponseWriter, r *http.Request) {
 	// split by a concurrent change; the live session takes the result after.
 	client := h.issueCollab(ctx)
 	if client != nil && req.ExpectedRevision == nil {
+		if err := h.checkLivePersonObjections(ctx, issue, func(now string) (string, bool) {
+			next, failure, err := applyIssueDescriptionEdits(now, req.Edits)
+			return next, failure == nil && err == nil
+		}); err != nil {
+			if !writeIssueWorkflowError(w, err) {
+				writeError(w, http.StatusInternalServerError, "failed to edit issue description")
+			}
+			return
+		}
 		edit := collab.EditRequest{Actor: h.collabActor(ctx, actorType, actorID), Edits: req.Edits}
 		if sourceTask.Valid {
 			edit.TaskID = uuidToString(sourceTask)
@@ -561,6 +570,12 @@ func (h *Handler) EditIssueDescription(w http.ResponseWriter, r *http.Request) {
 	}
 	if content == current.Description.String {
 		h.writeIssueForCaller(w, r, current)
+		return
+	}
+	if err := checkPersonObjections(ctx, qtx, current, content); err != nil {
+		if !writeIssueWorkflowError(w, err) {
+			writeError(w, http.StatusInternalServerError, "failed to edit issue description")
+		}
 		return
 	}
 	updated, err := qtx.UpdateIssue(ctx, descriptionOnlyParams(current, content, sourceTask))

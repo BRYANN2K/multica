@@ -255,6 +255,7 @@
   },
   "objection": {
     "by": "{{name}} 提出异议：{{text}}",
+    "answer": "{{name}} 答复：{{text}}",
     "settle": "标为已解决",
     "settled_other": "{{count}} 条异议已解决",
     "object": "对{{name}}提出异议",
@@ -345,6 +346,7 @@
     "drop": "放弃",
     "aside": "搁置",
     "rework": "退回{{step}}",
+    "go_none": "移交",
     "go": "移交给 {{count}} 个工作室",
     "go_to": "移交给{{studio}}",
     "tasks_other": "{{count}} 个任务",

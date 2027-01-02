@@ -89,11 +89,41 @@ function Group({
   );
 }
 
+/** What nobody had settled when the task left, in the words and under the names it had there. */
+function ContestedLines({ contested }: { contested: Contract["contested"] }) {
+  const { t } = useT("dossier");
+  if (contested.length === 0) return null;
+  return (
+    <div data-slot="contested" className="flex min-w-0 items-start gap-2 text-caption">
+      <TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0 text-warning" />
+      <div className="min-w-0 flex-1">
+        <p className="font-medium text-warning">{t(($) => $.pass.contested)}</p>
+        <ul>
+          {contested.map((c, i) => (
+            <li key={i} dir="auto" className="break-words">{t(($) => $.pass.contested_by, { section: c.section, name: c.by, text: c.text })}</li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+/** Over the work of the studio that received the task: what it was handed while still contested. */
+export function ReceivedContested({ issue }: { issue: Issue }) {
+  const { data: links } = useQuery(issueLinksOptions(useWorkspaceId(), issue.id));
+  const contested = (links?.came_from ?? []).flatMap((link) => (link.kind === "passed" ? (link.contract?.contested ?? []) : []));
+  if (contested.length === 0) return null;
+  return (
+    <div role="status" className="max-h-28 shrink-0 overflow-y-auto border-b border-warning/30 bg-warning/5 px-5.5 py-2">
+      <ContestedLines contested={contested} />
+    </div>
+  );
+}
+
 const RESULT = { pass: "held", fail: "not_held" } as const;
 
 function ContractLines({ contract }: { contract: Contract }) {
   const { t } = useT("delivery");
-  const { t: dossier } = useT("dossier");
   const lists = [
     { title: t(($) => $.links.decided), lines: contract.decided },
     ...contract.fields.map((field) => ({ title: field.name, lines: [field.value] })),
@@ -104,17 +134,7 @@ function ContractLines({ contract }: { contract: Contract }) {
     <>
       {/* Not folded: whoever receives the task has to settle it. */}
       {contract.contested.length > 0 && (
-        <div data-slot="contested" className="flex items-start gap-2 rounded-md bg-warning/10 px-3 py-2 text-caption">
-          <TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0 text-warning" />
-          <div className="min-w-0 flex-1">
-            <p className="font-medium text-warning">{dossier(($) => $.pass.contested)}</p>
-            <ul>
-              {contract.contested.map((c, i) => (
-                <li key={i} dir="auto" className="break-words">{dossier(($) => $.pass.contested_by, { section: c.section, name: c.by, text: c.text })}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
+        <div className="rounded-md bg-warning/10 px-3 py-2"><ContestedLines contested={contract.contested} /></div>
       )}
       {folded && (
         <details className="text-caption">

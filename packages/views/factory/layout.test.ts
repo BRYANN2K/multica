@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { layoutFactory, MIN_STEP_WIDTH, type Layout, type Rect } from "./layout";
-import { buildModel } from "./model";
+import { buildModel, singleLetters, zoneColors } from "./model";
 import { actorOf, fixtureWorkflow, statusOf, WORDS, type FixtureOptions } from "./fixtures";
 
 const WIDTHS = [360, 520, 780, 980, 1176, 1400, 2200];
 
-function lay(o: FixtureOptions, width: number, extra: { editing?: boolean; expanded?: Set<string> } = {}) {
+function lay(o: FixtureOptions, width: number, extra: { editing?: boolean; expanded?: Set<string>; plain?: boolean; railLabels?: boolean; bandBefore?: null; end?: null } = {}) {
   const model = buildModel(fixtureWorkflow(o), statusOf(), actorOf(), WORDS);
   return layoutFactory({
     width,
@@ -197,5 +197,43 @@ describe("layout", () => {
       expect(curr.y).toBeGreaterThanOrEqual(prev.y + prev.h - 4);
     }
     checks(layout);
+  });
+});
+
+describe("the plain map", () => {
+  const plain = { plain: true, railLabels: true, bandBefore: null, end: null };
+  const shapes: FixtureOptions[] = [
+    { steps: 7, zones: [2, 2], lanes: 3, skip: { 2: ["l0"] } },
+    { steps: 14, zones: [1, 1, 5, 2], back: [[9, 2], [5, 3]], gate: [4] },
+    { steps: 24, zones: [3, 6, 4, 2], lanes: 4, back: [[20, 1]] },
+  ];
+
+  it.each(WIDTHS)("keeps every card its size on evenly spaced rows at %i", (width) => {
+    for (const shape of shapes) {
+      const layout = lay(shape, width, plain);
+      expect(crossings(layout)).toEqual([]);
+      for (const node of layout.nodes) {
+        expect(node.w).toBeLessThanOrEqual(194);
+        expect(node.x).toBeGreaterThanOrEqual(0);
+        expect(node.x + node.w).toBeLessThanOrEqual(layout.width);
+      }
+      expect([...new Set(layout.nodes.map((n) => n.y))]).toEqual(layout.nodes.flatMap((n, i, all) => (i && all[i - 1]!.row === n.row ? [] : [n.row * 124])));
+      expect(layout.routes.every((r) => !r.label)).toBe(true);
+    }
+  });
+
+  it("runs the road through the middle of the space between two rows", () => {
+    const layout = lay({ steps: 7, zones: [2, 2] }, 1052, plain);
+    const rows = new Map(layout.nodes.map((n) => [n.id, n]));
+    for (const route of layout.routes.filter((r) => r.kind === "next" && rows.get(r.to)!.row === rows.get(r.from)!.row + 1)) {
+      for (const [, y] of route.points.slice(1, -1)) expect(y).toBe(rows.get(route.to)!.y - 20);
+    }
+  });
+
+  it("gives each lane a letter of its own name, and each zone the color of its first own status", () => {
+    const named = (...names: string[]) => Object.values(singleLetters(names.map((name) => ({ key: name, name }))));
+    expect(named("Express", "Entretien", "Élan", "Elan", "東京", "東")).toEqual(["E", "N", "É", "L", "東", "6"]);
+    const path = [{ key: "todo", zoneKey: "a" }, { key: "x", zoneKey: "a" }, { key: "y", zoneKey: "a" }, { key: "todo2", zoneKey: "b" }, { key: "z" }];
+    expect(zoneColors({ path: path as never }, (s) => (s.key.startsWith("todo") ? undefined : `color-${s.key}`))).toEqual({ a: "color-x" });
   });
 });

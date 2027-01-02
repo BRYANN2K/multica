@@ -89,6 +89,32 @@ export function laneLetters(lanes: readonly WorkflowLane[]): Record<string, stri
   return out;
 }
 
+/** One letter for each lane: the first of its name that no lane before it took. */
+export function singleLetters(lanes: readonly Pick<WorkflowLane, "key" | "name">[]): Record<string, string> {
+  const taken = new Set<string>();
+  return Object.fromEntries(
+    lanes.map((lane, index) => {
+      const own = (lane.name.trim() || lane.key).toLocaleUpperCase();
+      const letter = Array.from(own).find((char) => /\p{L}|\p{N}/u.test(char) && !taken.has(char)) ?? String(index + 1);
+      taken.add(letter);
+      return [lane.key, letter];
+    }),
+  );
+}
+
+/**
+ * The color of each zone: that of the first step in it whose status has a color
+ * somebody chose. A zone of the app's own statuses has none.
+ */
+export function zoneColors(model: Pick<FactoryModel, "path">, chosen: (step: FactoryStepModel) => string | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const step of model.path) {
+    const color = step.zoneKey && !out[step.zoneKey] ? chosen(step) : undefined;
+    if (color) out[step.zoneKey!] = color;
+  }
+  return out;
+}
+
 /** The lanes a step belongs to; empty means all of them. Deleted lanes do not count. */
 export function stepLanes(step: FactoryStep, lanes: readonly WorkflowLane[]): string[] {
   const known = (step.lane_keys ?? []).filter((key) => lanes.some((lane) => lane.key === key));

@@ -31,7 +31,7 @@ import { useStatusLabel } from "../issues/utils/status-label";
 import { ViewEmpty, ViewFailed, ViewLoading } from "../window/task-view/shell";
 import { StartCards, StartFields } from "./start-cards";
 import { StartComposer, type StartComposerRef } from "./start-composer";
-import { firstStep, projectsOf, startingPoint, useFirstHandler } from "./use-studio";
+import { firstStep, projectsOf, startingPoint, useFirstAgent, useFirstHandler } from "./use-studio";
 
 export interface StudioStartProps {
   /** The studio's workflow. */
@@ -89,6 +89,7 @@ function Start({ workflow, projects, projectId, startKey, onCreated, className }
   const points = workflow.starting_points ?? [];
   const point = startingPoint(workflow, asked ?? draft.startKey);
   const handler = useFirstHandler(workflow, point);
+  const reader = useFirstAgent(workflow, point);
   const project =
     projects.find((p) => p.id === (draft.projectId ?? projectId)) ?? (projects.length === 1 ? projects[0] : undefined);
   const pick = (key: string | null) => {
@@ -108,10 +109,12 @@ function Start({ workflow, projects, projectId, startKey, onCreated, className }
     setMissing(empty);
     if (empty.length > 0) return void toast.error(t(($) => $.start.field_missing));
     if (!project) return void toast.error(t(($) => $.start.no_project));
-    if (!text.trim() && Object.keys(answers).length === 0) return void toast.error(t(($) => $.start.nothing));
-    const areas = (point?.audit?.areas ?? []).map((a) => a.key);
-    const looked = areas.filter((key) => !draft.skipped.includes(key));
+    const areas = point?.audit?.areas ?? [];
+    const looked = areas.filter((a) => !draft.skipped.includes(a.key));
     if (areas.length > 0 && looked.length === 0) return void toast.error(t(($) => $.start.no_area));
+    // What an audit looks at says enough: it needs no message.
+    const words = text.trim() || (point && looked.length > 0 ? `${point.name}: ${looked.map((a) => a.name).join(", ")}` : "");
+    if (!words && Object.keys(answers).length === 0) return void toast.error(t(($) => $.start.nothing));
 
     sending.current = true;
     const { requestKey } = draft;
@@ -122,7 +125,7 @@ function Start({ workflow, projects, projectId, startKey, onCreated, className }
         title: "",
         auto_title: true,
         allow_duplicate: true,
-        description: [text.trim(), draft.links.map((url) => `- ${url}`).join("\n")].filter(Boolean).join("\n\n"),
+        description: [words, draft.links.map((url) => `- ${url}`).join("\n")].filter(Boolean).join("\n\n"),
         project_id: project.id,
         workflow_id: workflow.id,
         request_key: requestKey,
@@ -130,7 +133,7 @@ function Start({ workflow, projects, projectId, startKey, onCreated, className }
         ...(draft.assignee ? { assignee_type: draft.assignee.type, assignee_id: draft.assignee.id } : {}),
         // A server that knows no starting points is told the step itself.
         ...(point
-          ? { start: { key: point.key, answers, ...(areas.length > 0 ? { areas: looked } : {}) } }
+          ? { start: { key: point.key, answers, ...(areas.length > 0 ? { areas: looked.map((a) => a.key) } : {}) } }
           : { status: firstStep(workflow, undefined, isParked)?.status_key }),
       });
       useStartDraftStore.getState().finish(workflow.id, requestKey);
@@ -142,7 +145,7 @@ function Start({ workflow, projects, projectId, startKey, onCreated, className }
     }
   };
 
-  const who = draft.assignee ?? handler;
+  const who = draft.assignee ?? reader ?? handler;
   const name = who ? getActorName(who.type, who.id) : workflow.name;
   const first = firstStep(workflow, point?.lane_key, isParked)?.status_key;
   const heading = (
@@ -192,7 +195,7 @@ function Start({ workflow, projects, projectId, startKey, onCreated, className }
                     {t(($) => $.start.other)}
                   </Button>
                   <h2 className="flex min-w-0 items-center gap-2 text-title font-semibold">
-                    <StartingGlyph point={point} className="size-4.5" />
+                    <StartingGlyph point={{ icon: point.icon }} className="size-4.5" />
                     <span dir="auto" className="min-w-0 break-words">{point.name}</span>
                   </h2>
                   {point.help && <p dir="auto" className="text-label text-muted-foreground">{point.help}</p>}

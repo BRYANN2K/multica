@@ -270,6 +270,7 @@
   },
   "objection": {
     "by": "Возражение, {{name}}: {{text}}",
+    "answer": "{{name}} отвечает: {{text}}",
     "settle": "Снять",
     "settled_one": "Снято {{count}} возражение",
     "settled_few": "Снято {{count}} возражения",
@@ -378,6 +379,7 @@
     "drop": "Отказаться",
     "aside": "Отложить",
     "rework": "Назад: {{step}}",
+    "go_none": "Передать",
     "go": "Передать в студии: {{count}}",
     "go_to": "Передать: {{studio}}",
     "tasks_one": "{{count}} задача",

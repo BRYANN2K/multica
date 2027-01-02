@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { cn } from "@multica/ui/lib/utils";
 
 /**
  * The line over a studio: which of its two faces is shown, the task in hand
@@ -9,6 +10,7 @@ import type { ReactNode } from "react";
 export function StudioTaskHeader({
   switcher,
   title,
+  named = false,
   issue,
   onTitle,
   trail,
@@ -17,6 +19,8 @@ export function StudioTaskHeader({
   switcher: ReactNode;
   /** What is shown when no task is in hand. */
   title?: string;
+  /** The title is a name, not a word about what is shown. */
+  named?: boolean;
   issue?: { identifier: string; title: string };
   /** Opens the task sheet. */
   onTitle?: () => void;
@@ -41,7 +45,7 @@ export function StudioTaskHeader({
           </h1>
         </div>
       )}
-      {title && <h1 className="min-w-0 truncate text-body text-muted-foreground">{title}</h1>}
+      {title && <h1 dir="auto" className={cn("min-w-0 truncate text-body", named ? "font-semibold" : "text-muted-foreground")}>{title}</h1>}
       {trail}
       {actions && <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div>}
     </header>

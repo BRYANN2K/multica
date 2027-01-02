@@ -45,6 +45,8 @@ export interface LayoutInput {
   short?: boolean;
   /** Draw zone labels on a vertical left rail instead of horizontal headers above each zone. */
   railLabels?: boolean;
+  /** Cards of one size on evenly spaced rows, each zone centred on its own. */
+  plain?: boolean;
 }
 
 export type Density = "full" | "compact" | "folded";
@@ -126,6 +128,10 @@ const LABEL_HEIGHT = 16;
 const ZONE_HEADER = 40;
 const ZONE_BOTTOM = 14;
 const ROW_GAP = 30;
+/** The plain map: its card, the space around it, and the strip kept on the left for the zones' names. */
+const PLAIN = { width: 194, height: 84, gap: 30, rows: 40, rail: 40, side: 24 };
+/** Lines that share the space between two rows stand this far apart; the road itself keeps its middle. */
+const plainLane = (lane: number) => Math.max(-14, Math.min(14, (lane % 2 ? 1 : -1) * Math.ceil(lane / 2) * 4));
 
 /** A generous guess of how wide a short bold line is: wide scripts take a full square. */
 export const textWidth = (text: string) => Array.from(text).reduce((sum, c) => sum + (c.codePointAt(0)! > 0x2e7f ? 14 : 8), 4);
@@ -260,26 +266,29 @@ interface Seg {
   to: number;
   labelled: boolean;
   route: number;
+  /** The road from one step to the next, placed before the others. */
+  road?: boolean;
 }
 
 /** Spreads the horizontal lines of one channel side; lines of one net share a lane. */
 function assignLanes(segs: Seg[]): { lanes: Map<string, number>; count: number; spacing: number } {
-  const nets = new Map<string, { from: number; to: number; labelled: boolean }>();
+  const nets = new Map<string, { from: number; to: number; labelled: boolean; road: boolean }>();
   for (const s of segs) {
     const lo = Math.min(s.from, s.to);
     const hi = Math.max(s.from, s.to);
     const net = nets.get(s.net);
-    if (!net) nets.set(s.net, { from: lo, to: hi, labelled: s.labelled });
+    if (!net) nets.set(s.net, { from: lo, to: hi, labelled: s.labelled, road: !!s.road });
     else {
       net.from = Math.min(net.from, lo);
       net.to = Math.max(net.to, hi);
       net.labelled ||= s.labelled;
+      net.road ||= !!s.road;
     }
   }
   const taken: [number, number][][] = [];
   const lanes = new Map<string, number>();
   // Short lines sit closest to their row, so longer ones pass around them.
-  for (const [id, net] of [...nets].sort((a, b) => a[1].to - a[1].from - (b[1].to - b[1].from) || a[1].from - b[1].from)) {
+  for (const [id, net] of [...nets].sort((a, b) => Number(b[1].road) - Number(a[1].road) || a[1].to - a[1].from - (b[1].to - b[1].from) || a[1].from - b[1].from)) {
     let lane = 0;
     while (taken[lane]?.some(([lo, hi]) => net.from < hi + 8 && net.to > lo - 8)) lane++;
     (taken[lane] ??= []).push([net.from, net.to]);
@@ -323,19 +332,22 @@ export function layoutFactory(input: LayoutInput): Layout {
   const width = Math.max(200, Math.floor(input.width));
   const density = densityOf(input.steps.length);
   const narrow = width < 480;
-  const zonePad = narrow ? 8 : 16;
-  const pad = narrow ? 28 : 40;
-  const gap = density === "full" || input.editing ? (narrow ? 28 : 44) : 32;
-  const preferred = density === "full" ? 208 : 176;
+  const plain = !!input.plain;
+  const zonePad = narrow || plain ? 8 : 16;
+  const pad = plain ? PLAIN.side : narrow ? 28 : 40;
+  const gap = plain ? PLAIN.gap : density === "full" || input.editing ? (narrow ? 28 : 44) : 32;
+  const preferred = plain ? PLAIN.width : density === "full" ? 208 : 176;
   const hasZones = input.zones.length > 0 && input.steps.some((s) => s.zoneKey && input.zones.some((z) => z.key === s.zoneKey));
   const railMode = !!input.railLabels && hasZones;
   const zoneHeader = railMode ? 6 : ZONE_HEADER;
-  const leftPad = railMode ? (narrow ? 44 : 56) : pad;
-  const room = Math.max(120, width - leftPad - pad);
+  const leftPad = plain ? (hasZones ? PLAIN.rail : 0) : railMode ? (narrow ? 44 : 56) : pad;
+  // The plain map centres its rows in all the width; lines past the last card keep the side.
+  const room = Math.max(120, width - leftPad - (plain ? 0 : pad));
   let columns = Math.max(1, Math.floor((room + gap) / (preferred + gap)));
-  if (columns === 1 && room >= 2 * MIN_STEP_WIDTH + gap) columns = 2;
-  const cardWidth = Math.floor((room - (columns - 1) * gap) / columns);
-  const height = HEIGHT[input.short ? "compact" : density];
+  if (columns === 1 && !plain && room >= 2 * MIN_STEP_WIDTH + gap) columns = 2;
+  const filled = Math.floor((room - (columns - 1) * gap) / columns);
+  const cardWidth = plain ? Math.min(PLAIN.width, filled) : filled;
+  const height = plain ? PLAIN.height : HEIGHT[input.short ? "compact" : density];
   const x0 = leftPad;
   const x1 = width - pad;
   const rowX0 = (row: Row) => {
@@ -447,6 +459,7 @@ export function layoutFactory(input: LayoutInput): Layout {
       if (a.kind === "band") pts.push([cx(b), bottom(a)], [cx(b), top(b)]);
       else if (b.kind === "band") pts.push([cx(a), bottom(a)], [cx(a), top(b)]);
       else if (Math.abs(cx(a) - cx(b)) < 1) pts.push([cx(a), bottom(a)], [cx(b), top(b)]);
+      else if (plain && a.last) pts.push([cx(a), bottom(a)], [cx(a), over(b.row)], [cx(b), over(b.row)], [cx(b), top(b)]);
       else if (a.col === columns - 1 && columns > 1) {
         // Off the end of a full row: around by the side, like the eye does.
         const inside = blockOf.get(a.id) === blockOf.get(b.id);
@@ -489,7 +502,7 @@ export function layoutFactory(input: LayoutInput): Layout {
       const [ax, ay] = plan.pts[i]!;
       const [bx, by] = plan.pts[i + 1]!;
       if ((ay.kind === "over" || ay.kind === "under") && by.kind === ay.kind && by.row === ay.row) {
-        channel[ay.row]![ay.kind].push({ net: plan.net, from: xVal(ax), to: xVal(bx), labelled: !!plan.edge.label, route: index });
+        channel[ay.row]![ay.kind].push({ net: plan.net, from: xVal(ax), to: xVal(bx), labelled: !!plan.edge.label, route: index, road: plain && plan.to.order === plan.from.order + 1 });
       }
     }
   });
@@ -508,7 +521,13 @@ export function layoutFactory(input: LayoutInput): Layout {
       if (previous.spans.some((s) => s.ends)) y += ZONE_BOTTOM;
       y += starts ? 10 : ROW_GAP - 14;
     }
+    if (plain) y = r * (height + PLAIN.rows);
     headerTop[r] = starts ? y : null;
+    if (plain) {
+      rowTop[r] = y;
+      y += height;
+      return;
+    }
     if (starts) y += zoneHeader;
     else y += 6;
     const over = lanes[r]!.over;
@@ -518,14 +537,18 @@ export function layoutFactory(input: LayoutInput): Layout {
   });
   const lastRow = rows.length - 1;
   const lastUnder = lanes[lastRow]?.under;
-  if (lastUnder?.count) y += lastUnder.count * lastUnder.spacing + 8;
-  if (rows[lastRow]?.spans.some((s) => s.ends)) y += ZONE_BOTTOM;
-  const totalHeight = y + 24;
+  if (lastUnder?.count && !plain) y += lastUnder.count * lastUnder.spacing + 8;
+  if (!plain && rows[lastRow]?.spans.some((s) => s.ends)) y += ZONE_BOTTOM;
+  const totalHeight = y + (plain ? PLAIN.rows : 24);
   for (const n of placed) n.y = rowTop[n.row]!;
 
   const yVal = (v: Y): number => {
     if ("row" in v) {
       const set = lanes[v.row]![v.kind];
+      if (plain) {
+        const middle = v.kind === "over" ? rowTop[v.row]! - PLAIN.rows / 2 : rowTop[v.row]! + height + PLAIN.rows / 2;
+        return middle + plainLane(set.lanes.get(v.net) ?? 0);
+      }
       const at = (set.lanes.get(v.net) ?? 0) * set.spacing;
       if (v.kind === "over") return rowTop[v.row]! - 10 - at;
       return rowTop[v.row]! + (rows[v.row]!.band ? BAND_HEIGHT : height) + 10 + at;
@@ -541,6 +564,9 @@ export function layoutFactory(input: LayoutInput): Layout {
       const last = points[points.length - 1];
       if (!last || last[0] !== point[0] || last[1] !== point[1]) points.push(point);
     }
+    // The arrow stops just short of the card it points at.
+    const [end, before] = [points.at(-1), points.at(-2)];
+    if (plain && end && before) points[points.length - 1] = [end[0] - 4 * Math.sign(end[0] - before[0]), end[1] - 4 * Math.sign(end[1] - before[1])];
     const inside = blockOf.get(plan.from.id) === blockOf.get(plan.to.id) && plan.from.row === plan.to.row;
     return {
       id: `${plan.edge.kind}:${plan.from.id}>${plan.to.id}`,
@@ -563,7 +589,7 @@ export function layoutFactory(input: LayoutInput): Layout {
       const right = xOf(row, span.to) + cardWidth + zonePad;
       const top = headerTop[r] ?? rowTop[r]! - 6;
       const under = lanes[r]!.under;
-      const bottom = rowTop[r]! + height + (under.count ? under.count * under.spacing + 8 : 0) + ZONE_BOTTOM;
+      const bottom = plain ? rowTop[r]! + height : rowTop[r]! + height + (under.count ? under.count * under.spacing + 8 : 0) + ZONE_BOTTOM;
       const box = boxes.get(span.blockId);
       if (!box) {
         boxes.set(span.blockId, {
@@ -626,7 +652,7 @@ export function layoutFactory(input: LayoutInput): Layout {
   for (const route of routes as (LayoutRoute & { net: string; text?: string })[]) {
     const text = route.text;
     delete route.text;
-    if (!text || said.has(`${route.net}:${text}`)) continue;
+    if (plain || !text || said.has(`${route.net}:${text}`)) continue;
     const level: [number, number, number][] = [];
     for (let i = 0; i + 1 < route.points.length; i++) {
       const [ax, ay] = route.points[i]!;

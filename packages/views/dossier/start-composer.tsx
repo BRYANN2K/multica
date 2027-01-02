@@ -225,6 +225,7 @@ export function StartComposer({
                 })}
           />
           <IconButton
+            variant="default"
             size="icon-sm"
             // eslint-disable-next-line no-restricted-syntax -- the composer send button
             className="ml-auto shrink-0 rounded-full"

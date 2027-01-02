@@ -1,7 +1,7 @@
 // Where a task and a studio open in the Studio frame. Everywhere else, and for
 // a task in no studio, these addresses lead to the pages they always did.
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { projectPipelineOptions } from "@multica/core/factory/queries";
@@ -16,6 +16,7 @@ import { Spinner } from "@multica/ui/components/ui/spinner";
 import { Layers } from "@multica/ui/icons";
 import { PrepareVersionButton } from "@multica/views/delivery";
 import { StudioStart } from "@multica/views/dossier";
+import { StudioMap } from "@multica/views/factory";
 import { useT } from "@multica/views/i18n";
 import { parseCommentHighlightHash, useCanonicalIssueUrl } from "@multica/views/issues/components";
 import { useNavigation } from "@multica/views/navigation";
@@ -25,7 +26,8 @@ import { IssueDetailPage } from "@/pages/issue-detail-page";
 import { ProjectFactoryPage } from "@/pages/project-factory-page";
 import { Message } from "../shared/message";
 import { useFramed } from "../window/frame";
-import { asksFactory, asksTaskPage, mapHref, startOf, studioHref, taskHref } from "./addresses";
+import { asksFactory, asksOwnMap, asksTaskPage, mapHref, startHref, startOf, studioHref, taskHref } from "./addresses";
+import { useStudioPage } from "./store";
 import { StudioPage } from "./studio-page";
 
 export function useStudioFrame(): boolean {
@@ -97,8 +99,34 @@ function NamedStudio({ projectId, workflowId, map }: { projectId: string; workfl
   if (!isStudio) return <ProjectFactoryPage />;
   const toTask = () => push(hand ? taskHref(paths, hand) : studioHref(paths, projectId, workflowId));
   if (start !== undefined) return <Start key={`${workflowId}:${start}`} projectId={projectId} workflowId={workflowId} startKey={start} />;
+  if (asksOwnMap(searchParams)) return <OwnMap projectId={projectId} workflowId={workflowId} hand={hand} onBack={toTask} />;
   if (map) return <ProjectFactoryPage lead={<TaskMapSwitch mode="map" onMode={toTask} />} />;
   return <StudioEntry key={`${projectId}:${workflowId}`} projectId={projectId} workflowId={workflowId} />;
+}
+
+/** For as long as it is shown, the page has the whole width. */
+function useBare() {
+  const setBare = useStudioPage((state) => state.setBare);
+  useLayoutEffect(() => {
+    setBare(true);
+    return () => setBare(false);
+  }, [setBare]);
+}
+
+function OwnMap({ projectId, workflowId, hand, onBack }: { projectId: string; workflowId: string; hand: string | null; onBack: () => void }) {
+  const paths = useWorkspacePaths();
+  const { push } = useNavigation();
+  useBare();
+  return (
+    <StudioMap
+      projectId={projectId}
+      workflowId={workflowId}
+      lead={<TaskMapSwitch mode="map" onMode={onBack} />}
+      onStart={(studio, key) => push(startHref(paths, projectId, studio, key))}
+      onEdit={() => push(`${mapHref(paths, projectId, workflowId, hand ?? undefined)}&edit=1`)}
+      onTask={(identifier) => push(taskHref(paths, identifier))}
+    />
+  );
 }
 
 /** A new task of the studio: its message on the left, its ways to begin on the right. */
@@ -106,6 +134,7 @@ function Start({ projectId, workflowId, startKey }: { projectId: string; workflo
   const { t } = useT("window");
   const paths = useWorkspacePaths();
   const { push } = useNavigation();
+  useBare();
   return (
     <div className="flex h-full min-h-0 flex-col">
       <StudioTaskHeader

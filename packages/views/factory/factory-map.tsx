@@ -7,6 +7,8 @@
  */
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { paletteColor } from "@multica/core/appearance";
+import { isBuiltInIssueStatus } from "@multica/core/issue-statuses";
 import type { FactoryLive, FactoryStepLive } from "@multica/core/types";
 import { cn } from "@multica/ui/lib/utils";
 import { GripVertical, Plus } from "@multica/ui/icons";
@@ -15,7 +17,7 @@ import { useRestoredScrollRef } from "../platform/scroll-restoration";
 import { FlowCanvas, LINE_INK, type Wave } from "./flow-canvas";
 import { layoutFactory, type Layout, type LayoutNode, type LayoutRoute, type Point } from "./layout";
 import { liveEvents } from "./live";
-import type { FactoryModel, FactoryStepModel } from "./model";
+import { zoneColors, type FactoryModel, type FactoryStepModel } from "./model";
 import { AddStepCard, EndBlock, FoldCard, LanesBand, StepCard, type CardContext, type FollowInfo } from "./step-card";
 
 export interface MapEditing {
@@ -44,6 +46,8 @@ export interface FactoryMapProps {
   /** Shown under the map, inside the scrolling area. */
   footer?: ReactNode;
   className?: string;
+  /** The map alone, as read in a studio: cards of one size, a color for each zone, no moving work. */
+  plain?: boolean;
 }
 
 export const DRAG_STEP = "application/x-factory-step";
@@ -91,10 +95,12 @@ const Lines = memo(function Lines({
   layout,
   dim,
   isSpine,
+  radius,
 }: {
   layout: Layout;
   dim: (route: LayoutRoute) => number;
   isSpine: (route: LayoutRoute) => boolean;
+  radius?: number;
 }) {
   return (
     <svg aria-hidden width={layout.width} height={layout.height} className={cn("pointer-events-none absolute top-0 left-0", LINE_INK)}>
@@ -107,7 +113,7 @@ const Lines = memo(function Lines({
           className="transition-opacity duration-150 motion-reduce:transition-none"
         >
           <path
-            d={roundedPath(route.points)}
+            d={roundedPath(route.points, radius)}
             fill="none"
             stroke="currentColor"
             // Half a pixel over, so one pixel is one pixel.
@@ -139,7 +145,7 @@ function useWidth(ref: React.RefObject<HTMLElement | null>) {
 
 const centre = (n: LayoutNode): Point => [n.x + n.w / 2, n.y + n.h / 2];
 
-export function FactoryMap({ name, model, live, context, selected, follow, editing, models, footer, className }: FactoryMapProps) {
+export function FactoryMap({ name, model, live, context, selected, follow, editing, models, footer, className, plain = false }: FactoryMapProps) {
   const { t } = useT("factory");
   const scroller = useRef<HTMLDivElement>(null);
   const restore = useRestoredScrollRef("factory-map");
@@ -173,13 +179,15 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
         edges: model.edges,
         // Lanes render as a compact pill switcher at the top of the map instead of splitting the flow.
         bandBefore: null,
-        end: model.done?.key,
+        // The plain map ends with its last step.
+        end: plain ? undefined : model.done?.key,
         expanded,
         editing: isEditing,
         short: isFollowing,
         railLabels: true,
+        plain,
       }),
-    [width, model, expanded, isEditing, isFollowing],
+    [width, model, expanded, isEditing, isFollowing, plain],
   );
 
   // A step somebody selected opens the zone that folds it away.
@@ -235,7 +243,7 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
         .sort((a, b) => distance(a) - distance(b));
       if (forward[0]) {
         add(forward[0]);
-      } else {
+      } else if (!plain) {
         const only = layout.routes.filter((r) => r.from === step.key && r.kind === "back");
         if (only.length === 1) add(only[0]!);
       }
@@ -248,7 +256,7 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
       if (incoming[0]) add(incoming[0]);
     }
     return ids;
-  }, [layout.routes, model.path, stepOrder]);
+  }, [layout.routes, model.path, stepOrder, plain]);
 
   const isSpine = useCallback((route: LayoutRoute) => primaryRouteIds.has(route.id), [primaryRouteIds]);
 
@@ -399,24 +407,30 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
   };
 
   const total = (key: string) => numbers.get(key)?.total ?? 0;
-  const aside = model.aside;
-  const railLeft = width < 480 ? 8 : 14;
+  // On the plain map, a status outside the path is said only while it holds something.
+  const aside = plain ? model.aside.filter((step) => total(step.key) > 0) : model.aside;
+  const colors = useMemo(
+    () => (plain ? zoneColors(model, (s) => (isBuiltInIssueStatus(s.key) || !s.status.color ? undefined : paletteColor(s.status.color))) : {}),
+    [plain, model],
+  );
+  const railLeft = plain ? 0 : width < 480 ? 8 : 14;
 
   return (
     <div ref={setScroller} data-tab-scroll-root={editing ? undefined : "factory-map"} className={cn("min-h-0 flex-1 overflow-x-hidden overflow-y-auto", className)}>
-      <div ref={measured} className="w-full">
-        {model.lanes.length > 0 && (
-          <div className="flex justify-center px-4 pt-3 pb-1">
-            <LanesBand
-              model={model}
-              counts={counts}
-              atWork={atWork}
-              active={follow?.lane}
-              selected={activeLane}
-              onSelect={follow ? undefined : (key) => setSelectedLane((prev) => (prev === key ? null : key))}
-            />
-          </div>
-        )}
+      {model.lanes.length > 0 && (
+        <div className={cn("flex justify-center", plain ? "px-5 pt-3 pb-4.5" : "px-4 pt-3 pb-1")}>
+          <LanesBand
+            plain={plain}
+            model={model}
+            counts={counts}
+            atWork={atWork}
+            active={follow?.lane}
+            selected={activeLane}
+            onSelect={follow ? undefined : (key) => setSelectedLane((prev) => (prev === key ? null : key))}
+          />
+        </div>
+      )}
+      <div ref={measured} className={cn("w-full", plain && "mx-auto max-w-263", plain && model.lanes.length === 0 && "pt-4.5")}>
         <div
           role="group"
           aria-label={t(($) => $.map.label, { name })}
@@ -425,20 +439,20 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
           className="relative"
           style={{ height: layout.height }}
         >
-          <Lines layout={layout} dim={dim} isSpine={isSpine} />
-          <FlowCanvas routes={layout.routes} dim={dim} waves={waves} width={layout.width} height={layout.height} scroller={scroller} />
+          <Lines layout={layout} dim={dim} isSpine={isSpine} radius={plain ? 2 : undefined} />
+          {!plain && <FlowCanvas routes={layout.routes} dim={dim} waves={waves} width={layout.width} height={layout.height} scroller={scroller} />}
           {layout.zones.map((zone) => {
             const zoneIndex = Math.max(0, model.zones.findIndex((z) => z.key === zone.key));
             const definition = model.zones[zoneIndex];
-            const accent = ZONE_ACCENTS[zoneIndex % ZONE_ACCENTS.length]!;
+            const accent = plain ? (colors[zone.key] ?? "var(--muted-foreground)") : ZONE_ACCENTS[zoneIndex % ZONE_ACCENTS.length]!;
             const railTop = zone.y + 4;
-            const railHeight = Math.max(64, zone.h - 10);
+            const railHeight = Math.max(64, zone.h - (plain ? 8 : 10));
             const tip = definition?.note ? `${definition.name} — ${definition.note}` : (definition?.name ?? "");
             const inner = (
               <>
                 <span
                   aria-hidden
-                  className="absolute top-1 bottom-1 left-0 w-0.5 rounded-full"
+                  className={cn("absolute left-0 w-0.5 rounded-full", plain ? "inset-y-0" : "top-1 bottom-1")}
                   style={{ background: `linear-gradient(180deg, ${accent}, color-mix(in oklab, ${accent} 28%, transparent))` }}
                 />
                 <span
@@ -448,12 +462,13 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
                 />
                 <span
                   dir="auto"
-                  className="truncate text-micro font-semibold tracking-wider uppercase select-none"
+                  className={cn("truncate text-micro font-semibold tracking-wider uppercase select-none", plain && "shrink-0")}
                   style={{
                     writingMode: "vertical-rl",
                     transform: "rotate(180deg)",
                     color: accent,
-                    maxHeight: Math.max(40, railHeight - 20),
+                    // The plain map has room between its rows: a long name takes some.
+                    maxHeight: plain ? railHeight + 20 : Math.max(40, railHeight - 20),
                   }}
                 >
                   {definition?.name}
@@ -539,6 +554,8 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
                   context={cards}
                   follow={follow?.info.get(step.key)}
                   selected={selected === step.key}
+                  plain={plain}
+                  tint={step.zoneKey ? colors[step.zoneKey] : undefined}
                   dimmed={laneDimmed}
                   changed={editing?.changed.has(step.key)}
                   buttonProps={{
@@ -605,7 +622,7 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
         )}
         {(aside.length > 0 || (live?.lost ?? 0) > 0) && (
           <div className="flex flex-wrap items-center justify-center gap-2 px-10 pb-5">
-            {aside.length > 0 && <span className="mr-1 text-caption text-muted-foreground">{t(($) => $.map.aside)}</span>}
+            {aside.length > 0 && !plain && <span className="mr-1 text-caption text-muted-foreground">{t(($) => $.map.aside)}</span>}
             {aside.map((step) => (
               <button
                 key={step.key}

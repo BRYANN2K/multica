@@ -20,6 +20,7 @@ import type { Issue } from "@multica/core/types";
 import { Lock } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import { cn } from "@multica/ui/lib/utils";
+import { ReceivedContested } from "../../delivery/task-links";
 import { useT } from "../../i18n";
 import { useTaskWorkflow } from "../../issues/components/task-flow";
 import { useStatusLabel } from "../../issues/utils/status-label";
@@ -148,6 +149,8 @@ function StepCentre({ issue, guest, lookedAt, onLook, onSheetChange, onOpenChat,
   return (
     <div data-view={kind} className="flex min-h-0 flex-1 flex-col">
       {past && <AfterTheFact looked={stepName(stepKey)} current={stepName(issue.status)} onBack={() => onLook(null)} />}
+      {/* A dossier says it in its own sections, as it stands now. */}
+      {!past && !guest && kind !== "dossier" && <ReceivedContested issue={issue} />}
       {guest && !guests ? (
         <ViewEmpty
           icon={Lock}

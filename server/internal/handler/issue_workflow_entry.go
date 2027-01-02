@@ -237,6 +237,16 @@ func writeIssueWorkflowError(w http.ResponseWriter, err error) bool {
 		})
 		return true
 	}
+	var objection *personObjectionError
+	if errors.As(err, &objection) {
+		writeJSON(w, http.StatusConflict, map[string]any{
+			"error":     objection.Error(),
+			"code":      codePersonObjection,
+			"section":   objection.section,
+			"objection": objection.number,
+		})
+		return true
+	}
 	var waits *issueworkflow.WaitsForPersonError
 	if errors.As(err, &waits) {
 		writeJSON(w, http.StatusConflict, map[string]any{

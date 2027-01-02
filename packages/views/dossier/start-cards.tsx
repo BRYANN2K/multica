@@ -24,7 +24,8 @@ export function StartCards({ points, picked, onPick }: { points: readonly Starti
           className="flex min-w-0 flex-col gap-2 rounded-card border bg-card px-4 py-3 text-left shadow-surface hover:border-input aria-pressed:border-brand"
         >
           <span className="flex min-w-0 items-center gap-2 text-body font-semibold">
-            <StartingGlyph point={point} className="size-4" />
+            {/* One color on this page: the studio's. */}
+            <StartingGlyph point={{ icon: point.icon }} className="size-4" />
             <span dir="auto" className="min-w-0 break-words">{point.name}</span>
           </span>
           {point.help && <span dir="auto" className="text-label break-words text-muted-foreground">{point.help}</span>}

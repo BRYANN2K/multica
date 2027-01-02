@@ -29,13 +29,22 @@ export function Objections({ issueId, sectionKey, objections, readOnly }: Object
   const settled = objections.filter((o) => o.settled);
   if (objections.length === 0) return null;
   const words = (o: DossierObjection) => t(($) => $.objection.by, { name: o.by, text: o.text });
+  const answers = (o: DossierObjection) =>
+    o.answers?.map((a, i) => (
+      <p key={i} dir="auto" className="ml-3 break-words text-muted-foreground">
+        {t(($) => $.objection.answer, { name: a.by, text: a.text })}
+      </p>
+    ));
   return (
     <div className="flex min-w-0 flex-col gap-1.5 text-label">
       {open.length > 0 && (
         <ul className="flex min-w-0 flex-col gap-1.5">
           {open.map((o) => (
             <li key={o.number} className="flex min-w-0 items-start gap-2 text-warning">
-              <p dir="auto" className="min-w-0 flex-1 break-words">{words(o)}</p>
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <p dir="auto" className="break-words">{words(o)}</p>
+                {answers(o)}
+              </div>
               {!readOnly && (
                 <Button
                   size="xs"
@@ -70,7 +79,10 @@ export function Objections({ issueId, sectionKey, objections, readOnly }: Object
           {shown && (
             <ul className="flex min-w-0 flex-col gap-1 text-muted-foreground">
               {settled.map((o) => (
-                <li key={o.number} dir="auto" className="break-words">{words(o)}</li>
+                <li key={o.number} className="flex min-w-0 flex-col gap-1">
+                  <p dir="auto" className="break-words">{words(o)}</p>
+                  {answers(o)}
+                </li>
               ))}
             </ul>
           )}

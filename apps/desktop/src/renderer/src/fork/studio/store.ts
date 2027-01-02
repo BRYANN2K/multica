@@ -32,6 +32,9 @@ interface StudioPageState {
   at: { issueId: string; workflowId: string } | null;
   /** What the page in front answers to, from outside of it; null on any other page. */
   page: { open: (shown: Shown) => void; toggleChat: () => void } | null;
+  /** The map and the start of a task take the whole width: no rail beside them. */
+  bare: boolean;
+  setBare: (bare: boolean) => void;
   show: (shown: Shown) => void;
   /** Another task is in hand: its sheet, and a tool of another studio, give way to its step's view. */
   enter: (issueId: string, workflowId: string) => void;
@@ -52,6 +55,8 @@ export const useStudioPage = create<StudioPageState>()((set) => ({
   slot: null,
   at: null,
   page: null,
+  bare: false,
+  setBare: (bare) => set({ bare }),
   show: (shown) => set({ shown }),
   enter: (issueId, workflowId) =>
     set(({ at, shown }) => {
