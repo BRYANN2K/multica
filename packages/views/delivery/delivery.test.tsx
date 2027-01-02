@@ -75,7 +75,7 @@ describe("passing a task on", () => {
     ["wf-st-d", "can pass, ends here"],
     ["elsewhere", "can pass, goes on"],
   ])("knows whether a studio follows %s", async (workflow_id, said) => {
-    show(<Ahead issue={{ ...fixtureData({}).issue, workflow_id }} />, { getIssueLinks: async () => links() });
+    show(<Ahead issue={{ ...fixtureData({}).issue, workflow_id } as unknown as Issue} />);
     expect(await screen.findByText(said, {}, TEXT)).toBeDefined();
   });
 
