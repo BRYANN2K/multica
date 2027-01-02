@@ -77,7 +77,7 @@
           "help": "The files read, what each one does and whether it has to change."
         },
         "diagram": {
-          "title": "System design",
+          "title": "Architecture",
           "help": "Who does what, in order. Mark what has to be made."
         },
         "options": {

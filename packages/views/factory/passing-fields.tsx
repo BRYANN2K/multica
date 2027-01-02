@@ -62,22 +62,22 @@ export function PassingFields({
                 onChange={(e) => patch(index, { name: e.target.value }, "name")}
                 className="h-8 min-w-0 flex-1"
               />
-              <Input
-                value={field.key}
-                maxLength={32}
-                readOnly={!canEdit}
-                spellCheck={false}
-                aria-label={t(($) => $.editor.key)}
-                title={t(($) => $.editor.key)}
-                onChange={(e) => patch(index, { key: toKey(e.target.value) }, "key")}
-                className="h-8 w-28 shrink-0 font-mono text-caption"
-              />
               {canEdit && (
                 <IconButton variant="ghost" size="icon-sm" label={t(($) => $.editor.contract_remove, { name: field.name })} onClick={() => change((now) => now.filter((_, i) => i !== index))}>
                   <X className="size-3.5" />
                 </IconButton>
               )}
             </div>
+            <Input
+              value={field.key}
+              maxLength={32}
+              readOnly={!canEdit}
+              spellCheck={false}
+              aria-label={t(($) => $.editor.key)}
+              title={t(($) => $.editor.key)}
+              onChange={(e) => patch(index, { key: toKey(e.target.value) }, "key")}
+              className="h-8 font-mono text-caption"
+            />
             {field.key && <p className="text-caption break-words text-muted-foreground">{t(($) => $.editor.contract_key, { key: field.key })}</p>}
           </div>
         ))}

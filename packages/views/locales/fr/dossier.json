@@ -77,7 +77,7 @@
           "help": "Les fichiers lus, ce que fait chacun et s’il doit changer."
         },
         "diagram": {
-          "title": "System design",
+          "title": "Architecture",
           "help": "Qui fait quoi, dans l’ordre. Marquez ce qui est à créer."
         },
         "options": {

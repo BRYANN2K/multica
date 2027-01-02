@@ -20,7 +20,7 @@ import {
   DOSSIER_READY,
   dossierOptions,
   dossierServer,
-  longDossier,
+  branchingDiagram, longDossier,
   manyPoints,
 } from "../../dossier/fixtures";
 import { FactoryPage } from "../../factory/factory-page";
@@ -84,6 +84,7 @@ const SCENES: Record<string, Scene> = {
   "dossier-empty": { options: dossierOptions(DOSSIER_EMPTY, { metadata: { dossier_start: "request" } }) },
   "dossier-ready": { options: dossierOptions(DOSSIER_READY, { metadata: { dossier_start: "request" } }) },
   "dossier-long": { options: dossierOptions(longDossier(30)) },
+  "dossier-diagram": { options: dossierOptions(branchingDiagram(30)) },
   "dossier-guest": { options: dossierOptions(DOSSIER_READY, { metadata: { dossier_start: "request" }, role: "guest" }) },
   pass: { options: dossierOptions(DOSSIER_READY, { metadata: { dossier_start: "request" } }), pass: true },
   audit: { options: dossierOptions(DOSSIER_AUDIT, { metadata: { dossier_start: "look-over" }, title: "Look the whole shop over" }) },
