@@ -236,7 +236,7 @@ export function TaskStripView({
             type="button"
             onClick={start.onSelect}
             style={{ width: CLIP }}
-            className="mt-2.25 mr-2.5 mb-2.5 flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-border text-body text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
+            className="mt-2.25 mr-2.5 mb-2 flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-border text-body text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
           >
             <Plus aria-hidden className="size-4 shrink-0" />
             <span className="truncate">{start.label}</span>
