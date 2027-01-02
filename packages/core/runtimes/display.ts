@@ -67,13 +67,3 @@ export function providerDisplayName(provider: string): string {
   if (known) return known;
   return provider.charAt(0).toUpperCase() + provider.slice(1);
 }
-
-/**
- * The name of a plan, shared by every runtime that draws on it: the name its
- * owner gave them when they all carry the same one, otherwise the provider's.
- */
-export function planDisplayName(provider: string, runtimes: readonly Pick<AgentRuntime, "custom_name">[]): string {
-  const given = new Set(runtimes.map((runtime) => runtime.custom_name?.trim() ?? ""));
-  const [only] = given;
-  return given.size === 1 && only ? only : providerDisplayName(provider);
-}

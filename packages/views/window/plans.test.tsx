@@ -179,13 +179,12 @@ describe("PlanRings", () => {
   it("lists the plans in one order, whatever is left of them, and says how long a session is", async () => {
     const claude = report([10]);
     claude.windows[0]!.window_minutes = 300;
-    const given = { vibe: "Mistral", antigravity: "Agy" } as Record<string, string>;
-    mount(["antigravity", "vibe", "codex", "claude"].map((id) => runtime(id, { custom_name: given[id] })), { claude }, {
+    mount(["antigravity", "vibe", "codex", "claude"].map((id) => runtime(id, { custom_name: "Desk" })), { claude }, {
       agents: [["a2", "codex", "2026-01-02"], ["a1", "claude", "2026-01-01"], ["a3", "vibe", "2026-01-03"]].map(([id, runtime_id, created_at]) => ({ id, name: id, runtime_id, created_at, archived_at: null })),
     });
     const popup = await open();
-    // The agents' order first, then the plan nobody uses, each by the name its owner gave it.
-    expect(within(popup).getAllByRole("region").map((plan) => plan.getAttribute("aria-label"))).toEqual(["Claude", "Codex", "Mistral", "Agy"]);
+    // The agents' order first, then the plan nobody uses. A given name is the machine's, never the plan's.
+    expect(within(popup).getAllByRole("region").map((plan) => plan.getAttribute("aria-label"))).toEqual(["Claude", "Codex", "Mistral Vibe", "Antigravity"]);
     expect(popup).toHaveTextContent("5 hours90%");
   });
 

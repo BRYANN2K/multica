@@ -227,7 +227,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/realtime/index.ts` | task-chat |
 | `packages/core/realtime/use-realtime-sync-task-messages.test.tsx` | runfiles |
 | `packages/core/realtime/use-realtime-sync.ts` | runfiles, pulls, window, factory, discussion |
-| `packages/core/runtimes/display.ts` | vibe, window |
+| `packages/core/runtimes/display.ts` | vibe |
 | `packages/core/runtimes/rate-limits.test.ts` | runtime-truth |
 | `packages/core/runtimes/rate-limits.ts` | runtime-truth, vibe |
 | `packages/core/shortcuts/definitions.ts` | enter |

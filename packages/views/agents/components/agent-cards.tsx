@@ -8,7 +8,7 @@ import { isAgentRuntimeBound, parseModelFallbacks } from "@multica/core/agents";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useWorkspacePaths } from "@multica/core/paths";
 import { useIsGuest } from "@multica/core/permissions";
-import { planDisplayName, runtimeListOptions } from "@multica/core/runtimes";
+import { providerDisplayName, runtimeListOptions } from "@multica/core/runtimes";
 import type { Agent, AgentRuntime } from "@multica/core/types";
 import { agentListOptions } from "@multica/core/workspace/queries";
 import { Plus, Repeat } from "@multica/ui/icons";
@@ -33,7 +33,7 @@ function Model({ agent, runtime }: { agent: Agent; runtime: AgentRuntime | undef
   if (!isAgentRuntimeBound(agent)) return <span className="truncate text-warning">{t(($) => $.row.needs_runtime)}</span>;
   if (!runtime) return null;
   // Without a model of its own it runs on its tool's.
-  const name = agent.model ? shortModelName(modelName(runtime.provider, agent.model) ?? agent.model) : planDisplayName(runtime.provider, [runtime]);
+  const name = agent.model ? shortModelName(modelName(runtime.provider, agent.model) ?? agent.model) : providerDisplayName(runtime.provider);
   return (
     <>
       <ProviderLogo provider={runtime.provider} className="size-4 shrink-0" />

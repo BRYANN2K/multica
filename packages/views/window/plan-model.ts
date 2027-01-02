@@ -2,7 +2,7 @@
 // carry no account identifier, so two machines of a provider cannot be told to
 // be the same account or two: the most recent reading stands for both.
 
-import { deriveRuntimeHealth, planDisplayName } from "@multica/core/runtimes";
+import { deriveRuntimeHealth, providerDisplayName } from "@multica/core/runtimes";
 import {
   describeRateLimitWindow,
   hasActiveRateLimitCredits,
@@ -83,7 +83,7 @@ export function buildPlans(
     const remaining = tightestRateLimitWindow(views.filter((v) => v.remaining !== undefined))?.remaining;
     plans.push({
       provider,
-      name: planDisplayName(provider, group),
+      name: providerDisplayName(provider),
       report,
       views,
       credits: report && hasActiveRateLimitCredits(report.credits) ? report.credits : undefined,
