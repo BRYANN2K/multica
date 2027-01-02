@@ -5,6 +5,7 @@
  */
 
 import type { AgentTask, ChatSession, InboxItem, Issue } from "@multica/core/types";
+import type { TrainApi, TrainPlan, TrainRun } from "@multica/core/projects/train";
 import { fixtureApi, fixtureData, WS } from "./task-view/fixtures";
 
 const AT = "2026-12-01T09:00:00Z";
@@ -138,6 +139,8 @@ export function pagesData(options: PagesOptions = {}) {
           status_key: stepKey(studio, i),
           handler: holder === "person" ? { type: "member", id: "me" } : { type: "agent", id: `agent-${(s + i) % AGENTS.length + 1}` },
           instructions: "",
+          // A review goes back to where the work is made.
+          ...(studio.key === "atelier-c" && i === 9 ? { back_status_key: stepKey(studio, 2) } : {}),
           // The short lane goes around every third step.
           ...(i % 3 === 1 ? { lane_keys: ["longue"] } : {}),
         })),
@@ -444,6 +447,36 @@ export function pagesApi(data: PagesData, overrides: Record<string, (...args: ne
   };
   const api = fixtureApi(base, known);
   return { api, state };
+}
+
+/** A tester's word that every criterion is held: what a merge waits for. */
+export const pagesAllHeld = () => [
+  { type: "comment", id: "verdict-1", actor_type: "agent", actor_id: "agent-2", created_at: ago(90), content: "| AC | Verdict | Proof |\n|---|---|---|\n| AC-1 to AC-3 | Held | capture |" },
+];
+
+/** A merge train that always says yes, and keeps what it was asked. */
+export function pagesTrain(): TrainApi & { started: TrainPlan[] } {
+  const started: TrainPlan[] = [];
+  return {
+    started,
+    plan: async ({ repo, projectId, cars }) => ({
+      repo,
+      projectId,
+      target: "essai",
+      targetSha: "e".repeat(40),
+      squash: false,
+      checks: ["construire", "essayer"],
+      refusal: null,
+      cars: cars.map(({ number, issueId: id }) => ({ number, issueId: id, title: `Proposition ${number}`, url: "", branch: "essai", head: "a".repeat(40), reason: null, joined: [] })),
+    }),
+    start: async (plan) => {
+      started.push(plan);
+      return { ...plan, id: "train-1", phase: "running" } as unknown as TrainRun;
+    },
+    stop: async () => {},
+    list: async () => [],
+    onChange: () => () => {},
+  };
 }
 
 export const PAGES_WS = WS;

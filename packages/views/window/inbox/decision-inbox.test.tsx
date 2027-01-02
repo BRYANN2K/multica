@@ -3,9 +3,10 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { inboxKeys } from "@multica/core/inbox/queries";
 import { issueKeys } from "@multica/core/issues/queries";
+import { useDiscussionStore } from "@multica/core/chat/discussion-store";
 import { usePilotPlaceStore } from "@multica/core/projects/plan-place-store";
 import { useDecisionCount, useDecisionsByProject } from "../../projects/components/plan/use-decisions";
-import { PAGES_WS, pagesData, pagesDecisions, pagesIssueId } from "../pages-fixture";
+import { PAGES_WS, pagesAllHeld, pagesData, pagesDecisions, pagesIssueId, pagesTrain } from "../pages-fixture";
 import { layOut, mountPage } from "../../test/window-pages";
 import { StudioInbox } from "./studio-inbox";
 
@@ -111,6 +112,30 @@ describe("the decision being read", () => {
     await waitFor(() => expect(workspaceUndoStack.hasUndo(PAGES_WS)).toBe(true), LONG);
     await act(() => workspaceUndoStack.undoLatest(PAGES_WS).then(() => {}));
     await waitFor(() => expect(state.issues.find((i) => i.number === 68)!.status).toBe(before), LONG);
+  });
+
+  it("merges from above the review, or sends it back, and reads the next one", async () => {
+    const before = useDiscussionStore.getState().settings;
+    useDiscussionStore.setState({ settings: { ...before, holdToMerge: false } });
+    try {
+      const train = pagesTrain();
+      mount({ planHost: { train }, overrides: { listTimeline: pagesAllHeld } });
+      await ready();
+      fireEvent.click(rows().find((row) => row.dataset.rowKey === `${pagesIssueId(96)}:review`)!);
+      const merge = () => within(header()).getByRole("button", { name: "Merge" });
+      // Another button takes its place once the merge is ready.
+      await waitFor(() => expect(merge()).toHaveProperty("disabled", false), LONG);
+      expect(within(header()).getByRole("button", { name: /^Send back to Frappe/ })).toBeTruthy();
+      // What settles it comes last.
+      expect(within(header()).getAllByRole("button").at(-1)).toBe(merge());
+      const at = keys().indexOf(`${pagesIssueId(96)}:review`);
+      const next = keys()[at + 1];
+      fireEvent.click(merge());
+      await waitFor(() => expect(train.started.map(({ cars }) => cars.map(({ number }) => number))).toEqual([[12]]), LONG);
+      await waitFor(() => expect(current().dataset.rowKey).toBe(next), LONG);
+    } finally {
+      useDiscussionStore.setState({ settings: before });
+    }
   });
 
   it("answers J, K and Enter, and keeps its place", async () => {

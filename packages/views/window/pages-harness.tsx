@@ -12,7 +12,7 @@ import { RESOURCES } from "../locales";
 import type { NavigationAdapter } from "../navigation";
 import { StudioInbox } from "./inbox";
 import { PipelinePage } from "./pipeline";
-import { DEFAULT_TASKS, pagesApi, pagesData, pagesDecisions, spread, STUDIOS, type PagesOptions } from "./pages-fixture";
+import { DEFAULT_TASKS, pagesAllHeld, pagesApi, pagesData, pagesDecisions, pagesTrain, spread, STUDIOS, type PagesOptions } from "./pages-fixture";
 import { FixtureWorkspace } from "./task-view/fixture-workspace";
 
 const workshop = (i: number) => ({ ...STUDIOS[i % STUDIOS.length]!, key: `salle-${i}`, name: `Salle ${i + 1}` });
@@ -50,10 +50,11 @@ export function PagesHarness({
     const runs = data.issues
       .filter((issue) => issue.assignee_type === "agent")
       .map((issue) => ({ id: `run-${issue.id}`, issue_id: issue.id, agent_id: issue.assignee_id, status: "running", started_at: issue.updated_at, created_at: issue.updated_at }));
-    return pagesApi(data, more, { runs: runs as never, ...(scene === "inbox" ? pagesDecisions(data) : {}) }).api;
+    return pagesApi(data, { listTimeline: pagesAllHeld, ...more }, { runs: runs as never, ...(scene === "inbox" ? pagesDecisions(data) : {}) }).api;
   });
+  const [planHost] = useState(() => ({ train: pagesTrain() }));
   return (
-    <FixtureWorkspace api={api} locale={locale} resources={{ [locale]: RESOURCES[locale] }} navigation={navigation}>
+    <FixtureWorkspace api={api} planHost={planHost} locale={locale} resources={{ [locale]: RESOURCES[locale] }} navigation={navigation}>
       <div className="flex overflow-hidden bg-background text-body text-foreground" style={{ width, height }}>
         {children ?? (scene.startsWith("inbox") ? <StudioInbox inbox={null} /> : <PipelinePage projectId="project-1" />)}
       </div>
