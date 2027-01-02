@@ -14,6 +14,7 @@ import { issueDetailOptions, issueTimelineOptions } from "@multica/core/issues/q
 import type { FactoryTask, FactoryTaskState, FactoryWorkflow } from "@multica/core/types";
 import { Button } from "@multica/ui/components/ui/button";
 import { Spinner } from "@multica/ui/components/ui/spinner";
+import { VersionFacts } from "../delivery/version/version-facts";
 import { useT } from "../i18n";
 import { useWindowHost } from "../window/window-host";
 import { FactoryMap } from "./factory-map";
@@ -173,6 +174,7 @@ export function MapScreen({ workflow, projectId }: { workflow: FactoryWorkflow; 
           <Button size="xs" variant="ghost" className="ml-2" onClick={() => url.swap({ task: null })}>{t(($) => $.header.back_to_live)}</Button>
         </Notice>
       )}
+      <VersionFacts projectId={projectId} workflow={workflow} className="shrink-0 px-5 pt-3" />
       <div className="relative flex min-h-0 flex-1">
         <FactoryMap
           name={workflow.name}
