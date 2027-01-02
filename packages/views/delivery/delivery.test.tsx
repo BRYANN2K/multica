@@ -18,6 +18,7 @@ import { AskBackDialog } from "./ask-back-dialog";
 import { arrival, fixtureClient, link, linkIssue, repository, ROADS, version, versions } from "./fixtures";
 import { PassTaskDialog } from "./pass-task-dialog";
 import type { DesignCanvasHost } from "../platform";
+import { usePassing } from "./use-passing";
 import { refWithRoads, RoadsDialog } from "./roads-dialog";
 import { PrepareVersionButton, VersionFacts } from "./version/version-facts";
 import { PrepareVersionDialog } from "./version/prepare-version-dialog";
@@ -63,7 +64,21 @@ const prepare = (onOpenChange = noop) => <PrepareVersionDialog projectId="projec
 const TEXT = { timeout: 15_000 };
 vi.setConfig({ testTimeout: 30_000 });
 
+function Ahead({ issue }: { issue: Issue }) {
+  const { pending, canPass, goesOn } = usePassing(issue);
+  return <output>{pending ? "reading" : `${canPass ? "can" : "cannot"} pass, ${goesOn ? "goes on" : "ends here"}`}</output>;
+}
+
 describe("passing a task on", () => {
+  it.each([
+    ["wf-st-c", "can pass, goes on"],
+    ["wf-st-d", "can pass, ends here"],
+    ["elsewhere", "can pass, goes on"],
+  ])("knows whether a studio follows %s", async (workflow_id, said) => {
+    show(<Ahead issue={{ ...fixtureData({}).issue, workflow_id }} />, { getIssueLinks: async () => links() });
+    expect(await screen.findByText(said, {}, TEXT)).toBeDefined();
+  });
+
   it("shows what leaves, then passes it once however often it is clicked", async () => {
     let answer!: (value: never) => void;
     const passIssue = vi.fn(() => new Promise<never>((resolve) => (answer = resolve)));

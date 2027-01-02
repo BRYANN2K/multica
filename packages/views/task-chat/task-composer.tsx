@@ -145,7 +145,7 @@ export function TaskComposer({
         onSubmit={onSubmit}
         annotationComposer={annotationComposer}
         onEditAnnotation={onEditAnnotation}
-        control={replyTo ? undefined : <TaskModelChip issueId={issueId} className="max-w-44" />}
+        control={replyTo ? undefined : <TaskModelChip issueId={issueId} writesTo={target?.usable ? target : null} className="max-w-44" />}
       />
     </div>
   );

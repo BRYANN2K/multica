@@ -79,6 +79,19 @@
   --switch-checked-thumb: var(--brand-foreground);
 }
 
+/* Its ground in the dark: the theme's quiet grey, taken nearly to black under
+   bars, pages and panels alike; what stands on it is a few steps above. An
+   installed theme keeps its greys. */
+:root.dark[data-window-frame="studio"]:not([data-backdrop], [data-theme]) {
+  --app-shell: color-mix(in oklab, var(--muted) 30%, black);
+  --page-canvas: var(--app-shell);
+  --sidebar: var(--app-shell);
+  --surface: color-mix(in oklab, var(--muted) 58%, black);
+  --surface-raised: color-mix(in oklab, var(--muted) 73%, black);
+  --surface-hover: color-mix(in oklab, var(--muted) 75%, black);
+  --surface-selected: color-mix(in oklab, var(--muted) 86%, black);
+}
+
 [data-frame="studio"] [data-slot="sidebar-wrapper"] {
   background-color: var(--page-canvas);
 }
