@@ -183,6 +183,9 @@ describe("planCard", () => {
     // A person on a step off the path changes nothing to the others.
     const two = { ...flow, steps: [step("s2", "agent"), step("s3", "member"), step("s4", "agent"), step("blocked", "member")] } as IssueWorkflow;
     expect(stepAsk(two, "s3")).toBe("review");
+    // Nor does one on a step the task may pass by: promoting a version is a review, the way back is only for a broken one.
+    const release = { ...flow, steps: [step("s2", "agent"), step("s3", "member"), step("s4", "agent"), step("s5", "member", { optional: true }), step("s6", "agent")] } as IssueWorkflow;
+    expect(stepAsk(release, "s3")).toBe("review");
     expect(stepExits(flow, "s7")).toEqual({ next: "s8", back: null });
     expect(approvalTarget(flow, "s3")).toEqual({ status: "s4", type: "agent", id: "a" });
     expect(approvalTarget(flow, "s8")).toBeNull();

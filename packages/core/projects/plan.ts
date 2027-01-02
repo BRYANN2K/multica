@@ -38,6 +38,8 @@ export interface PlanCardInput {
   nobodyAfter: number;
 }
 
+/** A step a task may pass by: nobody is sure to look again there. */
+const mayBeSkipped = (step: IssueWorkflowStep & { optional?: boolean }) => step.optional === true;
 const runs = (step: IssueWorkflowStep) => step.handler.type === "agent" || step.handler.type === "squad";
 
 /** Built-in statuses a task only reaches when its path broke. */
@@ -55,7 +57,7 @@ function offPath(steps: readonly IssueWorkflowStep[], i: number, aside: (status:
  * the workspace, so only the order of the steps tells:
  * - a step off the main path: unblock;
  * - the first time a person is asked after agents worked, with agents taking
- *   over next and a person looking again later: approve;
+ *   over next and a person sure to look again later: approve;
  * - agents worked before it: review.
  * Steps off the main path take no part in the last two.
  */
@@ -71,7 +73,7 @@ export function stepAsk(workflow: IssueWorkflow | null, status: string, aside: (
   const after = main.filter(({ s, i }) => i > at && s.handler.type !== "none").map(({ s }) => s);
   const next = stepExits(workflow, status, aside).next;
   const nextStep = steps.find((s) => s.status_key === next);
-  return !seen && !!nextStep && runs(nextStep) && after.some((s) => s.handler.type === "member") ? "approve" : "review";
+  return !seen && !!nextStep && runs(nextStep) && after.some((s) => s.handler.type === "member" && !mayBeSkipped(s)) ? "approve" : "review";
 }
 
 /**
