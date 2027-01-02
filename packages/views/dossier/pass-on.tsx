@@ -29,7 +29,7 @@ import { cn } from "@multica/ui/lib/utils";
 import { FactorySelect } from "../factory/select";
 import { useT } from "../i18n";
 import { useTaskWorkflow } from "../issues/components/task-flow";
-import { useStatusLabel } from "../issues/utils/status-label";
+import { useTaskStepLabel } from "../issues/utils/step-label";
 import { StepMark } from "../window/task-frame/step-mark";
 import type { Studio } from "../window/studio/use-studios";
 import { TaskLink } from "./findings";
@@ -117,7 +117,7 @@ function useOnward(issue: Issue) {
 export function PassOn({ issue, onDone }: { issue: Issue; onDone?: () => void }) {
   const { t } = useT("dossier");
   const wsId = useWorkspaceId();
-  const stepName = useStatusLabel(wsId);
+  const stepName = useTaskStepLabel(issue);
   const { categoryOf, isParked } = useIssueStatuses(wsId);
   const workflows = useQuery(issueWorkflowListOptions(wsId)).data as FactoryWorkflow[] | undefined;
   const { workflow, inPipeline, others, next, supported, taskIn } = useOnward(issue);

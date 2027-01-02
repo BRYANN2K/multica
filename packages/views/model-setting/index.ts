@@ -1,4 +1,5 @@
 export { ModelChip, TaskModelChip } from "./chip";
+export { StartModelChip } from "./start-chip";
 export { ModelSettingDialog, type ModelScope, type ModelSettingDialogProps } from "./dialog";
 export { useModelCatalogs, useRunningAgent, type CatalogModel, type ModelCatalog } from "./catalog";
 export { useStepModelDialog } from "./step-dialog";

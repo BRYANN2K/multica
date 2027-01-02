@@ -1,4 +1,5 @@
 import type { Issue, IssueMetadata, IssueStatus, IssueStatusCategory, IssuePriority, IssueAssigneeType } from "./issue";
+import type { ModelSetting } from "./model-setting";
 import type { IssuePropertyValues, PropertyFilterValue } from "./property";
 import type { MemberRole } from "./workspace";
 import type { Project, ProjectStatus } from "./project";
@@ -48,6 +49,8 @@ export interface IssueStart {
   answers?: Record<string, string>;
   /** What an audit looks at; absent means everything. */
   areas?: string[];
+  /** The model of its runs on a step, by the step's status key, saved before its first run starts. */
+  model_settings?: Record<string, ModelSetting>;
 }
 
 export interface CreateCommentSubIssueManualRequest {

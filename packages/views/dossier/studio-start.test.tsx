@@ -202,4 +202,19 @@ describe("sending", () => {
     fireEvent.keyDown(await message(), { key: "Enter", metaKey: true });
     await waitFor(() => expect(onCreated).toHaveBeenCalledOnce());
   });
+
+  it("begins with the model chosen for its first step, and with none chosen says nothing", async () => {
+    const setting = { provider: "claude", model: "atlas", thinking_level: "" };
+    const { server, onCreated } = mount();
+    await type("Typed");
+    const [draftKey] = Object.keys(useStartDraftStore.getState().drafts);
+    act(() => useStartDraftStore.getState().edit(draftKey!, { model: { stepKey: "talk", setting } }));
+    fireEvent.click(send());
+    await waitFor(() => expect(onCreated).toHaveBeenCalledOnce());
+    expect(server.created[0]).toMatchObject({ start: { model_settings: { talk: setting } } });
+    await type("Another");
+    fireEvent.click(send());
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(2));
+    expect(server.created[1]).not.toHaveProperty("start");
+  });
 });

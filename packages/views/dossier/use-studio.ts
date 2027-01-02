@@ -35,14 +35,14 @@ export function useFirstHandler(workflow: FactoryWorkflow, point: StartingPoint 
 }
 
 /** The first agent a new task meets on its lane: who reads what is written at the start. */
-export function useFirstAgent(workflow: FactoryWorkflow, point: StartingPoint | undefined): { type: IssueAssigneeType; id: string } | null {
+export function useFirstAgent(workflow: FactoryWorkflow, point: StartingPoint | undefined): { type: IssueAssigneeType; id: string; stepKey: string } | null {
   const { isParked } = useIssueStatuses(useWorkspaceId());
   const first = firstStep(workflow, point?.lane_key, isParked);
   const lane = point?.lane_key ?? workflow.default_lane_key ?? workflow.lanes?.[0]?.key;
   for (const step of workflow.steps.slice(first ? workflow.steps.indexOf(first) : 0)) {
     const { type, id } = step.handler;
     const here = !step.optional && (!lane || !step.lane_keys?.length || step.lane_keys.includes(lane));
-    if (here && id && (type === "agent" || type === "squad")) return { type, id };
+    if (here && id && (type === "agent" || type === "squad")) return { type, id, stepKey: step.status_key };
   }
   return null;
 }

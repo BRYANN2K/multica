@@ -2,7 +2,7 @@
 
 /** The message box of the start screen: words, files, outside issues, the project and who takes it. */
 
-import { useImperativeHandle, useMemo, useRef, useState, type KeyboardEvent, type Ref } from "react";
+import { useImperativeHandle, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import type { DraftUpload } from "@multica/core/drafts";
 import { attachmentToDraftUpload } from "@multica/core/drafts";
 import { emptyStartDraft, useStartDraftStore, type StartDraft } from "@multica/core/dossier/start-store";
@@ -75,6 +75,7 @@ export function StartComposer({
   projects,
   project,
   by,
+  control,
   sending,
   onSend,
 }: {
@@ -86,6 +87,8 @@ export function StartComposer({
   project: Project | undefined;
   /** Who takes it when nobody is chosen. */
   by: string | null;
+  /** Stands at the right of the box, before the send button. */
+  control?: ReactNode;
   sending: boolean;
   onSend: (text: string) => void;
 }) {
@@ -224,11 +227,12 @@ export function StartComposer({
                   ),
                 })}
           />
+          <div className="ml-auto flex min-w-0 justify-end">{control}</div>
           <IconButton
             variant="default"
             size="icon-sm"
             // eslint-disable-next-line no-restricted-syntax -- the composer send button
-            className="ml-auto shrink-0 rounded-full"
+            className="shrink-0 rounded-full"
             label={t(($) => $.start.send)}
             disabled={sending || gate.uploading}
             onClick={send}

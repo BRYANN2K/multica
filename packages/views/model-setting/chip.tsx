@@ -19,7 +19,7 @@ import { projectListOptions } from "@multica/core/projects/queries";
 import type { FactoryWorkflow, ModelSetting } from "@multica/core/types";
 import { cn } from "@multica/ui/lib/utils";
 import { useT } from "../i18n";
-import { useStatusLabel } from "../issues/utils/status-label";
+import { useStepLabel } from "../issues/utils/step-label";
 import { ProviderLogo } from "../runtimes/components/provider-logo";
 import { useWorkflowPermissions } from "../workflows/permissions";
 import { useModelCatalogs, useRunningAgent } from "./catalog";
@@ -101,7 +101,7 @@ function Chip({ issueId, writesTo, className }: ChipProps) {
   const lanes = workflow?.lanes ?? [];
   const lane =
     lanes.find((l) => l.key === issue?.lane_key) ?? lanes.find((l) => l.key === workflow?.default_lane_key) ?? lanes[0];
-  const statusLabel = useStatusLabel(wsId);
+  const statusLabel = useStepLabel(wsId, workflow);
   const running = useRunningAgent();
   const holder = running(issue?.assignee_type, issue?.assignee_id);
   const agentId = holder ?? running(writesTo?.type, writesTo?.id);

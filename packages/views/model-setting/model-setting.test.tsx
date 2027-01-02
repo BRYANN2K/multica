@@ -2,12 +2,14 @@
 /** The Models table, the one dialog and a task's chip, on workspaces that name things their own way. */
 
 import { cleanup, configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { AgentTask, ModelSetting } from "@multica/core/types";
+import { useState } from "react";
+import type { AgentTask, FactoryWorkflow, ModelSetting } from "@multica/core/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TaskModelChip } from "./chip";
 import { modelFixture, setting, type ModelFixtureOptions } from "./fixtures";
 import { ModelWorkspace } from "./harness";
 import { RunModelLine } from "./run-line";
+import { StartModelChip } from "./start-chip";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("../factory/factory-map", () => ({
@@ -213,6 +215,42 @@ describe("the chip under a task's message box", () => {
     const backups = [...document.querySelectorAll('[data-slot="model-backup"]')].map((b) => b.textContent);
     expect(backups[0]).toContain("Not installed on Bench");
     expect(backups[1]).toContain("48%");
+  });
+});
+
+describe("the chip of a task not made yet", () => {
+  it("shows what the step says, hands over the choice, and goes back to the step", async () => {
+    const fixture = modelFixture({});
+    const workflow = { ...fixture.data.workflows[0]! } as unknown as FactoryWorkflow;
+    workflow.steps = workflow.steps.map((s) => (s.status_key === "assemble" ? { ...s, name: "First draft" } : s));
+    const worker = { type: "agent", id: workflow.steps.find((s) => s.status_key === "assemble")!.handler.id! };
+    const onChange = vi.fn();
+    function Box() {
+      const [value, setValue] = useState<ModelSetting>();
+      return (
+        <StartModelChip
+          workflow={workflow}
+          stepKey="assemble"
+          who={worker}
+          value={value}
+          onChange={(next) => {
+            onChange(next);
+            setValue(next);
+          }}
+        />
+      );
+    }
+    render(<ModelWorkspace fixture={fixture} locale="en"><Box /></ModelWorkspace>);
+    fireEvent.click(await screen.findByRole("button", { name: /^Cobalt 2, / }));
+    expect(within(screen.getByRole("dialog")).getByRole("heading", { name: /First draft/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Atlas L/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Max" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining(row("claude", "atlas-large", "max")));
+    fireEvent.click(await screen.findByRole("button", { name: "Atlas L, chosen for this task" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back to the step’s setting" }));
+    expect(onChange).toHaveBeenLastCalledWith(undefined);
+    expect(fixture.writes.task).toHaveLength(0);
   });
 });
 
