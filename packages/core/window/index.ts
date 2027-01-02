@@ -12,6 +12,7 @@ export {
   type WindowMode,
   type WindowStart,
 } from "./store";
+export { useStudioStore, type StudioLayout, type StudioSide } from "./studio-store";
 export {
   DEFAULT_SIDE_AGENTS,
   DEFAULT_SIDE_TASKS,

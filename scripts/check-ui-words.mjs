@@ -38,6 +38,8 @@ export const ALLOWED = [
   "layout.feature_intro.",
   // The map of a factory, a drawing of its steps.
   "factory.views.map",
+  "window.task.map",
+  "window.task.empty_hint",
   "factory.map.label",
   "issues.actions.show_on_map",
   // The profile card of an agent.

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import type { FactoryStep } from "../types/factory";
-import { orderByStep, taskHolder, taskSteps, type TaskStepHistory } from "./task-steps";
+import { orderByStep, taskHolder, taskSteps, type TaskStepHistory, defaultTask } from "./task-steps";
 
 const step = (key: string, more: Partial<FactoryStep> = {}): FactoryStep => ({
   status_key: key,
@@ -179,5 +179,22 @@ describe("orderByStep", () => {
       { id: 4, status_key: "b" },
     ];
     expect(orderByStep(tasks, ["a", "b"]).map((t) => t.id)).toEqual([3, 1, 4, 2]);
+  });
+});
+
+describe("the task a studio opens", () => {
+  const task = (id: string, over: { you?: boolean; working?: boolean } = {}) => ({
+    id,
+    holder: over.you ? { you: true } : { you: false },
+    working: over.working ?? false,
+  });
+
+  it("is the one that waits for the person, else one being worked on, else the first", () => {
+    const tasks = [task("a"), task("b", { working: true }), task("c", { you: true })];
+    expect(defaultTask(tasks)?.id).toBe("c");
+    expect(defaultTask(tasks.slice(0, 2))?.id).toBe("b");
+    expect(defaultTask(tasks.slice(0, 1))?.id).toBe("a");
+    expect(defaultTask([{ holder: null, working: false }])).toEqual({ holder: null, working: false });
+    expect(defaultTask([])).toBeNull();
   });
 });

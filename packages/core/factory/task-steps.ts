@@ -178,3 +178,13 @@ export function orderByStep<T extends { status_key: string }>(tasks: readonly T[
   // Array sort is stable: the factory's order holds within a step.
   return [...tasks].sort((a, b) => of(a) - of(b));
 }
+
+/**
+ * The task a studio opens when none is named: the one that waits for the person,
+ * else one being worked on, else the first.
+ */
+export function defaultTask<T extends { holder: { you?: boolean } | null; working: boolean }>(
+  tasks: readonly T[],
+): T | null {
+  return tasks.find((task) => task.holder?.you) ?? tasks.find((task) => task.working) ?? tasks[0] ?? null;
+}
