@@ -1421,6 +1421,22 @@ multica autopilot list --status active --output json
 
 Autopilot table IDs are short UUID prefixes; follow-up autopilot commands accept copied prefixes when they are unique in the current workspace. Use `--full-id` to print canonical UUIDs.
 
+### Report Findings
+
+An automation in `findings` mode opens tasks only for what a run finds. The
+agent of the run reports each problem; the server opens the tasks when the run
+ends, the worst first, and completes the task already open for the same key.
+
+```bash
+multica autopilot create --title "Dependency watch" --agent <name> --mode findings
+multica autopilot update <id> --cap 3          # at most 3 tasks a run; also --studio and --lane
+multica autopilot road <id>                 # where its tasks go, and who acts there
+multica autopilot finding add --key "advisory-1:parser" --severity high --title "Update the parser"
+multica autopilot finding cannot-check --reason "the registry did not answer"
+```
+
+`finding` commands work only inside a run of such an automation.
+
 ### Get Autopilot Details
 
 ```bash
@@ -1457,7 +1473,7 @@ multica autopilot update <id> --clear-subscribers
 multica autopilot delete <id>
 ```
 
-`--mode` accepts `create_issue` (creates a new issue on each run and assigns it to the agent) or `run_only` (enqueues a direct agent task without creating an issue). `--agent` accepts either a name or UUID.
+`--mode` accepts `create_issue` (creates a new issue on each run and assigns it to the agent), `run_only` (enqueues a direct agent task without creating an issue) or `findings` (opens issues only for what a run finds, see above). `--agent` accepts either a name or UUID.
 To assign a squad instead, use `--squad` (name or ID) or `--squad-id` (canonical UUID); the run goes to the squad's leader, and in `create_issue` mode the created issue is assigned to the squad. `--agent`, `--squad`, and `--squad-id` are mutually exclusive, and `create` requires one of them. On `update` they switch the assignee (sending `assignee_type` with `assignee_id`); an update without any of them leaves the current assignee untouched. Table output labels the assignee by type, e.g. `squad:Backend Squad`.
 `--subscriber` accepts a workspace member name or user ID and may be repeated; on update it replaces the autopilot's subscriber template. Subscribers receive inbox notifications for issues created by a `create_issue` autopilot. Use `--clear-subscribers` to remove all autopilot subscribers.
 

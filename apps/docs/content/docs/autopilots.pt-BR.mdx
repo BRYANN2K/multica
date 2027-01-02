@@ -38,6 +38,7 @@ O clipe abaixo abre uma automação do modo Criar tarefa (**Weekly dead-code aud
 |---|---|---|
 | **Criar tarefa** | Cada gatilho primeiro cria uma tarefa e depois a atribui ao responsável; discussão, status e registros de execução ficam todos na tarefa. | Trabalho que a equipe precisa revisar, confirmar ou acompanhar. |
 | **Somente executar** | Cria uma execução diretamente, sem tarefa; os resultados ficam visíveis apenas no histórico de execuções da automação. | Execuções em segundo plano que não precisam de registro colaborativo. |
+| **Só o que encontrar** | O agente relata achados com `multica autopilot finding add`; o servidor só abre uma tarefa para o que foi encontrado e completa a que já está aberta para o mesmo problema. Defina com `--mode findings` na [CLI](/cli). | Verificações recorrentes que quase nunca encontram nada. |
 
 O modo **Criar tarefa** usa a mesma fila de execuções das tarefas normais: quando o runtime está offline, a tarefa ainda é criada e a execução começa assim que o runtime volta a ficar online. Na página da tarefa, a descrição gerada pela automação fica recolhida por padrão em uma barra compacta com o nome da automação, origem do acionamento, horário e tamanho aproximado (com link para a automação e botão **Expandir** / **Recolher**), mantendo o relatório do agente visível logo no topo; ao expandir, o payload do webhook também aparece em um bloco recolhível, e a busca na página (`⌘F` / `Ctrl+F`) revela automaticamente ocorrências dentro da descrição recolhida.
 
