@@ -3,6 +3,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useChatStore } from "@multica/core/chat";
+import { useCurrentWorkspace } from "@multica/core/paths";
+import { useIsGuest } from "@multica/core/permissions";
 import { useTaskStudio } from "@multica/views/window/studio-task";
 import { litEntry, spaceEntryOf, useProjectStudios, type LitEntry, type ProjectStudios } from "@multica/views/window/studio";
 import { isHomeUrl } from "@/stores/home-url";
@@ -43,11 +45,17 @@ export function useStudio(wsId: string): { shown: ProjectStudios | null; project
   return { shown, projectId, lit };
 }
 
-/** The address of the page in front when it is one of the space, else null. */
+/**
+ * The address of the page in front when it is one of the space, else null. The
+ * automations have their own entry in the dock, but for a guest.
+ */
 export function useSpaceUrl(): string | null {
+  const guest = useIsGuest(useCurrentWorkspace()?.id ?? "");
   const group = useActiveGroup();
   const front = group?.tabs.find((tab) => tab.id === group.activeTabId);
-  return front && !isToolUrl(front.url) && spaceEntryOf(front.url) ? front.url : null;
+  if (!front || isToolUrl(front.url) || !spaceEntryOf(front.url)) return null;
+  const [, , page, id] = splitTabUrl(front.url).pathname.split("/");
+  return page === "autopilots" && !id && !guest ? null : front.url;
 }
 
 /**

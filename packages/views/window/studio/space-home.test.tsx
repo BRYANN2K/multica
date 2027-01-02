@@ -51,7 +51,7 @@ describe("the space's list", () => {
   it("lists the space then the settings' sections, and lights where one is", async () => {
     mountInWorkspace(<StudioSpaceList wsId={WS} url="/acme/settings?tab=taxonomy" />, seed);
     const [space, settings] = screen.getAllByRole("list");
-    expect(names(space!)).toEqual(["Agents3", "Machines2", "Skills2", "Documents1", "Automations", "Usage and costs"]);
+    expect(names(space!)).toEqual(["Agents3", "Machines2", "Skills2", "Documents1", "Usage and costs"]);
     expect(names(settings!)).toEqual(
       ["Studios and steps", "Connections", "Members and workspace", "Appearance", "You", "Notifications", "Shortcuts", "Tools of this Mac", "Advanced"],
     );

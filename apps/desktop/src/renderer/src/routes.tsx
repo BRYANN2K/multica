@@ -31,7 +31,7 @@ const RuntimeSettingsPage = lazy(() => import("./pages/runtime-detail-page").the
 const ChatPreviewRoute = lazy(() => import("./pages/chat-preview-page").then((m) => ({ default: m.ChatPreviewRoute })));
 const AttachmentPreviewRoute = lazy(() => import("./pages/attachment-preview-page").then((m) => ({ default: m.AttachmentPreviewRoute })));
 const ProjectsPage = lazy(() => import("@multica/views/projects/components").then((m) => ({ default: m.ProjectsPage })));
-const AutopilotsPage = lazy(() => import("@multica/views/autopilots/components").then((m) => ({ default: m.AutopilotsPage })));
+const AutomationsRoute = lazy(() => import("./fork/studio/automations-route").then((m) => ({ default: m.AutomationsRoute })));
 const MyIssuesPage = lazy(() => import("@multica/views/my-issues").then((m) => ({ default: m.MyIssuesPage })));
 const SkillsPage = lazy(() => import("@multica/views/skills").then((m) => ({ default: m.SkillsPage })));
 const AppsPage = lazy(() => import("@multica/views/apps").then((m) => ({ default: m.AppsPage })));
@@ -134,7 +134,7 @@ export const appRoutes: RouteObject[] = [
           { path: "projects", element: <ProjectsPage /> },
           { path: "projects/:id", element: <ProjectDetailPage /> },
           { path: "projects/:id/factory", element: <StudioRoute /> },
-          { path: "autopilots", element: <AutopilotsPage /> },
+          { path: "autopilots", element: <AutomationsRoute /> },
           { path: "autopilots/:id", element: <AutopilotDetailPage /> },
           {
             path: "my-issues",

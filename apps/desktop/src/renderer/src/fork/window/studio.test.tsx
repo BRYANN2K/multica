@@ -26,6 +26,10 @@ vi.mock("@multica/core/chat", async () => {
   return { useChatStore };
 });
 
+const who = vi.hoisted(() => ({ guest: false }));
+vi.mock("@multica/core/permissions", async (original) => ({ ...(await original<object>()), useIsGuest: () => who.guest }));
+vi.mock("@multica/core/paths", async (original) => ({ ...(await original<object>()), useCurrentWorkspace: () => ({ id: "ws" }) }));
+
 const group = () => useTabStore.getState().byWorkspace.acme!;
 const pick = (projectId: string | null) =>
   act(() => (chat.picked = projectId, chat.listeners.forEach((listener) => listener())));
@@ -74,5 +78,16 @@ describe("studio home project", () => {
     expect(result.current).toBe("/acme/agents");
     act(() => void useTabStore.getState().openTab("/acme/terminal/t1", "", { activate: true }));
     expect(result.current).toBeNull();
+  });
+
+  it("gives the automations no list, which the dock leads to, but for a guest", () => {
+    act(() => useTabStore.getState().navigateActiveSession("/acme/autopilots?automation=a1"));
+    expect(renderHook(() => useSpaceUrl()).result.current).toBeNull();
+    who.guest = true;
+    expect(renderHook(() => useSpaceUrl()).result.current).not.toBeNull();
+    who.guest = false;
+    // All the settings of one are a page of the space.
+    act(() => useTabStore.getState().navigateActiveSession("/acme/autopilots/a1"));
+    expect(renderHook(() => useSpaceUrl()).result.current).toBe("/acme/autopilots/a1");
   });
 });

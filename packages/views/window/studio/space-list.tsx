@@ -111,7 +111,8 @@ export function StudioSpaceList({ wsId, url }: { wsId: string; url: string }) {
   const runtimes = useQuery({ ...runtimeListOptions(wsId), enabled: !guest }).data;
   const skills = useQuery({ ...skillListOptions(wsId), enabled: !guest }).data?.length;
   const { data: docs } = useQuery({ ...docTreeOptions(wsId), select: (tree) => tree.docs.length });
-  const automations = useQuery(autopilotListOptions(wsId)).data?.length;
+  // The dock has this entry for everyone but a guest.
+  const automations = useQuery({ ...autopilotListOptions(wsId), enabled: guest }).data?.length;
   // What the person hid from the sidebar stays hidden here.
   const { showDocs, showAutomation } = useV1SidebarPrefs(wsId);
 
@@ -120,7 +121,7 @@ export function StudioSpaceList({ wsId, url }: { wsId: string; url: string }) {
     machines: { href: paths.runtimes(), icon: Server, label: tLayout(($) => $.nav.runtimes), count: runtimes && countRuntimeMachines(runtimes), shown: !guest },
     skills: { href: paths.skills(), icon: BookOpenText, label: tLayout(($) => $.nav.skills), count: skills, shown: !guest },
     documents: { href: paths.docs(), icon: FileText, label: t(($) => $.studio.documents), count: docs, shown: showDocs },
-    automations: { href: paths.autopilots(), icon: Repeat, label: tLayout(($) => $.nav.autopilots), count: automations, shown: showAutomation },
+    automations: { href: paths.autopilots(), icon: Repeat, label: tLayout(($) => $.nav.autopilots), count: automations, shown: guest && showAutomation },
     usage: { href: paths.usage(), icon: Gauge, label: t(($) => $.studio.usage), shown: !guest },
   };
 
