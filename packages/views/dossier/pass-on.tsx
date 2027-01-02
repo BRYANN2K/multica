@@ -24,7 +24,7 @@ import type { FactoryWorkflow, HandoffIssueRef, Issue, IssueStatus } from "@mult
 import { Button } from "@multica/ui/components/ui/button";
 import { Checkbox } from "@multica/ui/components/ui/checkbox";
 import { Spinner } from "@multica/ui/components/ui/spinner";
-import { ArrowRight, Undo2 } from "@multica/ui/icons";
+import { Send, Undo2 } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { FinishButton } from "../delivery/finish-button";
 import { FactorySelect } from "../factory/select";
@@ -245,7 +245,7 @@ export function PassOn({ issue, onDone }: { issue: Issue; onDone?: () => void })
         )}
         {inPipeline && others.length > 0 && supported && (
           <Button size="sm" className="ml-auto" disabled={busy || design.loading || chosen.length === 0} onClick={() => void go()}>
-            {busy ? <Spinner className="size-3.5" /> : <ArrowRight aria-hidden />}
+            {busy ? <Spinner className="size-3.5" /> : <Send aria-hidden />}
             {chosen.length === 0
               ? t(($) => $.pass.go_none)
               : chosen.length === 1

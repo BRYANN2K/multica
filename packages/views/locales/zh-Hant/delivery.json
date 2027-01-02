@@ -33,6 +33,7 @@
     "held": "已符合",
     "not_held": "未符合",
     "unverified": "未檢查",
+    "unapproved": "尚未核准的畫面：{{screens}}",
     "decided": "已決定的事項，每行一條",
     "not_checked": "未檢查的內容，每行一條",
     "links": "連結",

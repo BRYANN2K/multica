@@ -9,7 +9,8 @@
  *   first with the exact seen `expectedUpdatedAt`, then moves the task by its
  *   workflow. Handles 409 stale versions, partial failures (retrying only the
  *   task move), double-clicks, a task moved by someone else meanwhile, and
- *   warns about canvas automations.
+ *   warns about canvas automations. On the last step of a studio that another
+ *   follows, the task does not move: the dialog that passes it on opens.
  * - The move to the step that follows in the task's lane, without an approval.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -41,15 +42,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@multica/ui/components/ui/dialog";
-import { ArrowRight, PencilLine, Stamp, TriangleAlert } from "@multica/ui/icons";
+import { ArrowRight, PencilLine, Send, Stamp, TriangleAlert } from "@multica/ui/icons";
 import { toast } from "sonner";
 import { titleLinkPayload } from "../../common/title-link";
+import { openPassTask } from "../../delivery/open";
+import { PassTaskButton } from "../../delivery/pass-buttons";
+import { usePassing } from "../../delivery/use-passing";
 import { useLocale, useT } from "../../i18n";
 import { useTaskHold, useTaskWorkflow } from "../../issues/components/task-flow";
 import { useStatusLabel } from "../../issues/utils/status-label";
 import { useDesignCanvasHost } from "../../platform";
 import { agentMention } from "../../projects/components/plan/plan-actions";
 import { addressTo, chatStanding } from "../../task-chat/standing";
+import { useStepExits } from "../../task-chat/step-exits";
 import { useTaskCanvasEntry, useTaskCanvasLiveStore } from "./canvas-live-context-store";
 import { overviewOptions } from "./use-design-docs";
 import { useGuardedMove } from "./use-guarded-move";
@@ -160,8 +165,8 @@ export interface CanvasTaskActionsProps {
   onSendMessage?: (content: string) => Promise<boolean>;
   /** Called when approval or a 409 conflict returns a newer frame revision. */
   onFrameUpdated?: (frame: CanvasFrameSummary) => void;
-  /** Whether the task can be moved on without an approval; not where it is passed to another studio instead. */
-  offersNext?: boolean;
+  /** Another decision comes first: none of these is the main button. */
+  quiet?: boolean;
   className?: string;
 }
 
@@ -196,6 +201,11 @@ export function useCanvasApproval(
   const surfaceUnavailable = surfaceGone || !!stored?.unavailable;
 
   const nextStatus = stepExits(workflow && workflowForLane(workflow, issue.lane_key, issue.status), issue.status, (status) => categoryOf(status) === "closed").next;
+  const { ends, merge, pending } = useStepExits(issue, workflow, []);
+  const { goesOn, pending: reading } = usePassing(issue);
+  const passes = ends && !merge && goesOn && !readOnly && !guest;
+  // Approving could finish a task that another studio waits for: not before that is known.
+  const known = !pending && !(ends && reading);
   const ownCanvasId = canvasUrl ? parseCanvasLocation(canvasUrl, canvasUrl)?.canvasId : undefined;
 
   // Approval is strictly person-only, requires an exact seen revision and a workflow next step.
@@ -211,16 +221,27 @@ export function useCanvasApproval(
     Boolean(frame) &&
     typeof frame?.updatedAt === "number" &&
     frame.updatedAt >= 0 &&
-    Boolean(nextStatus);
+    known &&
+    (passes || Boolean(nextStatus));
+  const approved = isApprovedFrame(frame);
 
   return {
     selection,
     signedOut,
     surfaceUnavailable,
     nextStatus,
+    /** The step ends its studio's work and another studio follows. */
+    passes,
+    ends,
+    /** Whether the end of the step is known: the code that is not in, the studio that follows. */
+    known,
+    approved,
     canApprove,
+    /** The frame is what waits for the person; once approved, where the task is passed on it is the passing. */
+    toApprove: canApprove && !(passes && approved),
     ask: () => {
-      if (canApprove && canvasUrl && frame && nextStatus) setApproving({ canvasUrl, frame, from: issue.status, next: nextStatus });
+      const next = passes ? null : nextStatus;
+      if (canApprove && canvasUrl && frame && next !== undefined) setApproving({ canvasUrl, frame, from: issue.status, next });
     },
     dialog: approving && (
       <CanvasApproveDialog
@@ -245,13 +266,13 @@ export function CanvasTaskActions({
   surfaceUnavailable: surfaceGone = false,
   onSendMessage,
   onFrameUpdated,
-  offersNext = true,
+  quiet = false,
   className,
 }: CanvasTaskActionsProps) {
   const { t } = useT("factory");
   const { send: defaultSend, isPending: sendingDefault } = useSendTaskChatMessage(issue, guest);
   const [sendingNotes, setSendingNotes] = useState(false);
-  const { selection, signedOut, surfaceUnavailable, nextStatus, canApprove, ask, dialog } = useCanvasApproval(issue, {
+  const { selection, signedOut, surfaceUnavailable, nextStatus, passes, ends, known, approved, canApprove, toApprove, ask, dialog } = useCanvasApproval(issue, {
     canvasUrl,
     selection: propSelection,
     readOnly,
@@ -317,19 +338,24 @@ export function CanvasTaskActions({
         )}
       </Button>
 
-      {!readOnly && offersNext && nextStatus && <NextStepButton issue={issue} next={nextStatus} />}
+      {!readOnly && !passes && known && nextStatus && <NextStepButton issue={issue} next={nextStatus} ends={ends} />}
 
-      <Button
-        type="button"
-        variant="default"
-        size="xs"
-        disabled={!canApprove}
-        title={nextStatus ? undefined : t(($) => $.view.canvas.no_next_step)}
-        onClick={ask}
-      >
-        <Stamp aria-hidden className="size-3.5" />
-        <span>{t(($) => $.view.canvas.approve)}</span>
-      </Button>
+      {!(passes && approved) && (
+        <Button
+          type="button"
+          // One main button: the passing, where there is no frame to approve first.
+          variant={quiet || (passes && !toApprove) ? "outline" : "default"}
+          size="xs"
+          disabled={!canApprove}
+          title={nextStatus || passes ? undefined : t(($) => $.view.canvas.no_next_step)}
+          onClick={ask}
+        >
+          <Stamp aria-hidden className="size-3.5" />
+          <span>{t(($) => $.view.canvas.approve)}</span>
+        </Button>
+      )}
+
+      {passes && <PassTaskButton issue={issue} size="xs" variant={quiet || toApprove ? "outline" : "default"} />}
 
       {dialog}
     </div>
@@ -337,7 +363,7 @@ export function CanvasTaskActions({
 }
 
 /** Sends the task to the step that follows in its lane, named as the workspace names it. */
-function NextStepButton({ issue, next }: { issue: Issue; next: string }) {
+function NextStepButton({ issue, next, ends }: { issue: Issue; next: string; /** It finishes the task. */ ends: boolean }) {
   const { t } = useT("factory");
   const wsId = useWorkspaceId();
   const stepName = useStatusLabel(wsId);
@@ -397,7 +423,7 @@ function NextStepButton({ issue, next }: { issue: Issue; next: string }) {
       title={agent ? `${label} · ${agent}` : label}
       onClick={() => void go()}
     >
-      <ArrowRight aria-hidden className="size-3.5" />
+      {ends ? <Send aria-hidden className="size-3.5" /> : <ArrowRight aria-hidden className="size-3.5" />}
       <span className="truncate @max-5xl/header:sr-only">
         {label}
       </span>
@@ -405,12 +431,17 @@ function NextStepButton({ issue, next }: { issue: Issue; next: string }) {
   );
 }
 
+/** Signed off in its canvas, in the version on screen. */
+export const isApprovedFrame = (frame: CanvasFrameSummary | null | undefined) =>
+  frame?.approval?.category === "approved" || frame?.approval?.category === "done";
+
 export interface ApprovalSeen {
   canvasUrl: string;
   frame: CanvasFrameSummary;
-  /** The step the task was on, and the one that followed it. */
+  /** The step the task was on. */
   from: string;
-  next: string;
+  /** The one that followed it; null where the task is passed on to another studio instead. */
+  next: string | null;
 }
 
 type ApprovePhase =
@@ -457,7 +488,7 @@ export function CanvasApproveDialog({
   }, []);
 
   const busy = phase === "approving-canvas" || phase === "moving-task";
-  const targetStepLabel = stepName(next as IssueStatus);
+  const targetStepLabel = next === null ? "" : stepName(next as IssueStatus);
   const displayName = sanitizeCanvasText(seenFrame.name, 120) || t(($) => $.view.canvas.plain_frame);
 
   const stop = (at: ApprovePhase, message: string) => {
@@ -486,6 +517,11 @@ export function CanvasApproveDialog({
   };
 
   const moveTask = async () => {
+    if (next === null) {
+      toast.success(t(($) => $.view.canvas.approve_done_passing));
+      onClose();
+      return openPassTask(issue.id);
+    }
     setPhase("moving-task");
     setErrorMessage(null);
     try {
@@ -542,6 +578,11 @@ export function CanvasApproveDialog({
       setSeenFrame(result.frame);
       setCanvasApproved(true);
       onFrameUpdated?.(result.frame);
+      // What leaves is read from the canvas: this frame counts as approved there.
+      const canvasId = parseCanvasLocation(canvasUrl, canvasUrl)?.canvasId;
+      if (next === null && host.readCanvasFrames && canvasId) {
+        await queryClient.fetchQuery({ ...overviewOptions(host, canvasUrl, canvasId), staleTime: 0 }).catch(() => null);
+      }
       await moveTask();
     } finally {
       inFlightRef.current = false;
@@ -553,7 +594,7 @@ export function CanvasApproveDialog({
       <DialogContent className="sm:max-w-md" aria-label={t(($) => $.view.canvas.approve_title)}>
         <DialogHeader>
           <DialogTitle>{t(($) => $.view.canvas.approve_title)}</DialogTitle>
-          <DialogDescription>{t(($) => $.view.canvas.approve_lead, { step: targetStepLabel })}</DialogDescription>
+          <DialogDescription>{next === null ? t(($) => $.view.canvas.approve_lead_passing) : t(($) => $.view.canvas.approve_lead, { step: targetStepLabel })}</DialogDescription>
         </DialogHeader>
 
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-md border bg-muted/40 p-3 text-caption">
@@ -565,8 +606,12 @@ export function CanvasApproveDialog({
           <dd className="tabular-nums text-foreground">
             {formatRevisionTime(seenFrame.updatedAt, locale)}
           </dd>
-          <dt className="text-muted-foreground">{t(($) => $.view.canvas.approve_next_label)}</dt>
-          <dd className="font-medium text-foreground">{targetStepLabel}</dd>
+          {next !== null && (
+            <>
+              <dt className="text-muted-foreground">{t(($) => $.view.canvas.approve_next_label)}</dt>
+              <dd className="font-medium text-foreground">{targetStepLabel}</dd>
+            </>
+          )}
         </dl>
 
         <div

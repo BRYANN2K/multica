@@ -67,7 +67,7 @@ export function ViewBox({
   return (
     <section aria-label={title} className={cn("flex min-w-0 flex-col gap-2 rounded-card border bg-card p-3 shadow-surface", className)}>
       <header className="flex min-w-0 items-center gap-2">
-        <Icon aria-hidden className="size-3.5 shrink-0 text-brand" />
+        <Icon aria-hidden className="size-3.5 shrink-0 text-(--box-icon,var(--brand))" />
         <h3 className="min-w-0 truncate text-label font-semibold">{title}</h3>
         {aside != null && <span className={cn("ml-auto shrink-0 text-caption font-medium tabular-nums", TONE[tone])}>{aside}</span>}
       </header>

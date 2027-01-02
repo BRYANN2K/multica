@@ -75,6 +75,8 @@
    place-frame). A theme that names its own colors comes after and keeps them. */
 :root:where([data-window-frame="studio"]) {
   --brand: color-mix(in oklab, var(--studio-accent, var(--category)) 82%, var(--app-shell));
+  /* The icons of the boxes inside a page keep the violet in every studio. */
+  --box-icon: color-mix(in oklab, var(--category) 82%, var(--app-shell));
   --ring: color-mix(in oklab, var(--studio-accent, var(--category)) 88%, var(--app-shell));
   /* Work under way is told in the accent too: no second blue in the frame. */
   --info: var(--brand);

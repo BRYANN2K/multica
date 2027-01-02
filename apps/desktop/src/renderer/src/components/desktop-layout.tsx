@@ -80,6 +80,7 @@ import { TabBar } from "./tab-bar";
 import { TabContent } from "./tab-content";
 import { WindowOverlay } from "./window-overlay";
 import { BrowserHost, DesignCanvasHost, FilesPanel, IssueCodeHost, PlanBridge, WorkbenchControls, WorkbenchSync } from "@/fork/workbench";
+import { DesignCanvasProvider } from "@/fork/design-canvas";
 import { KeptPages } from "@/fork/studio/kept-pages";
 import { PageRail } from "@/fork/studio/page-rail";
 import { useStudioPage } from "@/fork/studio/store";
@@ -897,7 +898,8 @@ export function DesktopShell() {
             </UpdatePromptProvider>
           </SidebarProvider>
         </PlaceFrame>
-        {slug && <ModalRegistry />}
+        {/* A dialog that passes a task on reads the screens of its canvas. */}
+        {slug && <DesignCanvasProvider><ModalRegistry /></DesignCanvasProvider>}
         {slug && <SearchCommand />}
         <DesktopDaemonLogsDialog
           open={daemonLogsOpen}

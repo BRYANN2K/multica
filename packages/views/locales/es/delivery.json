@@ -33,6 +33,7 @@
     "held": "Cumplido",
     "not_held": "No cumplido",
     "unverified": "Sin comprobar",
+    "unapproved": "Pantallas aún sin aprobar: {{screens}}",
     "decided": "Lo que se decidió, una por línea",
     "not_checked": "Lo que no se comprobó, una por línea",
     "links": "Enlaces",

@@ -33,6 +33,7 @@
     "held": "Atendido",
     "not_held": "Não atendido",
     "unverified": "Não verificado",
+    "unapproved": "Telas ainda não aprovadas: {{screens}}",
     "decided": "O que foi decidido, um por linha",
     "not_checked": "O que não foi verificado, um por linha",
     "links": "Links",

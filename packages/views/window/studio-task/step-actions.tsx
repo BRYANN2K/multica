@@ -21,7 +21,7 @@ import type { Issue, IssueStatus } from "@multica/core/types";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { agentListOptions, squadListOptions } from "@multica/core/workspace/queries";
 import { Button } from "@multica/ui/components/ui/button";
-import { ArrowRight, Check, Square, TriangleAlert, Undo2 } from "@multica/ui/icons";
+import { ArrowRight, Check, Send, Square, TriangleAlert, Undo2 } from "@multica/ui/icons";
 import { AskBackButton, PassTaskButton } from "../../delivery/pass-buttons";
 import { usePassing } from "../../delivery/use-passing";
 import { MakeFindingTasksButton, useFindingsLeft } from "../../dossier/findings";
@@ -175,7 +175,7 @@ function Exits({
       {merge ? (
         <TaskMerge issue={issue} pull={merge} label={words.merge} compact />
       ) : canvas ? (
-        <CanvasTaskActions issue={issue} offersNext={!passes} />
+        <CanvasTaskActions issue={issue} quiet={quiet} />
       ) : approvable ? (
         <Button size="sm" onClick={() => setApproving(true)}>
           <Check />
@@ -184,11 +184,12 @@ function Exits({
       ) : next && !passes ? (
         // At the end of its studio a task is passed on; finishing it there is a choice of that dialog.
         <Button size="sm" variant={quiet ? "outline" : "default"} title={words.onHint} disabled={update.isPending} onClick={() => move(next)}>
-          {words.onHint ? <Check /> : <ArrowRight />}
+          {words.onHint ? <Check /> : ends ? <Send /> : <ArrowRight />}
           {words.on}
         </Button>
       ) : null}
-      {(passes || isDossier(text)) && <PassTaskButton issue={issue} variant={passes && !canvas && !quiet ? "default" : "outline"} />}
+      {/* On the canvas its own actions pass the task on: which is the main one depends on the frame. */}
+      {(passes ? !canvas : isDossier(text)) && <PassTaskButton issue={issue} variant={passes && !quiet ? "default" : "outline"} />}
       {approving && approvable && (
         <ApproveDialog
           issue={issue}

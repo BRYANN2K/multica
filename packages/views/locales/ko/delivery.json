@@ -33,6 +33,7 @@
     "held": "충족",
     "not_held": "미충족",
     "unverified": "미확인",
+    "unapproved": "아직 승인되지 않은 화면: {{screens}}",
     "decided": "결정한 사항(한 줄에 하나)",
     "not_checked": "확인하지 않은 사항(한 줄에 하나)",
     "links": "링크",

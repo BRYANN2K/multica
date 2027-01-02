@@ -33,6 +33,7 @@
     "held": "已满足",
     "not_held": "未满足",
     "unverified": "未检查",
+    "unapproved": "尚未批准的屏幕：{{screens}}",
     "decided": "已决定的事项，每行一条",
     "not_checked": "未检查的内容，每行一条",
     "links": "链接",
