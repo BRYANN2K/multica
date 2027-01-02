@@ -706,7 +706,8 @@
       "next_rules": "拉取请求 #{{number}} 中 {{file}} 的规则",
       "next_left": "尚待处理",
       "next_not_approved": "{{screen}}：未批准",
-      "next_missing": "{{screen}}：未绘制{{state}}"
+      "next_missing": "{{screen}}：未绘制{{state}}",
+      "next_unread": "无法读取设计画布上的画面"
     }
   },
   "task_sheet": {

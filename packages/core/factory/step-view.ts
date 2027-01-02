@@ -9,6 +9,11 @@ export type StepView = (typeof STEP_VIEWS)[number];
 export const isStepView = (value: string | undefined): value is StepView =>
   (STEP_VIEWS as readonly string[]).includes(value ?? "");
 
+/** Whether a step comes after the live design canvas, among the steps the task takes. */
+export function followsCanvas(steps: readonly { status_key: string; view?: string }[], stepKey: string): boolean {
+  return steps.slice(0, Math.max(0, steps.findIndex((step) => step.status_key === stepKey))).some((step) => step.view === "canvas");
+}
+
 /**
  * The view a step opens with. A kind this build does not know, from a newer
  * server, is the document.

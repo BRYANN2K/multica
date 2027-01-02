@@ -5,6 +5,8 @@ export interface TaskViewProps {
   issue: Issue;
   /** What this workspace calls the step the view is for. */
   stepName: string;
+  /** The status key of that step. */
+  stepKey?: string;
   /** Looked at after the fact, or by a guest: nothing is changed from here. */
   readOnly: boolean;
   /** A guest sees no runs, code or environments. */

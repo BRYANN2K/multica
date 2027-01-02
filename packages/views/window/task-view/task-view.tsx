@@ -163,6 +163,7 @@ function StepCentre({ issue, guest, lookedAt, onLook, onSheetChange, onOpenChat,
           key={`${kind}:${stepKey}`}
           issue={issue}
           stepName={stepName(stepKey)}
+          stepKey={stepKey}
           readOnly={past || guest}
           actionsElsewhere={actionsElsewhere}
           guest={guest}

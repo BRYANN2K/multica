@@ -15,20 +15,20 @@ type ButtonLook = Pick<React.ComponentProps<typeof Button>, "size" | "variant" |
 
 /** A dossier is decided on even where no other studio can take it: it can go back, aside or be dropped. */
 function useDecision(issue: Issue) {
-  const { canPass, canAskBack, guest } = usePassing(issue);
+  const { canPass, canAskBack, guest, next } = usePassing(issue);
   const dossier = isDossier(issue.description) && !guest;
-  return { dossier, offered: canPass || dossier, canAskBack };
+  return { dossier, offered: canPass || dossier, canAskBack, next };
 }
 
 export function PassTaskButton({ issue, ...look }: { issue: Issue } & ButtonLook) {
   const { t } = useT("delivery");
   const { t: tDossier } = useT("dossier");
-  const { dossier, offered } = useDecision(issue);
+  const { dossier, offered, next } = useDecision(issue);
   if (!offered) return null;
   return (
     <Button size="sm" variant="outline" {...look} onClick={() => openPassTask(issue.id)}>
       <ArrowRight />
-      {dossier ? tDossier(($) => $.pass.open_dialog) : t(($) => $.pass.open_dialog)}
+      {dossier ? tDossier(($) => $.pass.open_dialog) : next ? t(($) => $.pass.send, { studio: next.name }) : t(($) => $.pass.open_dialog)}
     </Button>
   );
 }
