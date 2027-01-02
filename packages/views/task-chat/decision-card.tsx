@@ -7,6 +7,7 @@
  */
 import { useState } from "react";
 import { toast } from "sonner";
+import { isDossier } from "@multica/core/dossier";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { workflowStep } from "@multica/core/issue-workflows";
 import { useUpdateIssue } from "@multica/core/issues/mutations";
@@ -97,7 +98,7 @@ export function DecisionCard({
             {starts && !words.onHint ? t(($) => $.decision.starts, { step: stepName(next), agent: starts }) : words.on}
           </Button>
         ) : null}
-        {ends && !merge && <PassTaskButton issue={issue} variant="default" />}
+        {((ends && !merge) || isDossier(text)) && <PassTaskButton issue={issue} variant={ends && !merge ? "default" : "outline"} />}
       </div>
       {approving && approvable && (
         <ApproveDialog

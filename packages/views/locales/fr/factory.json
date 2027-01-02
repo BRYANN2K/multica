@@ -267,7 +267,7 @@
     "after_merge_note": "La branche qui publie se règle sur le dépôt du projet. Chaque étape choisie lance son responsable.",
     "view": "Ce qu’affiche le centre",
     "view_default": "Par défaut",
-    "view_default_note": "La demande, ou la relecture quand une pull request est ouverte.",
+    "view_default_note": "La demande ou son dossier, ou la relecture quand une pull request est ouverte.",
     "view_unknown": "Vue inconnue ({{kind}})"
   },
   "changes": {
@@ -293,7 +293,8 @@
     "zone_removed": "Zone retirée : {{name}}",
     "zone_changed": "Zone modifiée : {{name}}",
     "after_merge": "Où vont les tâches après la fusion",
-    "view": "{{name}} : ce qu’affiche le centre"
+    "view": "{{name}} : ce qu’affiche le centre",
+    "starting_points": "Points de départ modifiés"
   },
   "problems": {
     "name": "Donnez un nom à l’usine.",
@@ -494,7 +495,8 @@
       "criteria": "Critères",
       "preview": "Aperçu",
       "review": "Relecture",
-      "release": "Mise en production"
+      "release": "Mise en production",
+      "dossier": "Dossier"
     },
     "past": "{{step}} : étape passée",
     "back": "Revenir à {{step}}",

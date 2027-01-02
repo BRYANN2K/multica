@@ -7,6 +7,7 @@
 
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { isDossier } from "@multica/core/dossier";
 import { stepView, type StepView } from "@multica/core/factory/step-view";
 import { issuePullRequestsOptions } from "@multica/core/github";
 import { useWorkspaceId } from "@multica/core/hooks";
@@ -112,7 +113,7 @@ export function useStepViewKind(issue: Issue, guest: boolean, lookedAt: string |
   // `ask` again: a query that is off still hands back what another read cached.
   const openPull = ask && !!pulls.data?.pull_requests.some((pr) => pr.state === "open");
   return {
-    kind: stepView(setting, { openPull, past }),
+    kind: stepView(setting, { openPull, past, dossier: isDossier(issue.description) }),
     stepKey,
     past,
     loading: unknown || (ask && pulls.isPending),

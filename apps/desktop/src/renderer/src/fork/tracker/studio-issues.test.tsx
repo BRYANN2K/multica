@@ -220,10 +220,25 @@ describe("the list", () => {
   });
 });
 
+/** The title, the project, the studio and the step, folded under one line. */
+const unfold = async () => fireEvent.click(await screen.findByRole("button", { name: /^Shop · / }, LONG));
+
 describe("making a task", () => {
+  it("starts the discussion where the work begins, and opens it", async () => {
+    show();
+    await ready();
+    expect(screen.queryByRole("combobox", { name: "Starts in" })).toBeNull();
+    await press("Discuss in Taller");
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/acme/issues/EX-11"), LONG);
+    expect(createIssue).toHaveBeenCalledWith(expect.objectContaining({ title: "Title 1", workflow_id: "wf-taller", status: "taller-espera" }));
+    expect(api.updateIssue).toHaveBeenCalledWith("i11", { status: "taller-corte" });
+    expect(api.setIssueMetadata).toHaveBeenCalledWith("i11", "linear.ABC-1", expect.any(String));
+  });
+
   it("starts it in the studio chosen among the project's", async () => {
     show();
     await ready();
+    await unfold();
     // The first studio until another one is chosen.
     const where = await screen.findByRole("combobox", { name: "Starts in" }, LONG);
     await waitFor(() => expect(where.textContent).toContain("Taller"), LONG);
@@ -241,6 +256,7 @@ describe("making a task", () => {
     studios = [STUDIOS[1]!];
     show();
     await ready();
+    await unfold();
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Starts in" }).textContent).toContain("Horno"), LONG);
     await press("Create the task");
     await waitFor(() => expect(createIssue).toHaveBeenCalledWith(expect.objectContaining({ workflow_id: "wf-horno", status: "horno-masa", suppress_run: true })), LONG);
@@ -312,9 +328,9 @@ describe("the keyboard", () => {
     expect((await screen.findByRole("checkbox", { name: "Choose ABC-2" })).getAttribute("aria-checked")).toBe("true");
     key("x");
     await waitFor(() => expect(screen.getByRole("checkbox", { name: "Choose ABC-2" }).getAttribute("aria-checked")).toBe("false"));
-    await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "Create the task" }).disabled).toBe(false), LONG);
+    await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "Discuss in Taller" }).disabled).toBe(false), LONG);
     key("Enter");
-    expect(document.activeElement?.textContent).toBe("Create the task");
+    expect(document.activeElement?.textContent).toBe("Discuss in Taller");
   });
 
   it("opens the task of an issue that has one", async () => {

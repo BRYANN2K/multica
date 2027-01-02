@@ -2,6 +2,7 @@
 
 /** The doors to passing a task on and to asking back, absent where neither can be done. */
 
+import { isDossier } from "@multica/core/dossier";
 import type { Issue } from "@multica/core/types";
 import { ArrowRight, MessageCircle } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
@@ -12,13 +13,22 @@ import { usePassing } from "./use-passing";
 
 type ButtonLook = Pick<React.ComponentProps<typeof Button>, "size" | "variant" | "className">;
 
+/** A dossier is decided on even where no other studio can take it: it can go back, aside or be dropped. */
+function useDecision(issue: Issue) {
+  const { canPass, canAskBack, guest } = usePassing(issue);
+  const dossier = isDossier(issue.description) && !guest;
+  return { dossier, offered: canPass || dossier, canAskBack };
+}
+
 export function PassTaskButton({ issue, ...look }: { issue: Issue } & ButtonLook) {
   const { t } = useT("delivery");
-  if (!usePassing(issue).canPass) return null;
+  const { t: tDossier } = useT("dossier");
+  const { dossier, offered } = useDecision(issue);
+  if (!offered) return null;
   return (
     <Button size="sm" variant="outline" {...look} onClick={() => openPassTask(issue.id)}>
       <ArrowRight />
-      {t(($) => $.pass.open_dialog)}
+      {dossier ? tDossier(($) => $.pass.open_dialog) : t(($) => $.pass.open_dialog)}
     </Button>
   );
 }
@@ -36,13 +46,14 @@ export function AskBackButton({ issue, ...look }: { issue: Issue } & ButtonLook)
 
 export function PassMenuItems({ issue, primitives: P }: { issue: Issue; primitives: MenuPrimitives }) {
   const { t } = useT("delivery");
-  const { canPass, canAskBack } = usePassing(issue);
+  const { t: tDossier } = useT("dossier");
+  const { dossier, offered, canAskBack } = useDecision(issue);
   return (
     <>
-      {canPass && (
+      {offered && (
         <P.Item onClick={() => openPassTask(issue.id)}>
           <ArrowRight className="h-3.5 w-3.5" />
-          {t(($) => $.pass.open_dialog)}
+          {dossier ? tDossier(($) => $.pass.open_dialog) : t(($) => $.pass.open_dialog)}
         </P.Item>
       )}
       {canAskBack && (

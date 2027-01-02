@@ -1,0 +1,316 @@
+{
+  "editor": {
+    "title": "Starting points",
+    "none": "Without one, a new task is a plain message box.",
+    "add": "Add a starting point",
+    "add_template": "From a template",
+    "new_name": "New starting point",
+    "name": "Name",
+    "help": "One line of help",
+    "example": "An example",
+    "color": "Color",
+    "lane": "Lane it opens",
+    "lane_default": "The default lane",
+    "sections": "Sections of the dossier",
+    "section_add": "Add a section",
+    "section_new": "New section",
+    "section_title": "Section title",
+    "section_help": "What goes in it",
+    "section_kind": "Kind of section",
+    "key": "Key for agents and the CLI",
+    "fields": "Asked at the start",
+    "field_add": "Add a question",
+    "field_new": "New question",
+    "field_label": "Question",
+    "field_long": "A few lines",
+    "field_required": "Required",
+    "audit": "An audit: it looks and changes nothing",
+    "areas": "What can be looked at",
+    "area_add": "Add a thing to look at",
+    "area_new": "New area",
+    "area_name": "Name",
+    "area_help": "What it covers",
+    "move_up": "Move up",
+    "move_down": "Move down",
+    "remove": "Remove {{name}}",
+    "invalid": "“{{name}}” needs a name, and each of its parts a key of its own."
+  },
+  "kind": {
+    "text": "Text",
+    "list": "List",
+    "options": "Options to compare",
+    "criteria": "Criteria",
+    "sources": "Sources",
+    "findings": "Audit findings",
+    "unchecked": "Not looked at"
+  },
+  "templates": {
+    "feature": {
+      "name": "Feature",
+      "help": "A real piece of product: look around, argue, then design.",
+      "fields": {
+        "appetite": "How much time is it worth?"
+      },
+      "sections": {
+        "pitch": {
+          "title": "Pitch",
+          "help": "The problem and the smallest useful answer."
+        },
+        "sources": {
+          "title": "What exists",
+          "help": "Links read, and what each one says."
+        },
+        "options": {
+          "title": "Options",
+          "help": "Two or three ways, doing nothing among them."
+        },
+        "criteria": {
+          "title": "Criteria",
+          "help": "One numbered line each: AC-1, AC-2..."
+        },
+        "appetite": {
+          "title": "Appetite",
+          "help": "The time it is worth, not an estimate."
+        },
+        "out_of_scope": {
+          "title": "Out of scope",
+          "help": "What will not be done."
+        }
+      }
+    },
+    "bug": {
+      "name": "Bug",
+      "help": "Reproduce it, find the cause, then fix it.",
+      "fields": {
+        "repro": "How to see it"
+      },
+      "sections": {
+        "repro": {
+          "title": "How to see it",
+          "help": "Steps, what happens and what should."
+        },
+        "cause": {
+          "title": "Cause",
+          "help": "Why it happens, with the proof."
+        },
+        "criteria": {
+          "title": "Criteria",
+          "help": "What must hold once it is fixed."
+        }
+      }
+    },
+    "decision": {
+      "name": "A question to settle",
+      "help": "An answer is wanted, not code.",
+      "sections": {
+        "question": {
+          "title": "Question",
+          "help": "What has to be decided, and by when."
+        },
+        "options": {
+          "title": "Options",
+          "help": "Each answer, with what it costs."
+        },
+        "sources": {
+          "title": "Sources",
+          "help": "Links read, and what each one says."
+        }
+      }
+    },
+    "audit": {
+      "name": "Audit",
+      "help": "Look at what exists, change nothing. Each finding can become a task.",
+      "fields": {
+        "scope": "What should be checked first?"
+      },
+      "sections": {
+        "findings": {
+          "title": "Findings",
+          "help": "Each with its severity, source and proof."
+        },
+        "holds": {
+          "title": "What holds",
+          "help": "What was checked and is sound."
+        },
+        "unchecked": {
+          "title": "Not looked at",
+          "help": "What was left out, and why."
+        }
+      },
+      "areas": {
+        "product": {
+          "name": "Product",
+          "help": "What is missing, unused or contradicts itself"
+        },
+        "use": {
+          "name": "Ease of use",
+          "help": "Journeys, accessibility, consistency"
+        },
+        "code": {
+          "name": "Code",
+          "help": "Security, debt, tests, speed"
+        },
+        "running": {
+          "name": "In production",
+          "help": "Errors, slowness, backups, costs"
+        }
+      }
+    }
+  },
+  "start": {
+    "title": "What do we start from?",
+    "lead": "Pick one, or just write. The type can change along the way.",
+    "example": "Example: {{example}}",
+    "required": "(required)",
+    "field_missing": "This answer is needed to start.",
+    "guest": "Guests cannot start a task here.",
+    "no_project": "Choose the project first.",
+    "nothing": "Write a few words first.",
+    "no_area": "Choose at least one thing to look at.",
+    "failed": "The task was not created. What you wrote is kept.",
+    "message": "First message",
+    "greeting": "Say it in your own words. What needs reading gets read, and the right dossier is prepared.",
+    "greeting_plain": "Say what you need in your own words.",
+    "greeting_hint": "You can also paste a link, a picture or a message you received.",
+    "other": "Other starting points",
+    "begin": "Start",
+    "begin_hint": "One task is created and its first step begins.",
+    "placeholder": "What is it about?",
+    "links": "Linked issues",
+    "link": "Link an issue from another tool",
+    "link_add": "Add",
+    "link_bad": "This is not a web address.",
+    "link_remove": "Remove {{url}}",
+    "project": "Project",
+    "project_choose": "Choose a project",
+    "send": "Create the task"
+  },
+  "view": {
+    "none": "This task has no dossier",
+    "none_hint": "Its description is not laid out in sections.",
+    "open_sheet": "Open the task sheet",
+    "lead": "The dossier fills up as you talk. Click a part to talk about it.",
+    "lead_guest": "The dossier fills up as the team talks.",
+    "lead_past": "The dossier as it stands now, read only.",
+    "pick_start": "Choose a starting point to lay the dossier out.",
+    "request": "Request",
+    "more": "Show all",
+    "less": "Show less",
+    "start_choose": "Starting point",
+    "start_change": "Change the starting point: {{name}}",
+    "start_failed": "The starting point was not changed",
+    "chip": "Dossier",
+    "talk_about": "Talk about this part",
+    "just_changed": "Just changed",
+    "unsaved": "Unsaved text",
+    "unknown_writer": "Unknown author",
+    "nothing_yet": "Nothing yet.",
+    "write": "Write",
+    "write_here": "Write here",
+    "edit": "Edit {{name}}",
+    "save": "Save",
+    "cancel": "Cancel",
+    "retry": "Try again",
+    "save_failed": "Not saved. Your text is kept.",
+    "opens_outside": "opens outside"
+  },
+  "state": {
+    "empty": "Empty",
+    "settled": "Settled",
+    "to_settle": "To settle",
+    "criteria_one": "{{count}} criterion",
+    "criteria_other": "{{count}} criteria",
+    "sources_one": "{{count}} source",
+    "sources_other": "{{count}} sources",
+    "items_one": "{{count}} item",
+    "items_other": "{{count}} items",
+    "unchecked_one": "{{count}} point",
+    "unchecked_other": "{{count}} points",
+    "kept": "{{kept}} kept of {{count}}"
+  },
+  "options": {
+    "chosen": "Chosen",
+    "choose": "Choose this one",
+    "choose_instead": "Choose this one instead",
+    "why": "Why {{name}}?",
+    "confirm": "Choose"
+  },
+  "conflict": {
+    "title": "This part changed while you were writing",
+    "title_by": "{{name}} changed this part while you were writing",
+    "theirs": "As it is now",
+    "mine": "Your text",
+    "take_theirs": "Keep what is there",
+    "keep_mine": "Replace it with mine",
+    "keep_both": "Keep both and go on writing"
+  },
+  "history": {
+    "open": "Earlier versions of {{name}}",
+    "title": "Versions of {{name}}",
+    "versions": "Versions",
+    "now": "Current",
+    "none": "No earlier version is kept.",
+    "empty": "Empty at the time.",
+    "failed": "The versions could not be read.",
+    "restore": "Put this version back",
+    "changed": "This part changed meanwhile. Look at it again first."
+  },
+  "severity": {
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low",
+    "none": "Unrated"
+  },
+  "audit": {
+    "areas": "What we look at",
+    "areas_of": "{{kept}} of {{count}}",
+    "keep": "Keep: {{name}}",
+    "studio_of": "Studio for “{{name}}”:",
+    "studio_choose": "Choose a studio",
+    "create_one": "Create the task",
+    "create_other": "Create {{count}} tasks",
+    "homeless_one": "{{count}} kept finding has no studio yet.",
+    "homeless_other": "{{count}} kept findings have no studio yet.",
+    "none_left": "No kept finding is left to turn into a task.",
+    "nothing_changed": "Nothing changes until you create them.",
+    "no_pipeline": "This project has no studios to send the findings to.",
+    "source": "Source:",
+    "ask_one": "Create the task of this audit?",
+    "ask_other": "Create the {{count}} tasks of this audit?",
+    "ask_hint": "Each goes to the studio that can settle it, linked to this audit. The report is kept in Documents.",
+    "created_one": "Task created",
+    "created_other": "{{count}} tasks created",
+    "create_failed": "Some tasks were not created. Trying again makes only those.",
+    "report": "Report in Documents",
+    "report_keep": "Keep the report in Documents",
+    "report_failed": "The report was not kept in Documents"
+  },
+  "pass": {
+    "title": "What happens next",
+    "lead": "Read what would leave, then choose.",
+    "open_dialog": "Decide what is next",
+    "leaves": "What leaves",
+    "criteria_one": "{{count}} criterion",
+    "criteria_other": "{{count}} criteria",
+    "no_criteria": "None written. Nothing will say when the work is good.",
+    "unchecked": "Not checked",
+    "open": "Still to settle",
+    "empty": "Still empty",
+    "to": "Pass it on to",
+    "lane": "Lane in {{name}}",
+    "lane_default": "The default lane",
+    "made": "Linked task",
+    "no_pipeline": "This task is in no pipeline, so there is no studio to pass it on to.",
+    "unsupported": "Update the server to create linked tasks from here.",
+    "failed": "Not passed on.",
+    "move_failed": "The task did not move",
+    "drop": "Drop it",
+    "aside": "Set aside",
+    "rework": "Back to {{step}}",
+    "go": "Pass on to {{count}} studios",
+    "go_to": "Pass on to {{studio}}",
+    "tasks_one": "{{count}} task",
+    "tasks_other": "{{count}} tasks",
+    "keep_talking": "Keep talking"
+  }
+}

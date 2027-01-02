@@ -252,7 +252,7 @@
     "after_merge_note": "배포하는 브랜치는 프로젝트 저장소에서 정합니다. 선택한 단계마다 담당자의 실행이 시작됩니다.",
     "view": "가운데에 표시할 것",
     "view_default": "기본값",
-    "view_default_note": "요청. 열린 pull request가 있으면 리뷰.",
+    "view_default_note": "요청 또는 그 문서, 풀 리퀘스트가 열려 있으면 리뷰.",
     "view_unknown": "알 수 없는 보기({{kind}})"
   },
   "changes": {
@@ -278,7 +278,8 @@
     "zone_removed": "구역 삭제: {{name}}",
     "zone_changed": "구역 변경: {{name}}",
     "after_merge": "병합 후 작업이 가는 곳",
-    "view": "{{name}}: 가운데 표시"
+    "view": "{{name}}: 가운데 표시",
+    "starting_points": "시작 지점 변경"
   },
   "problems": {
     "name": "팩토리 이름을 지어 주세요.",
@@ -467,7 +468,8 @@
       "criteria": "기준",
       "preview": "미리보기",
       "review": "리뷰",
-      "release": "릴리스"
+      "release": "릴리스",
+      "dossier": "문서"
     },
     "past": "{{step}}: 지난 단계",
     "back": "{{step}}(으)로 돌아가기",

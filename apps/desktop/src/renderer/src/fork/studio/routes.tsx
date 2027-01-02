@@ -8,14 +8,14 @@ import { projectPipelineOptions } from "@multica/core/factory/queries";
 import { defaultTask } from "@multica/core/factory/task-steps";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { projectListOptions } from "@multica/core/projects/queries";
-import { useModalStore } from "@multica/core/modals";
 import { useWorkspacePaths } from "@multica/core/paths";
 import { useIsGuest } from "@multica/core/permissions";
 import { useWindowStore } from "@multica/core/window";
 import { Button } from "@multica/ui/components/ui/button";
 import { Spinner } from "@multica/ui/components/ui/spinner";
-import { Layers, Plus } from "@multica/ui/icons";
+import { Layers } from "@multica/ui/icons";
 import { PrepareVersionButton } from "@multica/views/delivery";
+import { StudioStart } from "@multica/views/dossier";
 import { useT } from "@multica/views/i18n";
 import { parseCommentHighlightHash, useCanonicalIssueUrl } from "@multica/views/issues/components";
 import { useNavigation } from "@multica/views/navigation";
@@ -25,7 +25,7 @@ import { IssueDetailPage } from "@/pages/issue-detail-page";
 import { ProjectFactoryPage } from "@/pages/project-factory-page";
 import { Message } from "../shared/message";
 import { useFramed } from "../window/frame";
-import { asksFactory, asksTaskPage, mapHref, studioHref, taskHref } from "./addresses";
+import { asksFactory, asksTaskPage, mapHref, startOf, studioHref, taskHref } from "./addresses";
 import { StudioPage } from "./studio-page";
 
 export function useStudioFrame(): boolean {
@@ -90,13 +90,37 @@ function NamedStudio({ projectId, workflowId, map }: { projectId: string; workfl
   const pipeline = useQuery({ ...projectPipelineOptions(wsId, projectId), enabled: piped });
   const isStudio = !!pipeline.data?.studios.some((studio) => studio.workflow_id === workflowId);
   const hand = searchParams.get("hand");
+  const start = startOf(searchParams);
 
   // A studio being added or edited is the factory's business, whatever is known of it.
   if (!map && (projects.isPending || (piped && pipeline.isPending))) return <Loading />;
   if (!isStudio) return <ProjectFactoryPage />;
   const toTask = () => push(hand ? taskHref(paths, hand) : studioHref(paths, projectId, workflowId));
+  if (start !== undefined) return <Start key={`${workflowId}:${start}`} projectId={projectId} workflowId={workflowId} startKey={start} />;
   if (map) return <ProjectFactoryPage lead={<TaskMapSwitch mode="map" onMode={toTask} />} />;
   return <StudioEntry key={`${projectId}:${workflowId}`} projectId={projectId} workflowId={workflowId} />;
+}
+
+/** A new task of the studio: its message on the left, its ways to begin on the right. */
+function Start({ projectId, workflowId, startKey }: { projectId: string; workflowId: string; startKey: string | null }) {
+  const { t } = useT("window");
+  const paths = useWorkspacePaths();
+  const { push } = useNavigation();
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <StudioTaskHeader
+        switcher={<TaskMapSwitch mode="task" onMode={() => push(mapHref(paths, projectId, workflowId))} />}
+        title={t(($) => $.task.new_task)}
+        actions={<PrepareVersionButton projectId={projectId} workflowId={workflowId} />}
+      />
+      <StudioStart
+        workflowId={workflowId}
+        projectId={projectId}
+        startKey={startKey}
+        onCreated={(issue) => push(taskHref(paths, issue.identifier))}
+      />
+    </div>
+  );
 }
 
 /** A studio asked for without a task: it takes one in hand, or says there is none. */
@@ -130,22 +154,9 @@ function StudioEntry({ projectId, workflowId }: { projectId: string; workflowId:
       />
     );
   } else if (strip.tasks?.length === 0) {
+    if (!guest) return <Start projectId={projectId} workflowId={workflowId} startKey={null} />;
     body = (
-      <Message
-        icon={Layers}
-        title={t(($) => $.task.empty_title)}
-        action={
-          guest ? undefined : (
-            <Button
-              size="sm"
-              onClick={() => useModalStore.getState().open("create-issue", { source: "factory", workflow_id: workflowId, project_id: projectId })}
-            >
-              <Plus />
-              {t(($) => $.task.new_task)}
-            </Button>
-          )
-        }
-      >
+      <Message icon={Layers} title={t(($) => $.task.empty_title)}>
         {t(($) => $.task.empty_hint)}
       </Message>
     );

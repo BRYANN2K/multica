@@ -19,6 +19,7 @@ import zhHantPlan from "./zh-Hant/plan.json";
 import zhHantWorkbench from "./zh-Hant/workbench.json";
 import zhHantWindow from "./zh-Hant/window.json";
 import zhHantFactory from "./zh-Hant/factory.json";
+import zhHantDossier from "./zh-Hant/dossier.json";
 import zhHantPanel from "./zh-Hant/panel.json";
 import zhHantFirst from "./zh-Hant/first.json";
 import zhHantModel from "./zh-Hant/model.json";
@@ -61,6 +62,7 @@ const resources: LocaleResources = {
   workbench: zhHantWorkbench,
   window: zhHantWindow,
   factory: zhHantFactory,
+  dossier: zhHantDossier,
   panel: zhHantPanel,
   first: zhHantFirst,
   model: zhHantModel,

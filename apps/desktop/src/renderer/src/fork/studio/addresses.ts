@@ -11,6 +11,18 @@ const PAGE = "page";
 export const studioHref = (paths: WorkspacePaths, projectId: string, workflowId: string): string =>
   `${paths.projectFactory(projectId)}?${new URLSearchParams({ factory: workflowId })}`;
 
+const START = "start";
+
+/** Where a task of the studio begins, from one of its starting points when that is known. */
+export const startHref = (paths: WorkspacePaths, projectId: string, workflowId: string, key?: string): string =>
+  `${studioHref(paths, projectId, workflowId)}&${new URLSearchParams({ [START]: key ?? "1" })}`;
+
+/** The starting point an address asks for: a key, null for the choice of one, undefined when it asks for none. */
+export const startOf = (params: URLSearchParams): string | null | undefined => {
+  const key = params.get(START);
+  return key === null ? undefined : key === "1" ? null : key;
+};
+
 /** The map of the studio, and the task to come back to. */
 export const mapHref = (paths: WorkspacePaths, projectId: string, workflowId: string, hand?: string): string =>
   `${paths.projectFactory(projectId)}?${new URLSearchParams({ factory: workflowId, studio: "map", ...(hand ? { hand } : {}) })}`;

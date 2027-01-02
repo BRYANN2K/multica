@@ -605,6 +605,7 @@
       "both": "Atribuir a mim no Linear e no GitHub"
     },
     "make": "Criar a tarefa",
+    "discuss_in": "Discutir em {{studio}}",
     "make_another": "Criar outra tarefa",
     "make_single": "Criar uma única tarefa",
     "make_each_one": "Criar {{count}} tarefa",

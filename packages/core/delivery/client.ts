@@ -3,7 +3,7 @@
 
 import { api, ApiError } from "../api";
 import { PrepareVersionResultSchema } from "../api/handoff-schemas";
-import type { PassIssueInput } from "../types/handoff";
+import type { FindingInput, FindingResult } from "../types/handoff";
 import type {
   AskBackInput,
   AskBackResult,
@@ -23,6 +23,8 @@ export interface DeliveryClient {
   readLinks(wsId: string, issueId: string, signal?: AbortSignal): Promise<IssueLinks>;
   passIssue(issueId: string, input: PassInput): Promise<PassResult>;
   askBack(issueId: string, input: AskBackInput): Promise<AskBackResult>;
+  /** A linked task for each finding, all or none; one already made into a task gives that one. */
+  makeFindingTasks(issueId: string, findings: FindingInput[]): Promise<FindingResult[]>;
   /** The roads of a project's repositories, what waits on each and its latest versions. */
   readVersions(wsId: string, projectId: string, signal?: AbortSignal): Promise<ProjectVersions>;
   readIssueVersion(wsId: string, issueId: string, signal?: AbortSignal): Promise<IssueVersion>;
@@ -64,8 +66,9 @@ function versionOpen(error: unknown): unknown {
 
 let client: DeliveryClient = {
   readLinks: (wsId, issueId, signal) => api.getIssueHandoffs(wsId, issueId, signal),
-  passIssue: (issueId, input) => api.passIssue(issueId, input as PassIssueInput),
+  passIssue: (issueId, input) => api.passIssue(issueId, input),
   askBack: (issueId, input) => api.askBack(issueId, input),
+  makeFindingTasks: (issueId, findings) => api.createIssueFindings(issueId, { findings }),
   readVersions: (wsId, projectId, signal) => api.getProjectVersions(wsId, projectId, signal),
   readIssueVersion: (wsId, issueId, signal) => api.getIssueVersion(wsId, issueId, signal),
   prepareVersion: (projectId, input) =>

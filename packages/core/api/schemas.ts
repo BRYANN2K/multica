@@ -814,7 +814,47 @@ const WorkflowZoneSchema = z.object({
   note: z.string().optional().catch(undefined),
 }).loose();
 
+/** A list whose unreadable entries are left out instead of losing them all. */
+const readable = <T extends z.ZodType>(item: T) =>
+  z.array(z.unknown()).transform((list) => list.flatMap((entry) => {
+    const parsed = item.safeParse(entry);
+    return parsed.success ? [parsed.data as z.infer<T>] : [];
+  }));
+
+const StartingPointSchema = z.object({
+  key: z.string().min(1),
+  name: z.string(),
+  help: z.string().optional().catch(undefined),
+  example: z.string().optional().catch(undefined),
+  icon: z.string().optional().catch(undefined),
+  color: z.string().optional().catch(undefined),
+  lane_key: z.string().optional().catch(undefined),
+  fields: readable(z.object({
+    key: z.string().min(1),
+    label: z.string(),
+    help: z.string().optional().catch(undefined),
+    long: z.boolean().optional().catch(undefined),
+    required: z.boolean().optional().catch(undefined),
+  }).loose()).optional().catch(undefined),
+  sections: readable(z.object({
+    key: z.string().min(1),
+    title: z.string(),
+    help: z.string().optional().catch(undefined),
+    kind: z.string().optional().catch(undefined),
+  }).loose()).optional().catch(undefined),
+  audit: z.object({
+    areas: readable(z.object({
+      key: z.string().min(1),
+      name: z.string(),
+      help: z.string().optional().catch(undefined),
+      icon: z.string().optional().catch(undefined),
+      color: z.string().optional().catch(undefined),
+    }).loose()).optional().catch(undefined),
+  }).loose().nullable().optional().catch(undefined),
+}).loose();
+
 const factoryFields = {
+  starting_points: readable(StartingPointSchema).optional().catch(undefined),
   lanes: z.array(WorkflowLaneSchema).optional().catch(undefined),
   zones: z.array(WorkflowZoneSchema).optional().catch(undefined),
   default_lane_key: z.string().optional().catch(undefined),

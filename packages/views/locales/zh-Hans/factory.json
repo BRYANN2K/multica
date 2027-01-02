@@ -252,7 +252,7 @@
     "after_merge_note": "发布分支在项目的仓库上设置。选中的每个步骤都会启动其负责人。",
     "view": "中间显示的内容",
     "view_default": "默认",
-    "view_default_note": "请求内容；有打开的 Pull Request 时显示评审。",
+    "view_default_note": "请求或其档案；有打开的 pull request 时显示评审。",
     "view_unknown": "未知视图（{{kind}}）"
   },
   "changes": {
@@ -278,7 +278,8 @@
     "zone_removed": "已移除区域：{{name}}",
     "zone_changed": "已修改区域：{{name}}",
     "after_merge": "合并后任务的去向",
-    "view": "{{name}}：中间显示的内容"
+    "view": "{{name}}：中间显示的内容",
+    "starting_points": "起点已修改"
   },
   "problems": {
     "name": "请给工厂命名。",
@@ -467,7 +468,8 @@
       "criteria": "标准",
       "preview": "预览",
       "review": "评审",
-      "release": "发布"
+      "release": "发布",
+      "dossier": "档案"
     },
     "past": "{{step}}：已通过",
     "back": "返回 {{step}}",

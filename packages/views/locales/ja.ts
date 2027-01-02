@@ -19,6 +19,7 @@ import jaPlan from "./ja/plan.json";
 import jaWorkbench from "./ja/workbench.json";
 import jaWindow from "./ja/window.json";
 import jaFactory from "./ja/factory.json";
+import jaDossier from "./ja/dossier.json";
 import jaPanel from "./ja/panel.json";
 import jaFirst from "./ja/first.json";
 import jaModel from "./ja/model.json";
@@ -61,6 +62,7 @@ const resources: LocaleResources = {
   workbench: jaWorkbench,
   window: jaWindow,
   factory: jaFactory,
+  dossier: jaDossier,
   panel: jaPanel,
   first: jaFirst,
   model: jaModel,

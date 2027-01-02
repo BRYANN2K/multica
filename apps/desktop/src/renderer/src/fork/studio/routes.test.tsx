@@ -14,7 +14,6 @@ const at = vi.hoisted(() => ({
   search: "",
   push: vi.fn(),
   replace: vi.fn(),
-  open: vi.fn(),
 }));
 vi.mock("@tanstack/react-query", async (original) => ({
   ...(await original<object>()),
@@ -27,7 +26,6 @@ vi.mock("@tanstack/react-query", async (original) => ({
 }));
 vi.mock("@multica/core/hooks", async (original) => ({ ...(await original<object>()), useWorkspaceId: () => "ws" }));
 vi.mock("@multica/core/permissions", async (original) => ({ ...(await original<object>()), useIsGuest: () => false }));
-vi.mock("@multica/core/modals", () => ({ useModalStore: { getState: () => ({ open: at.open }) } }));
 vi.mock("@multica/core/paths", async (original) => {
   const real = await original<typeof import("@multica/core/paths")>();
   return { ...real, useWorkspacePaths: () => real.paths.workspace("acme") };
@@ -42,7 +40,13 @@ vi.mock("@multica/views/window/task-frame", () => ({ useStudioStrip: () => at.st
 vi.mock("@multica/views/window/studio-task", () => ({
   useTaskStudio: () => at.task,
   TaskMapSwitch: ({ mode, onMode }: { mode: string; onMode: (mode: string) => void }) => <button onClick={() => onMode("other")}>switch:{mode}</button>,
-  StudioTaskHeader: ({ switcher }: { switcher: React.ReactNode }) => <header>{switcher}</header>,
+  StudioTaskHeader: ({ switcher, title }: { switcher: React.ReactNode; title?: string }) => <header>{switcher}{title}</header>,
+}));
+vi.mock("@multica/views/delivery", () => ({ PrepareVersionButton: () => null }));
+vi.mock("@multica/views/dossier", () => ({
+  StudioStart: ({ workflowId, projectId, startKey, onCreated }: { workflowId: string; projectId: string; startKey: string | null; onCreated: (issue: object) => void }) => (
+    <button onClick={() => onCreated({ identifier: "ABC-9" })}>start:{`${projectId}:${workflowId}:${startKey}`}</button>
+  ),
 }));
 vi.mock("@/pages/issue-detail-page", () => ({ IssueDetailPage: () => <p>task page</p> }));
 vi.mock("@/pages/project-factory-page", () => ({ ProjectFactoryPage: ({ lead }: { lead?: React.ReactNode }) => <div>factory{lead}</div> }));
@@ -63,7 +67,7 @@ const task = (identifier: string, over: object = {}) => ({ id: identifier, ident
 
 beforeEach(() => {
   Object.assign(at, { frame: "studio", task: { state: "none" }, studios: [{ workflow_id: "atelier" }], piped: true, search: "", strip: { tasks: null, isError: false } });
-  for (const spy of [at.push, at.replace, at.open]) spy.mockClear();
+  for (const spy of [at.push, at.replace]) spy.mockClear();
 });
 
 describe("a task's address", () => {
@@ -114,8 +118,17 @@ describe("a studio's address", () => {
     at.strip = { tasks: [] };
     open("factory=atelier");
     expect(at.replace).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "New task" }));
-    expect(at.open).toHaveBeenCalledWith("create-issue", { source: "factory", workflow_id: "atelier", project_id: "p" });
+    expect(screen.getByText("New task")).toBeTruthy();
+    fireEvent.click(screen.getByText("start:p:atelier:null"));
+    expect(at.push).toHaveBeenCalledWith("/acme/issues/ABC-9");
+  });
+
+  it("begins a task by the starting point asked for, also from the map", () => {
+    const view = open("factory=atelier&start=1");
+    expect(screen.getByText("start:p:atelier:null")).toBeTruthy();
+    at.search = "factory=atelier&studio=map&start=bug";
+    view.rerender(ui("/acme/projects/p/factory"));
+    expect(screen.getByText("start:p:atelier:bug")).toBeTruthy();
   });
 
   it("shows the map, and goes back to the task one came from", () => {

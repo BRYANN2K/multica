@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "@multica/core/api";
 import { STEP_VIEWS, type StepView } from "@multica/core/factory/step-view";
 import type { SupportedLocale } from "@multica/core/i18n";
 import { useModalStore } from "@multica/core/modals";
@@ -156,6 +157,18 @@ const CASES: Record<StepView, States> = {
     failed: { overrides: { listProjectResources: refuse } },
     shows: { says: /Synthetic change/ },
   },
+  dossier: {
+    loading: { overrides: { getIssueDossier: never } },
+    empty: { options: {}, says: /This task has no dossier/ },
+    failed: {
+      overrides: {
+        getIssueDossier: () => {
+          throw new ApiError("refused", 400, "Bad Request");
+        },
+      },
+    },
+    shows: { options: { description: "Ask\n\n## One part {#one}\n\nIts words." }, says: /Its words/ },
+  },
 };
 
 describe.each(STEP_VIEWS)("the %s view", (kind) => {
@@ -203,6 +216,11 @@ describe("which view a step opens", () => {
   ] as const)("without a setting and with %s", async (_, pull, kind) => {
     const { container } = mount({ steps: [{ key: "one", name: "First step" }], status: "one", pull });
     expect(await shownKind(container)).toBe(kind);
+  });
+
+  it("shows the dossier of a task whose description is one", async () => {
+    const { container } = mount({ steps: [{ key: "one", name: "First step" }], status: "one", pull: null, description: "## Teil {#teil}\n\nWorte" });
+    expect(await shownKind(container)).toBe("dossier");
   });
 
   it("waits for the project before deciding, and says when it cannot be read", async () => {

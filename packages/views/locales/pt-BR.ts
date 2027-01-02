@@ -19,6 +19,7 @@ import ptBRPlan from "./pt-BR/plan.json";
 import ptBRWorkbench from "./pt-BR/workbench.json";
 import ptBRWindow from "./pt-BR/window.json";
 import ptBRFactory from "./pt-BR/factory.json";
+import ptBRDossier from "./pt-BR/dossier.json";
 import ptBRPanel from "./pt-BR/panel.json";
 import ptBRFirst from "./pt-BR/first.json";
 import ptBRModel from "./pt-BR/model.json";
@@ -61,6 +62,7 @@ const resources: LocaleResources = {
   workbench: ptBRWorkbench,
   window: ptBRWindow,
   factory: ptBRFactory,
+  dossier: ptBRDossier,
   panel: ptBRPanel,
   first: ptBRFirst,
   model: ptBRModel,

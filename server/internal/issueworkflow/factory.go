@@ -32,7 +32,7 @@ const (
 
 // ViewKinds are the views a step can open with, named for what they show.
 // The clients hold the same list (packages/core/factory/step-view.ts).
-var ViewKinds = []string{"document", "changes", "criteria", "preview", "review", "release"}
+var ViewKinds = []string{"document", "changes", "criteria", "preview", "review", "release", "dossier"}
 
 const (
 	MaxLanes         = 12
@@ -79,6 +79,7 @@ type Factory struct {
 	// that wrote the code.
 	VerifyOtherModel bool
 	AfterMerge
+	StartingPoints []StartingPoint
 	Passing
 }
 
@@ -114,7 +115,8 @@ type factoryDocument struct {
 	VerifyOtherModel bool   `json:"verify_other_model,omitempty"`
 	AfterMerge
 	Passing
-	Steps map[string]StepFactory `json:"steps,omitempty"`
+	StartingPoints []StartingPoint        `json:"starting_points,omitempty"`
+	Steps          map[string]StepFactory `json:"steps,omitempty"`
 }
 
 // ApplyStoredFactory merges a stored factory document into a definition read
@@ -130,6 +132,7 @@ func ApplyStoredFactory(def *Definition, raw []byte) {
 	}
 	def.Lanes, def.Zones, def.DefaultLaneKey, def.AfterMerge, def.Passing = doc.Lanes, doc.Zones, doc.DefaultLaneKey, doc.AfterMerge, doc.Passing
 	def.VerifyOtherModel = doc.VerifyOtherModel
+	def.StartingPoints = doc.StartingPoints
 	for i := range def.Steps {
 		if f, ok := doc.Steps[def.Steps[i].StatusKey]; ok {
 			def.Steps[i].StepFactory = f
@@ -140,7 +143,7 @@ func ApplyStoredFactory(def *Definition, raw []byte) {
 // EncodeFactory serializes a definition's factory fields for storage.
 func EncodeFactory(def Definition) ([]byte, error) {
 	doc := factoryDocument{Lanes: def.Lanes, Zones: def.Zones, DefaultLaneKey: def.DefaultLaneKey, AfterMerge: def.AfterMerge, Passing: def.Passing,
-		VerifyOtherModel: def.VerifyOtherModel}
+		VerifyOtherModel: def.VerifyOtherModel, StartingPoints: def.StartingPoints}
 	for _, s := range def.Steps {
 		if s.StepFactory.empty() {
 			continue
@@ -161,6 +164,7 @@ type FactoryInput struct {
 	DefaultLaneKey   *string
 	VerifyOtherModel *bool
 	AfterMergeInput
+	StartingPoints *[]StartingPoint
 	PassingInput
 }
 
@@ -259,6 +263,9 @@ func MergeFactory(def *Definition, prev Definition, in FactoryInput, steps map[s
 	}
 
 	if def.AfterMerge, err = mergeAfterMerge(*def, prev.AfterMerge, in.AfterMergeInput); err != nil {
+		return err
+	}
+	if def.StartingPoints, err = mergeStartingPoints(prev.StartingPoints, in.StartingPoints, laneKeys); err != nil {
 		return err
 	}
 	if def.Passing, err = mergePassing(*def, prev.Passing, in.PassingInput); err != nil {

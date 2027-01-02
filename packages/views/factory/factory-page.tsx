@@ -24,7 +24,7 @@ import {
   useDeleteIssueWorkflow,
 } from "@multica/core/issue-workflows";
 import { useModalStore } from "@multica/core/modals";
-import { useWorkspacePaths } from "@multica/core/paths";
+import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
 import { useCurrentMember } from "@multica/core/permissions";
 import { projectListOptions } from "@multica/core/projects/queries";
 import type { FactoryWorkflow, Project } from "@multica/core/types";
@@ -32,12 +32,14 @@ import { Button } from "@multica/ui/components/ui/button";
 import { Spinner } from "@multica/ui/components/ui/spinner";
 import { ListTodo, MessageSquare, Plus } from "@multica/ui/icons";
 import { useStartChatWithDraft } from "../chat/use-start-chat-with-draft";
+import { auditPoint, StudioStart } from "../dossier";
 import { useT } from "../i18n";
 import { IssueSurface } from "../issues/surface/issue-surface";
 import type { IssueCreateDefaults } from "../issues/surface/types";
 import type { IssueSurfaceController } from "../issues/surface/use-issue-surface-controller";
 import { ViewBaselineProvider } from "../issues/surface/view-baseline-context";
 import { CollectionPageState } from "../layout/collection-page";
+import { useNavigation } from "../navigation";
 import { useWorkflowPermissions } from "../workflows/permissions";
 import { CreateFactory } from "./create-factory";
 import { emptyDraft, draftOf, freeName, type Draft } from "./draft";
@@ -55,7 +57,7 @@ import { ViewTools } from "./view-tools";
 
 const LAYOUTS = ["map", "board", "list"] as const;
 /** Every parameter that says where in the factory one is. None of them: a bare door. */
-const PLACE_PARAMS = ["factory", "project", "view", "layout", "task", "step", "measures", "edit", "new", "show"];
+const PLACE_PARAMS = ["factory", "project", "view", "layout", "task", "step", "measures", "edit", "new", "show", "start"];
 
 /** The segment a board or list preference belongs under. */
 const familyOf = (mode: ViewMode): "board" | "list" => (mode === "board" || mode === "swimlane" ? "board" : "list");
@@ -63,7 +65,12 @@ const familyOf = (mode: ViewMode): "board" | "list" => (mode === "board" || mode
 export function FactoryPage({ projectId, lead }: { projectId?: string; /** Stands first in the header, such as the way back to the page around. */ lead?: ReactNode }) {
   const { t } = useT("factory");
   const wsId = useWorkspaceId();
-  const url = useFactoryUrl();
+  const address = useFactoryUrl();
+  // Going anywhere else in the factory leaves the start of a task.
+  const url = useMemo(
+    () => ({ ...address, go: (params: Record<string, string | null>, path?: string) => address.go({ start: null, ...params }, path) }),
+    [address],
+  );
   const paths = useWorkspacePaths();
   const workflows = useQuery(issueWorkflowListOptions(wsId));
   const projects = useQuery(projectListOptions(wsId));
@@ -107,6 +114,7 @@ export function FactoryPage({ projectId, lead }: { projectId?: string; /** Stand
   const measuring = url.params.get("measures") === "1";
   const editing = url.params.get("edit") === "1";
   const creating = url.params.get("new") === "1";
+  const start = url.params.get("start");
 
   // The address and the view's own preference say the same: a change of
   // address sets the preference, a choice in Display or a saved view moves the
@@ -279,12 +287,19 @@ export function FactoryPage({ projectId, lead }: { projectId?: string; /** Stand
   const unused =
     !!workflow && !everything && !studio && !workflow.is_default && projects.isSuccess && usedBy.length === 0;
   // With no project on screen the dialog takes one of the factory's, and says it did.
+  // A factory that says how a task starts is asked in place, by what it says.
+  const starts = !everything && !!workflow?.starting_points?.length;
+  const audit = everything ? undefined : auditPoint(workflow);
+  const openStart = (key: string) => url.go({ factory: here, start: key, step: null, task: null, edit: null, measures: null });
   const newTask = () =>
-    useModalStore.getState().open("create-issue", {
-      source: "factory",
-      ...(!everything && workflow ? { workflow_id: workflow.id } : {}),
-      ...(scopeProject ? { project_id: scopeProject } : {}),
-    });
+    starts
+      ? openStart("1")
+      : useModalStore.getState().open("create-issue", {
+          source: "factory",
+          ...(!everything && workflow ? { workflow_id: workflow.id } : {}),
+          ...(scopeProject ? { project_id: scopeProject } : {}),
+        });
+  const starting = starts && !!start && !measuring;
 
   // Waited for, so the factory shown first does not change under the person.
   const waiting = (workflows.isPending && !workflows.isError) || (unsure && summaries.isLoading);
@@ -317,6 +332,7 @@ export function FactoryPage({ projectId, lead }: { projectId?: string; /** Stand
         <Button size="sm" variant="outline" onClick={() => void workflows.refetch()}>{t(($) => $.map.retry)}</Button>
       </div>
     );
+  else if (starting) body = <StartHere key={`${workflow!.id}:${start}`} workflowId={workflow!.id} projectId={scopeProject} startKey={start} />;
   else if (measuring)
     body = (
       <MeasuresPage
@@ -358,7 +374,7 @@ export function FactoryPage({ projectId, lead }: { projectId?: string; /** Stand
         onFactory={openFactory}
         onAllFactories={allFactories}
         onNewFactory={canCreateWorkflow ? openNew : undefined}
-        layout={measuring ? null : layout}
+        layout={measuring || starting ? null : layout}
         onLayout={changeLayout}
         projects={projectList}
         project={project}
@@ -367,6 +383,8 @@ export function FactoryPage({ projectId, lead }: { projectId?: string; /** Stand
         measuring={measuring}
         onMeasures={() => url.go({ measures: measuring ? null : "1", task: null, step: null })}
         onEdit={workflow && !everything ? () => url.go({ edit: "1", step: null, task: null, measures: null }) : undefined}
+        audit={audit}
+        onAudit={role === "guest" || !audit ? undefined : () => openStart(audit.key)}
         onNewTask={role === "guest" ? undefined : newTask}
         newTaskDisabled={unused}
         onCompact={setCompact}
@@ -374,13 +392,27 @@ export function FactoryPage({ projectId, lead }: { projectId?: string; /** Stand
       <div ref={setChips} />
       {unused && workflow && <LinkProject workflow={workflow} projects={projectList} />}
       {/* The surface draws the tools itself, with what its rows count. */}
-      {(measuring || layout === "map" || waiting) && (
+      {!starting && (measuring || layout === "map" || waiting) && (
         <ViewStoreProvider store={surface.store}>
           <ViewBaselineProvider baseline={surface.baseline}>{tools()}</ViewBaselineProvider>
         </ViewStoreProvider>
       )}
       {body}
     </div>
+  );
+}
+
+/** The start of a task, in the place of the map; the task opens once it exists. */
+function StartHere({ workflowId, projectId, startKey }: { workflowId: string; projectId: string | undefined; startKey: string }) {
+  const { push } = useNavigation();
+  const paths = useWorkspacePaths();
+  return (
+    <StudioStart
+      workflowId={workflowId}
+      projectId={projectId}
+      startKey={startKey === "1" ? null : startKey}
+      onCreated={(issue) => push(paths.issueDetail(issueRouteRef(issue)))}
+    />
   );
 }
 

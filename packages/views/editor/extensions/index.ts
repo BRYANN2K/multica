@@ -82,6 +82,7 @@ import {
   ToggleSummaryExtension,
 } from "./toggle";
 import { MoveBlockExtension } from "./move-block";
+import { HeadingMarkExtension } from "./heading-mark";
 import { TaskPrefixChipExtension } from "./task-prefix-chip";
 import { createIssueHashMentionExtension } from "./issue-mention-suggestion";
 import { codeLowlight } from "../syntax-highlight";
@@ -259,6 +260,7 @@ export function createEditorExtensions(
     ToggleContentExtension,
     MoveBlockExtension,
     TaskPrefixChipExtension,
+    HeadingMarkExtension,
     Markdown.configure({ ...MARKDOWN_OPTIONS, marked: createMarkedInstance() }),
     // Make Cmd+C / Cmd+X / drag write Markdown source to clipboard text/plain
     // so users can copy rich content out as the original Markdown.

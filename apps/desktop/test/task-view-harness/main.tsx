@@ -1,6 +1,8 @@
 // The centre of a studio on synthetic data. Not part of the app.
 // pnpm --filter @multica/desktop exec vite --config test/task-view-harness/vite.config.mts
 // then ?scene=changes|criteria|preview|review|release|sheet|document|past|automation|guest|empty
+// |map|start|start-fields|start-audit|start-plain|start-many
+// |dossier|dossier-empty|dossier-ready|dossier-long|dossier-guest|pass|audit
 // &theme=dark|light&locale=en|fr|…&width=992&height=679
 import { createRoot } from "react-dom/client";
 import type { SupportedLocale } from "@multica/core/i18n";

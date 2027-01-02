@@ -1,4 +1,5 @@
 import type { IssueStatusCategory, IssueStatusIcon } from "./issue-status";
+import type { StartingPoint } from "./starting-point";
 import type { ContractField, HandoffPathNode } from "./handoff";
 import type { IssueWorkflow, IssueWorkflowHandlerType, IssueWorkflowStep } from "./issue-workflow";
 import type { ModelSetting } from "./model-setting";
@@ -73,6 +74,8 @@ export interface FactoryFields {
   merged_status_key?: string;
   /** Step for a merge into the branch its project publishes from, before the other one. */
   released_status_key?: string;
+  /** How a task of the workflow can begin. Absent: a plain message box. */
+  starting_points?: StartingPoint[];
   /** Status a task passed on to another studio takes. Empty: it stays where it is. */
   handed_status_key?: string;
   /** Free fields of the contract a task leaves with. */
@@ -99,6 +102,8 @@ export interface FactoryDraft {
   default_lane_key?: string;
   merged_status_key?: string;
   released_status_key?: string;
+  /** Absent: publishing keeps the published ones. */
+  starting_points?: StartingPoint[];
   /** Absent in a draft that does not change them; publishing then keeps them. */
   handed_status_key?: string;
   contract_fields?: ContractField[];

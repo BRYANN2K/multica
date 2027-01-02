@@ -4156,6 +4156,18 @@ func (h *Handler) buildClaimedTaskResponse(r *http.Request, task *db.AgentTaskQu
 			}
 		}
 
+		// Last, so it works with any daemon version and stacks on the agent's own
+		// instructions as the squad briefing does.
+		if resp.Agent != nil {
+			def, _, defErr := h.workflowDefinition(r.Context(), issue)
+			if defErr != nil {
+				slog.Warn("issue claim: dossier briefing without its workflow", "issue_id", uuidToString(issue.ID), "error", defErr)
+			}
+			if brief := dossierBriefing(issue, def); brief != "" {
+				resp.Agent.Instructions = strings.TrimSpace(resp.Agent.Instructions + "\n\n" + brief)
+			}
+		}
+
 		projectCtx, projectErr := h.resolveClaimProjectContext(r.Context(), issue.ProjectID, issue.WorkspaceID)
 		if projectErr != nil {
 			slog.Error("issue claim: load project context failed; preserving task for redelivery",

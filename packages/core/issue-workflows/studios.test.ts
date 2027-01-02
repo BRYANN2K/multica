@@ -2,6 +2,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 import { ProjectPipelineSchema, ProjectSchema } from "../api/schemas";
+import { deliveryKeys } from "../delivery/queries";
 import { factoryKeys } from "../factory/queries";
 import { refreshFactoryOnEvent } from "../factory/realtime";
 import * as coalesced from "../realtime/coalesced-refresh";
@@ -42,4 +43,11 @@ describe("pipeline refresh", () => {
       mark.mockRestore();
     },
   );
+
+  it("reads the links again when a task is passed on", () => {
+    const mark = vi.spyOn(coalesced, "markForCoalescedRefresh").mockImplementation(() => {});
+    refreshFactoryOnEvent(new QueryClient(), "ws-1", "issue:handoffs_changed", { issue_id: "i1" });
+    expect(mark.mock.calls.flatMap((c) => c[2].map((f) => f.queryKey))).toContainEqual(deliveryKeys.linkLists("ws-1"));
+    mark.mockRestore();
+  });
 });

@@ -605,6 +605,7 @@
       "both": "Assign them to me in Linear and GitHub"
     },
     "make": "Create the task",
+    "discuss_in": "Discuss in {{studio}}",
     "make_another": "Create another task",
     "make_single": "Create a single task",
     "make_each_one": "Create {{count}} task",

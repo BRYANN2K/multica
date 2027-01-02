@@ -6,6 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { stepView } from "@multica/core/factory/step-view";
+import { issueWorkflowListOptions } from "@multica/core/issue-workflows";
 import { issuePullRequestsOptions } from "@multica/core/github";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { issueEnvironmentsOptions } from "@multica/core/issues/queries";
@@ -13,11 +14,13 @@ import { useWorkspacePaths } from "@multica/core/paths";
 import { useIsGuest } from "@multica/core/permissions";
 import { shortcutMatchesEvent, useShortcut } from "@multica/core/shortcuts";
 import { useStudioStore, type StudioSide } from "@multica/core/window";
-import type { Issue } from "@multica/core/types";
+import type { FactoryWorkflow, Issue } from "@multica/core/types";
+import { Button } from "@multica/ui/components/ui/button";
 import { IconButton } from "@multica/ui/components/common/icon-button";
-import { AppWindow, Folder, GitBranch, Globe, Maximize2, Minimize2, ScrollText, SquareTerminal } from "@multica/ui/icons";
+import { AppWindow, Folder, GitBranch, Globe, Maximize2, Minimize2, Plus, ScrollText, SquareTerminal } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { ActionShortcutKeycaps } from "@multica/views/common/shortcut-keycaps";
+import { useDossierLiveContext } from "@multica/views/dossier";
 import { useT } from "@multica/views/i18n";
 import { useStatusLabel } from "@multica/views/issues/utils/status-label";
 import { useNavigation } from "@multica/views/navigation";
@@ -29,7 +32,7 @@ import { StepBar, StepMark, TaskStrip, Trail, useTaskStepBar } from "@multica/vi
 import { AfterTheFact, shownPull, TaskCentre, useCentreKind } from "@multica/views/window/task-view";
 import { issueWorkOptions } from "../shared/queries";
 import { useBesideTab } from "../window/frame";
-import { mapHref, studioHref, taskHref, taskPageHref } from "./addresses";
+import { mapHref, startHref, studioHref, taskHref, taskPageHref } from "./addresses";
 import { taskToolId, useStudioPage, type Shown } from "./store";
 import { BrowserTool, ChangesTool, FilesTool, TerminalTool } from "./tools";
 
@@ -129,6 +132,9 @@ export function StudioPage({ issue, projectId, workflowId, highlightCommentId }:
   const host = useWindowHost();
   const { shown, side, onSide, open, toggleChat, openChat, width, onWidth } = useSides(issue, workflowId);
   const { lookedAt, onLook } = useLook(issue);
+  const liveContext = useDossierLiveContext(issue.id);
+  const workflows = useQuery(issueWorkflowListOptions(wsId)).data as FactoryWorkflow[] | undefined;
+  const begins = !guest && !!workflows?.find((workflow) => workflow.id === workflowId)?.starting_points?.length;
   const kind = useCentreKind(issue, lookedAt);
   // A guest sees no code, no run and no environment.
   const tool = !guest && TOOLS.includes(shown) ? shown : null;
@@ -259,7 +265,17 @@ export function StudioPage({ issue, projectId, workflowId, highlightCommentId }:
           />
         }
         // Looking back is reading: what the step can do is offered on the step itself.
-        actions={lookedAt ? null : <StepActions issue={issue} />}
+        actions={
+          <>
+            {begins && (
+              <Button variant="ghost" size="sm" onClick={() => push(startHref(paths, projectId, workflowId))}>
+                <Plus />
+                {t(($) => $.task.new_task)}
+              </Button>
+            )}
+            {lookedAt ? null : <StepActions issue={issue} />}
+          </>
+        }
       />
       <StepBar issueId={issue.id} lookedAt={lookedAt} onLook={look} />
       <div className="flex min-h-0 flex-1">
@@ -271,8 +287,7 @@ export function StudioPage({ issue, projectId, workflowId, highlightCommentId }:
           chat={
             <TaskChat
               issueId={issue.id}
-              // The place of the canvas' selection, once the canvas view stands here.
-              liveContext={null}
+              liveContext={liveContext}
               lookedStepKey={lookedAt}
               selectedStepId={null}
               onStepSelect={(step) => look(step.statusKey === issue.status ? null : step.statusKey)}

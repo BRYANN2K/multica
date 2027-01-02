@@ -19,6 +19,7 @@ import frPlan from "./fr/plan.json";
 import frWorkbench from "./fr/workbench.json";
 import frWindow from "./fr/window.json";
 import frFactory from "./fr/factory.json";
+import frDossier from "./fr/dossier.json";
 import frPanel from "./fr/panel.json";
 import frFirst from "./fr/first.json";
 import frModel from "./fr/model.json";
@@ -61,6 +62,7 @@ const resources: LocaleResources = {
   workbench: frWorkbench,
   window: frWindow,
   factory: frFactory,
+  dossier: frDossier,
   panel: frPanel,
   first: frFirst,
   model: frModel,

@@ -78,6 +78,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `studio-page` | A studio with a task in hand | In the Studio frame a task of a studio opens at its usual address inside that studio: its line, its steps, its chat, one viewer and the studio's other tasks (`desktop/src/renderer/src/fork/studio`, `views/window/studio-task`, `core/window/studio-store.ts`). A rail chooses what the viewer shows: the step's view, the task sheet, or the task's changes, folder, page and terminal. The chat can take the whole room, and a page is read large with the agent in a bar over it. A step whose pull request is open ends with its merge. `?page=task` is the task's page as elsewhere; a task in no studio, and the other frame, keep it too. |
 | `automations` | Automations that open tasks only from what they find | A third execution mode, `findings` (migrations 1116 to 1119): the agent reports findings with `multica autopilot finding add`, and the server opens, completes or escalates one task per key, up to a limit. Tasks are born in a chosen studio and lane, checked when saved and when used; events of the app can start a run; an agent can prepare a draft from words. The Studio frame shows it at `/autopilots` (`desktop/src/renderer/src/fork/studio/automations-route.tsx`); the page is a component (`views/window/automations`); `apps/desktop/test/automations-harness` shows it on synthetic data. |
 | `pages` | Pipeline, Inbox and Issues pages | Three pages of the Studio frame. `PipelinePage` (`views/window/pipeline`) draws a project's open tasks as tracks or columns over its studios, inside `IssueSurface` so that saved views, filters and the plain list stay. `StudioInbox` (`views/window/inbox`) reads one decision at a time from the list the dock and the home count, in which one release or one pull request for several tasks is one decision. `StudioIssues` (`fork/tracker/studio-issues.tsx`) is the Issues page with the studio a task starts in. `apps/desktop/test/pages-harness` shows them on synthetic data. |
+| `dossier` | Starting points, dossiers and audits | A workflow says how its tasks begin (`starting_points`, kept with the other factory fields, edited in the factory editor and the CLI): name, questions, lane, sections, and areas for an audit. A start screen (`StudioStart`) makes one task of a message (`request_key`). The dossier is the task's description in sections with stable keys (`core/dossier`, `server/internal/dossier`), shown by the step view `dossier` (`views/dossier`) and written one section at a time over the version read (`/api/issues/{id}/dossier`, `multica issue dossier`); revisions name their author (migration 1131). The decision at its end and the tasks made of findings go through `core/handoffs`, the one door to the engine. `apps/desktop/test/task-view-harness` shows it all on synthetic data. |
 
 ## Shared files
 
@@ -136,7 +137,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/desktop/tsconfig.web.json` | annotate |
 | `apps/desktop/vitest.config.ts` | annotate |
 | `apps/docs/components/demos/provider-picker-tools.ts` | runtime-truth, vibe |
-| `apps/docs/content/docs/*` | diffs-pr, annotate, envs, history, runfiles, factory, lights, window, canvas, automations |
+| `apps/docs/content/docs/*` | diffs-pr, annotate, envs, history, runfiles, factory, lights, window, canvas, automations, dossier |
 | `apps/docs/content/docs/chat.fr.mdx` | discussion |
 | `apps/docs/content/docs/chat.ja.mdx` | discussion |
 | `apps/docs/content/docs/chat.ko.mdx` | discussion |
@@ -180,8 +181,8 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/agents/stored-draft.ts` | lights |
 | `packages/core/agents/use-workspace-agent-availability.ts` | ux |
 | `packages/core/api/client.test.ts` | diffs-pr, runfiles |
-| `packages/core/api/client.ts` | diffs-pr, annotate, runfiles, external, branch, pulls, window, factory, discussion, plan, pipeline, canvas, handoffs, automations, run-model |
-| `packages/core/api/schemas.ts` | diffs-pr, branch, pulls, runtime-truth, factory, window, discussion, plan, pipeline, canvas, task-view, handoffs, automations, run-model, person-steps |
+| `packages/core/api/client.ts` | diffs-pr, annotate, runfiles, external, branch, pulls, window, factory, discussion, plan, pipeline, canvas, handoffs, automations, run-model, dossier |
+| `packages/core/api/schemas.ts` | diffs-pr, branch, pulls, runtime-truth, factory, window, discussion, plan, pipeline, canvas, task-view, handoffs, automations, run-model, person-steps, dossier |
 | `packages/core/appearance/built-in-themes.ts` | look |
 | `packages/core/appearance/index.test.ts` | look |
 | `packages/core/appearance/index.ts` | look |
@@ -206,7 +207,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/issues/stores/issue-sidebar-sections-persistence.test.ts` | window |
 | `packages/core/issues/stores/issue-sidebar-sections-store.ts` | window |
 | `packages/core/modals/store.ts` | window, delivery |
-| `packages/core/package.json` | runfiles, external, chat, plan, tabs, branch, pulls, window, first, factory, queue, discussion, canvas, task-frame, task-view, automations, run-model, pages, delivery |
+| `packages/core/package.json` | runfiles, external, chat, plan, tabs, branch, pulls, window, first, factory, queue, discussion, canvas, task-frame, task-view, automations, run-model, pages, delivery, dossier |
 | `packages/core/paths/paths.test.ts` | factory |
 | `packages/core/paths/paths.ts` | external, chat, factory, window |
 | `packages/core/paths/route-icons.ts` | annotate, workbench, external, plan, window |
@@ -229,15 +230,15 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/shortcuts/store.test.ts` | enter |
 | `packages/core/shortcuts/store.ts` | enter |
 | `packages/core/types/agent.ts` | runtime-truth, vibe, lights, run-model |
-| `packages/core/types/api.ts` | pipeline |
+| `packages/core/types/api.ts` | pipeline, dossier |
 | `packages/core/types/autopilot.ts` | automations |
 | `packages/core/types/chat.ts` | branch, chat, factory, window, discussion |
-| `packages/core/types/events.ts` | window |
+| `packages/core/types/events.ts` | window, dossier |
 | `packages/core/types/github.ts` | diffs-pr |
 | `packages/core/types/inbox.ts` | stalled, automations |
-| `packages/core/types/index.ts` | diffs-pr, branch, factory, lights, discussion, pipeline, canvas, handoffs, automations, run-model |
-| `packages/core/types/issue-workflow.ts` | factory, pipeline, run-model |
+| `packages/core/types/index.ts` | diffs-pr, branch, factory, lights, discussion, pipeline, canvas, handoffs, automations, run-model, dossier |
 | `packages/core/types/issue-status.ts` | factory |
+| `packages/core/types/issue-workflow.ts` | factory, pipeline, run-model, dossier |
 | `packages/core/types/issue.ts` | factory, automations |
 | `packages/core/types/project.ts` | factory, pipeline, canvas, handoffs |
 | `packages/ui/components/common/actor-avatar.tsx` | lights |
@@ -340,7 +341,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/editor/content-editor.tsx` | chat, enter |
 | `packages/views/editor/dynamic-block.tsx` | chat |
 | `packages/views/editor/extensions/file-upload.ts` | chat |
-| `packages/views/editor/extensions/index.ts` | chat, enter |
+| `packages/views/editor/extensions/index.ts` | chat, enter, dossier |
 | `packages/views/editor/extensions/slash-command-suggestion.tsx` | chat |
 | `packages/views/editor/extensions/submit-shortcut.test.ts` | enter |
 | `packages/views/editor/extensions/submit-shortcut.ts` | enter |
@@ -351,7 +352,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/editor/utils/html-block-document.test.ts` | chat |
 | `packages/views/editor/utils/html-block-document.ts` | chat |
 | `packages/views/extensions/index.ts` | workbench, external |
-| `packages/views/i18n/resources-types.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery |
+| `packages/views/i18n/resources-types.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery, dossier |
 | `packages/views/inbox/components/inbox-detail-label.tsx` | stalled, automations |
 | `packages/views/inbox/components/inbox-page-query.test.tsx` | plan |
 | `packages/views/inbox/components/inbox-page.test.tsx` | plan |
@@ -448,42 +449,42 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/layout/v1-sidebar.tsx` | external, plan, tabs, window |
 | `packages/views/layout/workspace-presence-prefetch.tsx` | lights |
 | `packages/views/common/use-dialog-return-focus.ts` | window |
-| `packages/views/locales/*/*.json` | diffs-pr, annotate, calls, history, runfiles, stalled, fallback, chat, plan, tabs, ux, runtime-truth, factory, queue, window, task-frame, task-view, automations, run-model |
+| `packages/views/locales/*/*.json` | diffs-pr, annotate, calls, history, runfiles, stalled, fallback, chat, plan, tabs, ux, runtime-truth, factory, queue, window, task-frame, task-view, automations, run-model, dossier |
 | `packages/views/locales/*/projects.json` | canvas |
-| `packages/views/locales/en.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery |
+| `packages/views/locales/en.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery, dossier |
 | `packages/views/locales/en/chat.json` | discussion, live-context |
 | `packages/views/locales/en/issues.json` | pipeline |
 | `packages/views/locales/en/search.json` | window |
 | `packages/views/locales/en/settings.json` | enter, factory, window |
-| `packages/views/locales/es.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery |
+| `packages/views/locales/es.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery, dossier |
 | `packages/views/locales/es/chat.json` | discussion, live-context |
 | `packages/views/locales/es/issues.json` | pipeline |
 | `packages/views/locales/es/settings.json` | enter, factory |
-| `packages/views/locales/fr.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery |
+| `packages/views/locales/fr.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery, dossier |
 | `packages/views/locales/fr/chat.json` | discussion, live-context |
 | `packages/views/locales/fr/issues.json` | pipeline |
 | `packages/views/locales/fr/settings.json` | enter, factory |
-| `packages/views/locales/ja.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery |
+| `packages/views/locales/ja.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery, dossier |
 | `packages/views/locales/ja/chat.json` | discussion, live-context |
 | `packages/views/locales/ja/issues.json` | pipeline |
 | `packages/views/locales/ja/settings.json` | enter, factory, window |
-| `packages/views/locales/ko.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery |
+| `packages/views/locales/ko.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery, dossier |
 | `packages/views/locales/ko/chat.json` | discussion, live-context |
 | `packages/views/locales/ko/issues.json` | pipeline |
 | `packages/views/locales/ko/settings.json` | enter, factory |
-| `packages/views/locales/pt-BR.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery |
+| `packages/views/locales/pt-BR.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery, dossier |
 | `packages/views/locales/pt-BR/chat.json` | discussion, live-context |
 | `packages/views/locales/pt-BR/issues.json` | pipeline |
 | `packages/views/locales/pt-BR/settings.json` | enter, factory |
-| `packages/views/locales/ru.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery |
+| `packages/views/locales/ru.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery, dossier |
 | `packages/views/locales/ru/chat.json` | discussion, live-context |
 | `packages/views/locales/ru/issues.json` | pipeline |
 | `packages/views/locales/ru/settings.json` | enter, factory, window |
-| `packages/views/locales/zh-Hans.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery |
+| `packages/views/locales/zh-Hans.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery, dossier |
 | `packages/views/locales/zh-Hans/chat.json` | discussion, live-context |
 | `packages/views/locales/zh-Hans/issues.json` | pipeline |
 | `packages/views/locales/zh-Hans/settings.json` | enter, factory |
-| `packages/views/locales/zh-Hant.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery |
+| `packages/views/locales/zh-Hant.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery, dossier |
 | `packages/views/locales/zh-Hant/chat.json` | discussion, live-context |
 | `packages/views/locales/zh-Hant/issues.json` | pipeline |
 | `packages/views/locales/zh-Hant/settings.json` | enter, factory |
@@ -497,7 +498,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/modals/quick-assignee-bar.tsx` | window |
 | `packages/views/modals/registry.tsx` | window, delivery |
 | `packages/views/navigation/types.ts` | tabs |
-| `packages/views/package.json` | runfiles, workbench, external, chat, plan, pulls, window, factory, place, queue, task-chat, task-frame, task-view, studio-page, automations, run-model, pages, delivery |
+| `packages/views/package.json` | runfiles, workbench, external, chat, plan, pulls, window, factory, place, queue, task-chat, task-frame, task-view, studio-page, automations, run-model, pages, delivery, dossier |
 | `packages/views/platform/index.ts` | diffs-pr, annotate, runfiles, workbench, external, task-view |
 | `packages/views/plugins/plugin-panel-section.tsx` | window |
 | `packages/views/projects/components/index.ts` | tabs, window |
@@ -515,6 +516,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/projects/components/project-workbench.tsx` | plan, window, queue |
 | `packages/views/projects/components/projects-page.tsx` | window |
 | `packages/views/projects/components/workbench-storage.ts` | plan |
+| `packages/views/rich-content/rich-content.tsx` | dossier |
 | `packages/views/runtimes/components/machine-cli-section.test.tsx` | settings |
 | `packages/views/runtimes/components/machine-cli-section.tsx` | settings |
 | `packages/views/runtimes/components/provider-logo.tsx` | vibe |
@@ -575,18 +577,18 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/cmd/multica/cmd_autopilot.go` | automations |
 | `server/cmd/multica/cmd_chat_wakeup.go` | pulls |
 | `server/cmd/multica/cmd_environment.go` | envs |
-| `server/cmd/multica/cmd_issue.go` | factory |
+| `server/cmd/multica/cmd_issue.go` | factory, dossier |
 | `server/cmd/multica/cmd_issue_status.go` | factory |
 | `server/cmd/multica/cmd_project.go` | factory, handoffs |
 | `server/cmd/multica/cmd_repo_gh_proxy_sync.go` | pulls, factory, person-steps |
 | `server/cmd/multica/cmd_repo_gh_proxy_test.go` | person-steps |
-| `server/cmd/multica/cmd_workflow.go` | factory, task-view, handoffs, person-steps |
+| `server/cmd/multica/cmd_workflow.go` | factory, task-view, handoffs, person-steps, dossier |
 | `server/cmd/multica/main.go` | panel |
 | `server/cmd/server/listeners.go` | panel, automations |
 | `server/cmd/server/listeners_scope_test.go` | panel |
 | `server/cmd/server/main.go` | automations |
-| `server/cmd/server/private_project_routes_test.go` | runfiles, panel |
-| `server/cmd/server/router.go` | diffs-pr, runfiles, branch, panel, factory, discussion, plan, pipeline, handoffs, automations, run-model |
+| `server/cmd/server/private_project_routes_test.go` | runfiles, panel, dossier |
+| `server/cmd/server/router.go` | diffs-pr, runfiles, branch, panel, factory, discussion, plan, pipeline, handoffs, automations, run-model, dossier |
 | `server/internal/daemon/agents_probe.go` | vibe |
 | `server/internal/daemon/agents_refresh.go` | settings |
 | `server/internal/daemon/client.go` | runfiles, fallback, branch, pickup, factory, automations, run-model, person-steps |
@@ -621,20 +623,21 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/handler/chat_wakeup.go` | pulls |
 | `server/internal/handler/comment_reply_actions.go` | factory |
 | `server/internal/handler/config.go` | discussion, run-model |
-| `server/internal/handler/daemon.go` | stalled, branch, pickup, discussion, automations, run-model |
+| `server/internal/handler/daemon.go` | stalled, branch, pickup, discussion, automations, run-model, dossier |
 | `server/internal/handler/github.go` | diffs-pr, factory, handoffs, automations, person-steps |
 | `server/internal/handler/github_local_pr.go` | pulls, factory, handoffs, automations, person-steps |
 | `server/internal/handler/github_test.go` | diffs-pr |
 | `server/internal/handler/handler.go` | runfiles, factory, automations |
-| `server/internal/handler/issue.go` | factory, pipeline, automations, person-steps |
+| `server/internal/handler/issue.go` | factory, pipeline, automations, person-steps, dossier |
 | `server/internal/handler/issue_batch.go` | person-steps |
 | `server/internal/handler/issue_blocker_plan_test.go` | factory |
+| `server/internal/handler/issue_description_collab.go` | dossier |
 | `server/internal/handler/issue_fields_projection_test.go` | factory, lights |
 | `server/internal/handler/issue_payload_shape_test.go` | factory |
 | `server/internal/handler/issue_status.go` | factory |
 | `server/internal/handler/issue_table_rows.go` | factory |
 | `server/internal/handler/issue_wakeup_test.go` | factory |
-| `server/internal/handler/issue_workflow.go` | factory, pipeline, task-view, handoffs, run-model, person-steps |
+| `server/internal/handler/issue_workflow.go` | factory, pipeline, task-view, handoffs, run-model, person-steps, dossier |
 | `server/internal/handler/issue_workflow_entry.go` | factory, person-steps |
 | `server/internal/handler/pr_auto_complete.go` | factory, handoffs, person-steps |
 | `server/internal/handler/project.go` | pipeline, handoffs |
@@ -653,7 +656,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/issueworkflow/statusmap.go` | stalled, factory |
 | `server/internal/issueworkflow/steprefs.go` | factory |
 | `server/internal/metrics/labels.go` | vibe |
-| `server/internal/middleware/guest.go` | panel |
+| `server/internal/middleware/guest.go` | panel, dossier |
 | `server/internal/service/autopilot.go` | automations, run-model |
 | `server/internal/service/autopilot_quota.go` | automations |
 | `server/internal/service/builtin_skills/multica-platform/references/environments.md` | envs |
@@ -662,7 +665,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/service/chat_session_delete.go` | branch |
 | `server/internal/service/chat_wakeup.go` | pulls |
 | `server/internal/service/chat_wakeup_condition.go` | pulls |
-| `server/internal/service/issue.go` | factory, pipeline, handoffs |
+| `server/internal/service/issue.go` | factory, pipeline, dossier, handoffs |
 | `server/internal/service/issue_wakeup.go` | stalled |
 | `server/internal/service/qoder_issue_lifecycle.go` | person-steps |
 | `server/internal/service/runtime_teardown.go` | branch, discussion |
@@ -700,10 +703,10 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/pkg/db/generated/github_snapshot.sql.go` | factory, handoffs |
 | `server/pkg/db/generated/issue.sql.go` | factory, handoffs, automations |
 | `server/pkg/db/generated/issue_blocker.sql.go` | factory |
-| `server/pkg/db/generated/issue_description_collab.sql.go` | factory |
+| `server/pkg/db/generated/issue_description_collab.sql.go` | factory, dossier |
 | `server/pkg/db/generated/issue_property.sql.go` | factory |
 | `server/pkg/db/generated/issue_workflow.sql.go` | factory, pipeline, handoffs, automations |
-| `server/pkg/db/generated/models.go` | runfiles, branch, panel, factory, lights, discussion, pipeline, handoffs, automations, run-model |
+| `server/pkg/db/generated/models.go` | runfiles, branch, panel, factory, lights, discussion, pipeline, handoffs, automations, run-model, dossier |
 | `server/pkg/db/generated/pr_automation.sql.go` | factory |
 | `server/pkg/db/generated/project.sql.go` | pipeline, handoffs, automations |
 | `server/pkg/db/generated/project_member.sql.go` | pipeline, handoffs, automations |
@@ -724,6 +727,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/pkg/db/queries/github.sql` | pulls |
 | `server/pkg/db/queries/issue.sql` | factory, handoffs, automations |
 | `server/pkg/db/queries/issue_blocker.sql` | factory |
+| `server/pkg/db/queries/issue_description_collab.sql` | dossier |
 | `server/pkg/db/queries/issue_workflow.sql` | factory, pipeline |
 | `server/pkg/db/queries/project.sql` | pipeline |
 | `server/pkg/db/queries/runtime.sql` | discussion |

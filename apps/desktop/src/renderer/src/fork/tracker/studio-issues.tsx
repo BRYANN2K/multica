@@ -182,6 +182,8 @@ export function StudioIssues() {
 function Reading({ page, reading, guest }: { page: ReturnType<typeof useTrackerPage>; reading: TrackerRow | null; guest: boolean }) {
   const { t } = useT("workbench");
   const { wsId, chosen, madeNote } = page;
+  const paths = useWorkspacePaths();
+  const { push } = useNavigation();
   const addable = useAddableTasks(wsId);
   const [wanted, setWanted] = useState(false);
   const targets = chosen.length > 0 ? chosen : reading ? [reading] : [];
@@ -241,6 +243,7 @@ function Reading({ page, reading, guest }: { page: ReturnType<typeof useTrackerP
           projects={page.tracker.projects}
           tasks={addable}
           onDone={page.onDone}
+          onOpen={(task) => push(paths.issueDetail(issueRouteRef(task)))}
           onClear={chosen.length > 0 ? page.onClear : undefined}
           hint={<Kinds rows={targets} />}
         >

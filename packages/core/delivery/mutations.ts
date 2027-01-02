@@ -6,6 +6,7 @@ import { projectKeys } from "../projects/queries";
 import { deliveryClient } from "./client";
 import { usePassDraftStore } from "./drafts";
 import { deliveryKeys } from "./queries";
+import type { FindingInput } from "../types/handoff";
 import type { AskBackInput, DeliverySettings, PassInput, PrepareVersionInput } from "./types";
 
 /** A new task, a moved one and new links: everything that lists them is read again. */
@@ -35,6 +36,19 @@ export function useAskBack(issueId: string) {
     networkMode: "always",
     mutationFn: (input: AskBackInput) => deliveryClient().askBack(issueId, input),
     onSuccess: () => usePassDraftStore.getState().clear(issueId, ["question", "askedId"]),
+    onSettled: () => refreshAfterLink(qc, wsId),
+  });
+}
+
+/** The most findings one call takes. */
+export const FINDINGS_PER_CALL = 50;
+
+export function useMakeFindingTasks(issueId: string) {
+  const wsId = useWorkspaceId();
+  const qc = useQueryClient();
+  return useMutation({
+    networkMode: "always",
+    mutationFn: (findings: FindingInput[]) => deliveryClient().makeFindingTasks(issueId, findings),
     onSettled: () => refreshAfterLink(qc, wsId),
   });
 }

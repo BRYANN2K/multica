@@ -560,5 +560,6 @@ export type { WeixinInstallation, ListWeixinInstallationsResponse, WeixinLogin }
 
 export * from "./doc";
 export type * from "./factory";
+export * from "./starting-point";
 export type * from "./handoff";
 export type { AgentLight } from "./agent-light";

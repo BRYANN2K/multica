@@ -589,6 +589,7 @@
       "both": "在 Linear 和 GitHub 中指派給我"
     },
     "make": "建立任務",
+    "discuss_in": "在 {{studio}} 中討論",
     "make_another": "再建立一個任務",
     "make_single": "合併為一個任務",
     "make_each_other": "建立 {{count}} 個任務",

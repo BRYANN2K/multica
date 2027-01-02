@@ -19,6 +19,7 @@ import enPlan from "./en/plan.json";
 import enWorkbench from "./en/workbench.json";
 import enWindow from "./en/window.json";
 import enFactory from "./en/factory.json";
+import enDossier from "./en/dossier.json";
 import enPanel from "./en/panel.json";
 import enFirst from "./en/first.json";
 import enModel from "./en/model.json";
@@ -61,6 +62,7 @@ const resources: LocaleResources = {
   workbench: enWorkbench,
   window: enWindow,
   factory: enFactory,
+  dossier: enDossier,
   panel: enPanel,
   first: enFirst,
   model: enModel,

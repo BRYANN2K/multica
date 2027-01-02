@@ -60,6 +60,9 @@ func NewIssueService(q *db.Queries, tx TxStarter, bus *events.Bus, ac analytics.
 // to IssueService.Create. The handler owns the parsing step that turns its
 // request payload into this struct; the service stays transport-agnostic.
 type IssueCreateParams struct {
+	// ID, if set, is the new issue's id: a create sent twice with the same one
+	// fails on issue_pkey instead of making a second issue.
+	ID            pgtype.UUID
 	BlockedBy     []pgtype.UUID
 	WorkspaceID   pgtype.UUID
 	Title         string
@@ -536,6 +539,10 @@ func (s *IssueService) createInTx(ctx context.Context, tx pgx.Tx, qtx *db.Querie
 
 	var issue db.Issue
 	var assignedTask db.AgentTaskQueue
+	id := p.ID
+	if !id.Valid {
+		id = dbid.NewV7()
+	}
 	if p.OriginType.Valid {
 		var requester pgtype.UUID
 		if p.CreatorType == "agent" && p.OriginID.Valid && (p.OriginType.String == "quick_create" || p.OriginType.String == "agent_create") {
@@ -547,7 +554,7 @@ func (s *IssueService) createInTx(ctx context.Context, tx pgx.Tx, qtx *db.Querie
 			}
 		}
 		issue, err = qtx.CreateIssueWithOrigin(ctx, db.CreateIssueWithOriginParams{
-			ID:              dbid.NewV7(),
+			ID:              id,
 			WorkspaceID:     p.WorkspaceID,
 			Title:           p.Title,
 			Description:     p.Description,
@@ -571,7 +578,7 @@ func (s *IssueService) createInTx(ctx context.Context, tx pgx.Tx, qtx *db.Querie
 		})
 	} else {
 		issue, err = qtx.CreateIssue(ctx, db.CreateIssueParams{
-			ID:            dbid.NewV7(),
+			ID:            id,
 			WorkspaceID:   p.WorkspaceID,
 			Title:         p.Title,
 			Description:   p.Description,

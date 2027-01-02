@@ -1,0 +1,85 @@
+[
+  {
+    "name": "plain description",
+    "markdown": "Just a request.\n\n## Not a section\n\ntext",
+    "preamble": "Just a request.\n\n## Not a section\n\ntext",
+    "sections": []
+  },
+  {
+    "name": "two sections and a preamble",
+    "markdown": "The request.\n\n## Pitch {#pitch}\n\nHello\n\n## Critères {#criteres .criteria}\n\n- AC-1: a\n",
+    "preamble": "The request.",
+    "sections": [
+      {
+        "key": "pitch",
+        "title": "Pitch",
+        "kind": "text",
+        "body": "Hello"
+      },
+      {
+        "key": "criteres",
+        "title": "Critères",
+        "kind": "criteria",
+        "body": "- AC-1: a"
+      }
+    ]
+  },
+  {
+    "name": "heading inside a fence is text",
+    "markdown": "## 方針 {#plan .list}\n\n```md\n## Fake {#fake}\n```\n\n- x",
+    "preamble": "",
+    "sections": [
+      {
+        "key": "plan",
+        "title": "方針",
+        "kind": "list",
+        "body": "```md\n## Fake {#fake}\n```\n\n- x"
+      }
+    ]
+  },
+  {
+    "name": "an unknown kind is text, a repeated key is the first one's",
+    "markdown": "## A {#a .hologram}\n\none\n\n## B {#a}\n\ntwo",
+    "preamble": "",
+    "sections": [
+      {
+        "key": "a",
+        "title": "A",
+        "kind": "text",
+        "body": "one\n\n## B {#a}\n\ntwo"
+      }
+    ]
+  },
+  {
+    "name": "escaped by an editor, with windows line ends",
+    "markdown": "## Not looked at \\{#not\\_seen .unchecked\\}\r\n\r\n- a\r\n",
+    "preamble": "",
+    "sections": [
+      {
+        "key": "not_seen",
+        "title": "Not looked at",
+        "kind": "unchecked",
+        "body": "- a"
+      }
+    ]
+  },
+  {
+    "name": "empty section",
+    "markdown": "## A {#a}\n## B {#b}\n",
+    "preamble": "",
+    "sections": [
+      {
+        "key": "a",
+        "title": "A",
+        "kind": "text",
+        "body": ""
+      },
+      {
+        "key": "b",
+        "title": "B",
+        "kind": "text",
+        "body": ""
+      }
+    ]
+  }
+]

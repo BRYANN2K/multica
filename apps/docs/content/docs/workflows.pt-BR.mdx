@@ -108,6 +108,16 @@ Para excluir um fluxo de trabalho, primeiro mude os projetos que o usam para out
 
 Pela CLI, configure com `multica workflow create` ou `update`, usando `--steps-file` e `--factory-file`. Um app antigo que salve o workflow mantém essas opções.
 
+## Pontos de partida e dossiês [#starting-points]
+
+Um fluxo de trabalho pode dizer como suas issues começam. Cada **ponto de partida** tem um nome, algumas perguntas, uma raia e as seções com que a issue se abre. Configure-os ao editar o fluxo, ou parta de um modelo e reescreva-o.
+
+- **Começar uma issue**: em um fluxo com pontos de partida, o botão de nova tarefa no mapa abre uma tela de início em vez da janela de criação. Escolha um, ou apenas escreva. Uma mensagem cria uma issue, e a primeira etapa começa.
+- **Dossiê**: as seções ficam na descrição da issue, então agentes, busca e histórico as veem. Defina a visão de uma etapa como **Dossiê** para ler e escrever uma por uma. Se alguém mudar uma seção enquanto você escreve nela, você vê os dois textos e escolhe.
+- **Auditoria**: um ponto de partida pode olhar uma área inteira. Os achados são mantidos ou descartados um a um, e nada muda até você criar as tarefas deles.
+
+Os agentes e a CLI escrevem uma seção por vez com `multica issue dossier`, e começam de um ponto de partida com `multica issue create --start <key>`. Um app mais antigo que salva um fluxo mantém os pontos de partida.
+
 ## Guias relacionados
 
 - [Projetos](/projects) — organize as tarefas que seguem um fluxo de trabalho.

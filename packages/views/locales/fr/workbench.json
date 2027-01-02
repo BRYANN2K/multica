@@ -605,6 +605,7 @@
       "both": "M’assigner les issues dans Linear et GitHub"
     },
     "make": "Créer la tâche",
+    "discuss_in": "En discuter dans {{studio}}",
     "make_another": "Créer une autre tâche",
     "make_single": "Créer une seule tâche",
     "make_each_one": "Créer {{count}} tâche",

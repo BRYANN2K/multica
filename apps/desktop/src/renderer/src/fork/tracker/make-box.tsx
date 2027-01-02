@@ -4,9 +4,10 @@ import { useId, useState, type ReactNode } from "react";
 import { isImeComposing } from "@multica/core/utils";
 import type { Project } from "@multica/core/types";
 import { useActorName } from "@multica/core/workspace/hooks";
-import { Link2 } from "@multica/ui/icons";
+import { ChevronRight, Link2, MessagesSquare } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import { Checkbox } from "@multica/ui/components/ui/checkbox";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@multica/ui/components/ui/collapsible";
 import { Switch } from "@multica/ui/components/ui/switch";
 import { cn } from "@multica/ui/lib/utils";
 import { Input } from "@multica/ui/components/ui/input";
@@ -33,6 +34,7 @@ export function MakeBox({
   projects,
   tasks,
   onDone,
+  onOpen,
   onClear,
   studio = false,
   hint,
@@ -44,6 +46,8 @@ export function MakeBox({
   /** Tasks these issues can be added to. */
   tasks: readonly LinkedTask[];
   onDone: (keys: readonly string[], done: Done) => void;
+  /** Opens the task a discussion started in. */
+  onOpen?: (task: LinkedTask) => void;
   /** Set when these were chosen one by one. */
   onClear?: () => void;
   /** A card of its own, where the studio a task starts in is chosen too. */
@@ -78,7 +82,11 @@ export function MakeBox({
   const steps = useFirstSteps(project, studio ? place : undefined);
   const startIn = then === START ? steps.next?.status : undefined;
 
-  const run = (split: boolean) => {
+  // One issue, in a pipeline: it is talked about where the work begins, and the form waits behind.
+  const where = studio && onOpen && !several ? steps.studio : null;
+  const begin = where ? steps.next : null;
+
+  const run = (split: boolean, discuss = false) => {
     if (busy || !steps.ready || !title) return;
     make.mutate(
       {
@@ -86,12 +94,14 @@ export function MakeBox({
         projectId: project?.id ?? null,
         workflowId: steps.studio?.workflow.id,
         waits: steps.waits,
-        startIn,
+        startIn: discuss ? begin?.status : startIn,
         take,
       },
       {
-        onSuccess: ({ tasks: made }) =>
-          onDone(rows.map(({ key }) => key), { text: t(($) => $.tracker.made, { count: made.length }), tasks: made }),
+        onSuccess: ({ tasks: made }) => {
+          onDone(rows.map(({ key }) => key), { text: t(($) => $.tracker.made, { count: made.length }), tasks: made });
+          if (discuss && made[0]) onOpen?.(made[0]);
+        },
       },
     );
   };
@@ -110,13 +120,82 @@ export function MakeBox({
   const studioItems = steps.studios.map(({ key }) => ({ value: key, label: statusLabel(key) }));
   const trackers = [...new Set(tickets.map(({ provider }) => provider))];
 
+  const fields = (
+    <div className={cn("grid items-center gap-2", studio ? "grid-cols-[5.5rem_minmax(0,1fr)] @3xl/reading:grid-cols-[5.5rem_minmax(0,1fr)_5.5rem_minmax(0,1fr)]" : "grid-cols-[4.5rem_minmax(0,1fr)]")}>
+      <label htmlFor={`${takeId}-title`} className="text-muted-foreground">
+        {t(($) => $.tickets.name)}
+      </label>
+      <Input
+        id={`${takeId}-title`}
+        className="h-8 text-label md:text-label"
+        value={typed ?? usual}
+        onChange={(event) => setTyped(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && isImeComposing(event)) event.preventDefault();
+        }}
+      />
+      <span className="text-muted-foreground">{t(($) => $.tracker.project)}</span>
+      <Select items={projectItems} value={projectId} onValueChange={(value) => value && setPicked(value)}>
+        <SelectTrigger size="sm" className="w-full" aria-label={t(($) => $.tracker.project)}>
+          <SelectValue>{projectItems.find(({ value }) => value === projectId)?.label}</SelectValue>
+        </SelectTrigger>
+        <SelectContent align="end">
+          {projectItems.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {studio && studioItems.length > 0 ? (
+        <>
+          <span className="text-muted-foreground">{t(($) => $.tracker.start_in)}</span>
+          <Select
+            items={studioItems}
+            value={steps.studio?.key ?? null}
+            onValueChange={(value) => {
+              if (!value) return;
+              setPlace(value);
+              // The next step is another one there, with another agent.
+              setThen(WAIT);
+            }}
+          >
+            <SelectTrigger size="sm" className="w-full" aria-label={t(($) => $.tracker.start_in)}>
+              <SelectValue>{studioItems.find(({ value }) => value === steps.studio?.key)?.label}</SelectValue>
+            </SelectTrigger>
+            <SelectContent align="end">
+              {studioItems.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </>
+      ) : null}
+      <span className="text-muted-foreground">{t(($) => $.tracker.then)}</span>
+      <Select items={thenItems} value={startIn ? START : WAIT} onValueChange={(value) => value && setThen(value)}>
+        <SelectTrigger size="sm" className="w-full" aria-label={t(($) => $.tracker.then)}>
+          <SelectValue>{thenItems.find(({ value }) => value === (startIn ? START : WAIT))?.label}</SelectValue>
+        </SelectTrigger>
+        <SelectContent align="end">
+          {thenItems.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+
   return (
     <form
       aria-label={t(($) => $.tracker.make)}
       className={cn("flex flex-col text-label", studio ? "gap-3 rounded-card border border-brand/40 bg-brand/5 p-4" : "gap-2 border-t bg-card p-3")}
       onSubmit={(event) => {
         event.preventDefault();
-        run(false);
+        run(false, !!begin);
       }}
     >
       {several || onClear ? (
@@ -133,72 +212,17 @@ export function MakeBox({
       ) : null}
       {others.length > 0 ? <p className="text-warning">{t(($) => $.tracker.others_work, { names: others.join(", ") })}</p> : null}
       {hint}
-      <div className={cn("grid items-center gap-2", studio ? "grid-cols-[5.5rem_minmax(0,1fr)] @3xl/reading:grid-cols-[5.5rem_minmax(0,1fr)_5.5rem_minmax(0,1fr)]" : "grid-cols-[4.5rem_minmax(0,1fr)]")}>
-        <label htmlFor={`${takeId}-title`} className="text-muted-foreground">
-          {t(($) => $.tickets.name)}
-        </label>
-        <Input
-          id={`${takeId}-title`}
-          className="h-8 text-label md:text-label"
-          value={typed ?? usual}
-          onChange={(event) => setTyped(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && isImeComposing(event)) event.preventDefault();
-          }}
-        />
-        <span className="text-muted-foreground">{t(($) => $.tracker.project)}</span>
-        <Select items={projectItems} value={projectId} onValueChange={(value) => value && setPicked(value)}>
-          <SelectTrigger size="sm" className="w-full" aria-label={t(($) => $.tracker.project)}>
-            <SelectValue>{projectItems.find(({ value }) => value === projectId)?.label}</SelectValue>
-          </SelectTrigger>
-          <SelectContent align="end">
-            {projectItems.map((item) => (
-              <SelectItem key={item.value} value={item.value}>
-                {item.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {studio && studioItems.length > 0 ? (
-          <>
-            <span className="text-muted-foreground">{t(($) => $.tracker.start_in)}</span>
-            <Select
-              items={studioItems}
-              value={steps.studio?.key ?? null}
-              onValueChange={(value) => {
-                if (!value) return;
-                setPlace(value);
-                // The next step is another one there, with another agent.
-                setThen(WAIT);
-              }}
-            >
-              <SelectTrigger size="sm" className="w-full" aria-label={t(($) => $.tracker.start_in)}>
-                <SelectValue>{studioItems.find(({ value }) => value === steps.studio?.key)?.label}</SelectValue>
-              </SelectTrigger>
-              <SelectContent align="end">
-                {studioItems.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </>
-        ) : null}
-        <span className="text-muted-foreground">{t(($) => $.tracker.then)}</span>
-        <Select items={thenItems} value={startIn ? START : WAIT} onValueChange={(value) => value && setThen(value)}>
-          <SelectTrigger size="sm" className="w-full" aria-label={t(($) => $.tracker.then)}>
-            <SelectValue>{thenItems.find(({ value }) => value === (startIn ? START : WAIT))?.label}</SelectValue>
-          </SelectTrigger>
-          <SelectContent align="end">
-            {thenItems.map((item) => (
-              <SelectItem key={item.value} value={item.value}>
-                {item.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      {begin ? (
+        <Collapsible>
+          <CollapsibleTrigger className="group flex max-w-full items-center gap-1 rounded-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+            <ChevronRight aria-hidden className="size-3.5 shrink-0 transition-transform group-data-panel-open:rotate-90" />
+            <span className="truncate">{[project?.title, statusLabel(begin.status)].filter(Boolean).join(" · ")}</span>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="pt-3">{fields}</CollapsibleContent>
+        </Collapsible>
+      ) : (
+        fields
+      )}
       <label htmlFor={takeId} className="flex min-h-6 items-center gap-2">
         {studio ? (
           <Switch id={takeId} checked={take} onCheckedChange={setTake} />
@@ -208,7 +232,20 @@ export function MakeBox({
         {t(($) => $.tracker.take_in[trackers.length > 1 ? "both" : trackers[0]!])}
       </label>
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" size="sm" data-tracker-make disabled={busy || !steps.ready || !title}>
+        {begin && where ? (
+          <Button type="submit" size="sm" data-tracker-make disabled={busy || !title}>
+            <MessagesSquare />
+            {t(($) => $.tracker.discuss_in, { studio: statusLabel(where.key) })}
+          </Button>
+        ) : null}
+        <Button
+          type={begin ? "button" : "submit"}
+          size="sm"
+          variant={begin ? "outline" : "default"}
+          data-tracker-make={begin ? undefined : true}
+          disabled={busy || !steps.ready || !title}
+          onClick={begin ? () => run(false) : undefined}
+        >
           {make.isPending ? t(($) => $.tracker.making) : several ? t(($) => $.tracker.make_single) : t(($) => $.tracker.make)}
         </Button>
         {several ? (

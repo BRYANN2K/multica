@@ -637,6 +637,7 @@
       "both": "Назначить мне в Linear и GitHub"
     },
     "make": "Создать задачу",
+    "discuss_in": "Обсудить в «{{studio}}»",
     "make_another": "Создать ещё одну задачу",
     "make_single": "Создать одну задачу",
     "make_each_one": "Создать {{count}} задачу",

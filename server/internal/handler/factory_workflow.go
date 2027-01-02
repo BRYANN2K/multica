@@ -37,6 +37,9 @@ type FactoryDraftDocument struct {
 	Zones          []issueworkflow.Zone `json:"zones"`
 	DefaultLaneKey string               `json:"default_lane_key,omitempty"`
 	issueworkflow.AfterMerge
+	// StartingPoints absent from a draft keeps the published ones, so a client
+	// that does not know them cannot drop them by publishing.
+	StartingPoints *[]issueworkflow.StartingPoint `json:"starting_points,omitempty"`
 	// Pointers, so that a draft which does not name them keeps the published
 	// ones.
 	HandedStatusKey *string                        `json:"handed_status_key,omitempty"`
@@ -174,6 +177,7 @@ func (d FactoryDraftDocument) writeRequest() IssueWorkflowWriteRequest {
 
 		MergedStatusKey:   &after.MergedStatusKey,
 		ReleasedStatusKey: &after.ReleasedStatusKey,
+		StartingPoints:    d.StartingPoints,
 		HandedStatusKey:   d.HandedStatusKey,
 		ContractFields:    d.ContractFields,
 		VerifyOtherModel:  d.VerifyOtherModel,
@@ -216,6 +220,8 @@ func checkFactoryDraft(d FactoryDraftDocument) string {
 		return "a workflow has too many lanes"
 	case len(d.Zones) > issueworkflow.MaxZones:
 		return "a workflow has too many zones"
+	case d.StartingPoints != nil && len(*d.StartingPoints) > issueworkflow.MaxStartingPoints:
+		return "a workflow has too many starting points"
 	}
 	for _, s := range d.Steps {
 		if strings.TrimSpace(s.StatusKey) == "" {
@@ -274,6 +280,7 @@ func mergeWorkflowFactory(
 	}
 	in := issueworkflow.FactoryInput{Lanes: req.Lanes, Zones: req.Zones, DefaultLaneKey: req.DefaultLaneKey,
 		AfterMergeInput:  issueworkflow.AfterMergeInput{MergedStatusKey: req.MergedStatusKey, ReleasedStatusKey: req.ReleasedStatusKey},
+		StartingPoints:   req.StartingPoints,
 		PassingInput:     issueworkflow.PassingInput{HandedStatusKey: req.HandedStatusKey, ContractFields: req.ContractFields},
 		VerifyOtherModel: req.VerifyOtherModel}
 	if err := issueworkflow.MergeFactory(next, prev, in, stepInputs, issueworkflow.RefsOf(rows), selfID); err != nil {

@@ -132,6 +132,7 @@ export const fixtureClient = (more: Partial<DeliveryClient> = {}): DeliveryClien
   readLinks: async () => ({ ...NO_LINKS, supported: true }),
   passIssue: refused,
   askBack: refused,
+  makeFindingTasks: refused,
   readVersions: async () => versions(),
   readIssueVersion: async () => ({ ...NO_ISSUE_VERSION, supported: true }),
   prepareVersion: refused,

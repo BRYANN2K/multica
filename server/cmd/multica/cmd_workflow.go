@@ -61,10 +61,10 @@ Each step also takes "zone_key", "lane_keys" (the lanes that go through the
 step; empty means all), "gate" ("checks": the status follows the checks of the
 pull request), "max_returns", "child_workflow_id" (the workflow its
 sub-issues follow) and "view" (what a studio shows on this step: document,
-changes, criteria, preview, review or release; "" for the default). A step a
-person handles holds for agents: they bring an issue up to it, not past it.
-"optional": true lets them pass it by, for a step that only some issues are
-sent to. A field you leave out keeps its stored value.
+changes, criteria, preview, review, release or dossier; "" for the default).
+A step a person handles holds for agents: they bring an issue up to it, not
+past it. "optional": true lets them pass it by, for a step that only some
+issues are sent to. A field you leave out keeps its stored value.
 
 --factory-file takes a JSON object with the lanes, zones and default lane:
 
@@ -72,8 +72,23 @@ sent to. A field you leave out keeps its stored value.
     "lanes": [{"key": "full", "name": "Full"},
               {"key": "short", "name": "Short", "rule": "Small fixes"}],
     "zones": [{"key": "build", "name": "Build"}],
-    "default_lane_key": "full"
-  }`,
+    "default_lane_key": "full",
+    "starting_points": [
+      {"key": "fix", "name": "Fix", "help": "Something is broken", "icon": "bug",
+       "lane_key": "short",
+       "fields": [{"key": "steps", "label": "How to see it", "long": true}],
+       "sections": [{"key": "cause", "title": "Cause"},
+                    {"key": "criteria", "title": "Criteria", "kind": "criteria"}]},
+      {"key": "check", "name": "Audit",
+       "audit": {"areas": [{"key": "code", "name": "Code"}]},
+       "sections": [{"key": "findings", "title": "Findings", "kind": "findings"}]}
+    ]
+  }
+
+"starting_points" are how a task of the workflow can begin: what a person
+picks, the lane it opens, the fields asked at the start, and the sections of
+the task's dossier (kind: text, list, options, criteria, sources, findings or
+unchecked). One with "audit" looks at what exists and changes nothing.`,
 	RunE: runWorkflowCreate,
 }
 
@@ -86,8 +101,8 @@ var workflowUpdateCmd = &cobra.Command{
 the new steps drop a status that issues still use, map each dropped status
 with --map old=new. Use --dry-run to print the migration plan without writing.
 
---factory-file replaces the lanes, zones and default lane it names (same JSON
-shape as "workflow create").`,
+--factory-file replaces the lanes, zones, default lane and starting points it
+names (same JSON shape as "workflow create").`,
 	Args: exactArgs(1),
 	RunE: runWorkflowUpdate,
 }
@@ -167,7 +182,7 @@ func init() {
 	workflowCreateCmd.Flags().String("name", "", "Workflow name (required)")
 	workflowCreateCmd.Flags().String("description", "", "Workflow description")
 	workflowCreateCmd.Flags().String("steps-file", "", "Path to a JSON array of steps")
-	workflowCreateCmd.Flags().String("factory-file", "", "Path to a JSON object with lanes, zones, default_lane_key, merged_status_key, released_status_key, handed_status_key and contract_fields")
+	workflowCreateCmd.Flags().String("factory-file", "", "Path to a JSON object with lanes, zones, default_lane_key, merged_status_key, released_status_key, handed_status_key, contract_fields and starting_points")
 	workflowCreateCmd.Flags().String("output", "json", "Output format: table or json")
 
 	workflowUpdateCmd.Flags().String("name", "", "New name")
@@ -175,7 +190,7 @@ func init() {
 	workflowUpdateCmd.Flags().String("steps-file", "", "Path to a JSON array of steps; replaces all steps")
 	workflowUpdateCmd.Flags().StringArray("map", nil, "Move issues off a dropped status: old=new (repeatable)")
 	workflowUpdateCmd.Flags().Bool("dry-run", false, "Print the migration plan without writing")
-	workflowUpdateCmd.Flags().String("factory-file", "", "Path to a JSON object with lanes, zones, default_lane_key, merged_status_key, released_status_key, handed_status_key and contract_fields")
+	workflowUpdateCmd.Flags().String("factory-file", "", "Path to a JSON object with lanes, zones, default_lane_key, merged_status_key, released_status_key, handed_status_key, contract_fields and starting_points")
 	workflowUpdateCmd.Flags().String("output", "json", "Output format: table or json")
 
 	workflowDeleteCmd.Flags().String("output", "table", "Output format: table or json")

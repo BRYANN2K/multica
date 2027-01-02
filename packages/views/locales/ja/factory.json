@@ -252,7 +252,7 @@
     "after_merge_note": "公開するブランチはプロジェクトのリポジトリで設定します。選んだステップでは担当者の作業が始まります。",
     "view": "中央に表示するもの",
     "view_default": "既定",
-    "view_default_note": "依頼内容。プルリクエストが開いていればレビュー。",
+    "view_default_note": "依頼内容またはその資料。プルリクエストが開いていればレビュー。",
     "view_unknown": "不明なビュー（{{kind}}）"
   },
   "changes": {
@@ -278,7 +278,8 @@
     "zone_removed": "ゾーンを削除：{{name}}",
     "zone_changed": "ゾーンを変更：{{name}}",
     "after_merge": "マージ後のタスクの移動先",
-    "view": "{{name}}：中央の表示"
+    "view": "{{name}}：中央の表示",
+    "starting_points": "開始のしかたを変更"
   },
   "problems": {
     "name": "ファクトリーに名前を付けてください。",
@@ -467,7 +468,8 @@
       "criteria": "基準",
       "preview": "プレビュー",
       "review": "レビュー",
-      "release": "リリース"
+      "release": "リリース",
+      "dossier": "資料"
     },
     "past": "{{step}}：完了",
     "back": "{{step}} に戻る",

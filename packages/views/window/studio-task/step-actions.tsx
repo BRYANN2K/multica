@@ -9,6 +9,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuthStore } from "@multica/core/auth";
+import { isDossier } from "@multica/core/dossier";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import { workflowStep } from "@multica/core/issue-workflows";
@@ -96,6 +97,9 @@ export function StepActions({ issue }: { issue: Issue }) {
         </>
       ) : standing.mine && !held ? (
         <Exits issue={issue} workflow={workflow} timeline={timeline} tasks={tasks} />
+      ) : !finished && isDossier(issue.description) ? (
+        // What a dossier holds can be decided on at any time, also while its agent works.
+        <PassTaskButton issue={issue} variant="default" />
       ) : null}
     </>
   );
@@ -129,6 +133,7 @@ function Exits({
   const [approving, setApproving] = useState(false);
   const text = issue.description ?? "";
   const approvable = !merge && !!target && !!text.trim() && !!workflowStep(workflow, target.status);
+  const passes = ends && !merge;
   if (pending) return null;
   // Not a per-call callback: the header changes as soon as the task moves, and the failure must still be said.
   const move = (status: string) =>
@@ -155,7 +160,7 @@ function Exits({
           {words.on}
         </Button>
       ) : null}
-      {ends && !merge && <PassTaskButton issue={issue} variant="default" />}
+      {(passes || isDossier(text)) && <PassTaskButton issue={issue} variant={passes ? "default" : "outline"} />}
       {approving && approvable && (
         <ApproveDialog
           issue={issue}

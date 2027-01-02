@@ -37,6 +37,12 @@ describe("the server behind the screens", () => {
     expect(sent()).toEqual(["POST", "/api/projects/p1/versions", { repository: "example/shop", road_key: "r" }]);
   });
 
+  it("sends findings together and gives each its task", async () => {
+    answer(200, { results: [] });
+    expect(await deliveryClient().makeFindingTasks("i1", [{ key: "a", workflow_id: "w1", title: "A" }])).toEqual([]);
+    expect(sent()).toEqual(["POST", "/api/issues/i1/findings", { findings: [{ key: "a", workflow_id: "w1", title: "A" }] }]);
+  });
+
   it("keeps another refusal as it was said", async () => {
     answer(409, { code: "nothing_to_release", error: "nothing was merged" });
     await expect(deliveryClient().prepareVersion("p1", {})).rejects.toThrow("nothing was merged");

@@ -2,7 +2,7 @@
  * What the centre of a studio shows while a task is on a step: the step's
  * `view` setting. Kinds are named for what they show, never for a step.
  */
-export const STEP_VIEWS = ["document", "changes", "criteria", "preview", "review", "release"] as const;
+export const STEP_VIEWS = ["document", "changes", "criteria", "preview", "review", "release", "dossier"] as const;
 
 export type StepView = (typeof STEP_VIEWS)[number];
 
@@ -13,14 +13,16 @@ export const isStepView = (value: string | undefined): value is StepView =>
  * The view a step opens with. A kind this build does not know, from a newer
  * server, is the document.
  *
- * Without a setting there is one rule, on one line of the task's own data: an
- * open pull request on the task means its review. A step looked at after the
- * fact has no such rule, since that line says what is true now, not then.
+ * Without a setting the task's own data says it: an open pull request means
+ * its review, and a description laid out as a dossier is shown as one. A step
+ * looked at after the fact skips the first, since that says what is true now,
+ * not then.
  */
 export function stepView(
   setting: string | undefined,
-  task: { openPull: boolean; past?: boolean },
+  task: { openPull: boolean; past?: boolean; dossier?: boolean },
 ): StepView {
   if (setting) return isStepView(setting) ? setting : "document";
-  return task.openPull && !task.past ? "review" : "document";
+  if (task.openPull && !task.past) return "review";
+  return task.dossier ? "dossier" : "document";
 }

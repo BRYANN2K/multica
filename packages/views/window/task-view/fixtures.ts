@@ -17,6 +17,7 @@ export interface FixtureStep {
   max_returns?: number;
   /** The person reading holds this step. */
   mine?: boolean;
+  category?: string;
   /** Where the step returns work to. */
   back?: string;
 }
@@ -42,6 +43,9 @@ export interface FixtureOptions {
   foundBy?: string;
   /** How serious it said the finding is. */
   foundSeverity?: string;
+  /** The ways a task of this studio can begin. */
+  startingPoints?: unknown[];
+  metadata?: Record<string, string>;
   studios?: { key: string; name: string; icon: string; color: string; steps: FixtureStep[] }[];
 }
 
@@ -114,6 +118,7 @@ const workflowOf = (id: string, name: string, steps: FixtureStep[], more: Record
     handler: s.mine ? { type: "member", id: "me" } : { type: "agent", id: "agent-1" },
     instructions: "",
     ...(s.view !== undefined ? { view: s.view } : {}),
+    ...(s.back ? { back_status_key: s.back } : {}),
     ...(s.max_returns ? { max_returns: s.max_returns } : {}),
     ...(s.back ? { back_status_key: s.back } : {}),
   })),
@@ -126,7 +131,7 @@ const statusOf = (s: FixtureStep, i: number) => ({
   key: s.key,
   name: s.name,
   description: "",
-  category: "started",
+  category: s.category ?? "started",
   color: "#3b82f6",
   icon: s.icon ?? "hammer",
   is_system: false,
@@ -152,6 +157,8 @@ export function fixtureData(options: FixtureOptions = {}) {
     lane,
     foundBy,
     foundSeverity,
+    startingPoints = [],
+    metadata = {},
   } = options;
   const studios = options.studios ?? [
     { key: "st-a", name: "Explore", icon: "compass", color: "#a855f7", steps: [{ key: "collect", name: "Collect" }, { key: "choose", name: "Choose" }] },
@@ -161,7 +168,11 @@ export function fixtureData(options: FixtureOptions = {}) {
   ];
   const current = studios.findIndex((s) => s.steps === steps);
   const workflows = [
-    ...studios.map((s) => workflowOf(`wf-${s.key}`, `${s.name} flow`, s.steps, { lanes: [{ key: "usual", name: "Usual" }] })),
+    ...studios.map((s) => workflowOf(`wf-${s.key}`, `${s.name} flow`, s.steps, {
+        lanes: [{ key: "usual", name: "Usual" }, ...(s.steps === steps && startingPoints.length > 0 ? [{ key: "short", name: "Short" }] : [])],
+        ...(s.steps === steps && startingPoints.length > 0 ? { starting_points: startingPoints } : {}),
+      }),
+    ),
     workflowOf("wf-pipeline", "Pipeline", studios.map((s) => ({ key: s.key, name: s.name }))),
   ];
   const statuses = [...studios.flatMap((s) => s.steps), ...studios].map((s, i) => statusOf(s as FixtureStep, i));
@@ -205,7 +216,7 @@ export function fixtureData(options: FixtureOptions = {}) {
     start_date: null,
     due_date: null,
     lane_key: lane ?? null,
-    metadata: {},
+    metadata,
     ...(foundBy ? { autopilot_origin: { autopilot_id: "auto-1", autopilot_title: foundBy, trigger_source: "schedule", severity: foundSeverity } } : {}),
     labels: [],
     reactions: [],
@@ -350,7 +361,7 @@ export function fixtureApi(data: Fixture, overrides: Record<string, (...args: ne
     listRuntimes: () => [{ id: "runtime-1", name: "Build machine", status: "online", runtime_mode: "local", daemon_id: "d1", workspace_id: WS }],
     listTimeline: () => data.timeline,
     listAttachments: () => [],
-    getIssueHandoffs: () => NO_LINKS,
+    getIssueHandoffs: () => ({ ...NO_LINKS, supported: true }),
     getIssueVersion: () => NO_ISSUE_VERSION,
     getProjectVersions: () => NO_VERSIONS,
     listTasksByIssue: () => (data.task ? [data.task] : []),

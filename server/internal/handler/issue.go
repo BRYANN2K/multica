@@ -19,6 +19,7 @@ import (
 	"unicode"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/multica-ai/multica/server/internal/channelmedia"
@@ -3561,7 +3562,15 @@ type CreateIssueRequest struct {
 	ProjectID     *string  `json:"project_id"`
 	// WorkflowID makes the issue follow the project's workflow or a studio of
 	// its pipeline, over the one its parent's step would give it.
-	WorkflowID    *string  `json:"workflow_id,omitempty"`
+	WorkflowID *string `json:"workflow_id,omitempty"`
+	// LaneKey is the lane of that workflow the issue takes from the start.
+	LaneKey string `json:"lane_key,omitempty"`
+	// Start begins the issue from a starting point of its workflow; without a
+	// status it enters by the first step of its lane.
+	Start *IssueStartRequest `json:"start,omitempty"`
+	// RequestKey is a UUID the caller makes for one act of creating: sent
+	// again, it answers the issue the first request made.
+	RequestKey    string   `json:"request_key,omitempty"`
 	Stage         *int32   `json:"stage,omitempty"`
 	StartDate     *string  `json:"start_date"`
 	DueDate       *string  `json:"due_date"`
@@ -3737,7 +3746,8 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 		req.Description = &cleanedDesc
 	}
 
-	if strings.TrimSpace(req.Title) == "" {
+	// A start says enough by itself to be titled.
+	if strings.TrimSpace(req.Title) == "" && !(req.AutoTitle && req.Start != nil && req.Start.Key != "") {
 		if !req.AutoTitle {
 			writeError(w, http.StatusBadRequest, "title is required")
 			return
@@ -3768,6 +3778,21 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 	creatorID, ok := requireUserID(w, r)
 	if !ok {
 		return
+	}
+
+	var requestedID pgtype.UUID
+	if req.RequestKey != "" {
+		key, err := uuid.Parse(req.RequestKey)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "request_key must be a UUID")
+			return
+		}
+		actorType, actorID := h.resolveActor(r, creatorID, workspaceID)
+		requestedID = startedIssueID(workspaceID, actorType+":"+actorID, key)
+		if made, err := h.Queries.GetIssueInWorkspace(r.Context(), db.GetIssueInWorkspaceParams{ID: requestedID, WorkspaceID: wsUUID}); err == nil {
+			h.writeStartedIssue(w, r, made)
+			return
+		}
 	}
 
 	status := req.Status
@@ -3912,6 +3937,13 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 			writeIssueWorkflowError(w, err)
 			return
 		}
+	}
+	start, err := planIssueStart(createWorkflow, req.Start, req.LaneKey)
+	if writeStartError(w, err) {
+		return
+	}
+	if req.Start != nil && req.Status == "" && createWorkflow != nil {
+		status = startStep(*createWorkflow, start.lane)
 	}
 	if createWorkflow != nil {
 		if err := issueworkflow.CheckStatus(createWorkflow, status); err != nil {
@@ -4068,10 +4100,30 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 	if !h.validateBlockerVisibility(w, r, wsUUID, blockerIDs) {
 		return
 	}
-	if req.Title == "" && req.AutoTitle {
+	if start.point != nil {
+		description, answers := "", req.Start.Answers
+		if req.Description != nil {
+			description = *req.Description
+		}
+		if req.Title == "" {
+			words := start.firstWords(description, answers)
+			req.Title, _ = h.resolveAutoIssueTitle(r.Context(), &words, nil, len(attachmentIDs) > 0)
+		}
+		description, err := start.layout(description, answers)
+		if writeStartError(w, err) {
+			return
+		}
+		req.Description = &description
+	} else if req.Title == "" && req.AutoTitle {
+		written := req.Description
 		req.Title, req.Description = h.resolveAutoIssueTitle(r.Context(), req.Description, nil, len(attachmentIDs) > 0)
+		if req.Start != nil {
+			// The words are the first message of the task, even when they fit its title.
+			req.Description = written
+		}
 	}
 	res, err := h.IssueService.Create(r.Context(), service.IssueCreateParams{
+		ID:                     requestedID,
 		BlockedBy:              blockerIDs,
 		WorkspaceID:            wsUUID,
 		Title:                  req.Title,
@@ -4100,6 +4152,9 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 		AnalyticsAgentID: analyticsAgentID,
 		Platform:         func() string { p, _, _ := middleware.ClientMetadataFromContext(r.Context()); return p }(),
 		SuppressRun:      req.SuppressRun,
+		InTx: func(ctx context.Context, _ pgx.Tx, qtx *db.Queries, issue *db.Issue) error {
+			return start.stamp(ctx, qtx, issue)
+		},
 		BroadcastPayload: func(issue db.Issue, atts []db.Attachment, labels []db.IssueLabel) map[string]any {
 			payload := issueToResponse(issue, prefix)
 			// The event other tabs receive must carry the category too — filling
@@ -4121,6 +4176,12 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 
 	if writeIfFieldTooLong(w, err) {
 		return
+	}
+	if requestedID.Valid && isIssueIDTaken(err) {
+		if made, readErr := h.Queries.GetIssueInWorkspace(r.Context(), db.GetIssueInWorkspaceParams{ID: requestedID, WorkspaceID: wsUUID}); readErr == nil {
+			h.writeStartedIssue(w, r, made)
+			return
+		}
 	}
 	if errors.Is(err, service.ErrActiveDuplicate) {
 		dup := *res.DuplicateIssue

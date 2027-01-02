@@ -101,6 +101,8 @@ type IssueWorkflowResponse struct {
 	// that wrote the code.
 	VerifyOtherModel bool `json:"verify_other_model"`
 	issueworkflow.AfterMerge
+	// StartingPoints is how a task of the workflow can begin.
+	StartingPoints []issueworkflow.StartingPoint `json:"starting_points"`
 	issueworkflow.Passing
 	// Draft holds saved edits that are not in use; null when there are none.
 	Draft *FactoryDraftDocument `json:"draft"`
@@ -203,6 +205,7 @@ func issueWorkflowToResponse(row db.IssueWorkflow, def issueworkflow.Definition,
 		DefaultLaneKey:   def.DefaultLaneKey,
 		VerifyOtherModel: def.VerifyOtherModel,
 		AfterMerge:       def.AfterMerge,
+		StartingPoints:   append([]issueworkflow.StartingPoint{}, def.StartingPoints...),
 		Passing:          def.Passing,
 		Draft:            draft,
 		Version:          workflowVersion(row.UpdatedAt),
@@ -443,6 +446,8 @@ type IssueWorkflowWriteRequest struct {
 	// Where a merge, and a merge that publishes, move the task.
 	MergedStatusKey   *string `json:"merged_status_key,omitempty"`
 	ReleasedStatusKey *string `json:"released_status_key,omitempty"`
+	// StartingPoints omitted keeps the stored ones.
+	StartingPoints *[]issueworkflow.StartingPoint `json:"starting_points,omitempty"`
 	// The status a task passed to another studio takes, and the free fields of
 	// its contract.
 	HandedStatusKey *string                        `json:"handed_status_key,omitempty"`

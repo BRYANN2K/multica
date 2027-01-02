@@ -28,7 +28,7 @@ import { useT } from "../../i18n";
 import { IssueViewHeader } from "../../issue-views/view-header";
 import { IssueSurface } from "../../issues/surface/issue-surface";
 import type { IssueSurfaceController } from "../../issues/surface/use-issue-surface-controller";
-import { AppLink } from "../../navigation";
+import { AppLink, useNavigation } from "../../navigation";
 import { useWorkflowPermissions } from "../../workflows/permissions";
 import { Columns } from "./columns";
 import { Tracks } from "./tracks";
@@ -91,6 +91,19 @@ function Surface({ project }: { project: Project }) {
   );
 }
 
+/** A first studio that says how its tasks begin is asked there; the others take the usual form. */
+function useNewTask(project: Project, controller: IssueSurfaceController) {
+  const wsId = useWorkspaceId();
+  const paths = useWorkspacePaths();
+  const { push } = useNavigation();
+  const workflows = useQuery(issueWorkflowListOptions(wsId)).data as FactoryWorkflow[] | undefined;
+  const first = pipelineStudios(workflows, project)[0]?.workflow;
+  return () =>
+    first?.starting_points?.length
+      ? push(`${paths.projectFactory(project.id)}?${new URLSearchParams({ factory: first.id, start: "1" })}`)
+      : controller.openCreateIssue();
+}
+
 function Header({
   project,
   controller,
@@ -113,6 +126,7 @@ function Header({
   const paths = useWorkspacePaths();
   const guest = useIsGuest(wsId);
   const { canManageProject } = useWorkflowPermissions(project);
+  const newTask = useNewTask(project, controller);
   const setLayout = usePipelineViewStore((s) => s.setLayout);
   const setSearch = usePipelineViewStore((s) => s.setSearch);
   const edit = project.pipeline_workflow_id
@@ -166,7 +180,7 @@ function Header({
           </Button>
         )}
         {!guest && (
-          <Button size="sm" onClick={() => controller.openCreateIssue()}>
+          <Button size="sm" onClick={newTask}>
             <Plus />
             {t(($) => $.pipeline.new_task)}
           </Button>
@@ -195,6 +209,7 @@ function Body({
   const clearFilters = useViewStore((s) => s.clearFilters);
   const setSearch = usePipelineViewStore((s) => s.setSearch);
   const pipeline = usePipeline(project, controller, search);
+  const newTask = useNewTask(project, controller);
 
   if (pipeline.failed) {
     return (
@@ -229,7 +244,7 @@ function Body({
           title={t(($) => $.pipeline.empty)}
           action={
             guest ? null : (
-              <Button size="sm" onClick={() => controller.openCreateIssue()}>
+              <Button size="sm" onClick={newTask}>
                 <Plus />
                 {t(($) => $.pipeline.new_task)}
               </Button>

@@ -412,6 +412,15 @@ import {
   type IssueCardFacts,
 } from "./factory-schemas";
 import {
+  DossierVersionsSchema,
+  EMPTY_ISSUE_DOSSIER,
+  IssueDossierSchema,
+  WrittenSectionSchema,
+  type DossierSectionVersion,
+  type IssueDossier,
+  type IssueDossierSection,
+} from "../dossier/schema";
+import {
   AskBackResultSchema,
   EMPTY_ISSUE_HANDOFFS,
   EMPTY_ISSUE_VERSION,
@@ -6895,6 +6904,41 @@ export class ApiClient {
     return parseWithFallback(raw, IssueVerdictsSchema, EMPTY_ISSUE_VERDICTS, {
       endpoint: "PUT /api/issues/{id}/verdicts",
     }).verdicts;
+  }
+
+  /** A task's dossier, section by section, with who wrote each. */
+  async getIssueDossier(issueId: string, signal?: AbortSignal): Promise<IssueDossier & { supported: boolean }> {
+    try {
+      const raw = await this.fetch<unknown>(`/api/issues/${issueId}/dossier`, { signal });
+      return {
+        ...parseWithFallback<IssueDossier>(raw, IssueDossierSchema, EMPTY_ISSUE_DOSSIER, { endpoint: "GET /api/issues/{id}/dossier" }),
+        supported: true,
+      };
+    } catch (error) {
+      if (error instanceof ApiError && isMissingEndpoint(error)) return { ...EMPTY_ISSUE_DOSSIER, supported: false };
+      throw error;
+    }
+  }
+
+  /** The texts one section had, newest first. */
+  async getDossierVersions(issueId: string, key: string, signal?: AbortSignal): Promise<DossierSectionVersion[]> {
+    const raw = await this.fetch<unknown>(`/api/issues/${issueId}/dossier/sections/${encodeURIComponent(key)}/versions`, { signal });
+    return parseWithFallback<{ versions: DossierSectionVersion[] }>(raw, DossierVersionsSchema, { versions: [] }, {
+      endpoint: "GET /api/issues/{id}/dossier/sections/{key}/versions",
+    }).versions;
+  }
+
+  /** Writes one section over the version read; 409 `section_changed` carries the section as it is. */
+  async writeDossierSection(issueId: string, key: string, data: { content: string; base_version: string }): Promise<IssueDossierSection> {
+    const raw = await this.fetch<unknown>(`/api/issues/${issueId}/dossier/sections/${encodeURIComponent(key)}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+    return WrittenSectionSchema.parse(raw).section;
+  }
+
+  async setDossierStart(issueId: string, data: { key: string; areas?: string[] }): Promise<void> {
+    await this.fetch(`/api/issues/${issueId}/dossier/start`, { method: "PUT", body: JSON.stringify(data) });
   }
 
   async getWindowCounts(wsId: string, signal?: AbortSignal): Promise<WindowCounts & { supported: boolean }> {

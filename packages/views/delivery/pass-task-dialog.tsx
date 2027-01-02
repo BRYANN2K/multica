@@ -3,7 +3,8 @@
 /**
  * Passing a task on to another studio of its project: where it goes, what
  * leaves with it, what was not checked, then the linked task made there. One
- * dialog, opened from wherever a task is (`openPassTask`).
+ * dialog, opened from wherever a task is (`openPassTask`). A task that holds a
+ * dossier is decided from it instead: what leaves is what the dossier says.
  */
 
 import { useRef, type CSSProperties, type ReactNode } from "react";
@@ -13,6 +14,7 @@ import { contractCriteria, passingOf, receivedContract, toLines, uncheckedOf } f
 import { usePassDraftStore } from "@multica/core/delivery/drafts";
 import { usePassIssue } from "@multica/core/delivery/mutations";
 import type { ContractCriterion, ContractInput, PassResult } from "@multica/core/delivery/types";
+import { isDossier } from "@multica/core/dossier";
 import { issuePullRequestsOptions } from "@multica/core/github";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
@@ -23,6 +25,8 @@ import { isImeComposing } from "@multica/core/utils";
 import { Button } from "@multica/ui/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@multica/ui/components/ui/dialog";
 import { Textarea } from "@multica/ui/components/ui/textarea";
+import { cn } from "@multica/ui/lib/utils";
+import { PassOn } from "../dossier/pass-on";
 import { FactorySelect } from "../factory/select";
 import { useT } from "../i18n";
 import { useCardCriteria } from "../issues/components/criteria/criteria-section";
@@ -44,14 +48,18 @@ export interface PassTaskDialogProps {
 
 export function PassTaskDialog({ issueId, open, onOpenChange, onOpenChangeComplete }: PassTaskDialogProps) {
   const { t } = useT("delivery");
+  const { t: tDossier } = useT("dossier");
+  const { data: issue } = useQuery(issueDetailOptions(useWorkspaceId(), issueId));
+  const dossier = !!issue && isDossier(issue.description);
+  const close = () => onOpenChange(false);
   return (
     <Dialog open={open} onOpenChange={onOpenChange} onOpenChangeComplete={onOpenChangeComplete}>
-      <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-lg">
+      <DialogContent className={cn("flex max-h-[85vh] flex-col", dossier ? "overflow-y-auto sm:max-w-xl" : "sm:max-w-lg")}>
         <DialogHeader>
-          <DialogTitle>{t(($) => $.pass.title)}</DialogTitle>
-          <DialogDescription>{t(($) => $.pass.lead)}</DialogDescription>
+          <DialogTitle>{dossier ? tDossier(($) => $.pass.title) : t(($) => $.pass.title)}</DialogTitle>
+          <DialogDescription>{dossier ? tDossier(($) => $.pass.lead) : t(($) => $.pass.lead)}</DialogDescription>
         </DialogHeader>
-        <PassBody key={issueId} issueId={issueId} onClose={() => onOpenChange(false)} />
+        {dossier ? <PassOn key={issueId} issue={issue} onDone={close} /> : <PassBody key={issueId} issueId={issueId} onClose={close} />}
       </DialogContent>
     </Dialog>
   );

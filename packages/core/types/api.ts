@@ -34,6 +34,20 @@ export interface CreateIssueRequest {
   /** Create even when an active issue with the same title exists, instead of
    *  getting 409 active_duplicate_issue. */
   allow_duplicate?: boolean;
+  /** The lane of the workflow the task takes; absent takes its default. */
+  lane_key?: string;
+  /** Begins the task in its studio, from one of the workflow's starting points when `key` is set. */
+  start?: IssueStart;
+  /** A UUID naming this creation: sent again, the server answers the task it made. */
+  request_key?: string;
+}
+
+export interface IssueStart {
+  key: string;
+  /** By the keys of the fields the starting point asks. */
+  answers?: Record<string, string>;
+  /** What an audit looks at; absent means everything. */
+  areas?: string[];
 }
 
 export interface CreateCommentSubIssueManualRequest {

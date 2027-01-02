@@ -1,0 +1,306 @@
+{
+  "editor": {
+    "title": "시작 지점",
+    "none": "하나도 없으면 새 작업은 메시지 입력란만 보여 줍니다.",
+    "add": "시작 지점 추가",
+    "add_template": "템플릿에서",
+    "new_name": "새 시작 지점",
+    "name": "이름",
+    "help": "한 줄 설명",
+    "example": "예시",
+    "color": "색상",
+    "lane": "여는 레인",
+    "lane_default": "기본 레인",
+    "sections": "문서 섹션",
+    "section_add": "섹션 추가",
+    "section_new": "새 섹션",
+    "section_title": "섹션 제목",
+    "section_help": "무엇을 담는지",
+    "section_kind": "섹션 종류",
+    "key": "에이전트와 CLI용 키",
+    "fields": "시작할 때 묻는 것",
+    "field_add": "질문 추가",
+    "field_new": "새 질문",
+    "field_label": "질문",
+    "field_long": "여러 줄",
+    "field_required": "필수",
+    "audit": "감사: 살펴보기만 하고 아무것도 바꾸지 않음",
+    "areas": "살펴볼 수 있는 것",
+    "area_add": "대상 추가",
+    "area_new": "새 대상",
+    "area_name": "이름",
+    "area_help": "다루는 범위",
+    "move_up": "위로",
+    "move_down": "아래로",
+    "remove": "{{name}} 제거",
+    "invalid": "\"{{name}}\"에는 이름이, 각 항목에는 고유한 키가 필요합니다."
+  },
+  "kind": {
+    "text": "텍스트",
+    "list": "목록",
+    "options": "비교할 선택지",
+    "criteria": "기준",
+    "sources": "출처",
+    "findings": "발견 사항",
+    "unchecked": "확인하지 않음"
+  },
+  "templates": {
+    "feature": {
+      "name": "기능",
+      "help": "제품의 한 부분: 조사하고, 토론하고, 설계합니다.",
+      "fields": {
+        "appetite": "얼마만큼의 시간을 쓸 만한가요?"
+      },
+      "sections": {
+        "pitch": {
+          "title": "제안",
+          "help": "문제와 가장 작은 쓸모 있는 답."
+        },
+        "sources": {
+          "title": "이미 있는 것",
+          "help": "읽은 링크와 각 내용."
+        },
+        "options": {
+          "title": "선택지",
+          "help": "아무것도 안 하는 것을 포함한 두세 가지 방법."
+        },
+        "criteria": {
+          "title": "인수 기준",
+          "help": "한 줄에 하나씩 번호로: AC-1, AC-2..."
+        },
+        "appetite": {
+          "title": "시간 예산",
+          "help": "추정이 아니라, 쓸 만한 시간."
+        },
+        "out_of_scope": {
+          "title": "범위 밖",
+          "help": "하지 않을 것."
+        }
+      }
+    },
+    "bug": {
+      "name": "버그",
+      "help": "재현하고, 원인을 찾아, 고칩니다.",
+      "fields": {
+        "repro": "재현 방법"
+      },
+      "sections": {
+        "repro": {
+          "title": "재현 방법",
+          "help": "단계, 실제 결과와 기대 결과."
+        },
+        "cause": {
+          "title": "원인",
+          "help": "왜 발생하는지와 그 근거."
+        },
+        "criteria": {
+          "title": "인수 기준",
+          "help": "수정 후 지켜져야 할 것."
+        }
+      }
+    },
+    "decision": {
+      "name": "결정할 질문",
+      "help": "코드가 아니라 답이 필요합니다.",
+      "sections": {
+        "question": {
+          "title": "질문",
+          "help": "무엇을 언제까지 정해야 하는지."
+        },
+        "options": {
+          "title": "선택지",
+          "help": "각 답과 그 비용."
+        },
+        "sources": {
+          "title": "출처",
+          "help": "읽은 링크와 각 내용."
+        }
+      }
+    },
+    "audit": {
+      "name": "감사",
+      "help": "바꾸지 않고 현재 상태를 살핍니다. 발견 사항은 작업이 될 수 있습니다.",
+      "fields": {
+        "scope": "무엇을 먼저 확인할까요?"
+      },
+      "sections": {
+        "findings": {
+          "title": "발견 사항",
+          "help": "각각 심각도, 출처, 근거를 함께."
+        },
+        "holds": {
+          "title": "문제없는 부분",
+          "help": "확인했고 괜찮은 것."
+        },
+        "unchecked": {
+          "title": "확인하지 않은 것",
+          "help": "제외한 것과 그 이유."
+        }
+      },
+      "areas": {
+        "product": {
+          "name": "제품",
+          "help": "빠졌거나 쓰이지 않거나 모순되는 것"
+        },
+        "use": {
+          "name": "사용 편의",
+          "help": "흐름, 접근성, 일관성"
+        },
+        "code": {
+          "name": "코드",
+          "help": "보안, 부채, 테스트, 속도"
+        },
+        "running": {
+          "name": "운영 환경",
+          "help": "오류, 느림, 백업, 비용"
+        }
+      }
+    }
+  },
+  "start": {
+    "title": "무엇에서 시작할까요?",
+    "lead": "고르거나 그냥 쓰세요. 유형은 도중에 바꿀 수 있습니다.",
+    "example": "예: {{example}}",
+    "required": "(필수)",
+    "field_missing": "시작하려면 이 답이 필요합니다.",
+    "guest": "게스트는 여기서 작업을 시작할 수 없습니다.",
+    "no_project": "먼저 프로젝트를 고르세요.",
+    "nothing": "먼저 몇 마디 쓰세요.",
+    "no_area": "살펴볼 것을 하나 이상 고르세요.",
+    "failed": "작업이 만들어지지 않았습니다. 쓴 내용은 그대로 있습니다.",
+    "message": "첫 메시지",
+    "greeting": "편하게 말해 주세요. 필요한 것을 읽고 알맞은 문서를 준비합니다.",
+    "greeting_plain": "필요한 것을 편하게 말해 주세요.",
+    "greeting_hint": "링크, 이미지, 받은 메시지를 붙여 넣어도 됩니다.",
+    "other": "다른 시작 지점",
+    "begin": "시작",
+    "begin_hint": "작업 하나가 만들어지고 첫 단계가 시작됩니다.",
+    "placeholder": "어떤 내용인가요?",
+    "links": "연결된 이슈",
+    "link": "다른 도구의 이슈 연결",
+    "link_add": "추가",
+    "link_bad": "웹 주소가 아닙니다.",
+    "link_remove": "{{url}} 제거",
+    "project": "프로젝트",
+    "project_choose": "프로젝트 고르기",
+    "send": "작업 만들기"
+  },
+  "view": {
+    "none": "이 작업에는 문서가 없습니다",
+    "none_hint": "설명이 섹션으로 나뉘어 있지 않습니다.",
+    "open_sheet": "작업 시트 열기",
+    "lead": "문서는 대화하는 동안 채워집니다. 부분을 클릭하면 그 이야기를 할 수 있습니다.",
+    "lead_guest": "문서는 팀이 대화하는 동안 채워집니다.",
+    "lead_past": "지금의 문서입니다. 읽기 전용입니다.",
+    "pick_start": "시작 지점을 고르면 문서가 정리됩니다.",
+    "request": "요청",
+    "more": "모두 보기",
+    "less": "접기",
+    "start_choose": "시작 지점",
+    "start_change": "시작 지점 바꾸기: {{name}}",
+    "start_failed": "시작 지점이 바뀌지 않았습니다",
+    "chip": "문서",
+    "talk_about": "이 부분에 대해 이야기하기",
+    "just_changed": "방금 바뀜",
+    "unsaved": "저장하지 않은 글",
+    "unknown_writer": "작성자 알 수 없음",
+    "nothing_yet": "아직 아무것도 없습니다.",
+    "write": "쓰기",
+    "write_here": "여기에 쓰세요",
+    "edit": "{{name}} 편집",
+    "save": "저장",
+    "cancel": "취소",
+    "retry": "다시 시도",
+    "save_failed": "저장되지 않았습니다. 쓴 글은 그대로 있습니다.",
+    "opens_outside": "외부에서 열림"
+  },
+  "state": {
+    "empty": "비어 있음",
+    "settled": "정해짐",
+    "to_settle": "정해야 함",
+    "criteria_other": "기준 {{count}}개",
+    "sources_other": "출처 {{count}}개",
+    "items_other": "항목 {{count}}개",
+    "unchecked_other": "{{count}}건",
+    "kept": "{{count}}건 중 {{kept}}건 유지"
+  },
+  "options": {
+    "chosen": "선택됨",
+    "choose": "이것으로 선택",
+    "choose_instead": "대신 이것으로 선택",
+    "why": "{{name}}을(를) 고르는 이유는?",
+    "confirm": "선택"
+  },
+  "conflict": {
+    "title": "쓰는 동안 이 부분이 바뀌었습니다",
+    "title_by": "쓰는 동안 {{name}} 님이 이 부분을 바꿨습니다",
+    "theirs": "지금 내용",
+    "mine": "내 글",
+    "take_theirs": "지금 내용 유지",
+    "keep_mine": "내 글로 바꾸기",
+    "keep_both": "둘 다 두고 계속 쓰기"
+  },
+  "history": {
+    "open": "{{name}}의 이전 버전",
+    "title": "{{name}}의 버전",
+    "versions": "버전",
+    "now": "현재",
+    "none": "이전 버전이 없습니다.",
+    "empty": "그때는 비어 있었습니다.",
+    "failed": "버전을 읽지 못했습니다.",
+    "restore": "이 버전으로 되돌리기",
+    "changed": "그사이 이 부분이 바뀌었습니다. 먼저 다시 보세요."
+  },
+  "severity": {
+    "high": "높음",
+    "medium": "보통",
+    "low": "낮음",
+    "none": "평가 없음"
+  },
+  "audit": {
+    "areas": "살펴보는 것",
+    "areas_of": "{{count}}개 중 {{kept}}개",
+    "keep": "유지: {{name}}",
+    "studio_of": "“{{name}}”의 스튜디오:",
+    "studio_choose": "스튜디오 고르기",
+    "create_other": "작업 {{count}}개 만들기",
+    "homeless_other": "유지한 발견 {{count}}건에 아직 스튜디오가 없습니다.",
+    "none_left": "작업으로 만들 발견이 남아 있지 않습니다.",
+    "nothing_changed": "만들기 전에는 아무것도 바뀌지 않습니다.",
+    "no_pipeline": "이 프로젝트에는 발견을 보낼 스튜디오가 없습니다.",
+    "source": "출처:",
+    "ask_other": "이 감사의 작업 {{count}}개를 만들까요?",
+    "ask_hint": "각각 해결할 수 있는 스튜디오로 가며 이 감사와 연결됩니다. 보고서는 문서에 남습니다.",
+    "created_other": "작업 {{count}}개를 만들었습니다",
+    "create_failed": "일부 작업이 만들어지지 않았습니다. 다시 시도하면 그것만 만듭니다.",
+    "report": "문서의 보고서",
+    "report_keep": "보고서를 문서에 남기기",
+    "report_failed": "보고서를 문서에 남기지 못했습니다"
+  },
+  "pass": {
+    "title": "다음 할 일",
+    "lead": "넘어갈 내용을 읽고 고르세요.",
+    "open_dialog": "다음 정하기",
+    "leaves": "넘어가는 내용",
+    "criteria_other": "기준 {{count}}개",
+    "no_criteria": "쓴 것이 없습니다. 언제 잘된 것인지 알 수 없습니다.",
+    "unchecked": "확인하지 않음",
+    "open": "아직 정하지 않음",
+    "empty": "아직 비어 있음",
+    "to": "넘길 곳",
+    "lane": "{{name}}의 레인",
+    "lane_default": "기본 레인",
+    "made": "연결된 작업",
+    "no_pipeline": "이 작업은 파이프라인에 없어 넘길 스튜디오가 없습니다.",
+    "unsupported": "여기서 연결된 작업을 만들려면 서버를 업데이트하세요.",
+    "failed": "넘기지 못했습니다.",
+    "move_failed": "작업이 이동하지 않았습니다",
+    "drop": "그만두기",
+    "aside": "미뤄 두기",
+    "rework": "{{step}}(으)로 돌아가기",
+    "go": "스튜디오 {{count}}곳으로 넘기기",
+    "go_to": "{{studio}}(으)로 넘기기",
+    "tasks_other": "작업 {{count}}개",
+    "keep_talking": "계속 이야기하기"
+  }
+}

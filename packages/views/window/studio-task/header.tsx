@@ -8,12 +8,15 @@ import type { ReactNode } from "react";
  */
 export function StudioTaskHeader({
   switcher,
+  title,
   issue,
   onTitle,
   trail,
   actions,
 }: {
   switcher: ReactNode;
+  /** What is shown when no task is in hand. */
+  title?: string;
   issue?: { identifier: string; title: string };
   /** Opens the task sheet. */
   onTitle?: () => void;
@@ -38,6 +41,7 @@ export function StudioTaskHeader({
           </h1>
         </div>
       )}
+      {title && <h1 className="min-w-0 truncate text-body text-muted-foreground">{title}</h1>}
       {trail}
       {actions && <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div>}
     </header>

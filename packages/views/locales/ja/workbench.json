@@ -589,6 +589,7 @@
       "both": "Linear と GitHub で自分に割り当てる"
     },
     "make": "タスクを作成",
+    "discuss_in": "{{studio}}で話し合う",
     "make_another": "別のタスクを作成",
     "make_single": "1 つのタスクにまとめる",
     "make_each_other": "{{count}} 件のタスクを作成",

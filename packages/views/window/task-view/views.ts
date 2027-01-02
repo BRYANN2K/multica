@@ -8,10 +8,12 @@ import { DocumentView } from "./document-view";
 import { PreviewView } from "./preview-view";
 import { ReleaseView } from "./release-view";
 import { ReviewView } from "./review-view";
+import { DossierView } from "../../dossier/dossier-view";
 import type { TaskViewProps } from "./types";
 
 export const TASK_VIEWS: Record<StepView, { View: ComponentType<TaskViewProps>; guests: boolean }> = {
   document: { View: DocumentView, guests: true },
+  dossier: { View: DossierView, guests: true },
   criteria: { View: CriteriaView, guests: true },
   // Runs, code and environments are not shown to guests.
   changes: { View: ChangesView, guests: false },

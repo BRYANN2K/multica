@@ -18,6 +18,13 @@ describe("stepView", () => {
     expect(stepView("", { openPull: true })).toBe("review");
     expect(stepView(undefined, { openPull: true, past: true })).toBe("document");
   });
+
+  it("without a setting shows a task laid out as a dossier as one", () => {
+    expect(stepView(undefined, { openPull: false, dossier: true })).toBe("dossier");
+    expect(stepView(undefined, { openPull: false, past: true, dossier: true })).toBe("dossier");
+    expect(stepView(undefined, { openPull: true, dossier: true })).toBe("review");
+    expect(stepView("criteria", { openPull: false, dossier: true })).toBe("criteria");
+  });
 });
 
 describe("a workflow as the server answers it", () => {

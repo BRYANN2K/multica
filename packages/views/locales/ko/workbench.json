@@ -589,6 +589,7 @@
       "both": "Linear와 GitHub에서 나에게 할당"
     },
     "make": "작업 만들기",
+    "discuss_in": "{{studio}}에서 논의",
     "make_another": "다른 작업 만들기",
     "make_single": "작업 하나로 만들기",
     "make_each_other": "작업 {{count}}개 만들기",
