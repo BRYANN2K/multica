@@ -286,6 +286,26 @@ multica issue verdict set MUL-123 --criterion "エクスポートでアクセン
 multica issue verdict list MUL-123
 ```
 
+### 作業を渡し、バージョンを準備する
+
+ワークフローがスタジオのパイプラインになっているプロジェクトでは、決定事項を添えてイシューを別のスタジオへ渡す、質問を戻す、指摘事項を関連イシューにする、といった操作ができます。どのコマンドも繰り返し実行でき、同じ操作は同じイシューを返します。
+
+```bash
+multica issue pass MUL-123 --workflow <studio-workflow> --contract-file contract.json
+multica issue handoffs MUL-123
+multica issue ask-back MUL-124 --question "Which of the two screens stays?"
+multica issue findings MUL-123 --file findings.json
+```
+
+リポジトリには、作業が集まるブランチから公開するブランチまで、バージョンが通る経路を設定できます。設定後は、待っている変更を確認し、次のバージョンを準備します。
+
+```bash
+multica project resource update <project-id> <resource-id> --release-roads-file roads.json
+multica project delivery <project-id> --version-workflow <workflow>
+multica project versions <project-id>
+multica project prepare-version <project-id>
+```
+
 ## 現在のチャットを検索する [#chat-history]
 
 エージェントが履歴を読めるのは、実行中のチャットだけです。Multica 内の個別チャットも対象です。`chat history` は最近のメッセージを表示します。Slack ではトップレベルのメッセージが並び、`chat thread [id]` でスレッドを開けます。

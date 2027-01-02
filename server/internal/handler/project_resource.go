@@ -98,6 +98,9 @@ type githubRepoRef struct {
 	// ReleaseBranch is the branch this project publishes from: a pull request
 	// merged into it puts a version online.
 	ReleaseBranch string `json:"release_branch,omitempty"`
+	// ReleaseRoads are the ways a version can take. With them, arrivals move
+	// version tasks instead of the release branch creating its own.
+	ReleaseRoads []ReleaseRoad `json:"release_roads,omitempty"`
 }
 
 func validateGithubRepoRef(ref json.RawMessage) (json.RawMessage, error) {
@@ -120,6 +123,9 @@ func validateGithubRepoRef(ref json.RawMessage) (json.RawMessage, error) {
 	payload.ReleaseBranch = strings.TrimSpace(payload.ReleaseBranch)
 	if err := validateGitRef(payload.ReleaseBranch); err != nil {
 		return nil, fmt.Errorf("github_repo: release branch: %w", err)
+	}
+	if err := checkRoadSettings(&payload); err != nil {
+		return nil, fmt.Errorf("github_repo: %w", err)
 	}
 	sparsePaths, err := util.NormalizeSparsePaths(payload.SparsePaths)
 	if err != nil {
@@ -680,6 +686,11 @@ func (h *Handler) CreateProjectResource(w http.ResponseWriter, r *http.Request) 
 	if !requireWorktreeCapableDaemon(w, r, h.Queries, project.WorkspaceID, req.ResourceType, normalizedRef) {
 		return
 	}
+	if req.ResourceType == "github_repo" {
+		if !h.requireRoadSteps(w, r, h.Queries, project, normalizedRef) {
+			return
+		}
+	}
 
 	var label pgtype.Text
 	if req.Label != nil && strings.TrimSpace(*req.Label) != "" {
@@ -794,12 +805,19 @@ func (h *Handler) UpdateProjectResource(w http.ResponseWriter, r *http.Request) 
 	nextRef := json.RawMessage(existing.ResourceRef)
 	rawRef, refProvided := raw["resource_ref"]
 	if refProvided {
+		namesRoads := existing.ResourceType == "github_repo" && sendsRoads(rawRef)
+		if existing.ResourceType == "github_repo" {
+			rawRef = keepStoredRoads(rawRef, existing.ResourceRef)
+		}
 		normalized, err := validateAndNormalizeResourceRef(existing.ResourceType, rawRef)
 		if err != nil {
 			writeError(w, http.StatusBadRequest, err.Error())
 			return
 		}
 		nextRef = normalized
+		if namesRoads && !h.requireRoadSteps(w, r, qtx, project, nextRef) {
+			return
+		}
 	}
 
 	// Both checks read through the transaction (qtx) rather than the handler's

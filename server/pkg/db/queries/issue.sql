@@ -630,6 +630,31 @@ deleted_workflow_state AS (
 ),
 deleted_verdicts AS (
     DELETE FROM issue_verdict WHERE issue_id IN (SELECT target.id FROM target)
+),
+-- A link goes with the task it made. One whose source goes keeps what the made
+-- task received; a question or a version entry says nothing without its source.
+-- The three arms touch separate rows.
+deleted_handoffs AS (
+    DELETE FROM issue_handoff WHERE target_issue_id IN (SELECT target.id FROM target)
+),
+deleted_handoff_asks AS (
+    DELETE FROM issue_handoff
+    WHERE source_issue_id IN (SELECT target.id FROM target)
+      AND target_issue_id <> $1 AND kind IN ('question', 'version')
+),
+detached_handoffs AS (
+    UPDATE issue_handoff SET source_issue_id = NULL
+    WHERE source_issue_id IN (SELECT target.id FROM target)
+      AND target_issue_id <> $1 AND kind IN ('passed', 'finding')
+),
+-- An arrival is a fact about a merge and stays, so that the same merge seen
+-- again creates nothing.
+detached_arrivals AS (
+    UPDATE version_arrival SET version_id = NULL
+    WHERE version_id IN (SELECT v.id FROM project_version v WHERE v.issue_id IN (SELECT target.id FROM target))
+),
+deleted_project_versions AS (
+    DELETE FROM project_version WHERE issue_id IN (SELECT target.id FROM target)
 )
 DELETE FROM comment WHERE comment.id IN (SELECT target_comments.id FROM target_comments);
 

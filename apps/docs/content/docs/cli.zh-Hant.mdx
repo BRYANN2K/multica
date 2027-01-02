@@ -277,6 +277,26 @@ multica issue verdict set MUL-123 --criterion "匯出保留重音符號" --resul
 multica issue verdict list MUL-123
 ```
 
+### 移交工作與準備版本
+
+如果專案的工作流程是由多個工作室組成的流水線，可以帶著已做的決定把 issue 移交給另一個工作室、退回一個問題，或把檢查發現變成關聯的 issue。每條指令都可以重複執行：同一個操作得到同一個 issue。
+
+```bash
+multica issue pass MUL-123 --workflow <studio-workflow> --contract-file contract.json
+multica issue handoffs MUL-123
+multica issue ask-back MUL-124 --question "Which of the two screens stays?"
+multica issue findings MUL-123 --file findings.json
+```
+
+儲存庫可以設定版本要走的路線，從匯集工作的分支到發布的分支。之後就能檢視等待發布的內容並準備下一個版本：
+
+```bash
+multica project resource update <project-id> <resource-id> --release-roads-file roads.json
+multica project delivery <project-id> --version-workflow <workflow>
+multica project versions <project-id>
+multica project prepare-version <project-id>
+```
+
 ## 搜尋目前的對話 [#chat-history]
 
 AI 代理只能在聊天執行期間讀取目前的對話，包括 Multica 內的私人聊天。`chat history` 列出最近的訊息。在 Slack 中，它會列出頂層訊息，用 `chat thread [id]` 即可展開一個討論串。

@@ -579,6 +579,13 @@ var concurrentIndexCleanups = map[string]string{
 	"1105_issue_workflow_state_workspace_index":                 "idx_issue_workflow_state_workspace",
 	"1107_agent_task_queue_issue_latest_index":                  "idx_agent_task_queue_issue_latest",
 	"1110_agent_task_queue_pinned_chat_index":                   "idx_agent_task_queue_pinned_chat",
+	"1122_issue_handoff_source_index":                           "idx_issue_handoff_source",
+	"1123_issue_handoff_target_index":                           "idx_issue_handoff_target",
+	"1124_issue_handoff_key_index":                              "idx_issue_handoff_key",
+	"1125_project_version_issue_index":                          "uq_project_version_issue",
+	"1126_project_version_repository_index":                     "idx_project_version_repository",
+	"1127_version_arrival_pull_request_index":                   "uq_version_arrival_pull_request",
+	"1128_version_arrival_version_index":                        "idx_version_arrival_version",
 }
 
 // concurrentDownIndexCleanups covers every migration whose down direction

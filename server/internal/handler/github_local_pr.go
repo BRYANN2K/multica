@@ -345,7 +345,7 @@ func (h *Handler) syncOneDaemonLocalGitHubPR(
 			return false, err
 		}
 		pr = upserted
-		if err := notePullRequestBase(ctx, q, pr.ID, item.BaseBranch); err != nil {
+		if err := notePullRequestRefs(ctx, q, pr.ID, owner+"/"+repo, item.BaseBranch, item.Body); err != nil {
 			return false, err
 		}
 

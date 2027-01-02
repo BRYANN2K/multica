@@ -286,6 +286,26 @@ multica issue verdict set MUL-123 --criterion "L’export conserve les accents" 
 multica issue verdict list MUL-123
 ```
 
+### Passer le travail et préparer les versions
+
+Dans un projet dont le workflow est un pipeline de studios, passez une tâche à un autre studio avec ce qui a été décidé, renvoyez une question ou transformez des constats en tâches liées. Chaque commande peut être répétée : le même acte donne la même tâche.
+
+```bash
+multica issue pass MUL-123 --workflow <studio-workflow> --contract-file contract.json
+multica issue handoffs MUL-123
+multica issue ask-back MUL-124 --question "Which of the two screens stays?"
+multica issue findings MUL-123 --file findings.json
+```
+
+Un dépôt peut nommer les chemins que prennent ses versions, de la branche où le travail se rassemble à celle qui publie. Lisez ensuite ce qui attend et préparez la prochaine version :
+
+```bash
+multica project resource update <project-id> <resource-id> --release-roads-file roads.json
+multica project delivery <project-id> --version-workflow <workflow>
+multica project versions <project-id>
+multica project prepare-version <project-id>
+```
+
 ## Rechercher dans la discussion en cours [#chat-history]
 
 Un agent ne peut lire que la discussion dans laquelle il s’exécute, y compris une conversation privée dans Multica. `chat history` affiche les messages récents. Dans Slack, cette commande liste les messages de premier niveau et `chat thread [id]` ouvre un fil.

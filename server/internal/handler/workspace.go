@@ -1387,12 +1387,18 @@ func deleteWorkspaceIssueLeaves(ctx context.Context, qtx *db.Queries, workspaceI
 
 // deleteWorkspaceFactoryRecords deletes what the workflow engine keeps about
 // the workspace's issues: the time spent on each step, holds and gate marks,
-// and verdicts.
+// verdicts, the links between tasks and the versions with their arrivals.
 func deleteWorkspaceFactoryRecords(ctx context.Context, qtx *db.Queries, workspaceID pgtype.UUID) error {
 	if err := qtx.DeleteWorkspaceIssueStepPassages(ctx, workspaceID); err != nil {
 		return err
 	}
 	if err := qtx.DeleteWorkspaceIssueWorkflowStates(ctx, workspaceID); err != nil {
+		return err
+	}
+	if err := qtx.DeleteWorkspaceIssueHandoffs(ctx, workspaceID); err != nil {
+		return err
+	}
+	if err := qtx.DeleteWorkspaceProjectVersions(ctx, workspaceID); err != nil {
 		return err
 	}
 	return qtx.DeleteWorkspaceIssueVerdicts(ctx, workspaceID)

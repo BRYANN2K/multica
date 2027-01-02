@@ -68,6 +68,9 @@ type factoryTaskResponse struct {
 	RunningAgentID *string `json:"running_agent_id"`
 	EnteredAt      string  `json:"entered_at"`
 	Returns        int     `json:"returns"`
+	// Path is the tasks this one came from and those that came out of it, in
+	// order with itself among them; empty for a task that was never passed.
+	Path []handoffPathNode `json:"path"`
 }
 
 type factoryStepLiveResponse struct {
@@ -455,7 +458,7 @@ func compareTaskRows(a, b taskStateRow) int {
 }
 
 // factoryTasks reads what a card of each row shows, in the rows' order.
-func (h *Handler) factoryTasks(ctx context.Context, wsUUID pgtype.UUID, rows []taskStateRow, def issueworkflow.Definition) ([]factoryTaskResponse, error) {
+func (h *Handler) factoryTasks(ctx context.Context, wsUUID pgtype.UUID, rows []taskStateRow, def issueworkflow.Definition, hidden projectaccess.Hidden) ([]factoryTaskResponse, error) {
 	out := make([]factoryTaskResponse, 0, len(rows))
 	if len(rows) == 0 {
 		return out, nil
@@ -494,6 +497,11 @@ WHERE i.workspace_id = $1 AND i.id = ANY($2::uuid[])`, wsUUID, ids)
 	if err := details.Err(); err != nil {
 		return nil, err
 	}
+	details.Close()
+	paths, err := h.readHandoffPaths(ctx, wsUUID, ids, hidden)
+	if err != nil {
+		return nil, fmt.Errorf("read task paths: %w", err)
+	}
 	prefix := h.getIssuePrefix(ctx, wsUUID)
 	order := def.Order()
 	for _, row := range rows {
@@ -506,6 +514,10 @@ WHERE i.workspace_id = $1 AND i.id = ANY($2::uuid[])`, wsUUID, ids)
 			if at, listed := order[from]; listed && isReturn(from, at, order[row.Status]) {
 				returns++
 			}
+		}
+		path := paths[row.ID]
+		if len(path) < 2 {
+			path = []handoffPathNode{}
 		}
 		out = append(out, factoryTaskResponse{
 			ID:             uuidToString(row.ID),
@@ -520,6 +532,7 @@ WHERE i.workspace_id = $1 AND i.id = ANY($2::uuid[])`, wsUUID, ids)
 			RunningAgentID: uuidToPtr(row.RunningAgent),
 			EnteredAt:      row.EnteredAt.UTC().Format(time.RFC3339Nano),
 			Returns:        returns,
+			Path:           path,
 		})
 	}
 	return out, nil
@@ -782,7 +795,7 @@ func (h *Handler) GetFactoryLive(w http.ResponseWriter, r *http.Request) {
 		fail(err)
 		return
 	}
-	cards, err := h.factoryTasks(ctx, fc.workspaceID, shown, def)
+	cards, err := h.factoryTasks(ctx, fc.workspaceID, shown, def, fc.hidden)
 	if err != nil {
 		fail(err)
 		return
@@ -883,7 +896,7 @@ func (h *Handler) ListFactoryTasks(w http.ResponseWriter, r *http.Request) {
 		fail(err)
 		return
 	}
-	cards, err := h.factoryTasks(r.Context(), fc.workspaceID, page, def)
+	cards, err := h.factoryTasks(r.Context(), fc.workspaceID, page, def, fc.hidden)
 	if err != nil {
 		fail(err)
 		return
