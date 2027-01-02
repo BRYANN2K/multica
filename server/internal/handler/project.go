@@ -63,6 +63,11 @@ type ProjectResponse struct {
 	// PipelineWorkflowID is the workflow whose steps are the project's studios;
 	// null means the project has no pipeline.
 	PipelineWorkflowID *string `json:"pipeline_workflow_id"`
+	// VersionWorkflowID is the studio of a version's task; null is the
+	// project's own workflow. ReopenForbidden keeps a question back from
+	// opening a finished task again.
+	VersionWorkflowID *string `json:"version_workflow_id"`
+	ReopenForbidden   bool    `json:"reopen_forbidden"`
 	// Visibility is "workspace" (every member) or "private" (project members
 	// only, whatever their workspace role). (MUL-8472, MUL-9284)
 	Visibility string `json:"visibility"`
@@ -115,6 +120,8 @@ func projectToResponse(p db.Project) ProjectResponse {
 		Progress:       newProjectProgress(0, 0, 0, 0),
 
 		PipelineWorkflowID:  uuidToPtr(p.PipelineWorkflowID),
+		VersionWorkflowID:   uuidToPtr(p.VersionWorkflowID),
+		ReopenForbidden:     p.ReopenForbidden,
 		ArchivedAt:          timestampToPtr(p.ArchivedAt),
 		ArchivedByType:      textToPtr(p.ArchivedByType),
 		ArchivedByID:        uuidToPtr(p.ArchivedByID),

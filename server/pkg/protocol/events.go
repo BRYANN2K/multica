@@ -164,6 +164,8 @@ const (
 	// A link of an issue to another task was written: passed on, a finding, a
 	// question back or a version. Carries issue_id.
 	EventIssueHandoffsChanged = "issue:handoffs_changed"
+	// A version of a project was made or moved. Carries project_id.
+	EventProjectVersionsChanged = "project:versions_changed"
 
 	// Saved issue views. One event for create, edit and delete: every client
 	// answers by re-reading the views it can see. A view that is private on

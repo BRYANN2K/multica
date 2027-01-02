@@ -182,6 +182,9 @@ func (h *Handler) decidePRAutoComplete(ctx context.Context, ws db.Workspace, iss
 	if err != nil {
 		return prAutoCompleteDecision{}, err
 	}
+	if prs, err = h.withoutPromotions(ctx, issue, prs); err != nil {
+		return prAutoCompleteDecision{}, err
+	}
 	disabled, err := h.Queries.GetIssuePRAutoCompleteDisabled(ctx, issue.ID)
 	if err != nil {
 		return prAutoCompleteDecision{}, err
