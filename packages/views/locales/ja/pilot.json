@@ -188,6 +188,7 @@
     "line": {
       "decide": "どうしますか？",
       "review_pull": "#{{number}} をマージしますか？",
+      "review_into": "{{branch}} にマージしますか？",
       "review": "これでよいですか？",
       "approve": "承認しますか？",
       "unblock": "ブロックを解除しますか？",

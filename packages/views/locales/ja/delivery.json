@@ -74,6 +74,7 @@
     "promote": "{{branch}} に昇格",
     "promote_named": "{{name}}へ昇格",
     "promote_question": "このバージョンを {{branch}} に進めますか？",
+    "promote_question_named": "{{name}}に進めますか？",
     "prepare_lead": "バージョン全体で 1 つのタスクを作ります。承認するまで何も公開されません。",
     "unreadable": "このプロジェクトのバージョンを読み込めませんでした。",
     "unsupported": "このサーバーはまだバージョンの準備に対応していません。",

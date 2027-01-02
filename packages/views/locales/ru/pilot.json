@@ -212,6 +212,7 @@
     "line": {
       "decide": "Ваше решение?",
       "review_pull": "Слить #{{number}}?",
+      "review_into": "Слить в {{branch}}?",
       "review": "Всё устраивает?",
       "approve": "Одобрить?",
       "unblock": "Разблокировать?",

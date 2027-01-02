@@ -3,7 +3,11 @@
 /** What waits, one line each: where it is, what it is, and what is asked. */
 
 import { useMemo, type MutableRefObject } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useReducedMotion } from "@multica/core/appearance";
+import { gatheringBranch } from "@multica/core/delivery/roads";
+import { useWorkspaceId } from "@multica/core/hooks";
+import { projectResourcesOptions } from "@multica/core/projects";
 import { withoutStart } from "@multica/core/projects/plan";
 import { ActorAvatar } from "../../common/actor-avatar";
 import { cn } from "@multica/ui/lib/utils";
@@ -13,6 +17,7 @@ import { useQuestionTitle } from "../../projects/components/plan/pilot-list";
 import { PERSON_STEPS, type Decision } from "../../projects/components/plan/pilot-model";
 import { useAgentName } from "../../projects/components/plan/plan-text";
 import type { Plan } from "../../projects/components/plan/use-plan";
+import { useMergeWords } from "../../review-queue/merge-words";
 import { studioColor } from "../pipeline/look";
 import { useRowList } from "../row-list";
 import { Slide } from "../slide";
@@ -75,13 +80,15 @@ function useAsked(decision: Decision, plan: Plan): string {
   const { t } = useT("pilot");
   const agentName = useAgentName();
   const question = useQuestionTitle(decision);
+  const issue = decision.kind === "review" ? decision.card?.issue : undefined;
+  const pull = issue && plan.pullsByIssue[issue.id]?.find((p) => p.state === "open" || p.state === "draft");
+  const { data: resources } = useQuery({ ...projectResourcesOptions(useWorkspaceId(), issue?.project_id ?? ""), enabled: !!pull && !!issue.project_id });
+  const merge = useMergeWords(pull && issue, pull && resources && gatheringBranch(resources, `${pull.repo_owner}/${pull.repo_name}`));
   switch (decision.kind) {
     case "answer":
       return question ?? t(($) => $.asks.answer, { agent: agentName(decision.agentId ?? "") });
-    case "review": {
-      const pull = plan.pullsByIssue[decision.issueId ?? ""]?.find((p) => p.state === "open" || p.state === "draft");
-      return pull ? t(($) => $.desk.line.review_pull, { number: pull.number }) : t(($) => $.desk.line.review);
-    }
+    case "review":
+      return pull ? (merge.question ?? t(($) => $.desk.line.review_pull, { number: pull.number })) : t(($) => $.desk.line.review);
     case "notice":
       return decision.notice?.title ?? t(($) => $.kind.notice);
     case "chat":

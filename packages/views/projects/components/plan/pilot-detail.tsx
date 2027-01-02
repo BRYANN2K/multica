@@ -32,7 +32,8 @@ import { LookedAt } from "./looked-at";
 import { useStatusLabel } from "../../../issues/utils/status-label";
 import { useStepLabels, useTaskStepLabel } from "../../../issues/utils/step-label";
 import { AppLink } from "../../../navigation";
-import { MergeButton, useMergeLabel } from "../../../review-queue/merge-button";
+import { MergeButton } from "../../../review-queue/merge-button";
+import { useMergeWords } from "../../../review-queue/merge-words";
 import { checkState } from "../../../review-queue/queue-model";
 import { useTrainMerge } from "../../../review-queue/use-train-merge";
 import { useWindowHost } from "../../../window/window-host";
@@ -410,7 +411,7 @@ function Review({ card, plan, note, decision, onDone }: CardProps) {
     enabled: decision.kind === "review" && !!pull && pull.provider === "github" && pull.state === "open",
     onMerged: onDone,
   });
-  const mergeLabel = useMergeLabel(merge);
+  const mergeLabel = useMergeWords(merge.offered ? card.issue : null, merge.target).label;
   const url = failed?.html_url || pull?.html_url;
   const state = failed ? checkState(failed) : null;
   const slot = useContext(DecisionSlotContext);

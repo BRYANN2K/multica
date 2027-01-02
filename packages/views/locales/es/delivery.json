@@ -74,6 +74,7 @@
     "promote": "Promover a {{branch}}",
     "promote_named": "Promover a {{name}}",
     "promote_question": "¿Pasamos esta versión a {{branch}}?",
+    "promote_question_named": "¿Pasamos a {{name}}?",
     "prepare_lead": "Se crea una sola tarea para toda la versión. Nada sale sin su acuerdo.",
     "unreadable": "No se pudieron leer las versiones de este proyecto.",
     "unsupported": "Este servidor aún no prepara versiones.",

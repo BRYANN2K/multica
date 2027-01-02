@@ -199,6 +199,7 @@
     "line": {
       "decide": "Sua decisão?",
       "review_pull": "Fazer o merge da #{{number}}?",
+      "review_into": "Mesclamos em {{branch}}?",
       "review": "Está bom para você?",
       "approve": "Aprovar?",
       "unblock": "Desbloquear?",
