@@ -95,6 +95,7 @@ import {
 } from "../../runtimes/components/runtime-machines";
 import { useT } from "../../i18n";
 import { repoShortLabel } from "../../common/github-url";
+import { DesignFileChip } from "./design-file-chip";
 import { ReleaseBranchChip } from "./release-branch-chip";
 import {
   ObjectSection,
@@ -270,6 +271,7 @@ export function ProjectResourcesSection({
         <ObjectSectionCard>
           {repos.map((resource) => (
             <GithubRepoRow
+              hasCanvas={canvases.length > 0}
               key={resource.id}
               resource={resource}
               description={
@@ -709,10 +711,13 @@ function ResourceRowMenu({
 function GithubRepoRow({
   resource,
   description,
+  hasCanvas,
   readOnly,
 }: {
   resource: GithubResource;
   description?: string | null;
+  /** The project has a design canvas, so its design rules matter here. */
+  hasCanvas: boolean;
   readOnly: boolean;
 }) {
   const { t } = useT("projects");
@@ -747,6 +752,9 @@ function GithubRepoRow({
         <>
           <GithubRefChip resource={resource} readOnly={readOnly} />
           <ReleaseBranchChip resource={resource} readOnly={readOnly} className={readOnly ? readOnlyChipClassName : chipClassName} />
+          {(hasCanvas || ref.design_file) && (
+            <DesignFileChip resource={resource} readOnly={readOnly} className={readOnly ? readOnlyChipClassName : chipClassName} />
+          )}
         </>
       }
       aside={liveDescription ? <span className="truncate">{liveDescription}</span> : undefined}

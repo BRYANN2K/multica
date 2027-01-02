@@ -50,6 +50,8 @@ export interface CanvasComponentSummary {
   updatedAt: number;
   /** Comes from another canvas's library. */
   imported: boolean;
+  /** The source file the canvas links it to. */
+  codePath?: string;
 }
 
 export interface CanvasTokenSummary {
@@ -148,6 +150,7 @@ const RawComponentSchema = z.object({
   createdAt: z.number().catch(0),
   updatedAt: z.number().catch(0),
   source: z.unknown().optional(),
+  code: z.object({ path: z.string().optional() }).optional().catch(undefined),
 });
 
 const RawTokenSchema = z.object({
@@ -290,8 +293,11 @@ export function parseCanvasOverview(data: unknown): CanvasOverviewSummary | null
     components: (parsed.components ?? []).flatMap((item) => {
       const component = RawComponentSchema.safeParse(item);
       if (!component.success) return [];
-      const { id, name, createdAt, updatedAt, source } = component.data;
-      return [{ id, name: sanitizeCanvasText(name, 120), createdAt, updatedAt, imported: !!source }];
+      const { id, name, createdAt, updatedAt, source, code } = component.data;
+      const codePath = sanitizeCanvasText(code?.path, 255);
+      return [
+        { id, name: sanitizeCanvasText(name, 120), createdAt, updatedAt, imported: !!source, ...(codePath ? { codePath } : {}) },
+      ];
     }),
     tokens: (parsed.tokens ?? []).flatMap((item) => {
       const token = RawTokenSchema.safeParse(item);

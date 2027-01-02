@@ -156,3 +156,22 @@ export {
   type BriefScreenExpectation,
   type FrameStateStatus,
 } from "./brief-states";
+
+export {
+  DEFAULT_DESIGN_FILE,
+  designFileHasError,
+  designFileOf,
+  githubFileUrl,
+  fileChange,
+  proposedRules,
+  type DesignFile,
+  type FileChange,
+} from "./design-file";
+
+export {
+  designHandoff,
+  designSystemUse,
+  studioAfter,
+  type DesignHandoffContract,
+  type HandoffScreen,
+} from "./handoff";

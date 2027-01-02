@@ -14,7 +14,7 @@
  *   offers the canvas toolbar + task actions.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   isAllowedCanvasOrigin,
   normalizeCanvasUrl,
@@ -50,6 +50,7 @@ import { CanvasTaskActions } from "./canvas-actions";
 import { useTaskCanvasLiveStore } from "./canvas-live-context-store";
 import { ViewEmpty, ViewFailed, ViewLoading } from "./shell";
 import type { TaskViewProps } from "./types";
+import { designCanvasKeys } from "./use-design-docs";
 
 function shortCanvasAddress(url: string): string {
   try {
@@ -124,9 +125,14 @@ export function CanvasView({
     [issue.id, validCanvasUrl, setStoredSelection],
   );
 
-  const handleFrameUpdated = useCallback((frame: CanvasFrameSummary) => {
-    surfaceRef.current?.applyFrame(frame);
-  }, []);
+  const queryClient = useQueryClient();
+  const handleFrameUpdated = useCallback(
+    (frame: CanvasFrameSummary) => {
+      surfaceRef.current?.applyFrame(frame);
+      if (validCanvasUrl) void queryClient.invalidateQueries({ queryKey: designCanvasKeys.canvas(validCanvasUrl) });
+    },
+    [queryClient, validCanvasUrl],
+  );
 
   const handleFocusOut = useCallback(() => {
     toolbarFocusRef.current?.focus();

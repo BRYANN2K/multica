@@ -42,6 +42,10 @@ export interface FixtureOptions {
   foundBy?: string;
   /** Optional design canvas URL linked to the project. */
   canvasUrl?: string | null;
+  /** The file of the repository that holds the design rules, and what the pull request adds to it. */
+  designFile?: string;
+  designPatch?: string;
+  repository?: boolean;
   studios?: { key: string; name: string; icon: string; color: string; steps: FixtureStep[] }[];
 }
 
@@ -315,7 +319,18 @@ export function fixtureData(options: FixtureOptions = {}) {
     task: runs ? task : null,
     messages,
     runFiles: FILES.map(runFile),
-    files: FILES,
+    files: options.designPatch
+      ? [
+          ...FILES,
+          {
+            filename: options.designFile ?? "DESIGN.md",
+            additions: options.designPatch.split("\n").filter((line) => line.startsWith("+")).length,
+            deletions: options.designPatch.split("\n").filter((line) => line.startsWith("-")).length,
+            status: "modified",
+            patch: options.designPatch,
+          },
+        ]
+      : FILES,
     timeline,
     verdicts: verdicts ? VERDICTS.map((v) => ({ ...v, note: "", author_type: "agent", author_id: "agent-2" })) : [],
     pr,
@@ -344,8 +359,8 @@ export function fixtureApi(data: Fixture, overrides: Record<string, (...args: ne
     getProject: () => data.project,
     listProjectResources: () => {
       const resources: Record<string, unknown>[] = [
-        { id: "res-1", project_id: data.project.id, position: 0, resource_type: "github_repo", resource_ref: { url: "https://github.com/example/shop" } },
-      ];
+        { id: "res-1", project_id: data.project.id, position: 0, resource_type: "github_repo", resource_ref: { url: "https://github.com/example/shop", ...(data.options.designFile ? { design_file: data.options.designFile } : {}) } },
+      ].slice(data.options.repository === false ? 1 : 0);
       if (data.options.canvasUrl) {
         resources.push({
           id: "res-canvas-1",

@@ -1,36 +1,19 @@
 "use client";
 
 /**
- * Design documents view (capture 10):
- * - The frames of the task from the linked design canvas, with their name,
- *   approval state, and a small preview image.
- * - What is missing among the states the task's brief asks for, only when the
- *   task description explicitly lists them.
- * - The task's own deliverables.
+ * Design documents view (capture 10): the frames the task links, with their
+ * state and what its request still misses; what they take from the design
+ * system and where that is written; the rules proposed; what the studio that
+ * follows receives; and the task's deliverables.
  *
  * Shows strictly what the data says — never invents rules, components, or states.
  */
-import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import {
-  canvasLink,
-  extractTaskFrameRefs,
-  isAllowedCanvasOrigin,
-  matchBriefStatesForFrame,
-  normalizeCanvasUrl,
-  parseBriefExpectedStates,
-  parseCanvasLocation,
-  resolveFrameStatus,
   sanitizeCanvasText,
-  selectProjectCanvas,
   type CanvasFrameStatusCategory,
-  type CanvasFrameStatusDef,
-  type CanvasFrameSummary,
 } from "@multica/core/design-canvas";
-import { useWorkspaceId } from "@multica/core/hooks";
-import { issueTimelineOptions } from "@multica/core/issues/queries";
 import { useWorkspacePaths } from "@multica/core/paths";
-import { projectResourcesOptions } from "@multica/core/projects";
 import type { Issue } from "@multica/core/types";
 import { Button, buttonVariants } from "@multica/ui/components/ui/button";
 import { Skeleton } from "@multica/ui/components/ui/skeleton";
@@ -44,16 +27,16 @@ import {
   RotateCw,
 } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
-import { toast } from "sonner";
 import { titleLinkPayload } from "../../common/title-link";
 import { useT } from "../../i18n";
-import { useTaskWorkflow } from "../../issues/components/task-flow";
 import { useNavigation } from "../../navigation";
 import { useDesignCanvasHost } from "../../platform";
 import { useSendTaskChatMessage } from "./canvas-actions";
+import { DesignSystemBox, NextReceivesBox, ProposedRulesBox, useAskInChat, WhereWrittenBox } from "./design-blocks";
 import { DeliverableFiles, useDeliverables } from "./sheet/deliverables";
 import { ViewBox, ViewEmpty, ViewFailed, ViewLoading, ViewPage } from "./shell";
 import type { TaskViewProps } from "./types";
+import { useDesignFile, useProjectCanvas, useTaskScreens } from "./use-design-docs";
 
 const STATUS_BADGE_TONE: Record<CanvasFrameStatusCategory, string> = {
   draft: "bg-muted text-muted-foreground",
@@ -147,126 +130,26 @@ export function CanvasFramesSection({
   hideWhenUnlinked = false,
 }: CanvasFramesSectionProps) {
   const { t } = useT("factory");
-  const wsId = useWorkspaceId();
   const paths = useWorkspacePaths();
   const { push } = useNavigation();
-  const host = useDesignCanvasHost();
-  const workflow = useTaskWorkflow(issue);
+  const canvas = useProjectCanvas(issue);
+  const { resources, canvasUrl: validCanvasUrl } = canvas;
+  const screens = useTaskScreens(issue, canvas);
+  // A guest sees no code, so neither the repository nor the pull request.
+  const design = useDesignFile(issue, resources.data, !guest && !!validCanvasUrl);
   const { send: defaultSend, isPending: sendingDefault } = useSendTaskChatMessage(issue, guest);
-  const [askingFrameId, setAskingFrameId] = useState<string | null>(null);
-  const [reloadToken, setReloadToken] = useState(0);
-
-  const resourcesQuery = useQuery({
-    ...projectResourcesOptions(wsId, issue.project_id ?? ""),
-    enabled: Boolean(issue.project_id),
-  });
-  const timelineQuery = useQuery(issueTimelineOptions(issue.id));
-
-  const resource = resourcesQuery.data
-    ? selectProjectCanvas(resourcesQuery.data, workflow?.id)
-    : null;
-  const normalizedUrl = resource ? normalizeCanvasUrl(resource.resource_ref.url) : null;
-  const validCanvasUrl =
-    normalizedUrl && isAllowedCanvasOrigin(normalizedUrl) ? normalizedUrl : null;
-  const canvasId = validCanvasUrl ? parseCanvasLocation(validCanvasUrl, validCanvasUrl)?.canvasId ?? null : null;
-
-  const referencedFrameIds = useMemo(() => {
-    if (!validCanvasUrl) return [];
-    const texts: (string | null | undefined)[] = [
-      issue.description,
-      ...(timelineQuery.data ?? []).map((entry) => entry.content),
-    ];
-    return extractTaskFrameRefs(texts, validCanvasUrl);
-  }, [issue.description, timelineQuery.data, validCanvasUrl]);
-
-  const briefExpectations = useMemo(
-    () => parseBriefExpectedStates(issue.description),
-    [issue.description],
-  );
-
-  const [state, setState] = useState<{
-    loading: boolean;
-    error: "signed-out" | "offline" | "failed" | null;
-    frames: CanvasFrameSummary[];
-    allFrameNames: string[];
-    statuses: CanvasFrameStatusDef[];
-  }>({ loading: false, error: null, frames: [], allFrameNames: [], statuses: [] });
-
-  useEffect(() => {
-    if (!validCanvasUrl || !canvasId || !host.readCanvasFrames) {
-      setState({ loading: false, error: null, frames: [], allFrameNames: [], statuses: [] });
-      return;
-    }
-    let cancelled = false;
-    setState((prev) => ({ ...prev, loading: true, error: null }));
-
-    const load = async () => {
-      const overview = await host.readCanvasFrames!(validCanvasUrl, canvasId, reloadToken > 0);
-      if (cancelled) return;
-      if (!overview.ok) {
-        setState({
-          loading: false,
-          error:
-            overview.kind === "signed-out"
-              ? "signed-out"
-              : overview.kind === "offline"
-                ? "offline"
-                : "failed",
-          frames: [],
-          allFrameNames: [],
-          statuses: [],
-        });
-        return;
-      }
-
-      const visible = overview.overview.frames.filter((f) => !f.hidden);
-      let frames: CanvasFrameSummary[];
-      if (referencedFrameIds.length > 0) {
-        const byId = new Map(visible.map((f) => [f.id, f] as const));
-        frames = referencedFrameIds
-          .map((id) => byId.get(id))
-          .filter((f): f is CanvasFrameSummary => Boolean(f));
-        // Fetch any referenced frame that lives outside the overview list (if host supports it).
-        if (host.readFrame) {
-          for (const id of referencedFrameIds) {
-            if (byId.has(id)) continue;
-            const res = await host.readFrame(validCanvasUrl, id);
-            if (!cancelled && res.ok) frames.push(res.frame);
-          }
-        }
-      } else {
-        frames = visible;
-      }
-
-      if (!cancelled) {
-        setState({
-          loading: false,
-          error: null,
-          frames,
-          allFrameNames: visible.map((f) => f.name),
-          statuses: overview.overview.frameStatuses,
-        });
-      }
-    };
-
-    void load().catch(() => {
-      if (!cancelled) setState({ loading: false, error: "failed", frames: [], allFrameNames: [], statuses: [] });
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [validCanvasUrl, canvasId, host, referencedFrameIds, reloadToken]);
+  const { ask, asking } = useAskInChat(onSendMessage ?? defaultSend);
+  const mute = asking || sendingDefault;
 
   if (!issue.project_id) {
     return hideWhenUnlinked ? null : (
       <ViewEmpty icon={Palette} title={t(($) => $.view.canvas.no_project)} />
     );
   }
-  if (resourcesQuery.isPending) {
+  if (resources.isPending) {
     return hideWhenUnlinked ? null : <ViewLoading />;
   }
-  if (!resource || !validCanvasUrl || !canvasId) {
+  if (!validCanvasUrl) {
     if (hideWhenUnlinked) return null;
     return (
       <ViewBox icon={Layers} title={t(($) => $.view.canvas_docs.frames_title)}>
@@ -283,32 +166,74 @@ export function CanvasFramesSection({
     );
   }
 
+  const askMissing = (name: string, link: string, missing: string[]) => {
+    const mdLink = titleLinkPayload(name, link.replace(/\(/g, "%28").replace(/\)/g, "%29")).text;
+    void ask(`${mdLink}\n\n${t(($) => $.view.canvas_docs.ask_missing_message, { states: missing.join(", ") })}`);
+  };
+
+  return (
+    <>
+      <ScreensBox
+        canvasUrl={validCanvasUrl}
+        screens={screens}
+        onOpenFrame={onOpenFrame}
+        onAskMissing={readOnly || guest ? undefined : askMissing}
+        asking={mute}
+      />
+      {!guest && (
+        <>
+          <div className="grid grid-cols-1 items-start gap-3 @2xl/view:grid-cols-2">
+            {screens.readable && <DesignSystemBox issue={issue} screens={screens} />}
+            <WhereWrittenBox issue={issue} screens={screens} design={design} />
+          </div>
+          <ProposedRulesBox issue={issue} design={design} onAsk={readOnly ? undefined : (message) => void ask(message)} asking={mute} />
+        </>
+      )}
+      {screens.readable && <NextReceivesBox issue={issue} workflowId={canvas.workflow?.id} screens={screens} design={design} />}
+    </>
+  );
+}
+
+function ScreensBox({
+  canvasUrl: validCanvasUrl,
+  screens: state,
+  onOpenFrame,
+  onAskMissing,
+  asking,
+}: {
+  canvasUrl: string;
+  screens: ReturnType<typeof useTaskScreens>;
+  onOpenFrame?: (frameUrl: string) => void;
+  onAskMissing?: (name: string, link: string, missing: string[]) => void;
+  asking: boolean;
+}) {
+  const { t } = useT("factory");
+  const openCanvas = onOpenFrame ? (
+    <Button size="xs" variant="outline" className="self-start" onClick={() => onOpenFrame(validCanvasUrl)}>
+      {t(($) => $.view.canvas.open_external)}
+    </Button>
+  ) : (
+    <a
+      className={cn(buttonVariants({ variant: "outline", size: "xs" }), "self-start")}
+      href={validCanvasUrl}
+      target="_blank"
+      rel="noreferrer noopener"
+    >
+      {t(($) => $.view.canvas.open_external)}
+      <ExternalLink aria-hidden className="size-3.5" />
+    </a>
+  );
+  const cards = state.screens;
+
   // Web app fallback when no desktop canvas RPC is present.
-  if (!host.readCanvasFrames) {
+  if (!state.readable) {
     return (
       <ViewBox icon={Layers} title={t(($) => $.view.canvas_docs.frames_title)}>
         <p className="text-label text-muted-foreground">{t(($) => $.view.canvas.web_hint)}</p>
-        <a
-          className={cn(buttonVariants({ variant: "outline", size: "xs" }), "self-start")}
-          href={validCanvasUrl}
-          target="_blank"
-          rel="noreferrer noopener"
-        >
-          {t(($) => $.view.canvas.open_external)}
-          <ExternalLink aria-hidden className="size-3.5" />
-        </a>
+        {openCanvas}
       </ViewBox>
     );
   }
-
-  const allFrameNames = state.allFrameNames;
-  const cards = state.frames.map((frame) => {
-    const status = resolveFrameStatus(frame.approval, state.statuses);
-    const states = matchBriefStatesForFrame(frame.name, briefExpectations, allFrameNames);
-    const missing = states.filter((s) => !s.present).map((s) => s.state);
-    const link = canvasLink(validCanvasUrl, { canvasId, frameId: frame.id }) ?? validCanvasUrl;
-    return { frame, status, states, missing, link };
-  });
 
   const totalMissing = cards.reduce((acc, card) => acc + card.missing.length, 0);
   const hasBriefStates = cards.some((card) => card.states.length > 0);
@@ -322,28 +247,6 @@ export function CanvasFramesSection({
         ? t(($) => $.view.canvas_docs.frame_count, { count: cards.length })
         : undefined;
   const tone = hasBriefStates ? (totalMissing > 0 ? "warning" : "success") : "muted";
-
-  const askMissing = async (frame: CanvasFrameSummary, link: string, missing: string[]) => {
-    if (readOnly || guest || askingFrameId || sendingDefault) return;
-    setAskingFrameId(frame.id);
-    try {
-      const label = sanitizeCanvasText(frame.name, 120) || t(($) => $.view.canvas.plain_frame);
-      const mdLink = titleLinkPayload(label, link.replace(/\(/g, "%28").replace(/\)/g, "%29")).text;
-      const body = `${mdLink}\n\n${t(($) => $.view.canvas_docs.ask_missing_message, {
-        states: missing.join(", "),
-      })}`;
-      const ok = onSendMessage ? await onSendMessage(body) : await defaultSend(body);
-      if (ok) {
-        toast.success(t(($) => $.view.canvas_docs.ask_missing_sent));
-      } else {
-        toast.error(t(($) => $.view.canvas.read_notes_failed));
-      }
-    } catch {
-      toast.error(t(($) => $.view.canvas.read_notes_failed));
-    } finally {
-      setAskingFrameId(null);
-    }
-  };
 
   return (
     <ViewBox
@@ -384,7 +287,7 @@ export function CanvasFramesSection({
                 <ExternalLink aria-hidden className="size-3.5" />
               </a>
             )}
-            <Button size="xs" variant="ghost" onClick={() => setReloadToken((n) => n + 1)}>
+            <Button size="xs" variant="ghost" onClick={state.retry}>
               <RotateCw aria-hidden className="size-3.5" />
               {t(($) => $.view.retry)}
             </Button>
@@ -402,13 +305,18 @@ export function CanvasFramesSection({
             size="xs"
             variant="outline"
             className="ml-auto"
-            onClick={() => setReloadToken((n) => n + 1)}
+            onClick={state.retry}
           >
             {t(($) => $.view.retry)}
           </Button>
         </div>
       ) : cards.length === 0 ? (
-        <p className="text-label text-muted-foreground">{t(($) => $.view.canvas_docs.no_frames)}</p>
+        <>
+          <p className="text-label text-muted-foreground">
+            {state.linked.length > 0 ? t(($) => $.view.canvas_docs.no_frames) : t(($) => $.view.canvas_docs.no_screens)}
+          </p>
+          {openCanvas}
+        </>
       ) : (
         <div className="grid grid-cols-1 gap-3 @lg/view:grid-cols-2 @3xl/view:grid-cols-3">
           {cards.map(({ frame, status, states, missing, link }) => {
@@ -462,14 +370,14 @@ export function CanvasFramesSection({
                     </div>
                   )}
 
-                  {missing.length > 0 && !readOnly && !guest && (
+                  {missing.length > 0 && onAskMissing && (
                     <Button
                       type="button"
                       variant="outline"
                       size="xs"
                       className="mt-auto self-start"
-                      disabled={askingFrameId !== null || sendingDefault}
-                      onClick={() => void askMissing(frame, link, missing)}
+                      disabled={asking}
+                      onClick={() => onAskMissing(safeName, link, missing)}
                     >
                       <Palette aria-hidden className="size-3.5" />
                       {t(($) => $.view.canvas_docs.ask_missing)}
@@ -514,10 +422,6 @@ export interface CanvasDocumentsViewProps extends TaskViewProps {
   onSendMessage?: (content: string) => Promise<boolean>;
 }
 
-/**
- * Full design documents view (capture 10): the task's frames with thumbnail,
- * status, and any missing brief states, followed by the task's deliverables.
- */
 export function CanvasDocumentsView({
   issue,
   stepName,

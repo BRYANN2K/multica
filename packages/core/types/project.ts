@@ -276,7 +276,7 @@ export interface ListProjectsResponse {
 // validateAndNormalizeResourceRef on the server and a renderer in the UI.
 //
 // Known types (UI must default-case unknown server-side additions):
-//   - github_repo: cloud-side git checkout, ref = { url, ref?, default_branch_hint?, sparse_paths?, release_branch? }
+//   - github_repo: cloud-side git checkout, ref = { url, ref?, default_branch_hint?, sparse_paths?, release_branch?, design_file? }
 //   - local_directory: agent execution on a specific daemon,
 //     ref = { local_path, daemon_id, label?, execution_mode? }
 //   - design_canvas: the project's live design canvas,
@@ -297,6 +297,8 @@ export interface GithubRepoResourceRef {
   sparse_paths?: string[];
   /** The branch the project publishes from: a merge into it puts a version online. */
   release_branch?: string;
+  /** Path of the file that holds the project's design rules; the default one without it. */
+  design_file?: string;
 }
 
 /**

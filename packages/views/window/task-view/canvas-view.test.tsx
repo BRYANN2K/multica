@@ -3,14 +3,14 @@ import { useEffect } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@multica/core/api";
-import type { CanvasFrameSummary, CanvasSelectionSnapshot } from "@multica/core/design-canvas";
+import type { CanvasFrameSummary, CanvasOverviewSummary, CanvasSelectionSnapshot } from "@multica/core/design-canvas";
 import { getTestResources } from "../../test/i18n";
 import type { DesignCanvasHost, DesignCanvasSurfaceProps } from "../../platform";
 import { CanvasDocumentsView } from "./canvas-docs-view";
 import { useTaskCanvasLiveContext, useTaskCanvasLiveStore } from "./canvas-live-context-store";
 import { CanvasView } from "./canvas-view";
 import { FixtureWorkspace } from "./fixture-workspace";
-import { fixtureApi, fixtureData, type FixtureOptions } from "./fixtures";
+import { CRITERIA, fixtureApi, fixtureData, type FixtureOptions } from "./fixtures";
 import { TaskCentre } from "./task-view";
 
 afterEach(() => {
@@ -556,8 +556,128 @@ describe("CanvasDocumentsView (design documents) and non-hardcoded workspaces", 
     await waitFor(() => expect(screen.getByAltText("K1 · Order intake")).toBeDefined());
   });
 
+  const overviewOf = (patch: Partial<CanvasOverviewSummary> = {}) => ({
+    ok: true as const,
+    overview: { id: "demo_1", name: "Katalog", role: "edit", frames: [FRAME_A], frameStatuses: [], ...patch },
+  });
+  const showDocs = (
+    options: FixtureOptions,
+    host: DesignCanvasHost = { readCanvasFrames: async () => overviewOf() },
+    props: { guest?: boolean; onSendMessage?: (m: string) => Promise<boolean> } = {},
+    api: Record<string, (...args: never[]) => unknown> = {},
+  ) => {
+    const data = fixtureData({ canvasUrl: CANVAS_URL, description: `${CANVAS_URL}?frame=fr_1`, ...options });
+    render(
+      <FixtureWorkspace api={fixtureApi(data, api)} locale="en" resources={getTestResources("en")} designCanvasHost={host}>
+        <CanvasDocumentsView issue={data.issue as never} stepName="Docs" readOnly={!!props.guest} guest={!!props.guest} onSendMessage={props.onSendMessage} onOpenSheet={() => {}} />
+      </FixtureWorkspace>,
+    );
+    return data;
+  };
+  const box = (name: string | RegExp) => screen.findByRole("region", { name });
+
+  it("does not take every frame of the canvas for the task's when it links none", async () => {
+    const readCanvasFrames = vi.fn(async () => overviewOf());
+    showDocs({ description: "No link here." }, { readCanvasFrames });
+    expect(await screen.findByText(/No screen is linked to this task yet/)).toBeDefined();
+    expect(screen.queryByText(FRAME_A.name)).toBeNull();
+    expect(readCanvasFrames).not.toHaveBeenCalled();
+    expect(screen.getByRole("link", { name: "Open canvas" }).getAttribute("href")).toBe(CANVAS_URL);
+  });
+
+  it("reads the components, tokens and source files of the canvas for the screens shown", async () => {
+    const old = Date.now() - 90 * 86_400_000;
+    showDocs(
+      { designFile: "docs/regeln.md", designPatch: "@@ -1 +1,3 @@\n # Regeln\n+- Ein Foto nimmt die ganze Spalte ein.\n+- Ein unlesbares Zeichen wird gemeldet." },
+      {
+        readCanvasFrames: async () =>
+          overviewOf({
+            frames: [{ ...FRAME_A, componentIds: ["c1", "c2"] }],
+            components: [
+              { id: "c1", name: "Kachel", createdAt: Date.now(), updatedAt: Date.now(), imported: false, codePath: "ui/OrderActions.tsx" },
+              { id: "c2", name: "Knopf", createdAt: old, updatedAt: old, imported: true, codePath: "ui/Button.tsx" },
+              { id: "c3", name: "Woanders", createdAt: old, updatedAt: old, imported: false },
+            ],
+            tokens: [{ name: "--ink", type: "color", updatedAt: old }, { name: "--paper", type: "color", updatedAt: Date.now() }],
+          }),
+      },
+    );
+    const system = await box("Design system");
+    await waitFor(() => expect(system.textContent).toContain("KachelNew"));
+    expect(system.textContent).toContain("KnopfFrom a libraryAs it was");
+    expect(system.textContent).not.toContain("Woanders");
+    expect(system.textContent).toContain("created: --paper.");
+
+    const where = await box("Where it is written");
+    await waitFor(() => expect(where.textContent).toContain("docs/regeln.mdModified"));
+    expect(where.textContent).toContain("ui/OrderActions.tsxModified");
+    expect(where.textContent).toContain("ui/Button.tsxUnchanged");
+
+    const rules = await box("regeln.md, proposed rules");
+    expect(rules.textContent).toContain("Ein Foto nimmt die ganze Spalte ein.");
+    expect(rules.textContent).toContain("pull request #318");
+  });
+
+  it("says what is absent, and asks for it in the task's chat", async () => {
+    const onSendMessage = vi.fn(async () => true);
+    showDocs({ pull: null }, undefined, { onSendMessage });
+    expect(await screen.findByText("No rule proposed yet.")).toBeDefined();
+    expect(screen.getByText(/No pull request on this task yet/)).toBeDefined();
+    expect(await screen.findByText("These screens use no component of the canvas.")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Ask for the rules" }));
+    await waitFor(() => expect(onSendMessage).toHaveBeenCalledWith("Write the design rules this task adds in DESIGN.md, in its pull request."));
+  });
+
+  it("leads to the project when no repository is linked", async () => {
+    showDocs({ repository: false, pull: null });
+    expect((await screen.findAllByText("No repository is linked to this project.")).length).toBe(2);
+    expect(screen.queryByText(/DESIGN\.md/)).toBeNull();
+  });
+
+  it("calls no file unchanged when the pull request could not be read", async () => {
+    showDocs({}, undefined, {}, { listIssuePullRequestFiles: () => Promise.reject(new Error("down")) });
+    expect((await screen.findAllByText("Could not read the files of the pull request.")).length).toBe(2);
+    expect(screen.queryByText("Unchanged")).toBeNull();
+  });
+
+  it("finds the design file on a later page of a long pull request", async () => {
+    showDocs({}, undefined, {}, {
+      listIssuePullRequestFiles: ((_ws: string, _i: string, _p: string, { page }: { page: number }) => ({
+        base_sha: "b",
+        base_ref: "dev",
+        head_ref: "x",
+        files: page === 1 ? [{ filename: "a.ts", status: "modified" }] : [{ filename: "DESIGN.md", status: "added", patch: "@@ -0,0 +1 @@\n+One rule." }],
+        ...(page === 1 ? { next_page: 2 } : {}),
+      })) as never,
+    });
+    expect(await screen.findByText("One rule.")).toBeDefined();
+    expect((await box("Where it is written")).textContent).toContain("DESIGN.mdAdded");
+  });
+
+  it("tells what the studio that follows receives, by its own name, and nothing at the end of the pipeline", async () => {
+    showDocs({ verdicts: true, description: `${CANVAS_URL}?frame=fr_1\n\n${CRITERIA}` });
+    const next = await box("What Deliver receives");
+    await waitFor(() => expect(next.textContent).toContain("2 of 4 criteria met"));
+    expect(next.textContent).toContain("No approved screen yet");
+    await waitFor(() => expect(next.textContent).toContain("K1 · Order intake: not approved"));
+    cleanup();
+
+    const steps = [{ key: "z", name: "Z" }];
+    showDocs({ steps, studios: [{ key: "s1", name: "Erster", icon: "box", color: "#123456", steps: [{ key: "y", name: "Y" }] }, { key: "s2", name: "Letzter", icon: "box", color: "#123456", steps }] });
+    await box("Design system");
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(screen.queryByRole("region", { name: /receives/ })).toBeNull();
+  });
+
+  it("shows a guest the screens, and neither code nor rules", async () => {
+    showDocs({}, undefined, { guest: true });
+    expect(await screen.findByText(FRAME_A.name)).toBeDefined();
+    expect(screen.queryByRole("region", { name: "Where it is written" })).toBeNull();
+    expect(screen.queryByRole("region", { name: /proposed rules/ })).toBeNull();
+  });
+
   it("shows signed-out state in Design Documents with a way out", async () => {
-    const data = fixtureData({ canvasUrl: CANVAS_URL });
+    const data = fixtureData({ canvasUrl: CANVAS_URL, description: `${CANVAS_URL}?frame=fr_1` });
     const readCanvasFrames = vi.fn(async () => ({ ok: false as const, kind: "signed-out" as const }));
 
     render(
