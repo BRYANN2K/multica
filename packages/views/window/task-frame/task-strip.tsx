@@ -15,9 +15,11 @@ import { toast } from "sonner";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { issueDetailOptions } from "@multica/core/issues/queries";
 import { Button } from "@multica/ui/components/ui/button";
-import { CircleAlert } from "@multica/ui/icons";
+import { CircleAlert, Plus } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { ActorAvatar } from "../../common/actor-avatar";
+import { openPrepareVersion } from "../../delivery/open";
+import { useVersionStudio } from "../../delivery/version/version-facts";
 import { useT } from "../../i18n";
 import { IssueContextMenuProvider } from "../../issues/actions";
 import { useOpenIssueContextMenu } from "../../issues/actions/issue-actions-context-menu";
@@ -56,6 +58,8 @@ export interface TaskStripViewProps {
   /** The selected task picked again. */
   onReselect: (taskId: string) => void;
   onContextMenu?: (task: StripTask, event: MouseEvent<HTMLButtonElement>) => void;
+  /** One more thing to start here, after the last clip. */
+  start?: { label: string; onSelect: () => void } | null;
   /** The studio's color. */
   color?: string;
   className?: string;
@@ -70,6 +74,7 @@ export function TaskStripView({
   onSelect,
   onReselect,
   onContextMenu,
+  start,
   color,
   className,
 }: TaskStripViewProps) {
@@ -137,12 +142,12 @@ export function TaskStripView({
           <span className="truncate">{studio}</span>
         )}
       </div>
-      <div ref={row} onWheel={wheelSideways} className="min-w-0 flex-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none]">
+      <div ref={row} onWheel={wheelSideways} className="flex min-w-0 flex-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none]">
         <div
           role="listbox"
           aria-orientation="horizontal"
           aria-label={t(($) => $.strip.label, { studio })}
-          className="relative h-full"
+          className="relative h-full shrink-0"
           style={{ width: virtual.getTotalSize() }}
           onKeyDown={(event) => {
             const id = (event.target as HTMLElement).dataset.clip;
@@ -226,6 +231,17 @@ export function TaskStripView({
             );
           })}
         </div>
+        {start && (
+          <button
+            type="button"
+            onClick={start.onSelect}
+            style={{ width: CLIP }}
+            className="mt-2.25 mr-2.5 mb-2.5 flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-border text-body text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
+          >
+            <Plus aria-hidden className="size-4 shrink-0" />
+            <span className="truncate">{start.label}</span>
+          </button>
+        )}
       </div>
     </div>
   );
@@ -257,6 +273,8 @@ function LiveStrip({ projectId, workflowId, ...props }: TaskStripProps) {
   const qc = useQueryClient();
   const openMenu = useOpenIssueContextMenu();
   const strip = useStudioStrip(projectId, workflowId);
+  const { canPrepare } = useVersionStudio(projectId, workflowId);
+  const { t: delivery } = useT("delivery");
 
   // The menu is the task's own, which reads the whole issue.
   const onContextMenu = (task: StripTask, event: MouseEvent<HTMLButtonElement>) => {
@@ -279,7 +297,7 @@ function LiveStrip({ projectId, workflowId, ...props }: TaskStripProps) {
     );
   // The strip keeps its height while it loads, and leaves when nothing is open.
   if (!strip.tasks) return <div aria-hidden className={cn(STRIP, props.className)} />;
-  if (strip.tasks.length === 0) return null;
+  if (strip.tasks.length === 0 && !canPrepare) return null;
   return (
     <TaskStripView
       {...props}
@@ -288,6 +306,7 @@ function LiveStrip({ projectId, workflowId, ...props }: TaskStripProps) {
       tasks={strip.tasks}
       stepCount={strip.stepCount}
       onContextMenu={onContextMenu}
+      start={canPrepare ? { label: delivery(($) => $.version.prepare), onSelect: () => openPrepareVersion(projectId) } : null}
     />
   );
 }

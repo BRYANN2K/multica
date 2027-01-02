@@ -15,6 +15,7 @@ import { useWindowStore } from "@multica/core/window";
 import { Button } from "@multica/ui/components/ui/button";
 import { Spinner } from "@multica/ui/components/ui/spinner";
 import { Layers, Plus } from "@multica/ui/icons";
+import { PrepareVersionButton } from "@multica/views/delivery";
 import { useT } from "@multica/views/i18n";
 import { parseCommentHighlightHash, useCanonicalIssueUrl } from "@multica/views/issues/components";
 import { useNavigation } from "@multica/views/navigation";
@@ -153,6 +154,7 @@ function StudioEntry({ projectId, workflowId }: { projectId: string; workflowId:
     <div className="flex h-full min-h-0 flex-col">
       <StudioTaskHeader
         switcher={<TaskMapSwitch mode="task" onMode={() => push(mapHref(paths, projectId, workflowId))} />}
+        actions={<PrepareVersionButton projectId={projectId} workflowId={workflowId} />}
       />
       {body}
     </div>

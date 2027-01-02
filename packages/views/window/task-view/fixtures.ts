@@ -3,6 +3,8 @@
  * harness (`apps/desktop/test/task-view-harness`). Not part of the app.
  */
 
+import { NO_ISSUE_VERSION, NO_LINKS, NO_VERSIONS } from "@multica/core/delivery/client";
+
 export const WS = "ws-fixture";
 const AT = "2027-01-01T09:00:00Z";
 const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
@@ -13,6 +15,10 @@ export interface FixtureStep {
   icon?: string;
   view?: string;
   max_returns?: number;
+  /** The person reading holds this step. */
+  mine?: boolean;
+  /** Where the step returns work to. */
+  back?: string;
 }
 
 export interface FixtureOptions {
@@ -105,10 +111,11 @@ const workflowOf = (id: string, name: string, steps: FixtureStep[], more: Record
   updated_at: AT,
   steps: steps.map((s) => ({
     status_key: s.key,
-    handler: { type: "agent", id: "agent-1" },
+    handler: s.mine ? { type: "member", id: "me" } : { type: "agent", id: "agent-1" },
     instructions: "",
     ...(s.view !== undefined ? { view: s.view } : {}),
     ...(s.max_returns ? { max_returns: s.max_returns } : {}),
+    ...(s.back ? { back_status_key: s.back } : {}),
   })),
   ...more,
 });
@@ -343,6 +350,9 @@ export function fixtureApi(data: Fixture, overrides: Record<string, (...args: ne
     listRuntimes: () => [{ id: "runtime-1", name: "Build machine", status: "online", runtime_mode: "local", daemon_id: "d1", workspace_id: WS }],
     listTimeline: () => data.timeline,
     listAttachments: () => [],
+    getIssueHandoffs: () => NO_LINKS,
+    getIssueVersion: () => NO_ISSUE_VERSION,
+    getProjectVersions: () => NO_VERSIONS,
     listTasksByIssue: () => (data.task ? [data.task] : []),
     listTaskMessages: () => (data.task ? data.messages : []),
     listRunFileChanges: () => ({

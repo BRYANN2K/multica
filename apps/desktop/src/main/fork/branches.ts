@@ -85,3 +85,13 @@ export async function readBranches(repo: string, names: string[]): Promise<Relea
   const times = await readTimes().catch((): Record<string, number> => ({}));
   return { here: true, branches: await readBranchesIn(root, names), offline, readAt: times[repo] ?? null };
 }
+
+/** The names of the branches the repository's remote had at the last read; none when it is not on this computer. */
+export async function listBranches(repo: string): Promise<string[]> {
+  const root = await repositoryOf(repo);
+  if (!root) return [];
+  // The app's own copy is brought up to date first; a person's checkout is read as it is.
+  if (await isBareRepo(root)) await update(root, []);
+  const out = await runGit(root, ["for-each-ref", "--format=%(refname:strip=3)", "--sort=refname", "refs/remotes/origin"]);
+  return out.split("\n").filter((name) => name && name !== "HEAD");
+}

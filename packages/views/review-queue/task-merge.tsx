@@ -36,9 +36,11 @@ interface Props {
   pull: GitHubPullRequest;
   /** In a header there is room for the button only: the reason is its tooltip. */
   compact?: boolean;
+  /** What the merge does, where it is more than a merge. */
+  label?: string;
 }
 
-function Train({ issue, pull, compact }: Props) {
+function Train({ issue, pull, compact, label: says }: Props) {
   const { t } = useT("window");
   const wsId = useWorkspaceId();
   const base = usePlan(wsId);
@@ -59,7 +61,7 @@ function Train({ issue, pull, compact }: Props) {
     projectId: issue.project_id,
     onMerged: () => {},
   });
-  const label = merge.target ? t(($) => $.task.merge_into, { branch: merge.target }) : undefined;
+  const label = says ? says : merge.target ? t(($) => $.task.merge_into, { branch: merge.target }) : undefined;
   if (!merge.offered) {
     return (
       <Outside

@@ -4,6 +4,7 @@
 
 import { useMemo } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
+import { issueVersionOptions, projectVersionsOptions } from "@multica/core/delivery/queries";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { issueBehavesAs } from "@multica/core/issues";
 import { childIssuesOptions } from "@multica/core/issues/queries";
@@ -14,6 +15,9 @@ import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
 import type { Issue, Project } from "@multica/core/types";
 import { Check, Circle, GitBranch, Package } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
+import { TaskLinks } from "../../delivery/task-links";
+import { RepositoryFact } from "../../delivery/version/version-facts";
+import { VersionView } from "../../delivery/version/version-view";
 import { useT } from "../../i18n";
 import { AppLink } from "../../navigation";
 import { usePlanHost } from "../../projects/components/plan/plan-host";
@@ -22,7 +26,16 @@ import { usePlan } from "../../projects/components/plan/use-plan";
 import { ViewBox, ViewEmpty, ViewFailed, ViewLine, ViewLoading, ViewPage } from "./shell";
 import type { TaskViewProps } from "./types";
 
-export function ReleaseView({ issue, readOnly }: TaskViewProps) {
+/** A version is read from what the server wrote of it; any other task, from the project's branches. */
+export function ReleaseView(props: TaskViewProps) {
+  const { issue, readOnly, actionsElsewhere } = props;
+  const own = useQuery(issueVersionOptions(useWorkspaceId(), issue.id));
+  if (own.isPending) return <ViewLoading />;
+  if (own.isError) return <ViewFailed onRetry={() => void own.refetch()} />;
+  return own.data.version ? <VersionView issue={issue} version={own.data.version} readOnly={readOnly || !!actionsElsewhere} /> : <BranchesView {...props} />;
+}
+
+function BranchesView({ issue, readOnly }: TaskViewProps) {
   const { t } = useT("factory");
   const wsId = useWorkspaceId();
   const { readBranches } = usePlanHost();
@@ -30,8 +43,23 @@ export function ReleaseView({ issue, readOnly }: TaskViewProps) {
   const project = useQuery({ ...projectDetailOptions(wsId, projectId), enabled: !!projectId });
   const resources = useQuery({ ...projectResourcesOptions(wsId, projectId), enabled: !!projectId });
   const pipelines = usePlanStore((state) => projectPipelines(state, wsId, projectId));
+  const versions = useQuery(projectVersionsOptions(wsId, projectId)).data;
+  const roads = (versions?.repositories ?? []).filter((r) => r.roads.length > 0);
 
   if (!projectId) return <ViewEmpty icon={GitBranch} title={t(($) => $.view.release.no_project)} />;
+  // The project's own roads say more than the branches one computer was told of.
+  if (roads.length > 0) {
+    return (
+      <ViewPage title={t(($) => $.view.release.title)} lead={t(($) => $.view.release.lead)}>
+        {roads.map((repo) => (
+          <div key={repo.repository} className="flex">
+            <RepositoryFact repo={repo} named={roads.length > 1} whole />
+          </div>
+        ))}
+        <TaskLinks issue={issue} />
+      </ViewPage>
+    );
+  }
   if (!readBranches) return <ViewEmpty icon={GitBranch} title={t(($) => $.view.release.no_host)} />;
   if (project.isPending || resources.isPending) return <ViewLoading />;
   if (project.isError || resources.isError) {

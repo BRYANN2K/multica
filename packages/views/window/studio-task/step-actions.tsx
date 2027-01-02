@@ -21,13 +21,15 @@ import { useActorName } from "@multica/core/workspace/hooks";
 import { agentListOptions, squadListOptions } from "@multica/core/workspace/queries";
 import { Button } from "@multica/ui/components/ui/button";
 import { ArrowRight, Check, Square, TriangleAlert, Undo2 } from "@multica/ui/icons";
+import { AskBackButton, PassTaskButton } from "../../delivery/pass-buttons";
+import { usePassing } from "../../delivery/use-passing";
 import { useTaskHold, useTaskWorkflow } from "../../issues/components/task-flow";
 import { useStatusLabel } from "../../issues/utils/status-label";
 import { workflowHistory } from "../../issues/utils/workflow-history";
 import { ApproveDialog } from "../../projects/components/plan/approve-dialog";
 import { TaskMerge } from "../../review-queue/task-merge";
 import { chatStanding } from "../../task-chat/standing";
-import { useStepExits, useUnmergedPulls } from "../../task-chat/step-exits";
+import { useExitWords, useStepExits, useUnmergedPulls } from "../../task-chat/step-exits";
 import { useT } from "../../i18n";
 
 const ACTIVE = new Set(["running", "dispatched", "queued", "waiting_local_directory"]);
@@ -72,6 +74,7 @@ export function StepActions({ issue }: { issue: Issue }) {
   if (guest) return null;
   return (
     <>
+      <AskBackButton issue={issue} variant="ghost" />
       {running && (
         <Button
           variant="outline"
@@ -117,7 +120,10 @@ function Exits({
     () => workflowHistory({ issue, timeline, tasks }, Date.now()).visits.flatMap((visit) => visit.status ?? []),
     [issue, timeline, tasks],
   );
-  const { next, back, starterOf, target, merge, pending } = useStepExits(issue, workflow, been);
+  const exits = useStepExits(issue, workflow, been);
+  const { next, back, starterOf, target, merge, pending, ends } = exits;
+  const words = useExitWords(issue, exits);
+  const { canPass } = usePassing(issue);
   const update = useUpdateIssue();
   const askSendBack = useSendBackStore((s) => s.ask);
   const [approving, setApproving] = useState(false);
@@ -133,22 +139,23 @@ function Exits({
       {back && (
         <Button variant="ghost" size="sm" onClick={() => askSendBack(issue.id, back as IssueStatus)}>
           <Undo2 />
-          {t(($) => $.decision.back, { step: stepName(back) })}
+          {words.back}
         </Button>
       )}
       {merge ? (
-        <TaskMerge issue={issue} pull={merge} compact />
+        <TaskMerge issue={issue} pull={merge} label={words.merge} compact />
       ) : approvable ? (
         <Button size="sm" onClick={() => setApproving(true)}>
           <Check />
           {t(($) => $.decision.approve)}
         </Button>
       ) : next ? (
-        <Button size="sm" disabled={update.isPending} onClick={() => move(next)}>
-          <ArrowRight />
-          {t(($) => $.decision.move, { step: stepName(next) })}
+        <Button size="sm" variant={ends && canPass ? "outline" : "default"} title={words.onHint} disabled={update.isPending} onClick={() => move(next)}>
+          {words.onHint ? <Check /> : <ArrowRight />}
+          {words.on}
         </Button>
       ) : null}
+      {ends && !merge && <PassTaskButton issue={issue} variant="default" />}
       {approving && approvable && (
         <ApproveDialog
           issue={issue}

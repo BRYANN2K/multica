@@ -97,7 +97,7 @@ export function TaskSheet({ issue, guest, onOpenChat }: { issue: Issue; guest: b
             <SheetSection title={t(($) => $.task_sheet.request)}>
               <TaskDescription issue={issue} readOnly={guest} footer={<Reactions issue={issue} />} />
             </SheetSection>
-            <StudioPath issue={issue} />
+            <StudioPath issue={issue} guest={guest} />
             {timelineReady ? (
               <div className="empty:hidden">
                 <CriteriaSection

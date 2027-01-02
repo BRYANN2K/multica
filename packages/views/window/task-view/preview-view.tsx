@@ -1,6 +1,6 @@
 "use client";
 
-/** A running environment of the task, with what to try in it. */
+/** Trying the task: its environment, what to try in it, and the verdict. */
 
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -8,97 +8,136 @@ import { useWorkspaceId } from "@multica/core/hooks";
 import { issueEnvironmentsOptions, issueTimelineOptions } from "@multica/core/issues/queries";
 import { runtimeListOptions } from "@multica/core/runtimes/queries";
 import type { IssueEnvironment, TimelineEntry } from "@multica/core/types";
-import { ArrowLeft, ArrowRight, Box, Check, ExternalLink, Globe, Info, RotateCw, ShieldCheck } from "@multica/ui/icons";
+import { ArrowLeft, ArrowRight, Box, Check, CircleAlert, Clock, ExternalLink, Globe, Info, RotateCw, ShieldCheck, type IconComponent } from "@multica/ui/icons";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { Button, buttonVariants } from "@multica/ui/components/ui/button";
 import { Spinner } from "@multica/ui/components/ui/spinner";
 import { useLocale, useT, useTimeAgo } from "../../i18n";
 import { useCardCriteria } from "../../issues/components/criteria/criteria-section";
-import { environmentTitle, isLive } from "../../issues/components/environment-model";
+import { environmentTitle } from "../../issues/components/environment-model";
 import { IssueEnvironmentsSection } from "../../issues/components/issue-environments-section";
 import { useIssueCode, type HostPageHandle } from "../../platform";
 import { FactorySelect } from "../../factory/select";
+import { hasPage, previewState, type PreviewState } from "./preview-state";
+import { PreviewVerdict } from "./step-decision";
 import { ViewBox, ViewEmpty, ViewFailed, ViewLine, ViewLoading } from "./shell";
 import type { TaskViewProps } from "./types";
 
 const NO_TIMELINE: TimelineEntry[] = [];
 
-/** A page a person can open: what is live and answers on a web address. */
-const hasPage = (env: IssueEnvironment) => env.kind !== "app" && /^https?:\/\//i.test(env.url);
-
-export function PreviewView({ issue, readOnly, onOpenSheet }: TaskViewProps) {
+export function PreviewView({ issue, readOnly, actionsElsewhere, onOpenSheet }: TaskViewProps) {
   const { t } = useT("factory");
   const wsId = useWorkspaceId();
   const query = useQuery(issueEnvironmentsOptions(wsId, issue.id));
   const [chosen, setChosen] = useState<string | null>(null);
-  const [starting, setStarting] = useState(false);
 
   if (query.isPending) return <ViewLoading />;
   if (query.isError) return <ViewFailed onRetry={() => void query.refetch()} />;
-  const live = query.data.environments.filter(isLive);
-  // A running one with a page first, the newest of them.
-  const ranked = [...live].sort(
-    (a, b) =>
-      Number(b.state === "running" && hasPage(b)) - Number(a.state === "running" && hasPage(a)) ||
-      Number(hasPage(b)) - Number(hasPage(a)) ||
-      b.started_at.localeCompare(a.started_at),
-  );
+  const state = previewState(query.data);
+  const ranked = state.kind === "live" ? state.live : [];
   const env = ranked.find((e) => e.id === chosen) ?? ranked[0];
+  const canStart = !readOnly && (query.data.configs ?? []).some((config) => config.environments.length > 0);
 
-  if (!env) {
-    const canStart = !readOnly && (query.data.configs ?? []).some((config) => config.environments.length > 0);
-    return (
-      <div className="flex min-h-0 flex-1 flex-col">
-        <ViewEmpty
-          icon={Box}
-          title={t(($) => $.view.preview.none)}
-          hint={t(($) => $.view.preview.none_hint)}
-          action={
-            canStart && !starting ? (
-              <Button variant="outline" size="xs" onClick={() => setStarting(true)}>
-                {t(($) => $.task_sheet.start_environment)}
-              </Button>
-            ) : undefined
-          }
-        />
-        {!readOnly && (
-          // The task page's section: it starts what the repository declares,
-          // and keeps the environments that ended with their logs.
-          <div className="mx-auto w-full max-w-md px-4 pb-6 empty:hidden">
-            <IssueEnvironmentsSection
-              issueId={issue.id}
-              assigneeType={issue.assignee_type}
-              assigneeId={issue.assignee_id}
-              reveal={starting}
-              onRevealEnd={() => setStarting(false)}
+  return (
+    // An element cannot answer its own container query: the width is asked of this one.
+    <div className="@container/preview flex min-h-0 flex-1 flex-col">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto @xl/preview:flex-row @xl/preview:overflow-hidden">
+        {env ? <Page env={env} /> : <NoPage issue={issue} state={state} canStart={canStart} readOnly={readOnly} />}
+        <aside className="flex shrink-0 flex-col gap-3 border-t p-3 @xl/preview:w-56 @xl/preview:overflow-y-auto @xl/preview:border-t-0 @xl/preview:border-l @4xl/preview:w-68">
+          {ranked.length > 1 && (
+            <FactorySelect
+              className="w-full"
+              label={t(($) => $.view.preview.which)}
+              value={env!.id}
+              onChange={setChosen}
+              options={ranked.map((e) => ({ value: e.id, label: environmentTitle(e) }))}
             />
-          </div>
-        )}
+          )}
+          <WhatToTry issue={issue} onOpenSheet={onOpenSheet} />
+          {!readOnly && !actionsElsewhere && <PreviewVerdict key={issue.id} issue={issue} />}
+          {env && <ThisEnvironment env={env} />}
+          {env && !readOnly && (
+            // Stopping, restarting and logs stay where the task page has them.
+            <div className="-mx-2">
+              <IssueEnvironmentsSection issueId={issue.id} assigneeType={issue.assignee_type} assigneeId={issue.assignee_id} />
+            </div>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+/** Nothing runs: which of the reasons it is, and what starts it again. */
+function NoPage({
+  issue,
+  state,
+  canStart,
+  readOnly,
+}: {
+  issue: TaskViewProps["issue"];
+  state: PreviewState;
+  canStart: boolean;
+  readOnly: boolean;
+}) {
+  const { t } = useT("factory");
+  const { t: delivery } = useT("delivery");
+  const [starting, setStarting] = useState(false);
+  const said: Record<Exclude<PreviewState["kind"], "live">, { icon: IconComponent; title: string; hint?: string }> = {
+    none: { icon: Box, title: t(($) => $.view.preview.none), hint: t(($) => $.view.preview.none_hint) },
+    starting: { icon: Box, title: t(($) => $.view.preview.starting) },
+    failed: { icon: CircleAlert, title: delivery(($) => $.preview.failed) },
+    unanswered: { icon: CircleAlert, title: delivery(($) => $.preview.unanswered) },
+    expired: { icon: Clock, title: delivery(($) => $.preview.expired) },
+    stopped: { icon: Box, title: delivery(($) => $.preview.stopped) },
+  };
+  if (state.kind === "live") return null;
+  if (state.kind === "starting") {
+    return (
+      <div role="status" data-preview="starting" className="flex min-w-0 flex-1 flex-col items-center justify-center gap-2 px-6 py-10 text-center">
+        <Spinner className="size-5 text-muted-foreground" />
+        <p className="text-body font-medium">{said.starting.title}</p>
       </div>
     );
   }
+  const { icon, title, hint } = said[state.kind];
+  const why = state.kind === "failed" ? state.excerpt || state.error : "";
   return (
-    <div className="@container/preview flex min-h-0 flex-1">
-      <Page env={env} />
-      <aside className="flex w-52 shrink-0 flex-col gap-3 overflow-y-auto border-l p-3 @max-xl/preview:hidden @4xl/preview:w-68">
-        {ranked.length > 1 && (
-          <FactorySelect
-            className="w-full"
-            label={t(($) => $.view.preview.which)}
-            value={env.id}
-            onChange={setChosen}
-            options={ranked.map((e) => ({ value: e.id, label: environmentTitle(e) }))}
+    <div data-preview={state.kind} className="flex min-w-0 flex-1 flex-col overflow-y-auto">
+      <div role={state.kind === "failed" ? "alert" : "status"} className="flex flex-1 flex-col">
+        <ViewEmpty
+          icon={icon}
+          title={title}
+          hint={hint}
+          action={
+            <>
+              {why && (
+                <pre className="max-h-32 w-full max-w-md overflow-auto rounded-sm bg-destructive/10 px-2 py-1 text-left font-mono text-micro leading-4 whitespace-pre-wrap text-destructive">
+                  {why}
+                </pre>
+              )}
+              {canStart && !starting && (
+                <Button variant="outline" size="xs" onClick={() => setStarting(true)}>
+                  {state.kind === "none" ? t(($) => $.task_sheet.start_environment) : delivery(($) => $.preview.start_again)}
+                </Button>
+              )}
+            </>
+          }
+        />
+      </div>
+      {!readOnly && (
+        // The task page's section: it starts what the repository declares,
+        // and keeps the environments that ended with their logs.
+        <div className="mx-auto w-full max-w-md px-4 pb-6 empty:hidden">
+          <IssueEnvironmentsSection
+            issueId={issue.id}
+            assigneeType={issue.assignee_type}
+            assigneeId={issue.assignee_id}
+            reveal={starting}
+            onRevealEnd={() => setStarting(false)}
           />
-        )}
-        <WhatToTry issue={issue} onOpenSheet={onOpenSheet} />
-        <ThisEnvironment env={env} />
-        {!readOnly && (
-          // Stopping, restarting and logs stay where the task page has them.
-          <div className="-mx-2">
-            <IssueEnvironmentsSection issueId={issue.id} assigneeType={issue.assignee_type} assigneeId={issue.assignee_id} />
-          </div>
-        )}
-      </aside>
+        </div>
+      )}
     </div>
   );
 }
@@ -116,7 +155,7 @@ function Page({ env }: { env: IssueEnvironment }) {
     </a>
   );
   return (
-    <div className="flex min-w-0 flex-1 flex-col">
+    <div data-preview={env.state} className="flex min-h-80 min-w-0 flex-1 flex-col @xl/preview:min-h-0">
       <div className="flex h-10 shrink-0 items-center gap-1 border-b px-2">
         {HostPage && (
           <>

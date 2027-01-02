@@ -73,6 +73,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `live-context` | Live context in the chat composer | A surface beside a chat passes what is selected there (`liveContext`); the composer shows it as a removable pill and puts one link line ahead of each message (`views/chat/components/chat-live-context.tsx`), in a chat and in the task's comment box. |
 | `task-view` | Step views and task sheet | A workflow step says what the centre of a studio shows (`view`: document, changes, criteria, preview, review or release, stored with the other factory fields and edited in the step editor). The views and the task sheet are components the desktop frame mounts (`views/window/task-view`, `TaskCentre`); `apps/desktop/test/task-view-harness` shows them on synthetic data. Linear and GitHub chips and the embedded page come from the desktop app through the issue code bridge. |
 | `run-model` | The model of a step, a lane and a task | One setting (tool, model, effort, ordered backups, what to do when none can run) on a task, a step in one lane or a step; the closest wins as a whole and the agent's own comes last (`server/internal/modelsetting`, migration 1113). The server resolves it at claim and copies it onto the run; the daemon tries it with its backup code (`run-model-v1`), and an older one keeps the agent's model and the run says so. A run can wait for its plan or hold the task for a person, and a workflow can have its checks run on another model than the one that wrote the code. Screens in `views/model-setting`; `apps/desktop/test/model-harness` shows them on synthetic data. |
+| `delivery` | Versions and passing a task on | One dialog passes a task to another studio of its project with the contract it leaves with, and another goes back with a question; the task menu, its sheet and the chat's decision open them. A project's repositories name the roads a version can take (`release_roads`) and its settings the studio that holds versions. From there a version is prepared as one task, its step view says where it is on its road, and the map says how far the first branch is ahead. Screens are in `views/delivery`, state in `core/delivery`, and only `core/delivery/client.ts` calls the server; a server without these endpoints offers nothing. `apps/desktop/test/delivery-harness` shows them on synthetic data. |
 | `task-frame` | Step bar, task strip and trail | For any task, the steps of its workflow with its lane, returns and holder; the open tasks of one studio of one project; the project's studios beside a task's title (`core/factory/task-steps.ts`, `views/window/task-frame`). The frame of the desktop app mounts them; `apps/desktop/test/task-frame-harness` shows them on synthetic data. |
 | `studio-page` | A studio with a task in hand | In the Studio frame a task of a studio opens at its usual address inside that studio: its line, its steps, its chat, one viewer and the studio's other tasks (`desktop/src/renderer/src/fork/studio`, `views/window/studio-task`, `core/window/studio-store.ts`). A rail chooses what the viewer shows: the step's view, the task sheet, or the task's changes, folder, page and terminal. The chat can take the whole room, and a page is read large with the agent in a bar over it. A step whose pull request is open ends with its merge. `?page=task` is the task's page as elsewhere; a task in no studio, and the other frame, keep it too. |
 | `automations` | Automations that open tasks only from what they find | A third execution mode, `findings` (migrations 1116 to 1119): the agent reports findings with `multica autopilot finding add`, and the server opens, completes or escalates one task per key, up to a limit. Tasks are born in a chosen studio and lane, checked when saved and when used; events of the app can start a run; an agent can prepare a draft from words. The Studio frame shows it at `/autopilots` (`desktop/src/renderer/src/fork/studio/automations-route.tsx`); the page is a component (`views/window/automations`); `apps/desktop/test/automations-harness` shows it on synthetic data. |
@@ -171,7 +172,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/web/features/landing/i18n/zh.ts` | runtime-truth, vibe |
 | `apps/web/app/[workspaceSlug]/(dashboard)/usage/page.tsx` | factory |
 | `package.json` | window |
-| `knip.jsonc` | task-frame, task-view, automations, run-model |
+| `knip.jsonc` | task-frame, task-view, automations, run-model, delivery |
 | `e2e/perf/agent-recent-work.spec.ts` | window |
 | `packages/core/agents/draft.ts` | lights |
 | `packages/core/agents/index.ts` | fallback |
@@ -204,8 +205,8 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/issues/stores/comment-draft-store.ts` | runfiles |
 | `packages/core/issues/stores/issue-sidebar-sections-persistence.test.ts` | window |
 | `packages/core/issues/stores/issue-sidebar-sections-store.ts` | window |
-| `packages/core/modals/store.ts` | window |
-| `packages/core/package.json` | runfiles, external, chat, plan, tabs, branch, pulls, window, first, factory, queue, discussion, canvas, task-frame, task-view, automations, run-model, pages |
+| `packages/core/modals/store.ts` | window, delivery |
+| `packages/core/package.json` | runfiles, external, chat, plan, tabs, branch, pulls, window, first, factory, queue, discussion, canvas, task-frame, task-view, automations, run-model, pages, delivery |
 | `packages/core/paths/paths.test.ts` | factory |
 | `packages/core/paths/paths.ts` | external, chat, factory, window |
 | `packages/core/paths/route-icons.ts` | annotate, workbench, external, plan, window |
@@ -350,7 +351,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/editor/utils/html-block-document.test.ts` | chat |
 | `packages/views/editor/utils/html-block-document.ts` | chat |
 | `packages/views/extensions/index.ts` | workbench, external |
-| `packages/views/i18n/resources-types.ts` | workbench, plan, window, first, factory, queue, task-chat, automations |
+| `packages/views/i18n/resources-types.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery |
 | `packages/views/inbox/components/inbox-detail-label.tsx` | stalled, automations |
 | `packages/views/inbox/components/inbox-page-query.test.tsx` | plan |
 | `packages/views/inbox/components/inbox-page.test.tsx` | plan |
@@ -361,7 +362,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/issues/actions/__tests__/issue-actions-menu.test.tsx` | factory |
 | `packages/views/issues/actions/issue-actions-context-menu.tsx` | factory |
 | `packages/views/issues/actions/issue-actions-dropdown.tsx` | annotate |
-| `packages/views/issues/actions/issue-actions-menu-items.tsx` | annotate, factory |
+| `packages/views/issues/actions/issue-actions-menu-items.tsx` | annotate, factory, delivery |
 | `packages/views/issues/components/agent-question-card.tsx` | studio-page |
 | `packages/views/issues/components/annotation-composer.tsx` | runfiles |
 | `packages/views/issues/components/board-card.tsx` | window, queue |
@@ -449,40 +450,40 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/common/use-dialog-return-focus.ts` | window |
 | `packages/views/locales/*/*.json` | diffs-pr, annotate, calls, history, runfiles, stalled, fallback, chat, plan, tabs, ux, runtime-truth, factory, queue, window, task-frame, task-view, automations, run-model |
 | `packages/views/locales/*/projects.json` | canvas |
-| `packages/views/locales/en.ts` | workbench, plan, window, first, factory, queue, task-chat, automations |
+| `packages/views/locales/en.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery |
 | `packages/views/locales/en/chat.json` | discussion, live-context |
 | `packages/views/locales/en/issues.json` | pipeline |
 | `packages/views/locales/en/search.json` | window |
 | `packages/views/locales/en/settings.json` | enter, factory, window |
-| `packages/views/locales/es.ts` | workbench, plan, window, first, factory, queue, task-chat, automations |
+| `packages/views/locales/es.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery |
 | `packages/views/locales/es/chat.json` | discussion, live-context |
 | `packages/views/locales/es/issues.json` | pipeline |
 | `packages/views/locales/es/settings.json` | enter, factory |
-| `packages/views/locales/fr.ts` | workbench, plan, window, first, factory, queue, task-chat, automations |
+| `packages/views/locales/fr.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery |
 | `packages/views/locales/fr/chat.json` | discussion, live-context |
 | `packages/views/locales/fr/issues.json` | pipeline |
 | `packages/views/locales/fr/settings.json` | enter, factory |
-| `packages/views/locales/ja.ts` | workbench, plan, window, first, factory, queue, task-chat, automations |
+| `packages/views/locales/ja.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery |
 | `packages/views/locales/ja/chat.json` | discussion, live-context |
 | `packages/views/locales/ja/issues.json` | pipeline |
 | `packages/views/locales/ja/settings.json` | enter, factory, window |
-| `packages/views/locales/ko.ts` | workbench, plan, window, first, factory, queue, task-chat, automations |
+| `packages/views/locales/ko.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery |
 | `packages/views/locales/ko/chat.json` | discussion, live-context |
 | `packages/views/locales/ko/issues.json` | pipeline |
 | `packages/views/locales/ko/settings.json` | enter, factory |
-| `packages/views/locales/pt-BR.ts` | workbench, plan, window, first, factory, queue, task-chat, automations |
+| `packages/views/locales/pt-BR.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery |
 | `packages/views/locales/pt-BR/chat.json` | discussion, live-context |
 | `packages/views/locales/pt-BR/issues.json` | pipeline |
 | `packages/views/locales/pt-BR/settings.json` | enter, factory |
-| `packages/views/locales/ru.ts` | workbench, plan, window, first, factory, queue, task-chat, automations |
+| `packages/views/locales/ru.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery |
 | `packages/views/locales/ru/chat.json` | discussion, live-context |
 | `packages/views/locales/ru/issues.json` | pipeline |
 | `packages/views/locales/ru/settings.json` | enter, factory, window |
-| `packages/views/locales/zh-Hans.ts` | workbench, plan, window, first, factory, queue, task-chat, automations |
+| `packages/views/locales/zh-Hans.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery |
 | `packages/views/locales/zh-Hans/chat.json` | discussion, live-context |
 | `packages/views/locales/zh-Hans/issues.json` | pipeline |
 | `packages/views/locales/zh-Hans/settings.json` | enter, factory |
-| `packages/views/locales/zh-Hant.ts` | workbench, plan, window, first, factory, queue, task-chat, automations |
+| `packages/views/locales/zh-Hant.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery |
 | `packages/views/locales/zh-Hant/chat.json` | discussion, live-context |
 | `packages/views/locales/zh-Hant/issues.json` | pipeline |
 | `packages/views/locales/zh-Hant/settings.json` | enter, factory |
@@ -494,9 +495,9 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/modals/keyboard-shortcuts.test.tsx` | ux |
 | `packages/views/modals/keyboard-shortcuts.tsx` | ux, enter, window |
 | `packages/views/modals/quick-assignee-bar.tsx` | window |
-| `packages/views/modals/registry.tsx` | window |
+| `packages/views/modals/registry.tsx` | window, delivery |
 | `packages/views/navigation/types.ts` | tabs |
-| `packages/views/package.json` | runfiles, workbench, external, chat, plan, pulls, window, factory, place, queue, task-chat, task-frame, task-view, studio-page, automations, run-model, pages |
+| `packages/views/package.json` | runfiles, workbench, external, chat, plan, pulls, window, factory, place, queue, task-chat, task-frame, task-view, studio-page, automations, run-model, pages, delivery |
 | `packages/views/platform/index.ts` | diffs-pr, annotate, runfiles, workbench, external, task-view |
 | `packages/views/plugins/plugin-panel-section.tsx` | window |
 | `packages/views/projects/components/index.ts` | tabs, window |
@@ -505,7 +506,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/projects/components/project-detail.tsx` | ux |
 | `packages/views/projects/components/project-lead-picker.tsx` | window |
 | `packages/views/projects/components/project-properties.tsx` | window, pipeline |
-| `packages/views/projects/components/project-resources-section.tsx` | factory, canvas |
+| `packages/views/projects/components/project-resources-section.tsx` | factory, canvas, delivery |
 | `packages/views/projects/components/project-row-actions.tsx` | window |
 | `packages/views/projects/components/project-running-agents-pill.tsx` | window |
 | `packages/views/projects/components/project-workbench-chat-r3.test.tsx` | chat |

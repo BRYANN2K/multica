@@ -15,12 +15,14 @@ import type { Issue, IssueStatus, IssueWorkflow } from "@multica/core/types";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { Button } from "@multica/ui/components/ui/button";
 import { ArrowRight, Check, Undo2 } from "@multica/ui/icons";
+import { PassTaskButton } from "../delivery/pass-buttons";
+import { usePassing } from "../delivery/use-passing";
 import { ReadonlyContent } from "../editor";
 import { useStatusLabel } from "../issues/utils/status-label";
 import { ApproveDialog } from "../projects/components/plan/approve-dialog";
 import { useT } from "../i18n";
 import { TaskMerge } from "../review-queue/task-merge";
-import { useStepExits, useUnmergedPulls } from "./step-exits";
+import { useExitWords, useStepExits, useUnmergedPulls } from "./step-exits";
 
 export function DecisionCard({
   issue,
@@ -33,11 +35,13 @@ export function DecisionCard({
   been: readonly string[];
 }) {
   const { t } = useT("taskchat");
-  const { t: tw } = useT("window");
   const wsId = useWorkspaceId();
   const stepName = useStatusLabel(wsId);
   const { getActorName } = useActorName();
-  const { next, back, starterOf, target, merge, pending } = useStepExits(issue, workflow, been);
+  const exits = useStepExits(issue, workflow, been);
+  const { next, back, starterOf, target, merge, pending, ends } = exits;
+  const words = useExitWords(issue, exits);
+  const { canPass } = usePassing(issue);
   const update = useUpdateIssue();
   const askSendBack = useSendBackStore((s) => s.ask);
   const [approving, setApproving] = useState(false);
@@ -58,11 +62,7 @@ export function DecisionCard({
       className="flex min-w-0 flex-col gap-2 rounded-card border border-warning/50 bg-warning/5 p-3"
     >
       <p className="text-label text-foreground">
-        {merge
-          ? tw(($) => $.task.merge_first, { number: merge.number })
-          : next
-            ? t(($) => $.decision.question, { step: stepName(next) })
-            : t(($) => $.decision.question_back)}
+        {words.question}
       </p>
       {approvable && (
         <div tabIndex={0} className="max-h-40 overflow-y-auto rounded-md border bg-muted/40 px-3 py-2 text-caption">
@@ -73,24 +73,31 @@ export function DecisionCard({
         {back && (
           <Button size="sm" variant="ghost" onClick={() => askSendBack(issue.id, back as IssueStatus)}>
             <Undo2 />
-            {t(($) => $.decision.back, { step: stepName(back) })}
+            {words.back}
           </Button>
         )}
         {merge ? (
-          <TaskMerge issue={issue} pull={merge} />
+          <TaskMerge issue={issue} pull={merge} label={words.merge} />
         ) : approvable ? (
           <Button size="sm" onClick={() => setApproving(true)}>
             <Check />
             {t(($) => $.decision.approve)}
           </Button>
         ) : next ? (
-          <Button size="sm" className="h-auto min-h-7 max-w-full py-1 whitespace-normal" disabled={update.isPending} onClick={() => move(next)}>
-            <ArrowRight />
-            {starts
-              ? t(($) => $.decision.starts, { step: stepName(next), agent: starts })
-              : t(($) => $.decision.move, { step: stepName(next) })}
+          <Button
+            size="sm"
+            // At the end of its studio a task is passed on first, and closed only if that is the choice.
+            variant={ends && canPass ? "outline" : "default"}
+            className="h-auto min-h-7 max-w-full py-1 whitespace-normal"
+            title={words.onHint}
+            disabled={update.isPending}
+            onClick={() => move(next)}
+          >
+            {words.onHint ? <Check /> : <ArrowRight />}
+            {starts && !words.onHint ? t(($) => $.decision.starts, { step: stepName(next), agent: starts }) : words.on}
           </Button>
         ) : null}
+        {ends && !merge && <PassTaskButton issue={issue} variant="default" />}
       </div>
       {approving && approvable && (
         <ApproveDialog

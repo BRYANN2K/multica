@@ -23,6 +23,7 @@ import {
 import { Check, ChevronDown, Gauge, MoreHorizontal, Pencil, Plus, Settings } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { SegmentedToggle } from "../common/segmented-toggle";
+import { PrepareVersionButton } from "../delivery/version/version-facts";
 import { useT } from "../i18n";
 import { PropertyPicker, PickerItem } from "../issues/components/pickers/property-picker";
 import { matchesPinyin } from "../editor/extensions/pinyin-match";
@@ -148,7 +149,7 @@ function ProjectFilter({ factories, factory, projects, project, onProject }: Pic
 }
 
 export function FactoryHeader(props: FactoryHeaderProps) {
-  const { layout, onLayout, project, measuring, onMeasures, onEdit, onNewTask, newTaskDisabled, onCompact, controls } = props;
+  const { layout, onLayout, factory, project, measuring, onMeasures, onEdit, onNewTask, newTaskDisabled, onCompact, controls } = props;
   const { t } = useT("factory");
   const [measure, width] = useElementWidth();
   const known = width > 0;
@@ -218,6 +219,7 @@ export function FactoryHeader(props: FactoryHeaderProps) {
             )}
           </>
         )}
+        <PrepareVersionButton projectId={project?.id} workflowId={factory?.id} />
         {onNewTask &&
           (icons ? (
             <IconButton size="icon-sm" label={t(($) => $.header.new_task)} disabled={newTaskDisabled} onClick={onNewTask}>

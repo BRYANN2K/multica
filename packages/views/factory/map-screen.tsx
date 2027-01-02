@@ -17,6 +17,7 @@ import type { FactoryTask, FactoryTaskState, FactoryWorkflow } from "@multica/co
 import { Button } from "@multica/ui/components/ui/button";
 import { Spinner } from "@multica/ui/components/ui/spinner";
 import { SegmentedToggle } from "../common/segmented-toggle";
+import { VersionFacts } from "../delivery/version/version-facts";
 import { useT } from "../i18n";
 import { useStepModelDialog } from "../model-setting/step-dialog";
 import { ModelsTable } from "../model-setting/table";
@@ -217,6 +218,7 @@ export function MapScreen({ workflow, projectId }: { workflow: FactoryWorkflow; 
           <Button size="xs" variant="ghost" className="ml-2" onClick={() => url.swap({ task: null })}>{t(($) => $.header.back_to_live)}</Button>
         </Notice>
       )}
+      <VersionFacts projectId={projectId} workflow={workflow} className="shrink-0 px-5 pt-3" />
       {showModels && !taskId ? (
         <ModelsTable workflow={workflow} />
       ) : (

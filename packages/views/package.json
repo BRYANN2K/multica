@@ -105,6 +105,8 @@
     "./window/list-keys": "./window/list-keys.ts",
     "./window/row-list": "./window/row-list.ts",
     "./window/inbox": "./window/inbox/index.ts",
+    "./delivery": "./delivery/index.ts",
+    "./delivery/harness": "./delivery/harness.tsx",
     "./window/task-view": "./window/task-view/index.ts",
     "./model-setting/harness": "./model-setting/harness.tsx",
     "./window/task-view/harness": "./window/task-view/harness.tsx",

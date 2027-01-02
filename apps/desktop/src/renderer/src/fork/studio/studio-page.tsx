@@ -251,7 +251,11 @@ export function StudioPage({ issue, projectId, workflowId, highlightCommentId }:
         trail={
           <Trail
             issueId={issue.id}
-            onOpen={(studio) => (studio.from ? goTo(studio.from.identifier) : push(studioHref(paths, projectId, studio.workflowId)))}
+            onOpen={(studio) => {
+              const task = studio.from ?? studio.to;
+              if (task) goTo(task.identifier);
+              else push(studioHref(paths, projectId, studio.workflowId));
+            }}
           />
         }
         // Looking back is reading: what the step can do is offered on the step itself.

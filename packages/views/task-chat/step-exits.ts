@@ -7,6 +7,8 @@
  * is finished while the code is not in.
  */
 import { useQuery } from "@tanstack/react-query";
+import { issueVersionOptions } from "@multica/core/delivery/queries";
+import { versionStops } from "@multica/core/delivery/roads";
 import { stepView } from "@multica/core/factory/step-view";
 import { workflowForLane } from "@multica/core/factory/task-steps";
 import { issuePullRequestsOptions } from "@multica/core/github";
@@ -17,6 +19,8 @@ import { approvalTarget, startedByMove, stepAsk, stepExits } from "@multica/core
 import { projectDetailOptions } from "@multica/core/projects/queries";
 import type { GitHubPullRequest, Issue, IssueWorkflow } from "@multica/core/types";
 import { useActorName } from "@multica/core/workspace/hooks";
+import { useT } from "../i18n";
+import { useStatusLabel } from "../issues/utils/status-label";
 
 /** The pull requests of a task that are not merged and not given up. */
 export function unmerged(pulls: readonly GitHubPullRequest[]): GitHubPullRequest[] {
@@ -62,9 +66,40 @@ export function useStepExits(
   };
   const target = next && stepAsk(workflow, issue.status, isAside) === "approve" ? approvalTarget(workflow, issue.status, isAside) : null;
   const pull = pulls[0] ?? null;
-  // Only a step set to show its review is one: an open pull request alone says
-  // nothing of where the work is, and the last step asks for the merge anyway.
-  const reviewing = stepView((workflowStep(workflow, issue.status) as { view?: string } | null)?.view, { openPull: false }) === "review";
-  const merge = pull && (reviewing || (next !== null && finishes(next))) ? pull : null;
-  return { next, back, starterOf, target, merge, unmergedCount: pulls.length, pending };
+  // Only a step set to show its review or its release is one: an open pull request alone
+  // says nothing of where the work is, and the last step asks for the merge anyway.
+  const view = stepView((workflowStep(workflow, issue.status) as { view?: string } | null)?.view, { openPull: false });
+  const ends = next === null || finishes(next);
+  const merge = pull && (view === "review" || view === "release" || (next !== null && ends)) ? pull : null;
+  return { next, back, starterOf, target, merge, unmergedCount: pulls.length, pending, view, ends };
+}
+
+/** What the buttons of a step say: what it does, where the step's view or the version on its road tells. */
+export function useExitWords(issue: Issue, { next, back, merge, view }: Pick<ReturnType<typeof useStepExits>, "next" | "back" | "merge" | "view">) {
+  const { t } = useT("taskchat");
+  const { t: delivery } = useT("delivery");
+  const { t: tw } = useT("window");
+  const wsId = useWorkspaceId();
+  const stepName = useStatusLabel(wsId);
+  const { data } = useQuery({ ...issueVersionOptions(wsId, issue.id), enabled: view === "release" });
+  const version = data?.version;
+  const departure = version ? versionStops(version.road, version.arrivals).find((stop) => stop.state === "next")?.branch : undefined;
+  const trying = view === "preview";
+  return {
+    question: merge
+      ? departure
+        ? delivery(($) => $.version.promote_question, { branch: departure })
+        : tw(($) => $.task.merge_first, { number: merge.number })
+      : trying
+        ? delivery(($) => $.verdict.question)
+        : next
+          ? t(($) => $.decision.question, { step: stepName(next) })
+          : t(($) => $.decision.question_back),
+    /** Of the merge; its own words when absent. */
+    merge: departure && delivery(($) => $.version.promote, { branch: departure }),
+    on: !next ? "" : trying ? delivery(($) => $.verdict.fine) : t(($) => $.decision.move, { step: stepName(next) }),
+    /** Said beside a button that names no step. */
+    onHint: next && trying ? t(($) => $.decision.move, { step: stepName(next) }) : undefined,
+    back: !back ? "" : trying ? delivery(($) => $.verdict.redo) : t(($) => $.decision.back, { step: stepName(back) }),
+  };
 }
