@@ -120,6 +120,47 @@ func TestAppEventStepReachedStartsOneRunPerStay(t *testing.T) {
 	wantEventRuns(t, ap, 2)
 }
 
+// A list row says what starts an automation from inside the app: the switched on
+// events only.
+func TestAppEventIsNamedInTheList(t *testing.T) {
+	agentID, _ := findingsAgent(t, "Veilleur")
+	ap := onStep(t, agentID, "", "in_review", nil)
+	var off AutopilotTriggerResponse
+	addEventTrigger(t, ap, map[string]any{"type": "release_merged"}).Want(http.StatusCreated).JSON(&off)
+	dbfx.Exec(t, `UPDATE autopilot_trigger SET enabled = FALSE WHERE id = $1`, off.ID)
+	plain := automation(t, agentID, "", nil)
+
+	var list struct {
+		Items []struct {
+			AutopilotID string `json:"autopilot_id"`
+			Events      []struct {
+				Type      string `json:"type"`
+				StatusKey string `json:"status_key"`
+			} `json:"events"`
+		} `json:"items"`
+	}
+	testutil.Call(t, testHandler.ListAutopilotWatch, newRequest("GET", "/api/autopilots/watch?workspace_id="+testWorkspaceID, nil)).
+		Want(http.StatusOK).JSON(&list)
+	seen := 0
+	for _, item := range list.Items {
+		switch item.AutopilotID {
+		case ap:
+			seen++
+			if len(item.Events) != 1 || item.Events[0].Type != "step_reached" || item.Events[0].StatusKey != "in_review" {
+				t.Errorf("events = %+v, want the one switched on", item.Events)
+			}
+		case plain:
+			seen++
+			if len(item.Events) != 0 {
+				t.Errorf("events = %+v, want none", item.Events)
+			}
+		}
+	}
+	if seen != 2 {
+		t.Fatalf("%d of the 2 automations listed", seen)
+	}
+}
+
 func TestAppEventSurvivesALostListener(t *testing.T) {
 	agentID, _ := findingsAgent(t, "Rattrapage")
 	project := createWorkflowTestProject(t, "Perdu "+workflowTestSuffix())

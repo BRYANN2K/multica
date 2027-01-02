@@ -603,9 +603,19 @@ func (h *Handler) ListAutopilotWatch(w http.ResponseWriter, r *http.Request) {
 	for _, row := range latest {
 		byAutopilot[row.AutopilotRun.AutopilotID] = row.AutopilotRun
 	}
+	triggers, err := h.Queries.ListEnabledAppEventTriggers(ctx, wsUUID)
+	if err != nil {
+		fail(err)
+		return
+	}
+	events := map[pgtype.UUID][]service.AppEvent{}
+	for _, t := range triggers {
+		events[t.AutopilotID] = append(events[t.AutopilotID], service.ParseAppEvent(t.AppEvent))
+	}
 	type item struct {
-		AutopilotID string            `json:"autopilot_id"`
-		LastRun     *watchRunResponse `json:"last_run"`
+		AutopilotID string             `json:"autopilot_id"`
+		LastRun     *watchRunResponse  `json:"last_run"`
+		Events      []service.AppEvent `json:"events,omitempty"`
 	}
 	items := []item{}
 	for _, row := range autopilots {
@@ -613,7 +623,7 @@ func (h *Handler) ListAutopilotWatch(w http.ResponseWriter, r *http.Request) {
 		if !hidden.CanSeeProject(ap.ProjectID) {
 			continue
 		}
-		entry := item{AutopilotID: uuidToString(ap.ID)}
+		entry := item{AutopilotID: uuidToString(ap.ID), Events: events[ap.ID]}
 		if run, ok := byAutopilot[ap.ID]; ok {
 			out, err := h.watchRuns(ctx, ap, []db.AutopilotRun{run}, hidden)
 			if err != nil {

@@ -211,3 +211,12 @@ WHERE id = sqlc.arg('id') AND workspace_id = sqlc.arg('workspace_id')
   AND array_position(ARRAY['urgent', 'high', 'medium', 'low', 'none'], priority)
     > array_position(ARRAY['urgent', 'high', 'medium', 'low', 'none'], sqlc.arg('priority')::text)
 RETURNING *;
+
+-- name: ListEnabledAppEventTriggers :many
+-- What starts the automations of a workspace from inside the app, so a list row
+-- can say it.
+SELECT t.autopilot_id, t.app_event
+FROM autopilot_trigger t
+JOIN autopilot a ON a.id = t.autopilot_id
+WHERE a.workspace_id = $1 AND t.enabled AND t.kind = 'event' AND t.app_event IS NOT NULL
+ORDER BY t.created_at, t.id;

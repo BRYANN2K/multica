@@ -660,6 +660,41 @@ func (q *Queries) ListAutopilotRunFindings(ctx context.Context, arg ListAutopilo
 	return items, nil
 }
 
+const listEnabledAppEventTriggers = `-- name: ListEnabledAppEventTriggers :many
+SELECT t.autopilot_id, t.app_event
+FROM autopilot_trigger t
+JOIN autopilot a ON a.id = t.autopilot_id
+WHERE a.workspace_id = $1 AND t.enabled AND t.kind = 'event' AND t.app_event IS NOT NULL
+ORDER BY t.created_at, t.id
+`
+
+type ListEnabledAppEventTriggersRow struct {
+	AutopilotID pgtype.UUID `json:"autopilot_id"`
+	AppEvent    []byte      `json:"app_event"`
+}
+
+// What starts the automations of a workspace from inside the app, so a list row
+// can say it.
+func (q *Queries) ListEnabledAppEventTriggers(ctx context.Context, workspaceID pgtype.UUID) ([]ListEnabledAppEventTriggersRow, error) {
+	rows, err := q.db.Query(ctx, listEnabledAppEventTriggers, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListEnabledAppEventTriggersRow{}
+	for rows.Next() {
+		var i ListEnabledAppEventTriggersRow
+		if err := rows.Scan(&i.AutopilotID, &i.AppEvent); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listIssueBirthLineage = `-- name: ListIssueBirthLineage :many
 SELECT DISTINCT unnest(lineage)::uuid AS autopilot_id FROM autopilot_run WHERE issue_id = $1
 `
