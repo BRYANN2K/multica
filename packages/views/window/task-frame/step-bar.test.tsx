@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithI18n } from "../../test/i18n";
 import { StepBar, StepBarView, type StepBarStep } from "./step-bar";
-import { renderInWorkspace, status, workflow } from "./test-support";
+import { renderInWorkspace, status, workflow } from "./fixtures";
 
 const server = vi.hoisted(() => ({
   getIssue: vi.fn(),

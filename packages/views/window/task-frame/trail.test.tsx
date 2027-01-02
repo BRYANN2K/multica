@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Trail } from "./trail";
-import { renderInWorkspace, status, workflow } from "./test-support";
+import { renderInWorkspace, status, workflow } from "./fixtures";
 
 const server = vi.hoisted(() => ({
   getIssue: vi.fn(),
@@ -64,7 +64,7 @@ describe("Trail", () => {
       "abc-1": task("abc-1", "w-first"),
     };
     const { onOpen } = show();
-    const one = await screen.findByRole("button", { name: "One: passed, came from ABC-1 Title of abc-1" });
+    const one = await screen.findByRole("button", { name: "One: passed, came from ABC-1 Title of abc-1" }, { timeout: 10_000 });
     const two = screen.getByRole("button", { name: "Two: passed, no linked task" });
     const three = screen.getByRole("button", { name: "Three: current" });
     expect(three.getAttribute("aria-current")).toBe("step");

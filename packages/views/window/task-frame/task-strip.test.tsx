@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { refreshFactoryOnEvent } from "@multica/core/factory/realtime";
 import { renderWithI18n } from "../../test/i18n";
 import { TaskStrip, TaskStripView, type StripTask } from "./task-strip";
-import { factoryTask, renderInWorkspace, status, workflow, WS } from "./test-support";
+import { factoryTask, renderInWorkspace, status, workflow, WS } from "./fixtures";
 
 const server = vi.hoisted(() => ({
   getIssue: vi.fn(),
