@@ -152,6 +152,7 @@ vi.mock("@multica/views/layout", () => ({
   ResourceLeadingVisual: () => null,
 }));
 
+vi.mock("@/fork/design-canvas", () => ({ DesignCanvasProvider: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock("@multica/views/modals/registry", () => ({ ModalRegistry: () => null }));
 vi.mock("@multica/views/search", () => ({ SearchCommand: () => null }));
 vi.mock("@multica/views/chat/floating-chat", () => ({
