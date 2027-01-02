@@ -1284,6 +1284,10 @@ func (s *AutopilotService) dispatchRunOnly(ctx context.Context, ap db.Autopilot,
 		return fmt.Errorf("build runtime mcp overlay: %w", err)
 	}
 	apSource, _, apEvidenceKind, apEvidenceRef := attributionCreateParams(autopilotAttr)
+	runContext, err := automationRunContext(ap)
+	if err != nil {
+		return fmt.Errorf("encode the model of the run: %w", err)
+	}
 	task, err := s.Queries.CreateAutopilotTask(ctx, db.CreateAutopilotTaskParams{
 		ID:             dbid.NewV7(),
 		AgentID:        agent.ID,
@@ -1305,6 +1309,7 @@ func (s *AutopilotService) dispatchRunOnly(ctx context.Context, ap db.Autopilot,
 		OriginatorSource:     apSource,
 		TriggerEvidenceKind:  apEvidenceKind,
 		TriggerEvidenceRefID: apEvidenceRef,
+		Context:              runContext,
 	})
 	if err != nil {
 		return fmt.Errorf("create autopilot task: %w", err)

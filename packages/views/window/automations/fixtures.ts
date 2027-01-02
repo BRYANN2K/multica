@@ -10,7 +10,9 @@ import type {
   AutomationRun,
   FindingPolicy,
   FindingPolicyPatch,
+  ModelSetting,
 } from "@multica/core/types";
+import { modelMachine, ownModel } from "../../model-setting/fixtures";
 import { fixtureApi, fixtureData, WS, type FixtureOptions, type FixtureStep } from "../task-view/fixtures";
 
 const AT = "2027-01-01T09:00:00Z";
@@ -42,6 +44,8 @@ export interface AutomationFixtureOptions extends FixtureOptions {
   automations?: Partial<Autopilot>[];
   runs_of?: Record<string, AutomationRun[]>;
   policy?: Partial<FindingPolicy>;
+  /** The model of their own runs; undefined as from a server that keeps none. */
+  model?: ModelSetting | null;
   triggers?: Partial<AutopilotTrigger>[];
 }
 
@@ -102,7 +106,8 @@ export function automationFixture(options: AutomationFixtureOptions = {}) {
       ...a,
     }),
   );
-  const state = { policy, unattended: options.unattended ?? false, supported: true };
+  const model = "model" in options ? options.model : null;
+  const state = { policy, model, unattended: options.unattended ?? false, supported: true };
   const runsOf = (id: string) => options.runs_of?.[id] ?? [];
 
   const road = (choice: { studio?: string; lane?: string }): AutomationRoad => {
@@ -134,7 +139,8 @@ export function automationFixture(options: AutomationFixtureOptions = {}) {
     };
   };
 
-  return { ...base, automations, state, runsOf, road, triggers: options.triggers ?? [] };
+  const agents = base.agents.map((agent, i) => ({ ...agent, ...ownModel(i) })) as typeof base.agents;
+  return { ...base, agents, automations, state, runsOf, road, triggers: options.triggers ?? [] };
 }
 
 export type AutomationFixture = ReturnType<typeof automationFixture>;
@@ -142,6 +148,7 @@ export type AutomationFixture = ReturnType<typeof automationFixture>;
 export function automationApi(data: AutomationFixture, overrides: Record<string, (...args: never[]) => unknown> = {}) {
   const find = (id: string) => data.automations.find((a) => a.id === id)!;
   return fixtureApi(data, {
+    ...modelMachine(["claude", "codex"]).api,
     listAutopilots: () => ({ autopilots: data.automations.map((a) => ({ ...a })), total: data.automations.length }),
     getAutopilot: (id: string) => ({
       autopilot: { ...find(id) },
@@ -165,7 +172,8 @@ export function automationApi(data: AutomationFixture, overrides: Record<string,
       supported: true,
       items: data.automations.map((a) => ({ autopilot_id: a.id, last_run: data.runsOf(a.id)[0] ?? null, events: [] })),
     }),
-    getAutomationWatch: (_ws: string, id: string) => ({ supported: true, policy: { ...data.state.policy }, runs: data.runsOf(id) }),
+    getAutomationWatch: (_ws: string, id: string) => ({ supported: true, policy: { ...data.state.policy }, runs: data.runsOf(id), model_setting: data.state.model }),
+    setAutomationModel: (_ws: string, _id: string, setting: ModelSetting | null) => (data.state.model = setting),
     getAutomationRoad: (_ws: string, _id: string, choice: { studio?: string; lane?: string }) => data.road(choice),
     setFindingPolicy: (_ws: string, _id: string, { notify, ...patch }: FindingPolicyPatch) => {
       Object.assign(data.state.policy, patch, notify === undefined ? {} : { notify_me: notify });

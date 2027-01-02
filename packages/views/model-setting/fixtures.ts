@@ -107,6 +107,71 @@ const AGENTS = ["Nora", "Tamsin", "Igor", "Ravi"];
 
 const laneKey = (i: number) => `lane-${i + 1}`;
 
+/** What the i-th agent runs on by itself. */
+export const ownModel = (i: number) => {
+  const own = OWN[i % OWN.length]!;
+  return {
+    runtime_id: `rt-${own.model.provider}`,
+    model: own.model.model,
+    thinking_level: own.model.thinking_level,
+    runtime_config: { fallbacks: own.fallbacks },
+  };
+};
+
+/** A machine with these tools, and what the server says of them. */
+export function modelMachine(tools: string[]) {
+  const runtimes = tools.map((provider) => ({
+    id: `rt-${provider}`,
+    workspace_id: WS,
+    daemon_id: "machine-1",
+    name: `${provider} (Bench)`,
+    device_info: "Bench",
+    runtime_mode: "local",
+    provider,
+    status: "online",
+    owner_id: "me",
+    last_seen_at: new Date().toISOString(),
+    metadata: {},
+  }));
+  const api = {
+    listRuntimes: () => runtimes,
+    listRuntimeRateLimits: () => ({
+      rate_limits: Object.fromEntries(
+        runtimes.map(({ id, provider }) => [
+          id,
+          {
+            plan_type: "",
+            status: "ok",
+            observed_at: new Date().toISOString(),
+            windows: [
+              {
+                kind: "weekly",
+                used_percent: 100 - (REMAINING[provider] ?? 50),
+                window_minutes: 10_080,
+                resets_at: new Date(Date.now() + 3 * 86_400_000).toISOString(),
+                status: "ok",
+              },
+            ],
+          },
+        ]),
+      ),
+    }),
+    initiateListModels: (runtimeId: string) => ({
+      id: "req",
+      runtime_id: runtimeId,
+      status: "completed",
+      supported: true,
+      models: (REPORTED[runtimeId.slice(3)] ?? []).map((m) => ({
+        id: m.id,
+        label: m.label,
+        provider: runtimeId.slice(3),
+        ...(m.efforts ? { thinking: { supported_levels: LEVELS.slice(0, m.efforts) } } : {}),
+      })),
+    }),
+  };
+  return { runtimes, api };
+}
+
 export function modelFixture(options: ModelFixtureOptions = {}) {
   const {
     steps = STEPS,
@@ -161,70 +226,15 @@ export function modelFixture(options: ModelFixtureOptions = {}) {
   Object.assign(base.issue, { assignee_type: "agent", assignee_id: (at && agentOf(at)) ?? "agent-1", workflow_id: WORKFLOW_ID });
   if (base.task && options.run) Object.assign(base.task, options.run);
 
-  const runtimes = tools.map((provider) => ({
-    id: `rt-${provider}`,
-    workspace_id: WS,
-    daemon_id: "machine-1",
-    name: `${provider} (Bench)`,
-    device_info: "Bench",
-    runtime_mode: "local",
-    provider,
-    status: "online",
-    owner_id: "me",
-    last_seen_at: new Date().toISOString(),
-    metadata: {},
-  }));
-  const roster = agents.map((name, i) => {
-    const own = OWN[i % OWN.length]!;
-    return {
-      ...base.agents[i]!,
-      name,
-      runtime_id: `rt-${own.model.provider}`,
-      model: own.model.model,
-      thinking_level: own.model.thinking_level,
-      runtime_config: { fallbacks: own.fallbacks },
-    };
-  });
+  const machine = modelMachine(tools);
+  const roster = agents.map((name, i) => ({ ...base.agents[i]!, name, ...ownModel(i) }));
   const data = { ...base, agents: roster, workflows: [workflow as never] } as typeof base;
   const settings: Record<string, ModelSetting> = options.task ? { [status]: options.task } : {};
   const taskSettings = () => ({ issue_id: base.issue.id, status_key: base.issue.status, settings: { ...settings } });
   const writes: { workflow: Record<string, unknown>[]; task: unknown[] } = { workflow: [], task: [] };
 
   const api = fixtureApi(data, {
-    listRuntimes: () => runtimes,
-    listRuntimeRateLimits: () => ({
-      rate_limits: Object.fromEntries(
-        runtimes.map(({ id, provider }) => [
-          id,
-          {
-            plan_type: "",
-            status: "ok",
-            observed_at: new Date().toISOString(),
-            windows: [
-              {
-                kind: "weekly",
-                used_percent: 100 - (REMAINING[provider] ?? 50),
-                window_minutes: 10_080,
-                resets_at: new Date(Date.now() + 3 * 86_400_000).toISOString(),
-                status: "ok",
-              },
-            ],
-          },
-        ]),
-      ),
-    }),
-    initiateListModels: (runtimeId: string) => ({
-      id: "req",
-      runtime_id: runtimeId,
-      status: "completed",
-      supported: true,
-      models: (REPORTED[runtimeId.slice(3)] ?? []).map((m) => ({
-        id: m.id,
-        label: m.label,
-        provider: runtimeId.slice(3),
-        ...(m.efforts ? { thinking: { supported_levels: LEVELS.slice(0, m.efforts) } } : {}),
-      })),
-    }),
+    ...machine.api,
     getFactoryLive: () => ({ workflow_id: WORKFLOW_ID, steps: [], lost: 0, days: 30, generated_at: new Date().toISOString(), supported: true }),
     updateIssueWorkflow: (_id: string, input: { steps?: Record<string, unknown>[]; verify_other_model?: boolean }) => {
       writes.workflow.push(input);

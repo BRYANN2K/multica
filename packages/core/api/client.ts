@@ -446,6 +446,7 @@ import {
   EMPTY_AUTOMATION_ROAD,
   EMPTY_AUTOMATION_WATCH,
   EMPTY_AUTOMATION_WATCH_LIST,
+  AutomationModelResponseSchema,
   FindingPolicyResponseSchema,
 } from "./automation-schemas";
 import type {
@@ -7679,6 +7680,18 @@ export class ApiClient {
     return parseWithFallback(raw, FindingPolicyResponseSchema, { policy: DEFAULT_FINDING_POLICY }, {
       endpoint: "PUT /api/autopilots/{id}/findings-policy",
     }).policy;
+  }
+
+  /** The model of an automation's own runs; null follows its agent again. */
+  async setAutomationModel(wsId: string, id: string, setting: ModelSetting | null): Promise<ModelSetting | null> {
+    const raw = await this.fetch<unknown>(`/api/autopilots/${id}/model-setting`, {
+      method: "PUT",
+      headers: workspaceHeader({ workspaceId: wsId }),
+      body: JSON.stringify({ model_setting: setting }),
+    });
+    return parseWithFallback(raw, AutomationModelResponseSchema, { model_setting: setting }, {
+      endpoint: "PUT /api/autopilots/{id}/model-setting",
+    }).model_setting;
   }
 
   async setUnattendedMerge(wsId: string, projectId: string, allowed: boolean): Promise<void> {

@@ -362,6 +362,7 @@ type Autopilot struct {
 	TargetChatSessionID pgtype.UUID        `json:"target_chat_session_id"`
 	QuietHours          []byte             `json:"quiet_hours"`
 	FindingPolicy       []byte             `json:"finding_policy"`
+	ModelSetting        []byte             `json:"model_setting"`
 }
 
 type AutopilotCollaborator struct {

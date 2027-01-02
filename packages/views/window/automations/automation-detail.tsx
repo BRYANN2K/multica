@@ -11,7 +11,6 @@ import { isRunSkippedByLimit } from "@multica/core/billing";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useCurrentWorkspace, useWorkspacePaths } from "@multica/core/paths";
 import { useActorName } from "@multica/core/workspace/hooks";
-import { agentListOptions, squadListOptions } from "@multica/core/workspace/queries";
 import type { Autopilot, AutomationRun, GetAutopilotResponse, UpdateAutopilotRequest } from "@multica/core/types";
 import { Clock, MoreHorizontal, Pencil, Play, Settings, Sparkles, Trash2, Zap } from "@multica/ui/icons";
 import { IconButton } from "@multica/ui/components/common/icon-button";
@@ -37,18 +36,11 @@ import { useT } from "../../i18n";
 import { useNavigation } from "../../navigation";
 import { FindingRules } from "./finding-rules";
 import { Road } from "./road";
+import { AutomationModel } from "./run-model";
 import { Runs } from "./runs";
 import { Section } from "./section";
 import { useWhenWords, WhenDialog } from "./when";
 import { useSaveFailed } from "./words";
-
-/** The one place where the model of an automation's own run is chosen. */
-export type AutomationModelSlot = (automation: {
-  id: string;
-  /** The agent that runs it: the leader when a squad has it. */
-  agentId: string | null;
-  canWrite: boolean;
-}) => ReactNode;
 
 const CARD_BUTTON =
   "-m-1 min-w-0 rounded-md p-1 text-left outline-none transition-colors enabled:hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring";
@@ -56,13 +48,11 @@ const CARD_BUTTON =
 export function AutomationDetail({
   autopilot,
   resumeAt,
-  renderModel,
   onDeleted,
 }: {
   autopilot: Autopilot;
   /** When a used-up run allowance resets; runs due before that are skipped. */
   resumeAt: string | null;
-  renderModel?: AutomationModelSlot;
   onDeleted: () => void;
 }) {
   const { t } = useT("automations");
@@ -186,7 +176,7 @@ export function AutomationDetail({
                 </span>
               }
             />
-            <Model autopilot={autopilot} canWrite={canWrite} render={renderModel} />
+            <AutomationModel autopilot={autopilot} canWrite={canWrite} />
           </Fact>
           <Fact title={t(($) => $.detail.what)}>
             <button
@@ -256,23 +246,6 @@ function Fact({ title, children }: { title: string; children: ReactNode }) {
       <h3 className="text-caption text-muted-foreground">{title}</h3>
       {children}
     </section>
-  );
-}
-
-function Model({ autopilot, canWrite, render }: { autopilot: Autopilot; canWrite: boolean; render?: AutomationModelSlot }) {
-  const { t } = useT("automations");
-  const wsId = useWorkspaceId();
-  const agents = useQuery(agentListOptions(wsId)).data;
-  const squad = autopilot.assignee_type === "squad";
-  const squads = useQuery({ ...squadListOptions(wsId), enabled: squad }).data;
-  const agentId = squad ? (squads?.find((s) => s.id === autopilot.assignee_id)?.leader_id ?? null) : autopilot.assignee_id;
-  if (render) return render({ id: autopilot.id, agentId, canWrite });
-  const agent = agents?.find((a) => a.id === agentId);
-  if (!agent) return null;
-  return (
-    <span className="max-w-full truncate text-caption text-muted-foreground">
-      {agent.model ? [agent.model, agent.thinking_level].filter(Boolean).join(" · ") : t(($) => $.detail.agent_model)}
-    </span>
   );
 }
 

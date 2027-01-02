@@ -2867,6 +2867,7 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 					r.Get("/watch", h.GetAutopilotWatch)
 					r.Get("/road", h.GetAutopilotRoad)
 					r.Put("/findings-policy", h.SetAutopilotFindingPolicy)
+					r.Put("/model-setting", h.SetAutopilotModelSetting)
 					r.Get("/", h.GetAutopilot)
 					r.Patch("/", h.UpdateAutopilot)
 					r.Delete("/", h.DeleteAutopilot)

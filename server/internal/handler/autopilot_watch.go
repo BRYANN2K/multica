@@ -19,9 +19,11 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/multica-ai/multica/server/internal/issueworkflow"
 	"github.com/multica-ai/multica/server/internal/logger"
+	"github.com/multica-ai/multica/server/internal/modelsetting"
 	"github.com/multica-ai/multica/server/internal/projectaccess"
 	"github.com/multica-ai/multica/server/internal/service"
 	"github.com/multica-ai/multica/server/internal/util"
+	"github.com/multica-ai/multica/server/pkg/agent"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 	"github.com/multica-ai/multica/server/pkg/protocol"
 )
@@ -259,6 +261,61 @@ func (h *Handler) SetAutopilotFindingPolicy(w http.ResponseWriter, r *http.Reque
 	}
 	h.publish(protocol.EventAutopilotUpdated, workspaceID, "member", uuidToString(actor.UserID), map[string]any{"autopilot_id": uuidToString(ap.ID)})
 	writeJSON(w, http.StatusOK, map[string]any{"policy": findingPolicyFor(updated, uuidToString(actor.UserID))})
+}
+
+// ── Model ───────────────────────────────────────────────────────────────────
+
+// automationModel is the setting of the automation's own runs, or nil.
+func automationModel(ap db.Autopilot) *modelsetting.Setting {
+	var set modelsetting.Setting
+	if len(ap.ModelSetting) == 0 || json.Unmarshal(ap.ModelSetting, &set) != nil || set.IsZero() {
+		return nil
+	}
+	return &set
+}
+
+// SetAutopilotModelSetting is PUT /api/autopilots/{id}/model-setting: the model
+// of the runs the automation makes itself, or, with null, the agent's own again.
+func (h *Handler) SetAutopilotModelSetting(w http.ResponseWriter, r *http.Request) {
+	workspaceID := h.resolveWorkspaceID(r)
+	ap, ok := h.loadAutopilotInWorkspace(w, r, chi.URLParam(r, "id"), workspaceID)
+	if !ok {
+		return
+	}
+	actor, ok := h.requireAutopilotWrite(w, r, ap, workspaceID)
+	if !ok {
+		return
+	}
+	var req struct {
+		ModelSetting *modelsetting.Setting `json:"model_setting"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<14)).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	var raw []byte
+	if !req.ModelSetting.IsZero() {
+		set, invalid := modelsetting.Validate(*req.ModelSetting, agent.IsKnownThinkingValue)
+		if invalid != nil {
+			writeErrorCode(w, http.StatusBadRequest, "invalid_model_setting", invalid.Error())
+			return
+		}
+		var err error
+		if raw, err = json.Marshal(set); err != nil {
+			writeError(w, http.StatusInternalServerError, "failed to set the model")
+			return
+		}
+	}
+	updated, err := h.Queries.SetAutopilotModelSetting(r.Context(), db.SetAutopilotModelSettingParams{
+		ID: ap.ID, WorkspaceID: ap.WorkspaceID, ModelSetting: raw,
+	})
+	if err != nil {
+		slog.Warn("SetAutopilotModelSetting failed", append(logger.RequestAttrs(r), "error", err)...)
+		writeError(w, http.StatusInternalServerError, "failed to set the model")
+		return
+	}
+	h.publish(protocol.EventAutopilotUpdated, workspaceID, "member", uuidToString(actor.UserID), map[string]any{"autopilot_id": uuidToString(ap.ID)})
+	writeJSON(w, http.StatusOK, map[string]any{"model_setting": automationModel(updated)})
 }
 
 // ── Road ────────────────────────────────────────────────────────────────────
@@ -569,6 +626,8 @@ func (h *Handler) GetAutopilotWatch(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"policy": findingPolicyFor(ap, h.autopilotActingUserID(r, workspaceID)),
 		"runs":   out,
+		// Always there, null when unset: a client reads the key as support.
+		"model_setting": automationModel(ap),
 	})
 }
 

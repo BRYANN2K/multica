@@ -457,7 +457,7 @@ func (q *Queries) ListAgentActiveTasks(ctx context.Context, agentID pgtype.UUID)
 }
 
 const listAutopilotEventTriggers = `-- name: ListAutopilotEventTriggers :many
-SELECT t.id, t.autopilot_id, t.kind, t.enabled, t.cron_expression, t.timezone, t.next_run_at, t.webhook_token, t.label, t.last_fired_at, t.created_at, t.updated_at, t.provider, t.signing_secret, t.event_filters, t.published_by_type, t.published_by_id, t.created_by_type, t.created_by_id, t.schedule_changed_at, t.app_event, a.id, a.workspace_id, a.title, a.description, a.assignee_id, a.status, a.execution_mode, a.issue_title_template, a.created_by_type, a.created_by_id, a.last_run_at, a.created_at, a.updated_at, a.assignee_type, a.project_id, a.pause_reason, a.target_chat_session_id, a.quiet_hours, a.finding_policy
+SELECT t.id, t.autopilot_id, t.kind, t.enabled, t.cron_expression, t.timezone, t.next_run_at, t.webhook_token, t.label, t.last_fired_at, t.created_at, t.updated_at, t.provider, t.signing_secret, t.event_filters, t.published_by_type, t.published_by_id, t.created_by_type, t.created_by_id, t.schedule_changed_at, t.app_event, a.id, a.workspace_id, a.title, a.description, a.assignee_id, a.status, a.execution_mode, a.issue_title_template, a.created_by_type, a.created_by_id, a.last_run_at, a.created_at, a.updated_at, a.assignee_type, a.project_id, a.pause_reason, a.target_chat_session_id, a.quiet_hours, a.finding_policy, a.model_setting
 FROM autopilot_trigger t
 JOIN autopilot a ON a.id = t.autopilot_id
 WHERE a.workspace_id = $1 AND a.status <> 'archived' AND t.kind = 'event'
@@ -519,6 +519,7 @@ func (q *Queries) ListAutopilotEventTriggers(ctx context.Context, workspaceID pg
 			&i.Autopilot.TargetChatSessionID,
 			&i.Autopilot.QuietHours,
 			&i.Autopilot.FindingPolicy,
+			&i.Autopilot.ModelSetting,
 		); err != nil {
 			return nil, err
 		}
@@ -995,7 +996,7 @@ func (q *Queries) LockAutopilotRunForSettle(ctx context.Context, id pgtype.UUID)
 const markAutopilotDraft = `-- name: MarkAutopilotDraft :one
 UPDATE autopilot SET status = 'paused', pause_reason = 'draft', updated_at = now()
 WHERE id = $1 AND workspace_id = $2
-RETURNING id, workspace_id, title, description, assignee_id, status, execution_mode, issue_title_template, created_by_type, created_by_id, last_run_at, created_at, updated_at, assignee_type, project_id, pause_reason, target_chat_session_id, quiet_hours, finding_policy
+RETURNING id, workspace_id, title, description, assignee_id, status, execution_mode, issue_title_template, created_by_type, created_by_id, last_run_at, created_at, updated_at, assignee_type, project_id, pause_reason, target_chat_session_id, quiet_hours, finding_policy, model_setting
 `
 
 type MarkAutopilotDraftParams struct {
@@ -1026,6 +1027,7 @@ func (q *Queries) MarkAutopilotDraft(ctx context.Context, arg MarkAutopilotDraft
 		&i.TargetChatSessionID,
 		&i.QuietHours,
 		&i.FindingPolicy,
+		&i.ModelSetting,
 	)
 	return i, err
 }
@@ -1148,7 +1150,7 @@ const setAutopilotFindingPolicy = `-- name: SetAutopilotFindingPolicy :one
 
 UPDATE autopilot SET finding_policy = $1::jsonb, updated_at = now()
 WHERE id = $2 AND workspace_id = $3
-RETURNING id, workspace_id, title, description, assignee_id, status, execution_mode, issue_title_template, created_by_type, created_by_id, last_run_at, created_at, updated_at, assignee_type, project_id, pause_reason, target_chat_session_id, quiet_hours, finding_policy
+RETURNING id, workspace_id, title, description, assignee_id, status, execution_mode, issue_title_template, created_by_type, created_by_id, last_run_at, created_at, updated_at, assignee_type, project_id, pause_reason, target_chat_session_id, quiet_hours, finding_policy, model_setting
 `
 
 type SetAutopilotFindingPolicyParams struct {
@@ -1181,6 +1183,48 @@ func (q *Queries) SetAutopilotFindingPolicy(ctx context.Context, arg SetAutopilo
 		&i.TargetChatSessionID,
 		&i.QuietHours,
 		&i.FindingPolicy,
+		&i.ModelSetting,
+	)
+	return i, err
+}
+
+const setAutopilotModelSetting = `-- name: SetAutopilotModelSetting :one
+UPDATE autopilot SET model_setting = $1::jsonb, updated_at = now()
+WHERE id = $2 AND workspace_id = $3
+RETURNING id, workspace_id, title, description, assignee_id, status, execution_mode, issue_title_template, created_by_type, created_by_id, last_run_at, created_at, updated_at, assignee_type, project_id, pause_reason, target_chat_session_id, quiet_hours, finding_policy, model_setting
+`
+
+type SetAutopilotModelSettingParams struct {
+	ModelSetting []byte      `json:"model_setting"`
+	ID           pgtype.UUID `json:"id"`
+	WorkspaceID  pgtype.UUID `json:"workspace_id"`
+}
+
+// NULL follows the agent again.
+func (q *Queries) SetAutopilotModelSetting(ctx context.Context, arg SetAutopilotModelSettingParams) (Autopilot, error) {
+	row := q.db.QueryRow(ctx, setAutopilotModelSetting, arg.ModelSetting, arg.ID, arg.WorkspaceID)
+	var i Autopilot
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.Title,
+		&i.Description,
+		&i.AssigneeID,
+		&i.Status,
+		&i.ExecutionMode,
+		&i.IssueTitleTemplate,
+		&i.CreatedByType,
+		&i.CreatedByID,
+		&i.LastRunAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.AssigneeType,
+		&i.ProjectID,
+		&i.PauseReason,
+		&i.TargetChatSessionID,
+		&i.QuietHours,
+		&i.FindingPolicy,
+		&i.ModelSetting,
 	)
 	return i, err
 }

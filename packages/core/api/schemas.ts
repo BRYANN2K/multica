@@ -752,7 +752,7 @@ const ModelRowSchema = z.object({
   thinking_level: z.string().default(""),
 }).loose();
 
-const ModelSettingSchema = ModelRowSchema.extend({
+export const ModelSettingSchema = ModelRowSchema.extend({
   fallbacks: z.array(ModelRowSchema).optional().catch(undefined),
   // An end from a newer server reads as waiting: nothing is run that was not asked for.
   on_exhausted: z.enum(["wait", "ask", "agent"]).optional().catch("wait"),

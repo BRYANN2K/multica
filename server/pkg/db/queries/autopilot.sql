@@ -831,6 +831,7 @@ INSERT INTO agent_task_queue (
     originator_user_id, accountable_user_id, rule_version_id,
     runtime_mcp_overlay, runtime_connected_apps,
     originator_source, trigger_evidence_kind, trigger_evidence_ref_id,
+    context,
     id
 )
 SELECT
@@ -843,6 +844,7 @@ SELECT
     sqlc.narg(originator_source),
     sqlc.narg(trigger_evidence_kind),
     sqlc.narg(trigger_evidence_ref_id),
+    sqlc.narg(context),
     COALESCE(sqlc.narg('id')::uuid, gen_random_uuid())
 FROM enqueue_agent
 RETURNING *;

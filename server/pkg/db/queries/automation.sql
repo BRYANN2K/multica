@@ -5,6 +5,12 @@ UPDATE autopilot SET finding_policy = sqlc.narg('finding_policy')::jsonb, update
 WHERE id = sqlc.arg('id') AND workspace_id = sqlc.arg('workspace_id')
 RETURNING *;
 
+-- name: SetAutopilotModelSetting :one
+-- NULL follows the agent again.
+UPDATE autopilot SET model_setting = sqlc.narg('model_setting')::jsonb, updated_at = now()
+WHERE id = sqlc.arg('id') AND workspace_id = sqlc.arg('workspace_id')
+RETURNING *;
+
 -- name: MarkAutopilotDraft :one
 UPDATE autopilot SET status = 'paused', pause_reason = 'draft', updated_at = now()
 WHERE id = sqlc.arg('id') AND workspace_id = sqlc.arg('workspace_id')

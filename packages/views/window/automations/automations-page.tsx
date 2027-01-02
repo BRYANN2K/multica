@@ -20,7 +20,7 @@ import { AutopilotLimitBanner, useAutopilotLimit } from "../../billing/autopilot
 import { ActorAvatar } from "../../common/actor-avatar";
 import { useMinuteNow } from "../../common/use-now";
 import { useT } from "../../i18n";
-import { AutomationDetail, type AutomationModelSlot } from "./automation-detail";
+import { AutomationDetail } from "./automation-detail";
 import { NewAutomationDialog } from "./new-automation-dialog";
 import { useWhenWords } from "./when";
 import { OUTCOME_TONE, useOutcomeWords } from "./words";
@@ -31,11 +31,9 @@ export interface AutomationsPageProps {
   /** The automation shown; the page keeps its own choice when left out. */
   selectedId?: string | null;
   onSelect?: (id: string | null) => void;
-  /** Where the model of an automation's own run is chosen. Left out, the agent's is shown. */
-  renderModel?: AutomationModelSlot;
 }
 
-export function AutomationsPage({ projectId, selectedId, onSelect, renderModel }: AutomationsPageProps) {
+export function AutomationsPage({ projectId, selectedId, onSelect }: AutomationsPageProps) {
   const { t } = useT("automations");
   const wsId = useWorkspaceId();
   const list = useQuery(autopilotListOptions(wsId));
@@ -111,7 +109,6 @@ export function AutomationsPage({ projectId, selectedId, onSelect, renderModel }
             key={selected.id}
             autopilot={selected}
             resumeAt={limit.resumeAt}
-            renderModel={renderModel}
             onDeleted={() => select(null)}
           />
         </div>

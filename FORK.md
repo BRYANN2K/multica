@@ -360,7 +360,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/issues/components/board-view.tsx` | ux, window |
 | `packages/views/issues/components/comment-card.tsx` | task-chat |
 | `packages/views/issues/components/comment-composers.test.tsx` | annotate, runfiles |
-| `packages/views/issues/components/comment-input.tsx` | annotate, runfiles, window, task-chat |
+| `packages/views/issues/components/comment-input.tsx` | annotate, runfiles, window, task-chat, run-model |
 | `packages/views/issues/components/composer-focus.ts` | runfiles |
 | `packages/views/issues/components/create-run-hint.tsx` | queue |
 | `packages/views/issues/components/deliverables/deliverables-section.tsx` | window |
@@ -640,7 +640,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/issueworkflow/steprefs.go` | factory |
 | `server/internal/metrics/labels.go` | vibe |
 | `server/internal/middleware/guest.go` | panel |
-| `server/internal/service/autopilot.go` | automations |
+| `server/internal/service/autopilot.go` | automations, run-model |
 | `server/internal/service/autopilot_quota.go` | automations |
 | `server/internal/service/builtin_skills/multica-platform/references/environments.md` | envs |
 | `server/internal/service/builtin_skills/multica-platform/references/projects.md` | factory, handoffs |
@@ -678,7 +678,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/pkg/agent/warm_pool.go` | factory |
 | `server/pkg/db/generated/account_deletion.sql.go` | discussion |
 | `server/pkg/db/generated/agent.sql.go` | lights, discussion, run-model |
-| `server/pkg/db/generated/autopilot.sql.go` | automations |
+| `server/pkg/db/generated/autopilot.sql.go` | automations, run-model |
 | `server/pkg/db/generated/chat.sql.go` | factory, discussion |
 | `server/pkg/db/generated/comment_delivery_obligation.sql.go` | lights |
 | `server/pkg/db/generated/github.sql.go` | pulls, factory, handoffs |
@@ -704,7 +704,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/pkg/db/generated/workspace.sql.go` | branch, panel |
 | `server/pkg/db/generated/workspace_delete.sql.go` | runfiles, branch, panel |
 | `server/pkg/db/queries/agent.sql` | lights, discussion, run-model |
-| `server/pkg/db/queries/autopilot.sql` | automations |
+| `server/pkg/db/queries/autopilot.sql` | automations, run-model |
 | `server/pkg/db/queries/chat.sql` | factory, discussion |
 | `server/pkg/db/queries/github.sql` | pulls |
 | `server/pkg/db/queries/issue.sql` | factory, handoffs, automations |

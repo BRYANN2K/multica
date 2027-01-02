@@ -4,6 +4,8 @@
  * strings here.
  */
 
+import type { ModelSetting } from "./model-setting";
+
 /** Worst first. */
 export const FINDING_SEVERITIES = ["critical", "high", "medium", "low"] as const;
 export type FindingSeverity = (typeof FINDING_SEVERITIES)[number];
@@ -71,6 +73,8 @@ export interface AutomationRun {
 export interface AutomationWatch {
   policy: FindingPolicy;
   runs: AutomationRun[];
+  /** The model of the automation's own runs; null follows the agent, absent on a server without it. */
+  model_setting?: ModelSetting | null;
 }
 
 export interface AutomationWatchList {

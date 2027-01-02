@@ -8,6 +8,7 @@ import type {
   FindingPolicy,
   FindingPolicyPatch,
 } from "../types/automation";
+import type { ModelSetting } from "../types";
 import { autopilotKeys } from "./queries";
 
 export { FINDING_SEVERITIES } from "../types/automation";
@@ -67,6 +68,21 @@ export function useSetFindingPolicy(autopilotId: string) {
         qc.invalidateQueries({ queryKey: automationKeys.watch(wsId, autopilotId) }),
         qc.invalidateQueries({ queryKey: [...autopilotKeys.all(wsId), "road", autopilotId] }),
       ]),
+  });
+}
+
+/** The model of the automation's own runs; null follows its agent again. */
+export function useSetAutomationModel(autopilotId: string) {
+  const qc = useQueryClient();
+  const wsId = useWorkspaceId();
+  return useMutation({
+    mutationFn: (setting: ModelSetting | null) => api.setAutomationModel(wsId, autopilotId, setting),
+    onSuccess: (model_setting) => {
+      qc.setQueryData<AutomationWatch & { supported: boolean }>(automationKeys.watch(wsId, autopilotId), (old) =>
+        old ? { ...old, model_setting } : old,
+      );
+    },
+    onSettled: () => void qc.invalidateQueries({ queryKey: automationKeys.watch(wsId, autopilotId) }),
   });
 }
 

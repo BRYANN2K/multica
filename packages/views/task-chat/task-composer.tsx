@@ -21,6 +21,7 @@ import type { AnnotationComposerSlot } from "../issues/components/annotation-com
 import { QuickActionBlockedDialog, QuickActionsMenu, useQuickActionRun } from "../issues/components/quick-actions-section";
 import { agentMention } from "../projects/components/plan/plan-actions";
 import { useT } from "../i18n";
+import { TaskModelChip } from "../model-setting";
 import { addressTo, type ChatTarget } from "./standing";
 
 type Submit = (
@@ -144,6 +145,7 @@ export function TaskComposer({
         onSubmit={onSubmit}
         annotationComposer={annotationComposer}
         onEditAnnotation={onEditAnnotation}
+        control={replyTo ? undefined : <TaskModelChip issueId={issueId} className="max-w-44" />}
       />
     </div>
   );

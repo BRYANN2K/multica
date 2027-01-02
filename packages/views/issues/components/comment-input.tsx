@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useEffect, useMemo } from "react";
+import { useRef, useState, useEffect, useMemo, type ReactNode } from "react";
 import { cn } from "@multica/ui/lib/utils";
 import { Info } from "@multica/ui/icons";
 import { useCurrentWorkspace } from "@multica/core/paths";
@@ -81,6 +81,8 @@ interface CommentInputProps {
   address?: (content: string) => string;
   /** What is selected beside the box: a pill, and one link line ahead of each message. */
   liveContext?: ChatLiveContext | null;
+  /** One more control beside the send button. */
+  control?: ReactNode;
 }
 
 // A top-level comment belongs to no thread, so it takes a running turn by
@@ -103,6 +105,7 @@ function CommentInput({
   steerByDefault = steerTopLevelByDefault,
   address,
   liveContext,
+  control,
 }: CommentInputProps) {
   const pageAnnotations = usePageAnnotations(issueId);
   const hasPageAnnotations = !!pageAnnotations?.hasContent;
@@ -476,7 +479,7 @@ function CommentInput({
           draftContent={composedContent}
           onActionChange={setAction}
         />}
-        tools={guest ? null : <ComposerTools voice={voice} onAttach={(file) => lazy.uploadOrQueue([file])} />}
+        tools={guest ? null : <>{control}<ComposerTools voice={voice} onAttach={(file) => lazy.uploadOrQueue([file])} /></>}
         send={routing.restartTaskIds.length > 0 ? (
           <Button
             size="sm"

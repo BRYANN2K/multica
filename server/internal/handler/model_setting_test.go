@@ -692,3 +692,64 @@ func TestRunModelTwoRunsAtOnce(t *testing.T) {
 		}
 	}
 }
+
+// An automation keeps a model for the runs it makes itself; its run carries it
+// as the closest level, and a run already queued keeps what it was made with.
+func TestRunModelOfAnAutomation(t *testing.T) {
+	m := newModelWorld(t, 1)
+	ap := automation(t, m.writer, "", map[string]any{"execution_mode": "run_only"})
+	choose := func(setting any, as ...func(*http.Request) *http.Request) *testutil.Response {
+		t.Helper()
+		req := newRequest("PUT", "/api/autopilots/"+ap+"/model-setting?workspace_id="+testWorkspaceID, map[string]any{"model_setting": setting})
+		for _, f := range as {
+			req = f(req)
+		}
+		return testutil.Call(t, testHandler.SetAutopilotModelSetting, withURLParam(req, "id", ap))
+	}
+	stored := func() *modelsetting.Setting {
+		t.Helper()
+		var out struct {
+			ModelSetting *modelsetting.Setting `json:"model_setting"`
+		}
+		testutil.Call(t, testHandler.GetAutopilotWatch, withURLParam(
+			newRequest("GET", "/api/autopilots/"+ap+"/watch?workspace_id="+testWorkspaceID, nil), "id", ap)).Want(http.StatusOK).JSON(&out)
+		return out.ModelSetting
+	}
+	queue := func() (runID, taskID string) {
+		t.Helper()
+		var run AutopilotRunResponse
+		testutil.Call(t, testHandler.TriggerAutopilot, withURLParam(
+			newRequest("POST", "/api/autopilots/"+ap+"/trigger?workspace_id="+testWorkspaceID, nil), "id", ap)).Want(http.StatusOK).JSON(&run)
+		if run.TaskID == nil {
+			t.Fatalf("run = %+v, want a task", run)
+		}
+		return run.ID, *run.TaskID
+	}
+
+	if got := stored(); got != nil {
+		t.Fatalf("setting = %+v, want none", got)
+	}
+	plainRun, plain := queue()
+	if got := m.claim(plain); got.Agent.RunModel != nil {
+		t.Fatalf("run model = %+v, want the agent's own", got.Agent.RunModel)
+	}
+	completeRun(t, takeRun(t, plainRun), "Fait.")
+
+	choose(modelChoice("of-automation", "", modelRow("codex", "spare", ""))).Want(http.StatusOK)
+	if got := stored(); got == nil || got.Model != "of-automation" {
+		t.Fatalf("setting = %+v, want the chosen one", got)
+	}
+	_, chosen := queue()
+	choose(nil).Want(http.StatusOK)
+	got := m.claim(chosen)
+	if firstModel(got) != "of-automation" || len(got.Agent.RunModel.Rows) != 2 {
+		t.Fatalf("run model = %+v, want the automation's and its backup", got.Agent.RunModel)
+	}
+	if got := stored(); got != nil {
+		t.Fatalf("setting = %+v, want none again", got)
+	}
+
+	choose(map[string]any{"provider": "no-such-tool", "model": "x", "on_exhausted": "never"}).Want(http.StatusBadRequest)
+	_, asMember := addWorkflowTestMember(t, "model-reader")
+	choose(modelChoice("of-a-reader", ""), asMember).Want(http.StatusForbidden)
+}

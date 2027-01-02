@@ -218,11 +218,35 @@ it("shows a reader everything and lets them change nothing", async () => {
   expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
 });
 
-it("gives the model of the run to the one who mounts the page", async () => {
-  const renderModel = vi.fn(() => <span>Chosen elsewhere</span>);
-  mount({}, { renderModel });
-  expect(await screen.findByText("Chosen elsewhere")).toBeInTheDocument();
-  expect(renderModel).toHaveBeenLastCalledWith({ id: "auto-1", agentId: "agent-1", canWrite: true });
+describe("the model of its own runs", () => {
+  const chip = () => screen.findByRole("button", { name: /set by the automation|the agent’s setting/ });
+
+  it("follows the agent until one is chosen, and goes back to it", async () => {
+    const { sent, data } = mount();
+    const button = await chip();
+    expect(button).toHaveAccessibleName(/the agent’s setting/);
+    fireEvent.click(button);
+    const dialog = await screen.findByRole("dialog", { name: "Watch 1" });
+    const models = await within(dialog).findAllByRole("button", { pressed: false });
+    fireEvent.click(models[0]!);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Apply" }));
+    await waitFor(() => expect(sent("setAutomationModel")).toHaveLength(1));
+    expect(sent("setAutomationModel")[0]).toEqual(["ws-fixture", "auto-1", expect.objectContaining({ provider: expect.any(String) })]);
+    expect(data.state.model?.provider).toBeTruthy();
+    await waitFor(async () => expect(await chip()).toHaveAccessibleName(/set by the automation/));
+    fireEvent.click(await chip());
+    fireEvent.click(await screen.findByRole("button", { name: "Back to the previous setting" }));
+    await waitFor(() => expect(sent("setAutomationModel")[1]).toEqual(["ws-fixture", "auto-1", null]));
+  });
+
+  it.each([
+    ["a reader", { automations: [{ can_write: false }] }],
+    ["a server that keeps none", { model: undefined }],
+    ["an automation that opens a task each time, which follows its workflow", { automations: [{ execution_mode: "create_issue" as const }] }],
+  ])("is shown and not offered to %s", async (_who, options: AutomationFixtureOptions) => {
+    mount(options);
+    expect(await chip()).toBeDisabled();
+  });
 });
 
 it("lists what a run left out", async () => {

@@ -446,3 +446,12 @@ func firstLine(text string) string {
 
 // DraftTitle names a draft until the agent does.
 func DraftTitle(words string) string { return firstRunes(firstLine(words), 80) }
+
+// automationRunContext carries the automation's own model to its run, where the
+// claim reads it as the closest level; nil follows the agent.
+func automationRunContext(ap db.Autopilot) ([]byte, error) {
+	if len(ap.ModelSetting) == 0 {
+		return nil, nil
+	}
+	return json.Marshal(map[string]json.RawMessage{"model_setting": ap.ModelSetting})
+}

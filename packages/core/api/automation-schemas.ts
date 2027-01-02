@@ -4,6 +4,7 @@
  * dropped instead of the whole answer.
  */
 import { z } from "zod";
+import { ModelSettingSchema } from "./schemas";
 import type {
   AutomationRoad,
   AutomationRun,
@@ -79,6 +80,8 @@ const RunSchema = z.object({
 export const AutomationWatchSchema = z.object({
   policy: PolicySchema.default(() => ({ ...DEFAULT_FINDING_POLICY })).catch(() => ({ ...DEFAULT_FINDING_POLICY })),
   runs: rows<AutomationRun>(RunSchema),
+  // Left absent when unreadable, so that nothing overwrites what is stored.
+  model_setting: ModelSettingSchema.nullable().optional().catch(undefined),
 }).loose();
 
 export const EMPTY_AUTOMATION_WATCH: AutomationWatch = { policy: DEFAULT_FINDING_POLICY, runs: [] };
@@ -102,6 +105,10 @@ export const AutomationWatchListSchema = z.object({
 export const EMPTY_AUTOMATION_WATCH_LIST: AutomationWatchList = { items: [] };
 
 export const FindingPolicyResponseSchema = z.object({ policy: PolicySchema }).loose();
+
+export const AutomationModelResponseSchema = z.object({
+  model_setting: ModelSettingSchema.nullable().default(null).catch(null),
+}).loose();
 
 export const AutomationRoadSchema = z.object({
   project_id: maybe,
