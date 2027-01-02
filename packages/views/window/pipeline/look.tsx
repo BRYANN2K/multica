@@ -74,7 +74,7 @@ export function Marks({ marks, names, facts, current }: { marks: readonly Mark[]
       {marks.map((mark, i) =>
         i === at ? (
           <StepChip key={mark.key} name={names(mark.key)} state={mark.state} facts={facts} />
-        ) : mark.state === "skipped" || mark.state === "optional" ? (
+        ) : mark.state === "skipped" || mark.state === "optional" || mark.state === "bypassed" ? (
           <i key={mark.key} data-state={mark.state} className="size-1 shrink-0 rounded-full bg-muted-foreground/40" />
         ) : (
           <i key={mark.key} data-state={mark.state} className={cn("h-1.75 min-w-1 flex-1 rounded-sm", BAR[mark.state] ?? "bg-muted")} />
