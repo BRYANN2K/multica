@@ -11,6 +11,7 @@ import type { IssueLinks, ProjectVersion } from "@multica/core/delivery/types";
 import { useModalStore } from "@multica/core/modals";
 import type { FactoryWorkflow, Issue } from "@multica/core/types";
 import { getTestResources } from "../test/i18n";
+import { DOSSIER_READY, dossierOptions } from "../dossier/fixtures";
 import { FixtureWorkspace } from "../window/task-view/fixture-workspace";
 import { fixtureApi, fixtureData, WS, type FixtureOptions } from "../window/task-view/fixtures";
 import { StudioMap } from "../factory/studio-map";
@@ -440,6 +441,13 @@ describe("what was still contested when the task arrived", () => {
   it("stands over the work, with the section and who said it", async () => {
     show(centre, { readLinks: async () => links({ came_from: [link({ contract: { ...handed.contract!, contested } })] }) });
     expect((await screen.findByText("Pitch, Robin: too wide", {}, TEXT)).closest('[role="status"]')).not.toBeNull();
+  });
+
+  it("leaves it to the dossier's own sections, which also say once it is settled", async () => {
+    show(centre, { readLinks: async () => links({ came_from: [link({ contract: { ...handed.contract!, contested } })] }) }, dossierOptions(DOSSIER_READY));
+    await waitFor(() => expect(document.querySelector('[data-view="dossier"] h2')).not.toBeNull(), TEXT);
+    await waitFor(() => expect(qc.isFetching()).toBe(0), TEXT);
+    expect(screen.queryByText("Pitch, Robin: too wide")).toBeNull();
   });
 
   it("says nothing when nothing was", async () => {
