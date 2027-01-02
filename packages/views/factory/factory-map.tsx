@@ -430,7 +430,7 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
           />
         </div>
       )}
-      <div ref={measured} className={cn("w-full", plain && "mx-auto max-w-263")}>
+      <div ref={measured} className={cn("w-full", plain && "mx-auto max-w-263", plain && model.lanes.length === 0 && "pt-4.5")}>
         <div
           role="group"
           aria-label={t(($) => $.map.label, { name })}
