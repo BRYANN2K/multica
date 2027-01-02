@@ -556,6 +556,25 @@ describe("CanvasDocumentsView (design documents) and non-hardcoded workspaces", 
     await waitFor(() => expect(screen.getByAltText("K1 · Order intake")).toBeDefined());
   });
 
+  it("takes the keyboard back from the page even with no history to go back to", async () => {
+    const data = fixtureData({ canvasUrl: CANVAS_URL });
+    let leave: (() => void) | undefined;
+    const Surface = ({ onFocusOut }: DesignCanvasSurfaceProps) => {
+      useEffect(() => {
+        leave = onFocusOut;
+      }, [onFocusOut]);
+      return null;
+    };
+    render(
+      <FixtureWorkspace api={fixtureApi(data)} locale="en" resources={getTestResources("en")} designCanvasHost={{ Surface }}>
+        <CanvasView issue={data.issue as never} stepName="Any" readOnly={false} guest={false} onOpenSheet={() => {}} />
+      </FixtureWorkspace>,
+    );
+    const button = await screen.findByRole("button", { name: "Focus canvas" });
+    act(() => leave?.());
+    expect(document.activeElement).toBe(button);
+  });
+
   it("keeps the frame of a long address, and offers the whole window only where the host can give it", async () => {
     const data = fixtureData({ canvasUrl: CANVAS_URL });
     const Surface = ({ onSurfaceStateChange }: DesignCanvasSurfaceProps) => {

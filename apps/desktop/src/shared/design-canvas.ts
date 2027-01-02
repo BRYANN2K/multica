@@ -23,6 +23,8 @@ export const DESIGN_CANVAS_APPROVE_FRAME = "fork-design-canvas:approve-frame";
 export const DESIGN_CANVAS_FOCUS_OUT_EVENT = "fork-design-canvas:focus-out";
 /** The page tried to leave the canvas's site, and was stopped. */
 export const DESIGN_CANVAS_BLOCKED_EVENT = "fork-design-canvas:blocked";
+/** The canvas session got a cookie: the person may have just signed in. */
+export const DESIGN_CANVAS_SESSION_EVENT = "fork-design-canvas:session-changed";
 export const DESIGN_CANVAS_RELOAD_EVENT = "fork-design-canvas:reload";
 
 export type CanvasClientErrorKind =
@@ -92,5 +94,6 @@ export interface ForkDesignCanvasApi {
   approveFrame: (request: CanvasApproveRequest) => Promise<CanvasApproveResult>;
   onFocusOut: (listener: () => void) => () => void;
   onReload: (listener: () => void) => () => void;
+  onSessionChanged: (listener: () => void) => () => void;
   onBlocked: (listener: (blocked: CanvasBlockedNavigation) => void) => () => void;
 }

@@ -18,6 +18,7 @@ const C = "https://canvas.example.com/c/gamma";
 
 let focusOutListener: (() => void) | null = null;
 let reloadListener: (() => void) | null = null;
+let sessionListener: (() => void) | null = null;
 let blockedListener: Parameters<ForkDesignCanvasApi["onBlocked"]>[0] | null = null;
 let mockDesignCanvasApi: ForkDesignCanvasApi;
 
@@ -87,6 +88,12 @@ beforeEach(() => {
       focusOutListener = listener;
       return () => {
         focusOutListener = null;
+      };
+    },
+    onSessionChanged: (listener) => {
+      sessionListener = listener;
+      return () => {
+        sessionListener = null;
       };
     },
     onBlocked: (listener) => {
@@ -279,6 +286,22 @@ describe("DesignCanvasHost and DesignCanvasSurface", () => {
       });
     return { ...view, tree, webview, methods, fire, onSelectionChange };
   };
+
+  it("drops the sign-in notice when the page signs in at the same address", async () => {
+    mockDesignCanvasApi.checkSession = vi.fn(async () => ({ ok: false as const, kind: "signed-out" as const }));
+    const { fire, unmount } = mountA();
+    await fire("dom-ready");
+    expect(await screen.findByText(/Sign in inside the canvas/i)).toBeDefined();
+    const check = vi.fn(async () => ({ ok: true as const, user: { id: "u1", name: "Sam" } }));
+    mockDesignCanvasApi.checkSession = check;
+    await act(async () => sessionListener?.());
+    expect(screen.queryByText(/Sign in inside the canvas/i)).toBeNull();
+    // Signed in, another cookie asks nothing.
+    await act(async () => sessionListener?.());
+    expect(check).toHaveBeenCalledTimes(1);
+    unmount();
+    expect(sessionListener).toBeNull();
+  });
 
   it("keeps the selection when the canvas is hidden and shown again under its setting's name", async () => {
     const { rerender, tree, webview, fire } = mountA({ fallbackCanvasName: "Shop screens" });

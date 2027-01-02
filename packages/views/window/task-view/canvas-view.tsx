@@ -260,7 +260,6 @@ export function CanvasView({
     <div data-slot="canvas-view" className="@container/canvas flex min-h-0 flex-1 flex-col">
       <div className="flex h-10 shrink-0 items-center gap-1 border-b px-2">
         <IconButton
-          ref={toolbarFocusRef}
           size="icon-xs"
           label={t(($) => $.view.preview.back)}
           disabled={!surfaceState.canGoBack}
@@ -294,6 +293,8 @@ export function CanvasView({
         </span>
 
         <IconButton
+          // Takes the keyboard when it leaves the page: unlike Back, never disabled.
+          ref={toolbarFocusRef}
           size="icon-xs"
           label={t(($) => $.view.canvas.focus_canvas)}
           onClick={() => surfaceRef.current?.focusCanvas()}

@@ -39,6 +39,7 @@ import {
   DESIGN_CANVAS_READ_FRAME,
   DESIGN_CANVAS_READ_THUMBNAIL,
   DESIGN_CANVAS_RELOAD_EVENT,
+  DESIGN_CANVAS_SESSION_EVENT,
   type CanvasApproveRequest,
 } from "../../shared/design-canvas";
 import { isSafeExternalHttpUrl, openExternalSafely } from "../external-url";
@@ -136,6 +137,36 @@ export function canvasKeyboardAction(
   return null;
 }
 
+const SESSION_SETTLE_MS = 300;
+const SESSION_REPEAT_MS = 3_000;
+
+/**
+ * Tell the window when the canvas session gets a cookie. A page that signs a
+ * person in without changing its address gives no other sign of it. Spaced out,
+ * so a site that sets a cookie on every answer cannot start a loop of checks.
+ */
+function watchSession(window: BrowserWindow, guest: WebContents): void {
+  const { cookies } = guest.session;
+  let timer: NodeJS.Timeout | null = null;
+  let last = -Infinity;
+  const changed = (_event: unknown, _cookie: unknown, _cause: unknown, removed: boolean) => {
+    if (removed || timer) return;
+    timer = setTimeout(
+      () => {
+        timer = null;
+        last = Date.now();
+        if (!window.isDestroyed()) window.webContents.send(DESIGN_CANVAS_SESSION_EVENT);
+      },
+      Math.max(SESSION_SETTLE_MS, last + SESSION_REPEAT_MS - Date.now()),
+    );
+  };
+  cookies.on("changed", changed);
+  guest.once("destroyed", () => {
+    cookies.off("changed", changed);
+    if (timer) clearTimeout(timer);
+  });
+}
+
 /**
  * Attach navigation, popup, and keyboard rules to a design canvas guest.
  * Never attaches the built-in browser's agent bridge.
@@ -169,6 +200,7 @@ export function attachDesignCanvasGuest(
 
   guest.setWindowOpenHandler((click) => handleCanvasWindowOpen(click, openExternal));
   holdDialogs(guest);
+  watchSession(window, guest);
 
   guest.on("before-input-event", (event, input) => {
     const action = canvasKeyboardAction(input);

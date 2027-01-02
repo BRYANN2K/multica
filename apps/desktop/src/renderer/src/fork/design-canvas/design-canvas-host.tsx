@@ -156,6 +156,12 @@ function LiveCanvasGuest({
       });
     };
 
+    // Signing in moves on without loading a page, and may not even change the address.
+    const verifyIfSignedOut = () => {
+      if (useDesignCanvasPoolStore.getState().surfaceStates[canvasUrl]?.error === "signed-out") verifySession();
+    };
+    const stopSession = window.desktopAPI?.designCanvas?.onSessionChanged(verifyIfSignedOut);
+
     const stop = listen(webview, {
       "dom-ready": () => {
         if (failed) return;
@@ -183,8 +189,7 @@ function LiveCanvasGuest({
       },
       "did-navigate-in-page": () => {
         handleUrl(false);
-        // Signing in moves on without loading a page.
-        if (useDesignCanvasPoolStore.getState().surfaceStates[canvasUrl]?.error === "signed-out") verifySession();
+        verifyIfSignedOut();
       },
       "did-fail-load": (event) => {
         if (!event.isMainFrame || event.errorCode === ERR_ABORTED) return;
@@ -202,6 +207,7 @@ function LiveCanvasGuest({
 
     return () => {
       stop();
+      stopSession?.();
       registerCanvasWebview(canvasUrl, null);
     };
   }, [canvasUrl, webview, recordUrl, updateSurfaceState]);

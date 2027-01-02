@@ -10,6 +10,7 @@ import {
   DESIGN_CANVAS_READ_FRAME,
   DESIGN_CANVAS_READ_THUMBNAIL,
   DESIGN_CANVAS_RELOAD_EVENT,
+  DESIGN_CANVAS_SESSION_EVENT,
   type CanvasApproveRequest,
   type CanvasBlockedNavigation,
   type ForkDesignCanvasApi,
@@ -646,6 +647,11 @@ const desktopAPI = {
       const handler = () => listener();
       ipcRenderer.on(DESIGN_CANVAS_RELOAD_EVENT, handler);
       return () => ipcRenderer.removeListener(DESIGN_CANVAS_RELOAD_EVENT, handler);
+    },
+    onSessionChanged: (listener: () => void) => {
+      const handler = () => listener();
+      ipcRenderer.on(DESIGN_CANVAS_SESSION_EVENT, handler);
+      return () => ipcRenderer.removeListener(DESIGN_CANVAS_SESSION_EVENT, handler);
     },
     onBlocked: (listener: (blocked: CanvasBlockedNavigation) => void) => {
       const handler = (_event: unknown, blocked: CanvasBlockedNavigation) => listener(blocked);

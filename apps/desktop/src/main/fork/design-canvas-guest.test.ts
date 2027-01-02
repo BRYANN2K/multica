@@ -28,7 +28,7 @@ vi.mock("../preview-capture", () => ({
   plainUserAgent: (ua: string) => ua,
 }));
 
-import { DESIGN_CANVAS_BLOCKED_EVENT, DESIGN_CANVAS_FOCUS_OUT_EVENT, DESIGN_CANVAS_RELOAD_EVENT } from "../../shared/design-canvas";
+import { DESIGN_CANVAS_BLOCKED_EVENT, DESIGN_CANVAS_FOCUS_OUT_EVENT, DESIGN_CANVAS_RELOAD_EVENT, DESIGN_CANVAS_SESSION_EVENT } from "../../shared/design-canvas";
 import {
   attachDesignCanvasGuest,
   canvasKeyboardAction,
@@ -90,10 +90,34 @@ describe("design canvas guest lockdown", () => {
       id: 7,
       getURL: () => src,
       setWindowOpenHandler: vi.fn(),
+      session: { cookies: new EventEmitter() },
     });
-    attachDesignCanvasGuest({ webContents: winContents } as never, guest as never, vi.fn(), options);
+    attachDesignCanvasGuest({ webContents: winContents, isDestroyed: () => false } as never, guest as never, vi.fn(), options);
     return { guest, winContents };
   };
+
+  it("tells the window when the canvas session gets a cookie, at a bounded pace, until the guest is gone", () => {
+    vi.useFakeTimers();
+    try {
+      const { guest, winContents } = attach();
+      const cookies = guest.session.cookies;
+      const told = () => winContents.send.mock.calls.filter(([channel]) => channel === DESIGN_CANVAS_SESSION_EVENT).length;
+      cookies.emit("changed", {}, {}, "explicit", true);
+      vi.advanceTimersByTime(5_000);
+      expect(told()).toBe(0);
+      for (let i = 0; i < 10; i++) {
+        cookies.emit("changed", {}, {}, "inserted", false);
+        vi.advanceTimersByTime(400);
+      }
+      expect(told()).toBe(2);
+      guest.emit("destroyed");
+      vi.advanceTimersByTime(5_000);
+      expect(told()).toBe(2);
+      expect(cookies.listenerCount("changed")).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   it("stops a navigation that leaves the canvas and tells the person instead of opening a browser", () => {
     const { guest, winContents } = attach({ allowedOrigin: "https://canvas.example.com" });
@@ -165,6 +189,7 @@ describe("design canvas guest lockdown", () => {
     const window = { webContents: winContents } as never;
     const guest = Object.assign(new EventEmitter(), {
       getURL: () => "https://canvas.example.com/c/abc",
+      session: { cookies: new EventEmitter() },
       setWindowOpenHandler: vi.fn(),
     });
     const appShortcut = vi.fn();
