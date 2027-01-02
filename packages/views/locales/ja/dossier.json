@@ -255,6 +255,7 @@
   },
   "objection": {
     "by": "{{name}} の異議: {{text}}",
+    "answer": "{{name}}の返答：{{text}}",
     "settle": "解決済みにする",
     "settled_other": "解決済みの異議 {{count}} 件",
     "object": "{{name}} に異議を出す",

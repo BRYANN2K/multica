@@ -270,6 +270,7 @@
   },
   "objection": {
     "by": "Возражение, {{name}}: {{text}}",
+    "answer": "{{name}} отвечает: {{text}}",
     "settle": "Снять",
     "settled_one": "Снято {{count}} возражение",
     "settled_few": "Снято {{count}} возражения",

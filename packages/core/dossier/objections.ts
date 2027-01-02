@@ -5,7 +5,8 @@
  *
  * The word in brackets is open or settled. People can write, change or remove
  * one by hand, and may leave the number out. The server reads and writes the
- * same line (`server/internal/dossier/objection.go`); the shared cases are in
+ * same line (`server/internal/dossier/objection.go`), and answers in the same
+ * quote, `> Answer **Ben**: the second one is refused`; the shared cases are in
  * `objection-cases.json`.
  */
 import { scanLines, trimBlank, type DossierSection } from "./format";
@@ -17,9 +18,12 @@ export interface DossierObjection {
   settled: boolean;
   by: string;
   text: string;
+  /** What was replied. It settles nothing. */
+  answers?: { by: string; text: string }[];
 }
 
 const OBJECTION = /^ {0,3}>[ \t]*Objection(?:[ \t]+(\d{1,4}))?[ \t]*\\?\([ \t]*(open|settled)[ \t]*\\?\)[ \t]*\*\*((?:\\.|[^*\\])+)\*\*[ \t]*[:：]?[ \t]*(.*)$/i;
+const ANSWER = /^ {0,3}>[ \t]*Answer[ \t]*\*\*((?:\\.|[^*\\])+)\*\*[ \t]*[:：]?[ \t]*(.*)$/i;
 const QUOTE = /^ {0,3}>[ \t]?(.*)$/;
 const words = (text: string) => unescapeMarkdown(text).trim();
 
@@ -40,7 +44,10 @@ export function splitObjections(body: string): { objections: DossierObjection[];
     const more = fenced || !open ? null : QUOTE.exec(line);
     if (more) {
       const last = objections.at(-1)!;
-      last.text = `${last.text} ${words(more[1]!)}`.trim();
+      const answer = ANSWER.exec(line);
+      const to = last.answers?.at(-1) ?? last;
+      if (answer) (last.answers ??= []).push({ by: words(answer[1]!), text: words(answer[2]!) });
+      else to.text = `${to.text} ${words(more[1]!)}`.trim();
       return;
     }
     open = false;

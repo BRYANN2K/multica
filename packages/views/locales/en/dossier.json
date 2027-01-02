@@ -260,6 +260,7 @@
   },
   "objection": {
     "by": "Contested by {{name}}: {{text}}",
+    "answer": "{{name}} answers: {{text}}",
     "settle": "Settle",
     "settled_one": "{{count}} objection settled",
     "settled_other": "{{count}} objections settled",

@@ -4539,6 +4539,11 @@ func (h *Handler) updateIssueAtomically(ctx context.Context, workspaceID pgtype.
 			return db.Issue{}, current, false, err
 		}
 	}
+	if params.Description.Valid {
+		if err := checkPersonObjections(ctx, qtx, current, params.Description.String); err != nil {
+			return db.Issue{}, current, false, err
+		}
+	}
 	refreshUntouchedNullableIssueParams(&params, current, rawFields, workflowAssignee)
 
 	issue, cancelledWakeups, err := updateIssueStoppingWakeups(ctx, qtx, params)
@@ -4923,6 +4928,12 @@ func (h *Handler) UpdateIssue(w http.ResponseWriter, r *http.Request) {
 	// changed; the live session takes the new description afterwards.
 	liveClient := h.issueCollab(r.Context())
 	if liveClient != nil && req.Description != nil && req.ExpectedRevision == nil && issueUpdateOnlyDescription(rawFields) {
+		if err := h.checkLivePersonObjections(r.Context(), prevIssue, func(string) (string, bool) { return *req.Description, true }); err != nil {
+			if !writeIssueWorkflowError(w, err) {
+				writeError(w, http.StatusInternalServerError, "failed to update issue")
+			}
+			return
+		}
 		writerType, writerID := h.resolveActor(r, userID, workspaceID)
 		handled, ok := h.updateIssueDescriptionViaCollab(w, r, liveClient, prevIssue, req, writerType, writerID)
 		if !ok {

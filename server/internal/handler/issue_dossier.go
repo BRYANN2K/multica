@@ -166,8 +166,9 @@ func (h *Handler) ListIssueDossierVersions(w http.ResponseWriter, r *http.Reques
 }
 
 type writeDossierSectionRequest struct {
-	// Mode is "set" (the default), "append", "finding", "objection" or "settle".
-	// The words of an objection are the content; who objects is the caller.
+	// Mode is "set" (the default), "append", "finding", "objection", "answer" or
+	// "settle". The words of an objection and of its answer are the content; who
+	// says them is the caller.
 	Mode    string `json:"mode"`
 	Content string `json:"content"`
 	// What the writer read: its version, or its text. Without either, set
@@ -178,7 +179,7 @@ type writeDossierSectionRequest struct {
 	Title   string           `json:"title"`
 	Kind    string           `json:"kind"`
 	Finding *dossier.Finding `json:"finding"`
-	// Objection is the number of the one to settle.
+	// Objection is the number of the one to answer or settle.
 	Objection int `json:"objection"`
 }
 
@@ -262,7 +263,7 @@ func applyDossierWrite(description, key string, req writeDossierSectionRequest, 
 		}
 		body, added.finding, err = dossier.AddFinding(section.Body, *req.Finding)
 		req.Kind = "findings"
-	case "objection", "settle":
+	case "objection", "answer", "settle":
 		if !exists {
 			return "", added, refused(http.StatusNotFound, "section_not_found", "the dossier has no section "+key)
 		}
@@ -271,12 +272,20 @@ func applyDossierWrite(description, key string, req writeDossierSectionRequest, 
 			break
 		}
 		var found bool
-		if body, found = dossier.SettleObjection(section.Body, req.Objection); !found {
+		if req.Mode == "answer" {
+			body, found, err = dossier.AnswerObjection(section.Body, req.Objection, by.name, req.Content)
+		} else {
+			body, found = dossier.SettleObjection(section.Body, req.Objection)
+		}
+		if err != nil {
+			break
+		}
+		if !found {
 			return "", added, refused(http.StatusNotFound, "objection_not_found", fmt.Sprintf("the section has no objection %d", req.Objection))
 		}
 		added.objection = req.Objection
 	default:
-		return "", added, refused(http.StatusBadRequest, "invalid_mode", "mode is set, append, finding, objection or settle")
+		return "", added, refused(http.StatusBadRequest, "invalid_mode", "mode is set, append, finding, objection, answer or settle")
 	}
 	if err != nil {
 		return "", added, refused(http.StatusBadRequest, "invalid_content", err.Error())
@@ -320,7 +329,7 @@ func (h *Handler) WriteIssueDossierSection(w http.ResponseWriter, r *http.Reques
 	ctx := r.Context()
 	actorType, actorID := h.resolveActor(r, requestUserID(r), uuidToString(issue.WorkspaceID))
 	by := dossierWriter{agent: actorType == "agent"}
-	if req.Mode == "objection" {
+	if req.Mode == "objection" || req.Mode == "answer" {
 		by.name = h.actorDisplayName(ctx, issue.WorkspaceID, actorType, parseUUID(actorID))
 	}
 	// What people are typing into the live description reaches the row first,
@@ -357,6 +366,12 @@ func (h *Handler) WriteIssueDossierSection(w http.ResponseWriter, r *http.Reques
 	updated := current
 	if content != current.Description.String {
 		if writeIfFieldTooLong(w, fieldlimit.CheckIssueDescription(content, current.Description.String)) {
+			return
+		}
+		if err := checkPersonObjections(ctx, qtx, current, content); err != nil {
+			if !writeIssueWorkflowError(w, err) {
+				failed(err)
+			}
 			return
 		}
 		updated, err = qtx.UpdateIssue(ctx, descriptionOnlyParams(current, content, h.wakeupSourceTaskID(r)))

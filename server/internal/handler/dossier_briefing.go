@@ -60,8 +60,9 @@ func dossierBriefing(issue db.Issue, def *issueworkflow.Definition) string {
 		"    multica issue dossier get <issue-id> [section]\n" +
 		"    multica issue dossier set <issue-id> <section> --base-version <version you read> --content-file <file>\n" +
 		"    multica issue dossier append <issue-id> <section> --content-file <file>\n\n" +
-		"Objections to a section are quoted lines at its top: > Objection 1 (open) **Who**: why. When you disagree with what a section says and it is not yours to change, object instead of rewriting it, and settle an objection only once the section answers it or a person says so. Keep these lines when you write the section:\n\n" +
+		"Objections to a section are quoted lines at its top: > Objection 1 (open) **Who**: why. When you disagree with what a section says and it is not yours to change, object instead of rewriting it. You answer a person's objection, by its number, and a person settles it; you settle only an objection an agent made, once the section answers it. Keep these lines when you write the section:\n\n" +
 		"    multica issue dossier object <issue-id> <section> --content <why>\n" +
+		"    multica issue dossier answer <issue-id> <section> <number> --content <answer>\n" +
 		"    multica issue dossier settle <issue-id> <section> <number>\n\n" +
 		"A refused write means someone changed the section: read it again and keep their words. Leave a section empty rather than fill it with guesses.\n\nSections:\n")
 	help := map[string]string{}

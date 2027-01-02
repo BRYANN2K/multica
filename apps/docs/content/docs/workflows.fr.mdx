@@ -118,7 +118,7 @@ Un workflow peut dire comment ses tâches commencent. Chaque **point de départ*
 - **Code lu** : une ligne par fichier, `` - `src/note.go` (change) ce qu’il fait ``. Le mot entre parenthèses est `exists`, `change` ou `create`.
 - **Schéma** : une ligne par boîte, dans l’ordre : `- **Titre** (create) une courte ligne`. Une boîte mène à la suivante. Terminez la ligne par `-> Titre; Autre titre` pour mener ailleurs, ou par `->` là où ça s’arrête.
 - **Sources** : `(doc)`, `(official)`, `(code)` ou `(issue)` juste après un lien dit de quelle source il s’agit. Sans ce mot, la source est un simple lien.
-- **Objection** : une ligne citée dans une section, `> Objection 1 (open) **Nom**: pourquoi`, d’une personne ou d’un agent. Ouverte, elle rend la section **À trancher** et part avec la tâche vers le studio suivant ; elle ne bloque jamais personne. Écrivez `settled` entre les parenthèses, ou cliquez **Régler**, pour la replier. Un agent qui réécrit la section la conserve.
+- **Objection** : une ligne citée dans une section, `> Objection 1 (open) **Nom**: pourquoi`, d’une personne ou d’un agent. Ouverte, elle rend la section **À trancher** et part avec la tâche vers le studio suivant ; elle ne bloque jamais personne. Écrivez `settled` entre les parenthèses, ou cliquez **Régler**, pour la replier. Un agent qui réécrit la section la conserve. Un agent répond à l’objection d’une personne, par `> Answer **Nom**: réponse` en dessous, et seule une personne la règle.
 
 Les agents et la CLI écrivent une section à la fois avec `multica issue dossier`, et partent d’un point de départ avec `multica issue create --start <key>`. Une ancienne app qui enregistre un workflow conserve ses points de départ.
 

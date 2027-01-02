@@ -255,6 +255,7 @@
   },
   "objection": {
     "by": "{{name}}의 이의: {{text}}",
+    "answer": "{{name}}의 답변: {{text}}",
     "settle": "해결",
     "settled_other": "해결된 이의 {{count}}개",
     "object": "{{name}}에 이의 제기",
