@@ -62,9 +62,9 @@ describe("taskSteps", () => {
     expect(states(result)).toEqual(["step-1:passed", "step-2:blocked", "step-3:upcoming"]);
   });
 
-  it("marks a step before the current one that was never taken as optional", () => {
+  it("tells a step the task was placed beyond from one the way jumps over", () => {
     const result = taskSteps({ steps: chain(3), status: "step-3", history: history(["step-1", "step-3"]) });
-    expect(states(result)).toEqual(["step-1:passed", "step-2:optional", "step-3:current"]);
+    expect(states(result)).toEqual(["step-1:passed", "step-2:bypassed", "step-3:current"]);
   });
 
   it("reads every earlier step as passed while the history is unknown", () => {

@@ -24,9 +24,10 @@ import { SheetSection } from "./section";
 
 const ASIDE = ["backlog", "blocked", "cancelled"];
 
-export function StudioPath({ issue, guest }: { issue: Issue; guest: boolean }) {
+export function StudioPath({ issue, guest, actionsElsewhere = false }: { issue: Issue; guest: boolean; actionsElsewhere?: boolean }) {
   const { t } = useT("factory");
-  const doors = (
+  // The header and the chat settle the task; at any other time its menu still passes it on.
+  const doors = actionsElsewhere ? null : (
     <>
       <AskBackButton issue={issue} size="xs" variant="ghost" />
       <PassTaskButton issue={issue} size="xs" variant="ghost" />

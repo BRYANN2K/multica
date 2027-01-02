@@ -458,6 +458,7 @@
       "waiting": "aguardando",
       "skipped": "pulada pela sua raia",
       "optional": "opcional, não seguida",
+      "bypassed": "não percorrida",
       "upcoming": "a seguir",
       "held": "retida",
       "blocked": "bloqueada",

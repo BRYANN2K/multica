@@ -11,6 +11,7 @@
     "held": "已暂停",
     "asking": "等待你的回答",
     "yours": "等待你的决定",
+    "yours_alone": "等待你的决定",
     "theirs": "等待 {{name}}",
     "nobody": "无人负责此任务",
     "search": "在此任务中查找",
@@ -27,9 +28,7 @@
     "working": "工作中...",
     "queued": "等待开始",
     "stopped": "已停止",
-    "in_progress": "进行中",
-    "quiet_single": "{{name}} 运行完毕，没有需要汇报的内容",
-    "quiet_several": "{{count}} 次运行结束，没有需要汇报的内容"
+    "in_progress": "进行中"
   },
   "message": {
     "you": "你",

@@ -34,13 +34,15 @@ export function ChatHeader({
   const { holder, target, state } = standing;
   // The one the box writes to; the person holding the step where there is none.
   const who = target ?? holder;
+  // With no agent to speak of, the name would say that the reader waits for the reader.
+  const alone = state === "yours" && !target;
   const doing = {
     held: t(($) => $.header.held),
     asking: t(($) => $.header.asking),
     // Named for the box where a person holds the step: that agent holds nothing.
     working: target?.mention ? t(($) => $.header.working) : t(($) => $.header.holds, { step }),
     queued: t(($) => $.header.queued),
-    yours: t(($) => $.header.yours),
+    yours: alone ? t(($) => $.header.yours_alone) : t(($) => $.header.yours),
     theirs: t(($) => $.header.theirs, { name: holder ? getActorName(holder.type, holder.id) : "" }),
     resting: t(($) => $.header.resting),
   }[state];
@@ -48,7 +50,7 @@ export function ChatHeader({
     <header className="flex h-10 shrink-0 items-center gap-2 border-b pr-2 pl-4">
       {who && <ActorAvatar actorType={who.type} actorId={who.id} size="sm" enableHoverCard showStatusDot={who.type === "agent"} />}
       <p className="flex min-w-0 flex-1 items-baseline gap-2" role="status">
-        {who && <span className="max-w-1/2 shrink-0 truncate text-label font-semibold">{getActorName(who.type, who.id)}</span>}
+        {who && !alone && <span className="max-w-1/2 shrink-0 truncate text-label font-semibold">{getActorName(who.type, who.id)}</span>}
         <span
           data-state={state}
           className={cn("min-w-0 truncate text-label text-muted-foreground", (state === "asking" || state === "yours" || state === "held") && "text-warning")}

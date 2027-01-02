@@ -16,7 +16,7 @@ vi.mock("@multica/core/paths", async (original) => ({
 const at = vi.hoisted(() => ({ lit: null as null | { studio: string } }));
 vi.mock("./studio", () => ({
   useStudio: () => ({
-    shown: { projectId: "p1", studios: [{ key: "shape" }, { key: "build" }] },
+    shown: { projectId: "p1", studios: [{ key: "shape", color: "#123456" }, { key: "build" }] },
     lit: at.lit,
   }),
 }));
@@ -56,6 +56,25 @@ afterEach(() => {
 });
 
 describe("place frame", () => {
+  it("says the lit studio's color on the document in the Studio frame only, and takes it back", () => {
+    const accent = () => document.documentElement.style.getPropertyValue("--studio-accent");
+    const studio = (on: boolean) => (
+      <PlaceFrame framed studio={on}>
+        <main />
+      </PlaceFrame>
+    );
+    at.lit = { studio: "shape" };
+    const view = render(studio(true));
+    expect(accent()).toBe("#123456");
+    at.lit = null;
+    view.rerender(studio(true));
+    expect(accent()).toBe("");
+    at.lit = { studio: "shape" };
+    view.rerender(studio(false));
+    expect(accent()).toBe("");
+    at.lit = null;
+  });
+
   it("lends the element behind the window, draws the place in it, and takes it back", () => {
     const view = frame();
     const host = view.root.querySelector("[data-slot=place-host]");

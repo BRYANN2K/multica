@@ -10,7 +10,7 @@
     },
     "returns_to": "Retour possible vers {{step}}",
     "unfold": "Déplier {{step}}",
-    "criteria": "{{held}} critères tenus sur {{total}}",
+    "criteria": "Critères tenus : {{held}} sur {{total}}",
     "question": "Une question vous attend",
     "running_since": "En exécution depuis {{time}}",
     "waiting_since": "En attente depuis {{time}}",

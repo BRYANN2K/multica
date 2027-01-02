@@ -32,7 +32,7 @@ export function SectionHistory({ issueId, section, readOnly, onClose }: { issueI
   };
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="flex max-h-[min(40rem,85vh)] flex-col gap-3 sm:max-w-3xl">
+      <DialogContent className="flex max-h-[min(40rem,85%)] flex-col gap-3 sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{t(($) => $.history.title, { name: section.title })}</DialogTitle>
         </DialogHeader>

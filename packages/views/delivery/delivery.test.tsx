@@ -16,6 +16,9 @@ import { FixtureWorkspace } from "../window/task-view/fixture-workspace";
 import { fixtureApi, fixtureData, WS, type FixtureOptions } from "../window/task-view/fixtures";
 import { StudioMap } from "../factory/studio-map";
 import { TaskCentre } from "../window/task-view/task-view";
+import { StepActions } from "../window/studio-task";
+import { useTaskWorkflow } from "../issues/components/task-flow";
+import { DecisionCard } from "../task-chat/decision-card";
 import { AskBackDialog } from "./ask-back-dialog";
 import { arrival, fixtureClient, link, linkIssue, repository, ROADS, version, versions } from "./fixtures";
 import { PassTaskDialog } from "./pass-task-dialog";
@@ -77,7 +80,7 @@ describe("passing a task on", () => {
     ["wf-st-d", "can pass, ends here"],
     ["elsewhere", "can pass, goes on"],
   ])("knows whether a studio follows %s", async (workflow_id, said) => {
-    show(<Ahead issue={{ ...fixtureData({}).issue, workflow_id } as unknown as Issue} />);
+    show(<Ahead issue={{ ...fixtureData({}).issue, workflow_id } as unknown as Issue} />, { readLinks: async () => links() });
     expect(await screen.findByText(said, {}, TEXT)).toBeDefined();
   });
 
@@ -121,6 +124,50 @@ describe("passing a task on", () => {
     fireEvent.click(send);
     await waitFor(() => expect(passIssue).toHaveBeenCalled());
     expect(passIssue.mock.calls[0]).toMatchObject(["issue-1", { workflow_id: "wf-st-d", contract: { links: [{ label: "Eins", url: `${url}?frame=fr_1` }], not_checked: expect.arrayContaining(["Zwei: not approved"]) } }]);
+  });
+
+  describe("on the last step of a studio that has one after it", () => {
+    const steps = [
+      { key: "a1", name: "Entwurf" },
+      { key: "a2", name: "Abnahme", back: "a1", handler: { type: "member" as const, id: "me" } },
+      { key: "a3", name: "Erledigt", category: "done" as const },
+    ];
+    const studios = [
+      { key: "eins", name: "Werkstatt", icon: "hammer", color: "#3b82f6", steps },
+      { key: "zwei", name: "Übergabe", icon: "truck", color: "#22c55e", steps: [{ key: "b1", name: "Los" }] },
+    ];
+    const options = { steps, status: "a2", studios, pull: null, description: "" } as FixtureOptions;
+    const issueOf = () => ({ ...fixtureData(options).issue }) as unknown as Issue;
+    const Card = ({ issue }: { issue: Issue }) => <DecisionCard issue={issue} workflow={useTaskWorkflow(issue)} been={["a1"]} />;
+
+    it.each([
+      ["the header", (issue: Issue) => <StepActions issue={issue} canvas={false} />],
+      ["the chat's card", (issue: Issue) => <Card issue={issue} />, "Pass on to Übergabe?"],
+    ])("names the next studio on the one main button of %s", async (_name, ui, question?: string) => {
+      show(ui(issueOf()), {}, options);
+      fireEvent.click(await screen.findByRole("button", { name: "Pass on to Übergabe" }, TEXT));
+      expect(useModalStore.getState()).toMatchObject({ modal: "issue-pass", data: { issueId: "issue-1" } });
+      expect(screen.queryByRole("button", { name: /Erledigt/ })).toBeNull();
+      expect(screen.getByRole("button", { name: /Entwurf/ })).toBeDefined();
+      if (question) expect(screen.getByText(question)).toBeDefined();
+    });
+
+    it("finishes the task without passing it on, from the dialog", async () => {
+      const updateIssue = vi.fn(async (_id: string, patch: object) => ({ ...issueOf(), ...patch }));
+      const passIssue = vi.fn();
+      const onOpenChange = vi.fn();
+      show(dialog(PassTaskDialog, onOpenChange), { passIssue }, { ...options, api: { updateIssue: updateIssue as never } });
+      fireEvent.click(await screen.findByRole("button", { name: "Finish without passing on" }, TEXT));
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      expect(updateIssue).toHaveBeenCalledWith("issue-1", expect.objectContaining({ status: "a3" }));
+      expect(passIssue).not.toHaveBeenCalled();
+    });
+
+    it("does not offer to finish over a pull request that is still open", async () => {
+      show(dialog(PassTaskDialog), {}, { ...options, pull: undefined });
+      await screen.findByRole("button", { name: "Pass on to Übergabe" }, TEXT);
+      expect(screen.queryByRole("button", { name: "Finish without passing on" })).toBeNull();
+    });
   });
 
   it("keeps the words when it fails, and when links change meanwhile", async () => {
@@ -390,6 +437,23 @@ describe("the sheet's path", () => {
     expect(useModalStore.getState()).toMatchObject({ modal: "issue-pass", data: { issueId: "issue-1" } });
     fireEvent.click(within(path).getByRole("button", { name: "Go back with a question..." }));
     expect(useModalStore.getState().modal).toBe("issue-ask-back");
+  });
+
+  it("leaves the doors to the header and the chat where they are shown there", async () => {
+    show(<TaskCentre issueId="issue-1" lookedAt={null} onLook={noop} sheet onSheetChange={noop} actionsElsewhere />, {
+      readLinks: async () =>
+        links({
+          came_from: [link()],
+          path: [
+            { ...linkIssue(40, { workflow_id: "wf-st-a" }), relation: "before", kind: "passed" },
+            { ...linkIssue(74, { id: "issue-1" }), relation: "self" },
+          ],
+        }),
+    });
+    const path = await screen.findByRole("region", { name: "Path through the studios" }, TEXT);
+    expect(await within(path).findByText("From ABC-40", {}, TEXT)).toBeDefined();
+    expect(within(path).queryByRole("button", { name: "Pass on..." })).toBeNull();
+    expect(within(path).queryByRole("button", { name: "Go back with a question..." })).toBeNull();
   });
 
   it.each([

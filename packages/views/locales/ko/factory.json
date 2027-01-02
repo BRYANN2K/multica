@@ -434,6 +434,7 @@
       "waiting": "대기 중",
       "skipped": "레인에서 건너뜀",
       "optional": "선택 사항, 거치지 않음",
+      "bypassed": "거치지 않음",
       "upcoming": "예정",
       "held": "보류됨",
       "blocked": "차단됨",

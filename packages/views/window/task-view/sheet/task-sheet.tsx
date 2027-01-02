@@ -42,7 +42,18 @@ import { SheetSection } from "./section";
 import { SheetSide } from "./side";
 import { SubTasks } from "./sub-tasks";
 
-export function TaskSheet({ issue, guest, onOpenChat }: { issue: Issue; guest: boolean; onOpenChat?: () => void }) {
+export function TaskSheet({
+  issue,
+  guest,
+  onOpenChat,
+  actionsElsewhere = false,
+}: {
+  issue: Issue;
+  guest: boolean;
+  onOpenChat?: () => void;
+  /** The buttons that settle the task are shown above this, not in it. */
+  actionsElsewhere?: boolean;
+}) {
   const { t } = useT("factory");
   const { t: issues } = useT("issues");
   const wsId = useWorkspaceId();
@@ -97,7 +108,7 @@ export function TaskSheet({ issue, guest, onOpenChat }: { issue: Issue; guest: b
             <SheetSection title={t(($) => $.task_sheet.request)}>
               <TaskDescription issue={issue} readOnly={guest} footer={<Reactions issue={issue} />} />
             </SheetSection>
-            <StudioPath issue={issue} guest={guest} />
+            <StudioPath issue={issue} guest={guest} actionsElsewhere={actionsElsewhere} />
             {timelineReady ? (
               <div className="empty:hidden">
                 <CriteriaSection

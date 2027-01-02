@@ -9,6 +9,7 @@ import type { Scenario } from "./harness/fixtures";
 
 const ME = { type: "member", id: IDS.me };
 const NOVA = { type: "agent", id: IDS.nova };
+const ATLAS = { type: "agent", id: IDS.atlas };
 
 function build(parts: Pick<Scenario, "timeline" | "tasks"> & { verdicts?: IssueVerdict[]; status?: string }) {
   const task = issue({ status: parts.status ?? "implement" });
@@ -67,14 +68,33 @@ describe("the order of a thread", () => {
     expect(rows(layout).map(label)).toEqual(["now:implement", "run:nova"]);
   });
 
-  it("gathers runs that said nothing on one line", () => {
+  it("keeps an agent's last words, its time and its name in the step it worked in, though it moved the task first", () => {
     const layout = build({
-      timeline: history,
-      tasks: [1, 2, 3].map((n) => run(runId(20 + n), IDS.nova, { created_at: at(10 + n), completed_at: at(11 + n) })),
+      status: "code_review",
+      timeline: [
+        ...history,
+        comment("contract-done", ATLAS, "The contract is ready.", at(10), { source_task_id: RUNS.contract }),
+        activity("act-3", "status_changed", at(20), { from: "implement", to: "code_review" }),
+        comment("built", NOVA, "Built.", at(20, 1), { source_task_id: RUNS.impl }),
+      ],
+      tasks: [
+        run(RUNS.contract, IDS.atlas, { created_at: at(2), completed_at: at(10) }),
+        run(RUNS.impl, IDS.nova, { created_at: at(11), completed_at: at(20, 1) }),
+      ],
     });
-    const quiet = rows(layout).filter((row) => row.kind === "quiet");
-    expect(quiet).toHaveLength(1);
-    expect(quiet[0]!.kind === "quiet" && quiet[0]!.runs).toHaveLength(3);
+    // The newest words stay in sight: they are what the step in hand is decided on.
+    expect(rows(layout, ["contract"]).map(label)).toEqual(["step:contract", "contract-done+run", "step:implement", "now:code_review", "built+run"]);
+    const [contract, implement] = layout.steps.filter(({ step }) => ["contract", "implement"].includes(step.statusKey));
+    expect(contract!.step).toMatchObject({ owner: { id: IDS.atlas }, durationMs: 8 * 60_000 });
+    expect(implement!.step).toMatchObject({ owner: { id: IDS.nova }, durationMs: 9 * 60_000 + 1000 });
+  });
+
+  it("leaves out runs that said nothing, but for the one the thread stands on", () => {
+    const silent = (n: number, minute: number) => run(runId(n), IDS.nova, { created_at: at(minute), completed_at: at(minute + 1) });
+    const before = build({ timeline: [...history, comment("said", NOVA, "Done.", at(30))], tasks: [silent(21, 3), silent(22, 12), silent(23, 14)] });
+    expect(rows(before, ["contract"]).map(label)).toEqual(["step:contract", "empty", "now:implement", "said"]);
+    const last = build({ timeline: history, tasks: [silent(21, 11), silent(22, 13)] });
+    expect(rows(last).map(label)).toEqual(["now:implement", "run:nova"]);
   });
 });
 
@@ -85,13 +105,13 @@ describe("folding", () => {
     comment("now", ME, "At the build.", at(12)),
   ];
 
-  it("shows a finished step as one line with who held it and how long, until opened", () => {
+  it("shows a finished step as one line with who held it and how long agents worked, until opened", () => {
     const handed = timeline.map((entry) => (entry.id === "act-1" ? { ...entry, details: { ...entry.details, handoff_to_type: "agent", handoff_to_id: IDS.atlas } } : entry));
-    const layout = build({ timeline: handed, tasks: [] });
+    const layout = build({ timeline: handed, tasks: [run(RUNS.impl, IDS.atlas, { created_at: at(2), started_at: at(2), completed_at: at(8) })] });
     const closed = rows(layout);
     expect(closed.map(label)).toEqual(["step:contract", "now:implement", "now"]);
     const line = closed.find((row) => row.kind === "step")!;
-    expect(line.kind === "step" && line.step).toMatchObject({ owner: { type: "agent", id: IDS.atlas }, durationMs: 9 * 60_000, current: false });
+    expect(line.kind === "step" && line.step).toMatchObject({ owner: { type: "agent", id: IDS.atlas }, durationMs: 6 * 60_000, current: false });
     expect(rows(layout, ["contract"]).map(label)).toEqual(["step:contract", "early", "now:implement", "now"]);
   });
 

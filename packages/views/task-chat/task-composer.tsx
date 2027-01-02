@@ -14,7 +14,7 @@ import type { AgentTask, Attachment, QuickAction, TimelineEntry } from "@multica
 import { QUICK_ACTION_SIDEBAR_LIMIT } from "@multica/core/types";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { Button } from "@multica/ui/components/ui/button";
-import { Zap, X } from "@multica/ui/icons";
+import { X } from "@multica/ui/icons";
 import type { ChatLiveContext } from "../chat/components/chat-live-context";
 import { CommentInput } from "../issues/components/comment-input";
 import type { AnnotationComposerSlot } from "../issues/components/annotation-composer";
@@ -50,12 +50,12 @@ function QuickReplies({ issueId }: { issueId: string }) {
           key={action.id}
           variant="outline"
           size="sm"
-          className="max-w-48 min-w-0"
+          // eslint-disable-next-line no-restricted-syntax -- a suggested reply is a pill, apart from the buttons that settle the task
+          className="max-w-48 min-w-0 rounded-full"
           title={action.description || undefined}
           disabled={running}
           onClick={() => void run(action)}
         >
-          <Zap className="text-muted-foreground" />
           <span className="min-w-0 truncate">{action.name}</span>
         </Button>
       ))}
