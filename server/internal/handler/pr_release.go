@@ -272,6 +272,47 @@ func (h *Handler) noteRelease(ctx context.Context, pr db.GithubPullRequest, by p
 	}
 }
 
+// noteLateArrival gives an open version the stop it reached when the sync that
+// first saw the merge could not write it: a newer sync had taken its place, or
+// the write failed. An arrival written already stays as it is.
+func (h *Handler) noteLateArrival(ctx context.Context, pr db.GithubPullRequest, by pgtype.UUID) {
+	if err := h.catchUpArrival(ctx, pr, by); err != nil {
+		slog.Warn("release: late arrival not written", "err", err, "pull_request_id", uuidToString(pr.ID))
+	}
+}
+
+func (h *Handler) catchUpArrival(ctx context.Context, pr db.GithubPullRequest, by pgtype.UUID) error {
+	repos, err := h.releaseRepositories(ctx, pr.WorkspaceID)
+	if err != nil || len(repos) == 0 {
+		return err
+	}
+	if pr, err = h.Queries.GetGitHubPullRequestByID(ctx, pr.ID); err != nil {
+		return err
+	}
+	for _, repo := range repos {
+		if !repo.is(pr.RepoOwner, pr.RepoName) || !repo.roads.promotion(pr.Branch.String, pr.BaseRef.String) {
+			continue
+		}
+		version, err := h.Queries.GetOpenProjectVersion(ctx, db.GetOpenProjectVersionParams{
+			WorkspaceID: repo.workspaceID, ProjectID: repo.projectID, Repository: repo.repo,
+		})
+		if errors.Is(err, pgx.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		// An older merge belongs to what came before this version.
+		if pr.MergedAt.Time.Before(version.CreatedAt.Time) {
+			continue
+		}
+		if err := h.noteArrival(ctx, pr, repo, by); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (h *Handler) createRelease(ctx context.Context, pr db.GithubPullRequest, by pgtype.UUID) error {
 	repos, err := h.releaseRepositories(ctx, pr.WorkspaceID)
 	if err != nil || len(repos) == 0 {
