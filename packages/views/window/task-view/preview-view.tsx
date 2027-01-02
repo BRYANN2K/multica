@@ -39,28 +39,31 @@ export function PreviewView({ issue, readOnly, onOpenSheet }: TaskViewProps) {
   const canStart = !readOnly && (query.data.configs ?? []).some((config) => config.environments.length > 0);
 
   return (
-    <div className="@container/preview flex min-h-0 flex-1 flex-col overflow-y-auto @xl/preview:flex-row @xl/preview:overflow-hidden">
-      {env ? <Page env={env} /> : <NoPage issue={issue} state={state} canStart={canStart} readOnly={readOnly} />}
-      <aside className="flex shrink-0 flex-col gap-3 border-t p-3 @xl/preview:w-56 @xl/preview:overflow-y-auto @xl/preview:border-t-0 @xl/preview:border-l @4xl/preview:w-68">
-        {ranked.length > 1 && (
-          <FactorySelect
-            className="w-full"
-            label={t(($) => $.view.preview.which)}
-            value={env!.id}
-            onChange={setChosen}
-            options={ranked.map((e) => ({ value: e.id, label: environmentTitle(e) }))}
-          />
-        )}
-        <WhatToTry issue={issue} onOpenSheet={onOpenSheet} />
-        {!readOnly && <PreviewVerdict key={issue.id} issue={issue} />}
-        {env && <ThisEnvironment env={env} />}
-        {env && !readOnly && (
-          // Stopping, restarting and logs stay where the task page has them.
-          <div className="-mx-2">
-            <IssueEnvironmentsSection issueId={issue.id} assigneeType={issue.assignee_type} assigneeId={issue.assignee_id} />
-          </div>
-        )}
-      </aside>
+    // An element cannot answer its own container query: the width is asked of this one.
+    <div className="@container/preview flex min-h-0 flex-1 flex-col">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto @xl/preview:flex-row @xl/preview:overflow-hidden">
+        {env ? <Page env={env} /> : <NoPage issue={issue} state={state} canStart={canStart} readOnly={readOnly} />}
+        <aside className="flex shrink-0 flex-col gap-3 border-t p-3 @xl/preview:w-56 @xl/preview:overflow-y-auto @xl/preview:border-t-0 @xl/preview:border-l @4xl/preview:w-68">
+          {ranked.length > 1 && (
+            <FactorySelect
+              className="w-full"
+              label={t(($) => $.view.preview.which)}
+              value={env!.id}
+              onChange={setChosen}
+              options={ranked.map((e) => ({ value: e.id, label: environmentTitle(e) }))}
+            />
+          )}
+          <WhatToTry issue={issue} onOpenSheet={onOpenSheet} />
+          {!readOnly && <PreviewVerdict key={issue.id} issue={issue} />}
+          {env && <ThisEnvironment env={env} />}
+          {env && !readOnly && (
+            // Stopping, restarting and logs stay where the task page has them.
+            <div className="-mx-2">
+              <IssueEnvironmentsSection issueId={issue.id} assigneeType={issue.assignee_type} assigneeId={issue.assignee_id} />
+            </div>
+          )}
+        </aside>
+      </div>
     </div>
   );
 }
