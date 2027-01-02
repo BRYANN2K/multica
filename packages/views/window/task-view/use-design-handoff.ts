@@ -1,0 +1,46 @@
+"use client";
+
+/** What a task of a project with a canvas hands on: its screens, its criteria and its choices. */
+import { useQuery } from "@tanstack/react-query";
+import { designHandoff, sanitizeCanvasText } from "@multica/core/design-canvas";
+import { readChoices } from "@multica/core/issues/choices";
+import { issueTimelineOptions } from "@multica/core/issues/queries";
+import { usePlanStore } from "@multica/core/projects/plan-store";
+import type { Issue, TimelineEntry } from "@multica/core/types";
+import { useT } from "../../i18n";
+import { useCardCriteria } from "../../issues/components/criteria/criteria-section";
+import { useProjectCanvas, useTaskScreens, type TaskScreens } from "./use-design-docs";
+
+const NO_TIMELINE: TimelineEntry[] = [];
+
+export function useDesignContract(issue: Issue, screens: Pick<TaskScreens, "screens">) {
+  const { t } = useT("factory");
+  const { data: timeline = NO_TIMELINE } = useQuery(issueTimelineOptions(issue.id));
+  const { rows } = useCardCriteria(issue, timeline);
+  const choiceWords = usePlanStore((s) => s.settings.choiceWords);
+  return designHandoff({
+    screens: screens.screens.map(({ frame, link, status, missing }) => ({
+      name: sanitizeCanvasText(frame.name, 120) || t(($) => $.view.canvas.plain_frame),
+      url: link,
+      category: status.category,
+      missing,
+    })),
+    criteria: rows,
+    choices: readChoices(timeline, choiceWords)?.text ?? null,
+    words: {
+      notApproved: (screen) => t(($) => $.view.canvas_docs.next_not_approved, { screen }),
+      missing: (screen, state) => t(($) => $.view.canvas_docs.next_missing, { screen, state }),
+    },
+  });
+}
+
+/** The same, read from the task alone; null where its project has no canvas. */
+export function useDesignHandoff(issue: Issue) {
+  const canvas = useProjectCanvas(issue);
+  const screens = useTaskScreens(issue, canvas);
+  const contract = useDesignContract(issue, screens);
+  return {
+    contract: canvas.canvasUrl ? contract : null,
+    loading: (!!issue.project_id && canvas.resources.isPending) || (!!canvas.canvasUrl && screens.loading),
+  };
+}

@@ -17,6 +17,7 @@ import { TaskCentre } from "../window/task-view/task-view";
 import { AskBackDialog } from "./ask-back-dialog";
 import { arrival, fixtureClient, link, linkIssue, repository, ROADS, version, versions } from "./fixtures";
 import { PassTaskDialog } from "./pass-task-dialog";
+import type { DesignCanvasHost } from "../platform";
 import { refWithRoads, RoadsDialog } from "./roads-dialog";
 import { PrepareVersionButton, VersionFacts } from "./version/version-facts";
 import { PrepareVersionDialog } from "./version/prepare-version-dialog";
@@ -31,7 +32,7 @@ function Grab({ children }: { children: ReactNode }) {
 function show(
   ui: ReactNode,
   client: Partial<DeliveryClient> = {},
-  { api = {}, push = vi.fn(), ...options }: FixtureOptions & { api?: Record<string, (...args: never[]) => unknown>; push?: (path: string) => void } = {},
+  { api = {}, push = vi.fn(), canvas, ...options }: FixtureOptions & { canvas?: DesignCanvasHost; api?: Record<string, (...args: never[]) => unknown>; push?: (path: string) => void } = {},
 ) {
   setDeliveryClient(fixtureClient(client));
   const data = fixtureData(options);
@@ -41,6 +42,7 @@ function show(
       api={fake}
       locale="en"
       resources={getTestResources("en")}
+      designCanvasHost={canvas}
       navigation={{ push, replace: noop, back: noop, pathname: "/synthetic/issues", searchParams: new URLSearchParams(), hash: "", getShareableUrl: (p) => p }}
     >
       <Grab>{ui}</Grab>
@@ -80,6 +82,28 @@ describe("passing a task on", () => {
     answer({ created: true, issue: {}, link: link({ source: linkIssue(74), target: linkIssue(99, { title: "The linked one" }), to_studio: { workflow_id: "wf-st-d", name: "Deliver" } }) } as never);
     expect(await screen.findByText("The linked one")).toBeDefined();
     expect(screen.getByRole("button", { name: "Open the task" })).toBeDefined();
+  });
+
+  it("leads to the studio that follows, with the approved screens and what the others still lack", async () => {
+    const url = "https://canvas.example.com/c/demo_1";
+    const passIssue = vi.fn().mockRejectedValue(new Error("no"));
+    const frame = (id: string, name: string, category: "approved" | "review") => ({
+      id, canvasId: "demo_1", name, width: 10, height: 10, updatedAt: 1, approval: { status: "needs_review", statusId: category, category },
+    });
+    const canvas = {
+      readCanvasFrames: async () => ({
+        ok: true as const,
+        overview: { id: "demo_1", name: "Katalog", role: "edit", frames: [frame("fr_1", "Eins", "approved"), frame("fr_2", "Zwei", "review")], frameStatuses: [] },
+      }),
+    } as unknown as DesignCanvasHost;
+    show(dialog(PassTaskDialog), { passIssue }, { canvas, canvasUrl: url, pull: null, description: `${url}?frame=fr_1 ${url}?frame=fr_2` });
+    const send = await screen.findByRole("button", { name: "Pass on to Deliver" }, TEXT);
+    await waitFor(() => expect(screen.getByLabelText<HTMLTextAreaElement>(/What was not checked/).value).toContain("Zwei: not approved"), TEXT);
+    expect(screen.getByRole("link", { name: "Eins" }).getAttribute("href")).toBe(`${url}?frame=fr_1`);
+    expect(screen.queryByRole("link", { name: "Zwei" })).toBeNull();
+    fireEvent.click(send);
+    await waitFor(() => expect(passIssue).toHaveBeenCalled());
+    expect(passIssue.mock.calls[0]).toMatchObject(["issue-1", { workflow_id: "wf-st-d", contract: { links: [{ label: "Eins", url: `${url}?frame=fr_1` }], not_checked: ["Zwei: not approved"] } }]);
   });
 
   it("keeps the words when it fails, and when links change meanwhile", async () => {

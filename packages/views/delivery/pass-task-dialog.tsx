@@ -32,12 +32,17 @@ import { useT } from "../i18n";
 import { useCardCriteria } from "../issues/components/criteria/criteria-section";
 import { useStatusLabel } from "../issues/utils/status-label";
 import { useNavigation } from "../navigation";
+import { useDesignHandoff } from "../window/task-view/use-design-handoff";
 import { StepMark } from "../window/task-frame/step-mark";
 import { ChoiceList } from "./choice-list";
 import { Failure, LinkedTask, Refused, useStillOpen, Waiting } from "./parts";
 import { usePassing, type PassStudio } from "./use-passing";
 
 const NO_TIMELINE: TimelineEntry[] = [];
+/** The server takes no more in one contract. */
+const MAX_LINKS = 50;
+/** One line for each, said once. */
+const lines = (...lists: (readonly string[] | undefined)[]) => [...new Set(lists.flatMap((list) => list ?? []))].join("\n");
 
 export interface PassTaskDialogProps {
   issueId: string;
@@ -118,6 +123,7 @@ function PassForm({ issue, passing, pass, onClose }: { issue: Issue; passing: Pa
   const timeline = useQuery(issueTimelineOptions(issue.id));
   const pulls = useQuery(issuePullRequestsOptions(issue.id));
   const { rows } = useCardCriteria(issue, timeline.data ?? NO_TIMELINE);
+  const design = useDesignHandoff(issue);
   const draft = usePassDraftStore((s) => s.drafts[issue.id]);
   const change = usePassDraftStore((s) => s.change);
   const sending = useRef(false);
@@ -128,16 +134,21 @@ function PassForm({ issue, passing, pass, onClose }: { issue: Issue; passing: Pa
   const criteria = stated.length > 0 ? stated : (received?.criteria ?? []);
   const { handedStatusKey, fields } = passingOf(passing.workflow);
   const closed = ["done", "closed"].includes(categoryOf(issue.status));
-  const links = (pulls.data?.pull_requests ?? []).map((pr) => ({ label: `#${pr.number} ${pr.title}`.slice(0, 200), url: pr.html_url }));
+  const links = [
+    ...(design.contract?.links ?? []),
+    ...(pulls.data?.pull_requests ?? []).map((pr) => ({ label: `#${pr.number} ${pr.title}`, url: pr.html_url })),
+  ]
+    .slice(0, MAX_LINKS)
+    .map((link) => ({ ...link, label: link.label.slice(0, 200) }));
 
-  const target = passing.studios.find((s) => s.workflowId === draft?.workflowId) ?? (passing.studios.length === 1 ? passing.studios[0] : undefined);
+  const target = passing.studios.find((s) => s.workflowId === draft?.workflowId) ?? passing.next ?? (passing.studios.length === 1 ? passing.studios[0] : undefined);
   const lanes = (passing.workflows.find((w) => w.id === target?.workflowId) as FactoryWorkflow | undefined)?.lanes ?? [];
   const lane = lanes.some((l) => l.key === draft?.laneKey) ? draft!.laneKey! : "";
-  const decided = draft?.decided ?? (received?.decided ?? []).join("\n");
-  const notChecked = draft?.notChecked ?? uncheckedOf(criteria).join("\n");
+  const decided = draft?.decided ?? lines(received?.decided, design.contract?.decided);
+  const notChecked = draft?.notChecked ?? lines(uncheckedOf(criteria), design.contract?.not_checked);
   const fieldValue = (key: string) => draft?.fields?.[key] ?? received?.fields.find((f) => f.key === key)?.value ?? "";
   // The text is the proof of what leaves: nothing goes before it was read.
-  const loading = timeline.isPending || pulls.isLoading;
+  const loading = timeline.isPending || pulls.isLoading || design.loading;
 
   const submit = () => {
     if (!target || loading || sending.current || pass.isPending) return;
