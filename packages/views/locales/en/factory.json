@@ -652,7 +652,20 @@
       "blocked_sign_in": "Signing in with {{host}} cannot finish here. Use an email and a password instead.",
       "blocked_link": "The canvas tried to open {{host}}, which stays outside this view.",
       "open_in_browser": "Open in browser",
-      "dismiss": "Dismiss"
+      "dismiss": "Dismiss",
+      "start_step": "Start {{step}}",
+      "move_to_step": "Move to {{step}}",
+      "starts_agent": "{{agent}} starts right away.",
+      "moved": "Moved to {{step}}.",
+      "moved_elsewhere": "This task is now on {{step}}. It was not moved.",
+      "move_failed": "Could not move the task to {{step}}.",
+      "no_next_step": "No step follows this one.",
+      "approve_moved_elsewhere": "Approved in the design canvas. The task had been moved to {{step}} meanwhile, so it was left there.",
+      "approve_moved_before": "This task was moved to {{step}} meanwhile. Nothing was approved.",
+      "approve_task_unread": "Could not check where the task stands. Nothing was approved.",
+      "approve_forbidden": "Your role on this canvas does not let you approve.",
+      "approve_busy": "This frame is still being drawn. Try again in a moment.",
+      "close": "Close"
     },
     "canvas_docs": {
       "lead": "The frames of this task, any missing states from the request, and what was delivered.",

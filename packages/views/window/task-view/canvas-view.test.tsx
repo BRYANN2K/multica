@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { useEffect } from "react";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "@multica/core/api";
 import type { CanvasFrameSummary, CanvasSelectionSnapshot } from "@multica/core/design-canvas";
 import { getTestResources } from "../../test/i18n";
 import type { DesignCanvasHost, DesignCanvasSurfaceProps } from "../../platform";
@@ -270,7 +271,7 @@ describe("Canvas approval flow", () => {
     fireEvent.click(confirm);
     fireEvent.click(confirm);
 
-    expect(approveFrame).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(approveFrame).toHaveBeenCalledTimes(1));
     expect(approveFrame).toHaveBeenCalledWith({
       canvasUrl: CANVAS_URL,
       frameId: FRAME_A.id,
@@ -282,7 +283,7 @@ describe("Canvas approval flow", () => {
 
     resolveApprove({ ok: true, frame: { ...FRAME_A, updatedAt: FRAME_A.updatedAt + 100 } });
     await waitFor(() => expect(updateIssue).toHaveBeenCalledTimes(1));
-    expect(updateIssue).toHaveBeenCalledWith("issue-1", { status: "handoff" });
+    expect(updateIssue).toHaveBeenCalledWith("issue-1", { status: "handoff", expected_revision: 3 });
   });
 
   it("handles stale version (409) by approving nothing, not moving task, and showing the latest version", async () => {
@@ -344,6 +345,154 @@ describe("Canvas approval flow", () => {
     fireEvent.click(screen.getByRole("button", { name: "Move task to Handoff" }));
     await waitFor(() => expect(updateIssue).toHaveBeenCalledTimes(2));
     expect(approveFrame).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Approval while the task or the canvas changes", () => {
+  const STEPS_ABC = [
+    { key: "craft", name: "Atelier", view: "canvas" },
+    { key: "check", name: "Gegenprobe" },
+    { key: "handoff", name: "Handoff" },
+    { key: "late", name: "Später" },
+  ];
+
+  function setup(options: FixtureOptions = {}, more: { selection?: CanvasSelectionSnapshot; approveFrame?: DesignCanvasHost["approveFrame"]; updateIssue?: unknown } = {}) {
+    const data = fixtureData({ steps: STEPS_ABC, status: "craft", canvasUrl: CANVAS_URL, ...options });
+    const updateIssue = vi.fn(
+      (more.updateIssue as never) ?? (async (_id: string, patch: object) => Object.assign(data.issue, patch)),
+    );
+    const approveFrame = vi.fn(more.approveFrame ?? (async () => ({ ok: true as const, frame: FRAME_A })));
+    const Surface = makeFakeSurface(more.selection ?? selectionFor(FRAME_A));
+    const tree = (issue: object) => (
+      <FixtureWorkspace api={fixtureApi(data, { updateIssue: updateIssue as never })} locale="en" resources={getTestResources("en")} designCanvasHost={{ Surface, approveFrame }}>
+        <CanvasView issue={issue as never} stepName="Atelier" readOnly={false} guest={false} onOpenSheet={() => {}} />
+      </FixtureWorkspace>
+    );
+    const view = render(tree(data.issue));
+    return { data, updateIssue, approveFrame, tree, ...view };
+  }
+  const openDialog = async () => {
+    await screen.findByTestId("fake-canvas-surface");
+    const button = await screen.findByRole("button", { name: "Approve" });
+    await waitFor(() => expect(button.hasAttribute("disabled")).toBe(false));
+    fireEvent.click(button);
+  };
+  const confirm = () => fireEvent.click(screen.getAllByRole("button", { name: "Approve" }).at(-1)!);
+
+  it("approves nothing when someone else moved the task while the dialog was open", async () => {
+    const { data, tree, rerender, updateIssue, approveFrame } = setup();
+    await openDialog();
+    data.issue.status = "handoff";
+    rerender(tree({ ...data.issue }));
+    // Still about the step the person saw, not the one after the new one.
+    expect(screen.getByRole("dialog").textContent).toContain("Gegenprobe");
+    confirm();
+    expect(await screen.findByText(/was moved to Handoff meanwhile. Nothing was approved/)).toBeDefined();
+    expect(approveFrame).not.toHaveBeenCalled();
+    expect(updateIssue).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: /Move task/ })).toBeNull();
+  });
+
+  it("leaves the task where somebody put it while the canvas was approving", async () => {
+    let answer!: () => void;
+    const { data, updateIssue, approveFrame } = setup({}, {
+      approveFrame: () => new Promise((resolve) => (answer = () => resolve({ ok: true, frame: FRAME_A }))),
+    });
+    await openDialog();
+    confirm();
+    await waitFor(() => expect(approveFrame).toHaveBeenCalled());
+    data.issue.status = "late";
+    answer();
+    expect(await screen.findByText(/Approved in the design canvas. The task had been moved to Später/)).toBeDefined();
+    expect(updateIssue).not.toHaveBeenCalled();
+  });
+
+  it("still moves the task when only something else of it changed", async () => {
+    let calls = 0;
+    const { data, updateIssue } = setup({}, {
+      updateIssue: async (_id: string, patch: object) => {
+        if (calls++ === 0) {
+          data.issue.revision = 4;
+          throw new ApiError("changed", 409, "Conflict", { code: "revision_conflict" });
+        }
+        return Object.assign(data.issue, patch);
+      },
+    });
+    await openDialog();
+    confirm();
+    await waitFor(() => expect(updateIssue).toHaveBeenCalledTimes(2));
+    expect(updateIssue).toHaveBeenLastCalledWith("issue-1", { status: "check", expected_revision: 4 });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("keeps the dialog when the person is signed out of the canvas behind it", async () => {
+    const { data, tree, rerender } = setup();
+    await openDialog();
+    act(() => {
+      useTaskCanvasLiveStore.getState().setSelection(data.issue.id, CANVAS_URL, selectionFor(null, { signedOut: true }));
+    });
+    rerender(tree({ ...data.issue }));
+    expect(screen.getByRole("dialog").textContent).toContain("K1 · Order intake");
+  });
+
+  it.each([
+    ["forbidden", /role on this canvas/],
+    ["busy", /still being drawn/],
+  ] as const)("says why the canvas refused: %s", async (kind, words) => {
+    const { updateIssue } = setup({}, { approveFrame: async () => ({ ok: false, kind, error: "raw" }) });
+    await openDialog();
+    confirm();
+    expect(await screen.findByText(words)).toBeDefined();
+    expect(updateIssue).not.toHaveBeenCalled();
+  });
+
+  it("does not take a frame of another canvas of the same site for the project's", async () => {
+    const selection = selectionFor(FRAME_A, { location: { canvasId: "other_9", frameId: "fr_1" } });
+    setup({}, { selection });
+    await screen.findByTestId("fake-canvas-surface");
+    await screen.findByText("Start Gegenprobe");
+    expect(screen.getByRole("button", { name: "Approve" }).hasAttribute("disabled")).toBe(true);
+  });
+});
+
+describe("The step that follows", () => {
+  function setup(options: FixtureOptions, props: { readOnly?: boolean; guest?: boolean } = {}) {
+    const data = fixtureData({ canvasUrl: CANVAS_URL, ...options });
+    const updateIssue = vi.fn(async (_id: string, patch: object) => Object.assign(data.issue, patch));
+    render(
+      <FixtureWorkspace api={fixtureApi(data, { updateIssue: updateIssue as never })} locale="fr" resources={getTestResources("fr")} designCanvasHost={{ Surface: makeFakeSurface(selectionFor(FRAME_A)) }}>
+        <CanvasView issue={data.issue as never} stepName="x" readOnly={!!props.readOnly} guest={!!props.guest} onOpenSheet={() => {}} />
+      </FixtureWorkspace>,
+    );
+    return { data, updateIssue };
+  }
+  const steps = [
+    { key: "k1", name: "画面", view: "canvas" },
+    { key: "k2", name: "確認", lanes: ["lang"] },
+    { key: "k3", name: "引き渡し", handler: { type: "member", id: "me" } },
+  ];
+
+  it("offers the next step of the task's lane by its own name, and moves there", async () => {
+    const { updateIssue } = setup({ steps, status: "k1", lanes: ["kurz", "lang"], lane: "lang" });
+    fireEvent.click(await screen.findByRole("button", { name: "Lancer 確認" }));
+    await waitFor(() => expect(updateIssue).toHaveBeenCalledWith("issue-1", { status: "k2", expected_revision: 3 }));
+  });
+
+  it("passes over a step the lane does not take, and does not promise a start nobody makes", async () => {
+    setup({ steps, status: "k1", lanes: ["kurz", "lang"], lane: "kurz" });
+    expect(await screen.findByRole("button", { name: "Passer à 引き渡し" })).toBeDefined();
+  });
+
+  it.each([
+    ["one step", { steps: [steps[0]!], status: "k1" }, {}],
+    ["the last step", { steps: [{ key: "a", name: "A" }, steps[0]!], status: "k1" }, {}],
+    ["a past step", { steps, status: "k1" }, { readOnly: true }],
+    ["a guest", { steps, status: "k1" }, { guest: true, readOnly: true }],
+  ])("offers nothing on %s", async (_name, options, props) => {
+    setup(options, props);
+    await screen.findByTestId("fake-canvas-surface");
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(document.querySelector('[data-slot="canvas-next-step"]')).toBeNull();
   });
 });
 

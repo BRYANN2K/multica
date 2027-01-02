@@ -652,7 +652,20 @@
       "blocked_sign_in": "O login com {{host}} não pode ser concluído aqui. Use um e-mail e uma senha.",
       "blocked_link": "O canvas tentou abrir {{host}}, que fica fora desta visualização.",
       "open_in_browser": "Abrir no navegador",
-      "dismiss": "Fechar"
+      "dismiss": "Fechar",
+      "start_step": "Iniciar {{step}}",
+      "move_to_step": "Mover para {{step}}",
+      "starts_agent": "{{agent}} começa imediatamente.",
+      "moved": "Movida para {{step}}.",
+      "moved_elsewhere": "Esta tarefa está agora em {{step}}. Ela não foi movida.",
+      "move_failed": "Não foi possível mover a tarefa para {{step}}.",
+      "no_next_step": "Nenhuma etapa vem depois desta.",
+      "approve_moved_elsewhere": "Aprovado no canvas. Enquanto isso, a tarefa foi movida para {{step}} e ficou lá.",
+      "approve_moved_before": "Enquanto isso, esta tarefa foi movida para {{step}}. Nada foi aprovado.",
+      "approve_task_unread": "Não foi possível verificar onde a tarefa está. Nada foi aprovado.",
+      "approve_forbidden": "Sua função neste canvas não permite aprovar.",
+      "approve_busy": "Este frame ainda está sendo desenhado. Tente novamente em instantes.",
+      "close": "Fechar"
     },
     "canvas_docs": {
       "lead": "Os quadros desta tarefa, os estados faltantes do briefing e as entregas.",

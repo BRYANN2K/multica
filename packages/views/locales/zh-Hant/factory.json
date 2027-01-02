@@ -624,7 +624,20 @@
       "blocked_sign_in": "無法在此完成透過 {{host}} 的登入。請改用電子郵件和密碼。",
       "blocked_link": "畫布嘗試開啟 {{host}}，該網站不會在此檢視中開啟。",
       "open_in_browser": "在瀏覽器中開啟",
-      "dismiss": "關閉"
+      "dismiss": "關閉",
+      "start_step": "開始{{step}}",
+      "move_to_step": "移至{{step}}",
+      "starts_agent": "{{agent}} 會立即開始。",
+      "moved": "已移至{{step}}。",
+      "moved_elsewhere": "此任務目前位於{{step}}，未被移動。",
+      "move_failed": "無法將任務移至{{step}}。",
+      "no_next_step": "此步驟之後沒有其他步驟。",
+      "approve_moved_elsewhere": "已在畫布中核准。期間任務已被移至{{step}}，因此保留在那裡。",
+      "approve_moved_before": "期間此任務已被移至{{step}}。未核准任何內容。",
+      "approve_task_unread": "無法確認任務所在的步驟。未核准任何內容。",
+      "approve_forbidden": "你在此畫布上的角色無權核准。",
+      "approve_busy": "此畫框仍在繪製中，請稍後再試。",
+      "close": "關閉"
     },
     "canvas_docs": {
       "lead": "此任務的畫框、需求中缺少的狀態以及交付項目。",

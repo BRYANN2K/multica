@@ -8,23 +8,28 @@
  * - "Approve": two-phase person-only sign-off — approves in the design canvas
  *   first with the exact seen `expectedUpdatedAt`, then moves the task by its
  *   workflow. Handles 409 stale versions, partial failures (retrying only the
- *   task move), double-clicks, and warns about canvas automations.
+ *   task move), double-clicks, a task moved by someone else meanwhile, and
+ *   warns about canvas automations.
+ * - The move to the step that follows in the task's lane, without an approval.
  */
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
+  parseCanvasLocation,
   sanitizeCanvasText,
   type CanvasFrameSummary,
   type CanvasSelectionSnapshot,
 } from "@multica/core/design-canvas";
 import { useAuthStore } from "@multica/core/auth";
+import { laneNext } from "@multica/core/factory/lane-exits";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import { workflowStep } from "@multica/core/issue-workflows";
-import { useCreateComment, useUpdateIssue } from "@multica/core/issues/mutations";
+import { useCreateComment } from "@multica/core/issues/mutations";
 import { issueTasksOptions, issueTimelineOptions } from "@multica/core/issues/queries";
-import { stepExits } from "@multica/core/projects/plan";
-import type { AgentTask, Issue, IssueStatus, IssueWorkflow } from "@multica/core/types";
+import { startedByMove } from "@multica/core/projects/plan";
+import { projectDetailOptions } from "@multica/core/projects/queries";
+import type { AgentTask, Issue, IssueStatus } from "@multica/core/types";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { agentListOptions, squadListOptions } from "@multica/core/workspace/queries";
 import { Button } from "@multica/ui/components/ui/button";
@@ -36,7 +41,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@multica/ui/components/ui/dialog";
-import { PencilLine, Stamp, TriangleAlert } from "@multica/ui/icons";
+import { ArrowRight, PencilLine, Stamp, TriangleAlert } from "@multica/ui/icons";
 import { toast } from "sonner";
 import { titleLinkPayload } from "../../common/title-link";
 import { useLocale, useT } from "../../i18n";
@@ -46,6 +51,7 @@ import { useDesignCanvasHost } from "../../platform";
 import { agentMention } from "../../projects/components/plan/plan-actions";
 import { addressTo, chatStanding } from "../../task-chat/standing";
 import { useTaskCanvasEntry, useTaskCanvasLiveStore } from "./canvas-live-context-store";
+import { useGuardedMove } from "./use-guarded-move";
 
 const NO_TASKS: AgentTask[] = [];
 const ACTIVE_RUN_STATUSES = new Set<AgentTask["status"]>(["running"]);
@@ -179,7 +185,8 @@ export function CanvasTaskActions({
   const updateStoredFrame = useTaskCanvasLiveStore((s) => s.updateFrame);
   const { send: defaultSend, isPending: sendingDefault } = useSendTaskChatMessage(issue, guest);
   const [sendingNotes, setSendingNotes] = useState(false);
-  const [approveOpen, setApproveOpen] = useState(false);
+  // What the person saw when they asked to approve: nothing that changes behind the dialog changes it.
+  const [approving, setApproving] = useState<ApprovalSeen | null>(null);
 
   const canvasUrl = propCanvasUrl ?? stored?.canvasUrl ?? null;
   const selection = propSelection !== undefined ? propSelection : (stored?.selection ?? null);
@@ -188,8 +195,8 @@ export function CanvasTaskActions({
   const frameHref = selection?.href ?? null;
   const signedOut = Boolean(selection?.signedOut);
 
-  const isAside = (status: string) => categoryOf(status) === "closed";
-  const { next: nextStatus } = stepExits(workflow, issue.status, isAside);
+  const nextStatus = laneNext(workflow, issue, (status) => categoryOf(status) === "closed");
+  const ownCanvasId = canvasUrl ? parseCanvasLocation(canvasUrl, canvasUrl)?.canvasId : undefined;
 
   const noteCount = frame?.noteCount;
   const noNotesKnown = noteCount === 0;
@@ -212,6 +219,8 @@ export function CanvasTaskActions({
     !signedOut &&
     Boolean(host.approveFrame) &&
     Boolean(canvasUrl) &&
+    // A person can walk to another canvas of the same site: its frames are not this project's.
+    selection?.location?.canvasId === ownCanvasId &&
     Boolean(frame) &&
     typeof frame?.updatedAt === "number" &&
     frame.updatedAt >= 0 &&
@@ -263,32 +272,103 @@ export function CanvasTaskActions({
         )}
       </Button>
 
+      {!readOnly && nextStatus && <NextStepButton issue={issue} next={nextStatus} />}
+
       <Button
         type="button"
         variant="default"
         size="xs"
         disabled={!canApprove}
-        onClick={() => setApproveOpen(true)}
+        title={nextStatus ? undefined : t(($) => $.view.canvas.no_next_step)}
+        onClick={() => {
+          if (canvasUrl && frame && nextStatus) setApproving({ canvasUrl, frame, from: issue.status, next: nextStatus });
+        }}
       >
         <Stamp aria-hidden className="size-3.5" />
         <span>{t(($) => $.view.canvas.approve)}</span>
       </Button>
 
-      {approveOpen && canvasUrl && frame && nextStatus && (
+      {approving && (
         <CanvasApproveDialog
-          open={approveOpen}
-          onOpenChange={setApproveOpen}
           issue={issue}
-          workflow={workflow}
-          canvasUrl={canvasUrl}
-          initialFrame={frame}
-          nextStatus={nextStatus}
+          seen={approving}
           approvedStatusId={approvedStatusId}
+          onClose={() => setApproving(null)}
           onFrameUpdated={handleFrameUpdated}
         />
       )}
     </div>
   );
+}
+
+/** Sends the task to the step that follows in its lane, named as the workspace names it. */
+function NextStepButton({ issue, next }: { issue: Issue; next: string }) {
+  const { t } = useT("factory");
+  const wsId = useWorkspaceId();
+  const stepName = useStatusLabel(wsId);
+  const { categoryOf, isParked } = useIssueStatuses(wsId);
+  const { getActorName } = useActorName();
+  const workflow = useTaskWorkflow(issue);
+  const { data: project } = useQuery({
+    ...projectDetailOptions(wsId, issue.project_id ?? ""),
+    enabled: !!issue.project_id,
+  });
+  const { move } = useGuardedMove(issue);
+  const [moving, setMoving] = useState(false);
+  const inFlightRef = useRef(false);
+
+  const starts = startedByMove({
+    workflow,
+    issue,
+    status: next,
+    lead: project ? { type: project.lead_type, id: project.lead_id } : null,
+    isParked,
+    closes: (key) => ["done", "closed"].includes(categoryOf(key)),
+  });
+  const step = stepName(next as IssueStatus);
+
+  const go = async () => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
+    setMoving(true);
+    try {
+      const result = await move(issue.status, next);
+      if (result.moved) toast.success(t(($) => $.view.canvas.moved, { step }));
+      else toast.warning(t(($) => $.view.canvas.moved_elsewhere, { step: stepName(result.current as IssueStatus) }));
+    } catch {
+      toast.error(t(($) => $.view.canvas.move_failed, { step }));
+    } finally {
+      inFlightRef.current = false;
+      setMoving(false);
+    }
+  };
+
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="xs"
+      data-slot="canvas-next-step"
+      className="min-w-0 max-w-56"
+      disabled={moving}
+      aria-busy={moving}
+      title={starts ? t(($) => $.view.canvas.starts_agent, { agent: getActorName(starts.type, starts.id) }) : undefined}
+      onClick={() => void go()}
+    >
+      <ArrowRight aria-hidden className="size-3.5" />
+      <span className="truncate">
+        {starts ? t(($) => $.view.canvas.start_step, { step }) : t(($) => $.view.canvas.move_to_step, { step })}
+      </span>
+    </Button>
+  );
+}
+
+export interface ApprovalSeen {
+  canvasUrl: string;
+  frame: CanvasFrameSummary;
+  /** The step the task was on, and the one that followed it. */
+  from: string;
+  next: string;
 }
 
 type ApprovePhase =
@@ -297,26 +377,20 @@ type ApprovePhase =
   | "stale-version"
   | "canvas-failed"
   | "moving-task"
-  | "task-move-failed";
+  | "task-move-failed"
+  | "moved-elsewhere";
 
 export function CanvasApproveDialog({
-  open,
-  onOpenChange,
   issue,
-  canvasUrl,
-  initialFrame,
-  nextStatus,
+  seen,
   approvedStatusId,
+  onClose,
   onFrameUpdated,
 }: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
   issue: Issue;
-  workflow: IssueWorkflow | null;
-  canvasUrl: string;
-  initialFrame: CanvasFrameSummary;
-  nextStatus: string;
+  seen: ApprovalSeen;
   approvedStatusId?: string;
+  onClose: () => void;
   onFrameUpdated?: (frame: CanvasFrameSummary) => void;
 }) {
   const { t } = useT("factory");
@@ -324,99 +398,109 @@ export function CanvasApproveDialog({
   const wsId = useWorkspaceId();
   const stepName = useStatusLabel(wsId);
   const host = useDesignCanvasHost();
-  const updateIssue = useUpdateIssue();
+  const { read, move } = useGuardedMove(issue);
+  // Kept from the moment the dialog opened, like the button that opened it read them.
+  const [{ canvasUrl, from, next }] = useState(seen);
 
-  const [seenFrame, setSeenFrame] = useState<CanvasFrameSummary>(initialFrame);
+  const [seenFrame, setSeenFrame] = useState<CanvasFrameSummary>(seen.frame);
   const [phase, setPhase] = useState<ApprovePhase>("confirm");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [canvasApproved, setCanvasApproved] = useState(false);
   const inFlightRef = useRef(false);
+  const shownRef = useRef(true);
+  useEffect(() => {
+    shownRef.current = true;
+    return () => {
+      shownRef.current = false;
+    };
+  }, []);
 
   const busy = phase === "approving-canvas" || phase === "moving-task";
-  const targetStepLabel = stepName(nextStatus);
+  const targetStepLabel = stepName(next as IssueStatus);
   const displayName = sanitizeCanvasText(seenFrame.name, 120) || t(($) => $.view.canvas.plain_frame);
 
-  const moveTaskOnly = async () => {
-    if (inFlightRef.current) return;
-    inFlightRef.current = true;
+  const stop = (at: ApprovePhase, message: string) => {
+    setPhase(at);
+    setErrorMessage(message);
+    // The view under the dialog can leave with the task's step: say it anyway.
+    if (!shownRef.current) toast.error(message);
+  };
+
+  const movedElsewhere = (current: string, approved: boolean) => {
+    const step = stepName(current as IssueStatus);
+    stop(
+      "moved-elsewhere",
+      approved
+        ? t(($) => $.view.canvas.approve_moved_elsewhere, { step })
+        : t(($) => $.view.canvas.approve_moved_before, { step }),
+    );
+  };
+
+  const moveTask = async () => {
     setPhase("moving-task");
     setErrorMessage(null);
     try {
-      await updateIssue.mutateAsync({ id: issue.id, status: nextStatus as IssueStatus });
+      const result = await move(from, next);
+      if (!result.moved) return movedElsewhere(result.current, true);
       toast.success(t(($) => $.view.canvas.approve_done, { step: targetStepLabel }));
-      onOpenChange(false);
+      onClose();
     } catch {
-      setPhase("task-move-failed");
-      setErrorMessage(t(($) => $.view.canvas.approve_task_failed, { step: targetStepLabel }));
-    } finally {
-      inFlightRef.current = false;
+      stop("task-move-failed", t(($) => $.view.canvas.approve_task_failed, { step: targetStepLabel }));
     }
   };
 
-  const approveBoth = async () => {
+  const approve = async () => {
     if (inFlightRef.current || !host.approveFrame) return;
-    // If Phase 1 already succeeded, never approve in the canvas a second time.
-    if (canvasApproved) {
-      await moveTaskOnly();
-      return;
-    }
     inFlightRef.current = true;
-    setPhase("approving-canvas");
-    setErrorMessage(null);
     try {
-      const result = await host.approveFrame({
-        canvasUrl,
-        frameId: seenFrame.id,
-        expectedUpdatedAt: seenFrame.updatedAt,
-        statusId: approvedStatusId,
-      });
+      // The canvas said yes already: only the task is left to move.
+      if (canvasApproved) return await moveTask();
+      setPhase("approving-canvas");
+      setErrorMessage(null);
+
+      const now = await read().catch(() => null);
+      if (!now) return stop("canvas-failed", t(($) => $.view.canvas.approve_task_unread));
+      if (now.status !== from) return movedElsewhere(now.status, false);
+
+      const result = await host
+        .approveFrame({
+          canvasUrl,
+          frameId: seenFrame.id,
+          expectedUpdatedAt: seenFrame.updatedAt,
+          statusId: approvedStatusId,
+        })
+        .catch(() => ({ ok: false as const, kind: "offline" as const, error: undefined }));
 
       if (!result.ok) {
-        if (result.kind === "conflict") {
-          let fresh = result.currentFrame;
-          if (!fresh && host.readFrame) {
-            const reread = await host.readFrame(canvasUrl, seenFrame.id, undefined, true);
-            if (reread.ok) fresh = reread.frame;
-          }
-          if (fresh) {
-            setSeenFrame(fresh);
-            onFrameUpdated?.(fresh);
-          }
-          setPhase("stale-version");
-          setErrorMessage(t(($) => $.view.canvas.approve_stale));
-          return;
+        if (result.kind === "conflict" && result.currentFrame) {
+          setSeenFrame(result.currentFrame);
+          onFrameUpdated?.(result.currentFrame);
+          return stop("stale-version", t(($) => $.view.canvas.approve_stale));
         }
-        if (result.kind === "signed-out") {
-          setPhase("canvas-failed");
-          setErrorMessage(t(($) => $.view.canvas.signed_out_short));
-          return;
-        }
-        setPhase("canvas-failed");
-        setErrorMessage(result.error || t(($) => $.view.canvas.approve_canvas_failed));
-        return;
+        return stop(
+          "canvas-failed",
+          result.kind === "signed-out"
+            ? t(($) => $.view.canvas.signed_out_short)
+            : result.kind === "forbidden"
+              ? t(($) => $.view.canvas.approve_forbidden)
+              : result.kind === "busy" || result.kind === "conflict"
+                ? t(($) => $.view.canvas.approve_busy)
+                : result.error || t(($) => $.view.canvas.approve_canvas_failed),
+        );
       }
 
-      // Phase 1 succeeded: record it so any failure in Phase 2 retries ONLY the task move.
+      // Recorded first, so a failure of the second half retries only the move.
       setSeenFrame(result.frame);
       setCanvasApproved(true);
       onFrameUpdated?.(result.frame);
-
-      setPhase("moving-task");
-      try {
-        await updateIssue.mutateAsync({ id: issue.id, status: nextStatus as IssueStatus });
-        toast.success(t(($) => $.view.canvas.approve_done, { step: targetStepLabel }));
-        onOpenChange(false);
-      } catch {
-        setPhase("task-move-failed");
-        setErrorMessage(t(($) => $.view.canvas.approve_task_failed, { step: targetStepLabel }));
-      }
+      await moveTask();
     } finally {
       inFlightRef.current = false;
     }
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
+    <Dialog open onOpenChange={(open) => !busy && !open && onClose()}>
       <DialogContent className="sm:max-w-md" aria-label={t(($) => $.view.canvas.approve_title)}>
         <DialogHeader>
           <DialogTitle>{t(($) => $.view.canvas.approve_title)}</DialogTitle>
@@ -458,7 +542,7 @@ export function CanvasApproveDialog({
           </div>
         )}
 
-        {(phase === "canvas-failed" || phase === "task-move-failed") && errorMessage && (
+        {(phase === "canvas-failed" || phase === "task-move-failed" || phase === "moved-elsewhere") && errorMessage && (
           <div
             role="alert"
             className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-caption text-destructive"
@@ -473,17 +557,17 @@ export function CanvasApproveDialog({
             variant="outline"
             size="sm"
             disabled={busy}
-            onClick={() => onOpenChange(false)}
+            onClick={onClose}
           >
-            {t(($) => $.edit.cancel)}
+            {phase === "moved-elsewhere" ? t(($) => $.view.canvas.close) : t(($) => $.edit.cancel)}
           </Button>
-          {phase === "task-move-failed" ? (
+          {phase === "moved-elsewhere" ? null : phase === "task-move-failed" ? (
             <Button
               type="button"
               size="sm"
               disabled={busy}
               aria-busy={busy}
-              onClick={() => void moveTaskOnly()}
+              onClick={() => void approve()}
             >
               {t(($) => $.view.canvas.approve_retry_move, { step: targetStepLabel })}
             </Button>
@@ -493,7 +577,7 @@ export function CanvasApproveDialog({
               size="sm"
               disabled={busy}
               aria-busy={busy}
-              onClick={() => void approveBoth()}
+              onClick={() => void approve()}
             >
               <Stamp aria-hidden className="size-3.5" />
               {phase === "stale-version"

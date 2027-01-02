@@ -652,7 +652,20 @@
       "blocked_sign_in": "El inicio de sesión con {{host}} no puede terminar aquí. Usa un correo y una contraseña.",
       "blocked_link": "El lienzo intentó abrir {{host}}, que queda fuera de esta vista.",
       "open_in_browser": "Abrir en el navegador",
-      "dismiss": "Cerrar"
+      "dismiss": "Cerrar",
+      "start_step": "Iniciar {{step}}",
+      "move_to_step": "Pasar a {{step}}",
+      "starts_agent": "{{agent}} empieza enseguida.",
+      "moved": "Movida a {{step}}.",
+      "moved_elsewhere": "Esta tarea está ahora en {{step}}. No se ha movido.",
+      "move_failed": "No se pudo mover la tarea a {{step}}.",
+      "no_next_step": "Ningún paso sigue a este.",
+      "approve_moved_elsewhere": "Aprobado en el lienzo. Mientras tanto la tarea pasó a {{step}}, así que se ha dejado ahí.",
+      "approve_moved_before": "Mientras tanto esta tarea pasó a {{step}}. No se ha aprobado nada.",
+      "approve_task_unread": "No se pudo comprobar dónde está la tarea. No se ha aprobado nada.",
+      "approve_forbidden": "Tu rol en este lienzo no permite aprobar.",
+      "approve_busy": "Este frame aún se está dibujando. Inténtalo de nuevo en un momento.",
+      "close": "Cerrar"
     },
     "canvas_docs": {
       "lead": "Los marcos de esta tarea, los estados que faltan según la solicitud y los entregables.",

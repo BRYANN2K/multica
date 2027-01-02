@@ -624,7 +624,20 @@
       "blocked_sign_in": "{{host}} でのサインインはここでは完了できません。メールアドレスとパスワードを使ってください。",
       "blocked_link": "キャンバスが {{host}} を開こうとしましたが、この画面では開きません。",
       "open_in_browser": "ブラウザーで開く",
-      "dismiss": "閉じる"
+      "dismiss": "閉じる",
+      "start_step": "{{step}} を開始",
+      "move_to_step": "{{step}} に移動",
+      "starts_agent": "{{agent}} がすぐに開始します。",
+      "moved": "{{step}} に移動しました。",
+      "moved_elsewhere": "このタスクは現在 {{step}} にあります。移動しませんでした。",
+      "move_failed": "タスクを {{step}} に移動できませんでした。",
+      "no_next_step": "この後に続くステップはありません。",
+      "approve_moved_elsewhere": "キャンバスで承認しました。その間にタスクが {{step}} に移動されたため、そのままにしました。",
+      "approve_moved_before": "その間にこのタスクは {{step}} に移動されました。何も承認されていません。",
+      "approve_task_unread": "タスクの現在のステップを確認できませんでした。何も承認されていません。",
+      "approve_forbidden": "このキャンバスでのロールでは承認できません。",
+      "approve_busy": "このフレームはまだ描画中です。少し待ってからもう一度お試しください。",
+      "close": "閉じる"
     },
     "canvas_docs": {
       "lead": "このタスクのフレーム、依頼で不足している状態、成果物。",

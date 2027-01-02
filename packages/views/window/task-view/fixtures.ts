@@ -13,6 +13,10 @@ export interface FixtureStep {
   icon?: string;
   view?: string;
   max_returns?: number;
+  /** The lanes that go through it; every one without it. */
+  lanes?: string[];
+  next?: string;
+  handler?: { type: string; id: string | null };
 }
 
 export interface FixtureOptions {
@@ -32,6 +36,8 @@ export interface FixtureOptions {
   pipeline?: boolean;
   agentNames?: string[];
   lane?: string;
+  /** The lanes of every studio, the first being the default. */
+  lanes?: string[];
   /** The automation that opened the task. */
   foundBy?: string;
   /** Optional design canvas URL linked to the project. */
@@ -105,7 +111,9 @@ const workflowOf = (id: string, name: string, steps: FixtureStep[], more: Record
   updated_at: AT,
   steps: steps.map((s) => ({
     status_key: s.key,
-    handler: { type: "agent", id: "agent-1" },
+    handler: s.handler ?? { type: "agent", id: "agent-1" },
+    ...(s.lanes ? { lane_keys: s.lanes } : {}),
+    ...(s.next ? { next_status_key: s.next } : {}),
     instructions: "",
     ...(s.view !== undefined ? { view: s.view } : {}),
     ...(s.max_returns ? { max_returns: s.max_returns } : {}),
@@ -153,7 +161,7 @@ export function fixtureData(options: FixtureOptions = {}) {
   ];
   const current = studios.findIndex((s) => s.steps === steps);
   const workflows = [
-    ...studios.map((s) => workflowOf(`wf-${s.key}`, `${s.name} flow`, s.steps, { lanes: [{ key: "usual", name: "Usual" }] })),
+    ...studios.map((s) => workflowOf(`wf-${s.key}`, `${s.name} flow`, s.steps, { lanes: (options.lanes ?? ["usual"]).map((key) => ({ key, name: key })) })),
     workflowOf("wf-pipeline", "Pipeline", studios.map((s) => ({ key: s.key, name: s.name }))),
   ];
   const statuses = [...studios.flatMap((s) => s.steps), ...studios].map((s, i) => statusOf(s as FixtureStep, i));
@@ -197,6 +205,7 @@ export function fixtureData(options: FixtureOptions = {}) {
     start_date: null,
     due_date: null,
     lane_key: lane ?? null,
+    revision: 3,
     metadata: {},
     ...(foundBy ? { autopilot_origin: { autopilot_id: "auto-1", autopilot_title: foundBy, trigger_source: "schedule" } } : {}),
     labels: [],

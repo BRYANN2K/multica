@@ -652,7 +652,20 @@
       "blocked_sign_in": "La connexion avec {{host}} ne peut pas aboutir ici. Utilisez une adresse e-mail et un mot de passe.",
       "blocked_link": "Le canvas a voulu ouvrir {{host}}, qui reste hors de cette vue.",
       "open_in_browser": "Ouvrir dans le navigateur",
-      "dismiss": "Fermer"
+      "dismiss": "Fermer",
+      "start_step": "Lancer {{step}}",
+      "move_to_step": "Passer à {{step}}",
+      "starts_agent": "{{agent}} commence tout de suite.",
+      "moved": "Passée à {{step}}.",
+      "moved_elsewhere": "Cette tâche est maintenant à l’étape {{step}}. Elle n’a pas été déplacée.",
+      "move_failed": "Impossible de faire passer la tâche à {{step}}.",
+      "no_next_step": "Aucune étape ne suit celle-ci.",
+      "approve_moved_elsewhere": "Approuvé dans le canvas. La tâche était entre-temps passée à {{step}} : elle y est restée.",
+      "approve_moved_before": "Cette tâche est entre-temps passée à {{step}}. Rien n’a été approuvé.",
+      "approve_task_unread": "Impossible de vérifier où en est la tâche. Rien n’a été approuvé.",
+      "approve_forbidden": "Votre rôle sur ce canvas ne permet pas d’approuver.",
+      "approve_busy": "Ce frame est encore en cours de dessin. Réessayez dans un instant.",
+      "close": "Fermer"
     },
     "canvas_docs": {
       "lead": "Les écrans de cette tâche, les états manquants demandés par le brief et les livrables.",
