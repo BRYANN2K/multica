@@ -5,11 +5,12 @@
 
 import {
   Anchor, BookOpenText, Bolt, Brain, Bug, Camera, ClipboardCheck, Cloud, Code, Compass, Crown, Database, DoorOpen, Ear, Eye,
-  Feather, FileText, Flag, Flame, FlaskConical, Gauge, Gem, Ghost, GitMerge, GraduationCap, Hammer, Inbox, KeyRound, Layers, Leaf, Lightbulb,
-  ListFilter, Lock, Mail, Map, Megaphone, Moon, Package, Palette, Phone, Puzzle, RadioTower, Repeat, Rocket, Scale, Scan, ScanLine,
+  Feather, FileText, Flag, Flame, FlaskConical, FolderGit, Gauge, Gem, Ghost, GitMerge, GraduationCap, Hammer, Inbox, KeyRound, Layers, Leaf, Lightbulb,
+  ListChecks, ListFilter, Lock, Mail, Map, Megaphone, Moon, Package, Palette, Phone, Plus, Puzzle, RadioTower, Repeat, Rocket, Scale, Scan, ScanLine,
   Server, ShieldAlert, ShieldCheck, Skull, Sparkles, Stamp, Sun, Target, Terminal, Timer, Truck, Undo2, Wrench,
   type IconComponent,
 } from "@multica/ui/icons";
+import type { IssueStatusSymbol } from "@multica/core/types";
 
 export const STEP_ICONS: Record<string, IconComponent> = {
   lightbulb: Lightbulb,
@@ -72,7 +73,10 @@ export const STEP_ICONS: Record<string, IconComponent> = {
   puzzle: Puzzle,
   layers: Layers,
   repeat: Repeat,
-};
+  "folder-git": FolderGit,
+  "list-checks": ListChecks,
+  plus: Plus,
+} satisfies Record<IssueStatusSymbol, IconComponent>;
 
 export const STEP_ICON_NAMES = Object.keys(STEP_ICONS);
 

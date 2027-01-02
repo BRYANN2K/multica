@@ -448,6 +448,9 @@
     "puzzle": "quebra-cabeça",
     "layers": "camadas",
     "repeat": "repetir",
+    "folder-git": "pasta do projeto",
+    "list-checks": "caixas marcadas",
+    "plus": "mais",
     "scan": "enquadramento",
     "inbox": "caixa de entrada",
     "file-text": "documento"

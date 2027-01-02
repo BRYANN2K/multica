@@ -506,7 +506,7 @@ var issueStatusIcons = []string{
 	"map", "compass", "feather", "palette", "camera", "megaphone", "mail", "phone", "truck",
 	"package", "wrench", "key-round", "lock", "gauge", "timer", "target", "flag", "crown", "gem",
 	"ghost", "skull", "zap", "sparkles", "anchor", "leaf", "sun", "moon", "cloud", "database",
-	"server", "terminal", "puzzle", "layers", "repeat",
+	"server", "terminal", "puzzle", "layers", "repeat", "folder-git", "list-checks", "plus",
 }
 
 // These identifiers describe a drawing, not workflow semantics. Empty selects

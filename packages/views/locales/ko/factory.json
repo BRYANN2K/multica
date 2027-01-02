@@ -424,6 +424,9 @@
     "puzzle": "퍼즐",
     "layers": "레이어",
     "repeat": "반복",
+    "folder-git": "프로젝트 폴더",
+    "list-checks": "체크 항목",
+    "plus": "더하기",
     "scan": "틀",
     "inbox": "받은편지함",
     "file-text": "문서"

@@ -448,6 +448,9 @@
     "puzzle": "Piece",
     "layers": "Layers",
     "repeat": "Again",
+    "folder-git": "Project folder",
+    "list-checks": "Ticked list",
+    "plus": "Add",
     "scan": "Frame",
     "inbox": "Inbox",
     "file-text": "Document"

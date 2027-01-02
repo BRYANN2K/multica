@@ -448,6 +448,9 @@
     "puzzle": "pieza de puzle",
     "layers": "capas",
     "repeat": "repetir",
+    "folder-git": "carpeta de proyecto",
+    "list-checks": "casillas marcadas",
+    "plus": "más",
     "scan": "encuadre",
     "inbox": "bandeja",
     "file-text": "documento"

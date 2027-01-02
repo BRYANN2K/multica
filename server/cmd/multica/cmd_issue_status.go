@@ -37,7 +37,8 @@ list-filter, git-merge, rocket, radio-tower, undo-2, scale, graduation-cap,
 brain, eye, ear, map, compass, feather, palette, camera, megaphone, mail,
 phone, truck, package, wrench, key-round, lock, gauge, timer, target, flag,
 crown, gem, ghost, skull, zap, sparkles, anchor, leaf, sun, moon, cloud,
-database, server, terminal, puzzle, layers, repeat.`
+database, server, terminal, puzzle, layers, repeat, folder-git,
+list-checks, plus.`
 
 type issueStatusDTO struct {
 	ID          string  `json:"id"`
