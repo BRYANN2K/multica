@@ -371,7 +371,7 @@ export function fixtureData(options: FixtureOptions = {}) {
     cases: (options.cases ?? []).map((c, i) => ({
       id: `case-${i}`, kind: "case", result: "unknown", note: "", blocking: false, status_key: status, position: i, author_type: "agent", author_id: "agent-2", ...c,
     })),
-    verdicts: verdicts ? (options.results ?? VERDICTS).map((v) => ({ ...v, note: "", author_type: "agent", author_id: "agent-2" })) : [],
+    verdicts: verdicts ? (options.results ?? VERDICTS).map((v) => ({ ...v, note: "", updated_at: "2026-09-01T10:00:00Z", author_type: "agent", author_id: "agent-2" })) : [],
     pr,
     env: environments ? env : null,
     agents: agentNames.map((name, i) => ({ id: `agent-${i + 1}`, name, workspace_id: WS, avatar_url: null, archived_at: null, runtime_id: "runtime-1" })),

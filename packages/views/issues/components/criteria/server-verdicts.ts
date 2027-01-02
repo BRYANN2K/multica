@@ -1,6 +1,7 @@
-// The verdicts the server keeps on a task's criteria, laid over what was read
-// from its text. A server without them leaves the text as the only source.
+// The verdicts the server keeps on a task's criteria, on the lines read from
+// its text. A task without any leaves the text as the only source.
 
+import { verdictsOf } from "@multica/core/issues/criteria-stand";
 import type { CardCriteria, CriterionState } from "@multica/core/issues/proofs";
 import type { IssueVerdict } from "@multica/core/types";
 
@@ -10,34 +11,26 @@ export type ServerVerdict = NonNullable<CriterionState["verdict"]> & {
   note?: string;
 };
 
-const same = (value: string | null) => (value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
-
-/** The line a server verdict is about, known by its number or its words. */
-export const rowOf = (rows: readonly CriterionState[], criterion: string) => {
-  const name = same(criterion);
-  return name ? rows.findIndex((row) => same(row.id) === name || same(row.text) === name) : -1;
-};
+function said(verdict: IssueVerdict | undefined): ServerVerdict | null {
+  if (verdict?.result !== "pass" && verdict?.result !== "fail") return null;
+  return {
+    value: verdict.result === "pass" ? "held" : "not_held",
+    by: verdict.author_id,
+    byType: verdict.author_type,
+    note: verdict.note || undefined,
+    commentId: "",
+  };
+}
 
 /**
- * The server's verdict wins over the one of the text. `unknown` says nothing,
- * so the text keeps the word. A criterion only the server knows gets its line.
+ * The server's verdicts take the place of those of the text as soon as the task
+ * has one: the two are never mixed. One being checked or unknown leaves its line
+ * without a verdict. A criterion only the server knows gets its line.
  */
 export function withServerVerdicts(card: CardCriteria, verdicts: readonly IssueVerdict[]): CardCriteria {
-  const known = verdicts.filter((v) => v.result === "pass" || v.result === "fail").sort((a, b) => a.position - b.position);
-  if (known.length === 0) return card;
-  const rows = [...card.rows];
-  for (const found of known) {
-    if (!same(found.criterion)) continue;
-    const verdict: ServerVerdict = {
-      value: found.result === "pass" ? "held" : "not_held",
-      by: found.author_id,
-      byType: found.author_type,
-      note: found.note || undefined,
-      commentId: "",
-    };
-    const at = rowOf(rows, found.criterion);
-    if (at >= 0) rows[at] = { ...rows[at]!, verdict };
-    else rows.push({ id: String(rows.length + 1), text: found.criterion, proof: null, verdict });
-  }
-  return { ...card, rows };
+  if (verdicts.length === 0) return card;
+  const { byRow, others } = verdictsOf(card.rows, verdicts);
+  const rows: CriterionState[] = card.rows.map((row, at) => ({ ...row, verdict: said(byRow.get(at)) }));
+  for (const verdict of others) rows.push({ id: String(rows.length + 1), text: verdict.criterion, proof: null, verdict: said(verdict) });
+  return { ...card, rows, unread: card.unread.filter(({ what }) => what !== "verdict") };
 }

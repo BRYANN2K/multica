@@ -6,6 +6,7 @@ import { inboxListOptions } from "@multica/core/inbox/queries";
 import { issueStatusKeys } from "@multica/core/issue-statuses/queries";
 import { issueWorkflowListOptions } from "@multica/core/issue-workflows/queries";
 import { issueKeys, issueTimelineOptions } from "@multica/core/issues/queries";
+import { issueVerdictsOptions } from "@multica/core/factory/queries";
 import { workspaceWaitingSummariesOptions } from "@multica/core/issues/wakeups";
 import { projectListOptions } from "@multica/core/projects";
 import { issueRunFailuresOptions } from "@multica/core/projects/plan-failures";
@@ -117,6 +118,7 @@ export function seedPlan(qc: QueryClient, data: PlanData): void {
   set([...issueKeys.tableAll(WS), "plan-log", "shop"], { entries: data.activity });
   for (const issue of data.issues) {
     set(issueKeys.detail(WS, issue.id), { ...issue, description: data.texts[issue.id] ?? "", metadata: {} });
+    set(issueVerdictsOptions(WS, issue.id).queryKey, { verdicts: [], cases: [], supported: true });
     set(issueTimelineOptions(issue.id).queryKey, data.timelines[issue.id] ?? []);
   }
   for (const [id, pulls] of Object.entries(data.pulls)) {

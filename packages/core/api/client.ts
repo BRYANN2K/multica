@@ -408,6 +408,7 @@ import {
   IssueCardFactsResponseSchema,
   IssueLaneSchema,
   IssueVerdictsSchema,
+  type IssueVerdictLists,
   WindowCountsSchema,
   type IssueCardFacts,
 } from "./factory-schemas";
@@ -473,7 +474,6 @@ import type {
   FactoryTaskPage,
   FactoryTaskState,
   FactoryWorkflow,
-  IssueCase,
   IssueVerdict,
   WindowCounts,
 } from "../types/factory";
@@ -6886,7 +6886,7 @@ export class ApiClient {
     wsId: string,
     issueId: string,
     signal?: AbortSignal,
-  ): Promise<{ verdicts: IssueVerdict[]; cases: IssueCase[]; supported: boolean }> {
+  ): Promise<IssueVerdictLists & { supported: boolean }> {
     return this.fetchFactory(
       `/api/issues/${issueId}/verdicts`,
       wsId,

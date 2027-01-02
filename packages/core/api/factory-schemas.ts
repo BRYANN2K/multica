@@ -128,12 +128,28 @@ const VerdictSchema = z.object({
 // Another kind, from a newer server, is dropped: this app cannot say what it is.
 const CaseSchema = VerdictSchema.extend({ kind: z.enum(["case", "annoyance"]), blocking: z.boolean().catch(false) });
 
-export const IssueVerdictsSchema = z.object({
-  verdicts: rows<IssueVerdict>(VerdictSchema),
-  cases: rows<IssueCase>(CaseSchema),
-}).loose();
+/** Every line understood, but cases of a kind this app does not know. */
+const WholeVerdictsSchema = z.object({
+  verdicts: z.array(VerdictSchema),
+  cases: z.array(z.union([CaseSchema, z.object({ kind: z.string().refine((kind) => kind !== "case" && kind !== "annoyance") })])).default([]),
+});
 
-export const EMPTY_ISSUE_VERDICTS: { verdicts: IssueVerdict[]; cases: IssueCase[] } = { verdicts: [], cases: [] };
+const VerdictListsSchema = z.object({ verdicts: rows<IssueVerdict>(VerdictSchema), cases: rows<IssueCase>(CaseSchema) }).loose();
+
+export interface IssueVerdictLists {
+  verdicts: IssueVerdict[];
+  cases: IssueCase[];
+  /** A part of the answer was not understood: what is missing may be a failure. */
+  unreadable?: boolean;
+}
+
+export const IssueVerdictsSchema = z
+  .object({})
+  .loose()
+  .transform((raw): IssueVerdictLists => ({ ...VerdictListsSchema.parse(raw), unreadable: !WholeVerdictsSchema.safeParse(raw).success }));
+
+/** Of an answer that is not one. A server without the route says so with `supported`. */
+export const EMPTY_ISSUE_VERDICTS: IssueVerdictLists = { verdicts: [], cases: [], unreadable: true };
 
 export const WindowCountsSchema = z.object({
   waiting: count,

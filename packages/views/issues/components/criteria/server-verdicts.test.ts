@@ -18,9 +18,15 @@ const card = {
 };
 
 describe("withServerVerdicts", () => {
-  it("leaves the text alone without a verdict that says something", () => {
+  it("leaves the text alone when the task has none", () => {
     expect(withServerVerdicts(card, [])).toBe(card);
-    expect(withServerVerdicts(card, [verdict("AC-1", "unknown")])).toBe(card);
+  });
+
+  it("never mixes the two: one verdict, even unknown, and the tables no longer speak", () => {
+    const unread = [{ commentId: "c", what: "verdict" as const }, { commentId: "d", what: "proof" as const }];
+    const { rows, unread: left } = withServerVerdicts({ ...card, unread }, [verdict("AC-2", "unknown")]);
+    expect(rows.map((row) => row.verdict)).toEqual([null, null]);
+    expect(left).toEqual([unread[1]]);
   });
 
   it("wins over the text, matched by sentence or by name", () => {

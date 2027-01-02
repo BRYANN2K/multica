@@ -79,6 +79,7 @@
     "./issues/choices": "./issues/choices.ts",
     "./issues/file-order": "./issues/file-order.ts",
     "./issues/criteria": "./issues/criteria.ts",
+    "./issues/criteria-stand": "./issues/criteria-stand.ts",
     "./issues/proofs": "./issues/proofs.ts",
     "./issues/spec-snapshot-store": "./issues/spec-snapshot-store.ts",
     "./issues/blockers": "./issues/blockers.ts",
