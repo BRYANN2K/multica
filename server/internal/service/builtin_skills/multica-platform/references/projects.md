@@ -306,6 +306,21 @@ issue inside a workflow needs none of them.
   handler: do not move a merged issue yourself. A merge that publishes without
   an issue of its own creates one on the release step. An empty key falls back
   to the workspace's setting; `--pr-auto-complete off` keeps an issue out of it.
+- Passing on: in a project with a pipeline, `multica issue pass <issue-id>
+  --workflow <studio> [--contract-file <json>]` starts a linked issue in another
+  studio and moves this one to the workflow's `handed_status_key` (same factory
+  file; `contract_fields` `[{key, name}]` names the free fields of its
+  contracts). Criteria keep their numbers. `multica issue handoffs <issue-id>`
+  reads the links, `multica issue ask-back <issue-id> --question <text>` sends a
+  question to the issue it came from and waits for it, and `multica issue
+  findings <issue-id> --file <json>` makes one linked issue per finding. Running
+  one again gives the same issue.
+- Versions: `multica project resource update <project-id> <resource-id>
+  --release-roads-file <json>` names the roads a version takes, and `multica
+  project delivery <project-id> --version-workflow <workflow>` the workflow of
+  its issue. `multica project versions <project-id>` shows what waits and
+  `multica project prepare-version <project-id>` makes the next one. Merges
+  along a road move the version's issue: do not move it yourself.
 - Verdicts: `multica issue verdict set <issue-id> --criterion <text> --result
   pass|fail|unknown --note <evidence>` records the check of one criterion, and
   `multica issue verdict list <issue-id>` reads them back.
