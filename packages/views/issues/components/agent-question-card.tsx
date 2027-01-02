@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Check, CheckCircle2, ChevronRight, CircleSlash, CornerUpLeft, Loader2 } from "@multica/ui/icons";
@@ -27,6 +27,7 @@ import type { AgentQuestion, AgentQuestionAnswerItem, AgentQuestionItem, Timelin
 import { ActorAvatar } from "../../common/actor-avatar";
 import { ReadonlyContent } from "../../editor";
 import { PanelDisclosure } from "../../layout/panel-nav";
+import { useElementWidth } from "../../factory/use-width";
 import { useT } from "../../i18n";
 import { useRegisterOpenQuestionCard } from "../hooks/use-offscreen-open-question";
 import { useQuestionAnnotations } from "./question-annotations";
@@ -100,12 +101,14 @@ export function CommentBodyContent({ issueId, entry }: { issueId: string; entry:
  * The body of a question comment: the agent's text, then the card. Replaces
  * the Markdown copy in `content`.
  */
-export function AgentQuestionBody({ issueId, entry, question, choiceCards = false }: {
+export function AgentQuestionBody({ issueId, entry, question, choiceCards = false, stackWhenRoomy = false }: {
   issueId: string;
   entry: TimelineEntry;
   question: AgentQuestion;
   /** One single-choice question drawn as cards that answer in one press, under a heading that already says it. */
   choiceCards?: boolean;
+  /** Several questions stand one under the other where there is room, instead of behind tabs. */
+  stackWhenRoomy?: boolean;
 }) {
   const closed = Boolean(entry.question_dismissed || entry.question_answered_at);
   const draftKey = questionDraftKey(issueId, entry.id);
@@ -131,12 +134,15 @@ export function AgentQuestionBody({ issueId, entry, question, choiceCards = fals
         ? <DismissedQuestion question={question} />
         : entry.question_answered_at
           ? <AnsweredQuestion issueId={issueId} entry={entry} question={question} />
-          : <AgentQuestionCard key={draftKey} draftKey={draftKey} request={request} issueId={issueId} entry={entry} question={question} choiceCards={choiceCards} />}
+          : <AgentQuestionCard key={draftKey} draftKey={draftKey} request={request} issueId={issueId} entry={entry} question={question} choiceCards={choiceCards} stackWhenRoomy={stackWhenRoomy} />}
     </>
   );
 }
 
-function AgentQuestionCard({ draftKey, request, issueId, entry, question, choiceCards }: { draftKey: string; request: "answer" | "dismiss" | null; issueId: string; entry: TimelineEntry; question: AgentQuestion; choiceCards: boolean }) {
+/** The least width at which the questions stand one under the other. */
+const STACK_WIDTH = 480;
+
+function AgentQuestionCard({ draftKey, request, issueId, entry, question, choiceCards, stackWhenRoomy }: { draftKey: string; request: "answer" | "dismiss" | null; issueId: string; entry: TimelineEntry; question: AgentQuestion; choiceCards: boolean; stackWhenRoomy: boolean }) {
   const { t } = useT("issues");
   const { getActorName } = useActorName();
   const registerCard = useRegisterOpenQuestionCard(entry.id);
@@ -153,8 +159,9 @@ function AgentQuestionCard({ draftKey, request, issueId, entry, question, choice
   const stored = useQuestionDraftStore((s) => s.cards[draftKey]);
   const { step, drafts, note = "" } = useMemo(() => sanitizeQuestionDraft(stored, questions), [stored, questions]);
   const current = questions[Math.min(step, questions.length - 1)]!;
-  const draft = drafts[current.id];
   const multi = questions.length > 1;
+  const [measureCard, cardWidth] = useElementWidth();
+  const stacked = stackWhenRoomy && multi && cardWidth >= STACK_WIDTH;
   const cards = choiceCards && !multi && current.type === "single";
   const titledTabs = questions.length <= MAX_TITLED_TABS;
   const isLast = step >= questions.length - 1;
@@ -207,14 +214,14 @@ function AgentQuestionCard({ draftKey, request, issueId, entry, question, choice
     choicesRef.current?.focus();
   }, [step]);
 
-  const toggle = (id: string) => {
+  const toggle = (id: string, item: AgentQuestionItem = current) => {
     updateCard((prev) => {
-      const cur = prev.drafts[current.id] ?? { selected: [], other: "" };
-      const selected = current.type === "multiple"
+      const cur = prev.drafts[item.id] ?? { selected: [], other: "" };
+      const selected = item.type === "multiple"
         ? cur.selected.includes(id) ? cur.selected.filter((x) => x !== id) : [...cur.selected, id]
         // Choosing the same option again clears it: the question may stay unanswered.
         : cur.selected.includes(id) ? [] : [id];
-      return { ...prev, drafts: { ...prev.drafts, [current.id]: { ...cur, selected } } };
+      return { ...prev, drafts: { ...prev.drafts, [item.id]: { ...cur, selected } } };
     });
     if (id === OTHER) requestAnimationFrame(() => otherRef.current?.focus());
   };
@@ -279,6 +286,7 @@ function AgentQuestionCard({ draftKey, request, issueId, entry, question, choice
 
   // The card shortcut only advances an answered question. Buttons keep native Enter.
   const advance = () => {
+    if (stacked) return submit();
     if (!currentAnswered) return;
     if (isLast) submit();
     else setStep(step + 1);
@@ -304,7 +312,8 @@ function AgentQuestionCard({ draftKey, request, issueId, entry, question, choice
       advance();
       return;
     }
-    if (inInput || e.metaKey || e.ctrlKey || e.altKey) return;
+    // With every question on screen a figure would not say which one it answers.
+    if (stacked || inInput || e.metaKey || e.ctrlKey || e.altKey) return;
     const n = Number(e.key);
     if (Number.isInteger(n) && n >= 1 && n <= choiceIds.length) {
       e.preventDefault();
@@ -312,16 +321,95 @@ function AgentQuestionCard({ draftKey, request, issueId, entry, question, choice
     }
   };
 
+  // Both the visibility watch and the width are told, and untold, here.
+  const setCard = useCallback(
+    (node: HTMLDivElement | null) => {
+      if (!node) return;
+      registerCard(node);
+      const unmeasure = measureCard(node);
+      return () => {
+        registerCard(null);
+        unmeasure?.();
+      };
+    },
+    [registerCard, measureCard],
+  );
+
+  const choices = (item: AgentQuestionItem, ref?: Ref<HTMLDivElement>) => {
+    const answer = drafts[item.id];
+    return (
+      <div
+        ref={ref}
+        tabIndex={-1}
+        className="-mx-1 mt-3 flex flex-col gap-0.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        role={item.type === "single" ? "radiogroup" : "group"}
+        aria-label={item.title}
+      >
+        {!cards && item.options.map((o, i) => (
+          <OptionRow
+            key={o.id}
+            kind={item.type}
+            index={i + 1}
+            label={o.label}
+            description={o.description}
+            recommended={o.recommended}
+            selected={answer?.selected.includes(o.id) ?? false}
+            disabled={busy}
+            onSelect={() => toggle(o.id, item)}
+          />
+        ))}
+        {item.allow_other && (
+          <OptionRow
+            kind={item.type}
+            index={item.options.length + 1}
+            label={t(($) => $.comment.question.other)}
+            selected={answer?.selected.includes(OTHER) ?? false}
+            disabled={busy}
+            onSelect={() => toggle(OTHER, item)}
+          >
+            {answer?.selected.includes(OTHER) && (
+              <input
+                ref={otherRef}
+                value={answer.other}
+                disabled={busy}
+                maxLength={2000}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  updateCard((prev) => {
+                    const cur = prev.drafts[item.id] ?? { selected: [OTHER], other: "" };
+                    return { ...prev, drafts: { ...prev.drafts, [item.id]: { ...cur, other: value } } };
+                  });
+                }}
+                placeholder={t(($) => $.comment.question.other_placeholder)}
+                aria-label={t(($) => $.comment.question.other_placeholder)}
+                className="mt-1.5 h-8 w-full rounded-md border border-input bg-background px-2.5 text-body outline-none placeholder:text-faint-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring"
+              />
+            )}
+          </OptionRow>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div
-      ref={registerCard}
+      ref={setCard}
       data-testid="agent-question-card"
       data-open-question-id={entry.id}
       tabIndex={-1}
       onKeyDown={onKeyDown}
       className={cn("mt-3 overflow-hidden outline-none", !cards && "rounded-lg border border-border bg-background")}
     >
-      {multi && (
+      {stacked && (
+        <div className="flex items-center gap-2 border-b border-border/60 px-3 py-1.5">
+          <span className="text-micro tabular-nums text-muted-foreground">
+            {answers.length} / {questions.length}
+          </span>
+          <div className="ml-auto">{dismissButton}</div>
+        </div>
+      )}
+      {multi && !stacked && (
         <div className="flex flex-wrap-reverse items-center gap-1 border-b border-border/60 px-2 py-1.5">
           <div role="tablist" className={cn("flex min-w-0 grow items-center gap-1", titledTabs ? "basis-48" : "flex-wrap")}>
             {questions.map((q, i) => {
@@ -358,6 +446,22 @@ function AgentQuestionCard({ draftKey, request, issueId, entry, question, choice
         </div>
       )}
 
+      {stacked ? (
+        <ol className="divide-y divide-border/60">
+          {questions.map((item, i) => (
+            <li key={item.id} className="px-3 pt-3 pb-2">
+              <div className="text-body font-medium">{i + 1}. {item.title}</div>
+              {(item.description || item.type === "multiple") && (
+                <div className="mt-0.5 text-label text-muted-foreground">
+                  {item.description}
+                  {item.type === "multiple" && <span>{item.description ? " " : ""}{t(($) => $.comment.question.multiple_hint)}</span>}
+                </div>
+              )}
+              {choices(item)}
+            </li>
+          ))}
+        </ol>
+      ) : (
       <div className={cards ? "pb-2" : "px-3 pt-3 pb-2"}>
         <div className="flex items-start gap-2">
           <div className={cn("min-w-0 flex-1 text-body font-medium", cards && "sr-only")}>{current.title}</div>
@@ -393,58 +497,9 @@ function AgentQuestionCard({ draftKey, request, issueId, entry, question, choice
             ))}
           </ul>
         )}
-        <div
-          ref={choicesRef}
-          tabIndex={-1}
-          className="-mx-1 mt-3 flex flex-col gap-0.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          role={current.type === "single" ? "radiogroup" : "group"}
-          aria-label={current.title}
-        >
-          {!cards && current.options.map((o, i) => (
-            <OptionRow
-              key={o.id}
-              kind={current.type}
-              index={i + 1}
-              label={o.label}
-              description={o.description}
-              recommended={o.recommended}
-              selected={draft?.selected.includes(o.id) ?? false}
-              disabled={busy}
-              onSelect={() => toggle(o.id)}
-            />
-          ))}
-          {current.allow_other && (
-            <OptionRow
-              kind={current.type}
-              index={current.options.length + 1}
-              label={t(($) => $.comment.question.other)}
-              selected={draft?.selected.includes(OTHER) ?? false}
-              disabled={busy}
-              onSelect={() => toggle(OTHER)}
-            >
-              {draft?.selected.includes(OTHER) && (
-                <input
-                  ref={otherRef}
-                  value={draft.other}
-                  disabled={busy}
-                  maxLength={2000}
-                  onClick={(e) => e.stopPropagation()}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    updateCard((prev) => {
-                      const cur = prev.drafts[current.id] ?? { selected: [OTHER], other: "" };
-                      return { ...prev, drafts: { ...prev.drafts, [current.id]: { ...cur, other: value } } };
-                    });
-                  }}
-                  placeholder={t(($) => $.comment.question.other_placeholder)}
-                  aria-label={t(($) => $.comment.question.other_placeholder)}
-                  className="mt-1.5 h-8 w-full rounded-md border border-input bg-background px-2.5 text-body outline-none placeholder:text-faint-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring"
-                />
-              )}
-            </OptionRow>
-          )}
-        </div>
+        {choices(current, choicesRef)}
       </div>
+      )}
 
       <div className="peer border-t border-border/60 bg-muted/25 transition-colors focus-within:border-border focus-within:bg-background dark:bg-muted/15 dark:focus-within:bg-background">
         {held && annotations.length > 0 && <ReplyAnnotations className="px-3 pt-3" draftKey={held.draftKey}
@@ -477,12 +532,12 @@ function AgentQuestionCard({ draftKey, request, issueId, entry, question, choice
           </span>
         </span>
         <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
-          {multi && step > 0 && (
+          {multi && !stacked && step > 0 && (
             <Button size="sm" variant="ghost" onClick={() => setStep(step - 1)} disabled={busy}>
               {t(($) => $.comment.question.previous)}
             </Button>
           )}
-          {!isLast && (
+          {!isLast && !stacked && (
             <Button size="sm" variant="outline" onClick={() => setStep(step + 1)} disabled={busy} data-testid="agent-question-next">
               {/* Both labels hold the width, so choosing an option does not resize the button. */}
               <span className="grid justify-items-center">
@@ -503,11 +558,11 @@ function AgentQuestionCard({ draftKey, request, issueId, entry, question, choice
               the tab order, so Tab and Enter from the note still go to Next. */}
           <Button
             size="sm"
-            variant={isLast ? "default" : "ghost"}
+            variant={isLast || stacked ? "default" : "ghost"}
             onClick={() => submit()}
             disabled={!canSubmit || busy}
             data-testid="agent-question-submit"
-            className={cn(!isLast && "order-first", !isLast && !canSubmit && "invisible")}
+            className={cn(!isLast && !stacked && "order-first", !isLast && !stacked && !canSubmit && "invisible")}
           >
             {request === "answer" && <Loader2 className="animate-spin motion-reduce:animate-none" />}
             {t(($) => $.comment.question.submit)}
