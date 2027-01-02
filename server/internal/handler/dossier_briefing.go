@@ -18,7 +18,7 @@ var kindNotes = map[string]string{
 	"list":      "one `- ` line per item",
 	"options":   "a `### Name` heading per option, then what it is and costs; a person chooses",
 	"criteria":  "one `- AC-1: ...` line each; a number is never reused",
-	"sources":   "one `- [title](https://...) what it says` line each",
+	"sources":   "one `- [title](https://...) what it says` line each; right after the link, (doc), (official), (code) or (issue) says what kind of source it is when you know it",
 	"findings":  "written only with `multica issue dossier finding`",
 	"unchecked": "one `- ` line per thing not looked at, and why",
 	"code":      "one line per file you read: - `path/file` (exists) what it does; the word in brackets is exists, change or create, for a file that stays, has to change or has to be made",
@@ -60,6 +60,9 @@ func dossierBriefing(issue db.Issue, def *issueworkflow.Definition) string {
 		"    multica issue dossier get <issue-id> [section]\n" +
 		"    multica issue dossier set <issue-id> <section> --base-version <version you read> --content-file <file>\n" +
 		"    multica issue dossier append <issue-id> <section> --content-file <file>\n\n" +
+		"Objections to a section are quoted lines at its top: > Objection 1 (open) **Who**: why. When you disagree with what a section says and it is not yours to change, object instead of rewriting it, and settle an objection only once the section answers it or a person says so. Keep these lines when you write the section:\n\n" +
+		"    multica issue dossier object <issue-id> <section> --content <why>\n" +
+		"    multica issue dossier settle <issue-id> <section> <number>\n\n" +
 		"A refused write means someone changed the section: read it again and keep their words. Leave a section empty rather than fill it with guesses.\n\nSections:\n")
 	help := map[string]string{}
 	if point != nil {
@@ -69,8 +72,18 @@ func dossierBriefing(issue db.Issue, def *issueworkflow.Definition) string {
 	}
 	for _, s := range read.Sections {
 		fmt.Fprintf(&b, "- `%s` (%s)", s.Key, s.Title)
-		if s.Body == "" {
+		objections, rest := dossier.Objections(s.Body)
+		if rest == "" {
 			b.WriteString(" [empty]")
+		}
+		open := 0
+		for _, o := range objections {
+			if !o.Settled {
+				open++
+			}
+		}
+		if open > 0 {
+			fmt.Fprintf(&b, " [contested: %d open]", open)
 		}
 		for _, note := range []string{help[s.Key], kindNotes[s.Kind]} {
 			if note != "" {

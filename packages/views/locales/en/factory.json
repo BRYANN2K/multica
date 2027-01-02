@@ -69,6 +69,8 @@
     "status_gone": "Status deleted",
     "empty_title": "No step yet",
     "empty_description": "Add the steps your work goes through.",
+    "draft_waits": "Changes to this workflow wait to be published. Tasks still follow the version in force.",
+    "draft_review": "Review the changes",
     "error_title": "The factory did not load",
     "error_description": "Check your connection, then try again.",
     "retry": "Try again",

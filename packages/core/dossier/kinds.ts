@@ -9,7 +9,7 @@ const ITEM = /^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?(.*)$/;
 const ENTITY: Record<string, string> = { "&lt;": "<", "&gt;": ">", "&amp;": "&" };
 const withoutEntities = (text: string) => text.replace(/&(?:lt|gt|amp);/g, (entity) => ENTITY[entity]!);
 
-const unescapeMarkdown = (text: string) => withoutEntities(text.replace(/\\([\\`*_{}[\]()#+\-.!|>~<])/g, "$1"));
+export const unescapeMarkdown = (text: string) => withoutEntities(text.replace(/\\([\\`*_{}[\]()#+\-.!|>~<])/g, "$1"));
 
 /** The items of a list section; a line that goes on belongs to its item. */
 export function parseItems(body: string): string[] {
@@ -49,7 +49,14 @@ export interface DossierSource {
   /** Only an http or https address; anything else is shown as text. */
   url: string | null;
   note: string;
+  /** Null when the line does not say. */
+  type: SourceType | null;
 }
+
+/** What a source is, as the word its line carries right after the link: `(doc)`. */
+export const SOURCE_TYPES = ["doc", "official", "code", "issue"] as const;
+export type SourceType = (typeof SOURCE_TYPES)[number];
+const SOURCE_TYPE = new RegExp(`^[\\s:,;–—-]*\\\\?\\(\\s*(${SOURCE_TYPES.join("|")})\\s*\\\\?\\)`, "i");
 
 const LINK = /\[((?:\\.|[^\]\\])*)\]\((<[^>]*>|[^()\s]*(?:\([^()\s]*\)[^()\s]*)*)(?:\s+"[^"]*")?\)/;
 const BARE = /\bhttps?:\/\/[^\s<>()[\]]+/i;
@@ -70,11 +77,14 @@ export function parseSources(body: string): DossierSource[] {
     const bare = link ? null : BARE.exec(item);
     const found = link ?? bare;
     const url = link ? link[2]!.replace(/^<|>$/g, "") : (bare?.[0] ?? "");
-    const rest = found ? item.slice(0, found.index) + item.slice(found.index + found[0].length) : item;
+    const after = found ? item.slice(found.index + found[0].length) : "";
+    const typed = SOURCE_TYPE.exec(after);
+    const type = (typed?.[1]!.toLowerCase() as SourceType | undefined) ?? null;
+    const rest = found ? item.slice(0, found.index) + after.slice(typed?.[0].length ?? 0) : item;
     const note = unescapeMarkdown(rest.replace(/^[\s:,;–—-]+|[\s:,;–—-]+$/g, ""));
-    if (!found) return { label: note, url: null, note: "" };
+    if (!found) return { label: note, url: null, note: "", type: null };
     const safe = web(url);
-    return { label: unescapeMarkdown(link?.[1]?.trim() || url), url: safe, note: safe ? note : `${url} ${note}`.trim() };
+    return { label: unescapeMarkdown(link?.[1]?.trim() || url), url: safe, note: safe ? note : `${url} ${note}`.trim(), type };
   });
 }
 
@@ -100,7 +110,7 @@ export function parseOptions(body: string): { intro: string; options: DossierOpt
     let rest = trimBlank(lines.slice(head.at + 1, heads[i + 1]?.at ?? lines.length).join("\n"));
     let reason = "";
     if (head.chosen) {
-      const quoted = /^(?:>[^\n]*(?:\n|$))+/.exec(rest)?.[0] ?? "";
+      const quoted = /^(?:>(?![ \t]*Objection\b[^\n(]*\()[^\n]*(?:\n|$))+/i.exec(rest)?.[0] ?? "";
       reason = quoted.replace(/^> ?/gm, "").trim();
       rest = trimBlank(rest.slice(quoted.length));
     }

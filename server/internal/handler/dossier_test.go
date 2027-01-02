@@ -336,3 +336,64 @@ func TestEveryKindSaysHowItIsWritten(t *testing.T) {
 func describedIssue(description string) db.Issue {
 	return db.Issue{Description: pgtype.Text{String: description, Valid: true}}
 }
+
+// Who objects is who calls, a person is never held, and an agent that rewrites
+// a section cannot make an objection go away.
+func TestDossierObjections(t *testing.T) {
+	fx := newPersonFixture(t)
+	id := fx.task(t, fx.work, map[string]any{"description": "Ask\n\n## Idee {#idee}\n\nWorte\n\n## Wege {#wege .options}\n\n### A\n\n### B"})
+	path := "/sections/idee"
+	asAgent := func(body map[string]any) *testutil.Response {
+		r := withURLParams(linkRequest(id, "/dossier"+path, "PUT", body), "id", id, "key", "idee")
+		return testutil.Call(t, testHandler.WriteIssueDossierSection, fx.by(t, r, id))
+	}
+	var out struct {
+		Section   dossierSectionResponse
+		Objection int
+	}
+	asAgent(map[string]any{"mode": "objection", "content": "hilft *nicht*", "name": "Jemand", "by": "Jemand", "author": "Jemand"}).Want(http.StatusOK).JSON(&out)
+	var agentName, userName string
+	dbfx.QueryRow(t, `SELECT name FROM agent WHERE id = $1`, fx.agentID).Scan(&agentName)
+	dbfx.QueryRow(t, `SELECT name FROM "user" WHERE id = $1`, testUserID).Scan(&userName)
+	objections, rest := dossier.Objections(out.Section.Content)
+	if out.Objection != 1 || len(objections) != 1 || objections[0].By != agentName || objections[0].Text != "hilft *nicht*" || rest != "Worte" {
+		t.Fatalf("%+v %q", out, rest)
+	}
+	dossierRequest(t, testUserID, "PUT", id, path, map[string]any{"mode": "objection", "content": "zu teuer"}).Want(http.StatusOK).JSON(&out)
+	if objections, _ = dossier.Objections(out.Section.Content); out.Objection != 2 || objections[1].By != userName {
+		t.Fatalf("%+v", objections)
+	}
+
+	// Without its lines: put back for an agent, gone for a person.
+	asAgent(map[string]any{"content": "Neue Worte", "base_version": out.Section.Version}).Want(http.StatusOK).JSON(&out)
+	if objections, rest = dossier.Objections(out.Section.Content); len(objections) != 2 || rest != "Neue Worte" {
+		t.Fatalf("an agent wrote over an objection: %q", out.Section.Content)
+	}
+	asAgent(map[string]any{"mode": "settle", "objection": 1}).Want(http.StatusOK).JSON(&out)
+	dossierRequest(t, testUserID, "PUT", id, path, map[string]any{"mode": "settle", "objection": 7}).Want(http.StatusNotFound)
+	dossierRequest(t, testUserID, "PUT", id, path, map[string]any{"mode": "objection", "content": " "}).Want(http.StatusBadRequest)
+	dossierRequest(t, testUserID, "PUT", id, "/sections/nichts", map[string]any{"mode": "objection", "title": "Nichts", "content": "x"}).Want(http.StatusNotFound)
+	if open := contestedIn(readDescription(t, id)); len(open) != 1 || open[0] != (ContractObjection{Section: "Idee", By: userName, Text: "zu teuer"}) {
+		t.Fatalf("contested = %+v", open)
+	}
+	dossierRequest(t, testUserID, "PUT", id, path, map[string]any{"content": "Nur Worte", "base_version": sectionOf(t, readDossier(t, id), "idee").Version}).Want(http.StatusOK).JSON(&out)
+	if out.Section.Content != "Nur Worte" {
+		t.Fatalf("a person was held: %q", out.Section.Content)
+	}
+}
+
+func readDescription(t *testing.T, id string) string {
+	t.Helper()
+	var text string
+	dbfx.QueryRow(t, `SELECT description FROM issue WHERE id = $1`, id).Scan(&text)
+	return text
+}
+
+func TestDossierBriefingNamesWhatIsContested(t *testing.T) {
+	got := dossierBriefing(describedIssue("Ask\n\n## Idee {#idee}\n\n> Objection 1 (open) **Ada**: nein\n\n> Objection 2 (settled) **Ada**: ja"), nil)
+	for _, want := range []string{"(Idee) [empty] [contested: 1 open]", "dossier object", "dossier settle"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in %q", want, got)
+		}
+	}
+}

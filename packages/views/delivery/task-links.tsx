@@ -92,7 +92,12 @@ const RESULT = { pass: "held", fail: "not_held" } as const;
 
 function ContractLines({ contract }: { contract: Contract }) {
   const { t } = useT("delivery");
+  const { t: dossier } = useT("dossier");
   const lists = [
+    {
+      title: dossier(($) => $.pass.contested),
+      lines: contract.contested.map((c) => dossier(($) => $.pass.contested_by, { section: c.section, name: c.by, text: c.text })),
+    },
     { title: t(($) => $.links.decided), lines: contract.decided },
     ...contract.fields.map((field) => ({ title: field.name, lines: [field.value] })),
     { title: t(($) => $.links.not_checked), lines: contract.not_checked },

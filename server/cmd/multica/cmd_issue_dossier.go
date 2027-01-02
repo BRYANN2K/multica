@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -46,7 +47,8 @@ var issueDossierSetCmd = &cobra.Command{
 		"section is written. --title creates a section that does not exist.\n\n" +
 		"A section's content cannot hold a section heading of its own. Write a\n" +
 		"choice between options as `### Option` headings; criteria as\n" +
-		"`- AC-1: ...` lines; sources as `- [title](https://...) what it says`.",
+		"`- AC-1: ...` lines; sources as `- [title](https://...) (doc) what it says`.\n" +
+		"An agent that leaves out the objections of a section does not remove them.",
 	Args: exactArgs(2),
 	RunE: func(cmd *cobra.Command, args []string) error { return runIssueDossierWrite(cmd, args, "set") },
 }
@@ -71,6 +73,43 @@ var issueDossierFindingCmd = &cobra.Command{
 	RunE: runIssueDossierFinding,
 }
 
+var issueDossierObjectCmd = &cobra.Command{
+	Use:   "object <issue-id> <section-key>",
+	Short: "Object to what a section says",
+	Long: "Write an objection in a section, under your own name, and leave the rest of\n" +
+		"the section as it is. It shows as contested until it is settled. An\n" +
+		"objection stops nobody: the task can still be decided and passed on, and\n" +
+		"what is still contested goes with it.\n\n" +
+		"It is one quoted line of the section, which anyone can edit:\n" +
+		"`> Objection 1 (open) **Name**: why`.",
+	Args: exactArgs(2),
+	RunE: func(cmd *cobra.Command, args []string) error {
+		content, ok, err := resolveTextFlag(cmd, "content")
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return fmt.Errorf("--content, --content-stdin, or --content-file is required")
+		}
+		return putDossierSection(cmd, args, map[string]any{"mode": "objection", "content": content})
+	},
+}
+
+var issueDossierSettleCmd = &cobra.Command{
+	Use:   "settle <issue-id> <section-key> <number>",
+	Short: "Mark an objection to a section as settled",
+	Long: "Mark one objection as settled, by its number. Its words stay in the section\n" +
+		"and are shown folded.",
+	Args: exactArgs(3),
+	RunE: func(cmd *cobra.Command, args []string) error {
+		number, err := strconv.Atoi(args[2])
+		if err != nil || number < 1 {
+			return fmt.Errorf("the number of an objection is 1 or more, got %q", args[2])
+		}
+		return putDossierSection(cmd, args, map[string]any{"mode": "settle", "objection": number})
+	},
+}
+
 var issueDossierStartCmd = &cobra.Command{
 	Use:   "start <issue-id> <starting-point-key>",
 	Short: "Lay the dossier out as a starting point of the workflow does",
@@ -89,7 +128,7 @@ var issueDossierHistoryCmd = &cobra.Command{
 }
 
 func init() {
-	issueDossierCmd.AddCommand(issueDossierGetCmd, issueDossierSetCmd, issueDossierAppendCmd, issueDossierFindingCmd, issueDossierStartCmd, issueDossierHistoryCmd)
+	issueDossierCmd.AddCommand(issueDossierGetCmd, issueDossierSetCmd, issueDossierAppendCmd, issueDossierFindingCmd, issueDossierObjectCmd, issueDossierSettleCmd, issueDossierStartCmd, issueDossierHistoryCmd)
 	issueDossierGetCmd.Flags().String("output", "json", "Output format: json, table or content")
 	for _, cmd := range []*cobra.Command{issueDossierSetCmd, issueDossierAppendCmd} {
 		cmd.Flags().String("content", "", "Section content (Markdown)")
@@ -100,6 +139,12 @@ func init() {
 		cmd.Flags().String("kind", "", "Kind of a section to create: text, list, options, criteria, sources, findings, unchecked, code or diagram")
 		cmd.Flags().String("output", "json", "Output format: json or table")
 	}
+	issueDossierObjectCmd.Flags().String("content", "", "Why, in a few words")
+	issueDossierObjectCmd.Flags().Bool("content-stdin", false, "Read the words from stdin")
+	issueDossierObjectCmd.Flags().String("content-file", "", "Read the words from a UTF-8 file inside the working directory")
+	issueDossierObjectCmd.Flags().Bool("allow-external-file", false, "Allow --content-file to read a path outside the current working directory")
+	issueDossierObjectCmd.Flags().String("output", "json", "Output format: json or table")
+	issueDossierSettleCmd.Flags().String("output", "json", "Output format: json or table")
 	issueDossierSetCmd.Flags().String("base-version", "", "Version of the section you read")
 	issueDossierFindingCmd.Flags().String("title", "", "What was found, in one line (required)")
 	issueDossierFindingCmd.Flags().String("severity", "", "high, medium or low (required)")

@@ -69,6 +69,8 @@
     "status_gone": "Estado eliminado",
     "empty_title": "Todavía no hay pasos",
     "empty_description": "Añade los pasos por los que pasa tu trabajo.",
+    "draft_waits": "Hay cambios de este flujo pendientes de publicar. Las tareas siguen aún la versión en vigor.",
+    "draft_review": "Revisar los cambios",
     "error_title": "La fábrica no se ha cargado",
     "error_description": "Comprueba tu conexión e inténtalo de nuevo.",
     "retry": "Reintentar",

@@ -64,6 +64,8 @@
     "status_gone": "状态已删除",
     "empty_title": "还没有步骤",
     "empty_description": "添加工作要经过的步骤。",
+    "draft_waits": "此工作流有更改等待发布。任务仍按当前生效的版本进行。",
+    "draft_review": "查看更改",
     "error_title": "工厂加载失败",
     "error_description": "请检查网络连接后重试。",
     "retry": "重试",
