@@ -60,6 +60,8 @@ type loosening struct {
 	// seen are the studios being compared, so that workflows naming each other
 	// end.
 	seen map[string]bool
+	// def is the workflow whose steps are being named.
+	def Definition
 }
 
 // CheckLoosening tells whether an agent may put after in force where before is;
@@ -92,8 +94,13 @@ func (l *loosening) offPath(key string) bool {
 	return effective == issuestatus.Blocked || effective == issuestatus.Cancelled
 }
 
+// name is what the workflow in force calls the step.
+func (l *loosening) name(key string) string {
+	return l.def.StepName(key, l.resolver.Name(l.ctx, l.q, key))
+}
+
 func (l *loosening) label(key string) string {
-	return statusLabel(l.resolver.Name(l.ctx, l.q, key), key)
+	return statusLabel(l.name(key), key)
 }
 
 func (l *loosening) compare(before, after InForce, moved map[string]string) error {
@@ -112,6 +119,7 @@ func holdsFor(w InForce, creator string) func(Step) bool {
 }
 
 func (l *loosening) compareFor(before, after InForce, moved map[string]string, creator string) error {
+	l.def = before.Def
 	was, is := holdsFor(before, creator), holdsFor(after, creator)
 	if !slices.ContainsFunc(before.Def.Steps, was) {
 		return nil
@@ -119,7 +127,7 @@ func (l *loosening) compareFor(before, after InForce, moved map[string]string, c
 	refuse := func(step Step, why string) error {
 		return &LoosensPersonError{
 			WorkflowID: before.Def.ID, Workflow: before.Def.Name,
-			Step: step.StatusKey, StepName: l.resolver.Name(l.ctx, l.q, step.StatusKey), Why: why,
+			Step: step.StatusKey, StepName: l.name(step.StatusKey), Why: why,
 		}
 	}
 

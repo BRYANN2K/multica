@@ -10,7 +10,7 @@ import type { IssueWorkflow, Project } from "@multica/core/types";
 import { TruncatedTooltip } from "@multica/ui/components/common/truncated-tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "@multica/ui/components/ui/popover";
 import { ActorAvatar } from "../common/actor-avatar";
-import { useStatusLabel } from "../issues/utils/status-label";
+import { useStepLabel } from "../issues/utils/step-label";
 import { useT } from "../i18n";
 import { useWorkflowSharing, WorkflowHandoffForm } from "./handoff-form";
 import { useWorkflowPermissions } from "./permissions";
@@ -33,7 +33,7 @@ export function ColumnHandoff({
   const { t } = useT("issues");
   const wsId = useWorkspaceId();
   const catalog = useIssueStatuses(wsId);
-  const labelOf = useStatusLabel(wsId);
+  const labelOf = useStepLabel(wsId, workflow);
   const handlerLabel = useStepHandlerLabel(project);
   const { getActorName } = useActorName();
   const { canEditWorkflow: canEdit, canManageProject } = useWorkflowPermissions(project, workflow);

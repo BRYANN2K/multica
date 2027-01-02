@@ -13,7 +13,7 @@ import { cn } from "@multica/ui/lib/utils";
 import { Input } from "@multica/ui/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@multica/ui/components/ui/select";
 import { useT } from "@multica/views/i18n";
-import { useStatusLabel } from "@multica/views/issues/utils/status-label";
+import { usePipelineSteps, useStepLabel, useStepLabels } from "@multica/views/issues/utils/step-label";
 import { Picker } from "../shared/picker";
 import { shortId, type LinkedTask, type TrackerRow } from "./tracker-model";
 import { useFirstSteps, useLinkToTask, useMakeTasks } from "./use-make-tasks";
@@ -59,7 +59,7 @@ export function MakeBox({
 }) {
   const { t } = useT("workbench");
   const { getAgentName } = useActorName();
-  const statusLabel = useStatusLabel(wsId);
+  const taskStep = useStepLabels(wsId);
   const takeId = useId();
   const tickets = rows.map(({ ticket }) => ticket);
   const several = tickets.length > 1;
@@ -80,6 +80,8 @@ export function MakeBox({
   const projectId = (picked ?? rows[0]?.projectId ?? NO_PROJECT) || NO_PROJECT;
   const project = projects.find(({ id }) => id === projectId) ?? null;
   const steps = useFirstSteps(project, studio ? place : undefined);
+  const stepLabel = useStepLabel(wsId, steps.workflow);
+  const studioLabel = useStepLabel(wsId, usePipelineSteps(wsId, project?.id));
   const startIn = then === START ? steps.next?.status : undefined;
 
   // One issue, in a pipeline: it is talked about where the work begins, and the form waits behind.
@@ -114,10 +116,10 @@ export function MakeBox({
   const thenItems = [
     { value: WAIT, label: t(($) => $.tracker.keep) },
     ...(steps.next
-      ? [{ value: START, label: t(($) => $.tracker.start, { step: statusLabel(steps.next.status), agent: getAgentName(steps.next.agentId) }) }]
+      ? [{ value: START, label: t(($) => $.tracker.start, { step: stepLabel(steps.next.status), agent: getAgentName(steps.next.agentId) }) }]
       : []),
   ];
-  const studioItems = steps.studios.map(({ key }) => ({ value: key, label: statusLabel(key) }));
+  const studioItems = steps.studios.map(({ key }) => ({ value: key, label: studioLabel(key) }));
   const trackers = [...new Set(tickets.map(({ provider }) => provider))];
 
   const fields = (
@@ -216,7 +218,7 @@ export function MakeBox({
         <Collapsible>
           <CollapsibleTrigger className="group flex max-w-full items-center gap-1 rounded-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
             <ChevronRight aria-hidden className="size-3.5 shrink-0 transition-transform group-data-panel-open:rotate-90" />
-            <span className="truncate">{[project?.title, statusLabel(begin.status)].filter(Boolean).join(" · ")}</span>
+            <span className="truncate">{[project?.title, stepLabel(begin.status)].filter(Boolean).join(" · ")}</span>
           </CollapsibleTrigger>
           <CollapsibleContent className="pt-3">{fields}</CollapsibleContent>
         </Collapsible>
@@ -235,7 +237,7 @@ export function MakeBox({
         {begin && where ? (
           <Button type="submit" size="sm" data-tracker-make disabled={busy || !title}>
             <MessagesSquare />
-            {t(($) => $.tracker.discuss_in, { studio: statusLabel(where.key) })}
+            {t(($) => $.tracker.discuss_in, { studio: studioLabel(where.key) })}
           </Button>
         ) : null}
         <Button
@@ -263,7 +265,7 @@ export function MakeBox({
               {t(($) => $.tracker.add_to)}
             </Button>
           }
-          groups={[{ items: tasks.map((task) => ({ value: task.id, label: `${task.identifier} ${task.title}`, detail: statusLabel(task.status) })) }]}
+          groups={[{ items: tasks.map((task) => ({ value: task.id, label: `${task.identifier} ${task.title}`, detail: taskStep(task, task.status) })) }]}
           onPick={(id) => {
             const task = tasks.find((one) => one.id === id);
             if (task) link.mutate({ task, tickets }, {

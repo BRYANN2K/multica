@@ -44,6 +44,8 @@ export function useFirstSteps(project: Project | null, studio?: string | null) {
     /** The studios a task can start in; none without a pipeline. */
     studios,
     studio: chosen ?? null,
+    /** The workflow the task follows, which names its steps. */
+    workflow,
     next: next?.handler?.type === "agent" && next.handler.id ? { status: next.status_key, agentId: next.handler.id } : null,
   };
 }

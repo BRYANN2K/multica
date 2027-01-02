@@ -67,8 +67,10 @@ type FactoryDraftStep struct {
 	ModelSetting *modelsetting.Setting            `json:"model_setting,omitempty"`
 	LaneModels   *map[string]modelsetting.Setting `json:"lane_models,omitempty"`
 	CodeRole     *string                          `json:"code_role,omitempty"`
-	// Optional likewise.
-	Optional *bool `json:"optional,omitempty"`
+	// Optional, the name and the icon likewise.
+	Optional *bool   `json:"optional,omitempty"`
+	Name     *string `json:"name,omitempty"`
+	Icon     *string `json:"icon,omitempty"`
 }
 
 // workflowVersion is the version of a workflow as clients send it back.
@@ -147,6 +149,8 @@ func (d FactoryDraftDocument) writeRequest() IssueWorkflowWriteRequest {
 			NextStatusKey:       s.NextStatusKey,
 			BackStatusKey:       s.BackStatusKey,
 			RouteByInstructions: &route,
+			Name:                s.Name,
+			Icon:                s.Icon,
 			ZoneKey:             &zone,
 			LaneKeys:            &lanes,
 			Gate:                &gate,
@@ -251,6 +255,8 @@ func stepFactoryInputs(inputs []IssueWorkflowStepInput, steps []issueworkflow.St
 			continue
 		}
 		out[key] = issueworkflow.StepFactoryInput{
+			Name:            in.Name,
+			Icon:            in.Icon,
 			ZoneKey:         in.ZoneKey,
 			LaneKeys:        in.LaneKeys,
 			Gate:            in.Gate,

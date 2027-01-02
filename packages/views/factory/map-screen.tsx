@@ -73,7 +73,7 @@ export function MapScreen({ workflow, projectId, plain = false, onTask }: MapScr
   const url = useFactoryUrl();
   const windowHost = useWindowHost();
   const online = useOnline();
-  const names = useFactoryNames();
+  const names = useFactoryNames(workflow);
   const days = useFactoryUiStore((s) => s.days);
   const model = useFactoryModel(workflow);
   const { t: tm } = useT("model");

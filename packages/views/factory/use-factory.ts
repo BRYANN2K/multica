@@ -5,6 +5,7 @@ import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { api } from "@multica/core/api";
 import { agentTaskSnapshotOptions } from "@multica/core/agents";
 import { factoryLiveOptions } from "@multica/core/factory/queries";
+import { stepLook, type NamedSteps } from "@multica/core/factory/step-name";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { inboxListOptions } from "@multica/core/inbox/queries";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
@@ -24,8 +25,11 @@ export function projectsOf(workflow: Pick<FactoryWorkflow, "id" | "is_default">,
   return projects.filter((p) => (p.workflow_id ? p.workflow_id === workflow.id : workflow.is_default));
 }
 
-/** Who and what a map names, resolved against the workspace. */
-export function useFactoryNames() {
+/**
+ * Who and what a map names, resolved against the workspace. With a workflow,
+ * its steps are named and drawn as it says; `labelOf` is always the status.
+ */
+export function useFactoryNames(workflow?: NamedSteps) {
   const wsId = useWorkspaceId();
   const catalog = useIssueStatuses(wsId);
   const labelOf = useStatusLabel(wsId);
@@ -40,13 +44,13 @@ export function useFactoryNames() {
   return useMemo(() => {
     const statusOf = (key: string): StatusInfo => {
       const entry = catalog.entryOf(key);
-      return {
+      return stepLook(workflow, key, {
         name: labelOf(key),
         category: catalog.categoryOf(key),
         color: catalog.colorOf(key) ?? null,
         icon: catalog.iconOf(key) ?? null,
         missing: !catalog.isPending && !catalog.isError && !entry && !["backlog", "todo", "in_progress", "in_review", "blocked", "done", "cancelled"].includes(key),
-      };
+      });
     };
     const actorOf = (type: "agent" | "squad" | "member", id: string): ActorInfo => {
       const found =
@@ -60,7 +64,7 @@ export function useFactoryNames() {
       return { name: t(($) => $.gone[type]), missing: true };
     };
     return { statusOf, actorOf, labelOf, catalog, agents: agentList, members: memberList, squads: squadList, ready };
-  }, [catalog, labelOf, agentList, memberList, squadList, ready, t]);
+  }, [workflow, catalog, labelOf, agentList, memberList, squadList, ready, t]);
 }
 
 export function useModelWords(): ModelWords {
@@ -77,7 +81,7 @@ export function useModelWords(): ModelWords {
 }
 
 export function useFactoryModel(workflow: Pick<FactoryWorkflow, "steps" | "lanes" | "zones" | "default_lane_key" | "merged_status_key" | "released_status_key">): FactoryModel {
-  const names = useFactoryNames();
+  const names = useFactoryNames(workflow);
   const words = useModelWords();
   return useMemo(() => buildModel(workflow, names.statusOf, names.actorOf, words), [workflow, names, words]);
 }

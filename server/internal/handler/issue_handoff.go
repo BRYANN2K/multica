@@ -207,7 +207,7 @@ func readProjectStudios(ctx context.Context, q *db.Queries, project db.Project) 
 		}
 		out.byWorkflow[step.ChildWorkflowID] = studioRef{
 			WorkflowID: step.ChildWorkflowID, StepKey: step.StatusKey,
-			Name:         resolver.Name(ctx, q, step.StatusKey),
+			Name:         def.StepName(step.StatusKey, resolver.Name(ctx, q, step.StatusKey)),
 			WorkflowName: out.names[step.ChildWorkflowID],
 		}
 	}

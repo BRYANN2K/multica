@@ -30,7 +30,7 @@ import { PassOn } from "../dossier/pass-on";
 import { FactorySelect } from "../factory/select";
 import { useT } from "../i18n";
 import { useCardCriteria } from "../issues/components/criteria/criteria-section";
-import { useStatusLabel } from "../issues/utils/status-label";
+import { useTaskStepLabel } from "../issues/utils/step-label";
 import { useNavigation } from "../navigation";
 import { useDesignHandoff } from "../window/task-view/use-design-handoff";
 import { StepMark } from "../window/task-frame/step-mark";
@@ -119,7 +119,7 @@ type Passing = ReturnType<typeof usePassing>;
 function PassForm({ issue, passing, pass, onClose }: { issue: Issue; passing: Passing; pass: ReturnType<typeof usePassIssue>; onClose: () => void }) {
   const { t } = useT("delivery");
   const wsId = useWorkspaceId();
-  const stepName = useStatusLabel(wsId);
+  const stepName = useTaskStepLabel(issue);
   const { categoryOf } = useIssueStatuses(wsId);
   const timeline = useQuery(issueTimelineOptions(issue.id));
   const pulls = useQuery(issuePullRequestsOptions(issue.id));

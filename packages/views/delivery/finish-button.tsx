@@ -5,11 +5,10 @@
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import type { Issue, IssueStatus } from "@multica/core/types";
-import { useWorkspaceId } from "@multica/core/hooks";
 import { Button } from "@multica/ui/components/ui/button";
 import { useT } from "../i18n";
 import { useTaskWorkflow } from "../issues/components/task-flow";
-import { useStatusLabel } from "../issues/utils/status-label";
+import { useTaskStepLabel } from "../issues/utils/step-label";
 import { useStepExits } from "../task-chat/step-exits";
 import { useGuardedMove } from "../window/task-view/use-guarded-move";
 
@@ -18,7 +17,7 @@ type ButtonLook = Pick<React.ComponentProps<typeof Button>, "size" | "className"
 export function FinishButton({ issue, onDone, disabled, ...look }: { issue: Issue; onDone?: () => void } & ButtonLook) {
   const { t } = useT("delivery");
   const { t: tFactory } = useT("factory");
-  const stepName = useStatusLabel(useWorkspaceId());
+  const stepName = useTaskStepLabel(issue);
   const { next, ends, merge, pending } = useStepExits(issue, useTaskWorkflow(issue), []);
   const { move } = useGuardedMove(issue);
   const sending = useRef(false);

@@ -335,6 +335,7 @@ export type ChangeKind =
   | "returns"
   | "child"
   | "step_lanes"
+  | "own_name"
   | "step_zone"
   | "view"
   | "look"
@@ -382,6 +383,7 @@ export function changes(base: Draft, next: Draft): Change[] {
     if (!same(list(a.lane_keys), list(b.lane_keys))) out.push({ kind: "step_lanes", key });
     if ((a.zone_key ?? "") !== (b.zone_key ?? "")) out.push({ kind: "step_zone", key });
     if ((a.view ?? "") !== (b.view ?? "")) out.push({ kind: "view", key });
+    if ((a.name ?? "").trim() !== (b.name ?? "").trim() || (a.icon ?? "") !== (b.icon ?? "")) out.push({ kind: "own_name", key });
   }
   for (const key of Object.keys(next.status_edits ?? {})) out.push({ kind: "look", key });
   const compare = (kind: "lane" | "zone", a: { key: string }[], b: { key: string }[]) => {

@@ -198,7 +198,7 @@ func (r *personRoad) standing() (string, error) {
 
 // refuse is the error for a step that waits for a person.
 func (r *personRoad) refuse(step Step, e WaitsForPersonError) error {
-	e.Step, e.StepName = step.StatusKey, r.resolver.Name(r.ctx, r.q, step.StatusKey)
+	e.Step, e.StepName = step.StatusKey, r.def.StepName(step.StatusKey, r.resolver.Name(r.ctx, r.q, step.StatusKey))
 	e.There = e.Act != ActEnter && step.StatusKey == r.issue.Status
 	e.PersonID, _ = PersonOf(step, r.project, r.issue)
 	if user, err := r.q.GetUser(r.ctx, e.PersonID); err == nil {

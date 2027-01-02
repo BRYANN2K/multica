@@ -32,7 +32,7 @@ import (
 const issueStatusIconHelp = `Shapes: dotted, circle, half, three_quarters,
 check, slash, cross. Symbols:
 lightbulb, book-open-text, clipboard-check, stamp, code, hammer,
-shield-check, shield-alert, scan-line, door-open, flask-conical, bug, flame,
+shield-check, shield-alert, scan-line, scan, inbox, file-text, door-open, flask-conical, bug, flame,
 list-filter, git-merge, rocket, radio-tower, undo-2, scale, graduation-cap,
 brain, eye, ear, map, compass, feather, palette, camera, megaphone, mail,
 phone, truck, package, wrench, key-round, lock, gauge, timer, target, flag,

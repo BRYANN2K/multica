@@ -27,7 +27,8 @@ import { cn } from "@multica/ui/lib/utils";
 import { ActorAvatar } from "../common/actor-avatar";
 import { StartingGlyph } from "../factory/starting-glyph";
 import { useT } from "../i18n";
-import { useStatusLabel } from "../issues/utils/status-label";
+import { useStepLabel } from "../issues/utils/step-label";
+import { StartModelChip } from "../model-setting";
 import { ViewEmpty, ViewFailed, ViewLoading } from "../window/task-view/shell";
 import { StartCards, StartFields } from "./start-cards";
 import { StartComposer, type StartComposerRef } from "./start-composer";
@@ -73,7 +74,7 @@ const BLANK = emptyStartDraft();
 function Start({ workflow, projects, projectId, startKey, onCreated, className }: StudioStartProps & { workflow: FactoryWorkflow; projects: Project[] }) {
   const { t } = useT("dossier");
   const wsId = useWorkspaceId();
-  const stepName = useStatusLabel(wsId);
+  const stepName = useStepLabel(wsId, workflow);
   const { isParked } = useIssueStatuses(wsId);
   const { getActorName } = useActorName();
   const draft = useStartDraftStore((s) => s.drafts[workflow.id]) ?? BLANK;
@@ -99,6 +100,13 @@ function Start({ workflow, projects, projectId, startKey, onCreated, className }
   };
   const write = (patch: Parameters<typeof edit>[1]) => edit(workflow.id, asked ? { startKey: asked, ...patch } : patch);
 
+  const first = firstStep(workflow, point?.lane_key, isParked)?.status_key;
+  // Whoever is chosen takes the first step; else the first agent its own.
+  const worker = draft.assignee ?? reader;
+  const worksOn = (draft.assignee ? first : reader?.stepKey) ?? "";
+  // One chosen for another step, on another lane, is not this one's.
+  const model = draft.model?.stepKey === worksOn ? draft.model : undefined;
+
   const send = async (text: string) => {
     if (sending.current) return;
     const fields = point?.fields ?? [];
@@ -118,6 +126,7 @@ function Start({ workflow, projects, projectId, startKey, onCreated, className }
 
     sending.current = true;
     const { requestKey } = draft;
+    const chosen = model ? { model_settings: { [model.stepKey]: model.setting } } : undefined;
     useStartDraftStore.getState().send(workflow.id);
     try {
       const attached = uploadedAttachments(draft.attachments).filter((a) => contentReferencesAttachment(text, a));
@@ -133,8 +142,8 @@ function Start({ workflow, projects, projectId, startKey, onCreated, className }
         ...(draft.assignee ? { assignee_type: draft.assignee.type, assignee_id: draft.assignee.id } : {}),
         // A server that knows no starting points is told the step itself.
         ...(point
-          ? { start: { key: point.key, answers, ...(areas.length > 0 ? { areas: looked.map((a) => a.key) } : {}) } }
-          : { status: firstStep(workflow, undefined, isParked)?.status_key }),
+          ? { start: { key: point.key, answers, ...(areas.length > 0 ? { areas: looked.map((a) => a.key) } : {}), ...chosen } }
+          : { status: firstStep(workflow, undefined, isParked)?.status_key, ...(chosen ? { start: { key: "", ...chosen } } : {}) }),
       });
       useStartDraftStore.getState().finish(workflow.id, requestKey);
       onCreated(issue);
@@ -147,7 +156,6 @@ function Start({ workflow, projects, projectId, startKey, onCreated, className }
 
   const who = draft.assignee ?? reader ?? handler;
   const name = who ? getActorName(who.type, who.id) : workflow.name;
-  const first = firstStep(workflow, point?.lane_key, isParked)?.status_key;
   const heading = (
     <span className="flex min-w-0 items-center gap-2 text-body font-semibold">
       {who ? <ActorAvatar actorType={who.type} actorId={who.id} size="sm" /> : <CircleDot aria-hidden className="size-4 shrink-0 text-brand" />}
@@ -181,6 +189,17 @@ function Start({ workflow, projects, projectId, startKey, onCreated, className }
             projects={projects}
             project={starting.project}
             by={handler ? getActorName(handler.type, handler.id) : first ? stepName(first) : null}
+            control={
+              <StartModelChip
+                workflow={workflow}
+                stepKey={worksOn}
+                laneKey={point?.lane_key ?? workflow.default_lane_key ?? workflow.lanes?.[0]?.key}
+                who={worker}
+                value={model?.setting}
+                onChange={(setting) => write({ model: setting && { stepKey: worksOn, setting } })}
+                className="max-w-36"
+              />
+            }
             sending={starting.pending}
             onSend={(text) => void send(text)}
           />

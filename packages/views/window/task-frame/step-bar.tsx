@@ -241,7 +241,6 @@ export function useTaskStepBar(issue: Issue): { steps: StepBarStep[] | null; col
   const wsId = useWorkspaceId();
   const { t } = useT("factory");
   const me = useAuthStore((s) => s.user?.id) ?? null;
-  const names = useFactoryNames();
   const workflows = useQuery(issueWorkflowListOptions(wsId)).data as FactoryWorkflow[] | undefined;
   const projects = useQuery(projectListOptions(wsId)).data;
   const project = projects?.find((p) => p.id === issue.project_id);
@@ -249,6 +248,7 @@ export function useTaskStepBar(issue: Issue): { steps: StepBarStep[] | null; col
     workflows?.find((w) => w.id === issue.workflow_id) ??
     workflows?.find((w) => w.id === project?.workflow_id) ??
     (defaultWorkflow(workflows) as FactoryWorkflow | null);
+  const names = useFactoryNames(workflow);
   const timeline = useQuery(issueTimelineOptions(issue.id)).data;
   const facts = useQuery(issueCardFactsOptions(wsId, [issue.id])).data?.byId.get(issue.id);
   const pipeline = useQuery({ ...projectPipelineOptions(wsId, issue.project_id ?? ""), enabled: !!issue.project_id }).data;

@@ -4,8 +4,7 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useWorkspaceId } from "@multica/core/hooks";
-import { useStatusLabel } from "../../../issues/utils/status-label";
+import { useTaskStepLabel } from "../../../issues/utils/step-label";
 import { issueAttachmentsOptions, issueTasksOptions, issueTimelineOptions } from "@multica/core/issues/queries";
 import { deliverableInventoryFromAttachments } from "@multica/core/attachments/deliverables";
 import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
@@ -26,11 +25,10 @@ export function Activity({ issue, guest, onOpenChat }: { issue: Issue; guest: bo
   const { t: issues } = useT("issues");
   const locale = useLocale();
   const timeAgo = useTimeAgo();
-  const wsId = useWorkspaceId();
   const paths = useWorkspacePaths();
   const { push } = useNavigation();
   const { getActorName } = useActorName();
-  const statusName = useStatusLabel(wsId);
+  const statusName = useTaskStepLabel(issue);
   const query = useQuery(issueTimelineOptions(issue.id));
   const { data: tasks } = useQuery({ ...issueTasksOptions(issue.id), enabled: !guest });
   const { data: attachments } = useQuery(issueAttachmentsOptions(issue.id));

@@ -8,7 +8,7 @@ import {
 } from "@multica/core/issues";
 import { IssueFlowCard } from "../../workflows/issue-flow-card";
 import { IssueAppRequests } from "../../common/app-requests";
-import { useStatusLabel } from "../utils/status-label";
+import { useTaskStepLabel } from "../utils/step-label";
 import { latestSquadHandoffRound, type ActivityT } from "./activity-text";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, useId, memo, Fragment, type ComponentProps, type ReactNode } from "react";
@@ -1124,6 +1124,9 @@ export interface IssueDetailInboxHost {
   item?: InboxItem;
 }
 
+/** A task that is still loading. */
+const NO_WORKFLOW = { workflow_id: null, project_id: null };
+
 interface IssueDetailProps {
   onOpenBrowser?: () => void;
   issueId: string;
@@ -1463,7 +1466,6 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     enabled: (query) => query.state.data !== undefined,
   });
   const { getActorName } = useActorName();
-  const resolveStatusLabel = useStatusLabel(wsId);
   // Activity and issue visuals share the catalog's custom geometry and color;
   // built-ins keep their fixed glyph and semantic token.
   const { categoryOf: resolveStatusCategory, colorOf: resolveStatusColor, iconOf: resolveStatusIcon } =
@@ -1990,6 +1992,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     },
   });
   const { data: issue = null, isLoading: issueLoading, refetch: refetchIssue } = issueQuery;
+  const resolveStatusLabel = useTaskStepLabel(issue ?? NO_WORKFLOW);
   // The title, with the status and assignee under it when the sidebar is off
   // screen. Once it has scrolled away the header takes over from it.
   const titleBlockRef = useRef<HTMLDivElement | null>(null);
@@ -5022,7 +5025,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
               <TaskPath issue={issue} timeline={timeline} tasks={commentTasks} onMove={guest ? undefined : (status) => handleUpdateField({ status })} />
               {!guest && (
                 <div className="mt-3 empty:hidden">
-                  <HoldNotice issueId={issue.id} />
+                  <HoldNotice issue={issue} />
                 </div>
               )}
               <TaskNow tasks={commentTasks} attachments={issueAttachments} readOnly={guest} />

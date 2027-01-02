@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useReducedMotion } from "@multica/core/appearance";
+import type { NamedSteps } from "@multica/core/factory/step-name";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
 import { cn } from "@multica/ui/lib/utils";
@@ -13,17 +14,19 @@ import { AppLink, useNavigation } from "../../navigation";
 import { useListKeys } from "../list-keys";
 import { Slide } from "../slide";
 import { StepMark } from "../task-frame/step-mark";
+import { usePipelineSteps } from "../../issues/utils/step-label";
 import { StepChip, studioColor, useStatusLook } from "./look";
 import { useTaskFacts, type Pipeline, type PipelineTask } from "./use-pipeline";
 
 const CARD = 76;
 
-export function Columns({ pipeline }: { pipeline: Pipeline }) {
+export function Columns({ pipeline, projectId }: { pipeline: Pipeline; projectId: string }) {
   const { t } = useT("factory");
   const wsId = useWorkspaceId();
   const paths = useWorkspacePaths();
   const { push } = useNavigation();
   const { columns, tasks } = pipeline;
+  const studios = usePipelineSteps(wsId, projectId);
   const byColumn = useMemo(() => {
     const out: PipelineTask[][] = columns.map(() => []);
     for (const task of tasks) out[task.place.column]?.push(task);
@@ -55,6 +58,7 @@ export function Columns({ pipeline }: { pipeline: Pipeline }) {
         <Column
           key={column.key || "own"}
           wsId={wsId}
+          studios={studios}
           columnKey={column.key}
           name={column.workflow?.name ?? t(($) => $.pipeline.outside)}
           tasks={byColumn[i]!}
@@ -71,6 +75,7 @@ export function Columns({ pipeline }: { pipeline: Pipeline }) {
 
 function Column({
   wsId,
+  studios,
   columnKey,
   name,
   tasks,
@@ -81,6 +86,8 @@ function Column({
   href,
 }: {
   wsId: string;
+  /** The pipeline, whose steps name the studios. */
+  studios: NamedSteps;
   /** The studio's step; "" for a column that is none, named by `name`. */
   columnKey: string;
   name: string;
@@ -93,7 +100,7 @@ function Column({
 }) {
   const look = useStatusLook(wsId);
   const still = useReducedMotion();
-  const studio = columnKey ? look(columnKey) : null;
+  const studio = columnKey ? look(columnKey, studios) : null;
   const scroller = useRef<HTMLDivElement>(null);
   const list = useVirtualizer({
     count: tasks.length,
@@ -138,7 +145,7 @@ function Column({
             {items.map((item) => {
               const task = tasks[item.index]!;
               const { issue } = task;
-              const step = look(issue.status);
+              const step = look(issue.status, task.place.workflow);
               const facts = factsOf(issue);
               const state = facts.blocked ? "blocked" : facts.held ? "held" : facts.failed ? "failed" : facts.waiting ? "waiting" : "current";
               return (

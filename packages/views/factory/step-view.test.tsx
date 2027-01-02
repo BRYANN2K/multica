@@ -10,7 +10,7 @@ import { getTestResources } from "../test/i18n";
 import { FixtureWorkspace } from "../window/task-view/fixture-workspace";
 import { fixtureApi, fixtureData } from "../window/task-view/fixtures";
 import { changes, draftOf, writeOf } from "./draft";
-import type { FactoryStepModel } from "./model";
+import type { FactoryStepModel, StatusInfo } from "./model";
 import { StepEditor } from "./step-editor";
 
 afterEach(cleanup);
@@ -54,6 +54,7 @@ function editor(view: string | undefined, canEdit = true) {
         draft={draft}
         step={step}
         model={{ status: { name: "Shape", color: "#3b82f6", icon: null, category: "started" }, lanes: [] } as unknown as FactoryStepModel}
+        status={{ name: "Shape", color: "#3b82f6", icon: null, category: "started" } as StatusInfo}
         edit={edit}
         canEdit={canEdit}
         workflowId="wf-1"

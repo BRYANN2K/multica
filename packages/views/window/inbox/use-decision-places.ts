@@ -3,6 +3,7 @@
 /** Where each decision's task stands: its studio and step, as the workspace names them. */
 
 import { useQuery } from "@tanstack/react-query";
+import { stepLook, stepName } from "@multica/core/factory/step-name";
 import { pipelineStudios, taskWorkflow } from "@multica/core/factory/tracks";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import { issueWorkflowListOptions } from "@multica/core/issue-workflows";
@@ -31,10 +32,16 @@ export function useDecisionPlaces(wsId: string, decisions: readonly Decision[], 
     const issue = decision.card?.issue;
     const workflow = issue ? taskWorkflow(workflows, project, issue) : null;
     const studio = workflow ? pipelineStudios(workflows, project).find((s) => s.workflow.id === workflow.id) : undefined;
+    const pipeline = studio && workflows?.find((w) => w.id === project?.pipeline_workflow_id);
     return {
-      studio: studio ? { name: label(studio.key), color: paletteColor(catalog.colorOf(studio.key)) ?? undefined } : null,
+      studio: studio ? { name: stepName(pipeline, studio.key, label(studio.key)), color: paletteColor(catalog.colorOf(studio.key)) ?? undefined } : null,
       step: issue
-        ? { key: issue.status, name: label(issue.status), category: catalog.categoryOf(issue.status), icon: catalog.iconOf(issue.status) }
+        ? stepLook(workflow, issue.status, {
+            key: issue.status,
+            name: label(issue.status),
+            category: catalog.categoryOf(issue.status),
+            icon: catalog.iconOf(issue.status),
+          })
         : null,
       project: several || !studio ? (project?.title ?? null) : null,
     };

@@ -1,6 +1,6 @@
 "use client";
 
-// The studios of the project in view, named and drawn from the status catalog.
+// The studios of the project in view, named and drawn by the pipeline, else from the status catalog.
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -46,10 +46,10 @@ export function useStudioList(wsId: string, raw: readonly ProjectStudio[] | unde
         return {
           key,
           workflowId: studio.workflow_id,
-          label: known ? labelOf(key) : studio.name || studio.workflow_name || key,
+          label: studio.own_name || (known ? labelOf(key) : studio.name || studio.workflow_name || key),
           known,
           category: catalog.categoryOf(key),
-          icon: catalog.iconOf(key),
+          icon: studio.own_icon || catalog.iconOf(key),
           color: paletteColor(catalog.colorOf(key)) ?? undefined,
           hex: entry?.color ?? null,
           total: studio.open ?? studio.total,

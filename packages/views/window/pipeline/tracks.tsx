@@ -18,6 +18,7 @@ import { useT } from "../../i18n";
 import { AppLink, useNavigation } from "../../navigation";
 import { useListKeys } from "../list-keys";
 import { Slide } from "../slide";
+import { usePipelineSteps } from "../../issues/utils/step-label";
 import { Marks, studioColor, useStatusLook } from "./look";
 import { useLinks, useTaskFacts, type Pipeline, type PipelineTask, type TaskFacts } from "./use-pipeline";
 
@@ -33,6 +34,7 @@ export function Tracks({ project, pipeline }: { project: Project; pipeline: Pipe
   const { t } = useT("factory");
   const wsId = useWorkspaceId();
   const look = useStatusLook(wsId);
+  const studios = usePipelineSteps(wsId, project.id);
   const paths = useWorkspacePaths();
   const { push } = useNavigation();
   const still = useReducedMotion();
@@ -98,7 +100,7 @@ export function Tracks({ project, pipeline }: { project: Project; pipeline: Pipe
   // The column an outside task is in has no one name.
   const columnName = (i: number) => {
     const column = columns[i]!;
-    if (column.studio) return look(column.key).label;
+    if (column.studio) return look(column.key, studios).label;
     return column.workflow?.name ?? t(($) => $.pipeline.outside);
   };
   const tabbed = tasks.some((task) => task.issue.id === cursor) ? cursor : tasks[first]?.issue.id;
@@ -112,7 +114,7 @@ export function Tracks({ project, pipeline }: { project: Project; pipeline: Pipe
         >
           <span className="truncate text-caption text-muted-foreground">{t(($) => $.pipeline.furthest)}</span>
           {columns.map((column, i) => {
-            const studio = column.studio ? look(column.key) : null;
+            const studio = column.studio ? look(column.key, studios) : null;
             return (
               <h2 key={column.key || "own"} style={studioColor(studio?.color)} className="flex min-w-0 items-center gap-1.5 text-label font-semibold">
                 {studio && <StepMark statusKey={column.key} category={studio.category} icon={studio.icon} className="size-3.5 shrink-0 text-(--studio)" />}
@@ -186,7 +188,7 @@ function Track({
   const { issue, place } = task;
   const here = cells[place.column]?.marks.find((mark) => mark.key === issue.status);
   const state = !here || here.state === "current" ? "" : t(($) => $.bar.state[here.state as Exclude<typeof here.state, "unknown">]);
-  const spoken = [`${issue.identifier} ${issue.title}`, columnName(place.column), look(issue.status).label, state].filter(Boolean).join(", ");
+  const spoken = [`${issue.identifier} ${issue.title}`, columnName(place.column), look(issue.status, place.workflow).label, state].filter(Boolean).join(", ");
   return (
     <AppLink
       href={href}
@@ -222,7 +224,7 @@ function Track({
                   : undefined
             }
           >
-            <Marks marks={cell.marks} names={(key) => look(key).label} facts={facts} current={i === place.column} />
+            <Marks marks={cell.marks} names={(key) => look(key, place.workflow).label} facts={facts} current={i === place.column} />
           </span>
         );
       })}

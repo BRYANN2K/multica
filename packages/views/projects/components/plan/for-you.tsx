@@ -16,7 +16,7 @@ import type { Issue } from "@multica/core/types";
 import { useT } from "../../../i18n";
 import { AgentQuestionBody, commentQuestion, isOpenQuestion } from "../../../issues/components/agent-question-card";
 import { useIssuePeekActions } from "../../../issues/surface/peek-context";
-import { useStatusLabel } from "../../../issues/utils/status-label";
+import { useTaskStepLabel } from "../../../issues/utils/step-label";
 import { useNavigation } from "../../../navigation";
 import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
 import { ApproveDialog, useApproval } from "./approve-dialog";
@@ -290,7 +290,7 @@ function ApproveRow({ card, plan, first, title }: AskRowProps) {
   const approval = useApproval(plan)(card.issue);
   const blockers = openBlockers(card.issue).map((b) => b.identifier);
   const wsId = useWorkspaceId();
-  const step = useStatusLabel(wsId)(card.issue.status);
+  const step = useTaskStepLabel(card.issue)(card.issue.status);
   // The lists carry no text: without one there is nothing to approve.
   const text = useQuery({ ...issueDetailOptions(wsId, card.issue.id), enabled: !!approval }).data?.description ?? "";
   const approvable = !!approval && !!text.trim();

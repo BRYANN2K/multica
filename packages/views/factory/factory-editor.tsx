@@ -10,6 +10,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ApiError, clientErrorMessage } from "@multica/core/api";
 import { useAuthStore } from "@multica/core/auth";
+import { stepLook } from "@multica/core/factory/step-name";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { usePublishFactoryDraft, useSaveFactoryDraft } from "@multica/core/factory/mutations";
 import { useUpdateIssueStatus } from "@multica/core/issue-statuses/mutations";
@@ -168,7 +169,7 @@ export function FactoryEditor({
   const [announce, setAnnounce] = useState("");
   const [ask, setAsk] = useState("");
 
-  const statusOf = useCallback(
+  const baseOf = useCallback(
     (key: string): StatusInfo => {
       const step = stepOf(draft, key);
       if (step?.new_status)
@@ -179,6 +180,8 @@ export function FactoryEditor({
     },
     [draft, names],
   );
+  // The status as every factory shows it, under the step's own name and icon.
+  const statusOf = useCallback((key: string): StatusInfo => stepLook(draft, key, baseOf(key)), [draft, baseOf]);
   const nameOf = useCallback((key: string) => statusOf(key).name, [statusOf]);
   const model = useMemo(() => buildModel(draft, statusOf, names.actorOf, words), [draft, statusOf, names.actorOf, words]);
   const changed = useMemo(() => new Set(editor.changes.flatMap((c) => (c.key ? [c.key] : []))), [editor.changes]);
@@ -546,6 +549,7 @@ export function FactoryEditor({
               draft={draft}
               step={step}
               model={stepModel}
+              status={baseOf(step.status_key)}
               edit={edit}
               canEdit={canEdit}
               workflowId={workflow?.id ?? null}

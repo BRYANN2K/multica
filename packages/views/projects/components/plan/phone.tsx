@@ -19,7 +19,7 @@ import { NEXT_TRAIN_KEY, isForNextTrain } from "@multica/core/projects/train";
 import type { Issue, TimelineEntry } from "@multica/core/types";
 import { ReadonlyContent } from "../../../editor";
 import { useT } from "../../../i18n";
-import { useStatusLabel } from "../../../issues/utils/status-label";
+import { useStepLabels } from "../../../issues/utils/step-label";
 import { AgentQuestionBody, commentQuestion, isOpenQuestion } from "../../../issues/components/agent-question-card";
 import { CriteriaSection } from "../../../issues/components/criteria/criteria-section";
 import { PageHeader } from "../../../layout/page-header";
@@ -56,7 +56,7 @@ function Connection({ plan }: { plan: Plan }) {
 
 function useWhat(): (card: PlanCard, pull?: { number: number }) => string {
   const { t } = useT("plan");
-  const stepName = useStatusLabel(useWorkspaceId());
+  const stepName = useStepLabels(useWorkspaceId());
   return (card, pull) => {
     switch (card.ask) {
       case "answer":
@@ -64,7 +64,7 @@ function useWhat(): (card: PlanCard, pull?: { number: number }) => string {
       case "decide":
         return t(($) => $.decision.what);
       case "approve":
-        return stepName(card.issue.status);
+        return stepName(card.issue, card.issue.status);
       case "review":
         return pull ? t(($) => $.you.read_pull, { number: pull.number }) : t(($) => $.you.read);
       case "unblock":
@@ -248,7 +248,7 @@ function Actions({ card, plan, full, timeline }: { card: PlanCard; plan: Plan; f
   const approval = useApproval(plan)(card.issue);
   const said = useSaid(card, plan);
   const [asking, setAsking] = useState(false);
-  const stepName = useStatusLabel(useWorkspaceId());
+  const stepName = useStepLabels(useWorkspaceId());
   const { issue } = card;
   const pull = openPull(plan, issue.id);
   if (card.ask === "approve") {
@@ -266,7 +266,7 @@ function Actions({ card, plan, full, timeline }: { card: PlanCard; plan: Plan; f
           </Button>
         )}
         {asking && full && (
-          <ApproveDialog issue={full} approval={approval} step={stepName(issue.status)} seen={full.description ?? ""} sendKey={`plan-go-${issue.id}-${last}`} onClose={() => setAsking(false)} />
+          <ApproveDialog issue={full} approval={approval} step={stepName(issue, issue.status)} seen={full.description ?? ""} sendKey={`plan-go-${issue.id}-${last}`} onClose={() => setAsking(false)} />
         )}
       </Bar>
     );

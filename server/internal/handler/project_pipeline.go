@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"cmp"
 	"encoding/json"
 	"log/slog"
 	"net/http"
@@ -13,7 +14,11 @@ import (
 )
 
 type projectStudioResponse struct {
-	StepKey      string         `json:"step_key"`
+	StepKey string `json:"step_key"`
+	// OwnName and OwnIcon are the pipeline's own for the step, which a client
+	// shows before the translated name of a built-in status.
+	OwnName      string         `json:"own_name,omitempty"`
+	OwnIcon      string         `json:"own_icon,omitempty"`
 	Name         string         `json:"name"`
 	Icon         string         `json:"icon"`
 	Color        string         `json:"color"`
@@ -91,7 +96,7 @@ func (h *Handler) GetProjectPipeline(w http.ResponseWriter, r *http.Request) {
 		entry := entries[step.StatusKey]
 		byChild[child] = append(byChild[child], len(studios))
 		studios = append(studios, projectStudioResponse{
-			StepKey: step.StatusKey, Name: entry.Name, Icon: entry.Icon, Color: entry.Color,
+			StepKey: step.StatusKey, OwnName: step.Name, OwnIcon: step.Icon, Name: cmp.Or(step.Name, entry.Name), Icon: cmp.Or(step.Icon, entry.Icon), Color: entry.Color,
 			WorkflowID: step.ChildWorkflowID, WorkflowName: names[step.ChildWorkflowID],
 			ByState: emptyByState(),
 		})

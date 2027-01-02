@@ -71,11 +71,14 @@ export function referencedKeys(instructions: string): string[] {
   return [...new Set([...instructions.matchAll(REFERENCE)].map((m) => m[1]!))];
 }
 
-/** The shortest beginning of each lane name that no other lane shares. */
+/** What each lane was given to stand for it, else the shortest beginning of its name that no other lane shares. */
 export function laneLetters(lanes: readonly WorkflowLane[]): Record<string, string> {
   const out: Record<string, string> = {};
   const chars = (lane: WorkflowLane) => Array.from(lane.name.trim() || lane.key);
+  const named = lanes.filter((lane) => lane.letter?.trim());
+  for (const lane of named) out[lane.key] = lane.letter!.trim();
   for (const lane of lanes) {
+    if (out[lane.key]) continue;
     const own = chars(lane);
     let size = 1;
     const prefix = (parts: string[]) => parts.slice(0, size).join("").toLocaleUpperCase();
@@ -89,11 +92,12 @@ export function laneLetters(lanes: readonly WorkflowLane[]): Record<string, stri
   return out;
 }
 
-/** One letter for each lane: the first of its name that no lane before it took. */
-export function singleLetters(lanes: readonly Pick<WorkflowLane, "key" | "name">[]): Record<string, string> {
-  const taken = new Set<string>();
+/** What each lane was given to stand for it, else one letter: the first of its name that no other lane has. */
+export function singleLetters(lanes: readonly Pick<WorkflowLane, "key" | "name" | "letter">[]): Record<string, string> {
+  const taken = new Set(lanes.flatMap((lane) => lane.letter?.trim() || []));
   return Object.fromEntries(
     lanes.map((lane, index) => {
+      if (lane.letter?.trim()) return [lane.key, lane.letter.trim()];
       const own = (lane.name.trim() || lane.key).toLocaleUpperCase();
       const letter = Array.from(own).find((char) => /\p{L}|\p{N}/u.test(char) && !taken.has(char)) ?? String(index + 1);
       taken.add(letter);

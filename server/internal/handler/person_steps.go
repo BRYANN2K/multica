@@ -148,8 +148,7 @@ func (h *Handler) skippedPersonOfNew(ctx context.Context, def issueworkflow.Defi
 
 // noteKeptForPerson says on the task why a merge did not take it further.
 func (h *Handler) noteKeptForPerson(ctx context.Context, issue db.Issue, waits *issueworkflow.WaitsForPersonError, prs string) {
-	resolver := issuestatus.NewResolver(issue.WorkspaceID)
-	step := resolver.Words(ctx, h.Queries, waits.Step)
+	step := h.stepWords(ctx, issue, waits.Step)
 	person := waits.Person
 	if person == "" {
 		person = "a person"
@@ -160,7 +159,7 @@ func (h *Handler) noteKeptForPerson(ctx context.Context, issue db.Issue, waits *
 			Code: service.NoticeMergedBeforePerson,
 			Values: map[string]any{
 				"step": waits.Step, "step_name": step, "target": waits.Target,
-				"target_name": resolver.Words(ctx, h.Queries, waits.Target),
+				"target_name": h.stepWords(ctx, issue, waits.Target),
 				"person_id":   uuidToString(waits.PersonID), "person_name": waits.Person, "pull_requests": prs,
 			},
 		}, pgtype.UUID{})

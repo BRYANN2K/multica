@@ -101,7 +101,7 @@ export function TaskSheet({
               )}
               {!guest && (
                 <div className="empty:hidden">
-                  <HoldNotice issueId={issue.id} />
+                  <HoldNotice issue={issue} />
                 </div>
               )}
             </header>
