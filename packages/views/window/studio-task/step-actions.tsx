@@ -79,6 +79,8 @@ export function StepActions({
       }),
     [issue, workflow, idle, timeline, tasks, agents, squads, userId, guest, held],
   );
+  // Nobody holds it, as on a first step without an agent: whoever reads it sends it on.
+  const open = !idle && !standing.holder && standing.state === "resting";
   const running = tasks.find((task) => ACTIVE.has(task.status));
   const { pulls } = useUnmergedPulls(issue.id, !guest);
   const left = finished && categoryOf(issue.status) === "done" ? pulls[0] : undefined;
@@ -109,7 +111,7 @@ export function StepActions({
       ) : audited ? (
         // One decision at a time: the others wait in the chat's own card.
         <MakeFindingTasksButton issue={issue} />
-      ) : standing.mine && !held ? (
+      ) : (standing.mine || open) && !held ? (
         <Exits issue={issue} workflow={workflow} timeline={timeline} tasks={tasks} canvas={canvas} />
       ) : canvas && !idle && !held ? (
         // A frame can be read and approved while its agent works on the next one.
