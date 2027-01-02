@@ -3,6 +3,8 @@
  * harness (`apps/desktop/test/task-view-harness`). Not part of the app.
  */
 
+import { NO_ISSUE_VERSION, NO_LINKS, NO_VERSIONS } from "@multica/core/delivery/client";
+
 export const WS = "ws-fixture";
 const AT = "2027-01-01T09:00:00Z";
 const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
@@ -345,6 +347,9 @@ export function fixtureApi(data: Fixture, overrides: Record<string, (...args: ne
     listRuntimes: () => [{ id: "runtime-1", name: "Build machine", status: "online", runtime_mode: "local", daemon_id: "d1", workspace_id: WS }],
     listTimeline: () => data.timeline,
     listAttachments: () => [],
+    getIssueHandoffs: () => NO_LINKS,
+    getIssueVersion: () => NO_ISSUE_VERSION,
+    getProjectVersions: () => NO_VERSIONS,
     listTasksByIssue: () => (data.task ? [data.task] : []),
     listTaskMessages: () => (data.task ? data.messages : []),
     listRunFileChanges: () => ({

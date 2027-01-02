@@ -141,7 +141,9 @@ export function useTrail(issueId: string): TrailStudio[] | null {
     task.workflow_id ?? projects?.find((p) => p.id === task.project_id)?.workflow_id ?? defaultWorkflow(workflows)?.id;
   const at = issue && projects && workflows ? studios.findIndex((s) => s.workflow_id === workflowOf(issue)) : -1;
 
-  const { data: links, isPending: linking } = useQuery(issueLinksOptions(wsId, issueId));
+  const { data: links, isPending, failureCount } = useQuery(issueLinksOptions(wsId, issueId));
+  // A read that failed once is tried again meanwhile: the line does not wait for it.
+  const linking = isPending && failureCount === 0;
   // Real links say where a task came from; without any, its parent or the comment it continues does.
   const before = links?.path.filter((task) => task.relation === "before") ?? [];
   const after = links?.path.filter((task) => task.relation === "after") ?? [];
