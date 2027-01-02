@@ -93,6 +93,7 @@ WITH body AS (
   UNION ALL SELECT concat_ws(' ', skill_version.description, skill_version.content, skill_version.files) FROM skill_version JOIN skill sk ON sk.id = skill_version.skill_id WHERE sk.workspace_id = sqlc.arg(workspace_id)
   UNION ALL SELECT concat_ws(' ', quick_action.description, quick_action.prompt) FROM quick_action WHERE quick_action.workspace_id = sqlc.arg(workspace_id)
   UNION ALL SELECT concat_ws(' ', autopilot.description) FROM autopilot WHERE autopilot.workspace_id = sqlc.arg(workspace_id)
+  UNION ALL SELECT concat_ws(' ', autopilot_finding.body) FROM autopilot_finding JOIN autopilot ON autopilot.id = autopilot_finding.autopilot_id WHERE autopilot.workspace_id = sqlc.arg(workspace_id)
   UNION ALL SELECT concat_ws(' ', issue_workflow.description, issue_workflow.steps, issue_workflow.draft) FROM issue_workflow WHERE issue_workflow.workspace_id = sqlc.arg(workspace_id)
   UNION ALL SELECT concat_ws(' ', issue_verdict.note) FROM issue_verdict WHERE issue_verdict.workspace_id = sqlc.arg(workspace_id)
   UNION ALL SELECT concat_ws(' ', issue_handoff.contract, issue_handoff.question) FROM issue_handoff WHERE issue_handoff.workspace_id = sqlc.arg(workspace_id)

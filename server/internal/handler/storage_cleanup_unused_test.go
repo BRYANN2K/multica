@@ -177,6 +177,11 @@ func TestStorageCleanupKeepsAttachmentsInUse(t *testing.T) {
 			"autopilot_id": autopilot, "source": "webhook", "status": "running", "trigger_payload": testutil.Raw(`'{"file":"` + downloadPath(id) + `"}'::jsonb`),
 		})})
 	})
+	// No task holds a finding left over the limit: its own text is all there is.
+	keep("automation finding", func(id string) {
+		autopilot := f.Insert(t, "autopilot", testutil.Cols{"workspace_id": f.WorkspaceID, "title": "Watch", "assignee_id": agentID, "execution_mode": "findings", "created_by_type": "member", "created_by_id": f.UserID})
+		f.Exec(t, `INSERT INTO autopilot_finding (autopilot_id, key, run_id, workspace_id, title, body, severity) VALUES ($1, 'k', gen_random_uuid(), $2, 'Late', $3, 'low')`, autopilot, f.WorkspaceID, link(id))
+	})
 	// A failed quick create can be submitted again from the inbox.
 	for _, kind := range []string{"quick_create_failed", "quick_create_unconfirmed"} {
 		keep("request of a "+kind+" notification", func(id string) {
@@ -374,7 +379,9 @@ func TestStorageCleanupPreviewSaysItCouldNotCheck(t *testing.T) {
 // storageCleanupIgnoredColumns are the columns TestStorageCleanupCoversEveryContentColumn
 // would otherwise ask ListReferencedAttachments to read, with why it does not.
 var storageCleanupIgnoredColumns = map[string]string{
+	"autopilot_job.note":                             "why the engine did nothing",
 	"autopilot_rule_version.config_summary":          "generated summary, not content",
+	"autopilot_run.findings_summary":                 "counts and titles of autopilot_finding, whose body is read",
 	"channel_typing_reaction.installation_snapshot":  "connection settings",
 	"chat_session.rolling_summary":                   "summary of chat_message, which is read",
 	"client_usage_daily.provider_summary":            "usage figures",

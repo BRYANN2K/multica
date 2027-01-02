@@ -153,6 +153,20 @@ describe("passing a task on", () => {
       if (question) expect(screen.getByText(question)).toBeDefined();
     });
 
+    it("sends on a task nobody holds, and only that one", async () => {
+      const updateIssue = vi.fn(async (_id: string, patch: object) => ({ ...issueOf(), ...patch }));
+      const steps = [{ key: "a0", name: "Anfang", handler: { type: "none", id: null } }, ...options.steps!];
+      const held = { ...options, steps, status: "a0", runs: false, studios: [{ ...studios[0]!, steps }, studios[1]!] };
+      const first = { ...issueOf(), status: "a0", assignee_type: null, assignee_id: null } as Issue;
+      show(<StepActions issue={first} canvas={false} />, {}, { ...held, api: { updateIssue } });
+      fireEvent.click(await screen.findByRole("button", { name: /Entwurf/ }, TEXT));
+      await waitFor(() => expect(updateIssue).toHaveBeenCalledWith("issue-1", expect.objectContaining({ status: "a1" })));
+      cleanup();
+      show(<StepActions issue={{ ...first, assignee_type: "member", assignee_id: "someone" } as Issue} canvas={false} />, {}, held);
+      await waitFor(() => expect(qc.isFetching()).toBe(0), TEXT);
+      expect(screen.queryByRole("button", { name: /Entwurf/ })).toBeNull();
+    });
+
     it("finishes the task without passing it on, from the dialog", async () => {
       const updateIssue = vi.fn(async (_id: string, patch: object) => ({ ...issueOf(), ...patch }));
       const passIssue = vi.fn();
