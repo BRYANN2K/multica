@@ -467,11 +467,20 @@ func (h *Handler) readCardFacts(ctx context.Context, fc factoryContext, ids []pg
 	}
 
 	err = each(`
-SELECT c.issue_id, s.id
-FROM issue_source_context c
-JOIN issue s ON s.id = c.source_issue_id AND s.workspace_id = c.workspace_id
-WHERE c.workspace_id = $1 AND c.issue_id = ANY($2::uuid[]) AND c.state = 'attached'
-  AND `+hiddenProjectPredicate("s.project_id", "$3"), func(rows pgx.Rows) error {
+SELECT DISTINCT ON (link.issue_id) link.issue_id, s.id
+FROM (
+    SELECT issue_id, source_issue_id, 0 AS rank, attached_at AS at
+    FROM issue_source_context
+    WHERE workspace_id = $1 AND issue_id = ANY($2::uuid[]) AND state = 'attached'
+    UNION ALL
+    -- Passed on from another studio. A question goes back to where the task came from.
+    SELECT target_issue_id, source_issue_id, 1, created_at
+    FROM issue_handoff
+    WHERE workspace_id = $1 AND target_issue_id = ANY($2::uuid[]) AND kind <> 'question'
+) link
+JOIN issue s ON s.id = link.source_issue_id AND s.workspace_id = $1
+WHERE `+hiddenProjectPredicate("s.project_id", "$3")+`
+ORDER BY link.issue_id, link.rank, link.at, s.id`, func(rows pgx.Rows) error {
 		var id, source pgtype.UUID
 		if err := rows.Scan(&id, &source); err != nil {
 			return err

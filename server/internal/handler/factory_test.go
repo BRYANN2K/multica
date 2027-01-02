@@ -281,6 +281,8 @@ func TestCardFactsNameTheTaskATaskWasContinuedFrom(t *testing.T) {
 	_, otherID := createFactoryWorkflowForTest(t, "Factory: other sources", factoryStepsForTest())
 	source := createFactoryIssueForTest(t, otherID, "where it came from", "in_progress", nil)
 	next := createFactoryIssueForTest(t, projectID, "continued", "in_progress", nil)
+	passed := createFactoryIssueForTest(t, otherID, "passed on", "in_progress", nil)
+	asked := createFactoryIssueForTest(t, otherID, "asked about", "in_progress", nil)
 	dbfx.Exec(t, `INSERT INTO issue_source_context
 		(id, workspace_id, issue_id, source_issue_id, anchor_comment_id, captured_by_user_id, snapshot_version, snapshot, capture_digest, state, attached_at)
 		VALUES (gen_random_uuid(), $1, $2, $3, gen_random_uuid(), $4, 1, '{}', 'digest', 'attached', now())`,
@@ -300,6 +302,17 @@ func TestCardFactsNameTheTaskATaskWasContinuedFrom(t *testing.T) {
 	}
 	if got := sourceOf(); got == nil || *got != source {
 		t.Fatalf("source_issue_id = %v, want %s", got, source)
+	}
+	// A task passed on from another studio names it too; what it was continued from comes first.
+	dbfx.Exec(t, `INSERT INTO issue_handoff (workspace_id, kind, source_issue_id, target_issue_id, actor_type, created_at)
+		VALUES ($1, 'passed', $2, $3, 'member', now()), ($1, 'question', $4, $3, 'member', now() - interval '1 hour')`, testWorkspaceID, passed, next, asked)
+	t.Cleanup(func() { dbfx.Exec(t, `DELETE FROM issue_handoff WHERE target_issue_id = $1`, next) })
+	if got := sourceOf(); got == nil || *got != source {
+		t.Fatalf("source_issue_id = %v, want the one it was continued from", got)
+	}
+	dbfx.Exec(t, `DELETE FROM issue_source_context WHERE issue_id = $1`, next)
+	if got := sourceOf(); got == nil || *got != passed {
+		t.Fatalf("source_issue_id = %v, want the task it was passed from, %s", got, passed)
 	}
 	// A source in a project the caller cannot see is not named.
 	dbfx.Exec(t, "UPDATE project SET visibility='private' WHERE id=$1", otherID)
