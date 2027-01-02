@@ -14,7 +14,7 @@ import { useSendBackStore } from "@multica/core/panel";
 import type { Issue, IssueStatus, IssueWorkflow } from "@multica/core/types";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { Button } from "@multica/ui/components/ui/button";
-import { ArrowRight, Check, Stamp, Undo2 } from "@multica/ui/icons";
+import { ArrowRight, Check, Send, Stamp, Undo2 } from "@multica/ui/icons";
 import { PassTaskButton } from "../delivery/pass-buttons";
 import { usePassing } from "../delivery/use-passing";
 import { ReadonlyContent } from "../editor";
@@ -89,7 +89,7 @@ export function DecisionCard({
             <Check />
             {t(($) => $.decision.approve)}
           </Button>
-        ) : onCanvas && canvas.canApprove ? (
+        ) : onCanvas && canvas.toApprove ? (
           <Button size="sm" onClick={canvas.ask}>
             <Stamp />
             {tFactory(($) => $.view.canvas.approve)}
@@ -104,11 +104,11 @@ export function DecisionCard({
             disabled={update.isPending}
             onClick={() => move(next)}
           >
-            {words.onHint ? <Check /> : <ArrowRight />}
+            {words.onHint ? <Check /> : ends ? <Send /> : <ArrowRight />}
             {starts && !words.onHint ? t(($) => $.decision.starts, { step: stepName(next), agent: starts }) : words.on}
           </Button>
         ) : null}
-        {(passes || isDossier(text)) && <PassTaskButton issue={issue} variant={passes && !(onCanvas && canvas.canApprove) ? "default" : "outline"} />}
+        {(passes || isDossier(text)) && <PassTaskButton issue={issue} variant={passes && !(onCanvas && canvas.toApprove) ? "default" : "outline"} />}
       </div>
       {canvas.dialog}
       {approving && approvable && (

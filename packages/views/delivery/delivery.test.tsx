@@ -121,6 +121,7 @@ describe("passing a task on", () => {
     await waitFor(() => expect(screen.getByLabelText<HTMLTextAreaElement>(/What was not checked/).value).toContain("Zwei: not approved"), TEXT);
     expect(screen.getByRole("link", { name: "Eins" }).getAttribute("href")).toBe(`${url}?frame=fr_1`);
     expect(screen.queryByRole("link", { name: "Zwei" })).toBeNull();
+    expect(screen.getByRole("note").textContent).toBe("Screens not approved yet: Zwei");
     fireEvent.click(send);
     await waitFor(() => expect(passIssue).toHaveBeenCalled());
     expect(passIssue.mock.calls[0]).toMatchObject(["issue-1", { workflow_id: "wf-st-d", contract: { links: [{ label: "Eins", url: `${url}?frame=fr_1` }], not_checked: expect.arrayContaining(["Zwei: not approved"]) } }]);

@@ -33,6 +33,7 @@
     "held": "Tenu",
     "not_held": "Pas tenu",
     "unverified": "Non vérifié",
+    "unapproved": "Écrans pas encore approuvés : {{screens}}",
     "decided": "Ce qui a été décidé, une ligne chacun",
     "not_checked": "Ce qui n’a pas été vérifié, une ligne chacun",
     "links": "Liens",

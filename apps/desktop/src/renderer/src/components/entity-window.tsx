@@ -14,6 +14,7 @@ import { useWorkspaceList } from "@multica/core/workspace";
 import { Button } from "@multica/ui/components/ui/button";
 import { MulticaIcon } from "@multica/ui/components/common/multica-icon";
 import { ModalRegistry } from "@multica/views/modals/registry";
+import { DesignCanvasProvider } from "@/fork/design-canvas";
 import { WorkspacePresencePrefetch } from "@multica/views/layout";
 import { VoiceWorkspaceWords } from "@multica/views/voice";
 import { DragStrip, WindowTitleBarProvider } from "@multica/views/platform";
@@ -177,7 +178,7 @@ function EntityWindowRoute({
             <IssueDetailPage onDelete={() => window.desktopAPI.closeWindow()} />
           </EntityWindowFrame>
         )}
-        <ModalRegistry />
+        <DesignCanvasProvider><ModalRegistry /></DesignCanvasProvider>
       </EntityWindowNavigationProvider>
     </WorkspaceSlugProvider>
   );

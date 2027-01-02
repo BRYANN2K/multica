@@ -33,6 +33,7 @@
     "held": "Met",
     "not_held": "Not met",
     "unverified": "Not checked",
+    "unapproved": "Screens not approved yet: {{screens}}",
     "decided": "What was decided, one per line",
     "not_checked": "What was not checked, one per line",
     "links": "Links",

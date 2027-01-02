@@ -133,7 +133,7 @@ export function SectionCard({ issueId, section, help, picked, onPick, fresh, rea
       )}
     >
       <header className="flex min-w-0 items-center gap-2">
-        <Icon aria-hidden className="size-3.5 shrink-0 text-brand" />
+        <Icon aria-hidden className="size-3.5 shrink-0 text-(--box-icon,var(--brand))" />
         <h3 className="min-w-0 text-label font-semibold">
           <button type="button" aria-pressed={picked} onClick={onPick} title={t(($) => $.view.talk_about)} className="block max-w-full truncate rounded-xs">
             <bdi>{section.title}</bdi>

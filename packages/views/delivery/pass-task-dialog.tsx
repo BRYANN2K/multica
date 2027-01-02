@@ -24,6 +24,7 @@ import type { FactoryWorkflow, Issue, TimelineEntry } from "@multica/core/types"
 import { isImeComposing } from "@multica/core/utils";
 import { Button } from "@multica/ui/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@multica/ui/components/ui/dialog";
+import { Send, TriangleAlert } from "@multica/ui/icons";
 import { Textarea } from "@multica/ui/components/ui/textarea";
 import { cn } from "@multica/ui/lib/utils";
 import { PassOn } from "../dossier/pass-on";
@@ -256,6 +257,12 @@ function PassForm({ issue, passing, pass, onClose }: { issue: Issue; passing: Pa
             ? t(($) => $.pass.then, { id: issue.identifier, status: stepName(handedStatusKey) })
             : t(($) => $.pass.stays, { id: issue.identifier, status: stepName(issue.status) })}
         </p>
+        {design.unapproved.length > 0 && (
+          <p role="note" className="flex items-start gap-1.5 text-caption text-warning">
+            <TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+            <span className="min-w-0 break-words">{t(($) => $.pass.unapproved, { screens: design.unapproved.join(", ") })}</span>
+          </p>
+        )}
         {pass.isError && <Failure error={pass.error}>{t(($) => $.pass.failed)}</Failure>}
       </div>
       <DialogFooter>
@@ -264,6 +271,7 @@ function PassForm({ issue, passing, pass, onClose }: { issue: Issue; passing: Pa
           {t(($) => $.cancel)}
         </Button>
         <Button type="submit" disabled={!target || loading || pass.isPending}>
+          <Send aria-hidden />
           {target ? t(($) => $.pass.send, { studio: target.name }) : t(($) => $.pass.choose)}
         </Button>
       </DialogFooter>

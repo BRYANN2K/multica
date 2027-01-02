@@ -4,7 +4,7 @@
 
 import { isDossier } from "@multica/core/dossier";
 import type { Issue } from "@multica/core/types";
-import { ArrowRight, MessageCircle } from "@multica/ui/icons";
+import { MessageCircle, Send } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import type { MenuPrimitives } from "../common/menu-primitives";
 import { useT } from "../i18n";
@@ -27,7 +27,7 @@ export function PassTaskButton({ issue, ...look }: { issue: Issue } & ButtonLook
   if (!offered) return null;
   return (
     <Button size="sm" variant="outline" {...look} onClick={() => openPassTask(issue.id)}>
-      <ArrowRight />
+      <Send />
       {next
         ? dossier
           ? tDossier(($) => $.pass.go_to, { studio: next.name })
@@ -58,7 +58,7 @@ export function PassMenuItems({ issue, primitives: P }: { issue: Issue; primitiv
     <>
       {offered && (
         <P.Item onClick={() => openPassTask(issue.id)}>
-          <ArrowRight className="h-3.5 w-3.5" />
+          <Send className="h-3.5 w-3.5" />
           {dossier ? tDossier(($) => $.pass.open_dialog) : t(($) => $.pass.open_dialog)}
         </P.Item>
       )}

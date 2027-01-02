@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { useEffect, useImperativeHandle } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi, onTestFinished } from "vitest";
 import { ApiError } from "@multica/core/api";
 import type { CanvasFrameSummary, CanvasOverviewSummary, CanvasSelectionSnapshot } from "@multica/core/design-canvas";
 import { getTestResources } from "../../test/i18n";
@@ -9,6 +9,9 @@ import type { DesignCanvasHost, DesignCanvasSurfaceHandle, DesignCanvasSurfacePr
 import { StepActions } from "../studio-task";
 import { useTaskWorkflow } from "../../issues/components/task-flow";
 import { DecisionCard } from "../../task-chat/decision-card";
+import { setDeliveryClient } from "@multica/core/delivery/client";
+import { useModalStore } from "@multica/core/modals";
+import { fixtureClient } from "../../delivery/fixtures";
 import { DocumentView } from "./document-view";
 import { CanvasDocumentsView } from "./canvas-docs-view";
 import { useTaskCanvasLiveContext, useTaskCanvasLiveStore } from "./canvas-live-context-store";
@@ -522,6 +525,56 @@ describe("Approval while the task or the canvas changes", () => {
     confirm();
     await waitFor(() => expect(updateIssue).toHaveBeenCalledWith("issue-1", { status: "check", expected_revision: 3 }));
     expect(approveFrame).toHaveBeenCalledWith(expect.objectContaining({ canvasUrl: CANVAS_URL, frameId: "fr_1", expectedUpdatedAt: FRAME_A.updatedAt }));
+  });
+
+  describe("on the last step of a studio that another follows", () => {
+    const steps = [
+      { key: "a1", name: "Entwurf" },
+      { key: "a2", name: "Tafel", view: "canvas", back: "a1", handler: { type: "member", id: "me" } },
+      { key: "a3", name: "Erledigt", category: "done" },
+    ];
+    const studios = [
+      { key: "eins", name: "Werkstatt", icon: "hammer", color: "#3b82f6", steps },
+      { key: "zwei", name: "Übergabe", icon: "truck", color: "#22c55e", steps: [{ key: "b1", name: "Los" }] },
+    ];
+    const Card = ({ issue }: { issue: never }) => <DecisionCard issue={issue} workflow={useTaskWorkflow(issue)} been={["a1"]} />;
+    const filled = () => screen.getAllByRole("button").filter((button) => button.className.includes("bg-primary")).map((button) => button.textContent);
+
+    it.each([
+      ["the header", (issue: never) => <StepActions issue={issue} canvas />],
+      ["the chat's card", (issue: never) => <Card issue={issue} />],
+    ])("approves the frame, then passes the task on, from %s", async (_name, ui) => {
+      const before = setDeliveryClient(fixtureClient({}));
+      onTestFinished(() => void setDeliveryClient(before));
+      useModalStore.getState().close();
+      const frame = { ...FRAME_A, approval: { status: "needs_review", category: "review" } } as never as typeof FRAME_A;
+      const signed = { ...FRAME_A, updatedAt: FRAME_A.updatedAt + 1, approval: { status: "ready_for_dev", category: "approved" } } as never as typeof FRAME_A;
+      const data = fixtureData({ steps, studios, status: "a2", canvasUrl: CANVAS_URL, pull: null, description: "" });
+      const updateIssue = vi.fn();
+      const approveFrame = vi.fn(async () => ({ ok: true as const, frame: signed }));
+      render(
+        <FixtureWorkspace api={fixtureApi(data, { updateIssue: updateIssue as never })} locale="en" resources={getTestResources("en")} designCanvasHost={{ Surface: makeFakeSurface(null), approveFrame }}>
+          {ui(data.issue as never)}
+        </FixtureWorkspace>,
+      );
+      await screen.findByRole("button", { name: "Pass on to Übergabe" });
+      // Without a frame there is nothing to approve first.
+      expect(filled()).toEqual(["Pass on to Übergabe"]);
+      act(() => useTaskCanvasLiveStore.getState().setSelection("issue-1", CANVAS_URL, selectionFor(frame)));
+      await waitFor(() => expect(filled()).toEqual(["Approve"]));
+
+      fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+      expect((await screen.findByRole("dialog")).textContent).toContain("stays here until you pass it on");
+      confirm();
+      await waitFor(() => expect(useModalStore.getState()).toMatchObject({ modal: "issue-pass", data: { issueId: "issue-1" } }));
+      expect(approveFrame).toHaveBeenCalledTimes(1);
+      expect(updateIssue).not.toHaveBeenCalled();
+      // Closed without passing: the frame stays approved, the passing is what is left.
+      act(() => useModalStore.getState().close());
+      await waitFor(() => expect(filled()).toEqual(["Pass on to Übergabe"]));
+      expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+      expect(screen.queryByRole("button", { name: /Erledigt/ })).toBeNull();
+    });
   });
 
   it("does not take a frame of another canvas of the same site for the project's", async () => {
