@@ -14,6 +14,7 @@ const (
 	NoticeRuntimeProfileMissing = "runtime_profile_missing"
 	NoticeRuntimeRepair         = "runtime_repair"
 	NoticeRuntimeReinstall      = "runtime_reinstall"
+	NoticeMergedBeforePerson    = "merged_before_person"
 )
 
 // CommentNotice says which notice a system comment is, and with what.

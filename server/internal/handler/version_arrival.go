@@ -296,6 +296,12 @@ func (h *Handler) followedByATask(ctx context.Context, a arrival) (bool, error) 
 		if issuestatus.IsTerminal(ctx, h.Queries, issue.WorkspaceID, issue.Status) {
 			continue
 		}
+		if def != nil {
+			// Kept on a person's step, it still carries the release.
+			if waits, err := h.skippedPerson(ctx, issue, def.ReleasedStatusKey); err != nil || waits != nil {
+				return waits != nil, err
+			}
+		}
 		byHand, err := h.Queries.GetIssuePRAutoCompleteDisabled(ctx, issue.ID)
 		if err != nil || byHand {
 			return byHand, err
@@ -340,12 +346,21 @@ func (h *Handler) arriveOnVersion(ctx context.Context, a arrival, version db.Pro
 		return road.index(row.Branch) > at || row.MergedAt.Time.After(a.pr.MergedAt.Time)
 	})
 	var move *workflowMove
+	var waits *issueworkflow.WaitsForPersonError
 	if !late {
 		target, err := h.forwardStep(ctx, issue, road, a.base())
 		if err != nil {
 			return err
 		}
 		if target != "" {
+			if waits, err = h.skippedPerson(ctx, issue, target); err != nil {
+				return err
+			}
+			if waits != nil {
+				target = waits.Step
+			}
+		}
+		if target != "" && target != issue.Status {
 			if move, err = h.planWorkflowMove(ctx, issue, target); err != nil {
 				return err
 			}
@@ -414,6 +429,10 @@ func (h *Handler) arriveOnVersion(ctx context.Context, a arrival, version db.Pro
 	}
 	if move != nil {
 		h.publishWorkflowMove(ctx, *move, moved, cancelled, "version_arrival", map[string]any{"pull_requests": arrivalNumber(a.pr)})
+		issue = moved
+	}
+	if waits != nil {
+		h.noteKeptForPerson(ctx, issue, waits, arrivalNumber(a.pr))
 	}
 	h.publishVersionsChanged(ws, a.project.ID, "system", "")
 	h.publishHandoffsChanged(ws, linkActor{Type: "system"}, version.IssueID)
@@ -592,6 +611,19 @@ func (h *Handler) openArrivedVersion(ctx context.Context, a arrival, road Releas
 		return errors.New("no workflow for the version")
 	}
 	step := road.Branches[road.index(a.base())].Step
+	lane := ""
+	if hasLane(def, road.LaneKey) {
+		lane = road.LaneKey
+	}
+	var waits *issueworkflow.WaitsForPersonError
+	if def.Has(step) {
+		if waits, err = h.skippedPersonOfNew(ctx, *def, a.project, person, lane, step); err != nil {
+			return err
+		}
+		if waits != nil {
+			step = waits.Step
+		}
+	}
 	params := service.IssueCreateParams{
 		WorkspaceID: ws, ProjectID: a.project.ID,
 		Title: a.pr.Title, Description: pgtype.Text{String: a.pr.HtmlUrl, Valid: true},
@@ -612,10 +644,8 @@ func (h *Handler) openArrivedVersion(ctx context.Context, a arrival, road Releas
 		if err := stampWakeupActor(ctx, tx); err != nil {
 			return err
 		}
-		if road.LaneKey != "" && hasLane(def, road.LaneKey) {
-			if err := setNewTaskLane(ctx, qtx, issue, road.LaneKey); err != nil {
-				return err
-			}
+		if err := setNewTaskLane(ctx, qtx, issue, lane); err != nil {
+			return err
 		}
 		issueID = issue.ID
 		_, err := record(ctx, qtx, *issue)
@@ -633,7 +663,10 @@ func (h *Handler) openArrivedVersion(ctx context.Context, a arrival, road Releas
 		if err != nil {
 			return err
 		}
-		_, _, err = h.moveByWorkflow(ctx, issue, step, "version_arrival")
+		issue, _, err = h.moveByWorkflow(ctx, issue, step, "version_arrival")
+		if err == nil && waits != nil {
+			h.noteKeptForPerson(ctx, issue, waits, arrivalNumber(a.pr))
+		}
 		return err
 	}
 	return nil
@@ -687,6 +720,20 @@ func (h *Handler) adoptArrivedCard(ctx context.Context, a arrival, road ReleaseR
 	if target == "" {
 		return nil
 	}
-	_, _, err = h.moveByWorkflow(ctx, card, target, "version_arrival")
-	return err
+	waits, err := h.skippedPerson(ctx, card, target)
+	if err != nil {
+		return err
+	}
+	if waits != nil {
+		target = waits.Step
+	}
+	if target != card.Status {
+		if card, _, err = h.moveByWorkflow(ctx, card, target, "version_arrival"); err != nil {
+			return err
+		}
+	}
+	if waits != nil {
+		h.noteKeptForPerson(ctx, card, waits, arrivalNumber(a.pr))
+	}
+	return nil
 }

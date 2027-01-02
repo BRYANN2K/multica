@@ -6,6 +6,7 @@ import (
 	"errors"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/multica-ai/multica/server/internal/issueworkflow"
 	"github.com/multica-ai/multica/server/internal/util"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 	"github.com/multica-ai/multica/server/pkg/dbid"
@@ -52,6 +53,18 @@ func syncQoderIssue(ctx context.Context, q *db.Queries, task db.AgentTaskQueue, 
 		if issue.TriageState.Valid || (issue.Status != "todo" && issue.Status != "backlog") {
 			return nil, nil
 		}
+	}
+	// The run moves the issue by itself here, under the rule its own commands
+	// follow: not past a person's step.
+	def, project, err := issueworkflow.ForIssue(ctx, q, issue.WorkspaceID, issue.ProjectID, issue.WorkflowID)
+	if err != nil {
+		return nil, err
+	}
+	var waits *issueworkflow.WaitsForPersonError
+	if err := issueworkflow.CheckPersonSteps(ctx, q, def, project, issue, target); errors.As(err, &waits) {
+		return nil, nil
+	} else if err != nil {
+		return nil, err
 	}
 	updated, err := q.UpdateIssueStatus(ctx, db.UpdateIssueStatusParams{
 		ID: issue.ID, WorkspaceID: issue.WorkspaceID, Status: target, SourceTaskID: task.ID,

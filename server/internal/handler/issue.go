@@ -346,6 +346,9 @@ func (h *Handler) updateIssueWithStatusGuard(ctx context.Context, workspaceID pg
 		if innerErr != nil {
 			return innerErr
 		}
+		if innerErr = h.checkPersonSteps(ctx, q, current, params.ProjectID, params.Status.String); innerErr != nil {
+			return innerErr
+		}
 		issue, cancelledWakeups, innerErr = updateIssueStoppingWakeups(ctx, q, params)
 		return innerErr
 	})
@@ -4421,6 +4424,13 @@ func (h *Handler) updateIssueAtomically(ctx context.Context, workspaceID pgtype.
 	if err != nil {
 		return db.Issue{}, db.Issue{}, false, fmt.Errorf("lock issue for update: %w", err)
 	}
+	projectID := params.ProjectID
+	if _, touched := rawFields["project_id"]; !touched {
+		projectID = current.ProjectID
+	}
+	if err := h.checkPersonSteps(ctx, qtx, current, projectID, params.Status.String); err != nil {
+		return db.Issue{}, current, false, err
+	}
 
 	if params.Title.Valid && titleBase != nil && current.Title != *titleBase && current.Title != params.Title.String {
 		return db.Issue{}, current, false, errIssueFieldConflict
@@ -4891,6 +4901,9 @@ func (h *Handler) UpdateIssue(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if err != nil {
+		if writeIssueWorkflowError(w, err) {
+			return
+		}
 		if writeIssueBlockerError(w, err) {
 			return
 		}
@@ -5893,7 +5906,7 @@ func (h *Handler) BatchUpdateIssues(w http.ResponseWriter, r *http.Request) {
 			callerRun = h.agentRunOnIssue(r, callerType, prevIssue)
 			handoff, err = h.applyIssueWorkflow(r.Context(), prevIssue, &params, req.Updates.Status != nil, batchTouchedType || batchTouchedID, false, callerRun)
 			if err != nil {
-				skip(issueID, identifier, "workflow_rejected", err.Error())
+				skip(issueID, identifier, workflowSkipCode(err), err.Error())
 				continue
 			}
 			if params.Status.Valid {
@@ -5968,6 +5981,11 @@ func (h *Handler) BatchUpdateIssues(w http.ResponseWriter, r *http.Request) {
 			}
 			if writeIssueStatusRaceError(w, err) {
 				return
+			}
+			var waits *issueworkflow.WaitsForPersonError
+			if errors.As(err, &waits) {
+				skip(issueID, identifier, codeWaitsForPerson, waits.Error())
+				continue
 			}
 			var skipErr *batchSkipError
 			if errors.As(err, &skipErr) {

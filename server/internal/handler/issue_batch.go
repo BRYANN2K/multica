@@ -298,6 +298,9 @@ func (h *Handler) writeBatchIssue(ctx context.Context, workspaceID pgtype.UUID, 
 		if err != nil {
 			return out, err
 		}
+		if err = h.checkPersonSteps(ctx, q, out.prev, params.ProjectID, params.Status.String); err != nil {
+			return out, err
+		}
 		out.issue, cancelled, err = updateIssueStoppingWakeups(ctx, q, *params)
 		if err != nil {
 			return out, err

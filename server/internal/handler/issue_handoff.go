@@ -514,6 +514,8 @@ func (h *Handler) passIssue(r *http.Request, source db.Issue, studio pgtype.UUID
 		params.SourceTaskID = h.wakeupSourceTaskID(r)
 		move = &params
 		ctx = withWakeupHandedTo(ctx, h.handedToAgent(ctx, source, params, handoff != nil))
+	} else if err := h.checkPassingOn(ctx, h.Queries, source); err != nil {
+		return none, false, err
 	}
 
 	task := newTask{project: project, studio: studio, laneKey: strings.TrimSpace(req.LaneKey),
@@ -567,6 +569,8 @@ func (h *Handler) passIssue(r *http.Request, source db.Issue, studio pgtype.UUID
 			if moved, cancelled, err = updateIssueStoppingWakeups(ctx, qtx, *move); err != nil {
 				return err
 			}
+		} else if err := h.checkPassingOn(ctx, qtx, locked); err != nil {
+			return err
 		}
 		if err := setNewTaskLane(ctx, qtx, issue, task.laneKey); err != nil {
 			return err

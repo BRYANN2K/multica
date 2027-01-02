@@ -93,6 +93,7 @@ func syncObservedGHPR(realGH string, cmdEnv []string, cwd string, info ghInvocat
 		return
 	}
 	item.Opened = info.PRSubcommand == "create"
+	item.MergedByRun = info.PRSubcommand == "merge" && item.Merged
 	payload, err := json.Marshal(item)
 	if err != nil {
 		return
