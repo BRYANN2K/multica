@@ -288,6 +288,15 @@ func (h *Handler) maybeAutoCompleteIssue(ctx context.Context, workspaceID, issue
 		return
 	}
 
+	waits, err := h.skippedPerson(ctx, issue, d.Target)
+	if err != nil {
+		slog.Warn("pr auto-complete: reading the person's steps failed", "err", err, "issue_id", uuidToString(issueID))
+		return
+	}
+	if waits != nil {
+		h.keepForPerson(ctx, issue, d, waits)
+		return
+	}
 	if d.ByWorkflow {
 		h.moveAfterMerge(ctx, issue, d)
 		return

@@ -142,6 +142,57 @@ func (q *Queries) GetIssueWorkflowState(ctx context.Context, arg GetIssueWorkflo
 	return i, err
 }
 
+const getLastIssueStepAmong = `-- name: GetLastIssueStepAmong :one
+SELECT status_key FROM issue_step_passage
+WHERE issue_id = $1::uuid
+  AND workspace_id = $2::uuid
+  AND status_key = ANY($3::text[])
+ORDER BY entered_at DESC, left_at DESC NULLS FIRST
+LIMIT 1
+`
+
+type GetLastIssueStepAmongParams struct {
+	IssueID     pgtype.UUID `json:"issue_id"`
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	StatusKeys  []string    `json:"status_keys"`
+}
+
+// The last of the given statuses the issue was on.
+func (q *Queries) GetLastIssueStepAmong(ctx context.Context, arg GetLastIssueStepAmongParams) (string, error) {
+	row := q.db.QueryRow(ctx, getLastIssueStepAmong, arg.IssueID, arg.WorkspaceID, arg.StatusKeys)
+	var status_key string
+	err := row.Scan(&status_key)
+	return status_key, err
+}
+
+const hasIssueBeenOnStep = `-- name: HasIssueBeenOnStep :one
+SELECT EXISTS (
+    SELECT 1 FROM issue_step_passage p
+    WHERE p.issue_id = $1::uuid
+      AND p.workspace_id = $2::uuid
+      AND p.status_key = ANY($3::text[])
+      AND (p.left_at IS NULL OR p.left_at > COALESCE((
+          SELECT max(a.created_at) FROM activity_log a
+          WHERE a.issue_id = p.issue_id AND a.action = 'project_changed'
+      ), '-infinity'::timestamptz))
+)::boolean
+`
+
+type HasIssueBeenOnStepParams struct {
+	IssueID     pgtype.UUID `json:"issue_id"`
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	StatusKeys  []string    `json:"status_keys"`
+}
+
+// Whether the issue was on one of the given statuses since it is in its
+// project. What it did in another one does not count.
+func (q *Queries) HasIssueBeenOnStep(ctx context.Context, arg HasIssueBeenOnStepParams) (bool, error) {
+	row := q.db.QueryRow(ctx, hasIssueBeenOnStep, arg.IssueID, arg.WorkspaceID, arg.StatusKeys)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const holdIssueWorkflow = `-- name: HoldIssueWorkflow :exec
 INSERT INTO issue_workflow_state (
     issue_id, workspace_id, hold_reason, hold_status_key, hold_returns, hold_max_returns, hold_person_id, held_at
@@ -182,6 +233,39 @@ func (q *Queries) HoldIssueWorkflow(ctx context.Context, arg HoldIssueWorkflowPa
 		arg.WorkspaceID,
 	)
 	return err
+}
+
+const isAgentPlacementWithPullRequest = `-- name: IsAgentPlacementWithPullRequest :one
+SELECT (
+    EXISTS (SELECT 1 FROM issue_pull_request l WHERE l.issue_id = $1::uuid)
+    AND NOT EXISTS (
+        SELECT 1 FROM issue_step_passage p
+        WHERE p.issue_id = $1::uuid
+          AND p.workspace_id = $2::uuid
+          AND p.status_key = ANY($3::text[])
+    )
+    AND NOT EXISTS (
+        SELECT 1 FROM activity_log a
+        WHERE a.issue_id = $1::uuid
+          AND a.actor_type = 'member'
+          AND a.action IN ('status_changed', 'project_changed')
+    )
+)::boolean
+`
+
+type IsAgentPlacementWithPullRequestParams struct {
+	IssueID     pgtype.UUID `json:"issue_id"`
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	StatusKeys  []string    `json:"status_keys"`
+}
+
+// Whether an issue an agent created has a pull request, was never on one of the
+// given statuses, and was never placed by a member.
+func (q *Queries) IsAgentPlacementWithPullRequest(ctx context.Context, arg IsAgentPlacementWithPullRequestParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isAgentPlacementWithPullRequest, arg.IssueID, arg.WorkspaceID, arg.StatusKeys)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const listIssueVerdicts = `-- name: ListIssueVerdicts :many

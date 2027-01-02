@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"log/slog"
@@ -49,7 +50,8 @@ type workflowHandoff struct {
 // assignee when the write enters a handoff step.
 // enterOnMove makes a project move enter the step the issue lands on.
 // run is the calling agent's run on this issue (nil for members): it may only
-// move the issue from the step it works on. It returns the handoff that write
+// move the issue from the step it works on. Any agent, as ctx names it, is kept
+// from going past a person's step (checkPersonSteps). It returns the handoff that write
 // triggers, or nil.
 func (h *Handler) applyIssueWorkflow(ctx context.Context, prev db.Issue, params *db.UpdateIssueParams, statusExplicit, assigneeTouched, enterOnMove bool, run *db.AgentTaskQueue) (*workflowHandoff, error) {
 	// A workflow set on the issue itself ends with a project change.
@@ -65,6 +67,9 @@ func (h *Handler) applyIssueWorkflow(ctx context.Context, prev db.Issue, params 
 	// workflow no longer lists it.
 	statusChanging := params.Status.Valid && params.Status.String != prev.Status
 	if def == nil {
+		if err := h.checkPersonSteps(ctx, h.Queries, prev, params.ProjectID, params.Status.String); err != nil {
+			return nil, err
+		}
 		if !statusChanging {
 			return nil, nil
 		}
@@ -98,19 +103,23 @@ func (h *Handler) applyIssueWorkflow(ctx context.Context, prev db.Issue, params 
 	}
 	// An agent following the board must not land on a step its task's lane
 	// skips; a person may place a task anywhere.
-	if run != nil && !projectMoving && params.Status.Valid && params.Status.String != prev.Status {
+	runMoves := run != nil && !projectMoving && params.Status.Valid && params.Status.String != prev.Status
+	if runMoves {
 		params.Status.String = def.RedirectSkipped(prev.LaneKey.String, prev.Status, params.Status.String)
-		if !prev.TriageState.Valid {
-			hold, err := h.returnsHold(ctx, *def, prev, project, params.Status.String)
-			if err != nil {
-				return nil, err
-			}
-			if hold != nil && hold.personID.Valid {
-				step, _ := def.Step(params.Status.String)
-				params.AssigneeType = pgtype.Text{String: "member", Valid: true}
-				params.AssigneeID = hold.personID
-				return &workflowHandoff{def: *def, step: step, project: project, hold: hold}, nil
-			}
+	}
+	if err := h.checkPersonSteps(ctx, h.Queries, prev, params.ProjectID, params.Status.String); err != nil {
+		return nil, err
+	}
+	if runMoves && !prev.TriageState.Valid {
+		hold, err := h.returnsHold(ctx, *def, prev, project, params.Status.String)
+		if err != nil {
+			return nil, err
+		}
+		if hold != nil && hold.personID.Valid {
+			step, _ := def.Step(params.Status.String)
+			params.AssigneeType = pgtype.Text{String: "member", Valid: true}
+			params.AssigneeID = hold.personID
+			return &workflowHandoff{def: *def, step: step, project: project, hold: hold}, nil
 		}
 	}
 	if assigneeTouched || prev.TriageState.Valid {
@@ -215,7 +224,32 @@ func writeIssueWorkflowError(w http.ResponseWriter, err error) bool {
 		})
 		return true
 	}
+	var waits *issueworkflow.WaitsForPersonError
+	if errors.As(err, &waits) {
+		writeJSON(w, http.StatusConflict, map[string]any{
+			"error":      waits.Error(),
+			"code":       codeWaitsForPerson,
+			"step":       waits.Step,
+			"step_name":  cmp.Or(waits.StepName, waits.Step),
+			"waits_for":  map[string]string{"type": "member", "id": uuidToString(waits.PersonID), "name": waits.Person},
+			"is_on_step": waits.There,
+		})
+		return true
+	}
 	return false
+}
+
+// codeWaitsForPerson is the code of an agent's move that would skip a person's
+// step.
+const codeWaitsForPerson = "waits_for_person"
+
+// workflowSkipCode is the code a batch gives an issue its workflow refused.
+func workflowSkipCode(err error) string {
+	var waits *issueworkflow.WaitsForPersonError
+	if errors.As(err, &waits) {
+		return codeWaitsForPerson
+	}
+	return "workflow_rejected"
 }
 
 // agentRunOnIssue returns the calling agent's run when it works on this issue,

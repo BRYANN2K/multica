@@ -162,3 +162,45 @@ WHERE connection_id = sqlc.arg('connection_id')::uuid
   AND sha = sqlc.arg('sha')::text
   AND state = 'failed'
 ORDER BY context;
+
+-- name: GetLastIssueStepAmong :one
+-- The last of the given statuses the issue was on.
+SELECT status_key FROM issue_step_passage
+WHERE issue_id = sqlc.arg('issue_id')::uuid
+  AND workspace_id = sqlc.arg('workspace_id')::uuid
+  AND status_key = ANY(sqlc.arg('status_keys')::text[])
+ORDER BY entered_at DESC, left_at DESC NULLS FIRST
+LIMIT 1;
+
+-- name: HasIssueBeenOnStep :one
+-- Whether the issue was on one of the given statuses since it is in its
+-- project. What it did in another one does not count.
+SELECT EXISTS (
+    SELECT 1 FROM issue_step_passage p
+    WHERE p.issue_id = sqlc.arg('issue_id')::uuid
+      AND p.workspace_id = sqlc.arg('workspace_id')::uuid
+      AND p.status_key = ANY(sqlc.arg('status_keys')::text[])
+      AND (p.left_at IS NULL OR p.left_at > COALESCE((
+          SELECT max(a.created_at) FROM activity_log a
+          WHERE a.issue_id = p.issue_id AND a.action = 'project_changed'
+      ), '-infinity'::timestamptz))
+)::boolean;
+
+-- name: IsAgentPlacementWithPullRequest :one
+-- Whether an issue an agent created has a pull request, was never on one of the
+-- given statuses, and was never placed by a member.
+SELECT (
+    EXISTS (SELECT 1 FROM issue_pull_request l WHERE l.issue_id = sqlc.arg('issue_id')::uuid)
+    AND NOT EXISTS (
+        SELECT 1 FROM issue_step_passage p
+        WHERE p.issue_id = sqlc.arg('issue_id')::uuid
+          AND p.workspace_id = sqlc.arg('workspace_id')::uuid
+          AND p.status_key = ANY(sqlc.arg('status_keys')::text[])
+    )
+    AND NOT EXISTS (
+        SELECT 1 FROM activity_log a
+        WHERE a.issue_id = sqlc.arg('issue_id')::uuid
+          AND a.actor_type = 'member'
+          AND a.action IN ('status_changed', 'project_changed')
+    )
+)::boolean;

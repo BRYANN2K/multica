@@ -276,7 +276,15 @@ func (h *Handler) askAgain(r *http.Request, ask askBack, origin db.IssueHandoff,
 		params := moveParams(asked, step)
 		run = h.agentRunOnIssue(r, actor.Type, asked)
 		var err error
-		if handoff, err = h.applyIssueWorkflow(ctx, asked, &params, true, false, false, run); err != nil {
+		handoff, err = h.applyIssueWorkflow(ctx, asked, &params, true, false, false, run)
+		var waits *issueworkflow.WaitsForPersonError
+		if errors.As(err, &waits) {
+			// A question is always possible. The task opens on the person's
+			// step it still has to go through.
+			params = moveParams(asked, waits.Step)
+			handoff, err = h.applyIssueWorkflow(ctx, asked, &params, true, false, false, run)
+		}
+		if err != nil {
 			return out, err
 		}
 		if handoff != nil {
