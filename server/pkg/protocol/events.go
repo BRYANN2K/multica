@@ -161,6 +161,10 @@ const (
 	// A verdict on a criterion of an issue was recorded. Carries issue_id.
 	EventVerdictChanged = "verdict:changed"
 
+	// A link of an issue to another task was written: passed on, a finding, a
+	// question back or a version. Carries issue_id.
+	EventIssueHandoffsChanged = "issue:handoffs_changed"
+
 	// Saved issue views. One event for create, edit and delete: every client
 	// answers by re-reading the views it can see. A view that is private on
 	// both sides of the write reaches its owner only.
