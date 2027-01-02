@@ -121,6 +121,7 @@ var routeParamsOutsideProjects = map[string]outsideProjectParam{
 	"comments/{docCommentId}":        {why: "a discussion on a workspace doc"},
 	"versions/{number}":              {why: "a version of a workspace doc; the run that wrote it is recorded by id only"},
 	"metadata/{key}":                 {why: "a metadata key", value: func(*privateRouteFixture) string { return "route-probe" }},
+	"sections/{key}":                 {why: "a section of the issue's own description", value: func(*privateRouteFixture) string { return "route-probe" }},
 	"system-wakeups/{rule}":          {why: "a system wakeup rule name", value: func(*privateRouteFixture) string { return "child_done" }},
 	"members/{userId}":               {why: "a user", value: func(f *privateRouteFixture) string { return f.fx.UserID }},
 	"collaborators/{userId}":         {why: "a user", value: func(f *privateRouteFixture) string { return f.fx.UserID }},
@@ -178,7 +179,9 @@ var privateProjectRouteRequests = map[string]privateRouteRequest{
 	"POST /api/issues/{id}/labels": {body: func(f *privateRouteFixture, _ string) string {
 		return fmt.Sprintf(`{"label_id":%q}`, f.shared.labelID)
 	}},
-	"PUT /api/issues/{id}/metadata/{key}": {body: func(*privateRouteFixture, string) string { return `{"value":"probe"}` }},
+	"PUT /api/issues/{id}/dossier/sections/{key}": {body: func(*privateRouteFixture, string) string { return `{"content":"probe"}` }},
+	"PUT /api/issues/{id}/dossier/start":          {body: func(*privateRouteFixture, string) string { return `{"key":"probe"}` }},
+	"PUT /api/issues/{id}/metadata/{key}":         {body: func(*privateRouteFixture, string) string { return `{"value":"probe"}` }},
 	"POST /api/comments/{commentId}/sub-issues": {body: func(f *privateRouteFixture, _ string) string {
 		return fmt.Sprintf(`{"mode":"manual","capture_token":%q,"issue":{"title":"Probe sub-issue"}}`, f.captureToken())
 	}},
