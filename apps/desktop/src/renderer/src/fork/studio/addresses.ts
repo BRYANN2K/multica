@@ -4,7 +4,7 @@
 import { issueRouteRef, type WorkspacePaths } from "@multica/core/paths";
 
 /** The parameters that say which part of the factory is asked for: with one of them the page is the factory's. */
-const FACTORY_PARAMS = ["studio", "view", "layout", "task", "step", "measures", "edit", "new"];
+const FACTORY_PARAMS = ["studio", "view", "layout", "task", "step", "measures", "edit", "new", "show"];
 const PAGE = "page";
 
 /** The studio with no task named: it opens one itself. */
@@ -22,4 +22,7 @@ export const taskHref = (paths: WorkspacePaths, key: string): string => paths.is
 export const taskPageHref = (paths: WorkspacePaths, identifier: string): string => `${taskHref(paths, identifier)}?${PAGE}=task`;
 
 export const asksTaskPage = (params: URLSearchParams): boolean => params.get(PAGE) === "task";
+/** The project whose pipeline an address of the factory asks for, when it asks for nothing else of it. */
+export const pipelineOf = (params: URLSearchParams): string | null =>
+  asksFactory(params) || params.has("factory") ? null : params.get("project");
 export const asksFactory = (params: URLSearchParams): boolean => FACTORY_PARAMS.some((param) => params.has(param));

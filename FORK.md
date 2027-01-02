@@ -115,6 +115,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/desktop/src/renderer/src/globals.css` | look, model, window, first |
 | `apps/desktop/src/renderer/src/hooks/use-tab-selection-shortcut.ts` | window |
 | `apps/desktop/src/renderer/src/main.tsx` | workbench, external |
+| `apps/desktop/src/renderer/src/pages/inbox-page.tsx` | pages |
 | `apps/desktop/src/renderer/src/pages/issue-detail-page.test.tsx` | ux |
 | `apps/desktop/src/renderer/src/pages/issue-detail-page.tsx` | annotate, ux |
 | `apps/desktop/src/renderer/src/pages/project-detail-page.tsx` | window |
@@ -123,7 +124,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/desktop/src/renderer/src/platform/navigation.tsx` | tabs, window |
 | `apps/desktop/src/renderer/src/platform/project-view-switch.test.tsx` | window |
 | `apps/desktop/src/renderer/src/platform/workspace-window-bridge.tsx` | window |
-| `apps/desktop/src/renderer/src/routes.tsx` | diffs-pr, annotate, workbench, external, chat, plan, factory, queue, window, studio-page, automations |
+| `apps/desktop/src/renderer/src/routes.tsx` | diffs-pr, annotate, workbench, external, chat, plan, factory, queue, window, studio-page, automations, pages |
 | `apps/desktop/src/renderer/src/stores/issue-tabs.test.ts` | window |
 | `apps/desktop/src/renderer/src/stores/issue-tabs.ts` | tabs, window |
 | `apps/desktop/src/renderer/src/stores/tab-store.test.ts` | ux |
@@ -491,6 +492,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/platform/index.ts` | diffs-pr, annotate, runfiles, workbench, external, task-view |
 | `packages/views/plugins/plugin-panel-section.tsx` | window |
 | `packages/views/projects/components/index.ts` | tabs, window |
+| `packages/views/projects/components/plan/use-plan.ts` | pages |
 | `packages/views/projects/components/project-detail.test.tsx` | ux |
 | `packages/views/projects/components/project-detail.tsx` | ux |
 | `packages/views/projects/components/project-lead-picker.tsx` | window |

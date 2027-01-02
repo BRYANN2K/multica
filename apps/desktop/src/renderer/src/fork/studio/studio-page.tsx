@@ -304,6 +304,8 @@ export function StudioPage({ issue, projectId, workflowId, highlightCommentId }:
                   sheet={shown === "sheet"}
                   onSheetChange={(sheet) => open(sheet ? "sheet" : "view")}
                   onOpenChat={openChat}
+                  // The header and the chat hold them.
+                  actionsElsewhere
                 />
               </div>
               {!folded && tool === "changes" && <ChangesTool key={issue.id} issue={issue} branch={branch} pull={pulls.isPending ? "pending" : pull ? "open" : "none"} />}

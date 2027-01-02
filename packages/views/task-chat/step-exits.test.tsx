@@ -42,6 +42,17 @@ describe("how a step ends", () => {
     expect(exits("relecture", workflow("review"))).toMatchObject({ merge: null, unmergedCount: 0 });
   });
 
+  it("never leads to a step the task's lane skips", () => {
+    const flow = {
+      id: "w",
+      lanes: [{ key: "longue", name: "Longue" }, { key: "courte", name: "Courte" }],
+      steps: [step("esquisse"), { ...step("relecture"), lane_keys: ["longue"] }, step("fini")],
+    } as unknown as IssueWorkflow;
+    const on = (lane_key: string) =>
+      renderHook(() => useStepExits({ ...issue("esquisse"), lane_key } as Issue, flow, [])).result.current.next;
+    expect([on("longue"), on("courte")]).toEqual(["relecture", "fini"]);
+  });
+
   it("does not ask for a merge in the middle of the work", () => {
     data.pulls = [{ state: "open", number: 7 }];
     expect(exits("esquisse", workflow("review"))).toMatchObject({ merge: null, unmergedCount: 1 });

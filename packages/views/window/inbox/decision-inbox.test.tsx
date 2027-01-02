@@ -8,6 +8,7 @@ import { usePilotPlaceStore } from "@multica/core/projects/plan-place-store";
 import { useDecisionCount, useDecisionsByProject } from "../../projects/components/plan/use-decisions";
 import { PAGES_WS, pagesAllHeld, pagesData, pagesDecisions, pagesIssueId, pagesTrain } from "../pages-fixture";
 import { layOut, mountPage } from "../../test/window-pages";
+import { StudioHomeLists } from "../studio/home-lists";
 import { StudioInbox } from "./studio-inbox";
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -64,6 +65,19 @@ describe("what waits", () => {
     await waitFor(() => expect(screen.getByTestId("dock").textContent).toBe("10"), LONG);
     expect(screen.getByTestId("menu").textContent).toBe("10");
     expect(rows()).toHaveLength(10);
+  });
+
+  it("says that same number on the home", async () => {
+    mountPage(
+      <>
+        <Counts />
+        <StudioHomeLists wsId={PAGES_WS} />
+      </>,
+      { state: pagesDecisions(pagesData()) },
+    );
+    await waitFor(() => expect(screen.getByTestId("dock").textContent).toBe("10"), LONG);
+    const home = await screen.findByRole("region", { name: "For you" }, LONG);
+    await waitFor(() => expect(home.querySelector("header")!.textContent).toBe("For you10"), LONG);
   });
 
   it("counts a release once: the tasks one pull request carries", async () => {

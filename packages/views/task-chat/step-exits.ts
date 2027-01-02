@@ -8,6 +8,7 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { stepView } from "@multica/core/factory/step-view";
+import { workflowForLane } from "@multica/core/factory/task-steps";
 import { issuePullRequestsOptions } from "@multica/core/github";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
@@ -16,7 +17,6 @@ import { approvalTarget, startedByMove, stepAsk, stepExits } from "@multica/core
 import { projectDetailOptions } from "@multica/core/projects/queries";
 import type { GitHubPullRequest, Issue, IssueWorkflow } from "@multica/core/types";
 import { useActorName } from "@multica/core/workspace/hooks";
-import { laneOf } from "../issues/components/task-flow";
 
 /** The pull requests of a task that are not merged and not given up. */
 export function unmerged(pulls: readonly GitHubPullRequest[]): GitHubPullRequest[] {
@@ -31,7 +31,7 @@ export function useUnmergedPulls(issueId: string, enabled = true) {
 
 export function useStepExits(
   issue: Issue,
-  workflow: IssueWorkflow | null,
+  whole: IssueWorkflow | null,
   /** The statuses the task went through, oldest first. */
   been: readonly string[],
 ) {
@@ -40,15 +40,13 @@ export function useStepExits(
   const { getActorName } = useActorName();
   const { data: project } = useQuery({ ...projectDetailOptions(wsId, issue.project_id ?? ""), enabled: !!issue.project_id });
   const { pulls, pending } = useUnmergedPulls(issue.id);
+  // No button may lead to a step the task's lane skips.
+  const workflow = whole && workflowForLane(whole, issue.lane_key, issue.status);
   const isAside = (status: string) => categoryOf(status) === "closed";
   const finishes = (status: string) => ["done", "closed"].includes(categoryOf(status));
   const { next, back: declared } = stepExits(workflow, issue.status, isAside);
   // A step that declares no way back still returns to the last step before it the task went through.
-  const lane = laneOf(workflow as Parameters<typeof laneOf>[0], issue)?.key;
-  const path = (workflow?.steps ?? []).filter((step) => {
-    const lanes = (step as { lane_keys?: string[] }).lane_keys;
-    return !lane || !lanes?.length || lanes.includes(lane) || step.status_key === issue.status;
-  });
+  const path = workflow?.steps ?? [];
   const earlier = new Set(path.slice(0, Math.max(0, path.findIndex((step) => step.status_key === issue.status))).map((step) => step.status_key));
   const back = declared ?? been.findLast((status) => earlier.has(status)) ?? null;
   const starterOf = (status: string) => {

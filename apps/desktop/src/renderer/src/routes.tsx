@@ -51,7 +51,8 @@ const DiffsPage = lazy(() => import("./fork/review/diffs-page").then((m) => ({ d
 const ReviewHome = lazy(() => import("./fork/review/review-home").then((m) => ({ default: m.ReviewHome })));
 const MeasuresRedirect = lazy(() => import("@multica/views/factory").then((m) => ({ default: m.MeasuresRedirect })));
 const FactoryPage = lazy(() => import("@multica/views/factory").then((m) => ({ default: m.FactoryPage })));
-const TrackerPage = lazy(() => import("./fork/tracker/tracker-page").then((m) => ({ default: m.TrackerPage })));
+const TrackerRoute = lazy(() => import("./fork/studio/page-routes").then((m) => ({ default: m.TrackerRoute })));
+const PipelineRoute = lazy(() => import("./fork/studio/page-routes").then((m) => ({ default: m.PipelineRoute })));
 const TerminalPage = lazy(() => import("./fork/terminal/terminal-page").then((m) => ({ default: m.TerminalPage })));
 
 const WORKSPACE_VIEW_SCOPE = { scope_type: "workspace" } as const;
@@ -180,9 +181,9 @@ export const appRoutes: RouteObject[] = [
           { path: "files", element: <FilePage /> },
           { path: "file", element: <FilePage /> },
           { path: "diffs", element: <DiffsPage /> },
-          { path: "tracker", element: <TrackerPage /> },
+          { path: "tracker", element: <TrackerRoute /> },
           { path: "results", element: <MeasuresRedirect /> },
-          { path: "factory", element: <FactoryPage /> },
+          { path: "factory", element: <PipelineRoute /> },
           { path: "review", element: <ReviewHome /> },
           { path: "review/:issueId", element: <ReviewHome /> },
           { path: "terminal/:termId", element: <TerminalPage /> },

@@ -3,7 +3,8 @@
  * its lane and its history. Pure: everything it needs comes in.
  */
 
-import type { FactoryStep, FactoryTaskState, WorkflowLane } from "../types/factory";
+import type { FactoryStep, FactoryTaskState, FactoryWorkflow, WorkflowLane } from "../types/factory";
+import type { IssueWorkflow } from "../types/issue-workflow";
 
 /** Statuses that stand beside the path; shown only while the task is on one. */
 export const ASIDE: readonly string[] = ["backlog", "blocked", "cancelled"];
@@ -75,6 +76,40 @@ export function takes(step: FactoryStep, lane: string | null, lanes: readonly Wo
   // Keys of removed lanes do not count.
   const own = (step.lane_keys ?? []).filter((key) => lanes.some((l) => l.key === key));
   return !lane || own.length === 0 || own.includes(lane);
+}
+
+/**
+ * The workflow as a task on a lane goes through it, as the server reads it
+ * (`Definition.ForLane`): without the steps the lane skips, and with each next
+ * or send-back that named one moved on to the closest step taken, the same way.
+ * The step the task is on stays, even off its lane.
+ */
+export function workflowForLane<W extends IssueWorkflow>(workflow: W, laneKey: string | null | undefined, status: string): W {
+  const { lanes = [], default_lane_key: defaultLaneKey } = workflow as Pick<FactoryWorkflow, "lanes" | "default_lane_key">;
+  const steps: readonly FactoryStep[] = workflow.steps;
+  const lane = laneOf({ lanes, defaultLaneKey, laneKey });
+  const skipped = new Set(steps.filter((step) => step.status_key !== status && !takes(step, lane, lanes)).map((step) => step.status_key));
+  if (skipped.size === 0) return workflow;
+  const closest = (from: string, direction: 1 | -1): string => {
+    for (let i = steps.findIndex((step) => step.status_key === from); steps[i]; i += direction) {
+      const key = steps[i]!.status_key;
+      if (!skipped.has(key) && key !== "blocked") return key;
+    }
+    return "";
+  };
+  const kept = steps
+    .filter((step) => !skipped.has(step.status_key))
+    .map((step) => {
+      const { next_status_key: next, back_status_key: back } = step;
+      const moved = { ...step };
+      if (next && skipped.has(next)) moved.next_status_key = closest(next, 1);
+      if (back && skipped.has(back)) {
+        const to = closest(back, -1);
+        moved.back_status_key = to === step.status_key ? "" : to;
+      }
+      return moved;
+    });
+  return { ...workflow, steps: kept };
 }
 
 /** The steps gone through by following each one to its next. */

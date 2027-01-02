@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import type { FactoryStep } from "../types/factory";
-import { orderByStep, taskHolder, taskSteps, type TaskStepHistory, defaultTask } from "./task-steps";
+import { approvalTarget, stepExits } from "../projects/plan";
+import type { FactoryStep, FactoryWorkflow } from "../types/factory";
+import { orderByStep, taskHolder, taskSteps, workflowForLane, type TaskStepHistory, defaultTask } from "./task-steps";
 
 const step = (key: string, more: Partial<FactoryStep> = {}): FactoryStep => ({
   status_key: key,
@@ -196,5 +197,55 @@ describe("the task a studio opens", () => {
     expect(defaultTask(tasks.slice(0, 1))?.id).toBe("a");
     expect(defaultTask([{ holder: null, working: false }])).toEqual({ holder: null, working: false });
     expect(defaultTask([])).toBeNull();
+  });
+});
+
+describe("the workflow of a lane", () => {
+  // Three lanes of six, four and two steps; the second and the fourth belong to a person.
+  const lanes = [{ key: "longue", name: "Longue" }, { key: "短い", name: "短い" }, { key: "éclair", name: "Éclair" }];
+  const person = { handler: { type: "member", id: "me" } } as Partial<FactoryStep>;
+  const flow = {
+    id: "w",
+    lanes,
+    default_lane_key: "longue",
+    steps: [
+      step("plan", { next_status_key: "agree" }),
+      step("agree", { ...person, next_status_key: "code", back_status_key: "plan", lane_keys: ["longue"] }),
+      step("code", { next_status_key: "look" }),
+      step("blocked", person),
+      step("look", { next_status_key: "sign", back_status_key: "agree", lane_keys: ["longue", "短い"] }),
+      step("sign", { ...person, next_status_key: "ship", back_status_key: "look", lane_keys: ["longue", "短い"] }),
+      step("ship"),
+    ],
+  } as unknown as FactoryWorkflow;
+  const exits = (lane: string | null, status: string) => stepExits(workflowForLane(flow, lane, status), status);
+
+  it.each([
+    ["longue", "plan", "agree", null],
+    ["短い", "plan", "code", null],
+    ["éclair", "plan", "code", null],
+    ["longue", "code", "look", null],
+    ["短い", "code", "look", null],
+    ["éclair", "code", "ship", null],
+    ["短い", "look", "sign", "plan"],
+    [null, "plan", "agree", null],
+    ["gone", "plan", "agree", null],
+  ])("on %s, leaves %s for %s, or back to %s", (lane, status, next, back) => {
+    expect(exits(lane, status)).toEqual({ next, back });
+  });
+
+  it("lets a task someone placed off its lane leave it", () => {
+    expect(exits("éclair", "sign")).toEqual({ next: "ship", back: "code" });
+  });
+
+  it("starts who holds the step the approval really leads to", () => {
+    const held = { ...flow, steps: flow.steps.map((s) => (s.status_key === "code" ? { ...s, handler: { type: "agent" as const, id: "a" } } : s)) };
+    expect(approvalTarget(workflowForLane(held, "éclair", "plan"), "plan")).toEqual({ status: "code", type: "agent", id: "a" });
+  });
+
+  it("is the workflow itself when nothing is skipped", () => {
+    expect(workflowForLane(flow, "longue", "plan")).toBe(flow);
+    const bare = { id: "b", steps: [step("a"), step("b")] } as unknown as FactoryWorkflow;
+    expect(workflowForLane(bare, "éclair", "a")).toBe(bare);
   });
 });

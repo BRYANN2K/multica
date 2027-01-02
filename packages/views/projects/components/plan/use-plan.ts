@@ -139,11 +139,20 @@ export function usePlan(wsId: string, enabled = true): Plan {
   const workflowOf = useMemo(() => {
     const byId = new Map((projects.data ?? EMPTY_PROJECTS).map((p) => [p.id, p]));
     // A task in a studio follows that studio's workflow, as the server moves it.
-    return (issue: Issue) =>
-      workflows.data?.find((w) => w.id === issue.workflow_id) ??
-      (issue.project_id
-        ? resolveProjectWorkflow(workflows.data, byId.get(issue.project_id))
-        : defaultWorkflow(workflows.data));
+    const seen = new Map<string, IssueWorkflow>();
+    return (issue: Issue) => {
+      const whole =
+        workflows.data?.find((w) => w.id === issue.workflow_id) ??
+        (issue.project_id
+          ? resolveProjectWorkflow(workflows.data, byId.get(issue.project_id))
+          : defaultWorkflow(workflows.data));
+      if (!whole) return null;
+      // No button may lead to a step the task's lane skips.
+      const key = [whole.id, issue.lane_key, issue.status].join("\n");
+      const known = seen.get(key) ?? workflowForLane(whole, issue.lane_key, issue.status);
+      seen.set(key, known);
+      return known;
+    };
   }, [projects.data, workflows.data]);
 
   const { isParked, categoryOf } = statuses;
