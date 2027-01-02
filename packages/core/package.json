@@ -48,6 +48,7 @@
     "./factory/step-view": "./factory/step-view.ts",
     "./factory/types": "./factory/types.ts",
     "./dossier": "./dossier/index.ts",
+    "./dossier/focus-store": "./dossier/focus-store.ts",
     "./dossier/queries": "./dossier/queries.ts",
     "./dossier/schema": "./dossier/schema.ts",
     "./dossier/start-store": "./dossier/start-store.ts",

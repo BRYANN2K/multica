@@ -35,7 +35,7 @@ export interface DossierSource {
 }
 
 const LINK = /\[((?:\\.|[^\]\\])*)\]\((<[^>]*>|[^()\s]*(?:\([^()\s]*\)[^()\s]*)*)(?:\s+"[^"]*")?\)/;
-const BARE = /\bhttps?:\/\/[^\s<>()\[\]]+/i;
+const BARE = /\bhttps?:\/\/[^\s<>()[\]]+/i;
 
 const web = (url: string) => {
   try {
