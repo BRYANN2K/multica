@@ -48,6 +48,16 @@ vi.mock("@multica/views/dossier", () => ({
     <button onClick={() => onCreated({ identifier: "ABC-9" })}>start:{`${projectId}:${workflowId}:${startKey}`}</button>
   ),
 }));
+vi.mock("@multica/views/factory", () => ({
+  StudioMap: ({ lead, workflowId, onStart, onEdit, onTask }: Record<string, unknown> & { lead: React.ReactNode; onStart: (id: unknown, key?: string) => void; onEdit: () => void; onTask: (key: string) => void }) => (
+    <div>
+      own map{lead}
+      <button onClick={() => onStart(workflowId, "audit")}>audit</button>
+      <button onClick={onEdit}>edit</button>
+      <button onClick={() => onTask("ABC-3")}>task</button>
+    </div>
+  ),
+}));
 vi.mock("@/pages/issue-detail-page", () => ({ IssueDetailPage: () => <p>task page</p> }));
 vi.mock("@/pages/project-factory-page", () => ({ ProjectFactoryPage: ({ lead }: { lead?: React.ReactNode }) => <div>factory{lead}</div> }));
 vi.mock("./studio-page", () => ({ StudioPage: ({ issue }: { issue: { identifier: string } }) => <p>studio with {issue.identifier}</p> }));
@@ -133,9 +143,24 @@ describe("a studio's address", () => {
 
   it("shows the map, and goes back to the task one came from", () => {
     open("factory=atelier&studio=map&hand=ABC-7");
-    expect(screen.getByText(/^factory/)).toBeTruthy();
+    expect(screen.getByText(/^own map/)).toBeTruthy();
     fireEvent.click(screen.getByText("switch:map"));
     expect(at.push).toHaveBeenCalledWith("/acme/issues/ABC-7");
+  });
+
+  it("audits, edits and takes a task in hand from the map, without leaving the studio", () => {
+    open("factory=atelier&studio=map&hand=ABC-7&step=build");
+    fireEvent.click(screen.getByText("audit"));
+    expect(at.push).toHaveBeenLastCalledWith("/acme/projects/p/factory?factory=atelier&start=audit");
+    fireEvent.click(screen.getByText("task"));
+    expect(at.push).toHaveBeenLastCalledWith("/acme/issues/ABC-3");
+    fireEvent.click(screen.getByText("edit"));
+    expect(at.push).toHaveBeenLastCalledWith("/acme/projects/p/factory?factory=atelier&studio=map&hand=ABC-7&edit=1");
+  });
+
+  it("leaves the editor of the map to the factory", () => {
+    open("factory=atelier&studio=map&edit=1");
+    expect(screen.getByText(/^factory/)).toBeTruthy();
   });
 
   it("stays the factory's for what is not a studio of the chain", () => {

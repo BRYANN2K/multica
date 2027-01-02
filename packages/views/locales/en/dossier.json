@@ -260,6 +260,7 @@
   },
   "objection": {
     "by": "Contested by {{name}}: {{text}}",
+    "answer": "{{name}} answers: {{text}}",
     "settle": "Settle",
     "settled_one": "{{count}} objection settled",
     "settled_other": "{{count}} objections settled",
@@ -356,6 +357,7 @@
     "drop": "Drop it",
     "aside": "Set aside",
     "rework": "Back to {{step}}",
+    "go_none": "Pass on",
     "go": "Pass on to {{count}} studios",
     "go_to": "Pass on to {{studio}}",
     "tasks_one": "{{count}} task",

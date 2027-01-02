@@ -95,16 +95,47 @@ var issueDossierObjectCmd = &cobra.Command{
 	},
 }
 
+var issueDossierAnswerCmd = &cobra.Command{
+	Use:   "answer <issue-id> <section-key> <number>",
+	Short: "Answer an objection to a section",
+	Long: "Put an answer under one objection, by its number and under your own name.\n" +
+		"The objection stays as it is, open or settled.",
+	Args: exactArgs(3),
+	RunE: func(cmd *cobra.Command, args []string) error {
+		number, err := objectionNumber(args[2])
+		if err != nil {
+			return err
+		}
+		content, ok, err := resolveTextFlag(cmd, "content")
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return fmt.Errorf("--content, --content-stdin, or --content-file is required")
+		}
+		return putDossierSection(cmd, args, map[string]any{"mode": "answer", "objection": number, "content": content})
+	},
+}
+
+func objectionNumber(arg string) (int, error) {
+	number, err := strconv.Atoi(arg)
+	if err != nil || number < 1 {
+		return 0, fmt.Errorf("the number of an objection is 1 or more, got %q", arg)
+	}
+	return number, nil
+}
+
 var issueDossierSettleCmd = &cobra.Command{
 	Use:   "settle <issue-id> <section-key> <number>",
 	Short: "Mark an objection to a section as settled",
 	Long: "Mark one objection as settled, by its number. Its words stay in the section\n" +
-		"and are shown folded.",
+		"and are shown folded. An agent settles only what an agent objected to; it\n" +
+		"answers a person, who settles it.",
 	Args: exactArgs(3),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		number, err := strconv.Atoi(args[2])
-		if err != nil || number < 1 {
-			return fmt.Errorf("the number of an objection is 1 or more, got %q", args[2])
+		number, err := objectionNumber(args[2])
+		if err != nil {
+			return err
 		}
 		return putDossierSection(cmd, args, map[string]any{"mode": "settle", "objection": number})
 	},
@@ -128,7 +159,7 @@ var issueDossierHistoryCmd = &cobra.Command{
 }
 
 func init() {
-	issueDossierCmd.AddCommand(issueDossierGetCmd, issueDossierSetCmd, issueDossierAppendCmd, issueDossierFindingCmd, issueDossierObjectCmd, issueDossierSettleCmd, issueDossierStartCmd, issueDossierHistoryCmd)
+	issueDossierCmd.AddCommand(issueDossierGetCmd, issueDossierSetCmd, issueDossierAppendCmd, issueDossierFindingCmd, issueDossierObjectCmd, issueDossierAnswerCmd, issueDossierSettleCmd, issueDossierStartCmd, issueDossierHistoryCmd)
 	issueDossierGetCmd.Flags().String("output", "json", "Output format: json, table or content")
 	for _, cmd := range []*cobra.Command{issueDossierSetCmd, issueDossierAppendCmd} {
 		cmd.Flags().String("content", "", "Section content (Markdown)")
@@ -139,11 +170,13 @@ func init() {
 		cmd.Flags().String("kind", "", "Kind of a section to create: text, list, options, criteria, sources, findings, unchecked, code or diagram")
 		cmd.Flags().String("output", "json", "Output format: json or table")
 	}
-	issueDossierObjectCmd.Flags().String("content", "", "Why, in a few words")
-	issueDossierObjectCmd.Flags().Bool("content-stdin", false, "Read the words from stdin")
-	issueDossierObjectCmd.Flags().String("content-file", "", "Read the words from a UTF-8 file inside the working directory")
-	issueDossierObjectCmd.Flags().Bool("allow-external-file", false, "Allow --content-file to read a path outside the current working directory")
-	issueDossierObjectCmd.Flags().String("output", "json", "Output format: json or table")
+	for _, cmd := range []*cobra.Command{issueDossierObjectCmd, issueDossierAnswerCmd} {
+		cmd.Flags().String("content", "", "The words, in one line")
+		cmd.Flags().Bool("content-stdin", false, "Read the words from stdin")
+		cmd.Flags().String("content-file", "", "Read the words from a UTF-8 file inside the working directory")
+		cmd.Flags().Bool("allow-external-file", false, "Allow --content-file to read a path outside the current working directory")
+		cmd.Flags().String("output", "json", "Output format: json or table")
+	}
 	issueDossierSettleCmd.Flags().String("output", "json", "Output format: json or table")
 	issueDossierSetCmd.Flags().String("base-version", "", "Version of the section you read")
 	issueDossierFindingCmd.Flags().String("title", "", "What was found, in one line (required)")

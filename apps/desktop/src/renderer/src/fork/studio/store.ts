@@ -30,6 +30,9 @@ interface StudioPageState {
   slot: BrowserSlot | null;
   /** What the page in front answers to, from outside of it; null on any other page. */
   page: { open: (shown: Shown) => void; toggleChat: () => void } | null;
+  /** The map and the start of a task take the whole width: no rail beside them. */
+  bare: boolean;
+  setBare: (bare: boolean) => void;
   show: (shown: Shown) => void;
   lookAt: (look: Look | null) => void;
   readFile: (issueId: string, file: FileTarget) => void;
@@ -43,6 +46,8 @@ export const useStudioPage = create<StudioPageState>()((set) => ({
   files: {},
   slot: null,
   page: null,
+  bare: false,
+  setBare: (bare) => set({ bare }),
   show: (shown) => set({ shown }),
   lookAt: (look) => set({ look }),
   readFile: (issueId, file) => set((state) => ({ files: { ...state.files, [issueId]: file } })),

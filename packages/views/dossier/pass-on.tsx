@@ -209,7 +209,7 @@ export function PassOn({ issue, onDone }: { issue: Issue; onDone?: () => void })
                 )}
                 {task && (
                   <span className="ml-auto flex items-center gap-1.5 text-caption text-muted-foreground">
-                    {t(($) => $.pass.made)} <TaskLink task={task} />
+                    {t(($) => $.pass.made)} <TaskLink task={task} onFollow={onDone} />
                   </span>
                 )}
                 {failed[studio.key] && <p role="alert" className="basis-full text-caption text-destructive">{failed[studio.key]}</p>}
@@ -244,7 +244,11 @@ export function PassOn({ issue, onDone }: { issue: Issue; onDone?: () => void })
         {inPipeline && others.length > 0 && supported && (
           <Button size="sm" className="ml-auto" disabled={busy || design.loading || chosen.length === 0} onClick={() => void go()}>
             {busy ? <Spinner className="size-3.5" /> : <ArrowRight aria-hidden />}
-            {chosen.length === 1 ? t(($) => $.pass.go_to, { studio: chosen[0]!.label }) : t(($) => $.pass.go, { count: chosen.length })}
+            {chosen.length === 0
+              ? t(($) => $.pass.go_none)
+              : chosen.length === 1
+                ? t(($) => $.pass.go_to, { studio: chosen[0]!.label })
+                : t(($) => $.pass.go, { count: chosen.length })}
           </Button>
         )}
       </div>

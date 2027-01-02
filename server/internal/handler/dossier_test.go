@@ -370,6 +370,40 @@ func TestDossierObjections(t *testing.T) {
 		t.Fatalf("an agent wrote over an objection: %q", out.Section.Content)
 	}
 	asAgent(map[string]any{"mode": "settle", "objection": 1}).Want(http.StatusOK).JSON(&out)
+
+	// What a person objects to, an agent answers; no way of writing settles it.
+	refused := func(r *testutil.Response) {
+		t.Helper()
+		var body struct{ Code, Section string }
+		if r.Want(http.StatusConflict).JSON(&body); body.Code != codePersonObjection || body.Section != "idee" {
+			t.Fatalf("%+v", body)
+		}
+	}
+	whole := readDescription(t, id)
+	settledByHand := strings.Replace(whole, "Objection 2 (open)", "Objection 2 (settled)", 1)
+	refused(asAgent(map[string]any{"mode": "settle", "objection": 2}))
+	refused(asAgent(map[string]any{"content": strings.Replace(out.Section.Content, "Objection 2 (open)", "Objection 2 (settled)", 1), "base_version": out.Section.Version}))
+	for _, next := range []string{settledByHand, "Ask", strings.Replace(whole, "zu teuer", "gut so", 1)} {
+		r := withURLParam(linkRequest(id, "", "PUT", map[string]any{"description": next}), "id", id)
+		refused(testutil.Call(t, testHandler.UpdateIssue, fx.by(t, r, id)))
+	}
+	edit := withURLParam(linkRequest(id, "/description/edits", "POST", map[string]any{"edits": []map[string]any{{"old_text": "Objection 2 (open)", "new_text": "Objection 2 (settled)"}}}), "id", id)
+	refused(testutil.Call(t, testHandler.EditIssueDescription, fx.by(t, edit, id)))
+	if now := readDescription(t, id); now != whole {
+		t.Fatalf("a refused write changed %q", now)
+	}
+	asAgent(map[string]any{"mode": "answer", "objection": 2, "content": "nur *einmal*"}).Want(http.StatusOK).JSON(&out)
+	asAgent(map[string]any{"mode": "answer", "objection": 2, "content": "nur *einmal*"}).Want(http.StatusOK).JSON(&out)
+	if objections, _ = dossier.Objections(out.Section.Content); objections[1].Settled || len(objections[1].Answers) != 1 || objections[1].Answers[0] != (dossier.ObjectionAnswer{By: agentName, Text: "nur *einmal*"}) {
+		t.Fatalf("%+v", objections)
+	}
+	asAgent(map[string]any{"mode": "answer", "objection": 7, "content": "x"}).Want(http.StatusNotFound)
+	// The name in the line proves nothing, and neither does a history that is gone.
+	asAgent(map[string]any{"mode": "objection", "content": "fehlt"}).Want(http.StatusOK).JSON(&out)
+	third := out.Objection
+	dbfx.Exec(t, `DELETE FROM issue_description_revision WHERE issue_id = $1 AND revision < (SELECT description_revision FROM issue WHERE id = $1)`, id)
+	refused(asAgent(map[string]any{"mode": "settle", "objection": third}))
+	dossierRequest(t, testUserID, "PUT", id, path, map[string]any{"mode": "settle", "objection": third}).Want(http.StatusOK)
 	dossierRequest(t, testUserID, "PUT", id, path, map[string]any{"mode": "settle", "objection": 7}).Want(http.StatusNotFound)
 	dossierRequest(t, testUserID, "PUT", id, path, map[string]any{"mode": "objection", "content": " "}).Want(http.StatusBadRequest)
 	dossierRequest(t, testUserID, "PUT", id, "/sections/nichts", map[string]any{"mode": "objection", "title": "Nichts", "content": "x"}).Want(http.StatusNotFound)
@@ -391,7 +425,7 @@ func readDescription(t *testing.T, id string) string {
 
 func TestDossierBriefingNamesWhatIsContested(t *testing.T) {
 	got := dossierBriefing(describedIssue("Ask\n\n## Idee {#idee}\n\n> Objection 1 (open) **Ada**: nein\n\n> Objection 2 (settled) **Ada**: ja"), nil)
-	for _, want := range []string{"(Idee) [empty] [contested: 1 open]", "dossier object", "dossier settle"} {
+	for _, want := range []string{"(Idee) [empty] [contested: 1 open]", "dossier object", "dossier answer", "dossier settle"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q in %q", want, got)
 		}

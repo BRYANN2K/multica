@@ -255,6 +255,7 @@
   },
   "objection": {
     "by": "{{name}}의 이의: {{text}}",
+    "answer": "{{name}}의 답변: {{text}}",
     "settle": "해결",
     "settled_other": "해결된 이의 {{count}}개",
     "object": "{{name}}에 이의 제기",
@@ -345,6 +346,7 @@
     "drop": "그만두기",
     "aside": "미뤄 두기",
     "rework": "{{step}}(으)로 돌아가기",
+    "go_none": "넘기기",
     "go": "스튜디오 {{count}}곳으로 넘기기",
     "go_to": "{{studio}}(으)로 넘기기",
     "tasks_other": "작업 {{count}}개",

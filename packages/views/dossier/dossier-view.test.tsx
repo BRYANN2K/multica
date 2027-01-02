@@ -2,18 +2,21 @@
 /** The dossier in the centre: read, written by several at once, chosen from, passed on. */
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@multica/core/api";
 import { parseDiagram, parseDossier, parseFindings, parseOptions } from "@multica/core/dossier";
 import { useDossierFocus } from "@multica/core/dossier/focus-store";
 import { useDossierSectionStore } from "@multica/core/dossier/section-store";
+import { useWorkspaceId } from "@multica/core/hooks";
 import type { DesignCanvasHost } from "../platform";
 import type { SupportedLocale } from "@multica/core/i18n";
+import { issueDetailOptions } from "@multica/core/issues/queries";
 import { useSendBackStore } from "@multica/core/panel";
 import { getTestResources } from "../test/i18n";
 import { FixtureWorkspace } from "../window/task-view/fixture-workspace";
 import { fixtureApi, fixtureData, type FixtureOptions } from "../window/task-view/fixtures";
+import { StepActions } from "../window/studio-task/step-actions";
 import { TaskCentre } from "../window/task-view/task-view";
 import { DOSSIER_AUDIT, DOSSIER_BEGUN, DOSSIER_CONTESTED, DOSSIER_EMPTY, DOSSIER_READY, branchingDiagram, dossierOptions, dossierServer, longDossier } from "./fixtures";
 
@@ -58,16 +61,24 @@ interface Mounted {
   locale?: SupportedLocale;
   look?: string;
   canvas?: DesignCanvasHost;
+  /** The header that decides in place of the centre. */
+  header?: boolean;
 }
 
-function mount(description: string, { more, overrides = {}, locale = "en", look, canvas }: Mounted = {}) {
+function mount(description: string, { more, overrides = {}, locale = "en", look, canvas, header = false }: Mounted = {}) {
   const data = fixtureData(dossierOptions(description, more));
   const server = dossierServer(data);
   let reread = () => {};
   function Live() {
     const qc = useQueryClient();
     reread = () => void qc.invalidateQueries();
-    return <TaskCentre issueId="issue-1" lookedAt={look ?? null} onLook={() => {}} sheet={false} onSheetChange={() => {}} />;
+    const { data: issue } = useQuery(issueDetailOptions(useWorkspaceId(), "issue-1"));
+    return (
+      <>
+        {header && issue && <header aria-label="Header"><StepActions issue={issue} /></header>}
+        <TaskCentre issueId="issue-1" lookedAt={look ?? null} onLook={() => {}} sheet={false} onSheetChange={() => {}} actionsElsewhere={header} />
+      </>
+    );
   }
   const view = render(
     <FixtureWorkspace api={fixtureApi(data, { ...server.calls, ...overrides })} locale={locale} resources={getTestResources(locale)} designCanvasHost={canvas}>
@@ -317,6 +328,7 @@ describe("the decision at the end", () => {
     });
     const link = await screen.findByRole("link", { name: "ABC-90" });
     expect(link.getAttribute("href")).toContain("ABC-90");
+    expect(passOn()).toMatchObject({ disabled: true, textContent: "Pass on" });
     expect(calls).toHaveLength(1);
     expect(calls[0]).toMatchObject({
       workflow_id: "wf-st-d",
@@ -477,6 +489,20 @@ describe("an audit", () => {
       ["F4", "wf-st-c"],
     ]);
     expect(await findings.findAllByRole("link", { name: /^ABC-/ })).toHaveLength(3);
+  });
+
+  it("is decided in the header alone, where the header decides", async () => {
+    const { server, section } = mount(DOSSIER_AUDIT, { more: start, header: true });
+    const findings = within(await card("Findings"));
+    expect(findings.queryByRole("button", { name: /^Create/ })).toBeNull();
+    fireEvent.click(findings.getByRole("checkbox", { name: "Keep: Two buttons have the same name" }));
+    await waitFor(() => expect(parseFindings(section("findings")).find((f) => f.id === "F3")!.kept).toBe(false));
+    const create = () => screen.queryByRole("button", { name: /^Create/ }) as HTMLButtonElement | null;
+    await waitFor(() => expect(create()?.disabled).toBe(false));
+    fireEvent.click(create()!);
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: /^Create/ }));
+    await waitFor(() => expect(server.docs).toHaveLength(1));
+    await waitFor(() => expect(create()).toBeNull());
   });
 
   it("looks at fewer areas when asked, never at none", async () => {

@@ -86,5 +86,28 @@
     "body": "> Objection (open): who?",
     "objections": [],
     "rest": "> Objection (open): who?"
+  },
+  {
+    "name": "answers stand under what they answer, and go on",
+    "body": "> Objection 1 (open) **Ada**: too wide\n>\n> Answer **Ben \\*QA\\***: it was cut\n> in two\n>\n> answer **佐藤**：はい\n\nThe pitch.\n\n> Answer **Ada**: a plain quote",
+    "objections": [
+      {
+        "number": 1,
+        "settled": false,
+        "by": "Ada",
+        "text": "too wide",
+        "answers": [
+          {
+            "by": "Ben *QA*",
+            "text": "it was cut in two"
+          },
+          {
+            "by": "佐藤",
+            "text": "はい"
+          }
+        ]
+      }
+    ],
+    "rest": "The pitch.\n\n> Answer **Ada**: a plain quote"
   }
 ]

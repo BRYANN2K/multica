@@ -260,6 +260,7 @@
   },
   "objection": {
     "by": "Contestado por {{name}}: {{text}}",
+    "answer": "{{name}} responde: {{text}}",
     "settle": "Resolver",
     "settled_one": "{{count}} objeção resolvida",
     "settled_other": "{{count}} objeções resolvidas",
@@ -356,6 +357,7 @@
     "drop": "Descartar",
     "aside": "Deixar de lado",
     "rework": "Voltar para {{step}}",
+    "go_none": "Passar adiante",
     "go": "Passar para {{count}} estúdios",
     "go_to": "Passar para {{studio}}",
     "tasks_one": "{{count}} tarefa",
