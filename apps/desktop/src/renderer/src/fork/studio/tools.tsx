@@ -133,7 +133,10 @@ export function ChangesTool({ issue, branch, pull }: { issue: Issue; branch: str
         <IconButton
           size="icon-xs"
           label={t(($) => $.beside.put)}
-          onClick={() => host?.open({ kind: "review", issueId: issue.id }, { beside: true })}
+          onClick={() => {
+            host?.open({ kind: "review", issueId: issue.id }, { beside: true });
+            useStudioPage.getState().show("view");
+          }}
         >
           <Columns2 />
         </IconButton>

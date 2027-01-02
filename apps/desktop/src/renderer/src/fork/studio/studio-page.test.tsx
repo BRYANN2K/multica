@@ -8,7 +8,8 @@ import { RESOURCES } from "@multica/views/locales";
 import { StudioPage } from "./studio-page";
 import { useStudioPage } from "./store";
 
-const at = vi.hoisted(() => ({ guest: false, kind: "document", push: vi.fn(), pulls: [] as object[], terminals: [] as object[] }));
+const at = vi.hoisted(() => ({ guest: false, kind: "document", push: vi.fn(), pulls: [] as object[], terminals: [] as object[], beside: null as { url: string } | null }));
+vi.mock("../window/frame", async (original) => ({ ...(await original<object>()), useBesideTab: () => at.beside }));
 vi.mock("@tanstack/react-query", async (original) => ({
   ...(await original<object>()),
   useQuery: (options: { queryKey: readonly unknown[] }) => ({
@@ -80,7 +81,7 @@ const lit = () => [...document.querySelectorAll("[data-rail][aria-pressed=true]"
 const tool = () => screen.queryByTestId("tool")?.textContent ?? null;
 
 beforeEach(() => {
-  Object.assign(at, { guest: false, kind: "document", pulls: [], terminals: [] });
+  Object.assign(at, { guest: false, kind: "document", pulls: [], terminals: [], beside: null });
   at.push.mockClear();
   useStudioStore.setState({ layouts: {}, browserChat: {} });
   useStudioPage.setState({ shown: "view", look: null, slot: null, page: null, files: {} });
@@ -134,6 +135,14 @@ describe("studio page", () => {
     // The studio's own side was never changed by it.
     fireEvent.click(rail("view"));
     expect(side()).toBe("split");
+  });
+
+  it("keeps the chat and the strip when the page is read in the other pane", () => {
+    at.beside = { url: "/acme/browser/task-i-1?url=http%3A%2F%2Flocalhost%3A3000" };
+    render(page());
+    fireEvent.click(rail("browser"));
+    expect(side()).toBe("split");
+    expect(screen.getByTestId("strip")).toBeTruthy();
   });
 
   it("remembers how each studio was left", () => {

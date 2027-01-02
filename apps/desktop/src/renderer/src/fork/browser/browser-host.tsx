@@ -98,7 +98,12 @@ function usePaneRects(enabled: boolean, depsKey: string): { left: SlotRect | nul
       if (lb) observer.observe(lb);
       if (rb) observer.observe(rb);
     }
-    return () => observer.disconnect();
+    // The pane on the right slides in, which moves it without resizing it.
+    stage?.addEventListener("animationend", update);
+    return () => {
+      observer.disconnect();
+      stage?.removeEventListener("animationend", update);
+    };
   }, [enabled, depsKey]);
 
   return rects;

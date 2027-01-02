@@ -28,6 +28,7 @@ import { AgentBar, StepActions, StudioTaskHeader, TaskMapSwitch, TaskSplit } fro
 import { StepBar, StepMark, TaskStrip, Trail, useTaskStepBar } from "@multica/views/window/task-frame";
 import { AfterTheFact, shownPull, TaskCentre, useCentreKind } from "@multica/views/window/task-view";
 import { issueWorkOptions } from "../shared/queries";
+import { useBesideTab } from "../window/frame";
 import { mapHref, studioHref, taskHref, taskPageHref } from "./addresses";
 import { taskToolId, useStudioPage, type Shown } from "./store";
 import { BrowserTool, ChangesTool, FilesTool, TerminalTool } from "./tools";
@@ -57,16 +58,18 @@ function useSides(issue: Issue, workflowId: string) {
   const browserChat = useStudioStore((state) => state.browserChat[issue.id] ?? false);
   const setBrowserChat = useStudioStore((state) => state.setBrowserChat);
   const stored = layout?.side ?? "split";
+  const aside = useBesideTab()?.url.includes(`/browser/${taskToolId(issue.id)}`) ?? false;
   // A page is read large: the chat is beside it only when asked for.
-  const side: StudioSide = stored === "chat" ? "chat" : shown === "browser" ? (browserChat ? "split" : "view") : stored;
+  const large = shown === "browser" && !aside;
+  const side: StudioSide = stored === "chat" ? "chat" : large ? (browserChat ? "split" : "view") : stored;
 
   const onSide = useCallback(
     (next: StudioSide) => {
-      if (next === "chat" || shown !== "browser") return setSide(workflowId, next);
+      if (next === "chat" || !large) return setSide(workflowId, next);
       if (stored === "chat") setSide(workflowId, "split");
       setBrowserChat(issue.id, next === "split");
     },
-    [issue.id, setBrowserChat, setSide, shown, stored, workflowId],
+    [issue.id, large, setBrowserChat, setSide, stored, workflowId],
   );
   /** Show it, unfolding the viewer when the chat had the whole room. */
   const open = useCallback(
