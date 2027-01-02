@@ -52,7 +52,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `enter` | Enter sends in the chat | The chat has its own send key, Enter unless changed in the settings. Every other field keeps Send. |
 | `look` | Calm look | Depth, softer greys and page titles that stand out, as an option of the Default theme. A ring around the picture of an agent says its state. |
 | `ux` | Reading and errors | Headers and composers stay in view, page keys work without a click, a failed load is said, one word for one thing. |
-| `window` | Full window | The frame as one window: three top-bar modes (Home, Inbox, Factory), one side list with dynamic per-machine quota dock (`views/window/side-quotas.tsx`), symmetric two-pane tab bars (`fork/window/pane-tab-bar.tsx`) scoped by project with drag-and-drop across panes and one-click merge-all-left, and a dual-slot `BrowserHost` that moves tabs without reloading `<webview>`. It has the night, the desktop or nothing behind it, and one setting goes back to the classic layout. Inbox unifies decisions, PR reviews, failed runs and local changes under one count and inline filters. A second frame, Studio, is a setting (`fork/window/studio-top.tsx`, `views/window/studio`): a top dock with Home, Inbox, Issues and the project's studios, a project menu and an agents menu in place of the side list, one list behind the gear for the space's pages and the settings' sections, and three lists under the home's message box. Plan rings (`views/window/plans.tsx`) show in its top bar what is left of each plan; the plan chip beside them is not mounted yet. |
+| `window` | Full window | The frame as one window: three top-bar modes (Home, Inbox, Factory), one side list with dynamic per-machine quota dock (`views/window/side-quotas.tsx`), symmetric two-pane tab bars (`fork/window/pane-tab-bar.tsx`) scoped by project with drag-and-drop across panes and one-click merge-all-left, and a dual-slot `BrowserHost` that moves tabs without reloading `<webview>`. It has the night, the desktop or nothing behind it, and one setting goes back to the classic layout. Inbox unifies decisions, PR reviews, failed runs and local changes under one count and inline filters. A second frame, Studio, is a setting (`fork/window/studio-top.tsx`, `views/window/studio`): a top dock with Home, Inbox, Issues and the project's studios, a project menu and an agents menu in place of the side list, one list behind the gear for the space's pages and the settings' sections, and three lists under the home's message box. Plan rings (`views/window/plans.tsx`) show in its top bar what is left of each plan; the plan chip beside them is not mounted yet. In this frame the search opens on what waits for the person, then the commands (`views/search/for-you.tsx`); the agents are cards with the table one link away (`views/agents/components/agent-cards.tsx`); Studios and steps begins with the project's chain, and Appearance with the place (`views/settings/components/simple/studio-steps.tsx`, `studio-look.tsx`). |
 | `pickup` | Immediate pickup | A woken task that a claim leaves behind is asked for again within seconds, and both logs say why. |
 | `panel` | Right panel views | A person, or the agent working for them, keeps views beside the work. They are stored per person, can be undone, and are written with `multica panel`. |
 | `choices` | Choices as buttons | A question with choices ends with a `choices` block; the server keeps them as the quick actions of the answer. |
@@ -63,7 +63,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `queue` | Review queue | Review opens the pull requests that wait for the person, the one that waited longest first, then those still checked or worked on. Pilot reads more easily and the task page takes the new look. |
 | `lights` | Agent lights | Every agent is a light of its own, with an editor in its settings and a compact model selector. The place wears the lights of the agents at work. |
 | `place` | Place in points | The window stands in a place made of living points, on the home and behind every mode, drawn off the main thread with GPU scroll offset tracking and smooth calm-field mask cross-fade. The home is a hall seen from inside, its door open on the shrine. A setting turns it off; it stays still when the window is hidden or motion is reduced. |
-| `factory` | Factory | The live map of a workflow: watch its tasks move, follow one, edit the steps and draft a new one. In live mode, return and branch wires stay hidden at rest and reveal on step hover or focus, lanes filter steps dynamically, and desktop task chips open in a split pane tab. The server answers lanes, zones, checks, limits, drafts, live counts and verdicts. |
+| `factory` | Factory | The live map of a workflow: watch its tasks move, follow one, edit the steps and draft a new one. In live mode, return and branch wires stay hidden at rest and reveal on step hover or focus, lanes filter steps dynamically, and desktop task chips open in a split pane tab. The server answers lanes, zones, checks, limits, drafts, live counts and verdicts. An optional step carries a condition (`condition`) and a lane a text for people (`note`), both shown, never read by an agent as a rule. |
 | `discussion` | The model of a discussion | A model or effort chosen under the message box belongs to that discussion (migration 1109), is copied onto its runs and handed to the daemon at claim; a run can go to a runtime that is not the agent's. Chat opens on the last discussion, a message or the home's words become a task, and generic starters show only in an empty workspace. A project's own discussion opens in Chat by its link, without appearing in the side list., The model of a discussion | A model or effort chosen under the message box belongs to that discussion (migrations 1109 and 1110), and generic starters show only in an empty workspace. |
 | `pipeline` | Pipeline of studios | A project can name a workflow whose steps name other workflows (`project.pipeline_workflow_id`, migration 1112). `GET`/`PUT /api/projects/{id}/pipeline` reads the studios with their counts and sets it, a new task can name a studio, and the project's factory page opens any of them. |
 | `handoffs` | From one studio to the next, and versions | A task passes to another studio as a new linked task with a versioned contract (`issue_handoff`, migrations 1121 to 1124), a question goes back, findings become tasks, and factory lists carry each task's path. A repository names `release_roads`; a version is a task moved by the merges that reach their branches (`project_version`, `version_arrival`, migrations 1125 to 1128). A project that names no road keeps the one release branch. |
@@ -76,8 +76,8 @@ files it **shares** with the original, because those are the ones a merge can br
 | `delivery` | Versions and passing a task on | One dialog passes a task to another studio of its project with the contract it leaves with, and another goes back with a question; the task menu, its sheet and the chat's decision open them. On the last step of a studio that another follows, the main button names that next studio, and finishing the task there is a choice of the dialog. A project's repositories name the roads a version can take (`release_roads`) and its settings the studio that holds versions. From there a version is prepared as one task, its step view says where it is on its road, and the map says how far the first branch is ahead. Screens are in `views/delivery`, state in `core/delivery`, and only `core/delivery/client.ts` calls the server; a server without these endpoints offers nothing. `apps/desktop/test/delivery-harness` shows them on synthetic data. |
 | `task-frame` | Step bar, task strip and trail | For any task, the steps of its workflow with its lane, returns and holder; the open tasks of one studio of one project; the project's studios beside a task's title (`core/factory/task-steps.ts`, `views/window/task-frame`). The frame of the desktop app mounts them; `apps/desktop/test/task-frame-harness` shows them on synthetic data. |
 | `studio-page` | A studio with a task in hand | In the Studio frame a task of a studio opens at its usual address inside that studio: its line, its steps, its chat, one viewer and the studio's other tasks (`desktop/src/renderer/src/fork/studio`, `views/window/studio-task`, `core/window/studio-store.ts`). A rail chooses what the viewer shows: the step's view, the task sheet, or the task's changes, folder, page and terminal. A tool stays open for the studio's next task, and gives way to the step's view in another studio. What settles a task is in the header and in the chat, never in the viewer. The lit studio's color is the frame's accent (`--studio-accent`, `packages/ui/styles/place.css`). The chat can take the whole room, and a page is read large with the agent in a bar over it. A step whose pull request is open ends with its merge. `?page=task` is the task's page as elsewhere; a task in no studio, and the other frame, keep it too. A studio's map is shown alone (`views/factory/studio-map.tsx`): zones on the left, steps in rows, lanes above with their counts (`plain` in `factory/layout.ts`, `factory-map.tsx`, `step-card.tsx`), and a header with the audit, the editor and a new task; board, lists and measures stay on the factory page. What was still contested when a task arrived stands over its work (`views/delivery/task-links.tsx`), and the header makes the tasks of an audit (`views/dossier/findings.tsx`). |
-| `automations` | Automations that open tasks only from what they find | A third execution mode, `findings` (migrations 1116 to 1119): the agent reports findings with `multica autopilot finding add`, and the server opens, completes or escalates one task per key, up to a limit. Tasks are born in a chosen studio and lane, checked when saved and when used; events of the app can start a run; an agent can prepare a draft from words. The Studio frame shows it at `/autopilots` (`desktop/src/renderer/src/fork/studio/automations-route.tsx`); the page is a component (`views/window/automations`); `apps/desktop/test/automations-harness` shows it on synthetic data. |
-| `pages` | Pipeline, Inbox and Issues pages | Three pages of the Studio frame. `PipelinePage` (`views/window/pipeline`) draws a project's open tasks as tracks or columns over its studios, inside `IssueSurface` so that saved views, filters and the plain list stay. `StudioInbox` (`views/window/inbox`) reads one decision at a time from the list the dock and the home count, in which one release or one pull request for several tasks is one decision. `StudioIssues` (`fork/tracker/studio-issues.tsx`) is the Issues page with the studio a task starts in. `apps/desktop/test/pages-harness` shows them on synthetic data. |
+| `automations` | Automations that open tasks only from what they find | A third execution mode, `findings` (migrations 1116 to 1119): the agent reports findings with `multica autopilot finding add`, and the server opens, completes or escalates one task per key, up to a limit. Tasks are born in a chosen studio and lane, checked when saved and when used; events of the app can start a run; an agent can prepare a draft from words. The Studio frame shows it at `/autopilots` (`desktop/src/renderer/src/fork/studio/automations-route.tsx`); the page is a component (`views/window/automations`); `apps/desktop/test/automations-harness` shows it on synthetic data. A run that found nothing says so, a time zone with the same clock as the computer is not named, and a new automation begins with the agent of the person's last one, or the project lead. |
+| `pages` | Pipeline, Inbox and Issues pages | Three pages of the Studio frame. `PipelinePage` (`views/window/pipeline`) draws a project's open tasks as tracks or columns over its studios, inside `IssueSurface` so that saved views, filters and the plain list stay. `StudioInbox` (`views/window/inbox`) reads one decision at a time from the list the dock and the home count, in which one release or one pull request for several tasks is one decision. `StudioIssues` (`fork/tracker/studio-issues.tsx`) is the Issues page with the studio a task starts in. `apps/desktop/test/pages-harness` shows them on synthetic data. The box under an issue says what the issue is and where it starts when its tracker labels name a starting point (`core/factory/ticket-kind.ts`, `labels` of a starting point), and the switch for taking it keeps the last choice. |
 | `dossier` | Starting points, dossiers and audits | A workflow says how its tasks begin (`starting_points`, kept with the other factory fields, edited in the factory editor and the CLI): name, questions, lane, sections, and areas for an audit. A start screen (`StudioStart`) makes one task of a message (`request_key`). The dossier is the task's description in sections with stable keys (`core/dossier`, `server/internal/dossier`), shown by the step view `dossier` (`views/dossier`) and written one section at a time over the version read (`/api/issues/{id}/dossier`, `multica issue dossier`); revisions name their author (migration 1131). Sections of files read (`code`) and of linked boxes (`diagram`) stay Markdown lists (`core/dossier/kinds.ts`, `views/dossier/diagram.tsx`). An objection to a section is a quoted line in it (`core/dossier/objections.ts`, `server/internal/dossier/objection.go`), and the open ones go into the contract of a passed task. An agent answers a person's objection (`> Answer **Name**: …`, mode `answer`) and cannot settle or drop it: who made it is read from the description's revisions, never from the line, and counts as a person when they cannot tell (`server/internal/handler/person_objections.go`, called where an agent's description is written: `issue_dossier.go`, `issue.go`, `issue_description_collab.go`). What passing a task does is edited beside the starting points (`views/factory/passing-fields.tsx`). The decision at its end and the tasks made of findings go through `core/delivery`, the one door to the engine. `apps/desktop/test/task-view-harness` shows it all on synthetic data. |
 | `canvas-live` | Live design canvas, actions and design documents | Adds the `canvas` step view kind, an isolated persistent webview pool (`persist:multica-design-canvas`, max 2 LRU, hidden not unmounted) with a single allow-listed main-process API client (`apps/desktop/src/main/fork/design-canvas-client.ts`), live selection context for task chat, frame notes and two-phase approval actions, and the design documents view: screens, design system, where it is written, proposed rules and what the next studio receives (`views/window/task-view/{canvas-*,design-blocks}.tsx`). In the Studio frame its actions stand in the header, and its host in `components/desktop-layout.tsx`, the only place that mounts it. On the last step of a studio that another follows, approving moves nothing: it opens the dialog that passes the task on, which is the main button once the frame is approved. A document step that comes after a canvas step shows the design documents. Passing the task on starts on the studio that follows, with the approved screens as links and what the others lack (`use-design-handoff.ts`); what is still contested stands in amber there and in the task's links. |
 | `step-names` | A step's own name and icon | A step carries a name and an icon that count inside its workflow only (`name`, `icon`, kept with the other factory fields, edited in the step editor and the CLI), and a lane its own letter (`letter`). One helper decides on each side: `Definition.StepName` in `server/internal/issueworkflow/factory.go`, `stepName`/`stepLook` in `core/factory/step-name.ts`, read by components through `views/issues/utils/step-label.ts`. Lists outside a workflow keep the name of the status. The start screen's message box has the model chip, whose choice is created with the task (`start.model_settings`). |
@@ -157,13 +157,13 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/docs/content/docs/cli.pt-BR.mdx` | handoffs |
 | `apps/docs/content/docs/cli.zh-Hant.mdx` | handoffs |
 | `apps/docs/content/docs/cli.zh.mdx` | handoffs |
-| `apps/docs/content/docs/workflows.fr.mdx` | person-steps, step-names |
-| `apps/docs/content/docs/workflows.ja.mdx` | person-steps, step-names |
-| `apps/docs/content/docs/workflows.ko.mdx` | person-steps, step-names |
-| `apps/docs/content/docs/workflows.mdx` | person-steps, step-names |
-| `apps/docs/content/docs/workflows.pt-BR.mdx` | person-steps, step-names |
-| `apps/docs/content/docs/workflows.zh-Hant.mdx` | person-steps, step-names |
-| `apps/docs/content/docs/workflows.zh.mdx` | person-steps, step-names |
+| `apps/docs/content/docs/workflows.fr.mdx` | person-steps, step-names, factory, dossier |
+| `apps/docs/content/docs/workflows.ja.mdx` | person-steps, step-names, factory, dossier |
+| `apps/docs/content/docs/workflows.ko.mdx` | person-steps, step-names, factory, dossier |
+| `apps/docs/content/docs/workflows.mdx` | person-steps, step-names, factory, dossier |
+| `apps/docs/content/docs/workflows.pt-BR.mdx` | person-steps, step-names, factory, dossier |
+| `apps/docs/content/docs/workflows.zh-Hant.mdx` | person-steps, step-names, factory, dossier |
+| `apps/docs/content/docs/workflows.zh.mdx` | person-steps, step-names, factory, dossier |
 | `apps/mobile/components/chat/chat-message-list.tsx` | chat |
 | `apps/mobile/components/inbox/detail-label.tsx` | stalled, automations |
 | `apps/mobile/components/ui/status-icon.tsx` | factory |
@@ -227,7 +227,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/realtime/index.ts` | task-chat |
 | `packages/core/realtime/use-realtime-sync-task-messages.test.tsx` | runfiles |
 | `packages/core/realtime/use-realtime-sync.ts` | runfiles, pulls, window, factory, discussion |
-| `packages/core/runtimes/display.ts` | vibe |
+| `packages/core/runtimes/display.ts` | vibe, window |
 | `packages/core/runtimes/rate-limits.test.ts` | runtime-truth |
 | `packages/core/runtimes/rate-limits.ts` | runtime-truth, vibe |
 | `packages/core/shortcuts/definitions.ts` | enter |
@@ -259,6 +259,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/agents/components/agent-advanced-settings.test.tsx` | fallback |
 | `packages/views/agents/components/agent-advanced-settings.tsx` | fallback |
 | `packages/views/agents/components/agent-detail-inspector.tsx` | lights |
+| `packages/views/agents/components/agents-page.tsx` | window |
 | `packages/views/agents/components/inspector/model-capability.test.ts` | runtime-truth |
 | `packages/views/agents/components/inspector/model-capability.ts` | runtime-truth |
 | `packages/views/agents/components/inspector/model-change-cleanup.test.ts` | runtime-truth |
@@ -272,11 +273,14 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/agents/components/tabs/activity-tab.tsx` | runfiles, window |
 | `packages/views/agents/components/tabs/runtime-config-tab.tsx` | fallback |
 | `packages/views/agents/create/agent-configuration-panel.tsx` | lights |
+| `packages/views/autopilots/components/automation-time.ts` | automations |
 | `packages/views/autopilots/components/autopilot-detail-page.test.tsx` | ux, window |
 | `packages/views/autopilots/components/autopilot-detail-page.tsx` | ux, automations |
 | `packages/views/autopilots/components/autopilot-dialog.tsx` | automations |
 | `packages/views/autopilots/components/autopilot-list-toolbar.tsx` | automations |
 | `packages/views/autopilots/components/autopilots-page.tsx` | automations |
+| `packages/views/autopilots/components/routine-summary.test.tsx` | automations |
+| `packages/views/autopilots/components/routine-summary.ts` | automations |
 | `packages/views/autopilots/components/v1-routines.tsx` | automations |
 | `packages/views/chat/chat-page.test.tsx` | chat, first, discussion |
 | `packages/views/chat/chat-page.tsx` | chat, branch, first, queue, discussion |
@@ -462,42 +466,59 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/locales/*/*.json` | diffs-pr, annotate, calls, history, runfiles, stalled, fallback, chat, plan, tabs, ux, runtime-truth, factory, queue, window, task-frame, task-view, automations, run-model, dossier, canvas-live |
 | `packages/views/locales/*/projects.json` | canvas |
 | `packages/views/locales/en.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery, dossier |
+| `packages/views/locales/en/agents.json` | window |
 | `packages/views/locales/en/chat.json` | discussion, live-context |
 | `packages/views/locales/en/issues.json` | pipeline |
 | `packages/views/locales/en/search.json` | window |
 | `packages/views/locales/en/settings.json` | enter, factory, window |
 | `packages/views/locales/es.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery, dossier |
+| `packages/views/locales/es/agents.json` | window |
 | `packages/views/locales/es/chat.json` | discussion, live-context |
 | `packages/views/locales/es/issues.json` | pipeline |
-| `packages/views/locales/es/settings.json` | enter, factory |
+| `packages/views/locales/es/search.json` | window |
+| `packages/views/locales/es/settings.json` | enter, factory, window |
 | `packages/views/locales/fr.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery, dossier |
+| `packages/views/locales/fr/agents.json` | window |
 | `packages/views/locales/fr/chat.json` | discussion, live-context |
 | `packages/views/locales/fr/issues.json` | pipeline |
-| `packages/views/locales/fr/settings.json` | enter, factory |
+| `packages/views/locales/fr/search.json` | window |
+| `packages/views/locales/fr/settings.json` | enter, factory, window |
 | `packages/views/locales/ja.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery, dossier |
+| `packages/views/locales/ja/agents.json` | window |
 | `packages/views/locales/ja/chat.json` | discussion, live-context |
 | `packages/views/locales/ja/issues.json` | pipeline |
+| `packages/views/locales/ja/search.json` | window |
 | `packages/views/locales/ja/settings.json` | enter, factory, window |
 | `packages/views/locales/ko.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery, dossier |
+| `packages/views/locales/ko/agents.json` | window |
 | `packages/views/locales/ko/chat.json` | discussion, live-context |
 | `packages/views/locales/ko/issues.json` | pipeline |
-| `packages/views/locales/ko/settings.json` | enter, factory |
+| `packages/views/locales/ko/search.json` | window |
+| `packages/views/locales/ko/settings.json` | enter, factory, window |
 | `packages/views/locales/pt-BR.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery, dossier |
+| `packages/views/locales/pt-BR/agents.json` | window |
 | `packages/views/locales/pt-BR/chat.json` | discussion, live-context |
 | `packages/views/locales/pt-BR/issues.json` | pipeline |
-| `packages/views/locales/pt-BR/settings.json` | enter, factory |
+| `packages/views/locales/pt-BR/search.json` | window |
+| `packages/views/locales/pt-BR/settings.json` | enter, factory, window |
 | `packages/views/locales/ru.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery, dossier |
+| `packages/views/locales/ru/agents.json` | window |
 | `packages/views/locales/ru/chat.json` | discussion, live-context |
 | `packages/views/locales/ru/issues.json` | pipeline |
+| `packages/views/locales/ru/search.json` | window |
 | `packages/views/locales/ru/settings.json` | enter, factory, window |
 | `packages/views/locales/zh-Hans.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery, dossier |
+| `packages/views/locales/zh-Hans/agents.json` | window |
 | `packages/views/locales/zh-Hans/chat.json` | discussion, live-context |
 | `packages/views/locales/zh-Hans/issues.json` | pipeline |
-| `packages/views/locales/zh-Hans/settings.json` | enter, factory |
+| `packages/views/locales/zh-Hans/search.json` | window |
+| `packages/views/locales/zh-Hans/settings.json` | enter, factory, window |
 | `packages/views/locales/zh-Hant.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery, dossier |
+| `packages/views/locales/zh-Hant/agents.json` | window |
 | `packages/views/locales/zh-Hant/chat.json` | discussion, live-context |
 | `packages/views/locales/zh-Hant/issues.json` | pipeline |
-| `packages/views/locales/zh-Hant/settings.json` | enter, factory |
+| `packages/views/locales/zh-Hant/search.json` | window |
+| `packages/views/locales/zh-Hant/settings.json` | enter, factory, window |
 | `packages/views/modals/create-issue-dialog.tsx` | window |
 | `packages/views/modals/create-issue.test.tsx` | queue, window, pipeline |
 | `packages/views/modals/create-issue.tsx` | queue, window, pipeline |
@@ -551,8 +572,9 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/search/host-dialogs.tsx` | window |
 | `packages/views/search/pages/other-pages.tsx` | window |
 | `packages/views/search/pages/page-view.tsx` | window |
-| `packages/views/search/root-view.tsx` | external |
+| `packages/views/search/root-view.tsx` | external, window |
 | `packages/views/search/search-command.test.tsx` | window, settings |
+| `packages/views/search/search-command.tsx` | window |
 | `packages/views/search/types.ts` | window |
 | `packages/views/search/use-root-model.ts` | external, window |
 | `packages/views/settings/components/account-tab.tsx` | settings |

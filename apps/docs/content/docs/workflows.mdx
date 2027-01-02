@@ -103,6 +103,8 @@ To delete a workflow, first switch the projects using it to another workflow. Is
 - **Names of its own**: a step can have a name and an icon that only count inside its workflow, so that two workflows can begin on the same status and each call it what it is. They show wherever the step is named: on the map, the issue, the pipeline, the decisions, and in what agents read. The status keeps its key and its name in lists outside the workflow. Left empty, the step shows its status.
 - **A lane's letter**: a lane can set one or two characters to stand for it on the map. Left empty, they come from its name.
 - **The lane for upkeep**: one lane can be marked for what automations find. Their tasks take it unless the automation names another.
+- **A lane's rule in your words**: beside the rule agents follow, a lane can carry a short text for people. Where an automation or a screen explains the lane, that text shows; left empty, the rule shows.
+- **Optional steps**: a step can be marked optional, with a few words saying when it is taken. It is dashed on the map and faint in an issue's step bar, and the words stand under its name.
 - **Checks gate**: on a step with this gate, an issue moves to the next step when the checks of its pull request pass. When they fail, it goes back to the send-back step and a comment names the failing checks. Nothing is merged.
 - **Returns limit**: a step can set how many times agents or checks may send an issue back to it. At the limit no run starts: the issue waits for its creator, or else the project lead, who is notified.
 - **Child workflow**: sub-issues created while their parent is on a step that names one follow that workflow.
@@ -119,6 +121,7 @@ A workflow can say how its issues begin. Each **starting point** has a name, a f
 - **Model**: the message box of the start screen shows the model the first agent will use, and lets you choose another one for this issue only.
 - **Dossier**: the sections live in the issue's description, so agents, search and history see them. Set a step's view to **Dossier** to read and write them one by one. If someone changes a section while you write in it, you see both texts and choose.
 - **Audit**: a starting point can look at a whole area. Its findings are kept or dropped one by one, and nothing changes until you create their tasks.
+- **Tracker labels**: a starting point can list labels of your issue tracker. In the desktop app, an issue that carries one of them shows what it is and where it starts before you make a task of it.
 - **Code read**: one line per file, `` - `src/note.go` (change) what it does ``. The word in brackets is `exists`, `change` or `create`.
 - **Diagram**: one line per box, in order: `- **Title** (create) a short line`. A box leads to the next one. End a line with `-> Title; Other title` to lead elsewhere, or with `->` where it stops.
 - **Sources**: `(doc)`, `(official)`, `(code)` or `(issue)` right after a link says what kind of source it is. Without it, a source is a link.
