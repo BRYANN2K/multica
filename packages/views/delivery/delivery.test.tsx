@@ -167,7 +167,7 @@ describe("preparing a version", () => {
     });
     const list = await screen.findByRole("list", { name: "Tasks of the version" }, TEXT);
     expect(within(list).getAllByRole("listitem")).toHaveLength(count);
-    expect(await within(list).findByText("2 criteria not held · Checks failed")).toBeDefined();
+    expect(await within(list).findByText("2 criteria not met · Checks failed")).toBeDefined();
     expect(await within(list).findByText("Datenbank")).toBeDefined();
   });
 

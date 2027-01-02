@@ -29,8 +29,8 @@
     "contract": "What leaves with it",
     "criteria": "Criteria",
     "no_criteria": "This task states no criteria.",
-    "held": "Held",
-    "not_held": "Not held",
+    "held": "Met",
+    "not_held": "Not met",
     "unverified": "Not checked",
     "decided": "What was decided, one per line",
     "not_checked": "What was not checked, one per line",
@@ -96,8 +96,8 @@
     "already_open": "The version was already open: {{id}}."
   },
   "risk": {
-    "criteria_one": "{{count}} criterion not held",
-    "criteria_other": "{{count}} criteria not held",
+    "criteria_one": "{{count}} criterion not met",
+    "criteria_other": "{{count}} criteria not met",
     "checks_failed": "Checks failed",
     "checks_running": "Checks not finished",
     "question": "A question waits for an answer",
