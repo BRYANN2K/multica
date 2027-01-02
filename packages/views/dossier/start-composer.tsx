@@ -87,7 +87,7 @@ export function StartComposer({
   project: Project | undefined;
   /** Who takes it when nobody is chosen. */
   by: string | null;
-  /** Stands at the right of the box, before the send button. */
+  /** Stands beside the attach button, as in the other chats. */
   control?: ReactNode;
   sending: boolean;
   onSend: (text: string) => void;
@@ -190,6 +190,7 @@ export function StartComposer({
         {badLink && link !== null && <p role="alert" className="px-3 pt-1 text-caption text-destructive">{t(($) => $.start.link_bad)}</p>}
         <div className="flex min-w-0 items-center gap-1 p-2">
           <FileUploadButton multiple onSelect={(file) => editor.current?.uploadFile(file)} />
+          {control}
           <IconButton
             variant="ghost"
             size="icon-sm"
@@ -227,12 +228,11 @@ export function StartComposer({
                   ),
                 })}
           />
-          <div className="ml-auto flex min-w-0 justify-end">{control}</div>
           <IconButton
             variant="default"
             size="icon-sm"
             // eslint-disable-next-line no-restricted-syntax -- the composer send button
-            className="shrink-0 rounded-full"
+            className="ml-auto shrink-0 rounded-full"
             label={t(($) => $.start.send)}
             disabled={sending || gate.uploading}
             onClick={send}
