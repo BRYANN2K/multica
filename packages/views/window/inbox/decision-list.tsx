@@ -19,7 +19,7 @@ import { Slide } from "../slide";
 import { StepMark } from "../task-frame/step-mark";
 import type { DecisionPlace } from "./use-decision-places";
 
-const ROW = 70;
+const ROW = 80;
 
 export function DecisionList({
   decisions,
@@ -69,7 +69,7 @@ export function DecisionList({
               <li
                 key={item.key}
                 data-slide={decision.key}
-                className="absolute inset-x-0 top-0 px-2 py-0.5"
+                className="absolute inset-x-0 top-0 px-2"
                 style={{ height: ROW, transform: `translateY(${item.start}px)` }}
               >
                 <Entry
@@ -103,7 +103,7 @@ function useAsked(decision: Decision, plan: Plan): string {
     case "notice":
       return decision.notice?.title ?? t(($) => $.kind.notice);
     case "chat":
-      return decision.session?.title.trim() || t(($) => $.asks.chat, { agent: agentName(decision.agentId ?? "") });
+      return t(($) => $.asks.chat, { agent: agentName(decision.agentId ?? "") });
     default:
       return t(($) => $.desk.line[decision.kind as Exclude<typeof decision.kind, "answer" | "review" | "notice" | "chat">]);
   }

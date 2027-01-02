@@ -276,24 +276,27 @@ function Exits({ card, plan, onDone, only }: { card: PlanCard; plan: Plan; onDon
     },
     onSettled: () => refresh(card.issue.id),
   });
+  const onward = next && !only && (
+    <Button size="sm" variant={slot ? "default" : "outline"} className={WRAPS} disabled={move.isPending} onClick={() => move.mutate(next)}>
+      <ArrowRight />
+      {nextStarts
+        ? t(($) => $.detail.move_on_starts, { step: stepName(next), agent: nextStarts })
+        : t(($) => $.detail.move_on, { step: stepName(next) })}
+    </Button>
+  );
+  const backward = back && (
+    <Button size="sm" variant={slot ? "ghost" : "outline"} className={WRAPS} disabled={move.isPending} onClick={() => move.mutate(back)}>
+      <Undo2 />
+      {backStarts
+        ? t(($) => $.detail.send_back_starts, { step: stepName(back), agent: backStarts })
+        : t(($) => $.detail.send_back, { step: stepName(back) })}
+    </Button>
+  );
+  // Above its view, what settles the decision comes last and stands out.
   return (
     <>
-      {next && !only && (
-        <Button size="sm" variant="outline" className={WRAPS} disabled={move.isPending} onClick={() => move.mutate(next)}>
-          <ArrowRight />
-          {nextStarts
-            ? t(($) => $.detail.move_on_starts, { step: stepName(next), agent: nextStarts })
-            : t(($) => $.detail.move_on, { step: stepName(next) })}
-        </Button>
-      )}
-      {back && (
-        <Button size="sm" variant="outline" className={WRAPS} disabled={move.isPending} onClick={() => move.mutate(back)}>
-          <Undo2 />
-          {backStarts
-            ? t(($) => $.detail.send_back_starts, { step: stepName(back), agent: backStarts })
-            : t(($) => $.detail.send_back, { step: stepName(back) })}
-        </Button>
-      )}
+      {slot ? backward : onward}
+      {slot ? onward : backward}
       {move.isError && (
         <p role="alert" className="w-full text-caption text-destructive">
           {t(($) => $.detail.not_sent)}
@@ -308,7 +311,7 @@ function OpenTask({ issue, variant = "outline" }: { issue: Issue; variant?: "out
   const openCard = useOpenCard();
   const slot = useContext(DecisionSlotContext);
   return (
-    <Button size="sm" variant={variant} onClick={() => openCard(issue)}>
+    <Button size="sm" variant={slot ? "ghost" : variant} onClick={() => openCard(issue)}>
       <ArrowUpRight />
       {slot?.openLabel ?? t(($) => $.detail.open)}
     </Button>
