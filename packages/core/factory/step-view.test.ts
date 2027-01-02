@@ -21,7 +21,7 @@ describe("stepView", () => {
 });
 
 describe("a workflow as the server answers it", () => {
-  const read = (view: unknown) =>
+  const read = (view: unknown, optional?: unknown) =>
     IssueWorkflowSchema.parse({
       id: "wf",
       workspace_id: "ws",
@@ -29,7 +29,7 @@ describe("a workflow as the server answers it", () => {
       project_ids: [],
       created_at: "",
       updated_at: "",
-      steps: [{ status_key: "one", view }],
+      steps: [{ status_key: "one", view, optional }],
     }).steps[0];
 
   it("keeps a view this build does not know, and drops one that is not a word", () => {
@@ -37,5 +37,12 @@ describe("a workflow as the server answers it", () => {
     expect(read(7)).toMatchObject({ status_key: "one" });
     expect(read(7)?.view).toBeUndefined();
     expect(read(undefined)?.view).toBeUndefined();
+  });
+
+  it("reads whether a person's step is only for the tasks sent there", () => {
+    expect(read("", true)).toMatchObject({ optional: true });
+    expect(read("", undefined)?.optional).toBeUndefined();
+    expect(read("", "often")).toMatchObject({ status_key: "one" });
+    expect(read("", "often")?.optional).toBeUndefined();
   });
 });

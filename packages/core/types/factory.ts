@@ -46,6 +46,11 @@ export interface FactoryStepFields {
    * Absent or empty: the document, or the review of an open pull request.
    */
   view?: string;
+  /**
+   * For a step a person handles: only tasks sent there stop at it. Absent or
+   * false: an agent cannot take a task past the step (`waits_for_person`).
+   */
+  optional?: boolean;
 }
 
 export type FactoryStep = IssueWorkflowStep & FactoryStepFields;

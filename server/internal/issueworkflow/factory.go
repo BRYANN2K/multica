@@ -79,10 +79,13 @@ type StepFactory struct {
 	ChildWorkflowID string   `json:"child_workflow_id,omitempty"`
 	// View is one of ViewKinds, or empty for the client's default.
 	View string `json:"view,omitempty"`
+	// Optional marks a person's step that only tasks sent there stop at: an
+	// agent may go past it. Off, a person's step is on every task's way.
+	Optional bool `json:"optional,omitempty"`
 }
 
 func (f StepFactory) empty() bool {
-	return f.ZoneKey == "" && len(f.LaneKeys) == 0 && f.Gate == "" && f.MaxReturns == 0 && f.ChildWorkflowID == "" && f.View == ""
+	return f.ZoneKey == "" && len(f.LaneKeys) == 0 && f.Gate == "" && f.MaxReturns == 0 && f.ChildWorkflowID == "" && f.View == "" && !f.Optional
 }
 
 type factoryDocument struct {
@@ -147,6 +150,7 @@ type StepFactoryInput struct {
 	MaxReturns      *int
 	ChildWorkflowID *string
 	View            *string
+	Optional        *bool
 }
 
 // WorkflowRefs is every workflow of a workspace with the child workflows its
@@ -324,6 +328,9 @@ func MergeFactory(def *Definition, prev Definition, in FactoryInput, steps map[s
 				return invalid("unknown view %q", view)
 			}
 			f.View = view
+		}
+		if given.Optional != nil {
+			f.Optional = *given.Optional
 		}
 		step.StepFactory = f
 	}

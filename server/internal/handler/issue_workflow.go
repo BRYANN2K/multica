@@ -408,6 +408,7 @@ type IssueWorkflowStepInput struct {
 	MaxReturns      *int      `json:"max_returns,omitempty"`
 	ChildWorkflowID *string   `json:"child_workflow_id,omitempty"`
 	View            *string   `json:"view,omitempty"`
+	Optional        *bool     `json:"optional,omitempty"`
 }
 
 type IssueWorkflowWriteRequest struct {
