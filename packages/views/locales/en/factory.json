@@ -729,7 +729,7 @@
       "next_lead": "Read from the task as it stands now.",
       "next_screens": "The approved screens",
       "next_screens_none": "No approved screen yet",
-      "next_criteria": "{{passed}} of {{total}} criteria met",
+      "next_criteria": "Criteria met: {{passed}} of {{total}}",
       "next_criteria_none": "The task lists no criteria",
       "next_decided": "Decisions taken",
       "next_rules": "The rules of {{file}}, in pull request #{{number}}",

@@ -7,6 +7,7 @@ import type { CanvasFrameSummary, CanvasOverviewSummary, CanvasSelectionSnapshot
 import { getTestResources } from "../../test/i18n";
 import type { DesignCanvasHost, DesignCanvasSurfaceHandle, DesignCanvasSurfaceProps } from "../../platform";
 import { StepActions } from "../studio-task";
+import { DocumentView } from "./document-view";
 import { CanvasDocumentsView } from "./canvas-docs-view";
 import { useTaskCanvasLiveContext, useTaskCanvasLiveStore } from "./canvas-live-context-store";
 import { CanvasView } from "./canvas-view";
@@ -599,8 +600,26 @@ describe("CanvasDocumentsView (design documents) and non-hardcoded workspaces", 
     expect(screen.getByText("Zur Prüfung")).toBeDefined();
     expect(screen.getByText("Damaged photo: missing")).toBeDefined();
     expect(screen.getByText("1 state missing")).toBeDefined();
-    expect(screen.getByText("Deliverables")).toBeDefined();
+    // Nothing was delivered as a file: no empty block says so.
+    expect(screen.queryByText("Deliverables")).toBeNull();
     await waitFor(() => expect(screen.getByAltText("K1 · Order intake")).toBeDefined());
+  });
+
+  it.each([
+    ["after the canvas", [{ key: "uno", name: "Uno", view: "canvas" }, { key: "dos", name: "Dos", view: "document" }], true],
+    ["before the canvas", [{ key: "dos", name: "Dos", view: "document" }, { key: "uno", name: "Uno", view: "canvas" }], false],
+    ["without a canvas step", [{ key: "uno", name: "Uno", view: "preview" }, { key: "dos", name: "Dos" }], false],
+  ])("a document step %s", async (_where, steps, designed) => {
+    const data = fixtureData({ canvasUrl: CANVAS_URL, description: `${CANVAS_URL}?frame=fr_1`, steps, status: "dos" } as FixtureOptions);
+    render(
+      <FixtureWorkspace api={fixtureApi(data)} locale="en" resources={getTestResources("en")} designCanvasHost={{ readCanvasFrames: async () => overviewOf() }}>
+        <DocumentView issue={data.issue as never} stepName="Dos" stepKey="dos" readOnly={false} guest={false} onOpenSheet={() => {}} />
+      </FixtureWorkspace>,
+    );
+    expect(await screen.findByRole("heading", { name: "Dos" })).toBeDefined();
+    expect(await screen.findByRole("region", { name: "Design system" })).toBeDefined();
+    // What was designed is the document: the request stays on the task's sheet.
+    expect(!!screen.queryByRole("region", { name: "Request" })).toBe(!designed);
   });
 
   it("takes the keyboard back from the page even with no history to go back to", async () => {
@@ -746,7 +765,7 @@ describe("CanvasDocumentsView (design documents) and non-hardcoded workspaces", 
   it("tells what the studio that follows receives, by its own name, and nothing at the end of the pipeline", async () => {
     showDocs({ verdicts: true, description: `${CANVAS_URL}?frame=fr_1\n\n${CRITERIA}` });
     const next = await box("What Deliver receives");
-    await waitFor(() => expect(next.textContent).toContain("2 of 4 criteria met"));
+    await waitFor(() => expect(next.textContent).toContain("Criteria met: 2 of 4"));
     expect(next.textContent).toContain("No approved screen yet");
     await waitFor(() => expect(next.textContent).toContain("K1 · Order intake: not approved"));
     cleanup();
