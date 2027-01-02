@@ -31,7 +31,7 @@ export function StudioTaskHeader({
     <header data-slot="studio-task-header" className="@container/header flex h-11 min-w-0 shrink-0 items-center gap-3 border-b border-border px-3">
       {switcher}
       {issue && (
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-44 items-center gap-2">
           <span className="shrink-0 font-mono text-caption text-muted-foreground">{issue.identifier}</span>
           <h1 className="min-w-0">
             <button
@@ -47,7 +47,8 @@ export function StudioTaskHeader({
       )}
       {title && <h1 dir="auto" className={cn("min-w-0 truncate text-body", named ? "font-semibold" : "text-muted-foreground")}>{title}</h1>}
       {trail}
-      {actions && <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div>}
+      {/* Buttons keep their width; what is said beside them gives way before the title does. */}
+      {actions && <div className="ml-auto flex min-w-0 items-center justify-end gap-2">{actions}</div>}
     </header>
   );
 }
