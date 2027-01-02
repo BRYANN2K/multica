@@ -140,4 +140,12 @@ describe("place frame", () => {
     expect(view.ground()).toBeNull();
     expect(usePlaceStore.getState().host).toBeNull();
   });
+
+  it("marks the document while the Studio frame stands, for what opens over it", () => {
+    const at = () => document.documentElement.dataset.windowFrame;
+    const view = render(<PlaceFrame framed studio><main /></PlaceFrame>);
+    expect(at()).toBe("studio");
+    view.rerender(tree(true));
+    expect(at()).toBeUndefined();
+  });
 });

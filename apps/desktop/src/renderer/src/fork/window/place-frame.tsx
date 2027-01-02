@@ -2,7 +2,7 @@
 // drawn in, the order of the mode in front, the real events that move it, and
 // the phase the chat in front is in. How the frame then looks is `place.css`.
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { useChatLookStore } from "@multica/core/chat/look-store";
 import { useCurrentWorkspace } from "@multica/core/paths";
 import { setPlaceOrder, usePlaceStore, type PlaceOrder, type PlacePhase, type WindowMode } from "@multica/core/window";
@@ -78,6 +78,13 @@ export function PlaceFrame({ framed, studio = false, children }: { framed: boole
   const place = useShownPhase(framed);
   const on = place !== "off";
   const matter = framed && background;
+  // On the document, so that what opens over the frame has its colors too.
+  useLayoutEffect(() => {
+    if (!studio) return;
+    const root = document.documentElement;
+    root.setAttribute("data-window-frame", "studio");
+    return () => root.removeAttribute("data-window-frame");
+  }, [studio]);
   return (
     <div
       data-place-root=""

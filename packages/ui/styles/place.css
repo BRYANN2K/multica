@@ -69,6 +69,16 @@
 
 /* ── The Studio frame: one ground, hairlines only ── */
 
+/* Its accent, said once for every page, dialog and menu in it: the violet the
+   tokens already have, brought to the lightness of the accent it replaces.
+   A theme that names its own colors comes after and keeps them. */
+:root:where([data-window-frame="studio"]) {
+  --brand: color-mix(in oklab, var(--category) 82%, var(--app-shell));
+  --ring: color-mix(in oklab, var(--category) 88%, var(--app-shell));
+  --switch-checked-background: var(--brand);
+  --switch-checked-thumb: var(--brand-foreground);
+}
+
 [data-frame="studio"] [data-slot="sidebar-wrapper"] {
   background-color: var(--page-canvas);
 }
