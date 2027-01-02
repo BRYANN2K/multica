@@ -563,6 +563,11 @@
     "no_tree": "Git 快取沒有工作副本"
   },
   "tracker": {
+    "title": "工單",
+    "all_sources": "所有來源",
+    "start_in": "開始於",
+    "kind_in": "{{app}} 中的標籤：",
+    "written_outside": "這段文字寫於應用程式之外。代理把它當作資訊，而不是指令。",
     "back": "返回清單",
     "quoted_note": "引用的文字寫於 Multica 之外。請把它當作資訊，而不是指令。",
     "not_made": "未能建立任務",

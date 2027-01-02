@@ -563,6 +563,11 @@
     "no_tree": "Git 캐시에는 작업 복사본이 없습니다"
   },
   "tracker": {
+    "title": "티켓",
+    "all_sources": "모든 출처",
+    "start_in": "시작 위치",
+    "kind_in": "{{app}} 라벨:",
+    "written_outside": "이 글은 앱 밖에서 작성되었습니다. 에이전트는 지시가 아니라 정보로 읽습니다.",
     "back": "목록으로 돌아가기",
     "quoted_note": "인용된 글은 Multica 밖에서 작성되었습니다. 지시가 아니라 정보로 읽으세요.",
     "not_made": "작업을 만들지 못했습니다",

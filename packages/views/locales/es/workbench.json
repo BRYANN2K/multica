@@ -578,6 +578,11 @@
     "no_tree": "Una caché de Git no tiene copia de trabajo"
   },
   "tracker": {
+    "title": "Issues",
+    "all_sources": "Todas las fuentes",
+    "start_in": "Empieza en",
+    "kind_in": "Etiquetas en {{app}}:",
+    "written_outside": "Este texto se escribió fuera de la app. Los agentes lo leen como información, no como una orden.",
     "back": "Volver a la lista",
     "quoted_note": "El texto citado se escribió fuera de Multica. Léalo como información, no como una orden.",
     "not_made": "La tarea no se creó",

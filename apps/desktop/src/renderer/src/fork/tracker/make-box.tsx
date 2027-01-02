@@ -1,12 +1,14 @@
 // Making a task of the issues chosen, or of the one being read.
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { isImeComposing } from "@multica/core/utils";
 import type { Project } from "@multica/core/types";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { Link2 } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import { Checkbox } from "@multica/ui/components/ui/checkbox";
+import { Switch } from "@multica/ui/components/ui/switch";
+import { cn } from "@multica/ui/lib/utils";
 import { Input } from "@multica/ui/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@multica/ui/components/ui/select";
 import { useT } from "@multica/views/i18n";
@@ -32,6 +34,9 @@ export function MakeBox({
   tasks,
   onDone,
   onClear,
+  studio = false,
+  hint,
+  children,
 }: {
   wsId: string;
   rows: readonly TrackerRow[];
@@ -41,6 +46,12 @@ export function MakeBox({
   onDone: (keys: readonly string[], done: Done) => void;
   /** Set when these were chosen one by one. */
   onClear?: () => void;
+  /** A card of its own, where the studio a task starts in is chosen too. */
+  studio?: boolean;
+  /** What is known of the kind of work. */
+  hint?: ReactNode;
+  /** More to do with these issues, after the buttons. */
+  children?: ReactNode;
 }) {
   const { t } = useT("workbench");
   const { getAgentName } = useActorName();
@@ -54,6 +65,7 @@ export function MakeBox({
 
   const [typed, setTyped] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
+  const [place, setPlace] = useState<string | null>(null);
   const [then, setThen] = useState(WAIT);
   const [take, setTake] = useState(false);
   const make = useMakeTasks();
@@ -63,7 +75,7 @@ export function MakeBox({
   const title = (typed ?? usual).trim();
   const projectId = (picked ?? rows[0]?.projectId ?? NO_PROJECT) || NO_PROJECT;
   const project = projects.find(({ id }) => id === projectId) ?? null;
-  const steps = useFirstSteps(project);
+  const steps = useFirstSteps(project, studio ? place : undefined);
   const startIn = then === START ? steps.next?.status : undefined;
 
   const run = (split: boolean) => {
@@ -72,6 +84,7 @@ export function MakeBox({
       {
         tasks: split ? tickets.map((ticket) => ({ title: ticket.title, tickets: [ticket] })) : [{ title, tickets }],
         projectId: project?.id ?? null,
+        workflowId: steps.studio?.workflow.id,
         waits: steps.waits,
         startIn,
         take,
@@ -94,12 +107,13 @@ export function MakeBox({
       ? [{ value: START, label: t(($) => $.tracker.start, { step: statusLabel(steps.next.status), agent: getAgentName(steps.next.agentId) }) }]
       : []),
   ];
+  const studioItems = steps.studios.map(({ key }) => ({ value: key, label: statusLabel(key) }));
   const trackers = [...new Set(tickets.map(({ provider }) => provider))];
 
   return (
     <form
       aria-label={t(($) => $.tracker.make)}
-      className="flex flex-col gap-2 border-t bg-card p-3 text-label"
+      className={cn("flex flex-col text-label", studio ? "gap-3 rounded-card border border-brand/40 bg-brand/5 p-4" : "gap-2 border-t bg-card p-3")}
       onSubmit={(event) => {
         event.preventDefault();
         run(false);
@@ -118,7 +132,8 @@ export function MakeBox({
         </div>
       ) : null}
       {others.length > 0 ? <p className="text-warning">{t(($) => $.tracker.others_work, { names: others.join(", ") })}</p> : null}
-      <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-2">
+      {hint}
+      <div className={cn("grid items-center gap-2", studio ? "grid-cols-[5.5rem_minmax(0,1fr)] @3xl/reading:grid-cols-[5.5rem_minmax(0,1fr)_5.5rem_minmax(0,1fr)]" : "grid-cols-[4.5rem_minmax(0,1fr)]")}>
         <label htmlFor={`${takeId}-title`} className="text-muted-foreground">
           {t(($) => $.tickets.name)}
         </label>
@@ -144,6 +159,32 @@ export function MakeBox({
             ))}
           </SelectContent>
         </Select>
+        {studio && studioItems.length > 0 ? (
+          <>
+            <span className="text-muted-foreground">{t(($) => $.tracker.start_in)}</span>
+            <Select
+              items={studioItems}
+              value={steps.studio?.key ?? null}
+              onValueChange={(value) => {
+                if (!value) return;
+                setPlace(value);
+                // The next step is another one there, with another agent.
+                setThen(WAIT);
+              }}
+            >
+              <SelectTrigger size="sm" className="w-full" aria-label={t(($) => $.tracker.start_in)}>
+                <SelectValue>{studioItems.find(({ value }) => value === steps.studio?.key)?.label}</SelectValue>
+              </SelectTrigger>
+              <SelectContent align="end">
+                {studioItems.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </>
+        ) : null}
         <span className="text-muted-foreground">{t(($) => $.tracker.then)}</span>
         <Select items={thenItems} value={startIn ? START : WAIT} onValueChange={(value) => value && setThen(value)}>
           <SelectTrigger size="sm" className="w-full" aria-label={t(($) => $.tracker.then)}>
@@ -159,11 +200,15 @@ export function MakeBox({
         </Select>
       </div>
       <label htmlFor={takeId} className="flex min-h-6 items-center gap-2">
-        <Checkbox id={takeId} checked={take} onCheckedChange={setTake} />
+        {studio ? (
+          <Switch id={takeId} checked={take} onCheckedChange={setTake} />
+        ) : (
+          <Checkbox id={takeId} checked={take} onCheckedChange={setTake} />
+        )}
         {t(($) => $.tracker.take_in[trackers.length > 1 ? "both" : trackers[0]!])}
       </label>
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" size="sm" disabled={busy || !steps.ready || !title}>
+        <Button type="submit" size="sm" data-tracker-make disabled={busy || !steps.ready || !title}>
           {make.isPending ? t(($) => $.tracker.making) : several ? t(($) => $.tracker.make_single) : t(($) => $.tracker.make)}
         </Button>
         {several ? (
@@ -176,7 +221,7 @@ export function MakeBox({
           placeholder={t(($) => $.tracker.find_task)}
           align="end"
           trigger={
-            <Button type="button" size="sm" variant="ghost" disabled={busy}>
+            <Button type="button" size="sm" variant={studio ? "outline" : "ghost"} disabled={busy}>
               <Link2 />
               {t(($) => $.tracker.add_to)}
             </Button>
@@ -193,6 +238,7 @@ export function MakeBox({
               });
           }}
         />
+        {children}
       </div>
     </form>
   );
