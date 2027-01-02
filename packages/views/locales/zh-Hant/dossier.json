@@ -8,6 +8,7 @@
     "name": "名稱",
     "help": "一行說明",
     "example": "範例",
+    "labels": "表示此類型的 Linear 或 GitHub 標籤，以逗號分隔",
     "color": "顏色",
     "lane": "進入的泳道",
     "lane_default": "預設泳道",

@@ -136,6 +136,7 @@ function PointFields({ draft, point, index, edit, canEdit }: { draft: Draft; poi
         {text("name", t(($) => $.editor.name), 64)}
         {text("help", t(($) => $.editor.help), 256)}
         {text("example", t(($) => $.editor.example), 128)}
+        <LabelsInput value={point.labels ?? []} canEdit={canEdit} onChange={(labels) => patch({ labels }, "labels")} />
         {canEdit && (
           <StepIconFold
             current={<StartingGlyph point={point} />}
@@ -248,6 +249,28 @@ function PointFields({ draft, point, index, edit, canEdit }: { draft: Draft; poi
         />
       )}
     </div>
+  );
+}
+
+/** Labels of Linear or GitHub, separated by commas; what is typed stays as typed. */
+function LabelsInput({ value, canEdit, onChange }: { value: readonly string[]; canEdit: boolean; onChange: (labels: string[]) => void }) {
+  const { t } = useT("dossier");
+  const [typed, setTyped] = useState(value.join(", "));
+  const read = (text: string) => text.split(",").map((label) => label.trim()).filter(Boolean);
+  const same = read(typed).join("\n") === value.join("\n");
+  return (
+    <Input
+      value={same ? typed : value.join(", ")}
+      readOnly={!canEdit}
+      aria-label={t(($) => $.editor.labels)}
+      title={t(($) => $.editor.labels)}
+      placeholder={t(($) => $.editor.labels)}
+      onChange={(e) => {
+        setTyped(e.target.value);
+        onChange(read(e.target.value));
+      }}
+      className="h-8"
+    />
   );
 }
 

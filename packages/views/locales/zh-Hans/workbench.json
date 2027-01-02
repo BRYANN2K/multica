@@ -567,6 +567,8 @@
     "all_sources": "所有来源",
     "start_in": "开始于",
     "kind_in": "{{app}} 中的标签：",
+    "kind_is": "根据 {{app}} 的标签，这是：",
+    "kind_starts": "从 {{studio}} 开始。",
     "written_outside": "这段文字写于应用之外。智能体把它当作信息，而不是指令。",
     "back": "返回列表",
     "quoted_note": "引用的文字写于 Multica 之外。请把它当作信息，而不是指令。",

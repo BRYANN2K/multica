@@ -13,6 +13,7 @@ import (
 
 const (
 	MaxStartingPoints     = 30
+	MaxStartLabels        = 20
 	MaxStartFields        = 12
 	MaxDossierSections    = 24
 	MaxAuditAreas         = 12
@@ -38,6 +39,9 @@ type StartingPoint struct {
 	Icon    string `json:"icon,omitempty"`
 	Color   string `json:"color,omitempty"`
 	LaneKey string `json:"lane_key,omitempty"`
+	// Labels are the labels of a tracker whose issues begin this way; none
+	// leaves it to a label that has the name of the starting point.
+	Labels []string `json:"labels,omitempty"`
 	// Fields are asked for on the start screen.
 	Fields []StartField `json:"fields,omitempty"`
 	// Sections are the template of the dossier, in order.
@@ -119,6 +123,9 @@ func mergeStartingPoints(prev []StartingPoint, given *[]StartingPoint, laneKeys 
 		if p.LaneKey != "" && !laneKeys[p.LaneKey] {
 			return nil, invalid("starting point %q names the lane %q, which is not a lane of this workflow", p.Key, p.LaneKey)
 		}
+		if p.Labels, err = mergeStartLabels(p.Labels); err != nil {
+			return nil, err
+		}
 		if p.Fields, err = mergeStartFields(p.Fields); err != nil {
 			return nil, err
 		}
@@ -135,6 +142,23 @@ func mergeStartingPoints(prev []StartingPoint, given *[]StartingPoint, laneKeys 
 	}
 	if size > maxStartingPointsJSON {
 		return nil, invalid("the starting points hold too much text")
+	}
+	return out, nil
+}
+
+func mergeStartLabels(given []string) ([]string, error) {
+	var out []string
+	for _, raw := range given {
+		label, err := startText("starting point label", raw, 0, MaxNameRunes)
+		if err != nil {
+			return nil, err
+		}
+		if label != "" && !slices.ContainsFunc(out, func(l string) bool { return strings.EqualFold(l, label) }) {
+			out = append(out, label)
+		}
+	}
+	if len(out) > MaxStartLabels {
+		return nil, invalid("a starting point can name at most %d labels", MaxStartLabels)
 	}
 	return out, nil
 }
@@ -254,6 +278,9 @@ func startLook(icon, color string) (string, string, error) {
 
 func startingPointSize(p StartingPoint) int {
 	n := len(p.Name) + len(p.Help) + len(p.Example)
+	for _, l := range p.Labels {
+		n += len(l)
+	}
 	for _, f := range p.Fields {
 		n += len(f.Label) + len(f.Help)
 	}

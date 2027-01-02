@@ -835,6 +835,7 @@ const StartingPointSchema = z.object({
   icon: z.string().optional().catch(undefined),
   color: z.string().optional().catch(undefined),
   lane_key: z.string().optional().catch(undefined),
+  labels: readable(z.string()).optional().catch(undefined),
   fields: readable(z.object({
     key: z.string().min(1),
     label: z.string(),

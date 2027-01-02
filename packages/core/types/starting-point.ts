@@ -47,6 +47,8 @@ export interface StartingPoint {
   color?: string;
   /** Lane the new task takes. Absent: the workflow's default. */
   lane_key?: string;
+  /** Labels of a tracker whose issues begin this way. None: a label that has its name. */
+  labels?: string[];
   fields?: StartField[];
   sections?: DossierSectionTemplate[];
   /** Set on a start that looks at what exists and changes nothing. */

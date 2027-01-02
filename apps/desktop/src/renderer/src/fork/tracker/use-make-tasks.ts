@@ -5,13 +5,14 @@ import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "@multica/core/api";
+import { ticketKind } from "@multica/core/factory/ticket-kind";
 import { pipelineStudios } from "@multica/core/factory/tracks";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import { defaultWorkflow, issueWorkflowListOptions, resolveProjectWorkflow, workflowAllowsStatus } from "@multica/core/issue-workflows/queries";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useCreateIssue } from "@multica/core/issues/mutations";
 import { entryStep } from "@multica/core/projects/plan";
-import type { FactoryWorkflow, Issue, IssueMetadataValue, Project } from "@multica/core/types";
+import type { FactoryStep, FactoryWorkflow, Issue, IssueMetadataValue, Project, StartingPoint } from "@multica/core/types";
 import { useT } from "@multica/views/i18n";
 import type { ForkOpenTicket } from "@shared/fork-tickets";
 import { explain } from "../shared/known-errors";
@@ -25,16 +26,24 @@ const USUAL_STATUS = "todo";
 
 /**
  * Where a new task of this project waits, and the step that comes next. A
- * `studio` of the project's pipeline has steps of its own.
+ * `studio` of the project's pipeline has steps of its own; until one is chosen
+ * it is the one the `labels` of the issue name, else the first.
  */
-export function useFirstSteps(project: Project | null, studio?: string | null) {
+export function useFirstSteps(project: Project | null, studio?: string | null, labels?: readonly string[]) {
   const wsId = useWorkspaceId();
   const { isParked } = useIssueStatuses(wsId);
   const { data: workflows, isPending } = useQuery(issueWorkflowListOptions(wsId));
   const studios = useMemo(() => pipelineStudios(workflows as FactoryWorkflow[] | undefined, project), [workflows, project]);
-  const chosen = studio === undefined ? undefined : (studios.find(({ key }) => key === studio) ?? studios[0]);
+  const kind = studio === undefined || !labels ? null : ticketKind(studios, labels);
+  const chosen = studio === undefined ? undefined : (studios.find(({ key }) => key === studio) ?? kind?.studio ?? studios[0]);
+  // In another studio than the one they name, the labels say nothing of how to begin.
+  const point = kind && kind.studio === chosen ? kind.point : null;
   const workflow = chosen?.workflow ?? (project ? resolveProjectWorkflow(workflows, project) : defaultWorkflow(workflows));
-  const next = entryStep(workflow, isParked);
+  const lane = point?.lane_key;
+  const next = entryStep(
+    workflow && lane ? { ...workflow, steps: workflow.steps.filter((step) => !(step as FactoryStep).lane_keys?.length || (step as FactoryStep).lane_keys!.includes(lane)) } : workflow,
+    isParked,
+  );
   const parked = workflow?.steps.find(({ status_key }) => isParked(status_key))?.status_key;
   return {
     /** Made before that is known, a task could start its agent. */
@@ -44,6 +53,9 @@ export function useFirstSteps(project: Project | null, studio?: string | null) {
     /** The studios a task can start in; none without a pipeline. */
     studios,
     studio: chosen ?? null,
+    /** What the labels of the issue say it is, and where that begins. */
+    kind,
+    point,
     /** The workflow the task follows, which names its steps. */
     workflow,
     next: next?.handler?.type === "agent" && next.handler.id ? { status: next.status_key, agentId: next.handler.id } : null,
@@ -56,6 +68,8 @@ export interface MakeTasks {
   projectId: string | null;
   /** The studio's workflow it follows, instead of its project's. */
   workflowId?: string;
+  /** The starting point it begins from, in that workflow. */
+  point?: StartingPoint | null;
   /** Step it waits in. */
   waits?: string;
   /** Step to go to at once, which starts its agent. */
@@ -69,6 +83,12 @@ interface Made {
   /** Issues that could not be linked, or taken. */
   failed: { id: string; error: Error }[];
 }
+
+/** A start that asks for something first only gives its lane: nobody answered it here. */
+const beginsFrom = (point: StartingPoint) =>
+  point.fields?.some((field) => field.required)
+    ? { ...(point.lane_key ? { lane_key: point.lane_key } : {}) }
+    : { start: { key: point.key } };
 
 const asError = (error: unknown) => (error instanceof Error ? error : new Error(String(error)));
 
@@ -87,7 +107,7 @@ export function useMakeTasks() {
     );
 
   return useMutation({
-    mutationFn: async ({ tasks, projectId, workflowId, waits, startIn, take }: MakeTasks): Promise<Made> => {
+    mutationFn: async ({ tasks, projectId, workflowId, point, waits, startIn, take }: MakeTasks): Promise<Made> => {
       const made: Made = { tasks: [], failed: [] };
       for (const { title, tickets } of tasks) {
         const task = await create.mutateAsync({
@@ -96,6 +116,7 @@ export function useMakeTasks() {
           priority: highestPriority(tickets),
           ...(projectId ? { project_id: projectId } : {}),
           ...(workflowId ? { workflow_id: workflowId } : {}),
+          ...(point ? beginsFrom(point) : {}),
           ...(waits ? { status: waits } : {}),
           // Made in the very step to start, it is never moved there.
           suppress_run: !startIn || startIn !== waits,

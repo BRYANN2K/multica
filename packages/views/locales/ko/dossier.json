@@ -8,6 +8,7 @@
     "name": "이름",
     "help": "한 줄 설명",
     "example": "예시",
+    "labels": "이를 뜻하는 Linear 또는 GitHub 레이블, 쉼표로 구분",
     "color": "색상",
     "lane": "여는 레인",
     "lane_default": "기본 레인",

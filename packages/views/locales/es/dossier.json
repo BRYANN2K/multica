@@ -8,6 +8,7 @@
     "name": "Nombre",
     "help": "Una línea de ayuda",
     "example": "Un ejemplo",
+    "labels": "Etiquetas de Linear o GitHub que lo indican, separadas por comas",
     "color": "Color",
     "lane": "Carril que abre",
     "lane_default": "El carril por defecto",

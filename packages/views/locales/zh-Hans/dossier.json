@@ -8,6 +8,7 @@
     "name": "名称",
     "help": "一行说明",
     "example": "示例",
+    "labels": "表示此类型的 Linear 或 GitHub 标签，用逗号分隔",
     "color": "颜色",
     "lane": "进入的泳道",
     "lane_default": "默认泳道",

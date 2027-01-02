@@ -79,7 +79,7 @@ you leave out keeps its stored value.
     "default_lane_key": "full",
     "starting_points": [
       {"key": "fix", "name": "Fix", "help": "Something is broken", "icon": "bug",
-       "lane_key": "short",
+       "lane_key": "short", "labels": ["bug"],
        "fields": [{"key": "steps", "label": "How to see it", "long": true}],
        "sections": [{"key": "cause", "title": "Cause"},
                     {"key": "criteria", "title": "Criteria", "kind": "criteria"}]},
@@ -94,7 +94,8 @@ room; without one it is taken from the name. "upkeep": true marks the one lane
 that the tasks of automations take unless the automation names another.
 
 "starting_points" are how a task of the workflow can begin: what a person
-picks, the lane it opens, the fields asked at the start, and the sections of
+picks, the lane it opens, the tracker labels that mean it (its own name when
+it has none), the fields asked at the start, and the sections of
 the task's dossier (kind: text, list, options, criteria, sources, findings or
 unchecked). One with "audit" looks at what exists and changes nothing.`,
 	RunE: runWorkflowCreate,
