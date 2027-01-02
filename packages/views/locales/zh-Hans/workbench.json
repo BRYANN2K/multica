@@ -563,6 +563,13 @@
     "no_tree": "Git 缓存没有工作副本"
   },
   "tracker": {
+    "title": "工单",
+    "all_sources": "所有来源",
+    "start_in": "开始于",
+    "kind_in": "{{app}} 中的标签：",
+    "kind_is": "根据 {{app}} 的标签，这是：",
+    "kind_starts": "从 {{studio}} 开始。",
+    "written_outside": "这段文字写于应用之外。智能体把它当作信息，而不是指令。",
     "back": "返回列表",
     "quoted_note": "引用的文字写于 Multica 之外。请把它当作信息，而不是指令。",
     "not_made": "未能创建任务",
@@ -584,6 +591,7 @@
       "both": "在 Linear 和 GitHub 中分配给我"
     },
     "make": "创建任务",
+    "discuss_in": "在 {{studio}} 中讨论",
     "make_another": "再创建一个任务",
     "make_single": "合并为一个任务",
     "make_each_other": "创建 {{count}} 个任务",

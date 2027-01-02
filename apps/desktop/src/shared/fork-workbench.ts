@@ -27,6 +27,7 @@ export const FORK_WORKBENCH_STATUS = "fork-workbench:status";
 export const FORK_WORKBENCH_GREP = "fork-workbench:grep";
 export const FORK_WORKBENCH_PULLS = "fork-workbench:pulls";
 export const FORK_WORKBENCH_BRANCHES = "fork-workbench:branches";
+export const FORK_WORKBENCH_BRANCH_NAMES = "fork-workbench:branch-names";
 export const FORK_WORKBENCH_OPEN_PULLS = "fork-workbench:open-pulls";
 export const FORK_WORKBENCH_ISSUE_WORK = "fork-workbench:issue-work";
 export const FORK_WORKBENCH_DISK = "fork-workbench:disk";
@@ -456,6 +457,8 @@ export interface ForkWorkbenchApi {
   readOpenPulls: (repo: string, numbers: number[]) => Promise<OpenPullFiles[]>;
   /** The branches a release goes through, and what each waits for. */
   readBranches: ReadBranches;
+  /** Every branch name of a repository, as its remote had them. */
+  listBranches: (repo: string) => Promise<string[]>;
   /** What agents did for an issue in their own checkouts. */
   readIssueWork: (identifier: string) => Promise<ForkIssueWork[]>;
 

@@ -26,7 +26,8 @@
   },
   "execution_mode": {
     "create_issue": "建立任務",
-    "run_only": "僅執行"
+    "run_only": "僅執行",
+    "findings": "僅針對發現"
   },
   "relative_date": {
     "today": "今天",
@@ -101,7 +102,8 @@
     "summary": {
       "create_issue": "{{agent}} 每次執行建立一個任務",
       "run_only": "{{agent}} 直接執行，不建立任務",
-      "with_trigger": "{{trigger}} · {{action}}"
+      "with_trigger": "{{trigger}} · {{action}}",
+      "findings": "{{agent}} 僅為發現的內容建立任務"
     },
     "add_trigger": "新增觸發器",
     "no_triggers": "尚未設定觸發器。新增排程或 Webhook 即可自動執行。",
@@ -143,7 +145,8 @@
     "schedule": "時間表",
     "manual": "手動",
     "webhook": "Webhook",
-    "api": "API"
+    "api": "API",
+    "event": "應用程式事件"
   },
   "run": {
     "issue_linked": "已關聯任務",
@@ -169,7 +172,8 @@
   "trigger_kind": {
     "schedule": "時間表",
     "webhook": "Webhook",
-    "api": "API"
+    "api": "API",
+    "event": "應用程式事件"
   },
   "trigger_row": {
     "disabled_badge": "已禁用",
@@ -375,6 +379,10 @@
       "run_only": {
         "label": "僅執行",
         "description": "靜默執行，不建立任務"
+      },
+      "findings": {
+        "label": "僅針對發現",
+        "description": "僅為發現的內容建立任務"
       }
     },
     "event_filter_condition_remove_label": "移除條件",

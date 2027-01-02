@@ -880,6 +880,9 @@ type BriefInput struct {
 	// The zero value renders the status map, whose rules the runtime brief
 	// states (MUL-9913). LegacyRuntimeRules implies the command list.
 	StepCommands bool
+	// Rule is said to every agent on the issue, whatever its step. Empty says
+	// nothing.
+	Rule string
 }
 
 // Brief renders what an agent reads about the issue's project workflow: the
@@ -895,6 +898,11 @@ type BriefInput struct {
 // and instructions are user-authored, so control characters are dropped and
 // names are kept to one line.
 func Brief(in BriefInput) string {
+	if in.Rule != "" {
+		rule := in.Rule
+		in.Rule = ""
+		return strings.TrimRight(Brief(in), "\n") + "\n\n" + rule + "\n"
+	}
 	if !in.StepCommands && !in.LegacyRuntimeRules {
 		return statusMapBrief(in)
 	}
@@ -1069,9 +1077,13 @@ func writeStepInstructions(b *strings.Builder, in BriefInput, step Step) {
 	}
 }
 
-// statusName is a status's display name, or its key when it has none —
-// built-in statuses have no stored name, and their key reads on its own.
+// statusName is what the workflow calls the step, else the status's display
+// name, or its key when it has none — built-in statuses have no stored name,
+// and their key reads on its own.
 func (in BriefInput) statusName(key string) string {
+	if n := briefLine(in.Workflow.StepName(key, "")); n != "" {
+		return n
+	}
 	if in.StatusName == nil {
 		return key
 	}

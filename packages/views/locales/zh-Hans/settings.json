@@ -2942,6 +2942,13 @@
       "storage": "本机占用的空间及可删除的内容",
       "updates": "应用版本及更新方式"
     },
-    "github_off": "此服务器未配置 GitHub。"
+    "github_off": "此服务器未配置 GitHub。",
+    "studio": {
+      "chain": "{{project}} 的流程",
+      "subtitle": "每个项目的流程、步骤以及负责人。",
+      "starts_hint": "每种起点的档案和步骤",
+      "starts_count_other": "{{count}} 种",
+      "labels": "标签、字段和状态"
+    }
   }
 }

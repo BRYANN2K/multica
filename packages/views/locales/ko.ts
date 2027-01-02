@@ -19,14 +19,17 @@ import koPlan from "./ko/plan.json";
 import koWorkbench from "./ko/workbench.json";
 import koWindow from "./ko/window.json";
 import koFactory from "./ko/factory.json";
+import koDossier from "./ko/dossier.json";
 import koPanel from "./ko/panel.json";
 import koFirst from "./ko/first.json";
 import koModel from "./ko/model.json";
 import koSoul from "./ko/soul.json";
 import koTasks from "./ko/tasks.json";
+import koTaskchat from "./ko/taskchat.json";
 import koPilot from "./ko/pilot.json";
 import koReview from "./ko/review.json";
 import koAutopilots from "./ko/autopilots.json";
+import koAutomations from "./ko/automations.json";
 import koSkills from "./ko/skills.json";
 import koChat from "./ko/chat.json";
 import koModals from "./ko/modals.json";
@@ -36,6 +39,7 @@ import koUsage from "./ko/usage.json";
 import koUi from "./ko/ui.json";
 import koSquads from "./ko/squads.json";
 import koBilling from "./ko/billing.json";
+import koDelivery from "./ko/delivery.json";
 
 const resources: LocaleResources = {
   docs: koDocs,
@@ -58,14 +62,17 @@ const resources: LocaleResources = {
   workbench: koWorkbench,
   window: koWindow,
   factory: koFactory,
+  dossier: koDossier,
   panel: koPanel,
   first: koFirst,
   model: koModel,
   soul: koSoul,
   tasks: koTasks,
+  taskchat: koTaskchat,
   pilot: koPilot,
   review: koReview,
   autopilots: koAutopilots,
+  automations: koAutomations,
   skills: koSkills,
   chat: koChat,
   modals: koModals,
@@ -75,6 +82,7 @@ const resources: LocaleResources = {
   ui: koUi,
   squads: koSquads,
   billing: koBilling,
+  delivery: koDelivery,
 };
 
 export default resources;

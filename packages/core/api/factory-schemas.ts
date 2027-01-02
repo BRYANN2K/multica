@@ -4,12 +4,14 @@
  * an unknown enum value degrades instead of failing the response.
  */
 import { z } from "zod";
+import { HandoffPathSchema } from "./handoff-schemas";
 import type {
   FactoryLive,
   FactorySummary,
   FactoryTask,
   FactoryTaskPage,
   FactoryTaskState,
+  IssueCase,
   IssueVerdict,
   VerdictResult,
   WindowCounts,
@@ -45,6 +47,7 @@ export const FactoryTaskSchema = z.object({
   running_agent_id: z.string().nullable().optional().catch(undefined),
   entered_at: text,
   returns: count,
+  path: HandoffPathSchema,
 }).loose();
 
 /** A list that drops the rows it cannot read instead of the whole response. */
@@ -113,7 +116,7 @@ const VerdictSchema = z.object({
   issue_id: text,
   criterion: z.string(),
   position: count,
-  result: z.enum(["pass", "fail", "unknown"]).catch("unknown" as VerdictResult),
+  result: z.enum(["pass", "fail", "unknown", "running"]).catch("unknown" as VerdictResult),
   note: text,
   status_key: text,
   author_type: z.enum(["agent", "member"]).catch("agent"),
@@ -122,11 +125,31 @@ const VerdictSchema = z.object({
   updated_at: text,
 }).loose();
 
-export const IssueVerdictsSchema = z.object({
-  verdicts: rows<IssueVerdict>(VerdictSchema),
-}).loose();
+// Another kind, from a newer server, is dropped: this app cannot say what it is.
+const CaseSchema = VerdictSchema.extend({ kind: z.enum(["case", "annoyance"]), blocking: z.boolean().catch(false) });
 
-export const EMPTY_ISSUE_VERDICTS: { verdicts: IssueVerdict[] } = { verdicts: [] };
+/** Every line understood, but cases of a kind this app does not know. */
+const WholeVerdictsSchema = z.object({
+  verdicts: z.array(VerdictSchema),
+  cases: z.array(z.union([CaseSchema, z.object({ kind: z.string().refine((kind) => kind !== "case" && kind !== "annoyance") })])).default([]),
+});
+
+const VerdictListsSchema = z.object({ verdicts: rows<IssueVerdict>(VerdictSchema), cases: rows<IssueCase>(CaseSchema) }).loose();
+
+export interface IssueVerdictLists {
+  verdicts: IssueVerdict[];
+  cases: IssueCase[];
+  /** A part of the answer was not understood: what is missing may be a failure. */
+  unreadable?: boolean;
+}
+
+export const IssueVerdictsSchema = z
+  .object({})
+  .loose()
+  .transform((raw): IssueVerdictLists => ({ ...VerdictListsSchema.parse(raw), unreadable: !WholeVerdictsSchema.safeParse(raw).success }));
+
+/** Of an answer that is not one. A server without the route says so with `supported`. */
+export const EMPTY_ISSUE_VERDICTS: IssueVerdictLists = { verdicts: [], cases: [], unreadable: true };
 
 export const WindowCountsSchema = z.object({
   waiting: count,
@@ -160,6 +183,8 @@ const CardFactsSchema = z.object({
   hold: IssueHoldSchema.nullable().default(null).catch(null),
   /** When a person last let the task go; the returns limit counts from there. */
   returns_since: z.string().nullable().default(null).catch(null),
+  /** The task this one was continued from; absent against an older server. */
+  source_issue_id: z.string().nullable().default(null).catch(null),
   question: z
     .object({
       comment_id: z.string(),

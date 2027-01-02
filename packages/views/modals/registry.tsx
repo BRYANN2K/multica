@@ -24,6 +24,10 @@ import { InboxSnoozeDialog } from "../inbox/components/inbox-snooze-dialog";
 import { WorkflowHandoffModal } from "./workflow-handoff";
 import { HeldRunsModal, SecondFactorPromptHost } from "../run-verification";
 import { ThemeStoreModal } from "../settings/components/themes-dialog";
+import { AskBackDialog } from "../delivery/ask-back-dialog";
+import { PassTaskDialog } from "../delivery/pass-task-dialog";
+import { RoadsDialog } from "../delivery/roads-dialog";
+import { PrepareVersionDialog } from "../delivery/version/prepare-version-dialog";
 
 type ActiveModalName = NonNullable<ReturnType<typeof useModalStore.getState>["modal"]>;
 
@@ -126,6 +130,34 @@ export function ModalRegistry() {
           />
         );
         break;
+      case "issue-pass":
+      case "issue-ask-back": {
+        const Dialog = currentModal === "issue-pass" ? PassTaskDialog : AskBackDialog;
+        activeModal = (
+          <Dialog
+            key={sessionKey}
+            issueId={currentData?.issueId as string}
+            open={isOpen}
+            onOpenChange={(open) => !open && close()}
+            onOpenChangeComplete={handleOpenChangeComplete}
+          />
+        );
+        break;
+      }
+      case "project-prepare-version":
+      case "project-roads": {
+        const Dialog = currentModal === "project-roads" ? RoadsDialog : PrepareVersionDialog;
+        activeModal = (
+          <Dialog
+            key={sessionKey}
+            projectId={currentData?.projectId as string}
+            open={isOpen}
+            onOpenChange={(open) => !open && close()}
+            onOpenChangeComplete={handleOpenChangeComplete}
+          />
+        );
+        break;
+      }
       case "create-squad":
         activeModal = (
           <CreateSquadModal

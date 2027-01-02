@@ -37,6 +37,8 @@ export interface WindowTool {
 /** What the desktop window lends to the pages. Absent in a web browser. */
 export interface WindowHost {
   place: PanelPlace;
+  /** The project whose studios the window shows, whatever the page; null for none. */
+  projectId?: string | null;
   open: (target: WindowTarget, how?: { beside?: boolean }) => void;
   terminals: OpenTerminal[];
   /** How many tools open belong to no project. */
@@ -59,4 +61,10 @@ export const useWindowHost = (): WindowHost | null => useContext(Context);
 export function useInWindow(): boolean {
   const enabled = useWindowStore((s) => s.enabled);
   return useWindowHost() !== null && enabled;
+}
+
+/** The page is drawn in the full window's Studio frame. */
+export function useInStudio(): boolean {
+  const studio = useWindowStore((s) => s.frame === "studio");
+  return useInWindow() && studio;
 }

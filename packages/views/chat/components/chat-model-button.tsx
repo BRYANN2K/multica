@@ -27,8 +27,10 @@ import { findModelCapabilityEntry } from "../../agents/components/inspector/mode
 import { pickModelEntry } from "../../agents/components/inspector/thinking-prop-row";
 import { useExecutionControls } from "../../agents/components/inspector/use-execution-controls";
 import { usePaidFeatureErrorMessage } from "../../billing";
-import { ConstructMark } from "../../common/construct-mark";
 import { useT } from "../../i18n";
+import { usePlanLeft } from "../../model-setting/catalog";
+import { ModelChipFace } from "../../model-setting/chip";
+import { modelLabel as shortLabel, useEffortName } from "../../model-setting/names";
 import { ModelPanel, type ModelPanelHandle } from "./model-panel/model-panel";
 import { useModelPanelHost } from "./model-panel/panel-host";
 import { Unfold } from "./model-panel/unfold";
@@ -47,6 +49,7 @@ export function ChatModelButton({ agent, compact = false }: { agent: Agent; comp
   const [proposed, setProposed] = useState<Record<string, string> | null>(null);
   const { t: tAgents } = useT("agents");
   const { t: tModel } = useT("model");
+  const effortName = useEffortName();
   const wsId = useWorkspaceId();
   const qc = useQueryClient();
   const userId = useAuthStore((s) => s.user?.id ?? null);
@@ -184,23 +187,21 @@ export function ChatModelButton({ agent, compact = false }: { agent: Agent; comp
   const entry = pickModelEntry(models, shown.model, provider);
   const levels = entry?.thinking?.supported_levels ?? [];
   const level = shown.thinking_level ?? "";
-  const modelLabel =
+  const reported =
     findModelCapabilityEntry(models, shown.model, provider)?.label ||
     // A machine that is off serves no list: the name it gave before.
-    modelName(provider, shown.model ?? "") ||
-    shown.model ||
-    tAgents(($) => $.pickers.model_default);
-  const levelLabel = levels.find((l) => l.value === level)?.label ?? level;
-  const rank = levels.findIndex((l) => l.value === level);
-  const awake = levels.length > 1 ? (rank < 0 ? 0 : (rank + 1) / levels.length) : 1;
+    modelName(provider, shown.model ?? "");
+  // Nobody chose one: the tool picks its own, so it is the tool that is named.
+  const modelLabel =
+    provider || shown.model ? shortLabel(provider, shown.model ?? "", reported) : tAgents(($) => $.pickers.model_default);
+  const levelLabel = effortName(level, levels.find((l) => l.value === level)?.label);
+  const left = usePlanLeft(runtime);
 
   const scope = perDiscussion ? null : t(($) => $.model_menu.everywhere, { name: agent.name });
   const value = (
     <>
-      <ConstructMark model={entry?.id || shown.model || provider} awake={awake} className="hidden h-3 w-5 text-foreground @xs:block" />
       {override && <span aria-hidden data-slot="chat-model-own" className="size-1.5 shrink-0 rounded-full bg-brand" />}
-      <span className="min-w-0 truncate font-medium text-foreground">{modelLabel}</span>
-      {levelLabel && <span className="hidden shrink-0 @sm:inline">{levelLabel}</span>}
+      <ModelChipFace provider={provider} label={modelLabel} effort={levelLabel} remaining={left.remaining} low={left.low} />
       {scope && !compact && (
         <>
           <span className="hidden min-w-0 truncate border-l border-surface-border pl-1.5 @lg:inline">{scope}</span>
@@ -213,7 +214,7 @@ export function ChatModelButton({ agent, compact = false }: { agent: Agent; comp
   );
   const valueClass = cn(
     "flex h-7 min-w-0 items-center gap-1.5 text-caption text-muted-foreground",
-    scope && !compact ? "max-w-44 @xs:max-w-56 @sm:max-w-80 @lg:max-w-96" : "max-w-28 @xs:max-w-36 @sm:max-w-64",
+    scope && !compact ? "max-w-44 @xs:max-w-56 @sm:max-w-80 @lg:max-w-96" : "max-w-full",
     inline || compact ? "rounded-lg border border-surface-border bg-surface-hover px-2" : "px-1.5",
   );
 

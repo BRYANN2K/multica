@@ -131,6 +131,9 @@ export function AuthInitializer({
           .setChatModelSupported(cfg.chat_model_supported === true);
         configStore
           .getState()
+          .setModelSettingsSupported(cfg.model_settings_supported === true);
+        configStore
+          .getState()
           .setIssueCreatePropertiesSupported(
             cfg.issue_create_properties_supported === true,
           );

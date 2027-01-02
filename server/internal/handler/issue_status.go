@@ -501,12 +501,12 @@ func workflowNamesWithHandoffOnStatus(ctx context.Context, q *db.Queries, wsUUID
 var issueStatusIcons = []string{
 	"dotted", "circle", "half", "three_quarters", "check", "slash", "cross",
 	"lightbulb", "book-open-text", "clipboard-check", "stamp", "code", "hammer", "shield-check",
-	"shield-alert", "scan-line", "door-open", "flask-conical", "bug", "flame", "list-filter",
+	"shield-alert", "scan-line", "scan", "inbox", "file-text", "door-open", "flask-conical", "bug", "flame", "list-filter",
 	"git-merge", "rocket", "radio-tower", "undo-2", "scale", "graduation-cap", "brain", "eye", "ear",
 	"map", "compass", "feather", "palette", "camera", "megaphone", "mail", "phone", "truck",
 	"package", "wrench", "key-round", "lock", "gauge", "timer", "target", "flag", "crown", "gem",
 	"ghost", "skull", "zap", "sparkles", "anchor", "leaf", "sun", "moon", "cloud", "database",
-	"server", "terminal", "puzzle", "layers", "repeat",
+	"server", "terminal", "puzzle", "layers", "repeat", "folder-git", "list-checks", "plus",
 }
 
 // These identifiers describe a drawing, not workflow semantics. Empty selects
@@ -598,6 +598,12 @@ func (h *Handler) ArchiveIssueStatus(w http.ResponseWriter, r *http.Request) {
 		}
 		slog.Warn("ArchiveIssueStatus failed", append(logger.RequestAttrs(r), "error", err)...)
 		writeError(w, http.StatusInternalServerError, "failed to archive issue status")
+		return
+	}
+	if err := h.checkDefaultLoses(h.withWakeupActor(r).Context(), qtx, wsUUID, entry.Key); err != nil {
+		if !writeIssueWorkflowError(w, err) {
+			writeError(w, http.StatusInternalServerError, "failed to archive issue status")
+		}
 		return
 	}
 	if err := qtx.RemoveStatusFromDefaultIssueWorkflow(r.Context(), db.RemoveStatusFromDefaultIssueWorkflowParams{

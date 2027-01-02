@@ -60,11 +60,11 @@ export function useComposerExpanded(wanted: boolean, voice: ComposerVoice): bool
  * do not focus a clicked button (Safari) would otherwise blur to the page and
  * fold an empty box, unmounting attach before its click lands.
  */
-export function ComposerTools({ voice, onAttach }: { voice: ComposerVoice; onAttach: (file: File) => void }) {
+export function ComposerTools({ voice, onAttach, icon }: { voice: ComposerVoice; onAttach: (file: File) => void; icon?: ReactNode }) {
   return (
     <>
       <span className="contents" onMouseDown={(event) => event.preventDefault()}>
-        <FileUploadButton multiple onSelect={onAttach} />
+        <FileUploadButton multiple onSelect={onAttach} icon={icon} />
       </span>
       <VoiceMicButton voice={voice} />
     </>
@@ -102,6 +102,7 @@ export function ComposerToolbar({
   voice,
   recipients,
   hasRecipients,
+  lead,
   tools,
   send,
   className,
@@ -109,6 +110,8 @@ export function ComposerToolbar({
   voice: ComposerVoice;
   recipients: ReactNode;
   hasRecipients: boolean;
+  /** Tools at the start of the row, before the recipients. */
+  lead?: ReactNode;
   tools: ReactNode;
   send: ReactNode;
   className?: string;
@@ -118,6 +121,7 @@ export function ComposerToolbar({
       className={cn("flex h-9 items-center gap-1", className)}
       onMouseDown={keepFocus}
     >
+      {!voice.showStrip && lead}
       {hasRecipients && (
         <div className={cn("min-w-0 overflow-hidden", voice.showStrip ? "max-w-[45%] shrink-0" : "flex-1")}>
           {recipients}

@@ -19,14 +19,17 @@ import ruPlan from "./ru/plan.json";
 import ruWorkbench from "./ru/workbench.json";
 import ruWindow from "./ru/window.json";
 import ruFactory from "./ru/factory.json";
+import ruDossier from "./ru/dossier.json";
 import ruPanel from "./ru/panel.json";
 import ruFirst from "./ru/first.json";
 import ruModel from "./ru/model.json";
 import ruSoul from "./ru/soul.json";
 import ruTasks from "./ru/tasks.json";
+import ruTaskchat from "./ru/taskchat.json";
 import ruPilot from "./ru/pilot.json";
 import ruReview from "./ru/review.json";
 import ruAutopilots from "./ru/autopilots.json";
+import ruAutomations from "./ru/automations.json";
 import ruSkills from "./ru/skills.json";
 import ruChat from "./ru/chat.json";
 import ruModals from "./ru/modals.json";
@@ -36,6 +39,7 @@ import ruUsage from "./ru/usage.json";
 import ruUi from "./ru/ui.json";
 import ruSquads from "./ru/squads.json";
 import ruBilling from "./ru/billing.json";
+import ruDelivery from "./ru/delivery.json";
 
 const resources: LocaleResources = {
   docs: ruDocs,
@@ -58,14 +62,17 @@ const resources: LocaleResources = {
   workbench: ruWorkbench,
   window: ruWindow,
   factory: ruFactory,
+  dossier: ruDossier,
   panel: ruPanel,
   first: ruFirst,
   model: ruModel,
   soul: ruSoul,
   tasks: ruTasks,
+  taskchat: ruTaskchat,
   pilot: ruPilot,
   review: ruReview,
   autopilots: ruAutopilots,
+  automations: ruAutomations,
   skills: ruSkills,
   chat: ruChat,
   modals: ruModals,
@@ -75,6 +82,7 @@ const resources: LocaleResources = {
   ui: ruUi,
   squads: ruSquads,
   billing: ruBilling,
+  delivery: ruDelivery,
 };
 
 export default resources;

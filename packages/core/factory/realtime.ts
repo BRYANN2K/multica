@@ -1,5 +1,6 @@
 import type { QueryClient, QueryFilters } from "@tanstack/react-query";
 import { markForCoalescedRefresh } from "../realtime/coalesced-refresh";
+import { refreshDeliveryOnEvent } from "../delivery/realtime";
 import { factoryKeys } from "./queries";
 
 /** A server without the endpoint is not asked again on every event. */
@@ -21,13 +22,16 @@ const IGNORED_TASK_EVENTS = new Set(["task:message", "task:progress", "task:usag
  * a burst of writes costs one request per mounted query.
  */
 export function refreshFactoryOnEvent(qc: QueryClient, wsId: string, type: string, payload: unknown): void {
+  refreshDeliveryOnEvent(qc, wsId, type);
   const prefix = type.split(":")[0] ?? "";
   const work = () => [
     factoryKeys.lives(wsId),
     factoryKeys.taskLists(wsId),
     factoryKeys.summaries(wsId),
+    factoryKeys.pipelines(wsId),
     factoryKeys.counts(wsId),
     factoryKeys.cardFactLists(wsId),
+    factoryKeys.modelSettingLists(wsId),
   ];
   switch (prefix) {
     case "task":
@@ -43,6 +47,10 @@ export function refreshFactoryOnEvent(qc: QueryClient, wsId: string, type: strin
     case "inbox":
       // Questions and their answers change who waits.
       markForCoalescedRefresh(qc, wsId, filters(work()));
+      return;
+    case "issue_status":
+      // A studio is named after its step's status.
+      markForCoalescedRefresh(qc, wsId, filters([factoryKeys.pipelines(wsId)]));
       return;
     case "pull_request":
       markForCoalescedRefresh(qc, wsId, filters([factoryKeys.counts(wsId), factoryKeys.cardFactLists(wsId)]));

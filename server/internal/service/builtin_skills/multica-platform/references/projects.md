@@ -298,6 +298,19 @@ issue inside a workflow needs none of them.
   stored value. `multica issue lane <issue-id> <lane>` puts an issue on a lane,
   and steps its lane does not take are skipped. An issue that reached a step's
   returns limit waits for a person; do not move it around the limit.
+- A person's step: an agent cannot move an issue past a step a member handles,
+  nor off it except back or to `cancelled`; `optional: true` on the step
+  restricts that to issues sent there. A refusal has the code
+  `waits_for_person` and names the step and the person: bring the issue to that
+  step if it is not there yet, then stop. Do not retry or merge around it. The
+  same code refuses a new lane that leaves out such a step still ahead (sorting
+  an issue without a lane is free; clearing the lane is not), leaving the project
+  with one ahead once work has begun, and entering a project past one.
+- Changing a workflow: `loosens_person_step` refuses an agent's change in force
+  that would let issues past a person's step (removed, optional, another handler,
+  out of a lane, led around), also through the project's workflow, pipeline or
+  lead. Save it with `multica workflow update <workflow> ... --draft` and ask a
+  person to publish it. Other changes are free.
 - After a merge: the same file takes `merged_status_key`, the step an issue
   enters once all its pull requests are merged, and `released_status_key`, the
   step for a merge into the branch its project publishes from
@@ -306,9 +319,33 @@ issue inside a workflow needs none of them.
   handler: do not move a merged issue yourself. A merge that publishes without
   an issue of its own creates one on the release step. An empty key falls back
   to the workspace's setting; `--pr-auto-complete off` keeps an issue out of it.
+- Passing on: in a project with a pipeline, `multica issue pass <issue-id>
+  --workflow <studio> [--contract-file <json>]` starts a linked issue in another
+  studio and moves this one to the workflow's `handed_status_key` (same factory
+  file; `contract_fields` `[{key, name}]` names the free fields of its
+  contracts). Criteria keep their numbers. `multica issue handoffs <issue-id>`
+  reads the links, `multica issue ask-back <issue-id> --question <text>` sends a
+  question to the issue it came from and waits for it, and `multica issue
+  findings <issue-id> --file <json>` makes one linked issue per finding. Running
+  one again gives the same issue.
+- Versions: `multica project resource update <project-id> <resource-id>
+  --release-roads-file <json>` names the roads a version takes, and `multica
+  project delivery <project-id> --version-workflow <workflow>` the workflow of
+  its issue. `multica project versions <project-id>` shows what waits and
+  `multica project prepare-version <project-id>` makes the next one. Merges
+  along a road move the version's issue: do not move it yourself.
 - Verdicts: `multica issue verdict set <issue-id> --criterion <text> --result
-  pass|fail|unknown --note <evidence>` records the check of one criterion, and
-  `multica issue verdict list <issue-id>` reads them back.
+  running|pass|fail|unknown --note <evidence>` records the check of one
+  criterion, and `multica issue verdict list <issue-id>` reads them back.
+- Cases: `multica issue case set <issue-id> --case <text> --result
+  todo|running|pass|fail [--blocking] --note <seen>` records what was tried
+  beyond the criteria, `--annoyance <text>` what works but bothers, and
+  `multica issue case list <issue-id>` reads both back.
+- What a review opens on: `multica issue metadata set <issue-id> --key
+  user_change --type string --value <one sentence>` says what changes for the
+  person who uses the product.
+- What customers will read of a version: `multica issue dossier set <issue-id>
+  customers --title <title> --content-file <file>`, a section of its own.
 - Status catalog: a step's `new_status` may carry `icon` (`dotted`, `circle`,
   `half`, `three_quarters`, `check`, `slash`, `cross`, or a symbol name listed by
   `multica issue-status --help`; empty keeps the category default), so a

@@ -1,6 +1,7 @@
 // Factory fields of a workflow: lanes (which steps a kind of task takes),
 // zones (named groups of consecutive steps) and, per step, a gate on pull
-// request checks, a limit on returns and the workflow sub-tasks follow.
+// request checks, a limit on returns, the workflow sub-tasks follow, what the
+// centre of a studio shows and which models its runs use.
 //
 // They are stored beside the steps (issue_workflow.factory), so a client that
 // writes only steps leaves them alone.
@@ -13,11 +14,14 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/multica-ai/multica/server/internal/issuestatus"
+	"github.com/multica-ai/multica/server/internal/modelsetting"
+	"github.com/multica-ai/multica/server/pkg/agent"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 )
 
@@ -27,11 +31,44 @@ const (
 	GateChecks = "checks"
 )
 
+// ViewKinds are the views a step can open with, named for what they show.
+// The clients hold the same list (packages/core/factory/step-view.ts).
+const (
+	viewChanges  = "changes"
+	viewCriteria = "criteria"
+	viewPreview  = "preview"
+	viewReview   = "review"
+	viewRelease  = "release"
+)
+
+// MetadataUserChange is the metadata key of an issue that holds, in one
+// sentence, what changes for the person who uses the product.
+const MetadataUserChange = "user_change"
+
+// SectionCustomers is the key of the description's section that holds what
+// customers will read of a version.
+const SectionCustomers = "customers"
+
+var ViewKinds = []string{"document", "changes", "criteria", "preview", "review", "release", "dossier", "canvas"}
+
 const (
 	MaxLanes         = 12
 	MaxZones         = 20
 	MaxLaneRuleRunes = 500
-	MaxReturnsLimit  = 1000
+	// MaxConditionRunes bounds what stands under the name of an optional step.
+	MaxConditionRunes = 120
+	// Two, for a letter that needs a second one to be told apart.
+	MaxLaneLetterRunes = 2
+	MaxReturnsLimit    = 1000
+	MaxStepReplies     = 6
+	MaxStepReplyRunes  = 80
+)
+
+// What a step does with the code, for checking it with another model than the
+// one that wrote it.
+const (
+	CodeWrites = "write"
+	CodeChecks = "check"
 )
 
 var factoryKeyPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`)
@@ -47,6 +84,14 @@ type Lane struct {
 	// Rule says in plain words when a task takes this lane; the agent that
 	// sorts tasks reads it.
 	Rule string `json:"rule,omitempty"`
+	// Note says the same to people, in their language; empty shows them the rule.
+	Note string `json:"note,omitempty"`
+	// Upkeep marks the lane of what automations find, which their tasks take
+	// unless the automation names another.
+	Upkeep bool `json:"upkeep,omitempty"`
+	// Letter stands for the lane where its name has no room; empty lets the
+	// client take one from the name.
+	Letter string `json:"letter,omitempty"`
 }
 
 // Zone is a named group of consecutive steps.
@@ -61,28 +106,59 @@ type Factory struct {
 	Lanes          []Lane
 	Zones          []Zone
 	DefaultLaneKey string
+	// VerifyOtherModel has the checking steps run on another model than the one
+	// that wrote the code.
+	VerifyOtherModel bool
 	AfterMerge
+	StartingPoints []StartingPoint
+	Passing
 }
 
 // StepFactory is the per-step part.
 type StepFactory struct {
+	// Name and Icon are what the step is called and drawn with inside its
+	// workflow; empty keeps the status's own. The status keeps both everywhere
+	// else. Read the name through Definition.StepName.
+	Name            string   `json:"name,omitempty"`
+	Icon            string   `json:"icon,omitempty"`
 	ZoneKey         string   `json:"zone_key,omitempty"`
 	LaneKeys        []string `json:"lane_keys,omitempty"`
 	Gate            string   `json:"gate,omitempty"`
 	MaxReturns      int      `json:"max_returns,omitempty"`
 	ChildWorkflowID string   `json:"child_workflow_id,omitempty"`
+	// View is one of ViewKinds, or empty for the client's default.
+	View string `json:"view,omitempty"`
+	// ModelSetting is the model of the step's runs, and LaneModels the one of
+	// its runs on a lane, by lane key. The closest wins as a whole.
+	ModelSetting *modelsetting.Setting           `json:"model_setting,omitempty"`
+	LaneModels   map[string]modelsetting.Setting `json:"lane_models,omitempty"`
+	// CodeRole is CodeWrites, CodeChecks or empty.
+	CodeRole string `json:"code_role,omitempty"`
+	// Optional marks a step that only tasks sent there stop at. On a person's
+	// step it lets agents go past it: off, that step is on every task's way.
+	Optional bool `json:"optional,omitempty"`
+	// Condition tells people in a few words when a task stops at an optional
+	// step. Nothing reads it to decide.
+	Condition string `json:"condition,omitempty"`
+	// Replies are ready-made messages to the step's agent, shown above the
+	// message box; a click sends one.
+	Replies []string `json:"replies,omitempty"`
 }
 
 func (f StepFactory) empty() bool {
-	return f.ZoneKey == "" && len(f.LaneKeys) == 0 && f.Gate == "" && f.MaxReturns == 0 && f.ChildWorkflowID == ""
+	return f.Name == "" && f.Icon == "" && f.ZoneKey == "" && len(f.LaneKeys) == 0 && f.Gate == "" && f.MaxReturns == 0 && f.ChildWorkflowID == "" && f.View == "" &&
+		f.ModelSetting == nil && len(f.LaneModels) == 0 && f.CodeRole == "" && !f.Optional && f.Condition == "" && len(f.Replies) == 0
 }
 
 type factoryDocument struct {
-	Lanes          []Lane `json:"lanes,omitempty"`
-	Zones          []Zone `json:"zones,omitempty"`
-	DefaultLaneKey string `json:"default_lane_key,omitempty"`
+	Lanes            []Lane `json:"lanes,omitempty"`
+	Zones            []Zone `json:"zones,omitempty"`
+	DefaultLaneKey   string `json:"default_lane_key,omitempty"`
+	VerifyOtherModel bool   `json:"verify_other_model,omitempty"`
 	AfterMerge
-	Steps map[string]StepFactory `json:"steps,omitempty"`
+	Passing
+	StartingPoints []StartingPoint        `json:"starting_points,omitempty"`
+	Steps          map[string]StepFactory `json:"steps,omitempty"`
 }
 
 // ApplyStoredFactory merges a stored factory document into a definition read
@@ -96,7 +172,9 @@ func ApplyStoredFactory(def *Definition, raw []byte) {
 	if err := json.Unmarshal(raw, &doc); err != nil {
 		return
 	}
-	def.Lanes, def.Zones, def.DefaultLaneKey, def.AfterMerge = doc.Lanes, doc.Zones, doc.DefaultLaneKey, doc.AfterMerge
+	def.Lanes, def.Zones, def.DefaultLaneKey, def.AfterMerge, def.Passing = doc.Lanes, doc.Zones, doc.DefaultLaneKey, doc.AfterMerge, doc.Passing
+	def.VerifyOtherModel = doc.VerifyOtherModel
+	def.StartingPoints = doc.StartingPoints
 	for i := range def.Steps {
 		if f, ok := doc.Steps[def.Steps[i].StatusKey]; ok {
 			def.Steps[i].StepFactory = f
@@ -106,7 +184,8 @@ func ApplyStoredFactory(def *Definition, raw []byte) {
 
 // EncodeFactory serializes a definition's factory fields for storage.
 func EncodeFactory(def Definition) ([]byte, error) {
-	doc := factoryDocument{Lanes: def.Lanes, Zones: def.Zones, DefaultLaneKey: def.DefaultLaneKey, AfterMerge: def.AfterMerge}
+	doc := factoryDocument{Lanes: def.Lanes, Zones: def.Zones, DefaultLaneKey: def.DefaultLaneKey, AfterMerge: def.AfterMerge, Passing: def.Passing,
+		VerifyOtherModel: def.VerifyOtherModel, StartingPoints: def.StartingPoints}
 	for _, s := range def.Steps {
 		if s.StepFactory.empty() {
 			continue
@@ -122,20 +201,33 @@ func EncodeFactory(def Definition) ([]byte, error) {
 // FactoryInput is what a write asks of the workflow-wide factory fields. A nil
 // field keeps what is stored.
 type FactoryInput struct {
-	Lanes          *[]Lane
-	Zones          *[]Zone
-	DefaultLaneKey *string
+	Lanes            *[]Lane
+	Zones            *[]Zone
+	DefaultLaneKey   *string
+	VerifyOtherModel *bool
 	AfterMergeInput
+	StartingPoints *[]StartingPoint
+	PassingInput
 }
 
 // StepFactoryInput is what a write asks of one step. A nil field keeps what
 // the step with the same status had; an empty value clears it.
 type StepFactoryInput struct {
+	Name            *string
+	Icon            *string
 	ZoneKey         *string
 	LaneKeys        *[]string
 	Gate            *string
 	MaxReturns      *int
 	ChildWorkflowID *string
+	View            *string
+	// ModelSetting without a provider clears, as does an empty LaneModels.
+	ModelSetting *modelsetting.Setting
+	LaneModels   *map[string]modelsetting.Setting
+	CodeRole     *string
+	Optional     *bool
+	Condition    *string
+	Replies      *[]string
 }
 
 // WorkflowRefs is every workflow of a workspace with the child workflows its
@@ -219,6 +311,16 @@ func MergeFactory(def *Definition, prev Definition, in FactoryInput, steps map[s
 	if def.AfterMerge, err = mergeAfterMerge(*def, prev.AfterMerge, in.AfterMergeInput); err != nil {
 		return err
 	}
+	if def.StartingPoints, err = mergeStartingPoints(prev.StartingPoints, in.StartingPoints, laneKeys); err != nil {
+		return err
+	}
+	if def.Passing, err = mergePassing(*def, prev.Passing, in.PassingInput); err != nil {
+		return err
+	}
+	def.VerifyOtherModel = prev.VerifyOtherModel
+	if in.VerifyOtherModel != nil {
+		def.VerifyOtherModel = *in.VerifyOtherModel
+	}
 
 	zonesNamed := false
 	for i := range def.Steps {
@@ -227,6 +329,10 @@ func MergeFactory(def *Definition, prev Definition, in FactoryInput, steps map[s
 		old, _ := prev.Step(key)
 		f := old.StepFactory
 		given := steps[key]
+
+		if err := mergeStepLook(&f, given, key); err != nil {
+			return err
+		}
 
 		if given.ZoneKey != nil {
 			zonesNamed = true
@@ -302,9 +408,141 @@ func MergeFactory(def *Definition, prev Definition, in FactoryInput, steps map[s
 				f.ChildWorkflowID = ""
 			}
 		}
+		if given.View != nil {
+			// A stored kind sent back is not a change, even one this server
+			// does not know: a newer one may have written it.
+			view := strings.TrimSpace(*given.View)
+			if view != "" && view != f.View && !slices.Contains(ViewKinds, view) {
+				return invalid("unknown view %q", view)
+			}
+			f.View = view
+		}
+		if err := mergeStepModels(&f, given, laneKeys, key); err != nil {
+			return err
+		}
+		if given.Optional != nil {
+			f.Optional = *given.Optional
+		}
+		if given.Condition != nil {
+			condition := strings.TrimSpace(*given.Condition)
+			if utf8.RuneCountInString(condition) > MaxConditionRunes || strings.ContainsFunc(condition, unicode.IsControl) {
+				return invalid("the condition of %q must be one line of at most %d characters", key, MaxConditionRunes)
+			}
+			f.Condition = condition
+		}
+		if given.Replies != nil {
+			if f.Replies, err = stepReplies(*given.Replies, key); err != nil {
+				return err
+			}
+		}
 		step.StepFactory = f
 	}
 	return keepZonesTogether(def.Steps, zonesNamed)
+}
+
+// mergeStepLook puts the name and icon a write gives a step onto it.
+func mergeStepLook(f *StepFactory, given StepFactoryInput, status string) error {
+	if given.Name != nil {
+		name := strings.TrimSpace(*given.Name)
+		if utf8.RuneCountInString(name) > MaxNameRunes || strings.ContainsFunc(name, unicode.IsControl) {
+			return invalid("the step name of %q must be one line of at most %d characters", status, MaxNameRunes)
+		}
+		f.Name = name
+	}
+	if given.Icon != nil {
+		icon := strings.TrimSpace(*given.Icon)
+		if icon != "" && !factoryKeyPattern.MatchString(icon) {
+			return invalid("unknown icon %q", icon)
+		}
+		f.Icon = icon
+	}
+	return nil
+}
+
+// stepReplies is the replies a write gives a step: one line each, once each.
+func stepReplies(given []string, status string) ([]string, error) {
+	var out []string
+	for _, raw := range given {
+		reply := strings.TrimSpace(raw)
+		if reply == "" || slices.Contains(out, reply) {
+			continue
+		}
+		if utf8.RuneCountInString(reply) > MaxStepReplyRunes || strings.ContainsFunc(reply, unicode.IsControl) {
+			return nil, invalid("a reply of %q must be one line of at most %d characters", status, MaxStepReplyRunes)
+		}
+		out = append(out, reply)
+	}
+	if len(out) > MaxStepReplies {
+		return nil, invalid("%q can have at most %d replies", status, MaxStepReplies)
+	}
+	return out, nil
+}
+
+// StepName is what a step of this workflow is called: its own name, else
+// status, the name of its status.
+func (d Definition) StepName(key, status string) string {
+	if step, ok := d.Step(key); ok && step.Name != "" {
+		return step.Name
+	}
+	return status
+}
+
+// mergeStepModels carries a step's model settings over, or replaces those the
+// write names.
+func mergeStepModels(f *StepFactory, given StepFactoryInput, laneKeys map[string]bool, status string) error {
+	clean := func(s modelsetting.Setting) (modelsetting.Setting, error) {
+		out, err := modelsetting.Validate(s, agent.IsKnownThinkingValue)
+		if err != nil {
+			return out, invalid("the model of %q: %s", status, err.Error())
+		}
+		return out, nil
+	}
+	if given.ModelSetting != nil {
+		f.ModelSetting = nil
+		if !given.ModelSetting.IsZero() {
+			s, err := clean(*given.ModelSetting)
+			if err != nil {
+				return err
+			}
+			f.ModelSetting = &s
+		}
+	}
+	lanes := f.LaneModels
+	if given.LaneModels != nil {
+		lanes = *given.LaneModels
+	}
+	f.LaneModels = nil
+	for key, setting := range lanes {
+		if !laneKeys[key] {
+			if given.LaneModels != nil {
+				return invalid("status %q sets a model for %q, which is not a lane of this workflow", status, key)
+			}
+			continue
+		}
+		if setting.IsZero() {
+			continue
+		}
+		s := setting
+		if given.LaneModels != nil {
+			var err error
+			if s, err = clean(setting); err != nil {
+				return err
+			}
+		}
+		if f.LaneModels == nil {
+			f.LaneModels = map[string]modelsetting.Setting{}
+		}
+		f.LaneModels[key] = s
+	}
+	if given.CodeRole != nil {
+		switch role := strings.TrimSpace(*given.CodeRole); role {
+		case "", CodeWrites, CodeChecks:
+			f.CodeRole = role
+		default:
+			return invalid("unknown code role %q", role)
+		}
+	}
+	return nil
 }
 
 // keepZonesTogether holds that a zone's steps follow each other. A write that
@@ -341,9 +579,10 @@ func mergeLanes(prev []Lane, given *[]Lane) ([]Lane, error) {
 		return nil, invalid("a workflow can have at most %d lanes", MaxLanes)
 	}
 	seen := map[string]bool{}
+	upkeep := ""
 	lanes := make([]Lane, 0, len(*given))
 	for _, l := range *given {
-		l.Key, l.Name, l.Color, l.Rule = strings.TrimSpace(l.Key), strings.TrimSpace(l.Name), strings.TrimSpace(l.Color), strings.TrimSpace(l.Rule)
+		l.Key, l.Name, l.Color, l.Rule, l.Note = strings.TrimSpace(l.Key), strings.TrimSpace(l.Name), strings.TrimSpace(l.Color), strings.TrimSpace(l.Rule), strings.TrimSpace(l.Note)
 		if !factoryKeyPattern.MatchString(l.Key) {
 			return nil, invalid("lane key %q must be 1-32 lowercase letters, digits, - or _", l.Key)
 		}
@@ -357,11 +596,24 @@ func mergeLanes(prev []Lane, given *[]Lane) ([]Lane, error) {
 		if utf8.RuneCountInString(l.Rule) > MaxLaneRuleRunes {
 			return nil, invalid("lane rule must be at most %d characters", MaxLaneRuleRunes)
 		}
+		if utf8.RuneCountInString(l.Note) > MaxLaneRuleRunes {
+			return nil, invalid("lane note must be at most %d characters", MaxLaneRuleRunes)
+		}
+		l.Letter = strings.TrimSpace(l.Letter)
+		if utf8.RuneCountInString(l.Letter) > MaxLaneLetterRunes || strings.ContainsFunc(l.Letter, unicode.IsControl) {
+			return nil, invalid("lane letter must be at most %d characters", MaxLaneLetterRunes)
+		}
 		if l.Color != "" {
 			if !laneColorPattern.MatchString(l.Color) {
 				return nil, invalid("lane color must be a 6-digit hex value like #3b82f6")
 			}
 			l.Color = "#" + strings.ToLower(strings.TrimPrefix(l.Color, "#"))
+		}
+		if l.Upkeep {
+			if upkeep != "" {
+				return nil, invalid("lanes %q and %q cannot both be the one for upkeep", upkeep, l.Key)
+			}
+			upkeep = l.Key
 		}
 		lanes = append(lanes, l)
 	}
@@ -427,6 +679,16 @@ func (d Definition) LaneOf(issueLane string) (Lane, bool) {
 // statuses are on every path.
 func (s Step) Takes(laneKey string) bool {
 	return IsFixed(s.StatusKey) || len(s.LaneKeys) == 0 || slices.Contains(s.LaneKeys, laneKey)
+}
+
+// UpkeepLane is the key of the lane for what automations find, empty without one.
+func (d Definition) UpkeepLane() string {
+	for _, l := range d.Lanes {
+		if l.Upkeep {
+			return l.Key
+		}
+	}
+	return ""
 }
 
 // ForLane is the workflow as one task sees it: without the steps its lane does

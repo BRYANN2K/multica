@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Clock,
   FilePlus2,
+  FileSearch,
   FolderKanban,
   Maximize2,
   Minimize2,
@@ -122,6 +123,7 @@ const OUTPUT_MODE_KEYS: AutopilotExecutionMode[] = ["create_issue", "run_only"];
 const OUTPUT_MODE_ICONS: Record<AutopilotExecutionMode, typeof FilePlus2> = {
   create_issue: FilePlus2,
   run_only: Play,
+  findings: FileSearch,
 };
 
 // AutopilotDialog
@@ -654,7 +656,12 @@ export function AutopilotDialog(props: AutopilotDialogProps) {
               errorId={assigneeErrorId}
             />
 
-            <OutputModeSection mode={executionMode} onChange={setExecutionMode} />
+            <OutputModeSection
+              mode={executionMode}
+              // Chosen on the automations page, and kept here once it is.
+              modes={initial.execution_mode === "findings" ? [...OUTPUT_MODE_KEYS, "findings"] : OUTPUT_MODE_KEYS}
+              onChange={setExecutionMode}
+            />
 
             {/* Shown for BOTH output modes (MUL-6681). The project is not only
                 issue routing: for a run_only autopilot it is the ONLY source of
@@ -670,7 +677,7 @@ export function AutopilotDialog(props: AutopilotDialogProps) {
               onChange={setProjectId}
             />
 
-            {executionMode === "create_issue" && (
+            {executionMode !== "run_only" && (
               <SubscribersSection
                 selectedUserIds={subscriberUserIds}
                 onChange={setSubscriberUserIds}
@@ -880,9 +887,11 @@ function AgentSection({
 
 function OutputModeSection({
   mode,
+  modes,
   onChange,
 }: {
   mode: AutopilotExecutionMode;
+  modes: readonly AutopilotExecutionMode[];
   onChange: (mode: AutopilotExecutionMode) => void;
 }) {
   const { t } = useT("autopilots");
@@ -890,7 +899,7 @@ function OutputModeSection({
     <div>
       <SectionLabel>{t(($) => $.dialog.section_output_mode)}</SectionLabel>
       <div className="space-y-1.5">
-        {OUTPUT_MODE_KEYS.map((key) => {
+        {modes.map((key) => {
           const selected = key === mode;
           const Icon = OUTPUT_MODE_ICONS[key];
           return (

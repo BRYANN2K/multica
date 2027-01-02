@@ -1,0 +1,377 @@
+{
+  "editor": {
+    "title": "Puntos de partida",
+    "none": "Sin ninguno, una tarea nueva es un simple cuadro de mensaje.",
+    "add": "Añadir un punto de partida",
+    "add_template": "Desde una plantilla",
+    "new_name": "Nuevo punto de partida",
+    "name": "Nombre",
+    "help": "Una línea de ayuda",
+    "example": "Un ejemplo",
+    "labels": "Etiquetas de Linear o GitHub que lo indican, separadas por comas",
+    "color": "Color",
+    "lane": "Carril que abre",
+    "lane_default": "El carril por defecto",
+    "sections": "Secciones del expediente",
+    "section_add": "Añadir una sección",
+    "section_new": "Nueva sección",
+    "section_title": "Título de la sección",
+    "section_help": "Qué va dentro",
+    "section_kind": "Tipo de sección",
+    "key": "Clave para agentes y la CLI",
+    "fields": "Preguntas al empezar",
+    "field_add": "Añadir una pregunta",
+    "field_new": "Nueva pregunta",
+    "field_label": "Pregunta",
+    "field_long": "Varias líneas",
+    "field_required": "Obligatoria",
+    "audit": "Una auditoría: mira y no cambia nada",
+    "areas": "Qué se puede mirar",
+    "area_add": "Añadir algo que mirar",
+    "area_new": "Nueva área",
+    "area_name": "Nombre",
+    "area_help": "Qué cubre",
+    "move_up": "Subir",
+    "move_down": "Bajar",
+    "remove": "Quitar {{name}}",
+    "invalid": "«{{name}}» necesita un nombre, y cada una de sus partes una clave propia.",
+    "passing": "Cuando una tarea se pasa a otro estudio",
+    "passing_to": "La tarea va a",
+    "passing_stay": "Se queda en su paso",
+    "contract": "Lo que lleva consigo",
+    "contract_name": "Nombre del campo",
+    "contract_add": "Añadir un campo",
+    "contract_new": "Nuevo campo",
+    "contract_remove": "Quitar {{name}}",
+    "contract_key": "Lo rellena la parte del dosier con la clave «{{key}}».",
+    "contract_invalid": "Cada campo necesita un nombre y una clave propia.",
+    "contract_source": "Qué lo rellena",
+    "contract_source_none": "Quien pasa la tarea",
+    "contract_source_screens": "Las pantallas aprobadas",
+    "first_step_done": "Escribirla completa el primer paso",
+    "first_step_done_note": "Con sus campos respondidos, la tarea empieza en el paso siguiente."
+  },
+  "kind": {
+    "text": "Texto",
+    "list": "Lista",
+    "options": "Opciones a comparar",
+    "criteria": "Criterios",
+    "sources": "Fuentes",
+    "findings": "Hallazgos",
+    "unchecked": "Sin revisar",
+    "code": "Código leído",
+    "diagram": "Diagrama"
+  },
+  "templates": {
+    "feature": {
+      "name": "Función",
+      "help": "Un trozo real de producto: investigar, discutir y diseñar.",
+      "fields": {
+        "appetite": "¿Cuánto tiempo merece?"
+      },
+      "sections": {
+        "pitch": {
+          "title": "Propuesta",
+          "help": "El problema y la respuesta útil más pequeña."
+        },
+        "sources": {
+          "title": "Lo que existe",
+          "help": "Enlaces leídos y qué dice cada uno."
+        },
+        "code": {
+          "title": "Código",
+          "help": "Los archivos leídos, qué hace cada uno y si debe cambiar."
+        },
+        "diagram": {
+          "title": "Diseño del sistema",
+          "help": "Quién hace qué, en orden. Marca lo que hay que crear."
+        },
+        "options": {
+          "title": "Opciones",
+          "help": "Dos o tres caminos, incluido no hacer nada."
+        },
+        "criteria": {
+          "title": "Criterios",
+          "help": "Una línea numerada cada uno: AC-1, AC-2..."
+        },
+        "appetite": {
+          "title": "Presupuesto de tiempo",
+          "help": "El tiempo que merece, no una estimación."
+        },
+        "out_of_scope": {
+          "title": "Fuera de alcance",
+          "help": "Lo que no se hará."
+        }
+      }
+    },
+    "bug": {
+      "name": "Error",
+      "help": "Reproducirlo, hallar la causa y corregirlo.",
+      "fields": {
+        "repro": "Cómo verlo"
+      },
+      "sections": {
+        "repro": {
+          "title": "Cómo verlo",
+          "help": "Pasos, qué pasa y qué debería pasar."
+        },
+        "cause": {
+          "title": "Causa",
+          "help": "Por qué ocurre, con la prueba."
+        },
+        "criteria": {
+          "title": "Criterios",
+          "help": "Lo que debe cumplirse tras corregirlo."
+        }
+      }
+    },
+    "decision": {
+      "name": "Una cuestión por decidir",
+      "help": "Se busca una respuesta, no código.",
+      "sections": {
+        "question": {
+          "title": "Cuestión",
+          "help": "Qué hay que decidir y para cuándo."
+        },
+        "options": {
+          "title": "Opciones",
+          "help": "Cada respuesta, con lo que cuesta."
+        },
+        "sources": {
+          "title": "Fuentes",
+          "help": "Enlaces leídos y qué dice cada uno."
+        }
+      }
+    },
+    "audit": {
+      "name": "Auditoría",
+      "help": "Mirar lo que existe sin cambiar nada. Cada hallazgo puede ser una tarea.",
+      "fields": {
+        "scope": "¿Qué revisar primero?"
+      },
+      "sections": {
+        "findings": {
+          "title": "Hallazgos",
+          "help": "Cada uno con gravedad, fuente y prueba."
+        },
+        "holds": {
+          "title": "Lo que aguanta",
+          "help": "Lo revisado que está bien."
+        },
+        "unchecked": {
+          "title": "Sin revisar",
+          "help": "Lo que se dejó fuera y por qué."
+        }
+      },
+      "areas": {
+        "product": {
+          "name": "Producto",
+          "help": "Lo que falta, no se usa o se contradice"
+        },
+        "use": {
+          "name": "Facilidad de uso",
+          "help": "Recorridos, accesibilidad, coherencia"
+        },
+        "code": {
+          "name": "Código",
+          "help": "Seguridad, deuda, pruebas, velocidad"
+        },
+        "running": {
+          "name": "En producción",
+          "help": "Errores, lentitud, copias, costes"
+        }
+      }
+    }
+  },
+  "start": {
+    "title": "¿De qué partimos?",
+    "lead": "Elige, o simplemente escribe. El tipo puede cambiar por el camino.",
+    "example": "Ejemplo: {{example}}",
+    "required": "(obligatorio)",
+    "field_missing": "Hace falta esta respuesta para empezar.",
+    "guest": "Los invitados no pueden empezar tareas aquí.",
+    "no_project": "Elige primero el proyecto.",
+    "nothing": "Escribe primero unas palabras.",
+    "no_area": "Elige al menos una cosa que mirar.",
+    "failed": "La tarea no se creó. Lo que escribiste se conserva.",
+    "message": "Primer mensaje",
+    "greeting": "Cuéntalo con tus palabras. Se lee lo que haga falta y se prepara el dosier adecuado.",
+    "greeting_plain": "Di lo que necesitas con tus palabras.",
+    "greeting_hint": "También puedes pegar un enlace, una imagen o un mensaje que recibiste.",
+    "other": "Otros puntos de partida",
+    "begin": "Empezar",
+    "begin_hint": "Se crea una tarea y empieza el trabajo.",
+    "placeholder": "¿De qué se trata?",
+    "links": "Incidencias vinculadas",
+    "link": "Vincular una incidencia de otra herramienta",
+    "link_add": "Añadir",
+    "link_bad": "Esto no es una dirección web.",
+    "link_remove": "Quitar {{url}}",
+    "project": "Proyecto",
+    "project_choose": "Elegir un proyecto",
+    "send": "Crear la tarea",
+    "attach": "Adjuntar",
+    "file": "Añadir archivos",
+    "person": "Quién la toma: {{name}}",
+    "person_choose": "Elegir quién la toma"
+  },
+  "view": {
+    "none": "Esta tarea no tiene dosier",
+    "none_hint": "Su descripción no está ordenada en secciones.",
+    "open_sheet": "Abrir la ficha de la tarea",
+    "lead": "El dosier se llena mientras habláis. Haz clic en una parte para hablar de ella.",
+    "lead_guest": "El dosier se llena mientras el equipo habla.",
+    "lead_past": "El dosier tal como está ahora, solo lectura.",
+    "pick_start": "Elige un punto de partida para ordenar el dosier.",
+    "request": "Petición",
+    "more": "Mostrar todo",
+    "less": "Mostrar menos",
+    "start_choose": "Punto de partida",
+    "start_change": "Cambiar el punto de partida: {{name}}",
+    "start_failed": "El punto de partida no cambió",
+    "chip": "Dosier",
+    "talk_about": "Hablar de esta parte",
+    "just_changed": "Acaba de cambiar",
+    "unsaved": "Texto sin guardar",
+    "unknown_writer": "Autor desconocido",
+    "nothing_yet": "Todavía nada.",
+    "write": "Escribir",
+    "write_here": "Escribe aquí",
+    "edit": "Editar {{name}}",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "retry": "Reintentar",
+    "save_failed": "No se guardó. Tu texto se conserva.",
+    "opens_outside": "se abre fuera"
+  },
+  "state": {
+    "empty": "Vacío",
+    "settled": "Decidido",
+    "to_settle": "Por decidir",
+    "criteria_one": "{{count}} criterio",
+    "criteria_other": "{{count}} criterios",
+    "sources_one": "{{count}} fuente",
+    "sources_other": "{{count}} fuentes",
+    "items_one": "{{count}} elemento",
+    "items_other": "{{count}} elementos",
+    "unchecked_one": "{{count}} punto",
+    "unchecked_other": "{{count}} puntos",
+    "files_one": "{{count}} archivo leído",
+    "files_other": "{{count}} archivos leídos",
+    "proposal": "Propuesta",
+    "kept": "{{kept}} conservados de {{count}}"
+  },
+  "part": {
+    "exists": "Existe",
+    "change": "Por cambiar",
+    "create": "Por crear",
+    "leads": "Lleva a {{names}}",
+    "go_to": "Ir a {{name}}"
+  },
+  "objection": {
+    "by": "Objeción de {{name}}: {{text}}",
+    "answer": "{{name}} responde: {{text}}",
+    "settle": "Resolver",
+    "settled_one": "{{count}} objeción resuelta",
+    "settled_other": "{{count}} objeciones resueltas",
+    "object": "Objetar a {{name}}",
+    "why": "Por qué, en una línea",
+    "say": "Objetar",
+    "failed": "La objeción no se guardó",
+    "settle_this": "Resolver la objeción de {{name}}: {{text}}"
+  },
+  "source": {
+    "doc": "Documentación",
+    "official": "Fuente oficial",
+    "code": "Código",
+    "issue": "Issue"
+  },
+  "options": {
+    "chosen": "Elegida",
+    "choose": "Elegir esta",
+    "choose_instead": "Elegir esta en su lugar",
+    "why": "¿Por qué {{name}}?",
+    "confirm": "Elegir"
+  },
+  "conflict": {
+    "title": "Esta parte cambió mientras escribías",
+    "title_by": "{{name}} cambió esta parte mientras escribías",
+    "theirs": "Como está ahora",
+    "mine": "Tu texto",
+    "take_theirs": "Dejar lo que hay",
+    "keep_mine": "Sustituir por el mío",
+    "keep_both": "Conservar ambos y seguir"
+  },
+  "history": {
+    "open": "Versiones anteriores de {{name}}",
+    "title": "Versiones de {{name}}",
+    "versions": "Versiones",
+    "now": "Actual",
+    "none": "No se conserva ninguna versión anterior.",
+    "empty": "Vacío en ese momento.",
+    "failed": "No se pudieron leer las versiones.",
+    "restore": "Recuperar esta versión",
+    "changed": "Esta parte cambió entretanto. Vuelve a leerla primero."
+  },
+  "severity": {
+    "high": "Alta",
+    "medium": "Media",
+    "low": "Baja",
+    "none": "Sin valorar"
+  },
+  "audit": {
+    "areas": "Qué miramos",
+    "areas_of": "{{kept}} de {{count}}",
+    "keep": "Conservar: {{name}}",
+    "studio_of": "Estudio para «{{name}}»:",
+    "studio_choose": "Elegir un estudio",
+    "create_one": "Crear la tarea",
+    "create_other": "Crear {{count}} tareas",
+    "homeless_one": "{{count}} hallazgo conservado aún no tiene estudio.",
+    "homeless_other": "{{count}} hallazgos conservados aún no tienen estudio.",
+    "none_left": "No queda ningún hallazgo conservado por convertir en tarea.",
+    "nothing_changed": "Nada cambia hasta que las crees.",
+    "no_pipeline": "Este proyecto no tiene estudios a los que enviar los hallazgos.",
+    "source": "Fuente:",
+    "ask_one": "¿Crear la tarea de esta auditoría?",
+    "ask_other": "¿Crear las {{count}} tareas de esta auditoría?",
+    "ask_hint": "Cada una va al estudio que puede resolverla, vinculada a esta auditoría. El informe se guarda en Documentos.",
+    "created_one": "Tarea creada",
+    "created_other": "{{count}} tareas creadas",
+    "create_failed": "Algunas tareas no se crearon. Al reintentar solo se crean esas.",
+    "report": "Informe en Documentos",
+    "report_keep": "Guardar el informe en Documentos",
+    "report_failed": "El informe no se guardó en Documentos"
+  },
+  "pass": {
+    "title": "Qué sigue",
+    "lead": "Lee lo que saldría y luego elige.",
+    "open_dialog": "Decidir qué sigue",
+    "leaves": "Lo que sale",
+    "criteria_one": "{{count}} criterio",
+    "criteria_other": "{{count}} criterios",
+    "no_criteria": "No hay ninguno escrito. Nada dirá cuándo el trabajo está bien.",
+    "unchecked": "Sin comprobar",
+    "contested": "Aún objetado",
+    "contested_by": "{{section}}, {{name}}: {{text}}",
+    "open": "Aún por decidir",
+    "empty": "Aún vacío",
+    "to": "Pasar a",
+    "lane": "Carril en {{name}}",
+    "lane_default": "El carril predeterminado",
+    "made": "Tarea vinculada",
+    "no_pipeline": "Esta tarea no está en ninguna cadena, así que no hay estudio al que pasarla.",
+    "unsupported": "Actualiza el servidor para crear tareas vinculadas desde aquí.",
+    "failed": "No se pasó.",
+    "move_failed": "La tarea no se movió",
+    "drop": "Descartar",
+    "aside": "Dejar de lado",
+    "rework": "Volver a {{step}}",
+    "go_none": "Pasar",
+    "go": "Pasar a {{count}} estudios",
+    "go_to": "Pasar a {{studio}}",
+    "tasks_one": "{{count}} tarea",
+    "tasks_other": "{{count}} tareas",
+    "keep_talking": "Seguir hablando"
+  }
+}

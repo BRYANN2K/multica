@@ -2942,6 +2942,13 @@
       "storage": "このコンピューターの使用容量と削除する項目",
       "updates": "アプリのバージョンと更新方法"
     },
-    "github_off": "このサーバーでは GitHub が設定されていません。"
+    "github_off": "このサーバーでは GitHub が設定されていません。",
+    "studio": {
+      "chain": "{{project}} の流れ",
+      "subtitle": "各プロジェクトの流れ、そのステップと担当者。",
+      "starts_hint": "それぞれの資料とステップ",
+      "starts_count_other": "{{count}} 種類",
+      "labels": "ラベル、項目、ステータス"
+    }
   }
 }

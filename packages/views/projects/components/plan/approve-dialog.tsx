@@ -16,7 +16,7 @@ import { useActorName } from "@multica/core/workspace/hooks";
 import { Button } from "@multica/ui/components/ui/button";
 import type { Issue } from "@multica/core/types";
 import { useT } from "../../../i18n";
-import { useStatusLabel } from "../../../issues/utils/status-label";
+import { useStepLabels } from "../../../issues/utils/step-label";
 import { agentMention, isNoAnswer, NotMoved, SpecChanged, useApproveSpec, useStarterName } from "./plan-actions";
 import type { Plan } from "./use-plan";
 
@@ -31,14 +31,14 @@ export interface Approval {
 /** Null when no agent's step comes next: there is then nothing an approval would start. */
 export function useApproval(plan: Pick<Plan, "workflowOf" | "isAside" | "startedBy">): (issue: Issue) => Approval | null {
   const wsId = useWorkspaceId();
-  const stepName = useStatusLabel(wsId);
+  const stepName = useStepLabels(wsId);
   const { getActorName } = useActorName();
   const starter = useStarterName(plan);
   return (issue) => {
     const target = approvalTarget(plan.workflowOf(issue), issue.status, plan.isAside);
     if (!target) return null;
     const agent = { type: target.type, id: target.id, name: getActorName(target.type, target.id) };
-    return { agent, next: { status: target.status, name: stepName(target.status) }, starts: starter(issue, target.status) };
+    return { agent, next: { status: target.status, name: stepName(issue, target.status) }, starts: starter(issue, target.status) };
   };
 }
 

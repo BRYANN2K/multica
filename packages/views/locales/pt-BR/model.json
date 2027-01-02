@@ -18,5 +18,100 @@
   "count": "{{formatted}} caracteres",
   "put_back": "Colocar de volta no texto",
   "put_back_failed": "Não foi possível devolver o texto",
-  "speed": "Velocidade"
+  "speed": "Velocidade",
+  "setting": {
+    "percent": "{{percent}}%",
+    "left": "{{percent}}% restantes",
+    "not_installed": "Não instalado em {{machine}}",
+    "chip_title": "{{model}}, {{source}}",
+    "chip_label": "Modelo: {{model}}",
+    "source": {
+      "run": "definido pela automação",
+      "task": "escolhido para esta tarefa",
+      "lane": "escolhido para esta raia",
+      "step": "escolhido para a etapa",
+      "agent": "configuração do agente"
+    },
+    "set_here": "Definido aqui",
+    "follows": "Segue: {{source}}",
+    "model": "Modelo",
+    "loading": "Carregando modelos",
+    "effort": "Esforço",
+    "effort_default": "Padrão",
+    "no_effort": "{{model}} não tem nível de esforço.",
+    "backups": "Se este modelo não estiver disponível",
+    "backups_hint": "Plano esgotado, falha ou acesso perdido",
+    "add_backup": "Adicionar um reserva",
+    "move_up": "Subir",
+    "remove": "Remover",
+    "new_conversation": "Ao trocar de ferramenta começa uma conversa nova: o novo modelo lê o histórico.",
+    "none_left": "E se nenhum estiver disponível",
+    "end": {
+      "wait": "Esperar o plano",
+      "ask": "Perguntar a mim",
+      "agent": "Usar o modelo do agente"
+    },
+    "cancel": "Cancelar",
+    "apply": "Aplicar",
+    "reset": "Voltar à configuração anterior",
+    "reset_step": "Voltar à configuração da etapa",
+    "this_task": "Só esta tarefa",
+    "lane_tasks": "Todas as tarefas {{lane}}",
+    "step_tasks": "Todas as tarefas desta etapa",
+    "all_lanes": "Todas as raias",
+    "for_task_of": "{{agent}}, para {{task}}",
+    "for_task": "Só para {{task}}, a partir da próxima mensagem",
+    "for_step": "Para as próximas execuções de {{step}}",
+    "saved_effort": "{{model}}, esforço {{effort}}",
+    "removed": "Configuração removida",
+    "failed": "Não foi possível salvar o modelo",
+    "no_rights": "Só o proprietário do fluxo e os administradores do espaço podem mudar isso.",
+    "backup_count_one": "{{count}} reserva",
+    "backup_count_other": "{{count}} reservas",
+    "table": {
+      "step": "Etapa",
+      "skipped": "Pulada",
+      "verify": "Verificar com um modelo diferente do que escreveu o código",
+      "verify_hint": "Um modelo enxerga mal os próprios erros",
+      "writes": "Etapas que escrevem o código",
+      "checks": "Etapas que o verificam",
+      "pick": "Escolha as etapas que escrevem o código e as que o verificam.",
+      "clash": "{{lane}}: {{steps}}",
+      "covered": "Mesmo modelo do código. O primeiro reserva diferente assume o lugar.",
+      "uncovered": "Mesmo modelo do código, e não há reserva diferente em todas. Adicione um.",
+      "legend": "Com borda: definido para esta raia. Em cinza: segue a etapa ou o agente.",
+      "empty": "Nenhuma etapa deste fluxo executa um agente."
+    },
+    "view": {
+      "steps": "Etapas",
+      "models": "Modelos"
+    },
+    "run": {
+      "waits": "Aguarda o plano até {{time}}",
+      "switched": "{{model}}: {{reason}}",
+      "other_model": "Verificado com um modelo diferente do que escreveu o código",
+      "same_model": "Mesmo modelo do código: nenhum outro podia rodar",
+      "ignored_old": "O Multica desta máquina é antigo demais: rodou o modelo do agente",
+      "reason": {
+        "quota": "sem cota",
+        "outage": "serviço indisponível",
+        "access": "sem acesso ou não instalado",
+        "refusal": "recusou o pedido",
+        "other": "falhou"
+      }
+    },
+    "hold": {
+      "why": "Nenhum modelo conseguiu rodar esta etapa.",
+      "limit": "Escolha outro modelo, ou libere a tarefa quando um plano voltar."
+    },
+    "level": {
+      "none": "Nenhum",
+      "minimal": "Mínimo",
+      "low": "Baixo",
+      "medium": "Médio",
+      "high": "Alto",
+      "xhigh": "Muito alto",
+      "max": "Máx."
+    }
+  }
 }

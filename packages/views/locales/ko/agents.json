@@ -1246,5 +1246,14 @@
     "partial_toast": "{{updated}}개 업데이트, {{failed}}개 실패. 입력 내용이 남아 있으니 다시 시도할 수 있습니다.",
     "unconfirmed_toast": "결과를 확인하지 못했습니다. 다시 시도하기 전에 agent의 환경 변수를 확인하세요.",
     "apply_failed_toast": "환경 변수를 업데이트하지 못했습니다"
+  },
+  "cards": {
+    "title": "에이전트",
+    "lead": "누가 어떤 모델로 일하는지.",
+    "table": "표로 보기",
+    "plan_empty": "플랜을 다 썼을 때",
+    "backup": "예비 모델",
+    "backup_hint": "각 에이전트는 목록의 다음 모델로 넘어갑니다",
+    "backup_count_other": "에이전트 {{count}}개 중 {{with}}개"
   }
 }

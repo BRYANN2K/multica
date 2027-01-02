@@ -100,12 +100,35 @@ Para excluir um fluxo de trabalho, primeiro mude os projetos que o usam para out
 ## Raias, verificações e limites [#lanes-gates-limits]
 
 - As **raias** permitem que algumas issues pulem etapas. Cada raia tem um nome e uma regra que diz quando escolhê-la, e cada etapa lista as raias que passam por ela (nenhuma listada significa todas). A próxima etapa e a anterior de uma issue pulam as que sua raia não percorre. Os agentes recebem as raias e as regras nas instruções.
+- **Nomes próprios**: uma etapa pode ter um nome e um ícone que só valem dentro do seu workflow. Assim, dois workflows podem começar no mesmo status e cada um chamá-lo do seu jeito. Eles aparecem onde a etapa é citada: no mapa, na issue, no pipeline, nas decisões e no que os agentes leem. O status mantém a chave e o nome nas listas fora do workflow. Sem nome, a etapa mostra o status.
+- **A letra de uma raia**: uma raia pode definir um ou dois caracteres que a representam no mapa. Sem isso, eles vêm do nome.
+- **A raia de manutenção**: uma raia pode ser marcada para o que as automações encontram. As tarefas delas seguem por ela, a menos que a automação indique outra.
+- **A regra de uma raia, nas suas palavras**: ao lado da regra que os agentes seguem, uma raia pode ter um texto curto para as pessoas. Ele aparece onde uma automação ou uma tela explica a raia; sem ele, aparece a regra.
+- **Etapas opcionais**: uma etapa pode ser marcada como opcional, com poucas palavras dizendo quando ela acontece. Ela fica tracejada no mapa e apagada na barra de etapas de uma issue, e essas palavras ficam abaixo do nome.
 - **Porta de verificações**: numa etapa com essa porta, a issue avança quando as verificações do seu pull request passam. Quando falham, ela volta à etapa de devolução e um comentário nomeia as verificações com falha. Nada é mesclado.
 - **Limite de devoluções**: uma etapa pode definir quantas vezes agentes ou verificações podem devolver uma issue a ela. No limite, nenhuma execução começa: a issue espera quem a criou, ou o líder do projeto, que é notificado.
 - **Workflow das subissues**: subissues criadas enquanto a issue principal está numa etapa que indica um workflow seguem esse workflow.
+- **Respostas rápidas**: uma etapa pode ter até seis mensagens curtas para o seu agente. Elas ficam acima da caixa de mensagem do chat enquanto a issue está nessa etapa, e um clique envia as palavras.
+- **A etapa de uma pessoa é respeitada**: quando uma pessoa cuida de uma etapa (um membro, ou o líder do projeto ou quem criou a issue, se for um membro), um agente pode levar a issue até ela, mas não além, e não pode tirá-la dali, exceto para uma etapa anterior ou para Cancelado. A regra segue as etapas da raia da issue e vale para mudanças de status, alterações em lote e para passar a issue adiante. Depois de voltar para antes da etapa, a issue precisa passar por ela de novo. Se um agente mesclar o pull request cedo demais, a mesclagem permanece, mas a issue fica na etapa da pessoa e um comentário explica o motivo. Uma etapa marcada como `optional` em `--steps-file` só retém as issues enviadas a ela. Um agente também não pode mudar o caminho em vez da etapa: depois que a issue tem uma raia, ele não pode trocá-la por uma que deixe de fora uma etapa dessas ainda à frente, nem remover a raia para classificá-la de novo, nem levar a issue para outro projeto depois de iniciado o trabalho enquanto a etapa estiver à frente, nem trazer uma issue para um projeto além de uma etapa dessas. Se um agente criar uma issue além da etapa e vincular um pull request a ela, a issue ainda terá de passar pela etapa. Um agente também não pode afrouxar a etapa em um workflow em vigor: removê-la, torná-la opcional, entregá-la a um agente, tirá-la de uma raia, contorná-la ou trocar o workflow, o pipeline ou o líder do projeto com o mesmo efeito é recusado. Ele pode salvar a alteração como rascunho (`multica workflow update --draft`) para uma pessoa publicar. Os membros movem issues para onde quiserem, como antes.
 - **Vereditos**: os agentes registram cada critério de aceitação como aprovado, reprovado ou desconhecido, com o que o demonstra.
 
 Pela CLI, configure com `multica workflow create` ou `update`, usando `--steps-file` e `--factory-file`. Um app antigo que salve o workflow mantém essas opções.
+
+## Pontos de partida e dossiês [#starting-points]
+
+Um fluxo de trabalho pode dizer como suas issues começam. Cada **ponto de partida** tem um nome, algumas perguntas, uma raia e as seções com que a issue se abre. Configure-os ao editar o fluxo, ou parta de um modelo e reescreva-o.
+
+- **Começar uma issue**: em um fluxo com pontos de partida, o botão de nova tarefa no mapa abre uma tela de início em vez da janela de criação. Escolha um, ou apenas escreva. Uma mensagem cria uma issue, e a primeira etapa começa. Quando um ponto de partida diz que escrevê-la conclui a primeira etapa, uma issue com as perguntas respondidas começa logo na etapa seguinte.
+- **Modelo**: a caixa de mensagem da tela inicial mostra o modelo que o primeiro agente vai usar e permite escolher outro só para esta issue.
+- **Dossiê**: as seções ficam na descrição da issue, então agentes, busca e histórico as veem. Defina a visão de uma etapa como **Dossiê** para ler e escrever uma por uma. Se alguém mudar uma seção enquanto você escreve nela, você vê os dois textos e escolhe.
+- **Auditoria**: um ponto de partida pode olhar uma área inteira. Os achados são mantidos ou descartados um a um, e nada muda até você criar as tarefas deles.
+- **Etiquetas do rastreador**: um ponto de partida pode listar etiquetas do seu rastreador de issues. No app de desktop, uma issue com uma delas mostra o que é e onde começa, antes de você criar uma tarefa.
+- **Código lido**: uma linha por arquivo, `` - `src/note.go` (change) o que ele faz ``. A palavra entre parênteses é `exists`, `change` ou `create`.
+- **Diagrama**: uma linha por caixa, em ordem: `- **Título** (create) uma linha curta`. Uma caixa leva à seguinte. Termine a linha com `-> Título; Outro título` para levar a outro lugar, ou com `->` onde ela para.
+- **Fontes**: `(doc)`, `(official)`, `(code)` ou `(issue)` logo depois de um link diz que tipo de fonte é. Sem isso, a fonte é só um link.
+- **Objeção**: uma linha citada em uma seção, `> Objection 1 (open) **Nome**: por quê`, de uma pessoa ou de um agente. Aberta, ela deixa a seção **A decidir** e segue com a tarefa para o próximo estúdio; nunca impede ninguém. Escreva `settled` entre parênteses, ou clique em **Resolver**, para recolhê-la. Um agente que reescreve a seção a mantém. Um agente responde à objeção de uma pessoa, com `> Answer **Nome**: resposta` abaixo dela, e só uma pessoa a resolve.
+
+Os agentes e a CLI escrevem uma seção por vez com `multica issue dossier`, e começam de um ponto de partida com `multica issue create --start <key>`. Um app mais antigo que salva um fluxo mantém os pontos de partida.
 
 ## Guias relacionados
 

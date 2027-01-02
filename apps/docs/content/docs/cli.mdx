@@ -284,6 +284,31 @@ multica issue lane MUL-123 short
 multica issue lane MUL-123 --clear
 multica issue verdict set MUL-123 --criterion "The export keeps accents" --result fail --note "é is written as ?"
 multica issue verdict list MUL-123
+multica issue case set MUL-123 --case "Twice at once" --result fail --blocking --note "The second file is empty"
+multica issue case set MUL-123 --annoyance "The button moves when the list loads"
+multica issue case list MUL-123
+```
+
+`case set` records what was tried beyond the criteria, and `--annoyance` what works but bothers. They show beside the step that recorded them. `--result running` names what is being tried now, and `--blocking` a failure the issue cannot go on with.
+
+### Pass work on and prepare versions
+
+In a project whose workflow is a pipeline of studios, pass an issue on to another studio with what was decided, send a question back, or turn findings into linked issues. Each command can be repeated: the same act gives the same issue.
+
+```bash
+multica issue pass MUL-123 --workflow <studio-workflow> --contract-file contract.json
+multica issue handoffs MUL-123
+multica issue ask-back MUL-124 --question "Which of the two screens stays?"
+multica issue findings MUL-123 --file findings.json
+```
+
+A repository can name the roads its versions take, from the branch where work gathers to the one that publishes. Then read what waits and prepare the next version:
+
+```bash
+multica project resource update <project-id> <resource-id> --release-roads-file roads.json
+multica project delivery <project-id> --version-workflow <workflow>
+multica project versions <project-id>
+multica project prepare-version <project-id>
 ```
 
 ## Search the current chat [#chat-history]

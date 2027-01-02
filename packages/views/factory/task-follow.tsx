@@ -115,6 +115,8 @@ export function TaskFollow({
   const active = (runs.data ?? []).filter((r) => r.issue_id === issue.id && ["running", "queued", "dispatched", "waiting_local_directory"].includes(r.status));
   const running = active.find((r) => r.status === "running");
   const step = model.path.find((s) => s.key === issue.status) ?? model.aside.find((s) => s.key === issue.status);
+  const back = step?.backKey ?? issue.status;
+  const backName = [...model.path, ...model.aside].find((s) => s.key === back)?.status.name ?? names.labelOf(back);
   const agentId = running?.agent_id ?? (issue.assignee_type === "agent" ? (issue.assignee_id ?? undefined) : undefined);
   const agentName = agentId ? (names.agents.find((a) => a.id === agentId)?.name ?? "") : "";
   const since = history ? durationText(sinceSeconds(new Date(history.since).toISOString()), locale) : "";
@@ -154,7 +156,7 @@ export function TaskFollow({
           {since && <span className="shrink-0 text-caption text-muted-foreground tabular-nums">{since}</span>}
         </div>
 
-        <HoldNotice issueId={issue.id} />
+        <HoldNotice issue={issue} />
 
         {(children.data?.length ?? 0) > 0 && (
           <section className="space-y-1.5">
@@ -193,7 +195,7 @@ export function TaskFollow({
                 return (
                   <li key={verdict.id} className={cn("rounded-md", verdict.result === "fail" && "border border-destructive/40 p-2")}>
                     <p className="flex items-start gap-2">
-                      <Mark aria-label={t(($) => $.follow.verdict[verdict.result])} className={cn("mt-0.5 size-3.5 shrink-0", verdict.result === "pass" ? "text-success" : verdict.result === "fail" ? "text-destructive" : "text-muted-foreground")} />
+                      <Mark aria-label={t(($) => $.follow.verdict[verdict.result === "running" ? "unknown" : verdict.result])} className={cn("mt-0.5 size-3.5 shrink-0", verdict.result === "pass" ? "text-success" : verdict.result === "fail" ? "text-destructive" : "text-muted-foreground")} />
                       <span className="min-w-0 break-words">{verdict.criterion}</span>
                     </p>
                     {verdict.note && <p className="pl-5.5 text-caption break-words whitespace-pre-wrap text-muted-foreground">{verdict.note}</p>}
@@ -208,7 +210,7 @@ export function TaskFollow({
         {!!maxReturns && (
           <section className="space-y-1">
             <h3 className="text-caption font-semibold">{t(($) => $.follow.limits)}</h3>
-            <Meter value={returns} max={maxReturns} label={t(($) => $.follow.limit_returns, { step: names.statusOf(step?.backKey ?? issue.status).name })} />
+            <Meter value={returns} max={maxReturns} label={t(($) => $.follow.limit_returns, { step: backName })} />
             <p className="text-caption text-muted-foreground">{t(($) => $.follow.limit_note)}</p>
           </section>
         )}

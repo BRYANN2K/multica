@@ -9,7 +9,10 @@ import (
 	"net/http"
 	"net/url"
 	"reflect"
+	"regexp"
+	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
@@ -81,6 +84,8 @@ func validateAndNormalizeResourceRef(resourceType string, ref json.RawMessage) (
 		return validateGithubRepoRef(ref)
 	case "local_directory":
 		return validateLocalDirectoryRef(ref)
+	case "design_canvas":
+		return validateDesignCanvasRef(ref)
 	default:
 		return nil, fmt.Errorf("unknown resource_type %q", resourceType)
 	}
@@ -94,6 +99,32 @@ type githubRepoRef struct {
 	// ReleaseBranch is the branch this project publishes from: a pull request
 	// merged into it puts a version online.
 	ReleaseBranch string `json:"release_branch,omitempty"`
+	// ReleaseRoads are the ways a version can take. With them, arrivals move
+	// version tasks instead of the release branch creating its own.
+	ReleaseRoads []ReleaseRoad `json:"release_roads,omitempty"`
+	// DesignFile is where this project writes its design rules; empty for the
+	// plain default the apps know.
+	DesignFile string `json:"design_file,omitempty"`
+}
+
+const maxDesignFileLength = 255
+
+// cleanDesignFile accepts a path inside the repository and nothing else. Keep
+// in sync with designFileHasError in packages/core/design-canvas/design-file.ts.
+func cleanDesignFile(file string) (string, error) {
+	file = strings.TrimSpace(file)
+	if file == "" {
+		return "", nil
+	}
+	if len(file) > maxDesignFileLength || strings.ContainsFunc(file, func(r rune) bool { return r == '\\' || unicode.IsControl(r) }) {
+		return "", errors.New("design file is not a valid path")
+	}
+	for _, part := range strings.Split(file, "/") {
+		if part == "" || part == "." || part == ".." {
+			return "", errors.New("design file must be a path inside the repository")
+		}
+	}
+	return file, nil
 }
 
 func validateGithubRepoRef(ref json.RawMessage) (json.RawMessage, error) {
@@ -117,6 +148,14 @@ func validateGithubRepoRef(ref json.RawMessage) (json.RawMessage, error) {
 	if err := validateGitRef(payload.ReleaseBranch); err != nil {
 		return nil, fmt.Errorf("github_repo: release branch: %w", err)
 	}
+	if err := checkRoadSettings(&payload); err != nil {
+		return nil, fmt.Errorf("github_repo: %w", err)
+	}
+	designFile, err := cleanDesignFile(payload.DesignFile)
+	if err != nil {
+		return nil, fmt.Errorf("github_repo: %w", err)
+	}
+	payload.DesignFile = designFile
 	sparsePaths, err := util.NormalizeSparsePaths(payload.SparsePaths)
 	if err != nil {
 		return nil, fmt.Errorf("github_repo: %w", err)
@@ -127,6 +166,71 @@ func validateGithubRepoRef(ref json.RawMessage) (json.RawMessage, error) {
 		return nil, err
 	}
 	return out, nil
+}
+
+// designCanvasRef is the JSONB shape of resource_type=design_canvas: the
+// project's live design canvas, and optionally the issue workflow (studio)
+// whose page shows it.
+type designCanvasRef struct {
+	URL        string `json:"url"`
+	WorkflowID string `json:"workflow_id,omitempty"`
+}
+
+// Keep in sync with packages/core/design-canvas/index.ts.
+var designCanvasPath = regexp.MustCompile(`^/c/([A-Za-z0-9_-]+)/?$`)
+
+func validateDesignCanvasRef(ref json.RawMessage) (json.RawMessage, error) {
+	var payload designCanvasRef
+	if err := json.Unmarshal(ref, &payload); err != nil {
+		return nil, fmt.Errorf("invalid design_canvas payload: %w", err)
+	}
+	canvasURL, err := normalizeDesignCanvasURL(payload.URL)
+	if err != nil {
+		return nil, fmt.Errorf("design_canvas: %w", err)
+	}
+	payload.URL = canvasURL
+	if payload.WorkflowID = strings.TrimSpace(payload.WorkflowID); payload.WorkflowID != "" {
+		workflowID, err := util.ParseUUID(payload.WorkflowID)
+		if err != nil {
+			return nil, errors.New("design_canvas: workflow_id must be a UUID")
+		}
+		payload.WorkflowID = uuidToString(workflowID)
+	}
+	return json.Marshal(payload)
+}
+
+// normalizeDesignCanvasURL reduces a pasted canvas address to origin + /c/<id>,
+// spelled the way a browser spells the origin (lowercase, no default port).
+func normalizeDesignCanvasURL(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", errors.New("url is required")
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Hostname() == "" || (u.Scheme != "http" && u.Scheme != "https") {
+		return "", errors.New("url must be a valid http(s) URL")
+	}
+	if u.User != nil {
+		return "", errors.New("url must not contain credentials")
+	}
+	match := designCanvasPath.FindStringSubmatch(u.EscapedPath())
+	if match == nil {
+		return "", errors.New("url path must be /c/<canvas_id>")
+	}
+	host := strings.ToLower(u.Hostname())
+	if strings.Contains(host, ":") {
+		host = "[" + host + "]"
+	}
+	if port := u.Port(); port != "" {
+		number, err := strconv.ParseUint(port, 10, 16)
+		if err != nil {
+			return "", errors.New("url port is out of range")
+		}
+		if !(u.Scheme == "http" && number == 80) && !(u.Scheme == "https" && number == 443) {
+			host += ":" + strconv.FormatUint(number, 10)
+		}
+	}
+	return u.Scheme + "://" + host + "/c/" + match[1], nil
 }
 
 // Execution modes for resource_type=local_directory. The zero value (absent
@@ -611,6 +715,11 @@ func (h *Handler) CreateProjectResource(w http.ResponseWriter, r *http.Request) 
 	if !requireWorktreeCapableDaemon(w, r, h.Queries, project.WorkspaceID, req.ResourceType, normalizedRef) {
 		return
 	}
+	if req.ResourceType == "github_repo" {
+		if !h.requireRoadSteps(w, r, h.Queries, project, normalizedRef) {
+			return
+		}
+	}
 
 	var label pgtype.Text
 	if req.Label != nil && strings.TrimSpace(*req.Label) != "" {
@@ -725,12 +834,19 @@ func (h *Handler) UpdateProjectResource(w http.ResponseWriter, r *http.Request) 
 	nextRef := json.RawMessage(existing.ResourceRef)
 	rawRef, refProvided := raw["resource_ref"]
 	if refProvided {
+		namesRoads := existing.ResourceType == "github_repo" && sendsRoads(rawRef)
+		if existing.ResourceType == "github_repo" {
+			rawRef = keepStoredRoads(rawRef, existing.ResourceRef)
+		}
 		normalized, err := validateAndNormalizeResourceRef(existing.ResourceType, rawRef)
 		if err != nil {
 			writeError(w, http.StatusBadRequest, err.Error())
 			return
 		}
 		nextRef = normalized
+		if namesRoads && !h.requireRoadSteps(w, r, qtx, project, nextRef) {
+			return
+		}
 	}
 
 	// Both checks read through the transaction (qtx) rather than the handler's

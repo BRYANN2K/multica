@@ -176,5 +176,27 @@
     "empty": "아직 변경된 내용이 없습니다.",
     "failed": "일부 변경 내역을 읽을 수 없습니다."
   },
-  "local_changes": "로컬 변경"
+  "local_changes": "로컬 변경",
+  "desk": {
+    "count_other": "결정 {{count}}건, 오래된 순",
+    "label": "결정, 오래된 순",
+    "open_in": "{{studio}}에서 열기",
+    "notifications": "알림",
+    "unread_other": "읽지 않음 {{count}}개",
+    "batch_other": "작업 {{count}}개",
+    "batch_title": "함께 해결되는 작업",
+    "line": {
+      "decide": "어떻게 할까요?",
+      "review_pull": "#{{number}}을 병합할까요?",
+      "review_into": "{{branch}}에 병합할까요?",
+      "review": "괜찮은가요?",
+      "approve": "승인할까요?",
+      "unblock": "차단을 해제할까요?",
+      "work": "직접 처리할 일입니다",
+      "failed": "실행이 실패했습니다. 다시 실행할까요?",
+      "quota": "할당량이 소진되었습니다. 다시 실행할까요?",
+      "checks": "검사가 실패합니다. 수정을 요청할까요?",
+      "held": "계속 진행할까요?"
+    }
+  }
 }

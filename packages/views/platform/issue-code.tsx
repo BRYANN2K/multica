@@ -1,4 +1,4 @@
-import { createContext, useContext, type ComponentType, type ReactNode } from "react";
+import { createContext, useContext, type ComponentType, type ReactNode, type Ref } from "react";
 import type { GitHubPullRequest, IssueEnvironment } from "@multica/core/types";
 
 /** What the host adds to the pull requests section of an issue. */
@@ -35,6 +35,12 @@ export interface IssueProofCode {
   app: ReactNode;
 }
 
+/** What a page shown inside the app can be asked to do. */
+export interface HostPageHandle {
+  back: () => void;
+  reload: () => void;
+}
+
 /**
  * A host that can read code itself, such as Desktop with the repository on the
  * same machine. Without one, pull requests open where they are hosted.
@@ -47,6 +53,10 @@ export interface IssueCode {
   open: ((issueId: string, pr: GitHubPullRequest) => void) | null;
   /** The tickets of other trackers an issue covers. */
   Tickets: ComponentType<{ issueId: string }> | null;
+  /** The same, as one row of chips under a title, with a way to link another. */
+  TicketChips?: ComponentType<{ issueId: string }>;
+  /** A web page shown inside the app, filling its box. Without it, pages open in the browser. */
+  Page?: ComponentType<{ url: string; ref?: Ref<HostPageHandle> }>;
   useRuns: (issueId: string) => IssueRuns | null;
   useProofCode: (issueId: string) => IssueProofCode | null;
   /** Environments folded away under a line of their own. */

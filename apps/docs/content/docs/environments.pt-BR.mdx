@@ -66,6 +66,8 @@ O comando aguarda até o ambiente responder e imprime a URL dele. O ambiente apa
 | `ready` | Não | Igual a `url` | Endereço verificado até responder com qualquer status abaixo de 500 (um 404 conta). Sem `ready` e sem `url`, o ambiente conta como em execução assim que `start` inicia. |
 | `stop` | Não | | Comando executado antes de o daemon enviar sinais aos processos. Use quando `start` cria algo que seus processos não controlam diretamente, como contêineres. |
 | `ttl` | Não | `24h` | Por quanto tempo roda antes de ser parado, de `1m` a `168h`. Use `s`, `m` ou `h`; `7d` não é aceito. |
+| `alone` | Não |  | Se executa apenas o trabalho desta issue (`true`) ou é compartilhado com outras (`false`). Sem ela, nada é dito. |
+| `data` | Não |  | O que ele contém, nas palavras que sua equipe lê, com até 120 caracteres. Por exemplo `Dados de demonstração`. |
 
 O nome do ambiente é a parte após `environments.`: letras minúsculas, dígitos, `-` e `_`, no máximo 40 caracteres, começando com letra ou dígito.
 

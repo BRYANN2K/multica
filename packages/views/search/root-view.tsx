@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Bot, Clock, FileText, Layers, Loader2, Lock, MessageSquare, SquarePen, UserPlus, Zap, type IconComponent } from "@multica/ui/icons";
 import { Command as CommandPrimitive } from "cmdk";
 import { useQuery } from "@tanstack/react-query";
@@ -24,12 +24,14 @@ import { SkillIcon } from "../skills/lib/skill-icon";
 import { WorkspaceAvatar } from "../workspace/workspace-avatar";
 import { useT } from "../i18n";
 import { HighlightText } from "./highlight-text";
-import { stripMentionMarkdown } from "../issues/utils/strip-mention-markdown";
+import { plainExcerpt } from "./excerpt";
 import { settingsHref } from "../settings/components/settings-navigation";
 import { useIssueTargetWriter } from "./issue-target";
+import { useInStudio } from "../window/window-host";
+import { ForYouGroup } from "./for-you";
 import { usePalette } from "./palette-context";
 import { CommandGroupView, CommandRow, PaletteGroup, ROW_CLASS, ROW_ICON_CLASS, RowHint } from "./rows";
-import { ActorRow, AgentPresenceText, IssueResultRow, ObjectRow, ProjectResultRow } from "./result-rows";
+import { ActorRow, AgentPresenceText, IssueResultRow, ObjectRow, PassedRow, ProjectResultRow } from "./result-rows";
 import { ServerSearchStatus } from "./server-search-status";
 import type { IssueTarget } from "./types";
 import type { PaletteView } from "./use-object-search";
@@ -284,15 +286,21 @@ export function RootView({ model, rawQuery }: { model: RootModel; rawQuery: stri
       score: model.liveIssueScore,
       node: (
         <PaletteGroup key="issues" heading={t(($) => $.groups.issues)}>
-          {partitioned.liveIssues.map((issue) => (
-            <IssueResultRow
-              key={issue.id}
-              issue={issue}
-              query={server.results.query}
-              disabled={server.stale}
-              onSelect={() => palette.navigate(p.issueDetail(issueRouteRef(issue)))}
-            />
-          ))}
+          {partitioned.liveIssues.map((issue) => {
+              const line = model.passed.get(issue.id);
+              return (
+                <Fragment key={issue.id}>
+                  <IssueResultRow
+                    issue={issue}
+                    query={server.results.query}
+                    disabled={server.stale}
+                    onSelect={() => palette.navigate(p.issueDetail(issueRouteRef(issue)))}
+                    trailing={line?.studio && <RowHint>{line.studio}</RowHint>}
+                  />
+                  {line && <PassedRow line={line} of={issue.id} disabled={server.stale} onSelect={(task) => palette.navigate(p.issueDetail(issueRouteRef(task)))} />}
+                </Fragment>
+              );
+            })}
         </PaletteGroup>
       ),
     });
@@ -370,7 +378,7 @@ export function RootView({ model, rawQuery }: { model: RootModel; rawQuery: stri
         <PaletteGroup key="docs" heading={t(($) => $.groups.docs)}>
           {objects.docs.map(({ item: { doc, folder, snippet, stale } }) => {
             const isPrivate = doc.visibility === "private";
-            const textDetail = snippet ? stripMentionMarkdown(snippet) : (folder ?? undefined);
+            const textDetail = snippet ? plainExcerpt(snippet) : (folder ?? undefined);
             return (
               <ObjectRow
                 key={doc.id}
@@ -505,15 +513,21 @@ export function RootView({ model, rawQuery }: { model: RootModel; rawQuery: stri
               onSelect={() => palette.navigate(p.projectDetail(project.id))}
             />
           ))}
-          {partitioned.cancelledIssues.map((issue) => (
-            <IssueResultRow
-              key={issue.id}
-              issue={issue}
-              query={server.results.query}
-              disabled={server.stale}
-              onSelect={() => palette.navigate(p.issueDetail(issueRouteRef(issue)))}
-            />
-          ))}
+          {partitioned.cancelledIssues.map((issue) => {
+              const line = model.passed.get(issue.id);
+              return (
+                <Fragment key={issue.id}>
+                  <IssueResultRow
+                    issue={issue}
+                    query={server.results.query}
+                    disabled={server.stale}
+                    onSelect={() => palette.navigate(p.issueDetail(issueRouteRef(issue)))}
+                    trailing={line?.studio && <RowHint>{line.studio}</RowHint>}
+                  />
+                  {line && <PassedRow line={line} of={issue.id} disabled={server.stale} onSelect={(task) => palette.navigate(p.issueDetail(issueRouteRef(task)))} />}
+                </Fragment>
+              );
+            })}
         </PaletteGroup>
       )}
       {/*
@@ -806,6 +820,8 @@ function EmptyState({ model }: { model: RootModel }) {
   const workbenchEnabled = useProjectWorkbenchEnabled();
   const p = useWorkspacePaths();
   const setActiveView = useActiveIssueViewStore((s) => s.setActive);
+  const studio = useInStudio();
+  const guest = useIsGuest(wsId);
 
   if (model.scope !== "all") {
     return (
@@ -824,6 +840,22 @@ function EmptyState({ model }: { model: RootModel }) {
           <div className="px-5 py-4 text-center text-caption text-muted-foreground">
             {model.scope === "issues" ? t(($) => $.empty.type_to_find_issue) : t(($) => $.empty.type_to_find_people)}
           </div>
+        )}
+      </>
+    );
+  }
+
+  // The rest of what the palette knows comes with the first letter, or with ">".
+  if (studio) {
+    return (
+      <>
+        {!guest && <ForYouGroup />}
+        {model.newCommands.length > 0 && (
+          <PaletteGroup heading={t(($) => $.groups.commands)}>
+            {model.newCommands.map((command) => (
+              <CommandRow key={command.id} command={command} query="" />
+            ))}
+          </PaletteGroup>
         )}
       </>
     );

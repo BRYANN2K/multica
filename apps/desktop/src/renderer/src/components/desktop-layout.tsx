@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion, useIsPresent } from "motion/react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useReducedMotion } from "@multica/core/appearance";
 import { agentTaskSnapshotOptions } from "@multica/core/agents";
 import { useChatStore } from "@multica/core/chat";
@@ -79,7 +79,12 @@ import { selectLocalDaemonTrayTasks } from "./tray-active-tasks";
 import { TabBar } from "./tab-bar";
 import { TabContent } from "./tab-content";
 import { WindowOverlay } from "./window-overlay";
-import { BrowserHost, FilesPanel, IssueCodeHost, PlanBridge, WorkbenchControls, WorkbenchSync } from "@/fork/workbench";
+import { BrowserHost, DesignCanvasHost, FilesPanel, IssueCodeHost, PlanBridge, WorkbenchControls, WorkbenchSync } from "@/fork/workbench";
+import { DesignCanvasProvider } from "@/fork/design-canvas";
+import { KeptPages } from "@/fork/studio/kept-pages";
+import { PageRail } from "@/fork/studio/page-rail";
+import { useStudioPage } from "@/fork/studio/store";
+import { openNotified } from "@/fork/studio/notified";
 import { useWindowOverlayStore } from "@/stores/window-overlay-store";
 import {
   UpdatePromptCornerCard,
@@ -96,6 +101,7 @@ import {
   PaneTabBar,
   RightColumn,
   SideColumn,
+  SpaceColumn,
   ToolStrip,
   StatusLine,
   useBesideTab,
@@ -376,6 +382,7 @@ function DesktopInboxBridge() {
   const workspace = useCurrentWorkspace();
   useDesktopUnreadBadge(workspace?.id ?? null);
   const { push } = useNavigation();
+  const client = useQueryClient();
   // The adapter identity changes with the active tab's location; the ref
   // keeps the main-process subscription stable across navigations.
   const pushRef = useRef(push);
@@ -386,9 +393,9 @@ function DesktopInboxBridge() {
   useEffect(() => {
     return window.desktopAPI.onInboxOpen((payload) => {
       const path = systemNotificationPath(payload);
-      if (path) pushRef.current(path);
+      if (path) void openNotified(client, payload, path).then((to) => pushRef.current(to));
     });
-  }, []);
+  }, [client]);
 
   return null;
 }
@@ -498,6 +505,10 @@ function DesktopAppMenuBridge({
           dispatchSyntheticShortcut(document, getShortcut("toggleRightSidebar"));
           return;
         case "toggle-chat":
+          if (useStudioPage.getState().page) {
+            useStudioPage.getState().page!.toggleChat();
+            return;
+          }
           if (isV1) {
             if (!isGuest) nav.push(p.chat());
             return;
@@ -693,7 +704,10 @@ export function DesktopShell() {
   // In the full window the sidebar's state is the side list's, so the
   // shortcut, the menu command and the narrow sheet keep working.
   const [sideOpen, setSideOpen] = useSideList();
-  useWindowGround(framed);
+  const studio = useWindowStore((s) => s.frame === "studio") && framed;
+  const onStudio = useStudioPage((s) => s.page !== null);
+  // The glass and what lies behind it are the other frame's.
+  useWindowGround(framed && !studio);
   const split = useBesideTab() !== null && framed;
   const renderedPathname = useRenderedRouteStore((s) => s.pathname);
   const hasWindowOverlay = useWindowOverlayStore((s) => s.overlay !== null);
@@ -715,7 +729,7 @@ export function DesktopShell() {
         {/* Around the dialogs and the search too: they offer what the window lends. */}
         <FrameHost framed={framed}>
         <DesktopInboxBridge />
-        <PlaceFrame framed={framed}>
+        <PlaceFrame framed={framed} studio={studio}>
           {/* The wrapper alone paints the frame: a second fill under it would
               double the frame's glass over a theme's backdrop.
               bg-app-shell is the wrapper's non-inset fill, so it also owns the
@@ -759,10 +773,10 @@ export function DesktopShell() {
                       toggling v1 <-> classic only swaps surrounding chrome
                       without unmounting the active page or dropping drafts. */}
                   <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-                    {framed ? <FrameTop /> : isV1Shell ? <DesktopV1TopBar /> : null}
-                    <div className={cn("flex min-h-0 min-w-0 flex-1", framed && "px-2")}>
+                    {framed ? <FrameTop studio={studio} /> : isV1Shell ? <DesktopV1TopBar /> : null}
+                    <div className={cn("flex min-h-0 min-w-0 flex-1", framed && !studio && "px-2")}>
                       {framed ? (
-                        <SideColumn />
+                        studio ? <SpaceColumn /> : <SideColumn />
                       ) : isV1Shell ? (
                         <>
                           <V1Sidebar
@@ -802,6 +816,7 @@ export function DesktopShell() {
                           v1={isV1Shell}
                           className={cn(
                             framed && "mx-0 mb-0",
+                            studio && "rounded-none shadow-none ring-0",
                             split && "overflow-visible rounded-none bg-transparent shadow-none ring-0",
                           )}
                           leadingSlot={
@@ -853,6 +868,8 @@ export function DesktopShell() {
                             </div>
                             {framed && <BesidePane />}
                             {slug && <BrowserHost />}
+                            {slug && <DesignCanvasHost />}
+                            {framed && studio && <KeptPages />}
                           </div>
                           {slug && !isV1Shell && <FloatingChat />}
                           {slug && <UpdatePromptCornerCard />}
@@ -868,7 +885,9 @@ export function DesktopShell() {
                         {slug && !isV1Shell && <AppBottomBar />}
                       </div>
                       {framed && <RightColumn />}
-                      {slug && <FilesPanel className={framed ? "mr-0 mb-0 ml-2" : undefined} />}
+                      {/* A studio reads its files in its own viewer. */}
+                      {slug && !onStudio && <FilesPanel className={studio ? "m-0 rounded-none border-l border-border shadow-none ring-0" : framed ? "mr-0 mb-0 ml-2" : undefined} />}
+                      {studio && <PageRail />}
                     </div>
                     {framed && <StatusLine />}
                   </div>
@@ -879,7 +898,8 @@ export function DesktopShell() {
             </UpdatePromptProvider>
           </SidebarProvider>
         </PlaceFrame>
-        {slug && <ModalRegistry />}
+        {/* A dialog that passes a task on reads the screens of its canvas. */}
+        {slug && <DesignCanvasProvider><ModalRegistry /></DesignCanvasProvider>}
         {slug && <SearchCommand />}
         <DesktopDaemonLogsDialog
           open={daemonLogsOpen}

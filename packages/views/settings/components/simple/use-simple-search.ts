@@ -8,6 +8,7 @@
 
 import { useMemo } from "react";
 import { SHORTCUT_ACTIONS } from "@multica/core/shortcuts";
+import { useWindowStore } from "@multica/core/window";
 import { useT } from "../../../i18n";
 import enFirst from "../../../locales/en/first.json";
 import enIssues from "../../../locales/en/issues.json";
@@ -57,6 +58,7 @@ export function useSimpleSearch<E extends SettingsSearchEntry>(
     [pages],
   );
   const state = useSettingsStateFor(role, devicePages);
+  const studio = useWindowStore((s) => s.frame === "studio");
   const { t } = useT("settings");
   const { t: tWindow } = useT("window");
   const { t: tFirst } = useT("first");
@@ -206,13 +208,21 @@ export function useSimpleSearch<E extends SettingsSearchEntry>(
       },
       {
         tab: appearance,
+        anchor: "window-frame",
+        title: tWindow(($) => $.frame.title),
+        english: enWindow.frame.title,
+        description: tWindow(($) => $.frame.description),
+        when: windowOn,
+      },
+      {
+        tab: appearance,
         anchor: "window-ground",
         title: tWindow(($) => $.ground.title),
         english: enWindow.ground.title,
         description: tWindow(($) => $.ground.description),
-        when: windowOn,
+        when: windowOn && !studio,
       },
-      { ...scene(tWindow(($) => $.ground.transparency), enWindow.ground.transparency), when: windowOn },
+      { ...scene(tWindow(($) => $.ground.transparency), enWindow.ground.transparency), when: windowOn && !studio },
       { ...scene(tFirst(($) => $.scene_setting), enFirst.scene_setting), anchor: "first-scene" },
       scene(tFirst(($) => $.strength), enFirst.strength),
       scene(tFirst(($) => $.speed), enFirst.speed),
@@ -264,5 +274,5 @@ export function useSimpleSearch<E extends SettingsSearchEntry>(
         : entry,
     );
     return [...named, ...added].filter((entry) => entryShown(entry, ids, state));
-  }, [entries, simple, state, t, tWindow, tFirst, tLayout, tIssues]);
+  }, [entries, simple, state, studio, t, tWindow, tFirst, tLayout, tIssues]);
 }

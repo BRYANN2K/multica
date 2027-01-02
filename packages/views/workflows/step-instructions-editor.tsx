@@ -46,6 +46,8 @@ import "./step-instructions-editor.css";
  */
 export interface StepRefOption {
   key: string;
+  /** The step's own name in its workflow; absent uses the status's. */
+  name?: string;
   effect: string;
 }
 
@@ -121,7 +123,7 @@ function StepRefChip({ node, updateAttributes }: NodeViewProps) {
   const labelOf = useStatusLabel(wsId);
   const { options, listed, editable } = useContext(StepRefContext);
   const key = String(node.attrs.id ?? "");
-  const label = labelOf(key) || key;
+  const label = options.find((option) => option.key === key)?.name || labelOf(key) || key;
   const missing = !listed.has(key);
   const chip = (
     <span
@@ -164,7 +166,7 @@ function StepRefChip({ node, updateAttributes }: NodeViewProps) {
               {options.map((option) => (
                 <DropdownMenuItem key={option.key} onClick={() => updateAttributes({ id: option.key })}>
                   <StepStatusIcon statusKey={option.key} />
-                  <span className="min-w-0 flex-1 truncate">{labelOf(option.key)}</span>
+                  <span className="min-w-0 flex-1 truncate">{option.name || labelOf(option.key)}</span>
                   <span className="shrink-0 text-caption text-muted-foreground">{option.effect}</span>
                 </DropdownMenuItem>
               ))}
@@ -246,7 +248,7 @@ const StepRefList = forwardRef<StepRefListRef, StepRefListProps>(function StepRe
           onClick={() => command(item)}
         >
           <StepStatusIcon statusKey={item.key} />
-          <span className="min-w-0 flex-1 truncate">{labelOf(item.key)}</span>
+          <span className="min-w-0 flex-1 truncate">{item.name || labelOf(item.key)}</span>
           <span className="shrink-0 text-caption text-muted-foreground">{item.effect}</span>
         </button>
       ))}
@@ -284,7 +286,7 @@ export function StepInstructionsEditor({
   const optionsRef = useRef(options);
   optionsRef.current = options;
   const labelRef = useRef(labelOf);
-  labelRef.current = labelOf;
+  labelRef.current = (key) => options.find((option) => option.key === key)?.name || labelOf(key);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 

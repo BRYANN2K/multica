@@ -777,6 +777,9 @@ func init() {
 	issueCreateCmd.Flags().StringArray("blocked-by", nil, "Issue to wait for before starting (repeatable; UUID or identifier)")
 	issueCreateCmd.Flags().Int("stage", 0, "Stage ordinal (>=1) grouping this sub-issue into an ordered barrier group under its parent; omit for unstaged. Later stages wait for all earlier stages. Use todo for automatic start; for a parent checkpoint, use a parked status or leave the child unassigned in a status with no workflow handoff.")
 	issueCreateCmd.Flags().String("project", "", "Project ID")
+	issueCreateCmd.Flags().String("start", "", "Begin from a starting point of the project's workflow, by its key (multica workflow get lists them): takes its lane and lays out its dossier. Needs --project")
+	issueCreateCmd.Flags().StringArray("answer", nil, `Answer a field of --start as "key=value" (repeatable)`)
+	issueCreateCmd.Flags().StringSlice("area", nil, "With an audit --start, the key of a thing to look at (repeatable; default: all)")
 	issueCreateCmd.Flags().String("start-date", "", "Start date (calendar day, YYYY-MM-DD)")
 	issueCreateCmd.Flags().String("due-date", "", "Due date (calendar day, YYYY-MM-DD)")
 	issueCreateCmd.Flags().Bool("allow-duplicate", false, "Allow creating an issue even when an active duplicate exists")
@@ -2039,6 +2042,11 @@ func runIssueCreate(cmd *cobra.Command, _ []string) error {
 			return fmt.Errorf("--stage must be >= 1")
 		}
 		body["stage"] = stage
+	}
+	if start, err := issueStartFlags(cmd); err != nil {
+		return err
+	} else if start != nil {
+		body["start"] = start
 	}
 	if v, _ := cmd.Flags().GetString("start-date"); v != "" {
 		body["start_date"] = v

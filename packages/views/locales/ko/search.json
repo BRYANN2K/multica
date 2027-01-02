@@ -2,6 +2,7 @@
   "title": "명령 바",
   "description": "검색하고, 명령을 실행하거나, 에이전트에게 작업을 맡기세요",
   "placeholder": "검색하거나 할 일을 입력하세요...",
+  "studio_placeholder": "작업, 이슈, 설정, 명령...",
   "page_placeholder": "필터...",
   "breadcrumb_aria": "현재 메뉴",
   "groups": {

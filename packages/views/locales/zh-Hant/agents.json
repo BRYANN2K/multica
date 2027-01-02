@@ -1246,5 +1246,14 @@
     "partial_toast": "已更新 {{updated}} 個，{{failed}} 個失敗。輸入內容已保留，可以重試。",
     "unconfirmed_toast": "無法確認結果。重試前請先檢查這些 AI 代理的環境變數。",
     "apply_failed_toast": "更新環境變數失敗"
+  },
+  "cards": {
+    "title": "智能體",
+    "lead": "誰在工作，用哪個模型。",
+    "table": "以表格檢視",
+    "plan_empty": "方案用盡時",
+    "backup": "備用模型",
+    "backup_hint": "每個智能體會換到其清單中的下一個",
+    "backup_count_other": "{{count}} 個智能體中的 {{with}} 個"
   }
 }

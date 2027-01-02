@@ -3,81 +3,31 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useWorkspaceId } from "@multica/core/hooks";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
-import { Check, CircleDot, RefreshCw, Settings } from "@multica/ui/icons";
+import { CircleDot, RefreshCw, Settings } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { Spinner } from "@multica/ui/components/ui/spinner";
 import { cn } from "@multica/ui/lib/utils";
 import { SegmentedToggle } from "@multica/views/common/segmented-toggle";
 import { useT } from "@multica/views/i18n";
-import { currentProjectId } from "@/stores/project-tabs";
-import { useActiveGroup } from "@/stores/tab-store";
 import { explain } from "../shared/known-errors";
 import { Message } from "../shared/message";
 import { openSettings } from "../shared/open-tab";
 import { Picker } from "../shared/picker";
-import { usePageParams } from "../shared/use-page-params";
 import { TicketCard } from "../tickets/ticket-card";
 import { trackerName } from "../tickets/ticket-logo";
 import { MakeBox, type Done } from "./make-box";
 import { PullChips, TaskChip, TrackerList } from "./tracker-list";
-import { groupRows, nextKey, PLACES, type Place, type TrackerRow } from "./tracker-model";
-import { useTrackerStore } from "./tracker-store";
-import { trackerTasksOptions, useTracker, type Tracker } from "./use-tracker";
-
-const ALL = "all";
-const NONE: readonly string[] = [];
-
-const isPlace = (value: string | null): value is Place => PLACES.some((place) => place === value);
+import { PLACES, type TrackerRow } from "./tracker-model";
+import { trackerTasksOptions, type Tracker } from "./use-tracker";
+import { useTrackerPage } from "./use-tracker-page";
 
 export function TrackerPage() {
   const { t } = useT("workbench");
-  const wsId = useWorkspaceId();
-  const tracker = useTracker();
-  const [params, setParams] = usePageParams();
-  const tabProject = currentProjectId(useActiveGroup());
-  const place: Place = isPlace(params.get("view")) ? (params.get("view") as Place) : "take";
-  // The page opens on the project the tabs are of.
-  const projectId = params.get("project") ?? tabProject ?? ALL;
-  const setParam = (name: string, value: string) => setParams({ ...Object.fromEntries(params), [name]: value });
-
-  const { rows, projects, loading, accounts } = tracker;
-  const inProject = useMemo(() => (projectId === ALL ? rows : rows.filter((row) => row.projectId === projectId)), [rows, projectId]);
-  const shown = useMemo(() => (place === "all" ? inProject : inProject.filter((row) => row.place === place)), [inProject, place]);
-  const by = place === "others" ? "person" : "project";
-  const groups = useMemo(() => groupRows(shown, by, projects.map(({ id }) => id)), [shown, by, projects]);
-
-  const current = useTrackerStore((state) => state.current[wsId] ?? null);
-  const checkedKeys = useTrackerStore((state) => state.checked[wsId] ?? NONE);
-  const { read, check } = useTrackerStore.getState();
-  const checked = useMemo(() => new Set(checkedKeys), [checkedKeys]);
-  const ordered = groups.flatMap((group) => group.rows);
-  const reading = shown.find(({ key }) => key === current) ?? null;
-  // What is out of sight is not acted on.
-  const chosen = ordered.filter(({ key }) => checked.has(key));
-
-  const connected = Boolean(accounts?.linear || accounts?.github);
-  // A number that may be wrong is not shown.
-  const partial = !connected || Object.keys(tracker.problems.errors).length > 0 || tracker.tasksError !== null;
-  const nextOf = (keys: readonly string[]) => nextKey(ordered, new Set(keys), reading?.key ?? keys.at(-1) ?? null);
-
-  // Said in the page: a notification would hide the button that makes the next one.
-  const [made, setMade] = useState<(Done & { after: string | null }) | null>(null);
-  const madeNote =
-    made && made.after === current && chosen.length === 0 ? (
-      <span role="status" className="flex flex-wrap items-center gap-1.5 text-label text-success">
-        <Check aria-hidden className="size-3.5" />
-        {made.text}
-        {made.tasks.map((task) => (
-          <TaskChip key={task.id} task={task} wsId={wsId} />
-        ))}
-      </span>
-    ) : null;
-
-  const count = (of: Place) => (of === "all" ? inProject.length : inProject.filter((row) => row.place === of).length);
-  const projectItems = [{ value: ALL, label: t(($) => $.tracker.all_projects) }, ...projects.map(({ id, title }) => ({ value: id, label: title }))];
+  const { wsId, tracker, connected, partial, place, setPlace, projectId, projectItems, setProject, count, by, groups, shown, reading, chosen, checked, madeNote, read, onCheck, onBack, onClear, onDone } =
+    useTrackerPage();
+  const { projects, loading } = tracker;
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -86,7 +36,7 @@ export function TrackerPage() {
         <div className="no-scrollbar min-w-0 overflow-x-auto">
           <SegmentedToggle
             value={place}
-            onChange={(next) => setParam("view", next)}
+            onChange={setPlace}
             buttonClassName="h-6 px-2 text-caption whitespace-nowrap"
             options={PLACES.map((of) => [
               of,
@@ -105,7 +55,7 @@ export function TrackerPage() {
             className="max-w-36"
             value={projectId}
             groups={[{ items: projectItems }]}
-            onPick={(value) => setParam("project", value)}
+            onPick={setProject}
           />
           <IconButton size="icon-xs" label={t(($) => $.common.refresh)} onClick={tracker.refresh}>
             <RefreshCw className={tracker.fetching ? "animate-spin motion-reduce:animate-none" : undefined} />
@@ -145,8 +95,8 @@ export function TrackerPage() {
                 projects={projects}
                 current={reading?.key ?? null}
                 checked={checked}
-                onRead={(key) => read(wsId, key)}
-                onCheck={(keys, on) => check(wsId, on ? [...new Set([...checkedKeys, ...keys])] : checkedKeys.filter((key) => !keys.includes(key)))}
+                onRead={read}
+                onCheck={onCheck}
                 className={cn((reading || chosen.length > 0) && "@max-[44rem]/tracker:hidden")}
               />
               <Pane
@@ -155,23 +105,26 @@ export function TrackerPage() {
                 reading={reading}
                 chosen={chosen}
                 projects={projects}
-                onBack={() => {
-                  read(wsId, null);
-                  check(wsId, NONE);
-                }}
-                onClear={() => check(wsId, NONE)}
+                onBack={onBack}
+                onClear={onClear}
                 made={madeNote}
-                onDone={(keys, done) => {
-                  setMade({ ...done, after: nextOf(keys) });
-                  check(wsId, checkedKeys.filter((key) => !keys.includes(key)));
-                  read(wsId, nextOf(keys));
-                }}
+                onDone={onDone}
               />
             </>
           )}
         </div>
       )}
     </div>
+  );
+}
+
+/** The tasks still open: the ones an issue can be added to. */
+export function useAddableTasks(wsId: string) {
+  const tasks = useQuery(trackerTasksOptions(wsId));
+  const { categoryOf } = useIssueStatuses(wsId);
+  return useMemo(
+    () => (tasks.data ?? []).filter(({ status }) => ["unstarted", "started"].includes(categoryOf(status))),
+    [tasks.data, categoryOf],
   );
 }
 
@@ -196,15 +149,10 @@ function Pane({
 }) {
   const { t } = useT("workbench");
   const [wanted, setWanted] = useState(false);
-  const tasks = useQuery(trackerTasksOptions(wsId));
-  const { categoryOf } = useIssueStatuses(wsId);
+  const addable = useAddableTasks(wsId);
   const targets = chosen.length > 0 ? chosen : reading ? [reading] : [];
   // Reading what others do is not the start of a task.
   const open = targets.length > 0 && (chosen.length > 0 || wanted || reading?.place === "take");
-  const addable = useMemo(
-    () => (tasks.data ?? []).filter(({ status }) => ["unstarted", "started"].includes(categoryOf(status))),
-    [tasks.data, categoryOf],
-  );
   const box = open ? (
     <MakeBox
       key={targets.map(({ key }) => key).join(" ")}
@@ -259,7 +207,7 @@ function Pane({
   );
 }
 
-function Problems({ tracker: { problems, accounts, tasksError } }: { tracker: Tracker }) {
+export function Problems({ tracker: { problems, accounts, tasksError } }: { tracker: Tracker }) {
   const { t } = useT("workbench");
   const lines = [
     ...(tasksError ? [`${t(($) => $.tracker.tasks_error)} ${explain(t, tasksError)}`] : []),

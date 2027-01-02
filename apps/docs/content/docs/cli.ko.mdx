@@ -284,6 +284,31 @@ multica issue lane MUL-123 short
 multica issue lane MUL-123 --clear
 multica issue verdict set MUL-123 --criterion "내보내기에서 악센트가 유지된다" --result fail --note "é가 ?로 출력됨"
 multica issue verdict list MUL-123
+multica issue case set MUL-123 --case "동시에 두 번 내보내기" --result fail --blocking --note "두 번째 파일이 비어 있음"
+multica issue case set MUL-123 --annoyance "목록을 불러올 때 버튼이 움직임"
+multica issue case list MUL-123
+```
+
+`case set`은 기준 밖에서 시도한 것을, `--annoyance`는 동작하지만 거슬리는 점을 기록합니다. 둘 다 기록한 단계에 표시됩니다. `--result running`은 지금 시도 중인 것을, `--blocking`은 이슈를 더 진행할 수 없는 실패를 나타냅니다.
+
+### 작업 넘기기와 버전 준비
+
+워크플로가 스튜디오 파이프라인인 프로젝트에서는 결정 사항과 함께 이슈를 다른 스튜디오로 넘기거나, 질문을 되돌려 보내거나, 발견 사항을 연결된 이슈로 만들 수 있습니다. 모든 명령은 반복할 수 있으며, 같은 작업은 같은 이슈를 반환합니다.
+
+```bash
+multica issue pass MUL-123 --workflow <studio-workflow> --contract-file contract.json
+multica issue handoffs MUL-123
+multica issue ask-back MUL-124 --question "Which of the two screens stays?"
+multica issue findings MUL-123 --file findings.json
+```
+
+저장소에는 작업이 모이는 브랜치부터 게시하는 브랜치까지 버전이 지나는 경로를 지정할 수 있습니다. 그다음 대기 중인 변경을 확인하고 다음 버전을 준비합니다.
+
+```bash
+multica project resource update <project-id> <resource-id> --release-roads-file roads.json
+multica project delivery <project-id> --version-workflow <workflow>
+multica project versions <project-id>
+multica project prepare-version <project-id>
 ```
 
 ## 현재 채팅 검색 [#chat-history]

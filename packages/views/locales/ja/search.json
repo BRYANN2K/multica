@@ -2,6 +2,7 @@
   "title": "コマンドバー",
   "description": "検索、コマンドの実行、またはエージェントへの依頼",
   "placeholder": "検索するか、やりたいことを入力...",
+  "studio_placeholder": "タスク、Issue、設定、コマンド...",
   "page_placeholder": "絞り込み...",
   "breadcrumb_aria": "現在のメニュー",
   "groups": {

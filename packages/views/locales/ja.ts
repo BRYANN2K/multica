@@ -19,14 +19,17 @@ import jaPlan from "./ja/plan.json";
 import jaWorkbench from "./ja/workbench.json";
 import jaWindow from "./ja/window.json";
 import jaFactory from "./ja/factory.json";
+import jaDossier from "./ja/dossier.json";
 import jaPanel from "./ja/panel.json";
 import jaFirst from "./ja/first.json";
 import jaModel from "./ja/model.json";
 import jaSoul from "./ja/soul.json";
 import jaTasks from "./ja/tasks.json";
+import jaTaskchat from "./ja/taskchat.json";
 import jaPilot from "./ja/pilot.json";
 import jaReview from "./ja/review.json";
 import jaAutopilots from "./ja/autopilots.json";
+import jaAutomations from "./ja/automations.json";
 import jaSkills from "./ja/skills.json";
 import jaChat from "./ja/chat.json";
 import jaModals from "./ja/modals.json";
@@ -36,6 +39,7 @@ import jaUsage from "./ja/usage.json";
 import jaUi from "./ja/ui.json";
 import jaSquads from "./ja/squads.json";
 import jaBilling from "./ja/billing.json";
+import jaDelivery from "./ja/delivery.json";
 
 const resources: LocaleResources = {
   docs: jaDocs,
@@ -58,14 +62,17 @@ const resources: LocaleResources = {
   workbench: jaWorkbench,
   window: jaWindow,
   factory: jaFactory,
+  dossier: jaDossier,
   panel: jaPanel,
   first: jaFirst,
   model: jaModel,
   soul: jaSoul,
   tasks: jaTasks,
+  taskchat: jaTaskchat,
   pilot: jaPilot,
   review: jaReview,
   autopilots: jaAutopilots,
+  automations: jaAutomations,
   skills: jaSkills,
   chat: jaChat,
   modals: jaModals,
@@ -75,6 +82,7 @@ const resources: LocaleResources = {
   ui: jaUi,
   squads: jaSquads,
   billing: jaBilling,
+  delivery: jaDelivery,
 };
 
 export default resources;

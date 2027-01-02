@@ -1,6 +1,7 @@
 // Pure model behind the review page: a git patch as rows, changed files as a
 // tree, and review notes as text an agent can act on.
 
+import { isRead, isSupporting, isTest } from "@multica/core/issues/file-order";
 import { isGenerated } from "@multica/core/projects/open-pulls";
 import type { WorkbenchT } from "../shared/workbench-t";
 import {
@@ -151,11 +152,7 @@ export function treeOrder(files: ForkChangedFile[]): ForkChangedFile[] {
   return treeRows(files, new Set()).flatMap((row) => (row.file ? [row.file] : []));
 }
 
-const TEST = /(^|\/)(__tests__|tests?|e2e)\/|\.(test|spec)\.|[_-]test\.\w+$|(^|\/)test_[^/]+$/i;
-const SUPPORTING = /(^|\/)(docs?|fixtures|locales)\/|\.stories\.|\.(md|mdx)$/i;
-
-export const isTest = (path: string): boolean => TEST.test(path);
-export const isSupporting = (path: string): boolean => isTest(path) || SUPPORTING.test(path);
+export { isRead, isSupporting, isTest };
 
 /** The files that say most about a change: code first, the largest first. */
 export function leadFiles(files: ForkChangedFile[], limit: number): ForkChangedFile[] {
@@ -163,8 +160,6 @@ export function leadFiles(files: ForkChangedFile[], limit: number): ForkChangedF
   const rank = (file: ForkChangedFile) => (isGenerated(file.path) ? 2 : isSupporting(file.path) ? 1 : 0);
   return [...files].sort((a, b) => rank(a) - rank(b) || weight(b) - weight(a)).slice(0, limit);
 }
-
-export const isRead = (file: ForkChangedFile, viewed: Record<string, string>) => viewed[file.path] === file.signature;
 
 export function countRead(files: ForkChangedFile[], viewed: Record<string, string>): number {
   return files.filter((file) => isRead(file, viewed)).length;

@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@multica/core/auth";
 import { useCurrentWorkspace, useWorkspacePaths } from "@multica/core/paths";
+import { useWindowStore } from "@multica/core/window";
 import { useIsGuest } from "@multica/core/permissions";
 import { projectResourcesOptions } from "@multica/core/projects";
 import { reposIn } from "@multica/core/projects/branches";
@@ -140,14 +141,17 @@ function Line({ wsId }: { wsId: string }) {
   const { data: runtimes } = useQuery({ ...runtimeListOptions(wsId), enabled: !guest });
   const alert = useOwnOfflineRunsAlert(guest ? undefined : wsId);
   const { isCompact, open } = useSidebar();
+  // The Studio frame says what is left of the plans in its top bar and counts the
+  // machines in its list: only what is wrong or about the project stays here.
+  const studio = useWindowStore((state) => state.frame === "studio");
   // The side list's own warning says these already.
-  const said = !isCompact && open;
+  const said = !studio && !isCompact && open;
   return (
     // With nothing to say it is only the margin under the window.
     <footer
       data-slot="window-status"
       aria-label={t(($) => $.status.label)}
-      className="flex h-8 shrink-0 items-center gap-4 overflow-hidden px-4 text-caption text-muted-foreground tabular-nums empty:h-2"
+      className={cn("flex h-8 shrink-0 items-center gap-4 overflow-hidden px-4 text-caption text-muted-foreground tabular-nums", studio ? "empty:h-0" : "empty:h-2")}
     >
       {alert && !said ? (
         <Part href={alert.href} className="text-warning">
@@ -158,7 +162,7 @@ function Line({ wsId }: { wsId: string }) {
       <RealtimeConnectionStatus />
       <TrialStatus wsId={wsId} />
       <UpdateRailEntry />
-      {guest || !runtimes || said ? null : (
+      {studio || guest || !runtimes || said ? null : (
         <>
           <Quotas wsId={wsId} runtimes={runtimes} now={now} />
           <Machines runtimes={runtimes} now={now} />

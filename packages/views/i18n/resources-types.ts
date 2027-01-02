@@ -23,14 +23,17 @@ import type plan from "../locales/en/plan.json";
 import type workbench from "../locales/en/workbench.json";
 import type windowNs from "../locales/en/window.json";
 import type factoryNs from "../locales/en/factory.json";
+import type dossierNs from "../locales/en/dossier.json";
 import type panel from "../locales/en/panel.json";
 import type first from "../locales/en/first.json";
 import type model from "../locales/en/model.json";
 import type soul from "../locales/en/soul.json";
 import type tasks from "../locales/en/tasks.json";
+import type taskchat from "../locales/en/taskchat.json";
 import type pilot from "../locales/en/pilot.json";
 import type review from "../locales/en/review.json";
 import type autopilots from "../locales/en/autopilots.json";
+import type automations from "../locales/en/automations.json";
 import type skills from "../locales/en/skills.json";
 import type chat from "../locales/en/chat.json";
 import type modals from "../locales/en/modals.json";
@@ -39,6 +42,7 @@ import type layout from "../locales/en/layout.json";
 import type usage from "../locales/en/usage.json";
 import type squads from "../locales/en/squads.json";
 import type billing from "../locales/en/billing.json";
+import type delivery from "../locales/en/delivery.json";
 
 // Module augmentation enables i18next v26 selector API across the monorepo:
 // `t($ => $.signin.title)` resolves to the value in en/auth.json.
@@ -76,14 +80,17 @@ declare global {
     workbench: typeof workbench;
     window: typeof windowNs;
     factory: typeof factoryNs;
+    dossier: typeof dossierNs;
     panel: typeof panel;
     first: typeof first;
     model: typeof model;
     soul: typeof soul;
     tasks: typeof tasks;
+    taskchat: typeof taskchat;
     pilot: typeof pilot;
     review: typeof review;
     autopilots: typeof autopilots;
+    automations: typeof automations;
     skills: typeof skills;
     chat: typeof chat;
     modals: typeof modals;
@@ -92,6 +99,7 @@ declare global {
     usage: typeof usage;
     squads: typeof squads;
     billing: typeof billing;
+    delivery: typeof delivery;
   }
 }
 

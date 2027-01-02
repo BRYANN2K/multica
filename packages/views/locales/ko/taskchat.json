@@ -1,0 +1,64 @@
+{
+  "label": "작업 대화",
+  "label_named": "{{title}} 대화",
+  "load_failed": "작업을 불러오지 못했습니다",
+  "not_found": "이 작업이 없거나 더 이상 접근할 수 없습니다",
+  "header": {
+    "holds": "{{step}} 담당 중",
+    "working": "작업 중",
+    "resting": "대기 중",
+    "queued": "시작 대기 중",
+    "held": "보류됨",
+    "asking": "답변을 기다리는 중",
+    "yours": "결정을 기다리는 중",
+    "yours_alone": "회원님의 결정을 기다리고 있습니다",
+    "theirs": "{{name}} 님을 기다리는 중",
+    "nobody": "이 작업의 담당자가 없습니다",
+    "search": "이 작업에서 찾기",
+    "open_task": "작업 페이지 열기"
+  },
+  "step": {
+    "you": "나",
+    "label": "{{step}} 단계",
+    "label_who": "{{step}} 단계, 담당: {{name}}",
+    "empty": "이 단계에서는 아무 말도 없었습니다."
+  },
+  "run": {
+    "label": "{{name}} 실행",
+    "working": "작업 중...",
+    "queued": "시작 대기 중",
+    "stopped": "중지됨",
+    "in_progress": "진행 중"
+  },
+  "message": {
+    "you": "나",
+    "label": "{{name}}의 메시지, {{time}}",
+    "resume_draft": "답장 이어 쓰기"
+  },
+  "verdict": {
+    "title": "{{name}}의 기준 확인",
+    "pass": "충족",
+    "fail": "미충족",
+    "unknown": "미입증"
+  },
+  "composer": {
+    "write_to": "{{name}}에게 쓰기",
+    "answer": "{{name}}에게 답하기",
+    "comment": "작업에 댓글 달기",
+    "gone": "{{name}}은(는) 더 이상 실행할 수 없습니다. 메시지는 작업에 남고 아무도 깨우지 않습니다.",
+    "replying": "{{name}}에게 답장",
+    "cancel_reply": "답장 취소",
+    "quick_actions": "빠른 작업",
+    "replies": "빠른 답장"
+  },
+  "decision": {
+    "label": "내 결정",
+    "question": "{{step}} 단계로 넘어갈까요?",
+    "question_back": "이 단계를 돌려보낼까요?",
+    "approve": "승인",
+    "move": "{{step}}(으)로 이동",
+    "starts": "{{step}}(으)로 이동, {{agent}} 시작",
+    "back": "{{step}}(으)로 돌려보내기",
+    "failed": "작업이 이동하지 않았습니다. 다시 시도하세요."
+  }
+}

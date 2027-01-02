@@ -115,6 +115,7 @@ const V1_INBOX_ITEM_KIND: Record<InboxItemType, "ask" | "news"> = {
   quick_create_unconfirmed: "ask",
   autopilot_paused: "ask",
   autopilot_quota_exceeded: "ask",
+  autopilot_finding: "ask",
   app_tool_calls_quota_exceeded: "ask",
   storage_quota_exceeded: "ask",
   // The issue is the viewer's own, and it is their turn.

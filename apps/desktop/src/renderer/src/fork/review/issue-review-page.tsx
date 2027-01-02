@@ -15,7 +15,7 @@ import { Spinner } from "@multica/ui/components/ui/spinner";
 import { cn } from "@multica/ui/lib/utils";
 import { useTimeAgo, useT } from "@multica/views/i18n";
 import { usePlan, usePlanHost } from "@multica/views/projects/plan";
-import { checkState, MergeButton, useTrainMerge, type TrainMerge } from "@multica/views/review-queue";
+import { checkState, MergeButton, useMergeWords, useTrainMerge, type TrainMerge } from "@multica/views/review-queue";
 import { AppLink } from "@multica/views/navigation";
 import { FORK_WORKTREE_HEAD, type ForkChangedFile, type ForkReviewScope } from "@shared/fork-workbench";
 import { pullReview, readCode, useIssuePulls, type IssuePull } from "../shared/issue-pulls";
@@ -492,7 +492,7 @@ function PullReview({
                 onSent={onVerdict}
               />
             ) : null}
-            {merge ? <MergeButton merge={merge} /> : null}
+            {merge ? <NamedMerge merge={merge} issue={issue} /> : null}
           </span>
         </Footer>
         );
@@ -533,6 +533,8 @@ function Merging({
   });
   return children(merge);
 }
+
+const NamedMerge = ({ merge, issue }: { merge: TrainMerge; issue: Issue }) => <MergeButton merge={merge} label={useMergeWords(issue, merge.target).label} />;
 
 /** What is left to do before a verdict, else what merging does. */
 function Standing({ unread, merge, number }: { unread: number; merge: TrainMerge | null; number: number }) {

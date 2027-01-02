@@ -14,6 +14,10 @@ export const VISIBLE_WINDOW_MODES = ["home", "pilot", "tasks"] as const satisfie
 export const WINDOW_GROUNDS = ["night", "desktop", "plain"] as const;
 export type WindowGround = (typeof WINDOW_GROUNDS)[number];
 
+/** The full window's two frames: the one with the side list, and Studio. */
+export const WINDOW_FRAMES = ["standard", "studio"] as const;
+export type WindowFrame = (typeof WINDOW_FRAMES)[number];
+
 /** What the app opens on at a cold start. */
 export const WINDOW_STARTS = ["home", "last"] as const;
 export type WindowStart = (typeof WINDOW_STARTS)[number];
@@ -28,6 +32,8 @@ interface WindowState {
   /** The full-window layout. Off, the former shell comes back as it was. */
   enabled: boolean;
   setEnabled: (enabled: boolean) => void;
+  frame: WindowFrame;
+  setFrame: (frame: WindowFrame) => void;
   start: WindowStart;
   setStart: (start: WindowStart) => void;
   ground: WindowGround;
@@ -50,6 +56,8 @@ export const useWindowStore = create<WindowState>()(
     (set) => ({
       enabled: true,
       setEnabled: (enabled) => set({ enabled }),
+      frame: "standard",
+      setFrame: (frame) => set({ frame }),
       start: "home",
       setStart: (start) => set({ start }),
       ground: "desktop",

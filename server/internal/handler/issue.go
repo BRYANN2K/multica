@@ -19,6 +19,7 @@ import (
 	"unicode"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/multica-ai/multica/server/internal/channelmedia"
@@ -344,6 +345,9 @@ func (h *Handler) updateIssueWithStatusGuard(ctx context.Context, workspaceID pg
 		var innerErr error
 		current, innerErr = lockIssueForFieldUpdate(ctx, q, workspaceID, &params, rawFields, workflowAssignee)
 		if innerErr != nil {
+			return innerErr
+		}
+		if innerErr = h.checkPersonSteps(ctx, q, current, params.ProjectID, params.Status.String); innerErr != nil {
 			return innerErr
 		}
 		issue, cancelledWakeups, innerErr = updateIssueStoppingWakeups(ctx, q, params)
@@ -1365,7 +1369,7 @@ func buildIssueSearchQuery(skipComments bool, phrase string, terms []string, que
 		i.assignee_type, i.assignee_id, i.creator_type, i.creator_id, i.requester_user_id,
 		i.parent_issue_id, i.acceptance_criteria, i.context_refs, i.position,
 		i.start_date, i.due_date, i.created_at, i.updated_at, i.last_activity_at, i.number, i.project_id,
-		i.revision, i.duplicate_of_issue_id,
+		i.revision, i.duplicate_of_issue_id, i.lane_key, i.workflow_id,
 		pc.match_source,
 		%s AS matched_comment_content
 	FROM page_candidates pc
@@ -1415,6 +1419,8 @@ func readIssueSearchResults(ctx context.Context, starter txStarter, timeout time
 				&sr.issue.ProjectID,
 				&sr.issue.Revision,
 				&sr.issue.DuplicateOfIssueID,
+				&sr.issue.LaneKey,
+				&sr.issue.WorkflowID,
 				&sr.matchSource,
 				&sr.matchedCommentContent,
 			); err != nil {
@@ -2093,7 +2099,7 @@ func (h *Handler) ListIssues(w http.ResponseWriter, r *http.Request) {
 	query := fmt.Sprintf(`SELECT i.id, i.workspace_id, i.title, NULL::text AS description, i.status, i.priority,
        i.assignee_type, i.assignee_id, i.creator_type, i.creator_id, i.requester_user_id,
        i.parent_issue_id, i.position, i.start_date, i.due_date, i.created_at, i.updated_at, i.last_activity_at, i.number, i.project_id, i.metadata, i.stage, i.properties,
-	   i.revision, i.duplicate_of_issue_id
+	   i.revision, i.duplicate_of_issue_id, i.lane_key, i.workflow_id
 FROM issue i
 WHERE %s
 ORDER BY %s
@@ -2190,6 +2196,8 @@ func readIssueListPage(ctx context.Context, q db.DBTX, query string, args []any,
 			&row.Properties,
 			&row.Revision,
 			&row.DuplicateOfIssueID,
+			&row.LaneKey,
+			&row.WorkflowID,
 		); err != nil {
 			return page, fmt.Errorf("scan: %w", err)
 		}
@@ -2701,7 +2709,7 @@ WITH ranked AS (
 		i.id, i.workspace_id, i.title, i.description, i.status, i.priority,
 		i.assignee_type, i.assignee_id, i.creator_type, i.creator_id, i.requester_user_id,
 		i.parent_issue_id, i.position, i.start_date, i.due_date, i.created_at, i.updated_at, i.last_activity_at,
-		i.number, i.project_id, i.metadata, i.stage, i.properties, i.revision, i.duplicate_of_issue_id,
+		i.number, i.project_id, i.metadata, i.stage, i.properties, i.revision, i.duplicate_of_issue_id, i.lane_key, i.workflow_id,
 		COUNT(*) OVER (PARTITION BY i.assignee_type, i.assignee_id) AS group_total,
 		ROW_NUMBER() OVER (
 			PARTITION BY i.assignee_type, i.assignee_id
@@ -2714,7 +2722,7 @@ SELECT
 	id, workspace_id, title, description, status, priority,
 	assignee_type, assignee_id, creator_type, creator_id, requester_user_id,
 	parent_issue_id, position, start_date, due_date, created_at, updated_at, last_activity_at,
-	number, project_id, metadata, stage, properties, revision, duplicate_of_issue_id, group_total
+	number, project_id, metadata, stage, properties, revision, duplicate_of_issue_id, lane_key, workflow_id, group_total
 FROM ranked
 WHERE rn > %s AND rn <= %s + %s
 ORDER BY
@@ -2765,6 +2773,8 @@ ORDER BY
 			&row.Properties,
 			&row.Revision,
 			&row.DuplicateOfIssueID,
+			&row.LaneKey,
+			&row.WorkflowID,
 			&row.GroupTotal,
 		); err != nil {
 			slog.Warn("ListGroupedIssues scan failed", "error", err)
@@ -3556,6 +3566,17 @@ type CreateIssueRequest struct {
 	AssigneeID    *string  `json:"assignee_id"`
 	ParentIssueID *string  `json:"parent_issue_id"`
 	ProjectID     *string  `json:"project_id"`
+	// WorkflowID makes the issue follow the project's workflow or a studio of
+	// its pipeline, over the one its parent's step would give it.
+	WorkflowID *string `json:"workflow_id,omitempty"`
+	// LaneKey is the lane of that workflow the issue takes from the start.
+	LaneKey string `json:"lane_key,omitempty"`
+	// Start begins the issue from a starting point of its workflow; without a
+	// status it enters by the first step of its lane.
+	Start *IssueStartRequest `json:"start,omitempty"`
+	// RequestKey is a UUID the caller makes for one act of creating: sent
+	// again, it answers the issue the first request made.
+	RequestKey    string   `json:"request_key,omitempty"`
 	Stage         *int32   `json:"stage,omitempty"`
 	StartDate     *string  `json:"start_date"`
 	DueDate       *string  `json:"due_date"`
@@ -3731,7 +3752,8 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 		req.Description = &cleanedDesc
 	}
 
-	if strings.TrimSpace(req.Title) == "" {
+	// A start says enough by itself to be titled.
+	if strings.TrimSpace(req.Title) == "" && !(req.AutoTitle && req.Start != nil && req.Start.Key != "") {
 		if !req.AutoTitle {
 			writeError(w, http.StatusBadRequest, "title is required")
 			return
@@ -3762,6 +3784,21 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 	creatorID, ok := requireUserID(w, r)
 	if !ok {
 		return
+	}
+
+	var requestedID pgtype.UUID
+	if req.RequestKey != "" {
+		key, err := uuid.Parse(req.RequestKey)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "request_key must be a UUID")
+			return
+		}
+		actorType, actorID := h.resolveActor(r, creatorID, workspaceID)
+		requestedID = startedIssueID(workspaceID, actorType+":"+actorID, key)
+		if made, err := h.Queries.GetIssueInWorkspace(r.Context(), db.GetIssueInWorkspaceParams{ID: requestedID, WorkspaceID: wsUUID}); err == nil {
+			h.writeStartedIssue(w, r, made)
+			return
+		}
 	}
 
 	status := req.Status
@@ -3862,9 +3899,24 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 	if !h.requireAssigneeCanAccessProject(w, r, wsUUID, assigneeType, assigneeID, workflowProjectID) {
 		return
 	}
-	// A sub-issue of a step that names a child workflow follows that one.
-	var childWorkflow pgtype.UUID
-	if parentIssueID.Valid {
+	// A sub-issue of a step that names a child workflow follows that one,
+	// unless the caller chose a workflow.
+	var childWorkflow, chosenWorkflow pgtype.UUID
+	var err error
+	if req.WorkflowID != nil && *req.WorkflowID != "" {
+		if chosenWorkflow, ok = parseUUIDOrBadRequest(w, *req.WorkflowID, "workflow_id"); !ok {
+			return
+		}
+		if childWorkflow, err = issueworkflow.ChosenWorkflow(r.Context(), h.Queries, wsUUID, workflowProjectID, chosenWorkflow); err != nil {
+			if errors.Is(err, issueworkflow.ErrWorkflowNotAllowed) {
+				writeErrorCode(w, http.StatusBadRequest, "workflow_not_allowed", err.Error())
+				return
+			}
+			slog.Error("create issue: resolve chosen workflow", append(logger.RequestAttrs(r), "error", err)...)
+			writeError(w, http.StatusInternalServerError, "failed to resolve project workflow")
+			return
+		}
+	} else if parentIssueID.Valid {
 		if parent, err := h.Queries.GetIssueInWorkspace(r.Context(), db.GetIssueInWorkspaceParams{ID: parentIssueID, WorkspaceID: wsUUID}); err == nil {
 			if childWorkflow, err = issueworkflow.ChildWorkflow(r.Context(), h.Queries, parent); err != nil {
 				slog.Error("create issue: resolve sub-issue workflow", append(logger.RequestAttrs(r), "error", err)...)
@@ -3890,6 +3942,21 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 		if err := issueworkflow.CheckStatusOutsideProject(outside, status); err != nil {
 			writeIssueWorkflowError(w, err)
 			return
+		}
+	}
+	start, err := planIssueStart(createWorkflow, req.Start, req.LaneKey)
+	if writeStartError(w, err) {
+		return
+	}
+	// writtenStep is the first step when writing the task was all of it.
+	writtenStep := ""
+	if req.Start != nil && req.Status == "" && createWorkflow != nil {
+		status = startStep(*createWorkflow, start.lane)
+		// Only a person's own words are the first step: an agent's task waits on it.
+		if author, _ := h.resolveActor(r, creatorID, workspaceID); author == "member" && start.answered(ptrToText(req.Description).String, req.Start.Answers) {
+			if next := start.afterFirst(*createWorkflow, status); next != "" {
+				writtenStep, status = status, next
+			}
 		}
 	}
 	if createWorkflow != nil {
@@ -4047,10 +4114,30 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 	if !h.validateBlockerVisibility(w, r, wsUUID, blockerIDs) {
 		return
 	}
-	if req.Title == "" && req.AutoTitle {
+	if start.point != nil {
+		description, answers := "", req.Start.Answers
+		if req.Description != nil {
+			description = *req.Description
+		}
+		if req.Title == "" {
+			words := start.firstWords(description, answers)
+			req.Title, _ = h.resolveAutoIssueTitle(r.Context(), &words, nil, len(attachmentIDs) > 0)
+		}
+		description, err := start.layout(description, answers)
+		if writeStartError(w, err) {
+			return
+		}
+		req.Description = &description
+	} else if req.Title == "" && req.AutoTitle {
+		written := req.Description
 		req.Title, req.Description = h.resolveAutoIssueTitle(r.Context(), req.Description, nil, len(attachmentIDs) > 0)
+		if req.Start != nil {
+			// The words are the first message of the task, even when they fit its title.
+			req.Description = written
+		}
 	}
 	res, err := h.IssueService.Create(r.Context(), service.IssueCreateParams{
+		ID:                     requestedID,
 		BlockedBy:              blockerIDs,
 		WorkspaceID:            wsUUID,
 		Title:                  req.Title,
@@ -4063,6 +4150,7 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 		CreatorID:              parseUUID(actualCreatorID),
 		ParentIssueID:          parentIssueID,
 		ProjectID:              projectID,
+		WorkflowID:             chosenWorkflow,
 		StartDate:              startDate,
 		DueDate:                dueDate,
 		OriginType:             originType,
@@ -4078,6 +4166,9 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 		AnalyticsAgentID: analyticsAgentID,
 		Platform:         func() string { p, _, _ := middleware.ClientMetadataFromContext(r.Context()); return p }(),
 		SuppressRun:      req.SuppressRun,
+		InTx: func(ctx context.Context, _ pgx.Tx, qtx *db.Queries, issue *db.Issue) error {
+			return start.stamp(ctx, qtx, issue)
+		},
 		BroadcastPayload: func(issue db.Issue, atts []db.Attachment, labels []db.IssueLabel) map[string]any {
 			payload := issueToResponse(issue, prefix)
 			// The event other tabs receive must carry the category too — filling
@@ -4100,6 +4191,12 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 	if writeIfFieldTooLong(w, err) {
 		return
 	}
+	if requestedID.Valid && isIssueIDTaken(err) {
+		if made, readErr := h.Queries.GetIssueInWorkspace(r.Context(), db.GetIssueInWorkspaceParams{ID: requestedID, WorkspaceID: wsUUID}); readErr == nil {
+			h.writeStartedIssue(w, r, made)
+			return
+		}
+	}
 	if errors.Is(err, service.ErrActiveDuplicate) {
 		dup := *res.DuplicateIssue
 		existing := issueToResponse(dup, h.getIssuePrefix(r.Context(), dup.WorkspaceID))
@@ -4117,6 +4214,10 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 	}
 	if errors.Is(err, service.ErrProjectNotFound) {
 		writeError(w, http.StatusBadRequest, "project not found in this workspace")
+		return
+	}
+	if errors.Is(err, issueworkflow.ErrWorkflowNotAllowed) {
+		writeErrorCode(w, http.StatusBadRequest, "workflow_not_allowed", err.Error())
 		return
 	}
 	if errors.Is(err, service.ErrProjectArchived) {
@@ -4158,6 +4259,9 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 	// understood label_ids and skip its legacy post-create attach fallback.
 	labelResponses := labelsToResponse(res.Labels)
 	resp.Labels = &labelResponses
+	if writtenStep != "" {
+		h.recordWrittenStep(r.Context(), issue, writtenStep, creatorType, actualCreatorID)
+	}
 	if req.PRAutoCompleteDisabled {
 		h.recordPRAutoCompleteActivity(r.Context(), issue, creatorType, actualCreatorID, true)
 	}
@@ -4398,6 +4502,13 @@ func (h *Handler) updateIssueAtomically(ctx context.Context, workspaceID pgtype.
 	if err != nil {
 		return db.Issue{}, db.Issue{}, false, fmt.Errorf("lock issue for update: %w", err)
 	}
+	projectID := params.ProjectID
+	if _, touched := rawFields["project_id"]; !touched {
+		projectID = current.ProjectID
+	}
+	if err := h.checkPersonSteps(ctx, qtx, current, projectID, params.Status.String); err != nil {
+		return db.Issue{}, current, false, err
+	}
 
 	if params.Title.Valid && titleBase != nil && current.Title != *titleBase && current.Title != params.Title.String {
 		return db.Issue{}, current, false, errIssueFieldConflict
@@ -4442,6 +4553,11 @@ func (h *Handler) updateIssueAtomically(ctx context.Context, workspaceID pgtype.
 	}
 	if params.Description.Valid {
 		if err := fieldlimit.CheckIssueDescription(params.Description.String, current.Description.String); err != nil {
+			return db.Issue{}, current, false, err
+		}
+	}
+	if params.Description.Valid {
+		if err := checkPersonObjections(ctx, qtx, current, params.Description.String); err != nil {
 			return db.Issue{}, current, false, err
 		}
 	}
@@ -4829,6 +4945,12 @@ func (h *Handler) UpdateIssue(w http.ResponseWriter, r *http.Request) {
 	// changed; the live session takes the new description afterwards.
 	liveClient := h.issueCollab(r.Context())
 	if liveClient != nil && req.Description != nil && req.ExpectedRevision == nil && issueUpdateOnlyDescription(rawFields) {
+		if err := h.checkLivePersonObjections(r.Context(), prevIssue, func(string) (string, bool) { return *req.Description, true }); err != nil {
+			if !writeIssueWorkflowError(w, err) {
+				writeError(w, http.StatusInternalServerError, "failed to update issue")
+			}
+			return
+		}
 		writerType, writerID := h.resolveActor(r, userID, workspaceID)
 		handled, ok := h.updateIssueDescriptionViaCollab(w, r, liveClient, prevIssue, req, writerType, writerID)
 		if !ok {
@@ -4868,6 +4990,9 @@ func (h *Handler) UpdateIssue(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if err != nil {
+		if writeIssueWorkflowError(w, err) {
+			return
+		}
 		if writeIssueBlockerError(w, err) {
 			return
 		}
@@ -5024,6 +5149,7 @@ func (h *Handler) UpdateIssue(w http.ResponseWriter, r *http.Request) {
 	if handoff != nil {
 		updatedPayload["workflow_handoff"] = workflowHandoffPayload(issue, handoff, h.workflowHandoffBrief(r.Context(), issue, handoff), willRun)
 	}
+	noteActingTask(updatedPayload, r, actorType)
 	h.publish(protocol.EventIssueUpdated, workspaceID, actorType, actorID, updatedPayload)
 	if attachmentsChanged {
 		// The full owner snapshot must be admitted before an auxiliary event at
@@ -5870,7 +5996,7 @@ func (h *Handler) BatchUpdateIssues(w http.ResponseWriter, r *http.Request) {
 			callerRun = h.agentRunOnIssue(r, callerType, prevIssue)
 			handoff, err = h.applyIssueWorkflow(r.Context(), prevIssue, &params, req.Updates.Status != nil, batchTouchedType || batchTouchedID, false, callerRun)
 			if err != nil {
-				skip(issueID, identifier, "workflow_rejected", err.Error())
+				skip(issueID, identifier, workflowSkipCode(err), err.Error())
 				continue
 			}
 			if params.Status.Valid {
@@ -5945,6 +6071,11 @@ func (h *Handler) BatchUpdateIssues(w http.ResponseWriter, r *http.Request) {
 			}
 			if writeIssueStatusRaceError(w, err) {
 				return
+			}
+			var waits *issueworkflow.WaitsForPersonError
+			if errors.As(err, &waits) {
+				skip(issueID, identifier, codeWaitsForPerson, waits.Error())
+				continue
 			}
 			var skipErr *batchSkipError
 			if errors.As(err, &skipErr) {
@@ -6046,6 +6177,7 @@ func (h *Handler) BatchUpdateIssues(w http.ResponseWriter, r *http.Request) {
 			if handoff != nil {
 				batchPayload["workflow_handoff"] = workflowHandoffPayload(issue, handoff, h.workflowHandoffBrief(r.Context(), issue, handoff), willRun)
 			}
+			noteActingTask(batchPayload, r, actorType)
 			h.publish(protocol.EventIssueUpdated, workspaceID, actorType, actorID, batchPayload)
 
 			// Reassignment does not cancel existing tasks (#4963 / MUL-4113) —

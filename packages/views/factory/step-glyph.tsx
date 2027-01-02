@@ -8,7 +8,7 @@ import { StatusIcon } from "../issues/components/status-icon";
 import type { StatusInfo } from "./model";
 import { stepIcon } from "./step-icons";
 
-const BUILT_IN: Record<string, string> = {
+export const BUILT_IN: Record<string, string> = {
   backlog: "text-status-backlog",
   todo: "text-status-todo",
   in_progress: "text-status-in-progress",
@@ -19,9 +19,9 @@ const BUILT_IN: Record<string, string> = {
 };
 
 /** The round icon of a step, tinted with its status color. */
-export function StepGlyph({ statusKey, status, size = "md" }: { statusKey: string; status: StatusInfo; size?: "sm" | "md" }) {
+export function StepGlyph({ statusKey, status, size = "md", tint }: { statusKey: string; status: StatusInfo; size?: "sm" | "md"; /** Stands in for the color of a status the app brings itself. */ tint?: string }) {
   const builtIn = isBuiltInIssueStatus(statusKey);
-  const color = !builtIn && status.color ? paletteColor(status.color) : undefined;
+  const color = builtIn ? tint : status.color ? paletteColor(status.color) : undefined;
   const Named = stepIcon(status.icon);
   const inner = size === "sm" ? "size-3" : "size-3.5";
   return (

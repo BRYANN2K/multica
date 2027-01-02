@@ -18,5 +18,99 @@
   "count": "{{formatted}} 個字元",
   "put_back": "放回內文",
   "put_back_failed": "無法放回文字",
-  "speed": "速度"
+  "speed": "速度",
+  "setting": {
+    "percent": "{{percent}}%",
+    "left": "剩餘 {{percent}}%",
+    "not_installed": "{{machine}} 上未安裝",
+    "chip_title": "{{model}}，{{source}}",
+    "chip_label": "模型：{{model}}",
+    "source": {
+      "run": "由自動化設定",
+      "task": "為此任務選擇",
+      "lane": "為此泳道選擇",
+      "step": "為此步驟選擇",
+      "agent": "智能體的設定"
+    },
+    "set_here": "在此設定",
+    "follows": "沿用：{{source}}",
+    "model": "模型",
+    "loading": "正在載入模型",
+    "effort": "推理強度",
+    "effort_default": "預設",
+    "no_effort": "{{model}} 沒有推理強度選項。",
+    "backups": "當此模型無法使用時",
+    "backups_hint": "額度用盡、服務故障或失去存取權限",
+    "add_backup": "新增備用模型",
+    "move_up": "上移",
+    "remove": "移除",
+    "new_conversation": "更換工具會開啟新對話：新模型會重新閱讀歷史紀錄。",
+    "none_left": "如果全部無法使用",
+    "end": {
+      "wait": "等待額度恢復",
+      "ask": "詢問我",
+      "agent": "使用智能體的模型"
+    },
+    "cancel": "取消",
+    "apply": "套用",
+    "reset": "恢復先前的設定",
+    "reset_step": "恢復步驟設定",
+    "this_task": "僅此任務",
+    "lane_tasks": "所有「{{lane}}」任務",
+    "step_tasks": "此步驟的所有任務",
+    "all_lanes": "所有泳道",
+    "for_task_of": "{{agent}}，用於 {{task}}",
+    "for_task": "僅用於 {{task}}，從下一則訊息起",
+    "for_step": "用於 {{step}} 的後續執行",
+    "saved_effort": "{{model}}，推理強度 {{effort}}",
+    "removed": "已移除設定",
+    "failed": "無法儲存模型",
+    "no_rights": "只有工作流程擁有者和工作區管理員可以修改。",
+    "backup_count_other": "{{count}} 個備用",
+    "table": {
+      "step": "步驟",
+      "skipped": "略過",
+      "verify": "用與撰寫程式碼不同的模型進行檢查",
+      "verify_hint": "模型很難發現自己的錯誤",
+      "writes": "撰寫程式碼的步驟",
+      "checks": "檢查程式碼的步驟",
+      "pick": "請選擇撰寫程式碼的步驟和檢查程式碼的步驟。",
+      "clash": "{{lane}}：{{steps}}",
+      "covered": "與撰寫程式碼的模型相同。將由第一個不同的備用模型代替。",
+      "uncovered": "與撰寫程式碼的模型相同，且並非處處都有不同的備用模型。請新增一個。",
+      "legend": "有框：為此泳道設定。灰色：沿用步驟或智能體。",
+      "empty": "此工作流程沒有執行智能體的步驟。"
+    },
+    "view": {
+      "steps": "步驟",
+      "models": "模型"
+    },
+    "run": {
+      "waits": "等待額度恢復至 {{time}}",
+      "switched": "{{model}}：{{reason}}",
+      "other_model": "已用與撰寫程式碼不同的模型檢查",
+      "same_model": "與撰寫程式碼的模型相同：沒有其他模型可執行",
+      "ignored_old": "此機器的 Multica 版本過舊：使用了智能體自己的模型",
+      "reason": {
+        "quota": "額度用盡",
+        "outage": "服務無法使用",
+        "access": "無存取權限或未安裝",
+        "refusal": "拒絕了請求",
+        "other": "失敗"
+      }
+    },
+    "hold": {
+      "why": "沒有模型能執行此步驟。",
+      "limit": "請選擇其他模型，或在額度恢復後放行任務。"
+    },
+    "level": {
+      "none": "無",
+      "minimal": "極低",
+      "low": "低",
+      "medium": "中",
+      "high": "高",
+      "xhigh": "超高",
+      "max": "最大"
+    }
+  }
 }

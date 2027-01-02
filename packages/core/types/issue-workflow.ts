@@ -11,6 +11,9 @@
  */
 
 import type { IssueStatusIcon } from "./issue-status";
+import type { ModelSetting } from "./model-setting";
+import type { ContractField } from "./handoff";
+import type { StartingPoint } from "./starting-point";
 
 export type IssueWorkflowHandlerType =
   | "none"
@@ -77,9 +80,21 @@ export interface NewWorkflowStatus {
 
 /** A column of a workflow write: an existing status or a new one, with its handoff. */
 export type IssueWorkflowStepInput = ({ status_key: string } | { new_status: NewWorkflowStatus }) &
-  Partial<SetWorkflowHandoffRequest>;
+  Partial<SetWorkflowHandoffRequest> & {
+    /** Omitted keeps the stored one; `{}` clears it. */
+    model_setting?: ModelSetting | Record<string, never>;
+    /** By lane key. Omitted keeps them; `{}` clears them all. */
+    lane_models?: Record<string, ModelSetting>;
+    /** "write", "check" or "" for neither. */
+    code_role?: string;
+  };
 
 export interface IssueWorkflowWriteRequest {
+  /** How a task can begin. Omitted keeps the stored ones. */
+  starting_points?: StartingPoint[];
+  /** Absent keeps what the workflow has; empty leaves a passed task on its step. */
+  handed_status_key?: string;
+  contract_fields?: ContractField[];
   name?: string;
   description?: string;
   /**
@@ -91,6 +106,8 @@ export interface IssueWorkflowWriteRequest {
   /** Destination for issues on statuses an edit removes, keyed by removed status. */
   status_mapping?: Record<string, string>;
   dry_run?: boolean;
+  /** Check with another model than the one that wrote the code. Omitted keeps it. */
+  verify_other_model?: boolean;
   /**
    * The `version` the edit started from. Sent, a workflow that changed since
    * answers 409 `workflow_changed`.
@@ -145,6 +162,8 @@ export interface WorkflowHandoffRun {
  */
 export interface WorkflowHandoffPreview {
   handoff: boolean;
+  /** Absent from a server that does not say it. */
+  workflow_id?: string;
   workflow_name: string;
   from_status: string;
   to_status: string;

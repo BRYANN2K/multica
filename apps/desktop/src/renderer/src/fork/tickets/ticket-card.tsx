@@ -72,6 +72,154 @@ const Hint = ({ children }: { children: ReactNode }) => (
   <p className="px-2 py-1 text-caption text-muted-foreground">{children}</p>
 );
 
+/** Its title, changed where it is read. */
+export function TicketTitle({ ticket, className }: { ticket: ForkTicket; className?: string }) {
+  const { t } = useT("workbench");
+  const update = useUpdateTicket(ticket);
+  const [title, setTitle] = useState<string | null>(null);
+  const saveTitle = () => {
+    const next = title?.trim();
+    setTitle(null);
+    if (next && next !== ticket.title) update.mutate({ patch: { title: next }, shown: { title: next } });
+  };
+  return (
+    <textarea
+      aria-label={t(($) => $.tickets.name)}
+      rows={1}
+      value={title ?? ticket.title}
+      onChange={(event) => setTitle(event.target.value.replaceAll("\n", " "))}
+      onBlur={saveTitle}
+      onKeyDown={(event) => {
+        if (isImeComposing(event)) return;
+        if (event.key === "Enter") {
+          event.preventDefault();
+          event.currentTarget.blur();
+        }
+        if (event.key === "Escape" && title !== null) {
+          event.stopPropagation();
+          setTitle(null);
+        }
+      }}
+      className={cn(
+        "mx-1 field-sizing-content resize-none rounded-md bg-transparent px-2 py-1 text-body font-medium outline-none hover:bg-accent/50 focus:bg-transparent focus:ring-2 focus:ring-ring",
+        className,
+      )}
+    />
+  );
+}
+
+/** Its state, its priority and whose it is. */
+export function TicketFields({ ticket, className }: { ticket: ForkTicket; className?: string }) {
+  const { t } = useT("workbench");
+  const update = useUpdateTicket(ticket);
+  const choices = useQuery(ticketChoicesOptions(ticket));
+  const people = choices.data?.people ?? [];
+  const { priority } = ticket;
+  const priorityName = (level: ForkTicketPriority) => t(($) => $.tickets.priority[level]);
+  return (
+    <div className={cn("flex flex-wrap items-center gap-1 px-2 py-1", className)}>
+      <StateMenu
+        ticket={ticket}
+        trigger={
+          <Button variant="ghost" size="xs" aria-label={t(($) => $.tickets.status, { status: ticket.state.name })}>
+            <TicketStateIcon state={ticket.state} />
+            {ticket.state.name}
+          </Button>
+        }
+      />
+      {priority ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button variant="ghost" size="xs" aria-label={t(($) => $.tickets.priority_is, { priority: priorityName(priority) })}>
+                <PriorityIcon priority={priority} />
+                {priorityName(priority)}
+              </Button>
+            }
+          />
+          <DropdownMenuContent align="start" className="w-44">
+            <DropdownMenuRadioGroup
+              value={priority}
+              onValueChange={(next: ForkTicketPriority) =>
+                next !== priority && update.mutate({ patch: { priority: next }, shown: { priority: next } })
+              }
+            >
+              {FORK_TICKET_PRIORITIES.map((item) => (
+                <DropdownMenuRadioItem key={item} value={item}>
+                  <PriorityIcon priority={item} />
+                  {priorityName(item)}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
+      <Picker
+        label={t(($) => $.tickets.assignee)}
+        placeholder={t(($) => $.tickets.assign_to)}
+        empty={choices.isPending ? t(($) => $.tickets.loading) : t(($) => $.tickets.nobody_found)}
+        value={ticket.assignee?.id ?? NOBODY}
+        trigger={
+          <Button variant="ghost" size="xs" aria-label={t(($) => $.tickets.assignee_is, { name: ticket.assignee?.name ?? t(($) => $.tickets.unassigned) })}>
+            <User />
+            {ticket.assignee?.name ?? t(($) => $.tickets.unassigned)}
+          </Button>
+        }
+        groups={[
+          {
+            items: [
+              { value: NOBODY, label: t(($) => $.tickets.unassigned) },
+              ...people.map(({ id, name }) => ({ value: id, label: name })),
+            ],
+          },
+        ]}
+        onPick={(id) => {
+          const assignee = people.find((person) => person.id === id) ?? null;
+          if (assignee?.id !== ticket.assignee?.id) {
+            update.mutate({ patch: { assigneeId: assignee?.id ?? null }, shown: { assignee } });
+          }
+        }}
+      />
+    </div>
+  );
+}
+
+export function TicketReply({ ticket, className }: { ticket: ForkTicket; className?: string }) {
+  const { t } = useT("workbench");
+  const comment = useCommentTicket(ticket);
+  const [reply, setReply] = useState("");
+  const send = () => {
+    const body = reply.trim();
+    if (body && !comment.isPending) comment.mutate(body, { onSuccess: () => setReply("") });
+  };
+  return (
+    <form
+      className={cn("flex items-end gap-2 border-t p-2", className)}
+      onSubmit={(event) => {
+        event.preventDefault();
+        send();
+      }}
+    >
+      <Textarea
+        aria-label={t(($) => $.tickets.comment_on, { ticket: ticket.id })}
+        placeholder={t(($) => $.tickets.comment_on, { ticket: ticket.id })}
+        rows={1}
+        value={reply}
+        onChange={(event) => setReply(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter" || !event.metaKey || isImeComposing(event)) return;
+          event.preventDefault();
+          send();
+        }}
+        className="max-h-32 min-h-8"
+      />
+      <IconButton type="submit" size="icon-sm" label={t(($) => $.tickets.send_comment)} disabled={!reply.trim() || comment.isPending}>
+        <Send />
+      </IconButton>
+    </form>
+  );
+}
+
 export function TicketCard({
   ticket,
   onUnlink,
@@ -92,25 +240,6 @@ export function TicketCard({
   children?: ReactNode;
 }) {
   const { t } = useT("workbench");
-  const update = useUpdateTicket(ticket);
-  const comment = useCommentTicket(ticket);
-  const choices = useQuery(ticketChoicesOptions(ticket));
-  const [title, setTitle] = useState<string | null>(null);
-  const [reply, setReply] = useState("");
-
-  const saveTitle = () => {
-    const next = title?.trim();
-    setTitle(null);
-    if (next && next !== ticket.title) update.mutate({ patch: { title: next }, shown: { title: next } });
-  };
-  const send = () => {
-    const body = reply.trim();
-    if (body && !comment.isPending) comment.mutate(body, { onSuccess: () => setReply("") });
-  };
-  const people = choices.data?.people ?? [];
-  const { priority } = ticket;
-  const priorityName = (level: ForkTicketPriority) => t(($) => $.tickets.priority[level]);
-
   return (
     <div className={cn("flex flex-col", page ? "min-h-full" : "max-h-[70vh]")}>
       <div className="flex items-center gap-2 px-3 pt-2">
@@ -131,89 +260,8 @@ export function TicketCard({
           <ArrowUpRight />
         </Button>
       </div>
-      <textarea
-        aria-label={t(($) => $.tickets.name)}
-        rows={1}
-        value={title ?? ticket.title}
-        onChange={(event) => setTitle(event.target.value.replaceAll("\n", " "))}
-        onBlur={saveTitle}
-        onKeyDown={(event) => {
-          if (isImeComposing(event)) return;
-          if (event.key === "Enter") {
-            event.preventDefault();
-            event.currentTarget.blur();
-          }
-          if (event.key === "Escape" && title !== null) {
-            event.stopPropagation();
-            setTitle(null);
-          }
-        }}
-        className="mx-1 field-sizing-content resize-none rounded-md bg-transparent px-2 py-1 text-body font-medium outline-none hover:bg-accent/50 focus:bg-transparent focus:ring-2 focus:ring-ring"
-      />
-      <div className="flex flex-wrap items-center gap-1 px-2 py-1">
-        <StateMenu
-          ticket={ticket}
-          trigger={
-            <Button variant="ghost" size="xs" aria-label={t(($) => $.tickets.status, { status: ticket.state.name })}>
-              <TicketStateIcon state={ticket.state} />
-              {ticket.state.name}
-            </Button>
-          }
-        />
-        {priority ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button variant="ghost" size="xs" aria-label={t(($) => $.tickets.priority_is, { priority: priorityName(priority) })}>
-                  <PriorityIcon priority={priority} />
-                  {priorityName(priority)}
-                </Button>
-              }
-            />
-            <DropdownMenuContent align="start" className="w-44">
-              <DropdownMenuRadioGroup
-                value={priority}
-                onValueChange={(next: ForkTicketPriority) =>
-                  next !== priority && update.mutate({ patch: { priority: next }, shown: { priority: next } })
-                }
-              >
-                {FORK_TICKET_PRIORITIES.map((item) => (
-                  <DropdownMenuRadioItem key={item} value={item}>
-                    <PriorityIcon priority={item} />
-                    {priorityName(item)}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : null}
-        <Picker
-          label={t(($) => $.tickets.assignee)}
-          placeholder={t(($) => $.tickets.assign_to)}
-          empty={choices.isPending ? t(($) => $.tickets.loading) : t(($) => $.tickets.nobody_found)}
-          value={ticket.assignee?.id ?? NOBODY}
-          trigger={
-            <Button variant="ghost" size="xs" aria-label={t(($) => $.tickets.assignee_is, { name: ticket.assignee?.name ?? t(($) => $.tickets.unassigned) })}>
-              <User />
-              {ticket.assignee?.name ?? t(($) => $.tickets.unassigned)}
-            </Button>
-          }
-          groups={[
-            {
-              items: [
-                { value: NOBODY, label: t(($) => $.tickets.unassigned) },
-                ...people.map(({ id, name }) => ({ value: id, label: name })),
-              ],
-            },
-          ]}
-          onPick={(id) => {
-            const assignee = people.find((person) => person.id === id) ?? null;
-            if (assignee?.id !== ticket.assignee?.id) {
-              update.mutate({ patch: { assigneeId: assignee?.id ?? null }, shown: { assignee } });
-            }
-          }}
-        />
-      </div>
+      <TicketTitle ticket={ticket} />
+      <TicketFields ticket={ticket} />
       {details}
       <div className={cn("flex-1 border-t px-3 py-2 text-label", !page && "min-h-0 overflow-y-auto")}>
         {ticket.description.trim() ? (
@@ -222,30 +270,7 @@ export function TicketCard({
           <p className="text-muted-foreground">{t(($) => $.tickets.no_description)}</p>
         )}
       </div>
-      <form
-        className="flex items-end gap-2 border-t p-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          send();
-        }}
-      >
-        <Textarea
-          aria-label={t(($) => $.tickets.comment_on, { ticket: ticket.id })}
-          placeholder={t(($) => $.tickets.comment_on, { ticket: ticket.id })}
-          rows={1}
-          value={reply}
-          onChange={(event) => setReply(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key !== "Enter" || !event.metaKey || isImeComposing(event)) return;
-            event.preventDefault();
-            send();
-          }}
-          className="max-h-32 min-h-8"
-        />
-        <IconButton type="submit" size="icon-sm" label={t(($) => $.tickets.send_comment)} disabled={!reply.trim() || comment.isPending}>
-          <Send />
-        </IconButton>
-      </form>
+      <TicketReply ticket={ticket} />
       {children}
     </div>
   );

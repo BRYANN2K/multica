@@ -26,7 +26,8 @@
   },
   "execution_mode": {
     "create_issue": "Crear tarea",
-    "run_only": "Solo ejecutar"
+    "run_only": "Solo ejecutar",
+    "findings": "Solo lo que encuentra"
   },
   "relative_date": {
     "today": "Hoy",
@@ -114,7 +115,8 @@
     "summary": {
       "create_issue": "{{agent}} crea una tarea en cada ejecución",
       "run_only": "{{agent}} lo ejecuta sin crear una tarea",
-      "with_trigger": "{{trigger}} · {{action}}"
+      "with_trigger": "{{trigger}} · {{action}}",
+      "findings": "{{agent}} solo crea tareas para lo que encuentra"
     },
     "paused_project_archived": "En pausa porque su proyecto se archivó. Restaura el proyecto y reactiva esta automatización."
   },
@@ -143,7 +145,8 @@
     "schedule": "Programación",
     "manual": "Manual",
     "webhook": "Webhook",
-    "api": "API"
+    "api": "API",
+    "event": "Evento de la app"
   },
   "run": {
     "issue_linked": "Tarea enlazada",
@@ -169,7 +172,8 @@
   "trigger_kind": {
     "schedule": "Programación",
     "webhook": "Webhook",
-    "api": "API"
+    "api": "API",
+    "event": "Evento de la app"
   },
   "trigger_row": {
     "disabled_badge": "Desactivado",
@@ -376,6 +380,10 @@
       "run_only": {
         "label": "Solo ejecutar",
         "description": "Ejecución silenciosa, sin crear tarea"
+      },
+      "findings": {
+        "label": "Solo lo que encuentra",
+        "description": "Una ejecución solo abre tareas para lo que encuentra"
       }
     },
     "event_filter_condition_remove_label": "Eliminar condición",

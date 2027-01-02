@@ -324,6 +324,51 @@ func (q *Queries) ListIssueWorkflows(ctx context.Context, workspaceID pgtype.UUI
 	return items, nil
 }
 
+const listIssueWorkflowsSetInProject = `-- name: ListIssueWorkflowsSetInProject :many
+SELECT w.id, w.workspace_id, w.name, w.description, w.initial_status_key, w.steps, w.created_at, w.updated_at, w.is_default, w.owner_id, w.factory, w.draft FROM issue_workflow w
+WHERE w.workspace_id = $1::uuid
+  AND w.id IN (SELECT i.workflow_id FROM issue i WHERE i.project_id = $2::uuid AND i.workflow_id IS NOT NULL)
+`
+
+type ListIssueWorkflowsSetInProjectParams struct {
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	ProjectID   pgtype.UUID `json:"project_id"`
+}
+
+// The workflows issues of the project follow instead of its own.
+func (q *Queries) ListIssueWorkflowsSetInProject(ctx context.Context, arg ListIssueWorkflowsSetInProjectParams) ([]IssueWorkflow, error) {
+	rows, err := q.db.Query(ctx, listIssueWorkflowsSetInProject, arg.WorkspaceID, arg.ProjectID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []IssueWorkflow{}
+	for rows.Next() {
+		var i IssueWorkflow
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.Name,
+			&i.Description,
+			&i.InitialStatusKey,
+			&i.Steps,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.IsDefault,
+			&i.OwnerID,
+			&i.Factory,
+			&i.Draft,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listNamedIssueWorkflowSteps = `-- name: ListNamedIssueWorkflowSteps :many
 SELECT steps FROM issue_workflow
 WHERE workspace_id = $1::uuid
@@ -351,8 +396,134 @@ func (q *Queries) ListNamedIssueWorkflowSteps(ctx context.Context, workspaceID p
 	return items, nil
 }
 
+const listProjectsDependingOnIssueWorkflow = `-- name: ListProjectsDependingOnIssueWorkflow :many
+SELECT id FROM project
+WHERE workspace_id = $1::uuid
+  AND (workflow_id = $2::uuid
+    OR pipeline_workflow_id = $2::uuid)
+`
+
+type ListProjectsDependingOnIssueWorkflowParams struct {
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	WorkflowID  pgtype.UUID `json:"workflow_id"`
+}
+
+// Delete guard: projects that follow the workflow or use it as their pipeline.
+func (q *Queries) ListProjectsDependingOnIssueWorkflow(ctx context.Context, arg ListProjectsDependingOnIssueWorkflowParams) ([]pgtype.UUID, error) {
+	rows, err := q.db.Query(ctx, listProjectsDependingOnIssueWorkflow, arg.WorkspaceID, arg.WorkflowID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []pgtype.UUID{}
+	for rows.Next() {
+		var id pgtype.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listProjectsFollowingIssueWorkflow = `-- name: ListProjectsFollowingIssueWorkflow :many
+SELECT p.id, p.workspace_id, p.title, p.description, p.icon, p.status, p.lead_type, p.lead_id, p.created_at, p.updated_at, p.priority, p.start_date, p.due_date, p.workflow_id, p.creator_type, p.creator_id, p.visibility, p.archived_at, p.archived_by_type, p.archived_by_id, p.folder_id, p.lead_agent_id, p.chat_session_id, p.description_revision, p.overview_updated_at, p.resources_updated_at, p.checkin_enabled, p.checkin_interval_seconds, p.checkin_paused_reason, p.checkin_last_checked_at, p.checkin_last_outcome, p.checkin_last_note, p.checkin_last_task_id, p.checkin_last_silent_task_id, p.checkin_next_at, p.checkin_last_activity_at, p.checkin_last_overview_hash, p.checkin_last_resources_hash, p.checkin_quiet_hours, p.checkin_instructions, p.checkin_daily_time, p.channel_checkin_user_id, p.pipeline_workflow_id, p.unattended_merge_allowed, p.version_workflow_id, p.reopen_forbidden FROM project p
+WHERE p.workspace_id = $1::uuid
+  AND (p.workflow_id = $2::uuid
+    OR ($3::boolean AND p.workflow_id IS NULL)
+    OR p.pipeline_workflow_id = $2::uuid
+    OR EXISTS (
+        SELECT 1 FROM issue_workflow pipeline
+        WHERE pipeline.id = p.pipeline_workflow_id
+          AND position($2::uuid::text in pipeline.factory::text) > 0
+    )
+    OR EXISTS (
+        SELECT 1 FROM issue i
+        WHERE i.project_id = p.id AND i.workflow_id = $2::uuid
+    ))
+ORDER BY p.created_at, p.id
+`
+
+type ListProjectsFollowingIssueWorkflowParams struct {
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	WorkflowID  pgtype.UUID `json:"workflow_id"`
+	IsDefault   bool        `json:"is_default"`
+}
+
+// Every project with tasks that follow the workflow, or can: it is the
+// project's own, a studio of its pipeline, or set on one of its issues.
+func (q *Queries) ListProjectsFollowingIssueWorkflow(ctx context.Context, arg ListProjectsFollowingIssueWorkflowParams) ([]Project, error) {
+	rows, err := q.db.Query(ctx, listProjectsFollowingIssueWorkflow, arg.WorkspaceID, arg.WorkflowID, arg.IsDefault)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Project{}
+	for rows.Next() {
+		var i Project
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.Title,
+			&i.Description,
+			&i.Icon,
+			&i.Status,
+			&i.LeadType,
+			&i.LeadID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Priority,
+			&i.StartDate,
+			&i.DueDate,
+			&i.WorkflowID,
+			&i.CreatorType,
+			&i.CreatorID,
+			&i.Visibility,
+			&i.ArchivedAt,
+			&i.ArchivedByType,
+			&i.ArchivedByID,
+			&i.FolderID,
+			&i.LeadAgentID,
+			&i.ChatSessionID,
+			&i.DescriptionRevision,
+			&i.OverviewUpdatedAt,
+			&i.ResourcesUpdatedAt,
+			&i.CheckinEnabled,
+			&i.CheckinIntervalSeconds,
+			&i.CheckinPausedReason,
+			&i.CheckinLastCheckedAt,
+			&i.CheckinLastOutcome,
+			&i.CheckinLastNote,
+			&i.CheckinLastTaskID,
+			&i.CheckinLastSilentTaskID,
+			&i.CheckinNextAt,
+			&i.CheckinLastActivityAt,
+			&i.CheckinLastOverviewHash,
+			&i.CheckinLastResourcesHash,
+			&i.CheckinQuietHours,
+			&i.CheckinInstructions,
+			&i.CheckinDailyTime,
+			&i.ChannelCheckinUserID,
+			&i.PipelineWorkflowID,
+			&i.UnattendedMergeAllowed,
+			&i.VersionWorkflowID,
+			&i.ReopenForbidden,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listProjectsUsingDefaultIssueWorkflow = `-- name: ListProjectsUsingDefaultIssueWorkflow :many
-SELECT id, workspace_id, title, description, icon, status, lead_type, lead_id, created_at, updated_at, priority, start_date, due_date, workflow_id, creator_type, creator_id, visibility, archived_at, archived_by_type, archived_by_id, folder_id, lead_agent_id, chat_session_id, description_revision, overview_updated_at, resources_updated_at, checkin_enabled, checkin_interval_seconds, checkin_paused_reason, checkin_last_checked_at, checkin_last_outcome, checkin_last_note, checkin_last_task_id, checkin_last_silent_task_id, checkin_next_at, checkin_last_activity_at, checkin_last_overview_hash, checkin_last_resources_hash, checkin_quiet_hours, checkin_instructions, checkin_daily_time, channel_checkin_user_id FROM project
+SELECT id, workspace_id, title, description, icon, status, lead_type, lead_id, created_at, updated_at, priority, start_date, due_date, workflow_id, creator_type, creator_id, visibility, archived_at, archived_by_type, archived_by_id, folder_id, lead_agent_id, chat_session_id, description_revision, overview_updated_at, resources_updated_at, checkin_enabled, checkin_interval_seconds, checkin_paused_reason, checkin_last_checked_at, checkin_last_outcome, checkin_last_note, checkin_last_task_id, checkin_last_silent_task_id, checkin_next_at, checkin_last_activity_at, checkin_last_overview_hash, checkin_last_resources_hash, checkin_quiet_hours, checkin_instructions, checkin_daily_time, channel_checkin_user_id, pipeline_workflow_id, unattended_merge_allowed, version_workflow_id, reopen_forbidden FROM project
 WHERE workspace_id = $1::uuid
   AND workflow_id IS NULL
 ORDER BY created_at, id
@@ -410,6 +581,10 @@ func (q *Queries) ListProjectsUsingDefaultIssueWorkflow(ctx context.Context, wor
 			&i.CheckinInstructions,
 			&i.CheckinDailyTime,
 			&i.ChannelCheckinUserID,
+			&i.PipelineWorkflowID,
+			&i.UnattendedMergeAllowed,
+			&i.VersionWorkflowID,
+			&i.ReopenForbidden,
 		); err != nil {
 			return nil, err
 		}
@@ -422,7 +597,7 @@ func (q *Queries) ListProjectsUsingDefaultIssueWorkflow(ctx context.Context, wor
 }
 
 const listProjectsUsingIssueWorkflow = `-- name: ListProjectsUsingIssueWorkflow :many
-SELECT id, workspace_id, title, description, icon, status, lead_type, lead_id, created_at, updated_at, priority, start_date, due_date, workflow_id, creator_type, creator_id, visibility, archived_at, archived_by_type, archived_by_id, folder_id, lead_agent_id, chat_session_id, description_revision, overview_updated_at, resources_updated_at, checkin_enabled, checkin_interval_seconds, checkin_paused_reason, checkin_last_checked_at, checkin_last_outcome, checkin_last_note, checkin_last_task_id, checkin_last_silent_task_id, checkin_next_at, checkin_last_activity_at, checkin_last_overview_hash, checkin_last_resources_hash, checkin_quiet_hours, checkin_instructions, checkin_daily_time, channel_checkin_user_id FROM project
+SELECT id, workspace_id, title, description, icon, status, lead_type, lead_id, created_at, updated_at, priority, start_date, due_date, workflow_id, creator_type, creator_id, visibility, archived_at, archived_by_type, archived_by_id, folder_id, lead_agent_id, chat_session_id, description_revision, overview_updated_at, resources_updated_at, checkin_enabled, checkin_interval_seconds, checkin_paused_reason, checkin_last_checked_at, checkin_last_outcome, checkin_last_note, checkin_last_task_id, checkin_last_silent_task_id, checkin_next_at, checkin_last_activity_at, checkin_last_overview_hash, checkin_last_resources_hash, checkin_quiet_hours, checkin_instructions, checkin_daily_time, channel_checkin_user_id, pipeline_workflow_id, unattended_merge_allowed, version_workflow_id, reopen_forbidden FROM project
 WHERE workspace_id = $1::uuid
   AND workflow_id = $2::uuid
 ORDER BY created_at, id
@@ -485,6 +660,10 @@ func (q *Queries) ListProjectsUsingIssueWorkflow(ctx context.Context, arg ListPr
 			&i.CheckinInstructions,
 			&i.CheckinDailyTime,
 			&i.ChannelCheckinUserID,
+			&i.PipelineWorkflowID,
+			&i.UnattendedMergeAllowed,
+			&i.VersionWorkflowID,
+			&i.ReopenForbidden,
 		); err != nil {
 			return nil, err
 		}
@@ -497,7 +676,7 @@ func (q *Queries) ListProjectsUsingIssueWorkflow(ctx context.Context, arg ListPr
 }
 
 const lockProjectForWorkflowChange = `-- name: LockProjectForWorkflowChange :one
-SELECT id, workspace_id, title, description, icon, status, lead_type, lead_id, created_at, updated_at, priority, start_date, due_date, workflow_id, creator_type, creator_id, visibility, archived_at, archived_by_type, archived_by_id, folder_id, lead_agent_id, chat_session_id, description_revision, overview_updated_at, resources_updated_at, checkin_enabled, checkin_interval_seconds, checkin_paused_reason, checkin_last_checked_at, checkin_last_outcome, checkin_last_note, checkin_last_task_id, checkin_last_silent_task_id, checkin_next_at, checkin_last_activity_at, checkin_last_overview_hash, checkin_last_resources_hash, checkin_quiet_hours, checkin_instructions, checkin_daily_time, channel_checkin_user_id FROM project
+SELECT id, workspace_id, title, description, icon, status, lead_type, lead_id, created_at, updated_at, priority, start_date, due_date, workflow_id, creator_type, creator_id, visibility, archived_at, archived_by_type, archived_by_id, folder_id, lead_agent_id, chat_session_id, description_revision, overview_updated_at, resources_updated_at, checkin_enabled, checkin_interval_seconds, checkin_paused_reason, checkin_last_checked_at, checkin_last_outcome, checkin_last_note, checkin_last_task_id, checkin_last_silent_task_id, checkin_next_at, checkin_last_activity_at, checkin_last_overview_hash, checkin_last_resources_hash, checkin_quiet_hours, checkin_instructions, checkin_daily_time, channel_checkin_user_id, pipeline_workflow_id, unattended_merge_allowed, version_workflow_id, reopen_forbidden FROM project
 WHERE id = $1::uuid
   AND workspace_id = $2::uuid
 FOR UPDATE
@@ -555,6 +734,10 @@ func (q *Queries) LockProjectForWorkflowChange(ctx context.Context, arg LockProj
 		&i.CheckinInstructions,
 		&i.CheckinDailyTime,
 		&i.ChannelCheckinUserID,
+		&i.PipelineWorkflowID,
+		&i.UnattendedMergeAllowed,
+		&i.VersionWorkflowID,
+		&i.ReopenForbidden,
 	)
 	return i, err
 }
@@ -686,7 +869,7 @@ UPDATE project SET
     updated_at = now()
 WHERE id = $2::uuid
   AND workspace_id = $3::uuid
-RETURNING id, workspace_id, title, description, icon, status, lead_type, lead_id, created_at, updated_at, priority, start_date, due_date, workflow_id, creator_type, creator_id, visibility, archived_at, archived_by_type, archived_by_id, folder_id, lead_agent_id, chat_session_id, description_revision, overview_updated_at, resources_updated_at, checkin_enabled, checkin_interval_seconds, checkin_paused_reason, checkin_last_checked_at, checkin_last_outcome, checkin_last_note, checkin_last_task_id, checkin_last_silent_task_id, checkin_next_at, checkin_last_activity_at, checkin_last_overview_hash, checkin_last_resources_hash, checkin_quiet_hours, checkin_instructions, checkin_daily_time, channel_checkin_user_id
+RETURNING id, workspace_id, title, description, icon, status, lead_type, lead_id, created_at, updated_at, priority, start_date, due_date, workflow_id, creator_type, creator_id, visibility, archived_at, archived_by_type, archived_by_id, folder_id, lead_agent_id, chat_session_id, description_revision, overview_updated_at, resources_updated_at, checkin_enabled, checkin_interval_seconds, checkin_paused_reason, checkin_last_checked_at, checkin_last_outcome, checkin_last_note, checkin_last_task_id, checkin_last_silent_task_id, checkin_next_at, checkin_last_activity_at, checkin_last_overview_hash, checkin_last_resources_hash, checkin_quiet_hours, checkin_instructions, checkin_daily_time, channel_checkin_user_id, pipeline_workflow_id, unattended_merge_allowed, version_workflow_id, reopen_forbidden
 `
 
 type SetProjectWorkflowParams struct {
@@ -741,6 +924,10 @@ func (q *Queries) SetProjectWorkflow(ctx context.Context, arg SetProjectWorkflow
 		&i.CheckinInstructions,
 		&i.CheckinDailyTime,
 		&i.ChannelCheckinUserID,
+		&i.PipelineWorkflowID,
+		&i.UnattendedMergeAllowed,
+		&i.VersionWorkflowID,
+		&i.ReopenForbidden,
 	)
 	return i, err
 }

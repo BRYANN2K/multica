@@ -34,7 +34,8 @@ func (q *Queries) IssueSharesPullRequestWithParent(ctx context.Context, arg Issu
 }
 
 const listIssuePullRequestBases = `-- name: ListIssuePullRequestBases :many
-SELECT pr.id, pr.repo_owner, pr.repo_name, COALESCE(pr.base_ref, '')::text AS base_ref
+SELECT pr.id, pr.repo_owner, pr.repo_name, COALESCE(pr.base_ref, '')::text AS base_ref,
+       COALESCE(pr.branch, '')::text AS head_ref
 FROM github_pull_request pr
 JOIN issue_pull_request ipr ON ipr.pull_request_id = pr.id
 WHERE ipr.issue_id = $1 AND pr.state <> 'closed'
@@ -45,10 +46,12 @@ type ListIssuePullRequestBasesRow struct {
 	RepoOwner string      `json:"repo_owner"`
 	RepoName  string      `json:"repo_name"`
 	BaseRef   string      `json:"base_ref"`
+	HeadRef   string      `json:"head_ref"`
 }
 
 // The GitHub pull requests of a task that are merged or may still be, with the
-// branch each goes into. A base nobody reported is an empty string.
+// branches each comes from and goes into. A branch nobody reported is an empty
+// string.
 func (q *Queries) ListIssuePullRequestBases(ctx context.Context, issueID pgtype.UUID) ([]ListIssuePullRequestBasesRow, error) {
 	rows, err := q.db.Query(ctx, listIssuePullRequestBases, issueID)
 	if err != nil {
@@ -63,6 +66,7 @@ func (q *Queries) ListIssuePullRequestBases(ctx context.Context, issueID pgtype.
 			&i.RepoOwner,
 			&i.RepoName,
 			&i.BaseRef,
+			&i.HeadRef,
 		); err != nil {
 			return nil, err
 		}
@@ -75,23 +79,26 @@ func (q *Queries) ListIssuePullRequestBases(ctx context.Context, issueID pgtype.
 }
 
 const listReleaseRepositories = `-- name: ListReleaseRepositories :many
-SELECT r.project_id, r.resource_ref, r.release_branch_since
+SELECT r.id, r.project_id, r.resource_ref, r.release_branch_since, r.release_roads_since
 FROM project_resource r
 JOIN project p ON p.id = r.project_id
 WHERE r.workspace_id = $1
   AND r.resource_type = 'github_repo'
-  AND COALESCE(r.resource_ref->>'release_branch', '') <> ''
+  AND (COALESCE(r.resource_ref->>'release_branch', '') <> '' OR r.resource_ref ? 'release_roads')
   AND p.archived_at IS NULL
 ORDER BY r.created_at, r.id
 `
 
 type ListReleaseRepositoriesRow struct {
+	ID                 pgtype.UUID        `json:"id"`
 	ProjectID          pgtype.UUID        `json:"project_id"`
 	ResourceRef        []byte             `json:"resource_ref"`
 	ReleaseBranchSince pgtype.Timestamptz `json:"release_branch_since"`
+	ReleaseRoadsSince  pgtype.Timestamptz `json:"release_roads_since"`
 }
 
-// Every repository of a project in use that names the branch it publishes from.
+// Every repository of a project in use that names the branch it publishes from,
+// or the roads of its versions.
 func (q *Queries) ListReleaseRepositories(ctx context.Context, workspaceID pgtype.UUID) ([]ListReleaseRepositoriesRow, error) {
 	rows, err := q.db.Query(ctx, listReleaseRepositories, workspaceID)
 	if err != nil {
@@ -101,7 +108,13 @@ func (q *Queries) ListReleaseRepositories(ctx context.Context, workspaceID pgtyp
 	items := []ListReleaseRepositoriesRow{}
 	for rows.Next() {
 		var i ListReleaseRepositoriesRow
-		if err := rows.Scan(&i.ProjectID, &i.ResourceRef, &i.ReleaseBranchSince); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.ProjectID,
+			&i.ResourceRef,
+			&i.ReleaseBranchSince,
+			&i.ReleaseRoadsSince,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -142,7 +155,6 @@ func (q *Queries) NotePullRequestRelease(ctx context.Context, arg NotePullReques
 }
 
 const setGitHubPullRequestBaseRef = `-- name: SetGitHubPullRequestBaseRef :exec
-
 UPDATE github_pull_request SET base_ref = $1::text
 WHERE id = $2 AND base_ref IS DISTINCT FROM $1::text
 `
@@ -152,11 +164,27 @@ type SetGitHubPullRequestBaseRefParams struct {
 	ID      pgtype.UUID `json:"id"`
 }
 
+func (q *Queries) SetGitHubPullRequestBaseRef(ctx context.Context, arg SetGitHubPullRequestBaseRefParams) error {
+	_, err := q.db.Exec(ctx, setGitHubPullRequestBaseRef, arg.BaseRef, arg.ID)
+	return err
+}
+
+const setGitHubPullRequestReverts = `-- name: SetGitHubPullRequestReverts :exec
+
+UPDATE github_pull_request SET reverts_number = $1
+WHERE id = $2 AND reverts_number IS DISTINCT FROM $1
+`
+
+type SetGitHubPullRequestRevertsParams struct {
+	RevertsNumber pgtype.Int4 `json:"reverts_number"`
+	ID            pgtype.UUID `json:"id"`
+}
+
 // =====================
 // After a merge: where the task goes, and what publishes
 // =====================
-func (q *Queries) SetGitHubPullRequestBaseRef(ctx context.Context, arg SetGitHubPullRequestBaseRefParams) error {
-	_, err := q.db.Exec(ctx, setGitHubPullRequestBaseRef, arg.BaseRef, arg.ID)
+func (q *Queries) SetGitHubPullRequestReverts(ctx context.Context, arg SetGitHubPullRequestRevertsParams) error {
+	_, err := q.db.Exec(ctx, setGitHubPullRequestReverts, arg.RevertsNumber, arg.ID)
 	return err
 }
 

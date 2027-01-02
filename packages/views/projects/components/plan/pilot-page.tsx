@@ -3,7 +3,7 @@
 // Pilot: what waits for the person on the left, the one thing being read on the
 // right. The whole plan and what was done are one tab away.
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useWorkspacePresenceMap } from "@multica/core/agents";
@@ -14,6 +14,7 @@ import { inboxListOptions } from "@multica/core/inbox/queries";
 import { useWorkspacePaths } from "@multica/core/paths";
 import { usePilotPlaceStore } from "@multica/core/projects/plan-place-store";
 import type { InboxItem, Project } from "@multica/core/types";
+import { useWindowStore } from "@multica/core/window";
 import { Button } from "@multica/ui/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@multica/ui/components/ui/select";
 import { Skeleton } from "@multica/ui/components/ui/skeleton";
@@ -59,6 +60,8 @@ export function PilotPage() {
   const { searchParams } = useNavigation();
   const asked = searchParams.get("plan");
   const tab: PilotTab = asked === "all" || asked === "done" ? asked : "todo";
+  // In the Studio frame a task is read in its studio, never in a side preview.
+  const Host = useWindowStore((s) => s.frame === "studio") ? Fragment : IssuePeekHost;
   const wsId = useWorkspaceId();
   const decisions = useDecisions(wsId);
   const stored = usePilotPlaceStore((s) => s.places[wsId]?.project);
@@ -99,7 +102,7 @@ export function PilotPage() {
           </div>
         )}
       </PilotHeader>
-      <IssuePeekHost>
+      <Host>
         {tab === "all" ? (
           <PlanView />
         ) : tab === "done" ? (
@@ -107,7 +110,7 @@ export function PilotPage() {
         ) : (
           <ToDecide wsId={wsId} decisions={decisions} shown={shown} project={plan.projects.find((p) => p.id === project)} />
         )}
-      </IssuePeekHost>
+      </Host>
     </div>
   );
 }

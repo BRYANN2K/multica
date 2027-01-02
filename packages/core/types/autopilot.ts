@@ -1,8 +1,9 @@
+import type { AutomationAppEvent } from "./automation";
 import type { CheckinQuietHours } from "./project";
 
 export type AutopilotStatus = "active" | "paused" | "archived";
 
-export type AutopilotExecutionMode = "create_issue" | "run_only";
+export type AutopilotExecutionMode = "create_issue" | "run_only" | "findings";
 
 // `assignee_type` selects which polymorphic actor backs the autopilot:
 // "agent" → assignee_id references agent(id); "squad" → assignee_id references
@@ -10,7 +11,7 @@ export type AutopilotExecutionMode = "create_issue" | "run_only";
 // Path A). Older servers omit this field — callers should default to "agent".
 export type AutopilotAssigneeType = "agent" | "squad";
 
-export type AutopilotTriggerKind = "schedule" | "webhook" | "api";
+export type AutopilotTriggerKind = "schedule" | "webhook" | "api" | "event";
 
 // `skipped` is emitted by the backend pre-flight admission check
 // (assignee runtime offline at dispatch time, MUL-1899). The frontend MUST
@@ -23,7 +24,7 @@ export type AutopilotRunStatus =
   | "failed"
   | "skipped";
 
-export type AutopilotRunSource = "schedule" | "manual" | "webhook" | "api";
+export type AutopilotRunSource = "schedule" | "manual" | "webhook" | "api" | "event";
 
 /** One enabled schedule of a listed autopilot. */
 export interface AutopilotSchedule {
@@ -135,6 +136,8 @@ export interface AutopilotTrigger {
   // event_filters is only present for webhook triggers. Null/empty means
   // "accept all events".
   event_filters?: WebhookEventFilter[] | null;
+  // app_event is only present for event triggers.
+  app_event?: AutomationAppEvent;
   last_fired_at: string | null;
   created_at: string;
   updated_at: string;
@@ -217,6 +220,8 @@ export interface CreateAutopilotTriggerRequest {
   label?: string;
   // event_filters is only meaningful for webhook triggers.
   event_filters?: WebhookEventFilter[];
+  // app_event is required for, and only valid on, event triggers.
+  app_event?: AutomationAppEvent;
 }
 
 export interface UpdateAutopilotTriggerRequest {

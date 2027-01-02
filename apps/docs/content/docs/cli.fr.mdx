@@ -284,6 +284,31 @@ multica issue lane MUL-123 short
 multica issue lane MUL-123 --clear
 multica issue verdict set MUL-123 --criterion "L’export conserve les accents" --result fail --note "é est écrit ?"
 multica issue verdict list MUL-123
+multica issue case set MUL-123 --case "Deux exports en même temps" --result fail --blocking --note "Le deuxième fichier est vide"
+multica issue case set MUL-123 --annoyance "Le bouton bouge quand la liste se charge"
+multica issue case list MUL-123
+```
+
+`case set` enregistre ce qui a été essayé au-delà des critères, et `--annoyance` ce qui marche mais gêne. Les deux s’affichent à l’étape qui les a enregistrés. `--result running` désigne ce qui est essayé en ce moment, et `--blocking` un échec qui empêche la tâche d’avancer.
+
+### Passer le travail et préparer les versions
+
+Dans un projet dont le workflow est un pipeline de studios, passez une tâche à un autre studio avec ce qui a été décidé, renvoyez une question ou transformez des constats en tâches liées. Chaque commande peut être répétée : le même acte donne la même tâche.
+
+```bash
+multica issue pass MUL-123 --workflow <studio-workflow> --contract-file contract.json
+multica issue handoffs MUL-123
+multica issue ask-back MUL-124 --question "Which of the two screens stays?"
+multica issue findings MUL-123 --file findings.json
+```
+
+Un dépôt peut nommer les chemins que prennent ses versions, de la branche où le travail se rassemble à celle qui publie. Lisez ensuite ce qui attend et préparez la prochaine version :
+
+```bash
+multica project resource update <project-id> <resource-id> --release-roads-file roads.json
+multica project delivery <project-id> --version-workflow <workflow>
+multica project versions <project-id>
+multica project prepare-version <project-id>
 ```
 
 ## Rechercher dans la discussion en cours [#chat-history]

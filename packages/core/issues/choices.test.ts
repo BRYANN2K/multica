@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import type { TimelineEntry } from "../types";
-import { choicesIn, readChoices } from "./choices";
+import { usePlanStore } from "../projects/plan-store";
+import { choicesIn, DEFAULT_CHOICE_WORDS, FORMER_CHOICE_WORDS, readChoices } from "./choices";
 
 const WORDS = "Choix, Choices";
 const comment = (id: string, content: string, patch = {}) =>
@@ -28,4 +29,15 @@ it("takes the newest agent's report that declares some", () => {
   ];
   expect(readChoices(timeline, WORDS)).toMatchObject({ commentId: "2", text: "- new" });
   expect(readChoices([comment("3", "Done.")], WORDS)).toBeNull();
+});
+
+it("knows the title the app itself gives the section, also when the earlier default was saved", () => {
+  for (const title of ["Choix", "Décidé sans vous", "Decided without you"]) {
+    expect(choicesIn(`## ${title}\n\n- A`, DEFAULT_CHOICE_WORDS)).toBe("- A");
+  }
+  const merge = usePlanStore.persist.getOptions().merge!;
+  const now = usePlanStore.getState();
+  const words = (choiceWords: string) => merge({ settings: { choiceWords } }, now).settings.choiceWords;
+  expect(words(FORMER_CHOICE_WORDS)).toBe(DEFAULT_CHOICE_WORDS);
+  expect(words("My choices")).toBe("My choices");
 });

@@ -1,0 +1,377 @@
+{
+  "editor": {
+    "title": "Pontos de partida",
+    "none": "Sem nenhum, uma tarefa nova é só uma caixa de mensagem.",
+    "add": "Adicionar um ponto de partida",
+    "add_template": "A partir de um modelo",
+    "new_name": "Novo ponto de partida",
+    "name": "Nome",
+    "help": "Uma linha de ajuda",
+    "example": "Um exemplo",
+    "labels": "Etiquetas do Linear ou GitHub que indicam isso, separadas por vírgulas",
+    "color": "Cor",
+    "lane": "Raia que abre",
+    "lane_default": "A raia padrão",
+    "sections": "Seções do dossiê",
+    "section_add": "Adicionar uma seção",
+    "section_new": "Nova seção",
+    "section_title": "Título da seção",
+    "section_help": "O que entra nela",
+    "section_kind": "Tipo de seção",
+    "key": "Chave para agentes e CLI",
+    "fields": "Perguntado no início",
+    "field_add": "Adicionar uma pergunta",
+    "field_new": "Nova pergunta",
+    "field_label": "Pergunta",
+    "field_long": "Várias linhas",
+    "field_required": "Obrigatória",
+    "audit": "Uma auditoria: olha e não muda nada",
+    "areas": "O que pode ser olhado",
+    "area_add": "Adicionar um item a olhar",
+    "area_new": "Nova área",
+    "area_name": "Nome",
+    "area_help": "O que cobre",
+    "move_up": "Subir",
+    "move_down": "Descer",
+    "remove": "Remover {{name}}",
+    "invalid": "“{{name}}” precisa de um nome, e cada parte de uma chave própria.",
+    "passing": "Quando uma tarefa é repassada",
+    "passing_to": "A tarefa vai para",
+    "passing_stay": "Fica na sua etapa",
+    "contract": "O que ela leva",
+    "contract_name": "Nome do campo",
+    "contract_add": "Adicionar um campo",
+    "contract_new": "Novo campo",
+    "contract_remove": "Remover {{name}}",
+    "contract_key": "Preenchido pela parte do dossiê com a chave “{{key}}”.",
+    "contract_invalid": "Cada campo precisa de um nome e de uma chave própria.",
+    "contract_source": "O que o preenche",
+    "contract_source_none": "Quem passa a tarefa",
+    "contract_source_screens": "As telas aprovadas",
+    "first_step_done": "Escrevê-la conclui a primeira etapa",
+    "first_step_done_note": "Com os campos respondidos, a tarefa começa na etapa seguinte."
+  },
+  "kind": {
+    "text": "Texto",
+    "list": "Lista",
+    "options": "Opções a comparar",
+    "criteria": "Critérios",
+    "sources": "Fontes",
+    "findings": "Achados",
+    "unchecked": "Não verificado",
+    "code": "Código lido",
+    "diagram": "Diagrama"
+  },
+  "templates": {
+    "feature": {
+      "name": "Funcionalidade",
+      "help": "Uma parte real do produto: pesquisar, debater, desenhar.",
+      "fields": {
+        "appetite": "Quanto tempo isso merece?"
+      },
+      "sections": {
+        "pitch": {
+          "title": "Proposta",
+          "help": "O problema e a menor resposta útil."
+        },
+        "sources": {
+          "title": "O que existe",
+          "help": "Links lidos e o que cada um diz."
+        },
+        "code": {
+          "title": "Código",
+          "help": "Os arquivos lidos, o que cada um faz e se precisa mudar."
+        },
+        "diagram": {
+          "title": "Desenho do sistema",
+          "help": "Quem faz o quê, em ordem. Marque o que precisa ser criado."
+        },
+        "options": {
+          "title": "Opções",
+          "help": "Dois ou três caminhos, incluindo não fazer nada."
+        },
+        "criteria": {
+          "title": "Critérios",
+          "help": "Uma linha numerada cada: AC-1, AC-2..."
+        },
+        "appetite": {
+          "title": "Apetite",
+          "help": "O tempo que merece, não uma estimativa."
+        },
+        "out_of_scope": {
+          "title": "Fora do escopo",
+          "help": "O que não será feito."
+        }
+      }
+    },
+    "bug": {
+      "name": "Bug",
+      "help": "Reproduzir, achar a causa e corrigir.",
+      "fields": {
+        "repro": "Como ver"
+      },
+      "sections": {
+        "repro": {
+          "title": "Como ver",
+          "help": "Passos, o que acontece e o que deveria."
+        },
+        "cause": {
+          "title": "Causa",
+          "help": "Por que acontece, com a prova."
+        },
+        "criteria": {
+          "title": "Critérios",
+          "help": "O que deve valer depois da correção."
+        }
+      }
+    },
+    "decision": {
+      "name": "Uma questão a decidir",
+      "help": "Quer-se uma resposta, não código.",
+      "sections": {
+        "question": {
+          "title": "Questão",
+          "help": "O que precisa ser decidido e até quando."
+        },
+        "options": {
+          "title": "Opções",
+          "help": "Cada resposta, com o seu custo."
+        },
+        "sources": {
+          "title": "Fontes",
+          "help": "Links lidos e o que cada um diz."
+        }
+      }
+    },
+    "audit": {
+      "name": "Auditoria",
+      "help": "Olhar o que existe sem mudar nada. Cada achado pode virar tarefa.",
+      "fields": {
+        "scope": "O que verificar primeiro?"
+      },
+      "sections": {
+        "findings": {
+          "title": "Achados",
+          "help": "Cada um com gravidade, fonte e prova."
+        },
+        "holds": {
+          "title": "O que se sustenta",
+          "help": "O que foi verificado e está bem."
+        },
+        "unchecked": {
+          "title": "Não verificado",
+          "help": "O que ficou de fora e por quê."
+        }
+      },
+      "areas": {
+        "product": {
+          "name": "Produto",
+          "help": "O que falta, não é usado ou se contradiz"
+        },
+        "use": {
+          "name": "Facilidade de uso",
+          "help": "Jornadas, acessibilidade, consistência"
+        },
+        "code": {
+          "name": "Código",
+          "help": "Segurança, dívida, testes, velocidade"
+        },
+        "running": {
+          "name": "Em produção",
+          "help": "Erros, lentidão, backups, custos"
+        }
+      }
+    }
+  },
+  "start": {
+    "title": "De onde partimos?",
+    "lead": "Escolha, ou simplesmente escreva. O tipo pode mudar no caminho.",
+    "example": "Exemplo: {{example}}",
+    "required": "(obrigatório)",
+    "field_missing": "Esta resposta é necessária para começar.",
+    "guest": "Convidados não podem começar tarefas aqui.",
+    "no_project": "Escolha primeiro o projeto.",
+    "nothing": "Escreva primeiro algumas palavras.",
+    "no_area": "Escolha pelo menos uma coisa para olhar.",
+    "failed": "A tarefa não foi criada. O que você escreveu foi mantido.",
+    "message": "Primeira mensagem",
+    "greeting": "Conte com as suas palavras. O que precisa ser lido é lido, e o dossiê certo é preparado.",
+    "greeting_plain": "Diga o que precisa com as suas palavras.",
+    "greeting_hint": "Você também pode colar um link, uma imagem ou uma mensagem que recebeu.",
+    "other": "Outros pontos de partida",
+    "begin": "Começar",
+    "begin_hint": "Uma tarefa é criada e o trabalho começa.",
+    "placeholder": "Do que se trata?",
+    "links": "Issues vinculadas",
+    "link": "Vincular uma issue de outra ferramenta",
+    "link_add": "Adicionar",
+    "link_bad": "Isto não é um endereço web.",
+    "link_remove": "Remover {{url}}",
+    "project": "Projeto",
+    "project_choose": "Escolher um projeto",
+    "send": "Criar a tarefa",
+    "attach": "Anexar",
+    "file": "Adicionar arquivos",
+    "person": "Quem assume: {{name}}",
+    "person_choose": "Escolher quem assume"
+  },
+  "view": {
+    "none": "Esta tarefa não tem dossiê",
+    "none_hint": "A descrição não está organizada em seções.",
+    "open_sheet": "Abrir a ficha da tarefa",
+    "lead": "O dossiê se preenche durante a conversa. Clique em uma parte para falar dela.",
+    "lead_guest": "O dossiê se preenche enquanto a equipe conversa.",
+    "lead_past": "O dossiê como está agora, somente leitura.",
+    "pick_start": "Escolha um ponto de partida para organizar o dossiê.",
+    "request": "Pedido",
+    "more": "Mostrar tudo",
+    "less": "Mostrar menos",
+    "start_choose": "Ponto de partida",
+    "start_change": "Mudar o ponto de partida: {{name}}",
+    "start_failed": "O ponto de partida não mudou",
+    "chip": "Dossiê",
+    "talk_about": "Falar desta parte",
+    "just_changed": "Acabou de mudar",
+    "unsaved": "Texto não salvo",
+    "unknown_writer": "Autor desconhecido",
+    "nothing_yet": "Nada ainda.",
+    "write": "Escrever",
+    "write_here": "Escreva aqui",
+    "edit": "Editar {{name}}",
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "retry": "Tentar de novo",
+    "save_failed": "Não foi salvo. Seu texto foi mantido.",
+    "opens_outside": "abre fora"
+  },
+  "state": {
+    "empty": "Vazio",
+    "settled": "Decidido",
+    "to_settle": "A decidir",
+    "criteria_one": "{{count}} critério",
+    "criteria_other": "{{count}} critérios",
+    "sources_one": "{{count}} fonte",
+    "sources_other": "{{count}} fontes",
+    "items_one": "{{count}} item",
+    "items_other": "{{count}} itens",
+    "unchecked_one": "{{count}} ponto",
+    "unchecked_other": "{{count}} pontos",
+    "files_one": "{{count}} arquivo lido",
+    "files_other": "{{count}} arquivos lidos",
+    "proposal": "Proposta",
+    "kept": "{{kept}} mantidos de {{count}}"
+  },
+  "part": {
+    "exists": "Existe",
+    "change": "A alterar",
+    "create": "A criar",
+    "leads": "Leva a {{names}}",
+    "go_to": "Ir para {{name}}"
+  },
+  "objection": {
+    "by": "Contestado por {{name}}: {{text}}",
+    "answer": "{{name}} responde: {{text}}",
+    "settle": "Resolver",
+    "settled_one": "{{count}} objeção resolvida",
+    "settled_other": "{{count}} objeções resolvidas",
+    "object": "Contestar {{name}}",
+    "why": "Por quê, em uma linha",
+    "say": "Contestar",
+    "failed": "A objeção não foi salva",
+    "settle_this": "Resolver a objeção de {{name}}: {{text}}"
+  },
+  "source": {
+    "doc": "Documentação",
+    "official": "Fonte oficial",
+    "code": "Código",
+    "issue": "Issue"
+  },
+  "options": {
+    "chosen": "Escolhida",
+    "choose": "Escolher esta",
+    "choose_instead": "Escolher esta no lugar",
+    "why": "Por que {{name}}?",
+    "confirm": "Escolher"
+  },
+  "conflict": {
+    "title": "Esta parte mudou enquanto você escrevia",
+    "title_by": "{{name}} mudou esta parte enquanto você escrevia",
+    "theirs": "Como está agora",
+    "mine": "Seu texto",
+    "take_theirs": "Manter o que está lá",
+    "keep_mine": "Substituir pelo meu",
+    "keep_both": "Manter os dois e continuar"
+  },
+  "history": {
+    "open": "Versões anteriores de {{name}}",
+    "title": "Versões de {{name}}",
+    "versions": "Versões",
+    "now": "Atual",
+    "none": "Nenhuma versão anterior foi guardada.",
+    "empty": "Vazio naquele momento.",
+    "failed": "Não foi possível ler as versões.",
+    "restore": "Restaurar esta versão",
+    "changed": "Esta parte mudou nesse meio-tempo. Releia primeiro."
+  },
+  "severity": {
+    "high": "Alta",
+    "medium": "Média",
+    "low": "Baixa",
+    "none": "Sem nota"
+  },
+  "audit": {
+    "areas": "O que olhamos",
+    "areas_of": "{{kept}} de {{count}}",
+    "keep": "Manter: {{name}}",
+    "studio_of": "Estúdio para “{{name}}”:",
+    "studio_choose": "Escolher um estúdio",
+    "create_one": "Criar a tarefa",
+    "create_other": "Criar {{count}} tarefas",
+    "homeless_one": "{{count}} achado mantido ainda não tem estúdio.",
+    "homeless_other": "{{count}} achados mantidos ainda não têm estúdio.",
+    "none_left": "Nenhum achado mantido falta virar tarefa.",
+    "nothing_changed": "Nada muda até você criá-las.",
+    "no_pipeline": "Este projeto não tem estúdios para receber os achados.",
+    "source": "Fonte:",
+    "ask_one": "Criar a tarefa desta auditoria?",
+    "ask_other": "Criar as {{count}} tarefas desta auditoria?",
+    "ask_hint": "Cada uma vai para o estúdio que pode resolvê-la, vinculada a esta auditoria. O relatório fica em Documentos.",
+    "created_one": "Tarefa criada",
+    "created_other": "{{count}} tarefas criadas",
+    "create_failed": "Algumas tarefas não foram criadas. Tentar de novo cria só essas.",
+    "report": "Relatório em Documentos",
+    "report_keep": "Guardar o relatório em Documentos",
+    "report_failed": "O relatório não foi guardado em Documentos"
+  },
+  "pass": {
+    "title": "O que vem agora",
+    "lead": "Leia o que sairia e depois escolha.",
+    "open_dialog": "Decidir o que vem agora",
+    "leaves": "O que sai",
+    "criteria_one": "{{count}} critério",
+    "criteria_other": "{{count}} critérios",
+    "no_criteria": "Nenhum escrito. Nada dirá quando o trabalho está bom.",
+    "unchecked": "Não verificado",
+    "contested": "Ainda contestado",
+    "contested_by": "{{section}}, {{name}}: {{text}}",
+    "open": "Ainda a decidir",
+    "empty": "Ainda vazio",
+    "to": "Passar para",
+    "lane": "Raia em {{name}}",
+    "lane_default": "A raia padrão",
+    "made": "Tarefa vinculada",
+    "no_pipeline": "Esta tarefa não está em nenhum pipeline, então não há estúdio para recebê-la.",
+    "unsupported": "Atualize o servidor para criar tarefas vinculadas daqui.",
+    "failed": "Não foi passada.",
+    "move_failed": "A tarefa não se moveu",
+    "drop": "Descartar",
+    "aside": "Deixar de lado",
+    "rework": "Voltar para {{step}}",
+    "go_none": "Passar adiante",
+    "go": "Passar para {{count}} estúdios",
+    "go_to": "Passar para {{studio}}",
+    "tasks_one": "{{count}} tarefa",
+    "tasks_other": "{{count}} tarefas",
+    "keep_talking": "Continuar conversando"
+  }
+}

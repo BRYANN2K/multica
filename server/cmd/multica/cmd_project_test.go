@@ -41,11 +41,38 @@ func newProjectResourceUpdateTestCmd() *cobra.Command {
 	c.Flags().String("ref-label", "", "")
 	c.Flags().String("execution-mode", "", "")
 	c.Flags().String("ref", "", "")
+	c.Flags().String("design-file", "", "")
 	c.Flags().String("label", "", "")
 	c.Flags().Bool("clear-label", false, "")
 	c.Flags().Int32("position", 0, "")
 	c.Flags().String("output", "json", "")
 	return c
+}
+
+func TestBuildResourceRefFromFlagsKeepsDesignFile(t *testing.T) {
+	current := map[string]any{"url": "https://github.com/example/shop", "design_file": "docs/rules.md"}
+	for _, tc := range []struct {
+		name, flag, value string
+		want              any
+	}{
+		{"another field changes", "ref", "main", "docs/rules.md"},
+		{"another file is chosen", "design-file", "DESIGN.md", "DESIGN.md"},
+		{"an empty value clears it", "design-file", "", nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cmd := newProjectResourceUpdateTestCmd()
+			if err := cmd.Flags().Set(tc.flag, tc.value); err != nil {
+				t.Fatal(err)
+			}
+			ref, _, err := buildResourceRefFromFlags(cmd, "github_repo", current)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if ref["design_file"] != tc.want || ref["url"] != current["url"] {
+				t.Fatalf("ref = %v, want design_file %v", ref, tc.want)
+			}
+		})
+	}
 }
 
 // TestBuildResourceRefFromFlagsGithubMergesHint pins the nit fix from MUL-2662

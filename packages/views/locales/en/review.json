@@ -49,10 +49,11 @@
   "merge": {
     "merge": "Merge",
     "hold": "Hold to merge",
+    "hold_hint": "Press and hold.",
     "failed": "The merge did not start. Try again.",
     "busy": "A merge is already running on this repository.",
     "plan_failed": "The merge could not be prepared.",
-    "into_one": "Merges into {{target}} once {{checks}} passes.",
+    "into_one": "Merges into {{target}} once “{{checks}}” passes.",
     "into_other": "Merges into {{target}} once these pass: {{checks}}."
   }
 }

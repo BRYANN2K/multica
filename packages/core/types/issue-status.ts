@@ -20,12 +20,12 @@ export type IssueStatusShape = (typeof ISSUE_STATUS_SHAPES)[number];
 /** Named symbols a status may carry instead of a shape. */
 export const ISSUE_STATUS_SYMBOLS = [
   "lightbulb", "book-open-text", "clipboard-check", "stamp", "code", "hammer", "shield-check",
-  "shield-alert", "scan-line", "door-open", "flask-conical", "bug", "flame", "list-filter",
+  "shield-alert", "scan-line", "scan", "inbox", "file-text", "door-open", "flask-conical", "bug", "flame", "list-filter",
   "git-merge", "rocket", "radio-tower", "undo-2", "scale", "graduation-cap", "brain", "eye", "ear",
   "map", "compass", "feather", "palette", "camera", "megaphone", "mail", "phone", "truck",
   "package", "wrench", "key-round", "lock", "gauge", "timer", "target", "flag", "crown", "gem",
   "ghost", "skull", "zap", "sparkles", "anchor", "leaf", "sun", "moon", "cloud", "database",
-  "server", "terminal", "puzzle", "layers", "repeat",
+  "server", "terminal", "puzzle", "layers", "repeat", "folder-git", "list-checks", "plus",
 ] as const;
 export type IssueStatusSymbol = (typeof ISSUE_STATUS_SYMBOLS)[number];
 export const ISSUE_STATUS_ICONS = [...ISSUE_STATUS_SHAPES, ...ISSUE_STATUS_SYMBOLS] as const;

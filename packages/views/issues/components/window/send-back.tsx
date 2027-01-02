@@ -17,7 +17,7 @@ import { Textarea } from "@multica/ui/components/ui/textarea";
 import { Undo2 } from "@multica/ui/icons";
 import { escapeMarkdownLabel } from "../../../editor/utils/escape-markdown-label";
 import { useT } from "../../../i18n";
-import { useStatusLabel } from "../../utils/status-label";
+import { useTaskStepLabel } from "../../utils/step-label";
 import { laneOf, useTaskWorkflow } from "../task-flow";
 
 /** The steps of the task's way that come before the one it is in, nearest first. */
@@ -34,7 +34,7 @@ function useEarlierSteps(issue: Issue): IssueStatus[] {
 /** "Send back to…" in the task's own menu. Nothing when there is no step to go back to. */
 export function SendBackItems({ issue }: { issue: Issue }) {
   const { t } = useT("tasks");
-  const labelOf = useStatusLabel(useWorkspaceId());
+  const labelOf = useTaskStepLabel(issue);
   const ask = useSendBackStore((s) => s.ask);
   const steps = useEarlierSteps(issue);
   if (steps.length === 0) return null;
@@ -70,11 +70,9 @@ export function SendBackDialog({ issue }: { issue: Issue }) {
 /**
  * One send back, at most one run: the move decides whether there is one, so the
  * comment is told to wake nobody, neither the one it names nor the task's owner.
+ * The words are the task's draft: they outlive this screen.
  */
-function Ask({ issue, status, onClose }: { issue: Issue; status: IssueStatus; onClose: () => void }) {
-  const { t } = useT("tasks");
-  const { t: tCommon } = useT("common");
-  const labelOf = useStatusLabel(useWorkspaceId());
+export function useSendBack(issue: Issue, status: IssueStatus, onSent: () => void, { enabled = true }: { enabled?: boolean } = {}) {
   const { getActorName } = useActorName();
   const workflow = useTaskWorkflow(issue);
   const wsId = useWorkspaceId();
@@ -108,7 +106,7 @@ function Ask({ issue, status, onClose }: { issue: Issue; status: IssueStatus; on
     },
     onSuccess: () => {
       setDraft(issue.id, null);
-      onClose();
+      onSent();
     },
     onSettled: () => void qc.invalidateQueries({ queryKey: issueKeys.all(wsId) }),
   });
@@ -116,11 +114,11 @@ function Ask({ issue, status, onClose }: { issue: Issue; status: IssueStatus; on
   const preview = useQuery({
     queryKey: issueKeys.issueTriggerPreview(`send-back:${issue.id}:${status}`),
     queryFn: () => api.previewIssueTrigger({ issueIds: [issue.id], status }),
-    enabled: send.isIdle,
+    enabled: enabled && send.isIdle,
     retry: false,
     gcTime: 0,
   });
-  const starts = preview.data?.triggers[0]?.agent_id;
+  const starts = preview.data?.triggers?.[0]?.agent_id;
   // Whoever takes the step it goes back to, else whoever the move starts, else whoever holds the task.
   const handler = workflow ? workflowStep(workflow, status)?.handler : undefined;
   const to =
@@ -131,28 +129,46 @@ function Ask({ issue, status, onClose }: { issue: Issue; status: IssueStatus; on
         : issue.assignee_id && (issue.assignee_type === "agent" || issue.assignee_type === "squad")
           ? { type: issue.assignee_type, id: issue.assignee_id }
           : null;
-  const step = labelOf(status);
   const comment = () => {
     const text = reason.trim();
     if (!text) return "";
     const mention = to ? `[@${escapeMarkdownLabel(getActorName(to.type, to.id))}](mention://${to.type}/${to.id}) ` : "";
     return mention + text;
   };
+  return {
+    reason,
+    setReason: (text: string) => setDraft(issue.id, { ...draftNow(), reason: text }),
+    submit: () => {
+      if (!send.isPending) send.mutate(comment());
+    },
+    /** Said once the server answered whether the move starts a run. */
+    starts: preview.data ? (starts ? getActorName("agent", starts) : null) : undefined,
+    pending: send.isPending,
+    error: send.isError ? (notMoved ? ("not_moved" as const) : ("failed" as const)) : null,
+  };
+}
+
+function Ask({ issue, status, onClose }: { issue: Issue; status: IssueStatus; onClose: () => void }) {
+  const { t } = useT("tasks");
+  const { t: tCommon } = useT("common");
+  const labelOf = useTaskStepLabel(issue);
+  const send = useSendBack(issue, status, onClose);
+  const step = labelOf(status);
   return (
-    <Dialog open onOpenChange={(open) => !open && !send.isPending && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !send.pending && onClose()}>
       <DialogContent>
         <form
           className="contents"
           onSubmit={(event) => {
             event.preventDefault();
-            if (!send.isPending) send.mutate(comment());
+            send.submit();
           }}
         >
           <DialogHeader>
             <DialogTitle>{t(($) => $.task.send_back_to, { step })}</DialogTitle>
-            {preview.data && (
+            {send.starts !== undefined && (
               <DialogDescription>
-                {starts ? t(($) => $.task.send_back_runs, { name: getActorName("agent", starts) }) : t(($) => $.task.send_back_quiet)}
+                {send.starts ? t(($) => $.task.send_back_runs, { name: send.starts }) : t(($) => $.task.send_back_quiet)}
               </DialogDescription>
             )}
           </DialogHeader>
@@ -160,8 +176,8 @@ function Ask({ issue, status, onClose }: { issue: Issue; status: IssueStatus; on
             autoFocus
             aria-label={t(($) => $.task.send_back_reason)}
             placeholder={t(($) => $.task.send_back_reason)}
-            value={reason}
-            onChange={(event) => setDraft(issue.id, { ...draftNow(), reason: event.target.value })}
+            value={send.reason}
+            onChange={(event) => send.setReason(event.target.value)}
             onKeyDown={(event) => {
               if (isImeComposing(event)) return;
               if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
@@ -170,16 +186,16 @@ function Ask({ issue, status, onClose }: { issue: Issue; status: IssueStatus; on
               }
             }}
           />
-          {send.isError && (
+          {send.error && (
             <p role="alert" className="text-caption text-destructive">
-              {notMoved ? t(($) => $.task.send_back_not_moved) : t(($) => $.task.send_back_failed)}
+              {send.error === "not_moved" ? t(($) => $.task.send_back_not_moved) : t(($) => $.task.send_back_failed)}
             </p>
           )}
           <DialogFooter>
-            <Button type="button" variant="ghost" disabled={send.isPending} onClick={onClose}>
+            <Button type="button" variant="ghost" disabled={send.pending} onClick={onClose}>
               {tCommon(($) => $.cancel)}
             </Button>
-            <Button type="submit" disabled={send.isPending}>
+            <Button type="submit" disabled={send.pending}>
               {t(($) => $.task.send_back)}
             </Button>
           </DialogFooter>

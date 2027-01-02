@@ -41,6 +41,7 @@ const api = {
     return { issues: found, total: found.length };
   }),
   getIssue: async (id: string) => issues.find((i) => i.id === id),
+  getIssueVerdicts: async () => ({ supported: true, verdicts: [], cases: [] }),
   listTimeline: async () => [
     comment("c1", "| AC | Proof | To redo |\n|---|---|---|\n| AC-1 | passes | `bun test page` |\n| AC-2 | picture | open it |"),
     comment("c2", "| AC | Verdict |\n|---|---|\n| AC-1 | Held |\n| AC-2 | Held |\n| AC-3 | Not proven |"),

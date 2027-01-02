@@ -87,9 +87,11 @@ func (q *Queries) HasRecentLiveDescriptionActivity(ctx context.Context, arg HasR
 }
 
 const insertIssueDescriptionRevision = `-- name: InsertIssueDescriptionRevision :exec
-INSERT INTO issue_description_revision (issue_id, workspace_id, revision, content)
-VALUES ($1, $2, $3, $4)
-ON CONFLICT (issue_id, revision) DO UPDATE SET content = EXCLUDED.content
+INSERT INTO issue_description_revision (issue_id, workspace_id, revision, content, author_type, author_id)
+VALUES ($1, $2, $3, $4, $5::text, $6::uuid)
+ON CONFLICT (issue_id, revision) DO UPDATE SET content = EXCLUDED.content,
+    author_type = COALESCE(EXCLUDED.author_type, issue_description_revision.author_type),
+    author_id = COALESCE(EXCLUDED.author_id, issue_description_revision.author_id)
 `
 
 type InsertIssueDescriptionRevisionParams struct {
@@ -97,6 +99,8 @@ type InsertIssueDescriptionRevisionParams struct {
 	WorkspaceID pgtype.UUID `json:"workspace_id"`
 	Revision    int64       `json:"revision"`
 	Content     string      `json:"content"`
+	AuthorType  pgtype.Text `json:"author_type"`
+	AuthorID    pgtype.UUID `json:"author_id"`
 }
 
 func (q *Queries) InsertIssueDescriptionRevision(ctx context.Context, arg InsertIssueDescriptionRevisionParams) error {
@@ -105,6 +109,8 @@ func (q *Queries) InsertIssueDescriptionRevision(ctx context.Context, arg Insert
 		arg.WorkspaceID,
 		arg.Revision,
 		arg.Content,
+		arg.AuthorType,
+		arg.AuthorID,
 	)
 	return err
 }
@@ -142,6 +148,47 @@ func (q *Queries) LinkUnboundAttachmentsToIssue(ctx context.Context, arg LinkUnb
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const listIssueDescriptionRevisions = `-- name: ListIssueDescriptionRevisions :many
+SELECT revision, content, author_type, author_id, created_at
+FROM issue_description_revision
+WHERE issue_id = $1
+ORDER BY revision
+`
+
+type ListIssueDescriptionRevisionsRow struct {
+	Revision   int64              `json:"revision"`
+	Content    string             `json:"content"`
+	AuthorType pgtype.Text        `json:"author_type"`
+	AuthorID   pgtype.UUID        `json:"author_id"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+}
+
+func (q *Queries) ListIssueDescriptionRevisions(ctx context.Context, issueID pgtype.UUID) ([]ListIssueDescriptionRevisionsRow, error) {
+	rows, err := q.db.Query(ctx, listIssueDescriptionRevisions, issueID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListIssueDescriptionRevisionsRow{}
+	for rows.Next() {
+		var i ListIssueDescriptionRevisionsRow
+		if err := rows.Scan(
+			&i.Revision,
+			&i.Content,
+			&i.AuthorType,
+			&i.AuthorID,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const lockIssueByIDForUpdate = `-- name: LockIssueByIDForUpdate :one
@@ -192,17 +239,25 @@ func (q *Queries) LockIssueByIDForUpdate(ctx context.Context, id pgtype.UUID) (I
 }
 
 const pruneIssueDescriptionRevisions = `-- name: PruneIssueDescriptionRevisions :exec
-DELETE FROM issue_description_revision
-WHERE issue_id = $1 AND revision < $2
+DELETE FROM issue_description_revision r
+WHERE r.issue_id = $1 AND r.revision < $2
+  AND NOT ($3::boolean AND r.author_id IS DISTINCT FROM (
+      SELECT n.author_id FROM issue_description_revision n
+      WHERE n.issue_id = r.issue_id AND n.revision > r.revision
+      ORDER BY n.revision LIMIT 1
+  ))
 `
 
 type PruneIssueDescriptionRevisionsParams struct {
-	IssueID  pgtype.UUID `json:"issue_id"`
-	KeepFrom int64       `json:"keep_from"`
+	IssueID   pgtype.UUID `json:"issue_id"`
+	KeepFrom  int64       `json:"keep_from"`
+	KeepTurns bool        `json:"keep_turns"`
 }
 
+// A dossier keeps, besides the recent revisions, the last one of each writer's
+// turn: its earlier versions stay readable however long someone types.
 func (q *Queries) PruneIssueDescriptionRevisions(ctx context.Context, arg PruneIssueDescriptionRevisionsParams) error {
-	_, err := q.db.Exec(ctx, pruneIssueDescriptionRevisions, arg.IssueID, arg.KeepFrom)
+	_, err := q.db.Exec(ctx, pruneIssueDescriptionRevisions, arg.IssueID, arg.KeepFrom, arg.KeepTurns)
 	return err
 }
 

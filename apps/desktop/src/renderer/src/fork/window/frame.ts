@@ -151,6 +151,9 @@ function watchWidth(onChange: () => void): () => void {
  */
 export function usePanelRoom(sideOpen: boolean): number {
   const width = useSyncExternalStore(watchWidth, () => window.innerWidth);
+  // The Studio frame has no side list and no margins.
+  const studio = useWindowStore((state) => state.frame === "studio");
+  if (studio) return width - MIDDLE_MIN;
   return width - (sideOpen ? SIDE_WIDTH : 0) - GUTTERS - MIDDLE_MIN;
 }
 

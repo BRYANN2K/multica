@@ -4,7 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import {
   Zap, Play, Clock, Plus, Trash2, CheckCircle2, XCircle, Loader2, Pencil,
   Ban, ChevronDown, ChevronRight, MoreHorizontal, Link2, ArrowUpRight, FilePlus2,
-  Webhook, RotateCw, Server, FileQuestion, FileText, Square, Archive,
+  Webhook, RotateCw, Server, FileQuestion, FileText, Square, Archive, FileSearch,
 } from "@multica/ui/icons";
 import { useQuery } from "@tanstack/react-query";
 import { autopilotDetailOptions, autopilotRunsOptions, autopilotRunOptions } from "@multica/core/autopilots/queries";
@@ -77,6 +77,7 @@ import type {
 import type { AgentTask } from "@multica/core/types/agent";
 import { ReadonlyContent } from "../../editor";
 import { TranscriptButton } from "../../common/task-transcript";
+import { useAppEventWords } from "./app-event-words";
 import { AutopilotDialog } from "./autopilot-dialog";
 import { EditScheduleTriggerDialog } from "./edit-schedule-trigger-dialog";
 import { EditWebhookTriggerDialog } from "./edit-webhook-trigger-dialog";
@@ -114,6 +115,7 @@ const TRIGGER_ICON: Record<AutopilotTrigger["kind"], typeof Clock> = {
   schedule: Clock,
   webhook: Webhook,
   api: Zap,
+  event: Zap,
 };
 
 // A property value that opens its picker; the row around it carries the hover.
@@ -124,6 +126,7 @@ const OUTPUT_MODES: AutopilotExecutionMode[] = ["create_issue", "run_only"];
 const OUTPUT_MODE_ICONS: Record<AutopilotExecutionMode, typeof FilePlus2> = {
   create_issue: FilePlus2,
   run_only: Play,
+  findings: FileSearch,
 };
 
 // A run that already happened is an instant in the reader's day, so it reads in
@@ -260,7 +263,7 @@ function RunRow({
           : run.failure_reason || statusLabel}
       </span>
       <span className="shrink-0 text-caption text-muted-foreground">
-        {t(($) => $.run_source[run.source as "schedule" | "manual" | "webhook" | "api"]) ?? run.source}
+        {t(($) => $.run_source[run.source as AutopilotRun["source"]]) ?? run.source}
       </span>
       {syntheticTask && !run.issue_id && (
         <TranscriptButton
@@ -383,6 +386,7 @@ export function TriggerRow({
   const { t, i18n } = useT("autopilots");
   const formatLimitDate = useFormatLimitDate();
   const describeSchedule = useDescribeSchedule();
+  const eventWords = useAppEventWords();
   const deleteTrigger = useDeleteAutopilotTrigger();
   const rotateToken = useRotateAutopilotTriggerWebhookToken();
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -503,6 +507,9 @@ export function TriggerRow({
             {t(($) => $.trigger_row.deprecated_badge)}
           </span>
         )}
+        {trigger.kind === "event" && (
+          <span className="min-w-0 truncate text-caption text-muted-foreground">{eventWords(trigger.app_event)}</span>
+        )}
         {scheduleText && (
           <span className="min-w-0 truncate text-caption text-muted-foreground" title={scheduleText}>
             {scheduleText}
@@ -600,7 +607,7 @@ export function TriggerRow({
           autopilotId={autopilotId}
           trigger={trigger}
         />
-      ) : (
+      ) : trigger.kind === "event" ? null : (
         <EditScheduleTriggerDialog
           open={editOpen}
           onOpenChange={setEditOpen}
@@ -632,7 +639,7 @@ export function TriggerRow({
   );
 }
 
-function AddTriggerDialog({
+export function AddTriggerDialog({
   open,
   onOpenChange,
   autopilotId,
@@ -975,7 +982,8 @@ function AutopilotProperties({ autopilot, canWrite }: { autopilot: Autopilot; ca
                   if (next !== mode) update({ execution_mode: next as AutopilotExecutionMode });
                 }}
               >
-                {OUTPUT_MODES.map((key) => {
+                {/* Chosen on the automations page, and kept here once it is. */}
+                {(mode === "findings" ? [...OUTPUT_MODES, mode] : OUTPUT_MODES).map((key) => {
                   const Icon = OUTPUT_MODE_ICONS[key];
                   return (
                     <DropdownMenuRadioItem key={key} value={key}>
@@ -1022,7 +1030,7 @@ function AutopilotProperties({ autopilot, canWrite }: { autopilot: Autopilot; ca
           </AppLink>
         )}
       </ObjectProperty>
-      {autopilot.execution_mode === "create_issue" && (
+      {autopilot.execution_mode !== "run_only" && (
         <ObjectProperty label={t(($) => $.detail.field_subscribers)}>
           <SubscribersProperty autopilot={autopilot} canWrite={canWrite} />
         </ObjectProperty>
@@ -1055,6 +1063,8 @@ function useAutopilotSummary(autopilot: Autopilot | null, triggers: AutopilotTri
   const action =
     autopilot.execution_mode === "run_only"
       ? t(($) => $.detail.summary.run_only, { agent })
+      : autopilot.execution_mode === "findings"
+        ? t(($) => $.detail.summary.findings, { agent })
       : t(($) => $.detail.summary.create_issue, { agent });
   if (!primary) return { icon: Zap, text: action };
   const config = primary.cron_expression

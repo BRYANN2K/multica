@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { StoreApi } from "zustand/vanilla";
 import type { IssueViewState } from "@multica/core/issues/stores/view-store";
 import type { IssueViewBaseline } from "@multica/core/issue-views/baseline";
@@ -95,6 +95,9 @@ interface IssueSurfaceComponentProps extends IssueSurfaceProps {
   externalPeekHost?: boolean;
   /** Fired when the surface's own IssuePeekHost opens a side peek. */
   onPeekOpen?: () => void;
+  /** Draws the tasks in place of the surface's own layouts. It reads them and
+   *  says when there are none; the views, filters and their errors stay. */
+  renderBody?: (context: IssueSurfaceRenderContext) => ReactNode;
 }
 
 /** An explicit, caller-owned store bypasses saved views and persisted surfaces. */
@@ -129,6 +132,7 @@ export function IssueSurface({
   compact = false,
   externalPeekHost = false,
   onPeekOpen,
+  renderBody,
 }: IssueSurfaceComponentProps & { overrideStore?: StoreApi<IssueViewState> }) {
   const wsId = useWorkspaceId();
   // Saved views exist on workspace / my / project surfaces only.
@@ -201,6 +205,8 @@ export function IssueSurface({
   // breadcrumb so a Performance trace showing double mounts can be tied to
   // the exact key transition.
   const contentKey = `${wsId}:${issueScopeKey(effectiveScope)}:${activeView ? `view:${activeView.id}` : "default"}`;
+  // A page that draws its own tasks needs none of what the window's cards read.
+  const Board = renderBody ? Fragment : WindowBoardProvider;
   useEffect(() => {
     if (process.env.NODE_ENV !== "production") {
       console.warn(`[issue-surface] mount ${contentKey}`);
@@ -221,7 +227,7 @@ export function IssueSurface({
             workspace layout does not remount on workspace switch and two
             workspaces share the same scope key (e.g. "workspace:all"). Keyed
             by data identity, not surfaceKey (view-preference identity). */}
-        <WindowBoardProvider>
+        <Board>
         <IssueSurfaceContent
           key={contentKey}
           scope={effectiveScope}
@@ -240,8 +246,9 @@ export function IssueSurface({
           compact={compact}
           externalPeekHost={externalPeekHost}
           onPeekOpen={onPeekOpen}
+          renderBody={renderBody}
         />
-        </WindowBoardProvider>
+        </Board>
       </ViewBaselineProvider>
     </ViewStoreProvider>
   );
@@ -290,6 +297,7 @@ function IssueSurfaceContent({
   compact = false,
   externalPeekHost = false,
   onPeekOpen,
+  renderBody,
 }: Omit<IssueSurfaceComponentProps, "surfaceKey">) {
   const workspaceId = useWorkspaceId();
   // A guest (MUL-9420) cannot create issues anywhere, sub-issues included.
@@ -368,6 +376,8 @@ function IssueSurfaceContent({
             kind={controller.filterDependencyError.kind}
             onRetry={controller.filterDependencyError.retry}
           />
+        ) : renderBody ? (
+          renderBody(renderContext)
         ) : controller.isLoading ? (
           renderLoading ? (
             renderLoading(renderContext)

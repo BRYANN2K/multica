@@ -109,6 +109,86 @@ func TestFactoryFieldsSurviveAnOlderClient(t *testing.T) {
 	}
 }
 
+func TestFactoryStepViewThroughEveryWrite(t *testing.T) {
+	if testHandler == nil {
+		t.Skip("handler test fixture not initialized (no DB?)")
+	}
+	steps := factoryStepsForTest()
+	steps[1]["view"] = "changes"
+	created, _ := createFactoryWorkflowForTest(t, "Factory: step view", steps)
+	request := func(method, suffix string, body any) *http.Request {
+		return withURLParam(workflowRequest(method, "/api/issue-workflows/"+created.ID+suffix, body), "id", created.ID)
+	}
+	view := func(w IssueWorkflowResponse) string { return factoryStepByKey(t, w, "in_progress").View }
+	patch := func(step map[string]any, want int) IssueWorkflowResponse {
+		t.Helper()
+		var out IssueWorkflowResponse
+		res := testutil.Call(t, testHandler.UpdateIssueWorkflow, request("PATCH", "", map[string]any{
+			"steps": []map[string]any{{"status_key": "backlog"}, step, {"status_key": "in_review"}, {"status_key": "blocked"}},
+		})).Want(want)
+		if want == http.StatusOK {
+			res.JSON(&out)
+		}
+		return out
+	}
+
+	if view(created) != "changes" {
+		t.Fatalf("created view = %q", view(created))
+	}
+	var list struct {
+		Workflows []IssueWorkflowResponse `json:"workflows"`
+	}
+	testutil.Call(t, testHandler.ListIssueWorkflows, workflowRequest("GET", "/api/issue-workflows", nil)).Want(http.StatusOK).JSON(&list)
+	at := slices.IndexFunc(list.Workflows, func(w IssueWorkflowResponse) bool { return w.ID == created.ID })
+	if at < 0 || view(list.Workflows[at]) != "changes" {
+		t.Fatalf("the list does not carry the view")
+	}
+	if got := view(patch(map[string]any{"status_key": "in_progress"}, http.StatusOK)); got != "changes" {
+		t.Errorf("an older client's PATCH left view %q", got)
+	}
+	if got := view(patch(map[string]any{"status_key": "in_progress", "view": "canvas"}, http.StatusOK)); got != "canvas" {
+		t.Errorf("setting canvas view returned %q", got)
+	}
+	if got := view(patch(map[string]any{"status_key": "in_progress", "view": "changes"}, http.StatusOK)); got != "changes" {
+		t.Errorf("restoring changes view returned %q", got)
+	}
+	patch(map[string]any{"status_key": "in_progress", "view": "hologram"}, http.StatusBadRequest)
+
+	// A draft that does not name the view keeps it; one that names "" clears it.
+	var saved IssueWorkflowResponse
+	testutil.Call(t, testHandler.GetIssueWorkflow, request("GET", "", nil)).Want(http.StatusOK).JSON(&saved)
+	old := FactoryDraftDocument{Name: saved.Name, Steps: draftStepsForTest(saved.Steps), Lanes: saved.Lanes, Zones: saved.Zones, BaseVersion: saved.Version}
+	for i := range old.Steps {
+		old.Steps[i].View = nil
+		old.Steps[i].StepFactory.View = ""
+	}
+	testutil.Call(t, testHandler.SaveIssueWorkflowDraft, request("PUT", "/draft", old)).Want(http.StatusOK)
+	var published IssueWorkflowResponse
+	testutil.Call(t, testHandler.PublishIssueWorkflowDraft, request("POST", "/draft/publish", map[string]any{})).
+		Want(http.StatusOK).JSON(&published)
+	if view(published) != "changes" {
+		t.Errorf("publishing an older draft left view %q", view(published))
+	}
+
+	empty := ""
+	old.BaseVersion = published.Version
+	for i := range old.Steps {
+		if old.Steps[i].StatusKey == "in_progress" {
+			old.Steps[i].View = &empty
+		}
+	}
+	testutil.Call(t, testHandler.SaveIssueWorkflowDraft, request("PUT", "/draft", old)).Want(http.StatusOK).JSON(&saved)
+	if saved.Draft == nil || !slices.ContainsFunc(saved.Draft.Steps, func(s FactoryDraftStep) bool { return s.View != nil }) {
+		t.Fatalf("the draft lost the named view: %+v", saved.Draft)
+	}
+	var cleared IssueWorkflowResponse
+	testutil.Call(t, testHandler.PublishIssueWorkflowDraft, request("POST", "/draft/publish", map[string]any{})).
+		Want(http.StatusOK).JSON(&cleared)
+	if got := view(cleared); got != "" {
+		t.Errorf("publishing a cleared view left %q", got)
+	}
+}
+
 func TestSetIssueLaneAndCardFacts(t *testing.T) {
 	if testHandler == nil {
 		t.Skip("handler test fixture not initialized (no DB?)")
@@ -190,6 +270,56 @@ func TestFactoryReturnsLimitHoldsAndReleases(t *testing.T) {
 		map[string]any{"issue_ids": []string{issueID}})).Want(http.StatusOK).JSON(&facts)
 	if len(facts.Facts) != 1 || facts.Facts[0].Hold != nil || facts.Facts[0].ReturnsSince == nil {
 		t.Fatalf("facts = %+v, want the release time and no hold", facts.Facts)
+	}
+}
+
+func TestCardFactsNameTheTaskATaskWasContinuedFrom(t *testing.T) {
+	if testHandler == nil {
+		t.Skip("handler test fixture not initialized (no DB?)")
+	}
+	_, projectID := createFactoryWorkflowForTest(t, "Factory: sources", factoryStepsForTest())
+	_, otherID := createFactoryWorkflowForTest(t, "Factory: other sources", factoryStepsForTest())
+	source := createFactoryIssueForTest(t, otherID, "where it came from", "in_progress", nil)
+	next := createFactoryIssueForTest(t, projectID, "continued", "in_progress", nil)
+	passed := createFactoryIssueForTest(t, otherID, "passed on", "in_progress", nil)
+	asked := createFactoryIssueForTest(t, otherID, "asked about", "in_progress", nil)
+	dbfx.Exec(t, `INSERT INTO issue_source_context
+		(id, workspace_id, issue_id, source_issue_id, anchor_comment_id, captured_by_user_id, snapshot_version, snapshot, capture_digest, state, attached_at)
+		VALUES (gen_random_uuid(), $1, $2, $3, gen_random_uuid(), $4, 1, '{}', 'digest', 'attached', now())`,
+		testWorkspaceID, next, source, testUserID)
+	t.Cleanup(func() { dbfx.Exec(t, `DELETE FROM issue_source_context WHERE issue_id = $1`, next) })
+
+	sourceOf := func() *string {
+		var facts struct {
+			Facts []cardFacts `json:"facts"`
+		}
+		testutil.Call(t, testHandler.GetIssueCardFacts, newRequest("POST", "/api/issues/card-facts?workspace_id="+testWorkspaceID,
+			map[string]any{"issue_ids": []string{next}})).Want(http.StatusOK).JSON(&facts)
+		if len(facts.Facts) != 1 {
+			t.Fatalf("facts = %+v", facts.Facts)
+		}
+		return facts.Facts[0].SourceIssueID
+	}
+	if got := sourceOf(); got == nil || *got != source {
+		t.Fatalf("source_issue_id = %v, want %s", got, source)
+	}
+	// A task passed on from another studio names it too; what it was continued from comes first.
+	dbfx.Exec(t, `INSERT INTO issue_handoff (workspace_id, kind, source_issue_id, target_issue_id, actor_type, created_at)
+		VALUES ($1, 'passed', $2, $3, 'member', now()), ($1, 'question', $4, $3, 'member', now() - interval '1 hour')`, testWorkspaceID, passed, next, asked)
+	t.Cleanup(func() { dbfx.Exec(t, `DELETE FROM issue_handoff WHERE target_issue_id = $1`, next) })
+	if got := sourceOf(); got == nil || *got != source {
+		t.Fatalf("source_issue_id = %v, want the one it was continued from", got)
+	}
+	dbfx.Exec(t, `DELETE FROM issue_source_context WHERE issue_id = $1`, next)
+	if got := sourceOf(); got == nil || *got != passed {
+		t.Fatalf("source_issue_id = %v, want the task it was passed from, %s", got, passed)
+	}
+	// A source in a project the caller cannot see is not named.
+	dbfx.Exec(t, "UPDATE project SET visibility='private' WHERE id=$1", otherID)
+	t.Cleanup(func() { dbfx.Exec(t, "UPDATE project SET visibility='workspace' WHERE id=$1", otherID) })
+	dbfx.Exec(t, `DELETE FROM project_member WHERE project_id = $1`, otherID)
+	if got := sourceOf(); got != nil {
+		t.Fatalf("source_issue_id = %s, want none from a hidden project", *got)
 	}
 }
 
@@ -808,5 +938,48 @@ func TestFactoryDraftCreatesNewStatusesAtPublish(t *testing.T) {
 	factoryStepByKey(t, published, key)
 	if got := factoryStepByKey(t, published, "in_review").NextStatusKey; got != key {
 		t.Errorf("next of review = %q, want %q", got, key)
+	}
+}
+
+// What was tried beyond the criteria is kept apart from them: an app that only
+// knows criteria never shows a case as one.
+func TestIssueCasesStayApartFromTheCriteria(t *testing.T) {
+	if testHandler == nil {
+		t.Skip("database not available")
+	}
+	_, projectID := createFactoryWorkflowForTest(t, "Factory: cases", factoryStepsForTest())
+	issueID := createFactoryIssueForTest(t, projectID, "Cases", "in_progress", nil)
+	type answer struct {
+		Verdicts []issueVerdictResponse `json:"verdicts"`
+		Cases    []issueVerdictResponse `json:"cases"`
+	}
+	set := func(line map[string]any) *testutil.Response {
+		return testutil.Call(t, testHandler.SetIssueVerdicts, factoryIssueRequest("PUT", issueID, "/verdicts", map[string]any{"verdicts": []map[string]any{line}}))
+	}
+	var got answer
+	set(map[string]any{"criterion": "Two exports at once", "result": "running"}).Want(http.StatusOK)
+	set(map[string]any{"criterion": "Two exports at once", "kind": "case", "result": "unknown"}).Want(http.StatusOK)
+	set(map[string]any{"criterion": "The button moves", "kind": "annoyance"}).Want(http.StatusOK)
+	set(map[string]any{"criterion": "Two exports at once", "kind": "case", "result": "fail", "blocking": true, "note": "empty file"}).
+		Want(http.StatusOK).JSON(&got)
+	if len(got.Verdicts) != 1 || got.Verdicts[0].Result != "running" || got.Verdicts[0].Kind != "criterion" {
+		t.Fatalf("criteria = %+v, want the one being checked", got.Verdicts)
+	}
+	if len(got.Cases) != 2 || !got.Cases[0].Blocking || got.Cases[0].Note != "empty file" || got.Cases[0].StatusKey != "in_progress" ||
+		got.Cases[1].Kind != "annoyance" {
+		t.Fatalf("cases = %+v", got.Cases)
+	}
+	// Tried again and fixed, it no longer blocks.
+	set(map[string]any{"criterion": "Two exports at once", "kind": "case", "result": "pass"}).Want(http.StatusOK).JSON(&got)
+	if got.Cases[0].Blocking {
+		t.Fatalf("case = %+v, want it to stop blocking", got.Cases[0])
+	}
+	for _, line := range []map[string]any{
+		{"criterion": "x", "kind": "idea", "result": "pass"},
+		{"criterion": "x", "kind": "case", "result": "pass", "blocking": true},
+		{"criterion": "x", "result": "fail", "blocking": true},
+		{"criterion": "x", "kind": "case"},
+	} {
+		set(line).Want(http.StatusBadRequest)
 	}
 }

@@ -7,6 +7,7 @@ import {
   BUILT_IN_STATUS_ORDER,
 } from "@multica/core/issues/config";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
+import { stepLook } from "@multica/core/factory/step-name";
 import { useProjectWithWorkflow } from "@multica/core/issue-workflows";
 import {
   issueStatusColor,
@@ -110,6 +111,7 @@ export function useIssueStatusOptions(
   wsId: string,
   projectId: string | null | undefined,
   currentStatus?: IssueStatus | null,
+  studioId?: string,
 ): {
   options: StatusOption[];
   workflow: IssueWorkflow | null;
@@ -119,7 +121,7 @@ export function useIssueStatusOptions(
   const catalogOptions = useStatusOptions(wsId);
   const { categoryOf, colorOf, iconOf } = useIssueStatuses(wsId);
   const labelOf = useStatusLabel(wsId);
-  const { workflow, project, defaultWorkflow } = useProjectWithWorkflow(wsId, projectId);
+  const { workflow, project, defaultWorkflow } = useProjectWithWorkflow(wsId, projectId, studioId);
   const defaultScope = projectId === null && !workflow ? defaultWorkflow ?? null : null;
   const options = useMemo<StatusOption[]>(() => {
     const listed = workflow ?? defaultScope;
@@ -133,7 +135,12 @@ export function useIssueStatusOptions(
         color: colorOf(key),
         icon: iconOf(key),
       };
-    const steps = listed.steps.map((step) => optionOf(step.status_key));
+    // Inside its workflow a step is offered under the name and icon it has there.
+    const steps = listed.steps.map(({ status_key: key }) => {
+      const option = optionOf(key);
+      const { name, icon } = stepLook(listed, key, { name: option.label, icon: option.icon });
+      return { ...option, label: name, icon };
+    });
     if (!listed.is_default || !currentStatus || steps.some((o) => o.key === currentStatus)) return steps;
     // Keep a current status Default leaves out visible and checked, after the
     // last step of its category.

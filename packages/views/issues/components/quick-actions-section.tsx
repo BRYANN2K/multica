@@ -148,7 +148,7 @@ export function outcomeMessage(
  * Runs a quick action on the issue and says what came of it. A refusal goes
  * to `onBlocked`, which explains it.
  */
-function useQuickActionRun(issueId: string, onBlocked: (action: QuickAction) => void) {
+export function useQuickActionRun(issueId: string, onBlocked: (action: QuickAction) => void) {
   const { t } = useT("issues");
   const runMutation = useRunQuickAction(issueId);
 
@@ -183,7 +183,7 @@ function useQuickActionRun(issueId: string, onBlocked: (action: QuickAction) => 
  * step is the same either way, and the diagnostic detail lives in settings
  * where the owner will act on it.
  */
-function QuickActionBlockedDialog({ action, onClose }: { action: QuickAction | null; onClose: () => void }) {
+export function QuickActionBlockedDialog({ action, onClose }: { action: QuickAction | null; onClose: () => void }) {
   const { t } = useT("issues");
   return (
     <AlertDialog open={action !== null} onOpenChange={(v) => !v && onClose()}>

@@ -1,0 +1,64 @@
+{
+  "label": "任务对话",
+  "label_named": "{{title}} 的对话",
+  "load_failed": "无法加载任务",
+  "not_found": "该任务不存在，或你已无权访问",
+  "header": {
+    "holds": "负责 {{step}}",
+    "working": "工作中",
+    "resting": "空闲",
+    "queued": "等待开始",
+    "held": "已暂停",
+    "asking": "等待你的回答",
+    "yours": "等待你的决定",
+    "yours_alone": "等待你的决定",
+    "theirs": "等待 {{name}}",
+    "nobody": "无人负责此任务",
+    "search": "在此任务中查找",
+    "open_task": "打开任务页面"
+  },
+  "step": {
+    "you": "你",
+    "label": "步骤 \"{{step}}\"",
+    "label_who": "步骤 \"{{step}}\"，负责人：{{name}}",
+    "empty": "这一步没有任何发言。"
+  },
+  "run": {
+    "label": "{{name}} 的运行",
+    "working": "工作中...",
+    "queued": "等待开始",
+    "stopped": "已停止",
+    "in_progress": "进行中"
+  },
+  "message": {
+    "you": "你",
+    "label": "{{name}} 的消息，{{time}}",
+    "resume_draft": "继续回复"
+  },
+  "verdict": {
+    "title": "{{name}} 检查了验收标准",
+    "pass": "达标",
+    "fail": "未达标",
+    "unknown": "未证实"
+  },
+  "composer": {
+    "write_to": "写给 {{name}}",
+    "answer": "回答 {{name}}",
+    "comment": "评论任务",
+    "gone": "{{name}} 已无法运行。你的消息会保留在任务中，不会唤醒任何人。",
+    "replying": "回复 {{name}}",
+    "cancel_reply": "取消回复",
+    "quick_actions": "快捷操作",
+    "replies": "快捷回复"
+  },
+  "decision": {
+    "label": "你的决定",
+    "question": "进入 {{step}}？",
+    "question_back": "退回此步骤？",
+    "approve": "批准",
+    "move": "移到 {{step}}",
+    "starts": "移到 {{step}}，{{agent}} 开始",
+    "back": "退回到 {{step}}",
+    "failed": "任务未移动，请重试。"
+  }
+}

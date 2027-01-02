@@ -35,6 +35,7 @@ import { SideListSettings } from "../../../window/side-settings";
 import { SettingsBlockContext, useSettingsBlock, type SettingsBlock } from "./block-context";
 import { AppsDoor, FactoryDoor, MachineDoors, PeopleDoors, ProjectReposList, StatusLibrary } from "./doors";
 import type { BlockDef, SettingsState } from "./sections";
+import { StudioSteps } from "./studio-steps";
 
 export interface DevicePage {
   value: string;
@@ -176,7 +177,7 @@ export function BlockContent({
         />
       );
     case "factory":
-      return <FactoryDoor />;
+      return state.studio ? <StudioSteps /> : <FactoryDoor />;
     case "taxonomy":
       return <TaxonomyTab />;
     case "quick-actions":

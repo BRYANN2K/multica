@@ -3,6 +3,10 @@
 import { create } from "zustand";
 
 type ModalType =
+  | "issue-pass"
+  | "issue-ask-back"
+  | "project-prepare-version"
+  | "project-roads"
   | "create-issue"
   | "quick-create-issue"
   | "create-project"

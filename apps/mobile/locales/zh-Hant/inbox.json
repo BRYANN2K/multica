@@ -68,6 +68,7 @@
     "quick_create_failed": "透過 AI 代理建立失敗",
     "quick_create_unconfirmed": "透過 AI 代理建立待確認",
     "autopilot_paused": "自動化已暫停",
+    "autopilot_finding": "自動化發現",
     "children_done": "子任務已全部結束",
     "children_delivered": "子任務已全部交付",
     "children_stopped": "子任務已停下，其中 {{undelivered}} 個沒有交付",

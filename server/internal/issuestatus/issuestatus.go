@@ -835,6 +835,11 @@ func (r *Resolver) Words(ctx context.Context, q Querier, status string) string {
 	if name := r.Name(ctx, q, status); name != "" {
 		return name
 	}
+	return KeyWords(status)
+}
+
+// KeyWords is a status key in plain words.
+func KeyWords(status string) string {
 	return strings.ReplaceAll(status, "_", " ")
 }
 

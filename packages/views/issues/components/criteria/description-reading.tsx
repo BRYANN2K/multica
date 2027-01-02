@@ -7,6 +7,7 @@ import { Button } from "@multica/ui/components/ui/button";
 import { cn } from "@multica/ui/lib/utils";
 import type { Attachment } from "@multica/core/types";
 import { ReadonlyContent } from "../../../editor";
+import { useReadDescription } from "../../../dossier/mark-words";
 import { useT } from "../../../i18n";
 import { withoutCriteriaBlock } from "./criteria-block";
 
@@ -41,6 +42,11 @@ export function useDescriptionReading({ id, description, on }: { id: string; des
   };
 }
 
+/** The description for a reader: the marks of a dossier's lines are said in words. */
+export function ReadonlyDescription({ content, ...rest }: React.ComponentProps<typeof ReadonlyContent>) {
+  return <ReadonlyContent {...rest} content={useReadDescription(content)} />;
+}
+
 export function DescriptionReading({ text, attachments, attachmentsLoading, onEdit }: {
   text: string;
   attachments: Attachment[] | undefined;
@@ -58,7 +64,7 @@ export function DescriptionReading({ text, attachments, attachmentsLoading, onEd
         if (!used && !window.getSelection()?.toString()) onEdit?.();
       }}
     >
-      {text && <ReadonlyContent content={text} attachments={attachments} attachmentsLoading={attachmentsLoading} />}
+      {text && <ReadonlyDescription content={text} attachments={attachments} attachmentsLoading={attachmentsLoading} />}
       {onEdit && (
         <Button
           variant="ghost"

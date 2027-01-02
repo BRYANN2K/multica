@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/multica-ai/multica/server/internal/issueworkflow"
 	"github.com/multica-ai/multica/server/internal/logger"
+	"github.com/multica-ai/multica/server/internal/modelsetting"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 )
 
@@ -36,6 +37,16 @@ type FactoryDraftDocument struct {
 	Zones          []issueworkflow.Zone `json:"zones"`
 	DefaultLaneKey string               `json:"default_lane_key,omitempty"`
 	issueworkflow.AfterMerge
+	// StartingPoints absent from a draft keeps the published ones, so a client
+	// that does not know them cannot drop them by publishing.
+	StartingPoints *[]issueworkflow.StartingPoint `json:"starting_points,omitempty"`
+	// Pointers, so that a draft which does not name them keeps the published
+	// ones.
+	HandedStatusKey *string                        `json:"handed_status_key,omitempty"`
+	ContractFields  *[]issueworkflow.ContractField `json:"contract_fields,omitempty"`
+	// VerifyOtherModel is nil so that a draft which does not name it keeps the
+	// published choice.
+	VerifyOtherModel *bool `json:"verify_other_model,omitempty"`
 	// BaseVersion is the published version the draft was made from; publishing
 	// it over a later one is refused.
 	BaseVersion string  `json:"base_version,omitempty"`
@@ -49,6 +60,20 @@ type FactoryDraftDocument struct {
 type FactoryDraftStep struct {
 	IssueWorkflowStepPayload
 	NewStatus *NewWorkflowStatus `json:"new_status,omitempty"`
+	// View stands over the embedded one so that a draft which does not name it,
+	// written by a client that does not know it, keeps the published view.
+	View *string `json:"view,omitempty"`
+	// The model settings stand over the embedded ones for the same reason.
+	ModelSetting *modelsetting.Setting            `json:"model_setting,omitempty"`
+	LaneModels   *map[string]modelsetting.Setting `json:"lane_models,omitempty"`
+	CodeRole     *string                          `json:"code_role,omitempty"`
+	// Optional, its condition, the name and the icon likewise.
+	Optional  *bool   `json:"optional,omitempty"`
+	Condition *string `json:"condition,omitempty"`
+	Name      *string `json:"name,omitempty"`
+	Icon      *string `json:"icon,omitempty"`
+	// Replies likewise.
+	Replies *[]string `json:"replies,omitempty"`
 }
 
 // workflowVersion is the version of a workflow as clients send it back.
@@ -127,11 +152,20 @@ func (d FactoryDraftDocument) writeRequest() IssueWorkflowWriteRequest {
 			NextStatusKey:       s.NextStatusKey,
 			BackStatusKey:       s.BackStatusKey,
 			RouteByInstructions: &route,
+			Name:                s.Name,
+			Icon:                s.Icon,
+			Replies:             s.Replies,
 			ZoneKey:             &zone,
 			LaneKeys:            &lanes,
 			Gate:                &gate,
 			MaxReturns:          &returns,
 			ChildWorkflowID:     &child,
+			View:                s.View,
+			ModelSetting:        s.ModelSetting,
+			LaneModels:          s.LaneModels,
+			CodeRole:            s.CodeRole,
+			Optional:            s.Optional,
+			Condition:           s.Condition,
 		}
 		if s.NewStatus != nil {
 			status := *s.NewStatus
@@ -152,6 +186,10 @@ func (d FactoryDraftDocument) writeRequest() IssueWorkflowWriteRequest {
 
 		MergedStatusKey:   &after.MergedStatusKey,
 		ReleasedStatusKey: &after.ReleasedStatusKey,
+		StartingPoints:    d.StartingPoints,
+		HandedStatusKey:   d.HandedStatusKey,
+		ContractFields:    d.ContractFields,
+		VerifyOtherModel:  d.VerifyOtherModel,
 
 		newKeys: newKeys,
 	}
@@ -191,6 +229,8 @@ func checkFactoryDraft(d FactoryDraftDocument) string {
 		return "a workflow has too many lanes"
 	case len(d.Zones) > issueworkflow.MaxZones:
 		return "a workflow has too many zones"
+	case d.StartingPoints != nil && len(*d.StartingPoints) > issueworkflow.MaxStartingPoints:
+		return "a workflow has too many starting points"
 	}
 	for _, s := range d.Steps {
 		if strings.TrimSpace(s.StatusKey) == "" {
@@ -220,11 +260,20 @@ func stepFactoryInputs(inputs []IssueWorkflowStepInput, steps []issueworkflow.St
 			continue
 		}
 		out[key] = issueworkflow.StepFactoryInput{
+			Name:            in.Name,
+			Icon:            in.Icon,
 			ZoneKey:         in.ZoneKey,
 			LaneKeys:        in.LaneKeys,
 			Gate:            in.Gate,
 			MaxReturns:      in.MaxReturns,
 			ChildWorkflowID: in.ChildWorkflowID,
+			View:            in.View,
+			ModelSetting:    in.ModelSetting,
+			LaneModels:      in.LaneModels,
+			CodeRole:        in.CodeRole,
+			Optional:        in.Optional,
+			Condition:       in.Condition,
+			Replies:         in.Replies,
 		}
 	}
 	return out
@@ -243,7 +292,10 @@ func mergeWorkflowFactory(
 		return nil, err
 	}
 	in := issueworkflow.FactoryInput{Lanes: req.Lanes, Zones: req.Zones, DefaultLaneKey: req.DefaultLaneKey,
-		AfterMergeInput: issueworkflow.AfterMergeInput{MergedStatusKey: req.MergedStatusKey, ReleasedStatusKey: req.ReleasedStatusKey}}
+		AfterMergeInput:  issueworkflow.AfterMergeInput{MergedStatusKey: req.MergedStatusKey, ReleasedStatusKey: req.ReleasedStatusKey},
+		StartingPoints:   req.StartingPoints,
+		PassingInput:     issueworkflow.PassingInput{HandedStatusKey: req.HandedStatusKey, ContractFields: req.ContractFields},
+		VerifyOtherModel: req.VerifyOtherModel}
 	if err := issueworkflow.MergeFactory(next, prev, in, stepInputs, issueworkflow.RefsOf(rows), selfID); err != nil {
 		return nil, err
 	}

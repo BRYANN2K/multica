@@ -26,7 +26,8 @@
   },
   "execution_mode": {
     "create_issue": "タスクを作成",
-    "run_only": "実行のみ"
+    "run_only": "実行のみ",
+    "findings": "見つかったものだけ"
   },
   "relative_date": {
     "today": "今日",
@@ -101,7 +102,8 @@
     "summary": {
       "create_issue": "{{agent}} が実行ごとにタスクを作成",
       "run_only": "{{agent}} がタスクを作成せずに実行",
-      "with_trigger": "{{trigger}} · {{action}}"
+      "with_trigger": "{{trigger}} · {{action}}",
+      "findings": "{{agent}} が見つけたものだけタスクを作成"
     },
     "add_trigger": "トリガーを追加",
     "no_triggers": "設定されたトリガーがありません。自動実行するにはスケジュールまたは Webhook を追加してください。",
@@ -143,7 +145,8 @@
     "schedule": "スケジュール",
     "manual": "手動",
     "webhook": "Webhook",
-    "api": "API"
+    "api": "API",
+    "event": "アプリのイベント"
   },
   "run": {
     "issue_linked": "タスクをリンク済み",
@@ -169,7 +172,8 @@
   "trigger_kind": {
     "schedule": "スケジュール",
     "webhook": "Webhook",
-    "api": "API"
+    "api": "API",
+    "event": "アプリのイベント"
   },
   "trigger_row": {
     "disabled_badge": "無効",
@@ -391,6 +395,10 @@
       "run_only": {
         "label": "実行のみ",
         "description": "タスクを作成せず、静かに実行します"
+      },
+      "findings": {
+        "label": "見つかったものだけ",
+        "description": "見つかったものだけタスクを作成します"
       }
     },
     "event_filter_condition_all": "かつ本文がすべての条件を満たす"

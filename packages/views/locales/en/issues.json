@@ -2125,6 +2125,12 @@
       "switched_other": "“{{project}}” now uses “{{workflow}}”; {{count}} issues updated",
       "nothing_moves": "Every issue’s status is in both workflows, so nothing moves."
     },
+    "pipeline": {
+      "label": "Pipeline",
+      "none": "None",
+      "error": "Couldn't change the pipeline",
+      "empty": "No factory has a step whose sub-tasks follow another factory yet."
+    },
     "project": {
       "label": "Workflow",
       "switched": "Workflow changed",

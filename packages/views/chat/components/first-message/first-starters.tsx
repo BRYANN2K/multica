@@ -12,7 +12,8 @@ import { useWindowStore } from "@multica/core/window";
 import { cn } from "@multica/ui/lib/utils";
 import { useT } from "../../../i18n";
 import { useNavigation } from "../../../navigation";
-import { useWindowHost, type WindowHost } from "../../../window/window-host";
+import { StudioHomeLists } from "../../../window/studio/home-lists";
+import { useInStudio, useWindowHost, type WindowHost } from "../../../window/window-host";
 import { mainChatOf } from "../bot-list/bot-list-model";
 import { useNewcomerStarters } from "../conversation-starter-list";
 
@@ -111,31 +112,44 @@ export function FirstStarters({
 }) {
   const { t } = useT("chat");
   const host = useWindowHost();
+  const wsId = useWorkspaceId();
+  // The Studio frame's home has its three lists here, in place of the starters.
+  const studio = useInStudio();
   const fallback = useNewcomerStarters();
   const { starters } = selectConversationStarters(agent.conversation_starters, fallback);
   const leaving = leavingTop !== null;
-  const row = useLineLimit(host !== null);
+  const row = useLineLimit(host !== null && !studio);
 
   return (
     <div
       ref={row}
       data-first-overlay="below"
-      role="group"
-      aria-label={t(($) => $.conversation_starters.aria_label)}
+      role={studio ? undefined : "group"}
+      aria-label={studio ? undefined : t(($) => $.conversation_starters.aria_label)}
       inert={leaving || hidden || docked}
       style={leaving ? { top: leavingTop } : undefined}
       className={cn(
         "z-10 flex flex-wrap content-start justify-center gap-2 px-5 pt-1 transition-opacity duration-150 motion-reduce:transition-none",
-        leaving || docked ? "pointer-events-none absolute inset-x-0" : "relative min-h-[calc(26.5%-4rem)] flex-[1_1_0] overflow-y-auto",
+        leaving || docked
+          ? "pointer-events-none absolute inset-x-0"
+          : studio
+            ? "relative max-h-[45%] shrink-0 overflow-y-auto px-6 pt-5 pb-5"
+            : "relative min-h-[calc(26.5%-4rem)] flex-[1_1_0] overflow-y-auto",
         (leaving || hidden || docked) && "opacity-0",
       )}
     >
-      {host && <WindowChips host={host} still={leaving} />}
-      {starters.map((starter, index) => (
-        <button key={index} type="button" data-first-veil data-starter onClick={() => onPick(starter.prompt)} className={CHIP}>
-          {starter.label}
-        </button>
-      ))}
+      {studio ? (
+        <StudioHomeLists wsId={wsId} />
+      ) : (
+        <>
+          {host && <WindowChips host={host} still={leaving} />}
+          {starters.map((starter, index) => (
+            <button key={index} type="button" data-first-veil data-starter onClick={() => onPick(starter.prompt)} className={CHIP}>
+              {starter.label}
+            </button>
+          ))}
+        </>
+      )}
     </div>
   );
 }

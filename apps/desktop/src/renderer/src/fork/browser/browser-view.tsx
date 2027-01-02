@@ -1,6 +1,6 @@
 // One browser tab: the address bar, the page itself, and the tools around it.
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useCurrentWorkspace } from "@multica/core/paths";
 import { projectResourcesOptions } from "@multica/core/projects";
 import { useQuery } from "@tanstack/react-query";
@@ -12,11 +12,14 @@ import {
   Globe,
   LocateFixed,
   MessageSquare,
+  Monitor,
   MessagesSquare,
   MoreHorizontal,
   RotateCw,
   ScrollText,
   Search,
+  Smartphone,
+  Tablet,
   WifiOff,
   X,
 } from "@multica/ui/icons";
@@ -41,6 +44,8 @@ import { GRAB_GUEST_SCRIPT } from "@shared/element-grab/grab-script";
 import type { GrabPayload } from "@shared/element-grab/grab-types";
 import { parseGrabReport } from "@shared/element-grab/parse-grab-report";
 import type { ForkBrowserSize } from "@shared/fork-workbench";
+import type { PageNotes } from "@multica/views/window/studio-task";
+import { SegmentedToggle } from "@multica/views/common/segmented-toggle";
 import { AgentChat } from "@multica/views/chat/agent-chat";
 import { useT } from "@multica/views/i18n";
 import { NoteEditor } from "@/components/page-preview/note-editor";
@@ -50,6 +55,7 @@ import { FindBar } from "../shared/find-bar";
 import { Message } from "../shared/message";
 import { browserUrl } from "../shared/open-tab";
 import { BesideButton, ownsKeys } from "../window/beside-button";
+import { annotationsToMarkdown } from "./annotations";
 import { useAgentPages, usePageUse } from "./agent-pages";
 import { BrowserLogs } from "./browser-logs";
 import { BrowserNotes } from "./browser-notes";
@@ -73,6 +79,13 @@ const SIZES = [
 ] as const satisfies { screen: string; size: ForkBrowserSize }[];
 const sizeKey = (size: ForkBrowserSize) => size?.join("x") ?? "fill";
 const sizeName = (size: ForkBrowserSize) => size?.join(" × ") ?? "";
+
+/** The widths one click away where the page is the whole view. */
+const WIDTHS = [
+  { screen: "desktop", icon: Monitor, size: SIZES[0].size },
+  { screen: "tablet", icon: Tablet, size: SIZES[2].size },
+  { screen: "phone", icon: Smartphone, size: SIZES[1].size },
+] as const;
 
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
@@ -104,6 +117,9 @@ export function BrowserView({
   beside = false,
   alone = false,
   split,
+  placed = false,
+  onAddress,
+  overlay,
 }: {
   tabId: string;
   initialUrl: string;
@@ -117,9 +133,16 @@ export function BrowserView({
   alone?: boolean;
   /** Where it sits when the area is shared with the other one. */
   split?: CSSProperties;
+  /** Drawn inside a page, as its view. */
+  placed?: boolean;
+  /** Told each address of a page that is not a tab in front. */
+  onAddress?: (url: string) => void;
+  /** Stands over the foot of the page, out of the way while a note is written. */
+  overlay?: (notes: PageNotes) => ReactNode;
 }) {
-  const shown = active || beside;
+  const shown = active || beside || placed;
   const { t } = useT("workbench");
+  const { t: tWindow } = useT("window");
   const api = window.desktopAPI.forkWorkbench;
   const [src, setSrc] = useState(() => parseAddress(initialUrl));
   const [webview, setWebview] = useState<Webview | null>(null);
@@ -145,8 +168,8 @@ export function BrowserView({
   const [picked, setPicked] = useState<{ payload: GrabPayload; screenshot?: string } | null>(null);
   const addressField = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLDivElement>(null);
-  const activeRef = useRef(active);
-  activeRef.current = active;
+  const activeRef = useRef(active || placed);
+  activeRef.current = active || placed;
 
   const go = (raw: string) => {
     const url = parseAddress(raw);
@@ -239,9 +262,9 @@ export function BrowserView({
 
   // Coming to the front makes this the page agents drive by default.
   useEffect(() => {
-    if (active && ready) report();
+    if ((active || placed) && ready) report();
     if (!shown) webview?.blur();
-  }, [active, shown, ready, webview, report]);
+  }, [active, placed, shown, ready, webview, report]);
 
   // The tab carries the name of the agent until a person takes it or it is done.
   const agentName = driver && !driver.held ? driver.name : "";
@@ -252,6 +275,12 @@ export function BrowserView({
     if (!activeWorkspaceSlug) return;
     navigateActiveSession(browserUrl(activeWorkspaceSlug, tabId, page.url, agentName), { replace: true });
   }, [active, page.url, tabId, agentName]);
+
+  const keepAddress = useRef(onAddress);
+  keepAddress.current = onAddress;
+  useEffect(() => {
+    if (placed && page.url) keepAddress.current?.(page.url);
+  }, [placed, page.url]);
 
   useEffect(
     () => () => {
@@ -290,14 +319,14 @@ export function BrowserView({
 
   // The same keys while the page has the keyboard, and reloading from anywhere.
   useEffect(() => {
-    if (!active && !(beside && alone)) return;
+    if (!active && !placed && !(beside && alone)) return;
     return api.onBrowserKey(({ key }) => {
       if (key === "address") addressField.current?.focus();
       else if (key === "find") setFinding(true);
       else if (key === "reload") webview?.reload();
       else webview?.reloadIgnoringCache();
     });
-  }, [active, beside, alone, api, webview]);
+  }, [active, placed, beside, alone, api, webview]);
 
   const saveNote = (note: string) => {
     if (!picked) return;
@@ -343,7 +372,8 @@ export function BrowserView({
       // agent uses it: Chrome stops drawing what nobody could see.
       className={cn(
         "absolute inset-0 flex flex-col bg-page-canvas",
-        split && "overflow-hidden rounded-page border border-page-border",
+        split && "overflow-hidden",
+        split && !placed && "rounded-page border border-page-border",
         !shown && "pointer-events-none",
         !shown && (driver ? "opacity-[0.001]" : "opacity-0"),
       )}
@@ -390,6 +420,20 @@ export function BrowserView({
             className="h-7 w-full rounded-md bg-muted px-2.5 text-label outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring"
           />
         </form>
+        {placed ? (
+          <div role="group" aria-label={tWindow(($) => $.tool.width)} className="shrink-0">
+          <SegmentedToggle
+            value={sizeKey(size)}
+            onChange={(next) => updateUse(tabId, { size: WIDTHS.find((width) => sizeKey(width.size) === next)?.size ?? null })}
+            equalWidth={false}
+            buttonClassName="px-1.5"
+            options={WIDTHS.map(({ screen, icon: Icon, size: preset }) => [
+              sizeKey(preset),
+              <Icon key={screen} aria-label={tWindow(($) => $.tool[screen])} className="size-3.5" />,
+            ] as const)}
+          />
+          </div>
+        ) : null}
         <DriverControls driver={driver} onHold={(held) => api.holdBrowserTab(tabId, held)} />
         {chat ? (
           <IconButton
@@ -560,6 +604,15 @@ export function BrowserView({
               >
                 {page.error === CRASHED ? t(($) => $.browser.crashed) : page.error}
               </Message>
+            </div>
+          ) : null}
+          {overlay && !picked ? (
+            <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center *:pointer-events-auto">
+              {overlay({
+                count: annotations.length,
+                markdown: () => annotationsToMarkdown(annotations),
+                clear: () => setAnnotations(() => []),
+              })}
             </div>
           ) : null}
           {picked ? (

@@ -11,7 +11,8 @@ import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import { routesByInstructions, useSetWorkflowHandoff, workflowNextStatus } from "@multica/core/issue-workflows";
 import { projectListOptions } from "@multica/core/projects/queries";
 import { agentListOptions, memberListOptions, squadListOptions } from "@multica/core/workspace/queries";
-import type { IssueWorkflow, IssueWorkflowStep, Project } from "@multica/core/types";
+import type { NamedSteps } from "@multica/core/factory/step-name";
+import type { FactoryStep, IssueWorkflow, IssueWorkflowStep, Project } from "@multica/core/types";
 import { AnimatedHeight } from "@multica/ui/components/ui/animated-height";
 import { Button } from "@multica/ui/components/ui/button";
 import {
@@ -34,7 +35,7 @@ import { ChevronDown, Eye, UserRound } from "@multica/ui/icons";
 import { ActorAvatar } from "../common/actor-avatar";
 import { PickerEmpty, PickerItem, PickerSection, PropertyPicker } from "../issues/components/pickers/property-picker";
 import { StatusIcon } from "../issues/components/status-icon";
-import { useStatusLabel } from "../issues/utils/status-label";
+import { useStepLabel } from "../issues/utils/step-label";
 import { useT } from "../i18n";
 import { StepInstructionsEditor, type StepRefOption } from "./step-instructions-editor";
 import { useStepHandlerLabel } from "./step-handler";
@@ -228,6 +229,7 @@ export function WorkflowHandoffForm({
         open={previewOpen}
         onOpenChange={setPreviewOpen}
         workflowId={workflow.id}
+        workflow={workflow}
         projectId={project?.id}
         step={draft}
       />
@@ -316,7 +318,7 @@ export function HandoffFields({
 }) {
   const { t } = useT("issues");
   const wsId = useWorkspaceId();
-  const labelOf = useStatusLabel(wsId);
+  const labelOf = useStepLabel(wsId, workflow);
   const catalog = useIssueStatuses(wsId);
   const handlerLabel = useStepHandlerLabel(null);
   // Not derived from the status key: a step for a status still to be created
@@ -344,7 +346,7 @@ export function HandoffFields({
               : s.handler.type === "project_lead"
                 ? t(($) => $.workflows.handoff.ref_effect_lead, { name: who })
                 : t(($) => $.workflows.handoff.ref_effect_assign, { name: who });
-          return { key: s.status_key, effect };
+          return { key: s.status_key, name: (s as FactoryStep).name, effect };
         }),
     [workflow.steps, step.status_key, handlerLabel, t],
   );
@@ -627,7 +629,7 @@ function NextBackFields({
   const { t } = useT("issues");
   const wsId = useWorkspaceId();
   const catalog = useIssueStatuses(wsId);
-  const labelOf = useStatusLabel(wsId);
+  const labelOf = useStepLabel(wsId, workflow);
   const others = workflow.steps.filter((s) => s.status_key !== step.status_key).map((s) => s.status_key);
   const statusIcon = (key: string) => (
     <StatusIcon
@@ -717,6 +719,7 @@ export function BriefPreviewDialog({
   open,
   onOpenChange,
   workflowId,
+  workflow,
   projectId,
   step: draftStep,
   draftSteps,
@@ -724,6 +727,8 @@ export function BriefPreviewDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   workflowId: string;
+  /** Names the step; the steps given in `draftSteps` come first. */
+  workflow?: NamedSteps;
   projectId?: string;
   step: IssueWorkflowStep;
   draftSteps?: IssueWorkflowStep[];
@@ -732,7 +737,7 @@ export function BriefPreviewDialog({
   const steps = draftSteps?.map(savedHandoff);
   const { t } = useT("issues");
   const wsId = useWorkspaceId();
-  const labelOf = useStatusLabel(wsId);
+  const labelOf = useStepLabel(wsId, draftSteps ? { steps: draftSteps } : workflow);
   const { data: brief, isPending } = useQuery({
     queryKey: ["issue-workflows", wsId, "brief-preview", workflowId, projectId ?? "", JSON.stringify([step, steps])],
     queryFn: () =>

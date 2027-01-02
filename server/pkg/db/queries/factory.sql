@@ -80,8 +80,10 @@ ON CONFLICT (issue_id) DO UPDATE SET
     held_at = excluded.held_at;
 
 -- name: ReleaseIssueWorkflowHold :execrows
--- Returns are counted again from now.
-UPDATE issue_workflow_state SET hold_reason = '', held_at = NULL, released_at = clock_timestamp()
+-- Returns are counted again from now, after a returns hold only: letting a task
+-- go that waited for a model forgives none.
+UPDATE issue_workflow_state SET hold_reason = '', held_at = NULL,
+    released_at = CASE WHEN hold_reason = 'returns_limit' THEN clock_timestamp() ELSE released_at END
 WHERE issue_id = sqlc.arg('issue_id')::uuid
   AND workspace_id = sqlc.arg('workspace_id')::uuid
   AND hold_reason <> '';
@@ -119,14 +121,15 @@ ORDER BY position, created_at, id;
 -- failures counts the fails in a row on the criterion; unknown leaves it.
 INSERT INTO issue_verdict (
     workspace_id, issue_id, criterion, criterion_key, position, result, note,
-    status_key, author_type, author_id, failures
+    status_key, author_type, author_id, failures, kind, blocking
 )
 SELECT i.workspace_id, i.id, sqlc.arg('criterion')::text, sqlc.arg('criterion_key')::text,
        COALESCE(sqlc.narg('position')::integer,
                 (SELECT COALESCE(MAX(v.position) + 1, 0) FROM issue_verdict v WHERE v.issue_id = i.id)),
        sqlc.arg('result')::text, sqlc.arg('note')::text, i.status,
        sqlc.arg('author_type')::text, sqlc.arg('author_id')::uuid,
-       CASE WHEN sqlc.arg('result')::text = 'fail' THEN 1 ELSE 0 END
+       CASE WHEN sqlc.arg('result')::text = 'fail' THEN 1 ELSE 0 END,
+       sqlc.arg('kind')::text, sqlc.arg('blocking')::boolean
 FROM issue i
 WHERE i.id = sqlc.arg('issue_id')::uuid
   AND i.workspace_id = sqlc.arg('workspace_id')::uuid
@@ -139,6 +142,7 @@ ON CONFLICT (issue_id, criterion_key) DO UPDATE SET
     status_key = excluded.status_key,
     author_type = excluded.author_type,
     author_id = excluded.author_id,
+    blocking = excluded.blocking,
     failures = CASE excluded.result
         WHEN 'fail' THEN issue_verdict.failures + 1
         WHEN 'pass' THEN 0
@@ -162,3 +166,45 @@ WHERE connection_id = sqlc.arg('connection_id')::uuid
   AND sha = sqlc.arg('sha')::text
   AND state = 'failed'
 ORDER BY context;
+
+-- name: GetLastIssueStepAmong :one
+-- The last of the given statuses the issue was on.
+SELECT status_key FROM issue_step_passage
+WHERE issue_id = sqlc.arg('issue_id')::uuid
+  AND workspace_id = sqlc.arg('workspace_id')::uuid
+  AND status_key = ANY(sqlc.arg('status_keys')::text[])
+ORDER BY entered_at DESC, left_at DESC NULLS FIRST
+LIMIT 1;
+
+-- name: HasIssueBeenOnStep :one
+-- Whether the issue was on one of the given statuses since it is in its
+-- project. What it did in another one does not count.
+SELECT EXISTS (
+    SELECT 1 FROM issue_step_passage p
+    WHERE p.issue_id = sqlc.arg('issue_id')::uuid
+      AND p.workspace_id = sqlc.arg('workspace_id')::uuid
+      AND p.status_key = ANY(sqlc.arg('status_keys')::text[])
+      AND (p.left_at IS NULL OR p.left_at > COALESCE((
+          SELECT max(a.created_at) FROM activity_log a
+          WHERE a.issue_id = p.issue_id AND a.action = 'project_changed'
+      ), '-infinity'::timestamptz))
+)::boolean;
+
+-- name: IsAgentPlacementWithPullRequest :one
+-- Whether an issue an agent created has a pull request, was never on one of the
+-- given statuses, and was never placed by a member.
+SELECT (
+    EXISTS (SELECT 1 FROM issue_pull_request l WHERE l.issue_id = sqlc.arg('issue_id')::uuid)
+    AND NOT EXISTS (
+        SELECT 1 FROM issue_step_passage p
+        WHERE p.issue_id = sqlc.arg('issue_id')::uuid
+          AND p.workspace_id = sqlc.arg('workspace_id')::uuid
+          AND p.status_key = ANY(sqlc.arg('status_keys')::text[])
+    )
+    AND NOT EXISTS (
+        SELECT 1 FROM activity_log a
+        WHERE a.issue_id = sqlc.arg('issue_id')::uuid
+          AND a.actor_type = 'member'
+          AND a.action IN ('status_changed', 'project_changed')
+    )
+)::boolean;

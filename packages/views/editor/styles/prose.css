@@ -376,6 +376,38 @@
   padding-inline: 0.4375rem;
 }
 
+/* A mark of a dossier's line, `(change)` or `Objection 1 (open)`: written for
+   machines, said here in the reader's words. The text stays under it. */
+.rich-text-editor .dossier-mark {
+  font-size: 0;
+}
+
+.rich-text-editor .dossier-mark::after {
+  content: attr(data-say);
+  font-size: var(--text-body);
+  white-space: pre;
+}
+
+.rich-text-editor .dossier-mark[data-dossier-mark="state"]::after,
+.rich-text-editor .dossier-mark[data-dossier-mark="source"]::after {
+  border-radius: var(--radius-sm);
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  padding: 0.125rem 0.375rem;
+}
+
+.rich-text-editor .dossier-mark[data-value="change"]::after,
+.rich-text-editor .dossier-mark[data-value="create"]::after {
+  background: color-mix(in oklch, var(--brand) 15%, transparent);
+  color: var(--brand);
+}
+
+.rich-text-editor .dossier-mark[data-dossier-mark="objection"]:not([data-settled])::after {
+  color: var(--warning);
+}
+
 /* Freshly created issue chip tint (2.5s fade managed by flashFreshIssueChip). */
 .rich-text-editor [data-issue-id] span.issue-mention {
   transition: background-color 400ms ease, border-color 400ms ease;
@@ -481,6 +513,12 @@
 .rich-text-editor :is(td, th) span.issue-mention:has(> :nth-child(3)) {
   display: inline-grid;
   grid-template-columns: auto auto minmax(0, max-content);
+  max-width: 18rem;
+}
+
+/* A chip without a title (the task itself, one still loading) does not shorten:
+   its column keeps room for it instead of letting it cover the next one. */
+.rich-text-editor :is(td, th) span.issue-mention:not(:has(> :nth-child(3))) {
   max-width: 18rem;
 }
 

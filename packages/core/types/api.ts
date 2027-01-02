@@ -1,4 +1,5 @@
 import type { Issue, IssueMetadata, IssueStatus, IssueStatusCategory, IssuePriority, IssueAssigneeType } from "./issue";
+import type { ModelSetting } from "./model-setting";
 import type { IssuePropertyValues, PropertyFilterValue } from "./property";
 import type { MemberRole } from "./workspace";
 import type { Project, ProjectStatus } from "./project";
@@ -14,6 +15,8 @@ export interface CreateIssueRequest {
   assignee_id?: string;
   parent_issue_id?: string;
   project_id?: string;
+  /** A studio of the project's pipeline the task follows instead of its project's workflow. */
+  workflow_id?: string;
   /** Ordered stage (>= 1) grouping this sub-issue under its parent. */
   stage?: number;
   start_date?: string;
@@ -32,6 +35,22 @@ export interface CreateIssueRequest {
   /** Create even when an active issue with the same title exists, instead of
    *  getting 409 active_duplicate_issue. */
   allow_duplicate?: boolean;
+  /** The lane of the workflow the task takes; absent takes its default. */
+  lane_key?: string;
+  /** Begins the task in its studio, from one of the workflow's starting points when `key` is set. */
+  start?: IssueStart;
+  /** A UUID naming this creation: sent again, the server answers the task it made. */
+  request_key?: string;
+}
+
+export interface IssueStart {
+  key: string;
+  /** By the keys of the fields the starting point asks. */
+  answers?: Record<string, string>;
+  /** What an audit looks at; absent means everything. */
+  areas?: string[];
+  /** The model of its runs on a step, by the step's status key, saved before its first run starts. */
+  model_settings?: Record<string, ModelSetting>;
 }
 
 export interface CreateCommentSubIssueManualRequest {

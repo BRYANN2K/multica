@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { issueVerdictsOptions } from "@multica/core/factory/queries";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { issueDetailOptions, issueTimelineOptions } from "@multica/core/issues/queries";
 import { cardCriteria } from "@multica/core/issues/proofs";
@@ -10,6 +11,7 @@ import { useActorName } from "@multica/core/workspace/hooks";
 import { cn } from "@multica/ui/lib/utils";
 import { useT, useTimeAgo } from "../../../i18n";
 import { IssueAgentActivityIndicator } from "../issue-agent-activity-indicator";
+import { withServerVerdicts } from "../criteria/server-verdicts";
 import { useTriggerText } from "../task-run-labels";
 import { useWindowBoard } from "./board-context";
 import { WindowCardAction } from "./card";
@@ -41,6 +43,7 @@ export function WindowCardState({ issue }: { issue: Issue }) {
   const { ref, onScreen } = useOnScreen();
   const { data: detail } = useQuery({ ...issueDetailOptions(wsId, issue.id), ...inSight(onScreen) });
   const { data: timeline } = useQuery({ ...issueTimelineOptions(issue.id), ...inSight(onScreen) });
+  const { data: server } = useQuery({ ...issueVerdictsOptions(wsId, issue.id), ...inSight(onScreen) });
   const settings = usePlanStore((s) => s.settings);
   const { getActorName } = useActorName();
   const timeAgo = useTimeAgo();
@@ -48,7 +51,7 @@ export function WindowCardState({ issue }: { issue: Issue }) {
 
   const criteria = criteriaSegments(
     timeline
-      ? cardCriteria(detail?.description ?? issue.description ?? "", timeline, settings.verdictTable, settings.proofTable)
+      ? withServerVerdicts(cardCriteria(detail?.description ?? issue.description ?? "", timeline, settings.verdictTable, settings.proofTable), server?.verdicts ?? [])
       : null,
   );
   const facts = board.factsById.get(issue.id);

@@ -1700,6 +1700,9 @@ type ghPullRequestPayload struct {
 			Login     string `json:"login"`
 			AvatarURL string `json:"avatar_url"`
 		} `json:"user"`
+		MergedBy struct {
+			Login string `json:"login"`
+		} `json:"merged_by"`
 	} `json:"pull_request"`
 	Changes    *ghPRChanges `json:"changes"`
 	Repository struct {
@@ -2059,7 +2062,7 @@ func (h *Handler) mirrorPullRequestForWorkspace(ctx context.Context, wsID pgtype
 		return
 	}
 
-	if err := notePullRequestBase(ctx, h.Queries, pr.ID, p.PullRequest.Base.Ref); err != nil {
+	if err := notePullRequestRefs(ctx, h.Queries, pr.ID, p.Repository.Owner.Login+"/"+p.Repository.Name, p.PullRequest.Base.Ref, p.PullRequest.Body); err != nil {
 		slog.Warn("github: store pr base failed", "err", err)
 	}
 
@@ -2104,11 +2107,18 @@ func (h *Handler) mirrorPullRequestForWorkspace(ctx context.Context, wsID pgtype
 		// One status-catalog read per workspace per delivery, however many
 		// issues the PR touches.
 		resolver := issuestatus.NewResolver(wsID)
+		ctx := ctx
+		if state == "merged" && prevState != "merged" && mergedByOwnBot(p.PullRequest.MergedBy.Login) {
+			ctx = withAgentMerge(ctx)
+		}
 		for issueID := range touched {
 			h.maybeAutoCompleteIssue(ctx, wsID, issueID, resolver)
 		}
 		if state == "merged" && prevState != "merged" {
 			h.noteRelease(ctx, pr, pgtype.UUID{})
+			h.noteAutomationMerge(ctx, pr.ID)
+		} else if state == "merged" {
+			h.noteLateArrival(ctx, pr, pgtype.UUID{})
 		}
 	}
 

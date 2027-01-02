@@ -66,6 +66,7 @@ import type {
   IssueMetadataValue,
   IssuePriority,
   CreateIssueRequest,
+  ProjectPipeline,
   MoveIssueRequest,
   UpdateIssueRequest,
   BatchIssueLabelOps,
@@ -229,6 +230,8 @@ import type {
   CreateIssueStatusRequest,
   UpdateIssueStatusRequest,
   IssueWorkflow,
+  IssueModelSettings,
+  ModelSetting,
   IssueWorkflowWriteRequest,
   IssueWorkflowDryRunResponse,
   ListIssueWorkflowsResponse,
@@ -405,9 +408,67 @@ import {
   IssueCardFactsResponseSchema,
   IssueLaneSchema,
   IssueVerdictsSchema,
+  type IssueVerdictLists,
   WindowCountsSchema,
   type IssueCardFacts,
 } from "./factory-schemas";
+import {
+  DossierVersionsSchema,
+  EMPTY_ISSUE_DOSSIER,
+  IssueDossierSchema,
+  WrittenSectionSchema,
+  type DossierSectionVersion,
+  type IssueDossier,
+  type IssueDossierSection,
+} from "../dossier/schema";
+import {
+  AskBackResultSchema,
+  EMPTY_ISSUE_HANDOFFS,
+  EMPTY_ISSUE_VERSION,
+  EMPTY_PROJECT_VERSIONS,
+  FindingResultsSchema,
+  HandoffResultSchema,
+  IssueHandoffsSchema,
+  IssueVersionSchema,
+  PassedIssuesSchema,
+  PrepareVersionResultSchema,
+  ProjectVersionsSchema,
+} from "./handoff-schemas";
+import type {
+  AskBackInput,
+  AskBackResult,
+  FindingInput,
+  FindingResult,
+  HandoffResult,
+  IssueHandoffs,
+  IssueVersion,
+  PassIssueInput,
+  PrepareVersionInput,
+  PassedIssue,
+  PrepareVersionResult,
+  ProjectDeliveryInput,
+  ProjectVersions,
+} from "../types/handoff";
+import {
+  AutomationDraftSchema,
+  AutomationRoadSchema,
+  AutomationWatchListSchema,
+  AutomationWatchSchema,
+  DEFAULT_FINDING_POLICY,
+  EMPTY_AUTOMATION_ROAD,
+  EMPTY_AUTOMATION_WATCH,
+  EMPTY_AUTOMATION_WATCH_LIST,
+  AutomationModelResponseSchema,
+  FindingPolicyResponseSchema,
+} from "./automation-schemas";
+import type {
+  AutomationRoad,
+  AutomationWatch,
+  AutomationWatchList,
+  CreateAutomationDraftRequest,
+  FindingPolicy,
+  FindingPolicyPatch,
+} from "../types/automation";
 import type { FactoryDraftInput, IssueVerdictInput } from "../factory/types";
 import type {
   FactoryLive,
@@ -419,6 +480,7 @@ import type {
   WindowCounts,
 } from "../types/factory";
 import {
+  IssueModelSettingsSchema,
   RuntimeProfileSchema,
   RuntimeProfileListSchema,
   AgentTaskListSchema,
@@ -546,6 +608,7 @@ import {
   type RuntimeRestart,
   SearchIssuesResponseSchema,
   ProjectSchema,
+  ProjectPipelineSchema,
   ArchiveProjectResponseSchema,
   ProjectCheckinStatusSchema,
   CompactProjectChatResponseSchema,
@@ -555,6 +618,7 @@ import {
   EMPTY_PROJECT_ACTIVITY_PAGE,
   ListProjectMembersResponseSchema,
   ListPrivateProjectsResponseSchema,
+  ListProjectResourcesResponseSchema,
   ProjectSubscriptionSchema,
   ListProjectsResponseSchema,
   EMPTY_PROJECT,
@@ -6512,7 +6576,13 @@ export class ApiClient {
   async listProjectResources(
     projectId: string,
   ): Promise<ListProjectResourcesResponse> {
-    return this.fetch(`/api/projects/${projectId}/resources`);
+    const raw = await this.fetch<unknown>(`/api/projects/${projectId}/resources`);
+    return parseWithFallback<ListProjectResourcesResponse>(
+      raw,
+      ListProjectResourcesResponseSchema,
+      { resources: [], total: 0 },
+      { endpoint: "GET /api/projects/:id/resources" },
+    );
   }
 
   async createProjectResource(
@@ -6672,6 +6742,111 @@ export class ApiClient {
     );
   }
 
+  async getProjectPipeline(
+    wsId: string,
+    projectId: string,
+    signal?: AbortSignal,
+  ): Promise<ProjectPipeline & { supported: boolean }> {
+    return this.fetchFactory(
+      `/api/projects/${projectId}/pipeline`,
+      wsId,
+      ProjectPipelineSchema,
+      { pipeline_workflow_id: null, studios: [] } satisfies ProjectPipeline,
+      "GET /api/projects/{id}/pipeline",
+      { signal },
+    );
+  }
+
+  /** Null removes the pipeline. No task moves. */
+  async setProjectPipeline(projectId: string, workflowId: string | null): Promise<void> {
+    await this.fetch<unknown>(`/api/projects/${projectId}/pipeline`, {
+      method: "PUT",
+      body: JSON.stringify({ pipeline_workflow_id: workflowId }),
+    });
+  }
+
+  // Passing tasks on, questions back, findings and versions. Every act carries
+  // its own key on the server: sent twice, it answers the same task with
+  // `created: false`.
+
+  async getIssueHandoffs(wsId: string, issueId: string, signal?: AbortSignal): Promise<IssueHandoffs & { supported: boolean }> {
+    return this.fetchFactory(
+      `/api/issues/${issueId}/handoffs`,
+      wsId,
+      IssueHandoffsSchema,
+      EMPTY_ISSUE_HANDOFFS,
+      "GET /api/issues/{id}/handoffs",
+      { signal },
+    );
+  }
+
+  /** The tasks asked for, with those they were passed from and to. */
+  async listPassedIssues(wsId: string, ids: readonly string[], signal?: AbortSignal): Promise<{ issues: PassedIssue[] }> {
+    return this.fetchFactory(
+      `/api/issues/passed?ids=${ids.join(",")}`,
+      wsId,
+      PassedIssuesSchema,
+      { issues: [] as PassedIssue[] },
+      "GET /api/issues/passed",
+      { signal },
+      // An older server reads "passed" as the id of an issue.
+      (error) => error.status === 400 || error.status === 404,
+    );
+  }
+
+  async passIssue(issueId: string, data: PassIssueInput): Promise<HandoffResult> {
+    return this.act<HandoffResult>("POST", `/api/issues/${issueId}/handoffs`, data, HandoffResultSchema);
+  }
+
+  /** All the tasks or none. `while_open` lets a finding whose task is done make a new one. */
+  async createIssueFindings(issueId: string, data: { findings: FindingInput[]; while_open?: boolean }): Promise<FindingResult[]> {
+    const { results } = await this.act<{ results: FindingResult[] }>("POST", `/api/issues/${issueId}/findings`, data, FindingResultsSchema);
+    return results;
+  }
+
+  async askBack(issueId: string, data: AskBackInput): Promise<AskBackResult> {
+    return this.act<AskBackResult>("POST", `/api/issues/${issueId}/ask-back`, data, AskBackResultSchema);
+  }
+
+  async getIssueVersion(wsId: string, issueId: string, signal?: AbortSignal): Promise<IssueVersion & { supported: boolean }> {
+    return this.fetchFactory(
+      `/api/issues/${issueId}/version`,
+      wsId,
+      IssueVersionSchema,
+      EMPTY_ISSUE_VERSION,
+      "GET /api/issues/{id}/version",
+      { signal },
+    );
+  }
+
+  async getProjectVersions(wsId: string, projectId: string, signal?: AbortSignal): Promise<ProjectVersions & { supported: boolean }> {
+    return this.fetchFactory(
+      `/api/projects/${projectId}/versions`,
+      wsId,
+      ProjectVersionsSchema,
+      EMPTY_PROJECT_VERSIONS,
+      "GET /api/projects/{id}/versions",
+      { signal },
+    );
+  }
+
+  async prepareVersion(projectId: string, data: PrepareVersionInput = {}): Promise<PrepareVersionResult> {
+    return this.act<PrepareVersionResult>("POST", `/api/projects/${projectId}/versions`, data, PrepareVersionResultSchema);
+  }
+
+  async setProjectDelivery(projectId: string, data: ProjectDeliveryInput): Promise<Project> {
+    return this.act<Project>("PUT", `/api/projects/${projectId}/delivery`, data, ProjectSchema);
+  }
+
+  /** An act whose answer cannot be read is a failed one, never an empty task. */
+  private async act<T>(method: "POST" | "PUT", path: string, data: unknown, schema: ZodType): Promise<T> {
+    const endpoint = `${method} ${path}`;
+    const raw = await this.fetch<unknown>(path, { method, body: JSON.stringify(data) });
+    const result = parseWithFallback<T | null>(raw, schema, null, { endpoint });
+    if (!result) throw new Error(`Malformed response from ${endpoint}`);
+    return result;
+  }
+
   async getFactorySummaries(
     wsId: string,
     signal?: AbortSignal,
@@ -6727,7 +6902,7 @@ export class ApiClient {
     wsId: string,
     issueId: string,
     signal?: AbortSignal,
-  ): Promise<{ verdicts: IssueVerdict[]; supported: boolean }> {
+  ): Promise<IssueVerdictLists & { supported: boolean }> {
     return this.fetchFactory(
       `/api/issues/${issueId}/verdicts`,
       wsId,
@@ -6746,6 +6921,50 @@ export class ApiClient {
     return parseWithFallback(raw, IssueVerdictsSchema, EMPTY_ISSUE_VERDICTS, {
       endpoint: "PUT /api/issues/{id}/verdicts",
     }).verdicts;
+  }
+
+  /** A task's dossier, section by section, with who wrote each. */
+  async getIssueDossier(issueId: string, signal?: AbortSignal): Promise<IssueDossier & { supported: boolean }> {
+    try {
+      const raw = await this.fetch<unknown>(`/api/issues/${issueId}/dossier`, { signal });
+      return {
+        ...parseWithFallback<IssueDossier>(raw, IssueDossierSchema, EMPTY_ISSUE_DOSSIER, { endpoint: "GET /api/issues/{id}/dossier" }),
+        supported: true,
+      };
+    } catch (error) {
+      if (error instanceof ApiError && isMissingEndpoint(error)) return { ...EMPTY_ISSUE_DOSSIER, supported: false };
+      throw error;
+    }
+  }
+
+  /** The texts one section had, newest first. */
+  async getDossierVersions(issueId: string, key: string, signal?: AbortSignal): Promise<DossierSectionVersion[]> {
+    const raw = await this.fetch<unknown>(`/api/issues/${issueId}/dossier/sections/${encodeURIComponent(key)}/versions`, { signal });
+    return parseWithFallback<{ versions: DossierSectionVersion[] }>(raw, DossierVersionsSchema, { versions: [] }, {
+      endpoint: "GET /api/issues/{id}/dossier/sections/{key}/versions",
+    }).versions;
+  }
+
+  /** Writes one section over the version read; 409 `section_changed` carries the section as it is. */
+  async writeDossierSection(issueId: string, key: string, data: { content: string; base_version: string }): Promise<IssueDossierSection> {
+    const raw = await this.fetch<unknown>(`/api/issues/${issueId}/dossier/sections/${encodeURIComponent(key)}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+    return WrittenSectionSchema.parse(raw).section;
+  }
+
+  /** Objects to a section under the caller's own name, or settles an objection by its number. */
+  async objectToDossierSection(issueId: string, key: string, data: { text: string } | { settle: number }): Promise<IssueDossierSection> {
+    const raw = await this.fetch<unknown>(`/api/issues/${issueId}/dossier/sections/${encodeURIComponent(key)}`, {
+      method: "PUT",
+      body: JSON.stringify("settle" in data ? { mode: "settle", objection: data.settle } : { mode: "objection", content: data.text }),
+    });
+    return WrittenSectionSchema.parse(raw).section;
+  }
+
+  async setDossierStart(issueId: string, data: { key: string; areas?: string[] }): Promise<void> {
+    await this.fetch(`/api/issues/${issueId}/dossier/start`, { method: "PUT", body: JSON.stringify(data) });
   }
 
   async getWindowCounts(wsId: string, signal?: AbortSignal): Promise<WindowCounts & { supported: boolean }> {
@@ -6808,6 +7027,28 @@ export class ApiClient {
     });
     return parseWithFallback(raw, IssueLaneSchema, { issue_id: issueId, lane_key: laneKey }, {
       endpoint: "PUT /api/issues/{id}/lane",
+    });
+  }
+
+  /** The models chosen for one task. */
+  async getIssueModelSettings(issueId: string, signal?: AbortSignal): Promise<IssueModelSettings> {
+    const raw = await this.fetch<unknown>(`/api/issues/${issueId}/model-setting`, { signal });
+    return parseWithFallback(raw, IssueModelSettingsSchema, { issue_id: issueId, status_key: "", settings: {} }, {
+      endpoint: "GET /api/issues/{id}/model-setting",
+    });
+  }
+
+  /**
+   * Chooses the task's model on the step it is on; null follows the workflow
+   * again. `statusKey` is the step chosen for: a task that moved answers 409.
+   */
+  async setIssueModelSetting(issueId: string, setting: ModelSetting | null, statusKey: string): Promise<IssueModelSettings> {
+    const raw = await this.fetch<unknown>(`/api/issues/${issueId}/model-setting`, {
+      method: "PUT",
+      body: JSON.stringify({ model_setting: setting, status_key: statusKey }),
+    });
+    return parseWithFallback(raw, IssueModelSettingsSchema, { issue_id: issueId, status_key: statusKey, settings: {} }, {
+      endpoint: "PUT /api/issues/{id}/model-setting",
     });
   }
 
@@ -7456,6 +7697,98 @@ export class ApiClient {
       duration: `${Date.now() - start}ms`,
     });
     return { blob, filename };
+  }
+
+  // Automations: what an autopilot finds and where its tasks go. An older
+  // server answers the reads with `supported: false`; it takes "watch" for the
+  // id of an autopilot, hence the 400.
+  async listAutomationWatch(wsId: string): Promise<AutomationWatchList & { supported: boolean }> {
+    return this.fetchFactory(
+      "/api/autopilots/watch",
+      wsId,
+      AutomationWatchListSchema,
+      EMPTY_AUTOMATION_WATCH_LIST,
+      "GET /api/autopilots/watch",
+      undefined,
+      (error) => error.status === 400 || (error.status === 404 && errorCode(error) === undefined),
+    );
+  }
+
+  async getAutomationWatch(wsId: string, id: string): Promise<AutomationWatch & { supported: boolean }> {
+    return this.fetchFactory(
+      `/api/autopilots/${id}/watch`,
+      wsId,
+      AutomationWatchSchema,
+      EMPTY_AUTOMATION_WATCH,
+      "GET /api/autopilots/{id}/watch",
+    );
+  }
+
+  async getAutomationRoad(
+    wsId: string,
+    id: string,
+    choice: { studio?: string; lane?: string } = {},
+  ): Promise<AutomationRoad & { supported: boolean }> {
+    const query = new URLSearchParams();
+    if (choice.studio !== undefined) query.set("studio_workflow_id", choice.studio);
+    if (choice.lane !== undefined) query.set("lane_key", choice.lane);
+    return this.fetchFactory(
+      `/api/autopilots/${id}/road${query.size ? `?${query}` : ""}`,
+      wsId,
+      AutomationRoadSchema,
+      EMPTY_AUTOMATION_ROAD,
+      "GET /api/autopilots/{id}/road",
+    );
+  }
+
+  async setFindingPolicy(wsId: string, id: string, patch: FindingPolicyPatch): Promise<FindingPolicy> {
+    const raw = await this.fetch<unknown>(`/api/autopilots/${id}/findings-policy`, {
+      method: "PUT",
+      headers: workspaceHeader({ workspaceId: wsId }),
+      body: JSON.stringify(patch),
+    });
+    return parseWithFallback(raw, FindingPolicyResponseSchema, { policy: DEFAULT_FINDING_POLICY }, {
+      endpoint: "PUT /api/autopilots/{id}/findings-policy",
+    }).policy;
+  }
+
+  /** The model of an automation's own runs; null follows its agent again. */
+  async setAutomationModel(wsId: string, id: string, setting: ModelSetting | null): Promise<ModelSetting | null> {
+    const raw = await this.fetch<unknown>(`/api/autopilots/${id}/model-setting`, {
+      method: "PUT",
+      headers: workspaceHeader({ workspaceId: wsId }),
+      body: JSON.stringify({ model_setting: setting }),
+    });
+    return parseWithFallback(raw, AutomationModelResponseSchema, { model_setting: setting }, {
+      endpoint: "PUT /api/autopilots/{id}/model-setting",
+    }).model_setting;
+  }
+
+  async setUnattendedMerge(wsId: string, projectId: string, allowed: boolean): Promise<void> {
+    await this.fetch(`/api/projects/${projectId}/unattended-merge`, {
+      method: "PUT",
+      headers: workspaceHeader({ workspaceId: wsId }),
+      body: JSON.stringify({ allowed }),
+    });
+  }
+
+  /** The id of the draft, empty when the answer could not be read. */
+  async createAutomationDraft(
+    wsId: string,
+    data: CreateAutomationDraftRequest,
+  ): Promise<{ id: string; started: boolean }> {
+    const raw = await this.fetch<unknown>("/api/autopilots/drafts", {
+      method: "POST",
+      headers: workspaceHeader({ workspaceId: wsId }),
+      body: JSON.stringify(data),
+    });
+    const parsed = parseWithFallback<{ autopilot: { id: string }; run?: { status: string } | null }>(
+      raw,
+      AutomationDraftSchema,
+      { autopilot: { id: "" } },
+      { endpoint: "POST /api/autopilots/drafts" },
+    );
+    return { id: parsed.autopilot.id, started: parsed.run?.status === "running" };
   }
 
   // Autopilots

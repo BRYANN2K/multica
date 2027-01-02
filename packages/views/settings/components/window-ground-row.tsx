@@ -17,8 +17,10 @@ export function WindowGroundRow() {
   const setGround = useWindowStore((state) => state.setGround);
   const glass = useWindowStore((state) => state.glass);
   const setGlass = useWindowStore((state) => state.setGlass);
+  const studio = useWindowStore((state) => state.frame === "studio");
   const v1 = useAppShell()?.v1Enabled;
-  if (!v1 || !enabled || !isDesktopShell()) return null;
+  // The Studio frame has one ground of its own.
+  if (!v1 || !enabled || studio || !isDesktopShell()) return null;
   // Only macOS lends its desktop to a window.
   const grounds = WINDOW_GROUNDS.filter((one) => one !== "desktop" || getShortcutPlatform() === "macos");
   const shown = grounds.includes(ground) ? ground : "night";

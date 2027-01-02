@@ -104,7 +104,7 @@ import { QuestionAnnotationsProvider } from "./question-annotations";
 import { CommentReplyActions } from "./comment-reply-actions";
 import { getSecretScanningExtension } from "../../extensions";
 
-function SecretNotice({ issueId, commentId, className }: { issueId: string; commentId: string; className: string }) {
+export function SecretNotice({ issueId, commentId, className }: { issueId: string; commentId: string; className: string }) {
   const Notice = getSecretScanningExtension()?.CommentNotice;
   if (!Notice) return null;
   return (
@@ -114,7 +114,7 @@ function SecretNotice({ issueId, commentId, className }: { issueId: string; comm
   );
 }
 
-function SecretBadge({ issueId, commentId }: { issueId: string; commentId: string }) {
+export function SecretBadge({ issueId, commentId }: { issueId: string; commentId: string }) {
   const Badge = getSecretScanningExtension()?.CommentBadge;
   if (!Badge) return null;
   return <Badge issueId={issueId} commentId={commentId} />;
@@ -254,7 +254,7 @@ interface CommentCardProps {
 
 // Shared delete confirmation dialog
 
-function DeleteCommentDialog({
+export function DeleteCommentDialog({
   onClose,
   onConfirm,
   hasReplies,
@@ -395,7 +395,7 @@ function retryableAgentFailureComment(entry: TimelineEntry): entry is TimelineEn
   );
 }
 
-function TaskCommentRetryButton({
+export function TaskCommentRetryButton({
   issueId,
   taskId,
   className,
@@ -660,7 +660,7 @@ function useEditAttachmentState(
  * read-only rows skip mounting trigger previews, recipient routing, upload
  * gates, drop zones, and draft subscriptions.
  */
-function CommentEditForm({
+export function CommentEditForm({
   issueId,
   entry,
   onEdit,
@@ -861,6 +861,19 @@ function CommentRevisionConflict({
   );
 }
 
+/** What the viewer may do to a comment; the server enforces the same rule. */
+export function commentPermissions(entry: TimelineEntry, currentUserId: string | undefined, canModerate: boolean) {
+  const isOwn = entry.actor_type === "member" && entry.actor_id === currentUserId;
+  // A message that steered a run is part of that run's input: it cannot be
+  // rewritten, and it cannot be removed while a turn is still receiving it.
+  const receipts = commentSupplementReceipts(entry);
+  return {
+    // A question and its answer are a recorded exchange the server keeps as posted.
+    canEditEntry: receipts.length === 0 && !entry.question && !entry.question_answer && isOwn,
+    canDeleteEntry: !receipts.some(isSupplementInFlight) && (isOwn || canModerate),
+  };
+}
+
 // Single comment row (used for both parent and replies within the same Card)
 
 /**
@@ -868,7 +881,7 @@ function CommentRevisionConflict({
  * the "Comment actions" submenu of content inside it: answer it, change it,
  * take it elsewhere, then delete alone.
  */
-function useCommentMenuGroups({
+export function useCommentMenuGroups({
   entry,
   editing,
   canEdit,
@@ -950,7 +963,7 @@ function useCommentMenuGroups({
  * mention or selected text there carries the comment's actions in a submenu,
  * and selected text can become a sub-issue.
  */
-function useCommentScope(
+export function useCommentScope(
   entry: TimelineEntry,
   groups: RowActionItem[][] | null,
   onCreateSubIssue?: (commentId: string, prompt?: string) => void,
@@ -977,7 +990,7 @@ function quoteMarkdown(text: string) {
 
 /** Runs an action a menu item picked once the menu has closed, so the menu
  *  does not hand focus back to its trigger over whatever the action opened. */
-function useAfterMenuClose() {
+export function useAfterMenuClose() {
   const pendingRef = useRef(false);
   const finalFocus = useCallback(() => !pendingRef.current, []);
   const schedule = useCallback((action: () => void) => () => {
@@ -990,7 +1003,7 @@ function useAfterMenuClose() {
   return { finalFocus, schedule };
 }
 
-function FailedCommentRecoveryBar({
+export function FailedCommentRecoveryBar({
   entry,
   onRetry,
   onEdit,
@@ -1057,7 +1070,7 @@ function FailedCommentRecoveryBar({
 }
 
 /** "Pinned" after a pinned comment's timestamp; the tooltip names who pinned it. */
-function PinnedMarker({ entry }: { entry: TimelineEntry }) {
+export function PinnedMarker({ entry }: { entry: TimelineEntry }) {
   const { t } = useT("issues");
   const { getActorName } = useActorName();
   if (!entry.pinned_at) return null;
@@ -1160,13 +1173,7 @@ function CommentRowImpl({
   const isFailedEntry = entry.optimistic_status === "failed";
   const isOptimisticEntry = isPendingEntry || isFailedEntry;
 
-  const isOwn = entry.actor_type === "member" && entry.actor_id === currentUserId;
-  // A message that steered a run is part of that run's input: it cannot be
-  // rewritten, and it cannot be removed while a turn is still receiving it.
-  const receipts = commentSupplementReceipts(entry);
-  // A question and its answer are a recorded exchange the server keeps as posted.
-  const canEditEntry = receipts.length === 0 && !entry.question && !entry.question_answer && isOwn;
-  const canDeleteEntry = !receipts.some(isSupplementInFlight) && (isOwn || canModerate);
+  const { canEditEntry, canDeleteEntry } = commentPermissions(entry, currentUserId, canModerate);
   const [confirmDelete, setConfirmDelete] = useState(false);
   // Right-click on the comment opens its ⋯ menu at the cursor; links, images
   // and selected text inside it keep their own menu.
@@ -1411,7 +1418,7 @@ function CommentRowImpl({
 const CommentRow = memo(CommentRowImpl);
 
 /** Names the input a run answers once other rows separate the two (MUL-7628). */
-function ReplyToQuote({ entry, onJump }: { entry: TimelineEntry; onJump?: (commentId: string) => void }) {
+export function ReplyToQuote({ entry, onJump }: { entry: TimelineEntry; onJump?: (commentId: string) => void }) {
   const { t } = useT("issues");
   const { getActorName } = useActorName();
   const label = t(($) => $.comment.replying_to, {
@@ -1665,11 +1672,7 @@ function CommentCardImpl({
   const isFailedEntry = entry.optimistic_status === "failed";
   const isOptimisticEntry = isPendingEntry || isFailedEntry;
 
-  const isOwn = entry.actor_type === "member" && entry.actor_id === currentUserId;
-  const receipts = commentSupplementReceipts(entry);
-  // A question and its answer are a recorded exchange the server keeps as posted.
-  const canEditEntry = receipts.length === 0 && !entry.question && !entry.question_answer && isOwn;
-  const canDeleteEntry = !receipts.some(isSupplementInFlight) && (isOwn || canModerate);
+  const { canEditEntry, canDeleteEntry } = commentPermissions(entry, currentUserId, canModerate);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const rowMenu = useRowMenu();
   const [reactionOpen, setReactionOpen] = useState(false);

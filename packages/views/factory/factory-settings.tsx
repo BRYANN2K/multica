@@ -6,14 +6,18 @@ import { useEffect, useRef } from "react";
 import type { Project } from "@multica/core/types";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { Button } from "@multica/ui/components/ui/button";
+import { Checkbox } from "@multica/ui/components/ui/checkbox";
 import { Input } from "@multica/ui/components/ui/input";
 import { Switch } from "@multica/ui/components/ui/switch";
 import { Textarea } from "@multica/ui/components/ui/textarea";
 import { Copy, Plus, Trash2, X } from "@multica/ui/icons";
 import { useT } from "../i18n";
 import { AfterMergeFields } from "./after-merge-fields";
-import { addLane, addStep, blankStep, patchLane, patchZone, removeLane, removeStep, removeZone, type Draft } from "./draft";
+import { addLane, addStep, blankStep, patchLane, patchZone, removeLane, removeStep, removeZone, setUpkeepLane, type Draft } from "./draft";
 import { Section } from "./step-editor";
+import { laneLetters } from "./model";
+import { PassingFields } from "./passing-fields";
+import { StartingPointsFields } from "./starting-points-fields";
 
 export function FactorySettings({
   draft,
@@ -103,6 +107,16 @@ export function FactorySettings({
                   onChange={(e) => edit((now) => patchLane(now, lane.key, { name: e.target.value }), `lane:${lane.key}`)}
                   className="h-8 min-w-0 flex-1"
                 />
+                <Input
+                  value={lane.letter ?? ""}
+                  maxLength={2}
+                  readOnly={!canEdit}
+                  aria-label={t(($) => $.editor.lane_letter, { name: lane.name })}
+                  title={t(($) => $.editor.lane_letter, { name: lane.name })}
+                  placeholder={laneLetters(draft.lanes)[lane.key]}
+                  onChange={(e) => edit((now) => patchLane(now, lane.key, { letter: e.target.value }), `letter:${lane.key}`)}
+                  className="h-8 w-11 shrink-0 px-1 text-center"
+                />
                 {canEdit && (
                   <IconButton variant="ghost" size="icon-sm" label={t(($) => $.editor.lane_remove, { name: lane.name })} onClick={() => edit((now) => removeLane(now, lane.key))}>
                     <X className="size-3.5" />
@@ -118,9 +132,22 @@ export function FactorySettings({
                 onChange={(e) => edit((now) => patchLane(now, lane.key, { rule: e.target.value }), `rule:${lane.key}`)}
                 className="h-8"
               />
+              <Input
+                value={lane.note ?? ""}
+                maxLength={256}
+                readOnly={!canEdit}
+                aria-label={t(($) => $.editor.lane_note)}
+                placeholder={t(($) => $.editor.lane_note)}
+                onChange={(e) => edit((now) => patchLane(now, lane.key, { note: e.target.value }), `note:${lane.key}`)}
+                className="h-8"
+              />
               <label className="flex items-center gap-2 text-caption text-muted-foreground">
                 <input type="radio" name="default-lane" checked={draft.default_lane_key === lane.key} disabled={!canEdit} onChange={() => edit((now) => ({ ...now, default_lane_key: lane.key }))} />
                 {t(($) => $.editor.lane_default)}
+              </label>
+              <label className="flex items-center gap-2 text-caption text-muted-foreground">
+                <Checkbox checked={!!lane.upkeep} disabled={!canEdit} onCheckedChange={(on) => edit((now) => setUpkeepLane(now, on ? lane.key : null))} />
+                {t(($) => $.editor.lane_upkeep)}
               </label>
             </li>
           ))}
@@ -132,6 +159,10 @@ export function FactorySettings({
           </Button>
         )}
       </Section>
+
+      <StartingPointsFields draft={draft} edit={edit} canEdit={canEdit} />
+
+      <PassingFields draft={draft} edit={edit} canEdit={canEdit} nameOf={nameOf} />
 
       {draft.zones.length > 0 && (
         <Section label={t(($) => $.edit.palette_zone)}>

@@ -78,8 +78,10 @@ func (h *Handler) SetIssueLane(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	updated, err := h.Queries.SetIssueLane(ctx, db.SetIssueLaneParams{ID: issue.ID, WorkspaceID: issue.WorkspaceID, LaneKey: lane})
+	updated, err := h.setLane(h.withWakeupActor(r).Context(), issue, lane)
 	switch {
+	case writeIssueWorkflowError(w, err):
+		return
 	case errors.Is(err, pgx.ErrNoRows):
 		// Already on that lane.
 	case err != nil:
@@ -88,6 +90,7 @@ func (h *Handler) SetIssueLane(w http.ResponseWriter, r *http.Request) {
 		return
 	default:
 		actorType, actorID := h.resolveActor(r, userID, uuidToString(issue.WorkspaceID))
+		h.releaseModelWaits(ctx, issue.WorkspaceID, issue.ID)
 		h.publishIssueSnapshots(ctx, []db.Issue{updated}, actorType, actorID)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"issue_id": uuidToString(issue.ID), "lane_key": textToPtr(lane)})
@@ -105,7 +108,18 @@ type issueVerdictResponse struct {
 	AuthorID   string `json:"author_id"`
 	Failures   int32  `json:"failures"`
 	UpdatedAt  string `json:"updated_at"`
+	// Kind and Blocking say what a line beyond the criteria is.
+	Kind     string `json:"kind"`
+	Blocking bool   `json:"blocking"`
 }
+
+// What a line records: a criterion of the task, a case tried beyond them, or
+// something that bothered whoever tried the task.
+const (
+	verdictCriterion = "criterion"
+	verdictCase      = "case"
+	verdictAnnoyance = "annoyance"
+)
 
 // IssueVerdictInput is one criterion checked. The criterion's text names it:
 // writing the same text again replaces its verdict.
@@ -114,6 +128,10 @@ type IssueVerdictInput struct {
 	Position  *int32 `json:"position,omitempty"`
 	Result    string `json:"result"`
 	Note      string `json:"note"`
+	// Kind is criterion when left out.
+	Kind string `json:"kind"`
+	// Blocking marks a failed case that keeps the task from going on.
+	Blocking bool `json:"blocking"`
 }
 
 type SetIssueVerdictsRequest struct {
@@ -122,8 +140,13 @@ type SetIssueVerdictsRequest struct {
 
 // criterionKey is what makes two writings of a criterion the same one: case
 // and spacing do not.
-func criterionKey(criterion string) string {
-	sum := sha256.Sum256([]byte(strings.ToLower(strings.Join(strings.Fields(criterion), " "))))
+func criterionKey(kind, criterion string) string {
+	text := strings.ToLower(strings.Join(strings.Fields(criterion), " "))
+	if kind != verdictCriterion {
+		// A case may be worded as a criterion is: it stays a line of its own.
+		text = kind + "\n" + text
+	}
+	sum := sha256.Sum256([]byte(text))
 	return hex.EncodeToString(sum[:])
 }
 
@@ -134,15 +157,22 @@ func (h *Handler) writeIssueVerdicts(w http.ResponseWriter, r *http.Request, iss
 		writeError(w, http.StatusInternalServerError, "failed to list verdicts")
 		return
 	}
-	out := make([]issueVerdictResponse, len(rows))
-	for i, v := range rows {
-		out[i] = issueVerdictResponse{
+	// Apart, so that an app that only knows criteria shows no case as one.
+	criteria, cases := []issueVerdictResponse{}, []issueVerdictResponse{}
+	for _, v := range rows {
+		line := issueVerdictResponse{
 			ID: uuidToString(v.ID), IssueID: uuidToString(v.IssueID), Criterion: v.Criterion, Position: v.Position,
 			Result: v.Result, Note: v.Note, StatusKey: v.StatusKey, AuthorType: v.AuthorType,
 			AuthorID: uuidToString(v.AuthorID), Failures: v.Failures, UpdatedAt: timestampToString(v.UpdatedAt),
+			Kind: v.Kind, Blocking: v.Blocking,
+		}
+		if v.Kind == verdictCriterion {
+			criteria = append(criteria, line)
+		} else {
+			cases = append(cases, line)
 		}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"verdicts": out})
+	writeJSON(w, http.StatusOK, map[string]any{"verdicts": criteria, "cases": cases})
 }
 
 // ListIssueVerdicts is GET /api/issues/{id}/verdicts.
@@ -178,6 +208,12 @@ func (h *Handler) SetIssueVerdicts(w http.ResponseWriter, r *http.Request) {
 		v := &req.Verdicts[i]
 		v.Criterion = strings.TrimSpace(sanitizeNullBytes(v.Criterion))
 		v.Note = strings.TrimSpace(sanitizeNullBytes(v.Note))
+		if v.Kind == "" {
+			v.Kind = verdictCriterion
+		}
+		if v.Kind == verdictAnnoyance && v.Result == "" {
+			v.Result = "unknown"
+		}
 		switch {
 		case v.Criterion == "" || utf8.RuneCountInString(v.Criterion) > maxCriterionRunes:
 			writeError(w, http.StatusBadRequest, "criterion must be 1-1000 characters")
@@ -185,8 +221,14 @@ func (h *Handler) SetIssueVerdicts(w http.ResponseWriter, r *http.Request) {
 		case utf8.RuneCountInString(v.Note) > maxVerdictNoteRunes:
 			writeError(w, http.StatusBadRequest, "note must be at most 4000 characters")
 			return
-		case v.Result != "pass" && v.Result != "fail" && v.Result != "unknown":
-			writeError(w, http.StatusBadRequest, "result must be pass, fail or unknown")
+		case v.Kind != verdictCriterion && v.Kind != verdictCase && v.Kind != verdictAnnoyance:
+			writeError(w, http.StatusBadRequest, "kind must be criterion, case or annoyance")
+			return
+		case v.Blocking && (v.Kind != verdictCase || v.Result != "fail"):
+			writeError(w, http.StatusBadRequest, "only a case that failed can block")
+			return
+		case v.Result != "pass" && v.Result != "fail" && v.Result != "unknown" && v.Result != "running":
+			writeError(w, http.StatusBadRequest, "result must be pass, fail, running or unknown")
 			return
 		}
 	}
@@ -214,8 +256,8 @@ func (h *Handler) SetIssueVerdicts(w http.ResponseWriter, r *http.Request) {
 		}
 		if _, err := qtx.UpsertIssueVerdict(ctx, db.UpsertIssueVerdictParams{
 			IssueID: issue.ID, WorkspaceID: issue.WorkspaceID, Criterion: v.Criterion,
-			CriterionKey: criterionKey(v.Criterion), Position: position, Result: v.Result, Note: v.Note,
-			AuthorType: actorType, AuthorID: author,
+			CriterionKey: criterionKey(v.Kind, v.Criterion), Position: position, Result: v.Result, Note: v.Note,
+			AuthorType: actorType, AuthorID: author, Kind: v.Kind, Blocking: v.Blocking,
 		}); err != nil {
 			fail(err)
 			return
@@ -372,6 +414,9 @@ type cardFacts struct {
 	PullRequests *cardPullRequests `json:"pull_requests"`
 	Verdicts     *cardVerdicts     `json:"verdicts"`
 	Run          *cardRun          `json:"run"`
+	// SourceIssueID is the task this one was continued from, when the caller
+	// can see it. Lists do not carry the source context.
+	SourceIssueID *string `json:"source_issue_id"`
 }
 
 // GetIssueCardFacts is POST /api/issues/card-facts: what the cards of many
@@ -460,6 +505,32 @@ func (h *Handler) readCardFacts(ctx context.Context, fc factoryContext, ids []pg
 		return nil, err
 	}
 
+	err = each(`
+SELECT DISTINCT ON (link.issue_id) link.issue_id, s.id
+FROM (
+    SELECT issue_id, source_issue_id, 0 AS rank, attached_at AS at
+    FROM issue_source_context
+    WHERE workspace_id = $1 AND issue_id = ANY($2::uuid[]) AND state = 'attached'
+    UNION ALL
+    -- Passed on from another studio. A question goes back to where the task came from.
+    SELECT target_issue_id, source_issue_id, 1, created_at
+    FROM issue_handoff
+    WHERE workspace_id = $1 AND target_issue_id = ANY($2::uuid[]) AND kind <> 'question'
+) link
+JOIN issue s ON s.id = link.source_issue_id AND s.workspace_id = $1
+WHERE `+hiddenProjectPredicate("s.project_id", "$3")+`
+ORDER BY link.issue_id, link.rank, link.at, s.id`, func(rows pgx.Rows) error {
+		var id, source pgtype.UUID
+		if err := rows.Scan(&id, &source); err != nil {
+			return err
+		}
+		byID[id.Bytes].SourceIssueID = uuidToPtr(source)
+		return nil
+	}, fc.workspaceID, visible, fc.hidden.IDs())
+	if err != nil {
+		return nil, err
+	}
+
 	// When the run behind the state began.
 	err = each(`
 SELECT DISTINCT ON (q.issue_id) q.issue_id, q.agent_id, COALESCE(q.started_at, q.completed_at, q.created_at)
@@ -538,7 +609,7 @@ SELECT issue_id, COUNT(*)::int,
        COUNT(*) FILTER (WHERE result = 'pass')::int,
        COUNT(*) FILTER (WHERE result = 'fail')::int
 FROM issue_verdict
-WHERE workspace_id = $1 AND issue_id = ANY($2::uuid[])
+WHERE workspace_id = $1 AND issue_id = ANY($2::uuid[]) AND kind = 'criterion'
 GROUP BY issue_id`, func(rows pgx.Rows) error {
 		var id pgtype.UUID
 		var v cardVerdicts

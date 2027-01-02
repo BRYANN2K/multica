@@ -12,6 +12,7 @@ import { useRenderedRouteStore } from "./stores/rendered-route-store";
 // render, and React holds the content for 300ms after a Suspense fallback
 // shows, which delayed opening an issue on launch by ~140ms (MUL-11039).
 import { IssueDetailPage } from "./pages/issue-detail-page";
+import { StudioRoute, TaskRoute } from "./fork/studio/routes";
 import { DiscussionsRoute } from "./fork/window/discussions-route";
 
 const DocsHomePage = lazy(() => import("@multica/views/docs").then((m) => ({ default: m.DocsHomePage })));
@@ -19,7 +20,6 @@ const DocRoute = lazy(() => import("./pages/doc-pages").then((m) => ({ default: 
 const DocHistoryRoute = lazy(() => import("./pages/doc-pages").then((m) => ({ default: m.DocHistoryRoute })));
 const DocFolderRoute = lazy(() => import("./pages/doc-pages").then((m) => ({ default: m.DocFolderRoute })));
 const ProjectDetailPage = lazy(() => import("./pages/project-detail-page").then((m) => ({ default: m.ProjectDetailPage })));
-const ProjectFactoryPage = lazy(() => import("./pages/project-factory-page").then((m) => ({ default: m.ProjectFactoryPage })));
 const AutopilotDetailPage = lazy(() => import("./pages/autopilot-detail-page").then((m) => ({ default: m.AutopilotDetailPage })));
 const SkillDetailPage = lazy(() => import("./pages/skill-detail-page").then((m) => ({ default: m.SkillDetailPage })));
 const AppDetailPage = lazy(() => import("./pages/app-detail-page").then((m) => ({ default: m.AppDetailPage })));
@@ -31,7 +31,7 @@ const RuntimeSettingsPage = lazy(() => import("./pages/runtime-detail-page").the
 const ChatPreviewRoute = lazy(() => import("./pages/chat-preview-page").then((m) => ({ default: m.ChatPreviewRoute })));
 const AttachmentPreviewRoute = lazy(() => import("./pages/attachment-preview-page").then((m) => ({ default: m.AttachmentPreviewRoute })));
 const ProjectsPage = lazy(() => import("@multica/views/projects/components").then((m) => ({ default: m.ProjectsPage })));
-const AutopilotsPage = lazy(() => import("@multica/views/autopilots/components").then((m) => ({ default: m.AutopilotsPage })));
+const AutomationsRoute = lazy(() => import("./fork/studio/automations-route").then((m) => ({ default: m.AutomationsRoute })));
 const MyIssuesPage = lazy(() => import("@multica/views/my-issues").then((m) => ({ default: m.MyIssuesPage })));
 const SkillsPage = lazy(() => import("@multica/views/skills").then((m) => ({ default: m.SkillsPage })));
 const AppsPage = lazy(() => import("@multica/views/apps").then((m) => ({ default: m.AppsPage })));
@@ -51,7 +51,8 @@ const DiffsPage = lazy(() => import("./fork/review/diffs-page").then((m) => ({ d
 const ReviewHome = lazy(() => import("./fork/review/review-home").then((m) => ({ default: m.ReviewHome })));
 const MeasuresRedirect = lazy(() => import("@multica/views/factory").then((m) => ({ default: m.MeasuresRedirect })));
 const FactoryPage = lazy(() => import("@multica/views/factory").then((m) => ({ default: m.FactoryPage })));
-const TrackerPage = lazy(() => import("./fork/tracker/tracker-page").then((m) => ({ default: m.TrackerPage })));
+const TrackerRoute = lazy(() => import("./fork/studio/page-routes").then((m) => ({ default: m.TrackerRoute })));
+const PipelineRoute = lazy(() => import("./fork/studio/page-routes").then((m) => ({ default: m.PipelineRoute })));
 const TerminalPage = lazy(() => import("./fork/terminal/terminal-page").then((m) => ({ default: m.TerminalPage })));
 
 const WORKSPACE_VIEW_SCOPE = { scope_type: "workspace" } as const;
@@ -125,7 +126,7 @@ export const appRoutes: RouteObject[] = [
             ),
           },
           { path: "compose/:draftId", element: <CreateIssueTab /> },
-          { path: "issues/:id", element: <IssueDetailPage /> },
+          { path: "issues/:id", element: <TaskRoute /> },
           {
             // The issue, opened on the newest version of one deliverable.
             path: "issues/:id/deliverables/:name",
@@ -133,8 +134,8 @@ export const appRoutes: RouteObject[] = [
           },
           { path: "projects", element: <ProjectsPage /> },
           { path: "projects/:id", element: <ProjectDetailPage /> },
-          { path: "projects/:id/factory", element: <ProjectFactoryPage /> },
-          { path: "autopilots", element: <AutopilotsPage /> },
+          { path: "projects/:id/factory", element: <StudioRoute /> },
+          { path: "autopilots", element: <AutomationsRoute /> },
           { path: "autopilots/:id", element: <AutopilotDetailPage /> },
           {
             path: "my-issues",
@@ -180,9 +181,9 @@ export const appRoutes: RouteObject[] = [
           { path: "files", element: <FilePage /> },
           { path: "file", element: <FilePage /> },
           { path: "diffs", element: <DiffsPage /> },
-          { path: "tracker", element: <TrackerPage /> },
+          { path: "tracker", element: <TrackerRoute /> },
           { path: "results", element: <MeasuresRedirect /> },
-          { path: "factory", element: <FactoryPage /> },
+          { path: "factory", element: <PipelineRoute /> },
           { path: "review", element: <ReviewHome /> },
           { path: "review/:issueId", element: <ReviewHome /> },
           { path: "terminal/:termId", element: <TerminalPage /> },

@@ -10,7 +10,10 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { allTabs } from "@/stores/project-tabs";
 import { splitTabUrl, useTabStore, type WorkspaceTabGroup } from "@/stores/tab-store";
-import { InBeside } from "../window/beside-button";
+import { InBeside, ToolTab } from "../window/beside-button";
+import { BrowserOverlay, keepAddress } from "../studio/browser-overlay";
+import { useSlotStyle } from "../studio/slot-rect";
+import { useStudioPage } from "../studio/store";
 import { besideWidthCss, useBesideTab, useBesideWidth, useFramed } from "../window/frame";
 import { useAgentPages } from "./agent-pages";
 import { BrowserView } from "./browser-view";
@@ -20,6 +23,8 @@ interface OpenBrowser {
   url: string;
   /** The project its tool was opened in. */
   projectId?: string | null;
+  /** The tab that holds it. */
+  sessionId?: string;
 }
 
 interface SlotRect {
@@ -43,7 +48,7 @@ function openBrowsers(byWorkspace: Record<string, WorkspaceTabGroup>): Map<strin
       // A tab that moved on can still come back to its page.
       for (const url of [...tab.history.stack, tab.url]) {
         const browser = browserOf(url);
-        if (browser) open.set(browser.id, { ...browser, projectId: tab.projectId });
+        if (browser) open.set(browser.id, { ...browser, projectId: tab.projectId, sessionId: tab.id });
       }
     }
   }
@@ -93,7 +98,12 @@ function usePaneRects(enabled: boolean, depsKey: string): { left: SlotRect | nul
       if (lb) observer.observe(lb);
       if (rb) observer.observe(rb);
     }
-    return () => observer.disconnect();
+    // The pane on the right slides in, which moves it without resizing it.
+    stage?.addEventListener("animationend", update);
+    return () => {
+      observer.disconnect();
+      stage?.removeEventListener("animationend", update);
+    };
   }, [enabled, depsKey]);
 
   return rects;
@@ -131,20 +141,28 @@ export function BrowserHost() {
   const visited = useRef(new Set<string>());
   if (activeId) visited.current.add(activeId);
   if (besideId) visited.current.add(besideId);
+  // A third place: inside the Studio page, where the viewer is.
+  const slot = useStudioPage((state) => state.slot);
+  const slotStyle = useSlotStyle(slot?.element ?? null);
+  const placedId = slot && slot.browserId !== besideId && slot.browserId !== activeId ? slot.browserId : null;
+  if (placedId) visited.current.add(placedId);
 
   return [...open.values()]
     .filter((browser) => visited.current.has(browser.id) || pages[browser.id])
     .map((browser) => {
       const active = browser.id === activeId;
       const aside = browser.id === besideId;
+      const placed = browser.id === placedId && slotStyle !== null;
       let split: CSSProperties | undefined;
       if (aside) {
         split = rects.right ? rectToStyle(rects.right) : { left: "auto", width };
       } else if (active) {
         split = rects.left ? rectToStyle(rects.left) : beside ? { right: `calc(${width} + 8px)` } : undefined;
       }
+      if (placed) split = slotStyle;
       return (
         <InBeside.Provider key={browser.id} value={aside}>
+        <ToolTab.Provider value={browser.sessionId ?? null}>
           <BrowserView
             tabId={browser.id}
             initialUrl={browser.url}
@@ -153,7 +171,11 @@ export function BrowserHost() {
             beside={aside}
             alone={activeId === null}
             split={split}
+            placed={placed}
+            onAddress={placed ? (url) => keepAddress(browser.id, url) : undefined}
+            overlay={placed ? (notes) => <BrowserOverlay issueId={slot!.issueId} notes={notes} /> : undefined}
           />
+        </ToolTab.Provider>
         </InBeside.Provider>
       );
     });

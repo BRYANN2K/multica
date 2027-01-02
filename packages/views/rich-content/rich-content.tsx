@@ -68,6 +68,7 @@ import {
   parseWorkspaceEntityLink,
   type WorkspaceEntityRef,
 } from "../editor/utils/link-handler";
+import { withoutHeadingMarks } from "@multica/core/dossier";
 import { preprocessMarkdown } from "../editor/utils/preprocess";
 import { highlightToHtml } from "../editor/utils/highlight-markdown";
 import { RICH_LINK_TARGET_ATTRIBUTE, RichLinkContext } from "./link-context";
@@ -769,7 +770,7 @@ function renderMarkdown(
     ? trimTrailingPendingFenceOpener(content)
     : content;
   const processed = highlightToHtml(
-    preprocessMarkdown(visibleContent, { cdnDomain, autolinkIssueIdentifiers: true }),
+    preprocessMarkdown(withoutHeadingMarks(visibleContent), { cdnDomain, autolinkIssueIdentifiers: true }),
   );
   return {
     processed,

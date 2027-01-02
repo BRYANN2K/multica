@@ -24,9 +24,12 @@ import {
   DropdownMenuTrigger,
 } from "@multica/ui/components/ui/dropdown-menu";
 import { cn } from "@multica/ui/lib/utils";
+import { useWindowStore } from "@multica/core/window";
 import { useT } from "@multica/views/i18n";
 import { isHomeUrl } from "@/stores/home-url";
 import { splitTabUrl, useActiveGroup, useTabStore, type Tab } from "@/stores/tab-store";
+import { isToolUrl } from "@/stores/window-tabs";
+import { isTaskTool } from "../studio/store";
 import { openBrowser, openDiffs, openTerminal } from "../shared/open-tab";
 import {
   closeBeside,
@@ -109,13 +112,17 @@ export function PaneTabBar({ pane }: { pane: "left" | "right" }) {
   const activeRight = useBesideTab();
   const [dragOver, setDragOver] = useState(false);
 
-  const tabs = pane === "left" ? leftTabs : rightTabs;
+  const studio = useWindowStore((state) => state.frame === "studio");
   const activeId = pane === "left" ? (group?.activeTabId ?? null) : (activeRight?.id ?? null);
+  const tabs =
+    pane === "right" ? rightTabs : studio ? leftTabs.filter((tab) => tab.id === activeId || !isTaskTool(tab.url)) : leftTabs;
   const activeTab = tabs.find((tab) => tab.id === activeId) ?? null;
 
   // Keep the 3D Home sanctuary full-bleed when nothing is split beside it.
   if (pane === "left" && onHome && rightTabs.length === 0) return null;
   if (pane === "right" && tabs.length === 0) return null;
+  // The Studio frame names the page in its dock: a strip of one page says nothing more.
+  if (studio && pane === "left" && rightTabs.length === 0 && tabs.length <= 1 && !isToolUrl(activeTab?.url ?? "")) return null;
   if (pane === "left" && tabs.length <= 1 && rightTabs.length === 0 && activeTab && isHomeUrl(activeTab.url)) {
     return null;
   }

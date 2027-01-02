@@ -227,7 +227,16 @@
     "see_verdict": "查看 {{name}} 的检查",
     "copy": "复制",
     "your_verdict": "你的判定",
-    "save_failed": "未能保存你的判定"
+    "save_failed": "未能保存你的判定",
+    "col_criterion": "标准",
+    "col_proof": "证据",
+    "col_verdict": "结论",
+    "not_yet": "暂无",
+    "count_other": "{{count}} 条标准",
+    "playing": "进行中",
+    "to_play": "待试",
+    "playing_now": "正在试验",
+    "held_playing": "{{met}} 项达成，{{count}} 项进行中"
   },
   "train": {
     "open": "准备合并列车",
@@ -236,7 +245,9 @@
     "repo": "仓库",
     "others": "其他打开的 PR",
     "not_review": "其任务不在等待审查",
-    "not_held": "{{total}} 条标准中满足 {{met}} 条",
+    "not_held": "{{total}} 条标准中满足 {{met}} 条。尚未满足：{{names}}",
+    "blocked_by": "有用例失败并阻塞：{{names}}",
+    "unread_checks": "无法读取检查结果",
     "no_check": "没有可读取的标准检查",
     "add": "添加",
     "add_ask": "仍要随此列车合并吗？",

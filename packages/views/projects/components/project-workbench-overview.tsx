@@ -31,6 +31,7 @@ import type {
 import { ActorAvatar } from "../../common/actor-avatar";
 import { ContentEditor, type ContentEditorRef } from "../../editor";
 import { PriorityIcon } from "../../issues/components/priority-icon";
+import { ProjectPipelineControl } from "../../workflows/project-pipeline-control";
 import { ProjectWorkflowControl } from "../../workflows/project-workflow-row";
 import { useT } from "../../i18n";
 import {
@@ -274,6 +275,15 @@ export function ProjectWorkbenchOverview({
                   </span>
                   <div className="flex min-w-0 flex-1 items-center">
                     <ProjectWorkflowControl project={project} onOpen={onOpenWorkflow} />
+                  </div>
+                </div>
+
+                <div className="flex min-h-8 items-center gap-3 text-caption">
+                  <span className="w-[72px] shrink-0 truncate text-muted-foreground">
+                    {tIssues(($) => $.workflows.pipeline.label)}
+                  </span>
+                  <div className="flex min-w-0 flex-1 items-center">
+                    <ProjectPipelineControl project={project} />
                   </div>
                 </div>
 

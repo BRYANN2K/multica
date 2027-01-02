@@ -2027,6 +2027,12 @@
       "switched_other": "「{{project}}」已切換到「{{workflow}}」，{{count}} 個任務已更新狀態",
       "nothing_moves": "所有任務的狀態兩個工作流都有，保持不變。"
     },
+    "pipeline": {
+      "label": "流水線",
+      "none": "無",
+      "error": "無法切換流水線",
+      "empty": "還沒有哪個工廠的步驟讓子任務依照另一個工廠進行。"
+    },
     "project": {
       "label": "工作流",
       "switched": "已切換工作流",

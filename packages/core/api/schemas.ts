@@ -746,8 +746,45 @@ const ISSUE_WORKFLOW_HANDLER_TYPES = new Set<string>([
   "none", "agent", "squad", "member", "project_lead", "creator",
 ]);
 
+const ModelRowSchema = z.object({
+  provider: z.string().default(""),
+  model: z.string().default(""),
+  thinking_level: z.string().default(""),
+}).loose();
+
+export const ModelSettingSchema = ModelRowSchema.extend({
+  fallbacks: z.array(ModelRowSchema).optional().catch(undefined),
+  // An end from a newer server reads as waiting: nothing is run that was not asked for.
+  on_exhausted: z.enum(["wait", "ask", "agent"]).optional().catch("wait"),
+}).loose();
+
+const optionalModelSetting = ModelSettingSchema.optional().catch(undefined);
+
+export const IssueModelSettingsSchema = z.object({
+  issue_id: z.string().default(""),
+  status_key: z.string().default(""),
+  settings: z.record(z.string(), ModelSettingSchema).default({}),
+}).loose();
+
+const TaskRunModelSchema = z.object({
+  source: z.string().optional().catch(undefined),
+  chosen: ModelRowSchema.optional().catch(undefined),
+  ran: ModelRowSchema.optional().catch(undefined),
+  switches: z.array(z.object({
+    provider: z.string().default(""),
+    model: z.string().default(""),
+    reason: z.string().default(""),
+    until: z.string().optional().catch(undefined),
+  }).loose()).optional().catch(undefined),
+  check: z.string().optional().catch(undefined),
+  ignored: z.string().optional().catch(undefined),
+  wait_until: z.string().optional().catch(undefined),
+}).loose();
+
 const IssueWorkflowStepSchema = z.object({
   status_key: z.string(),
+  name: z.string().optional().catch(undefined),
+  icon: z.string().optional().catch(undefined),
   handler: IssueWorkflowHandlerSchema.default({ type: "none" }),
   instructions: z.string().default(""),
   next_status_key: z.string().optional(),
@@ -759,6 +796,13 @@ const IssueWorkflowStepSchema = z.object({
   gate: z.enum(["none", "checks"]).optional().catch("none"),
   max_returns: z.number().int().nonnegative().optional().catch(undefined),
   child_workflow_id: z.string().optional().catch(undefined),
+  view: z.string().optional().catch(undefined),
+  model_setting: optionalModelSetting,
+  lane_models: z.record(z.string(), ModelSettingSchema).optional().catch(undefined),
+  code_role: z.string().optional().catch(undefined),
+  optional: z.boolean().optional().catch(undefined),
+  condition: z.string().optional().catch(undefined),
+  replies: z.array(z.string()).optional().catch(undefined),
 }).loose();
 
 const WorkflowLaneSchema = z.object({
@@ -766,6 +810,9 @@ const WorkflowLaneSchema = z.object({
   name: z.string().default(""),
   color: z.string().optional().catch(undefined),
   rule: z.string().optional().catch(undefined),
+  note: z.string().optional().catch(undefined),
+  letter: z.string().optional().catch(undefined),
+  upkeep: z.boolean().optional().catch(undefined),
 }).loose();
 
 const WorkflowZoneSchema = z.object({
@@ -774,12 +821,57 @@ const WorkflowZoneSchema = z.object({
   note: z.string().optional().catch(undefined),
 }).loose();
 
+/** A list whose unreadable entries are left out instead of losing them all. */
+const readable = <T extends z.ZodType>(item: T) =>
+  z.array(z.unknown()).transform((list) => list.flatMap((entry) => {
+    const parsed = item.safeParse(entry);
+    return parsed.success ? [parsed.data as z.infer<T>] : [];
+  }));
+
+const StartingPointSchema = z.object({
+  key: z.string().min(1),
+  name: z.string(),
+  help: z.string().optional().catch(undefined),
+  example: z.string().optional().catch(undefined),
+  icon: z.string().optional().catch(undefined),
+  color: z.string().optional().catch(undefined),
+  lane_key: z.string().optional().catch(undefined),
+  labels: readable(z.string()).optional().catch(undefined),
+  first_step_done: z.boolean().optional().catch(undefined),
+  fields: readable(z.object({
+    key: z.string().min(1),
+    label: z.string(),
+    help: z.string().optional().catch(undefined),
+    long: z.boolean().optional().catch(undefined),
+    required: z.boolean().optional().catch(undefined),
+  }).loose()).optional().catch(undefined),
+  sections: readable(z.object({
+    key: z.string().min(1),
+    title: z.string(),
+    help: z.string().optional().catch(undefined),
+    kind: z.string().optional().catch(undefined),
+  }).loose()).optional().catch(undefined),
+  audit: z.object({
+    areas: readable(z.object({
+      key: z.string().min(1),
+      name: z.string(),
+      help: z.string().optional().catch(undefined),
+      icon: z.string().optional().catch(undefined),
+      color: z.string().optional().catch(undefined),
+    }).loose()).optional().catch(undefined),
+  }).loose().nullable().optional().catch(undefined),
+}).loose();
+
 const factoryFields = {
+  starting_points: readable(StartingPointSchema).optional().catch(undefined),
   lanes: z.array(WorkflowLaneSchema).optional().catch(undefined),
   zones: z.array(WorkflowZoneSchema).optional().catch(undefined),
   default_lane_key: z.string().optional().catch(undefined),
+  verify_other_model: z.boolean().optional().catch(undefined),
   merged_status_key: z.string().optional().catch(undefined),
   released_status_key: z.string().optional().catch(undefined),
+  handed_status_key: z.string().optional().catch(undefined),
+  contract_fields: z.array(z.object({ key: z.string(), name: z.string().default(""), source: z.string().optional().catch(undefined) }).loose()).optional().catch(undefined),
 };
 
 const WorkflowDraftSchema = z.object({
@@ -861,6 +953,7 @@ const HANDOFF_HANDLER_TYPES = new Set(["agent", "squad", "member"]);
 
 export const WorkflowHandoffPreviewSchema = z.object({
   handoff: z.boolean().default(false),
+  workflow_id: z.string().optional(),
   workflow_name: z.string().default(""),
   from_status: z.string().default(""),
   to_status: z.string().default(""),
@@ -1224,6 +1317,7 @@ export interface AppConfigResponse {
   agent_conversation_starters_supported?: boolean;
   /** Whether a discussion keeps its own model. */
   chat_model_supported?: boolean;
+  model_settings_supported?: boolean;
   webhook_payload_conditions_supported?: boolean;
   /** Whether issue create atomically validates and persists `properties`.
    * Older servers silently ignore the field, so absent means unsupported. */
@@ -1657,6 +1751,7 @@ export const AppConfigSchema = z.object({
   local_worktree_supported: BooleanWithDefaultSchema(false),
   agent_conversation_starters_supported: BooleanWithDefaultSchema(false),
   chat_model_supported: BooleanWithDefaultSchema(false),
+  model_settings_supported: BooleanWithDefaultSchema(false),
   webhook_payload_conditions_supported: BooleanWithDefaultSchema(false),
   issue_create_properties_supported: BooleanWithDefaultSchema(false),
   issue_auto_title_supported: BooleanWithDefaultSchema(false),
@@ -1685,6 +1780,8 @@ export const EMPTY_APP_CONFIG: AppConfigResponse = {
   // Fail closed: old servers returned success while dropping the field.
   agent_conversation_starters_supported: false,
   chat_model_supported: false,
+  // Fail closed: old servers accept the fields and drop them.
+  model_settings_supported: false,
   webhook_payload_conditions_supported: false,
   // Fail closed: old servers returned success while dropping create properties.
   issue_create_properties_supported: false,
@@ -2021,6 +2118,9 @@ const IssueAutopilotOriginSchema = z.object({
   trigger_source: z.string().optional(),
   triggered_at: z.string().optional(),
   webhook_event: z.string().optional(),
+  severity: z.string().optional().catch(undefined),
+  key: z.string().optional().catch(undefined),
+  source: z.string().optional().catch(undefined),
 }).loose();
 
 export const IssueRunOutcomeSchema = z.object({
@@ -2201,6 +2301,9 @@ export const ProjectSchema = z.object({
   progress: ProjectProgressSchema.optional().catch(undefined),
   resource_count: z.number().default(0),
   workflow_id: z.string().nullable().default(null),
+  pipeline_workflow_id: z.string().nullable().default(null).catch(null),
+  version_workflow_id: z.string().nullable().optional().catch(undefined),
+  reopen_forbidden: z.boolean().optional().catch(undefined),
   archived_at: z.string().nullable().default(null).catch(null),
   archived_by_type: z.enum(["member", "agent"]).nullable().default(null).catch(null),
   archived_by_id: z.string().nullable().default(null).catch(null),
@@ -2225,6 +2328,25 @@ export const ProjectSchema = z.object({
   checkin_last_outcome: z.string().nullable().optional().catch(null),
   checkin_last_note: z.string().nullable().optional().catch(null),
   checkin_next_at: z.string().nullable().optional().catch(null),
+}).loose();
+
+const ProjectStudioSchema = z.object({
+  step_key: z.string(),
+  own_name: z.string().optional().catch(undefined),
+  own_icon: z.string().optional().catch(undefined),
+  name: z.string().default("").catch(""),
+  icon: z.string().default("").catch(""),
+  color: z.string().default("").catch(""),
+  workflow_id: z.string(),
+  workflow_name: z.string().default("").catch(""),
+  by_state: z.record(z.string(), z.number()).default({}).catch({}),
+  total: z.number().default(0).catch(0),
+  open: z.number().optional().catch(undefined),
+}).loose();
+
+export const ProjectPipelineSchema = z.object({
+  pipeline_workflow_id: z.string().nullable().default(null).catch(null),
+  studios: z.array(ProjectStudioSchema).default([]),
 }).loose();
 
 export const ArchiveProjectResponseSchema = ProjectSchema.extend({
@@ -2324,6 +2446,30 @@ const PrivateProjectOverviewSchema = z.object({
   archived_at: z.string().nullable().default(null).catch(null),
   is_member: z.boolean().catch(false),
   members: z.array(ProjectMemberSchema.omit({ project_id: true })).default([]).catch([]),
+}).loose();
+
+// resource_type stays a plain string and resource_ref an open record, so a type
+// this client does not know still lists. A row without an id is dropped.
+const ProjectResourceSchema = z.object({
+  id: z.string(),
+  project_id: z.string().catch(""),
+  workspace_id: z.string().catch(""),
+  resource_type: z.string().catch(""),
+  resource_ref: z.record(z.string(), z.unknown()).catch({}),
+  label: z.string().nullable().default(null).catch(null),
+  position: z.number().catch(0),
+  created_at: z.string().catch(""),
+  created_by: z.string().nullable().default(null).catch(null),
+}).loose();
+
+export const ListProjectResourcesResponseSchema = z.object({
+  resources: z.array(z.unknown()).transform((rows) =>
+    rows.flatMap((row) => {
+      const parsed = ProjectResourceSchema.safeParse(row);
+      return parsed.success ? [parsed.data] : [];
+    }),
+  ),
+  total: z.number().catch(0),
 }).loose();
 
 export const ListPrivateProjectsResponseSchema = z.object({
@@ -2938,6 +3084,7 @@ export const AgentTaskSchema = z.object({
   issue_title: z.string().optional().catch(undefined),
   status: z.string().default("cancelled"),
   needs_verification_from: z.string().optional().catch(undefined),
+  run_model: TaskRunModelSchema.optional().catch(undefined),
   priority: z.number().default(0),
   dispatched_at: z.string().nullable().default(null),
   started_at: z.string().nullable().default(null),

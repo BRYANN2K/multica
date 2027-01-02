@@ -18,5 +18,100 @@
   "count": "{{formatted}} caractères",
   "put_back": "Remettre dans le texte",
   "put_back_failed": "Impossible de remettre le texte",
-  "speed": "Vitesse"
+  "speed": "Vitesse",
+  "setting": {
+    "percent": "{{percent}} %",
+    "left": "{{percent}} % restants",
+    "not_installed": "Pas installé sur {{machine}}",
+    "chip_title": "{{model}}, {{source}}",
+    "chip_label": "Modèle : {{model}}",
+    "source": {
+      "run": "réglé par l’automatisation",
+      "task": "choisi pour cette tâche",
+      "lane": "choisi pour cette voie",
+      "step": "choisi pour l’étape",
+      "agent": "réglage de l’agent"
+    },
+    "set_here": "Réglé ici",
+    "follows": "Suit : {{source}}",
+    "model": "Modèle",
+    "loading": "Chargement des modèles",
+    "effort": "Effort",
+    "effort_default": "Par défaut",
+    "no_effort": "{{model}} n’a pas de niveau d’effort.",
+    "backups": "Si ce modèle n’est pas disponible",
+    "backups_hint": "Plan épuisé, panne ou accès perdu",
+    "add_backup": "Ajouter un secours",
+    "move_up": "Monter",
+    "remove": "Retirer",
+    "new_conversation": "En changeant d’outil, la conversation n’est pas reprise : le nouveau modèle relit l’historique.",
+    "none_left": "Et si aucun n’est disponible",
+    "end": {
+      "wait": "Attendre le retour du plan",
+      "ask": "Me demander",
+      "agent": "Prendre le modèle de l’agent"
+    },
+    "cancel": "Annuler",
+    "apply": "Appliquer",
+    "reset": "Revenir au réglage précédent",
+    "reset_step": "Revenir au réglage de l’étape",
+    "this_task": "Cette tâche seulement",
+    "lane_tasks": "Toutes les tâches {{lane}}",
+    "step_tasks": "Toutes les tâches de l’étape",
+    "all_lanes": "Toutes les voies",
+    "for_task_of": "{{agent}}, pour {{task}}",
+    "for_task": "Pour {{task}} seulement, dès son prochain message",
+    "for_step": "Pour les prochains passages de {{step}}",
+    "saved_effort": "{{model}}, effort {{effort}}",
+    "removed": "Réglage retiré",
+    "failed": "Impossible d’enregistrer le modèle",
+    "no_rights": "Seuls le propriétaire du workflow et les admins de l’espace peuvent le changer.",
+    "backup_count_one": "{{count}} secours",
+    "backup_count_other": "{{count}} secours",
+    "table": {
+      "step": "Étape",
+      "skipped": "Sautée",
+      "verify": "Vérifier avec un autre modèle que celui qui a codé",
+      "verify_hint": "Un modèle voit mal ses propres erreurs",
+      "writes": "Étapes qui écrivent le code",
+      "checks": "Étapes qui le vérifient",
+      "pick": "Choisissez les étapes qui écrivent le code et celles qui le vérifient.",
+      "clash": "{{lane}} : {{steps}}",
+      "covered": "Même modèle que le code. Le premier secours différent prendra la place.",
+      "uncovered": "Même modèle que le code, et pas de secours différent partout. Ajoutez-en un.",
+      "legend": "Encadré : réglé pour cette voie. Grisé : suit l’étape, ou l’agent.",
+      "empty": "Aucune étape de ce workflow ne lance d’agent."
+    },
+    "view": {
+      "steps": "Étapes",
+      "models": "Modèles"
+    },
+    "run": {
+      "waits": "Attend le retour du plan jusqu’au {{time}}",
+      "switched": "{{model}} : {{reason}}",
+      "other_model": "Vérifié avec un autre modèle que celui qui a codé",
+      "same_model": "Même modèle que le code : aucun autre n’était disponible",
+      "ignored_old": "Le Multica de cette machine est trop ancien : le modèle de l’agent a travaillé",
+      "reason": {
+        "quota": "plan épuisé",
+        "outage": "service indisponible",
+        "access": "pas d’accès ou pas installé",
+        "refusal": "demande refusée",
+        "other": "échec"
+      }
+    },
+    "hold": {
+      "why": "Aucun modèle n’a pu faire cette étape.",
+      "limit": "Choisissez un autre modèle, ou relancez la tâche au retour d’un plan."
+    },
+    "level": {
+      "none": "Aucun",
+      "minimal": "Minimal",
+      "low": "Bas",
+      "medium": "Moyen",
+      "high": "Élevé",
+      "xhigh": "Très élevé",
+      "max": "Max"
+    }
+  }
 }

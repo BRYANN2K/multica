@@ -1,6 +1,8 @@
 package main
 
 import (
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -295,6 +297,38 @@ func TestSyncObservedGHPR_PreservesBranchSelectorsAndCurrentBranch(t *testing.T)
 	preResolveCurrentBranchPR(preResolveGH, os.Environ(), dir, &readyInfo)
 	if readyInfo.TargetPRSelector != "73" || readyInfo.RepoURL != "https://github.com/acme/widget" {
 		t.Fatalf("preResolveCurrentBranchPR = %+v, want selector=73 repo=https://github.com/acme/widget", readyInfo)
+	}
+}
+
+// Only the run that merged says so: one that edits a pull request somebody else
+// merged, or whose merge is still waiting for its checks, does not.
+func TestSyncObservedGHPR_SaysWhoMerged(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("unix fake gh script")
+	}
+	dir := initTempGitRepo(t, "https://github.com/acme/widget.git")
+	view := filepath.Join(dir, "fake-gh")
+	for _, tc := range []struct {
+		verb, state string
+		want        bool
+	}{{"merge", "MERGED", true}, {"merge", "OPEN", false}, {"edit", "MERGED", false}} {
+		script := fmt.Sprintf("#!/bin/sh\necho '{\"number\":73,\"url\":\"https://github.com/acme/widget/pull/73\",\"title\":\"TEST-1\",\"state\":%q}'\n", tc.state)
+		if err := os.WriteFile(view, []byte(script), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		var got struct {
+			MergedByRun bool `json:"merged_by_run"`
+			Number      int  `json:"number"`
+		}
+		server := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+			_ = json.NewDecoder(r.Body).Decode(&got)
+		}))
+		info := classifyGHInvocation([]string{"pr", tc.verb, "73"}, "", dir)
+		syncObservedGHPR(view, os.Environ(), dir, info, "", server.URL[strings.LastIndex(server.URL, ":")+1:], "fake")
+		server.Close()
+		if got.Number != 73 || got.MergedByRun != tc.want {
+			t.Errorf("gh pr %s of a %s one: %+v, want merged_by_run %v", tc.verb, tc.state, got, tc.want)
+		}
 	}
 }
 

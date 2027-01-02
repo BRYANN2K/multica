@@ -2,6 +2,7 @@
   "title": "Barra de comandos",
   "description": "Busca, ejecuta comandos o encarga trabajo a un agente",
   "placeholder": "Busca o escribe lo que necesitas hacer...",
+  "studio_placeholder": "Una tarea, una issue, un ajuste, un comando...",
   "groups": {
     "pages": "Páginas",
     "views": "Vistas",

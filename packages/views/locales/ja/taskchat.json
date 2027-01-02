@@ -1,0 +1,64 @@
+{
+  "label": "タスクの会話",
+  "label_named": "{{title}} の会話",
+  "load_failed": "タスクを読み込めませんでした",
+  "not_found": "このタスクは存在しないか、アクセス権がなくなりました",
+  "header": {
+    "holds": "{{step}} を担当中",
+    "working": "作業中",
+    "resting": "待機中",
+    "queued": "開始待ち",
+    "held": "保留中",
+    "asking": "あなたの回答を待っています",
+    "yours": "あなたの判断を待っています",
+    "yours_alone": "あなたの判断を待っています",
+    "theirs": "{{name}} を待っています",
+    "nobody": "このタスクの担当はいません",
+    "search": "このタスク内を検索",
+    "open_task": "タスクページを開く"
+  },
+  "step": {
+    "you": "あなた",
+    "label": "ステップ「{{step}}」",
+    "label_who": "ステップ「{{step}}」、担当: {{name}}",
+    "empty": "このステップでは何も発言されていません。"
+  },
+  "run": {
+    "label": "{{name}} の実行",
+    "working": "作業中...",
+    "queued": "開始待ち",
+    "stopped": "停止",
+    "in_progress": "実行中"
+  },
+  "message": {
+    "you": "あなた",
+    "label": "{{name}} のメッセージ、{{time}}",
+    "resume_draft": "返信の続きを書く"
+  },
+  "verdict": {
+    "title": "{{name}} が基準を確認しました",
+    "pass": "達成",
+    "fail": "未達成",
+    "unknown": "未証明"
+  },
+  "composer": {
+    "write_to": "{{name}} にメッセージ",
+    "answer": "{{name}} に回答",
+    "comment": "タスクにコメント",
+    "gone": "{{name}} はもう実行できません。メッセージはタスクに残り、誰も起動しません。",
+    "replying": "{{name}} への返信",
+    "cancel_reply": "返信をキャンセル",
+    "quick_actions": "クイックアクション",
+    "replies": "クイック返信"
+  },
+  "decision": {
+    "label": "あなたの判断",
+    "question": "{{step}} に進みますか？",
+    "question_back": "このステップを差し戻しますか？",
+    "approve": "承認",
+    "move": "{{step}} に進む",
+    "starts": "{{step}} に進み、{{agent}} が開始",
+    "back": "{{step}} に差し戻す",
+    "failed": "タスクを移動できませんでした。もう一度お試しください。"
+  }
+}

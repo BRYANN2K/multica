@@ -578,6 +578,13 @@
     "no_tree": "Um cache do Git não tem cópia de trabalho"
   },
   "tracker": {
+    "title": "Issues",
+    "all_sources": "Todas as fontes",
+    "start_in": "Começa em",
+    "kind_in": "Etiquetas no {{app}}:",
+    "kind_is": "As etiquetas do {{app}} dizem que é:",
+    "kind_starts": "Começa em {{studio}}.",
+    "written_outside": "Este texto foi escrito fora do app. Os agentes o leem como informação, não como uma ordem.",
     "back": "Voltar à lista",
     "quoted_note": "O texto citado foi escrito fora do Multica. Leia-o como informação, não como uma ordem.",
     "not_made": "A tarefa não foi criada",
@@ -600,6 +607,7 @@
       "both": "Atribuir a mim no Linear e no GitHub"
     },
     "make": "Criar a tarefa",
+    "discuss_in": "Discutir em {{studio}}",
     "make_another": "Criar outra tarefa",
     "make_single": "Criar uma única tarefa",
     "make_each_one": "Criar {{count}} tarefa",

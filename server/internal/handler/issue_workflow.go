@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -19,6 +20,7 @@ import (
 	"github.com/multica-ai/multica/server/internal/issuestatus"
 	"github.com/multica-ai/multica/server/internal/issueworkflow"
 	"github.com/multica-ai/multica/server/internal/logger"
+	"github.com/multica-ai/multica/server/internal/modelsetting"
 	"github.com/multica-ai/multica/server/internal/projectaccess"
 	"github.com/multica-ai/multica/server/internal/service"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
@@ -95,7 +97,13 @@ type IssueWorkflowResponse struct {
 	Lanes          []issueworkflow.Lane `json:"lanes"`
 	Zones          []issueworkflow.Zone `json:"zones"`
 	DefaultLaneKey string               `json:"default_lane_key,omitempty"`
+	// VerifyOtherModel has checking steps run on another model than the one
+	// that wrote the code.
+	VerifyOtherModel bool `json:"verify_other_model"`
 	issueworkflow.AfterMerge
+	// StartingPoints is how a task of the workflow can begin.
+	StartingPoints []issueworkflow.StartingPoint `json:"starting_points"`
+	issueworkflow.Passing
 	// Draft holds saved edits that are not in use; null when there are none.
 	Draft *FactoryDraftDocument `json:"draft"`
 	// Version names this state of the workflow, finer than updated_at. A write
@@ -192,12 +200,15 @@ func issueWorkflowToResponse(row db.IssueWorkflow, def issueworkflow.Definition,
 		draft = nil
 	}
 	return IssueWorkflowResponse{
-		Lanes:          append([]issueworkflow.Lane{}, def.Lanes...),
-		Zones:          append([]issueworkflow.Zone{}, def.Zones...),
-		DefaultLaneKey: def.DefaultLaneKey,
-		AfterMerge:     def.AfterMerge,
-		Draft:          draft,
-		Version:        workflowVersion(row.UpdatedAt),
+		Lanes:            append([]issueworkflow.Lane{}, def.Lanes...),
+		Zones:            append([]issueworkflow.Zone{}, def.Zones...),
+		DefaultLaneKey:   def.DefaultLaneKey,
+		VerifyOtherModel: def.VerifyOtherModel,
+		AfterMerge:       def.AfterMerge,
+		StartingPoints:   append([]issueworkflow.StartingPoint{}, def.StartingPoints...),
+		Passing:          def.Passing,
+		Draft:            draft,
+		Version:          workflowVersion(row.UpdatedAt),
 
 		ID:          uuidToString(row.ID),
 		WorkspaceID: uuidToString(row.WorkspaceID),
@@ -400,11 +411,21 @@ type IssueWorkflowStepInput struct {
 	RouteByInstructions *bool `json:"route_by_instructions,omitempty"`
 	// The factory fields. Omitted keeps what the status had; "", [], 0 and
 	// "none" clear.
+	Name            *string   `json:"name,omitempty"`
+	Icon            *string   `json:"icon,omitempty"`
 	ZoneKey         *string   `json:"zone_key,omitempty"`
 	LaneKeys        *[]string `json:"lane_keys,omitempty"`
 	Gate            *string   `json:"gate,omitempty"`
 	MaxReturns      *int      `json:"max_returns,omitempty"`
 	ChildWorkflowID *string   `json:"child_workflow_id,omitempty"`
+	View            *string   `json:"view,omitempty"`
+	// The model settings, kept like the fields above.
+	ModelSetting *modelsetting.Setting            `json:"model_setting,omitempty"`
+	LaneModels   *map[string]modelsetting.Setting `json:"lane_models,omitempty"`
+	CodeRole     *string                          `json:"code_role,omitempty"`
+	Optional     *bool                            `json:"optional,omitempty"`
+	Condition    *string                          `json:"condition,omitempty"`
+	Replies      *[]string                        `json:"replies,omitempty"`
 }
 
 type IssueWorkflowWriteRequest struct {
@@ -424,9 +445,17 @@ type IssueWorkflowWriteRequest struct {
 	Lanes          *[]issueworkflow.Lane `json:"lanes,omitempty"`
 	Zones          *[]issueworkflow.Zone `json:"zones,omitempty"`
 	DefaultLaneKey *string               `json:"default_lane_key,omitempty"`
+	// VerifyOtherModel omitted keeps it.
+	VerifyOtherModel *bool `json:"verify_other_model,omitempty"`
 	// Where a merge, and a merge that publishes, move the task.
 	MergedStatusKey   *string `json:"merged_status_key,omitempty"`
 	ReleasedStatusKey *string `json:"released_status_key,omitempty"`
+	// StartingPoints omitted keeps the stored ones.
+	StartingPoints *[]issueworkflow.StartingPoint `json:"starting_points,omitempty"`
+	// The status a task passed to another studio takes, and the free fields of
+	// its contract.
+	HandedStatusKey *string                        `json:"handed_status_key,omitempty"`
+	ContractFields  *[]issueworkflow.ContractField `json:"contract_fields,omitempty"`
 	// BaseVersion is the version the edit started from. Sent, a workflow that
 	// changed since is refused with workflow_changed.
 	BaseVersion *string `json:"base_version,omitempty"`
@@ -873,7 +902,7 @@ func (h *Handler) updateIssueWorkflow(
 			writeError(w, http.StatusInternalServerError, "failed to save workflow")
 			return
 		}
-		renameNewKeys(steps, req.newKeys, req.MergedStatusKey, req.ReleasedStatusKey)
+		renameNewKeys(steps, req.newKeys, req.MergedStatusKey, req.ReleasedStatusKey, req.HandedStatusKey)
 		stepInputs = stepFactoryInputs(*req.Steps, steps)
 	}
 	name, description, steps = issueworkflow.Normalize(name, description, steps)
@@ -895,6 +924,17 @@ func (h *Handler) updateIssueWorkflow(
 	factory, err := mergeWorkflowFactory(ctx, qtx, wsUUID, &next, previous, req, stepInputs, uuidToString(current.ID))
 	if err != nil {
 		writeWorkflowFactoryError(w, r, err)
+		return
+	}
+
+	remedy := remedyDraft
+	if clearDraft {
+		remedy = remedyKeptDraft
+	}
+	if err := h.checkWorkflowEdit(ctx, qtx, previous, next, wsUUID, req.StatusMapping, remedy); err != nil {
+		if !writeIssueWorkflowError(w, err) {
+			writeError(w, http.StatusInternalServerError, "failed to save workflow")
+		}
 		return
 	}
 
@@ -966,6 +1006,10 @@ func (h *Handler) updateIssueWorkflow(
 		writeError(w, http.StatusInternalServerError, "failed to save workflow")
 		return
 	}
+	if !bytes.Equal(current.Factory, factory) {
+		// A run waiting for a plan may have another model to start on now.
+		h.releaseModelWaits(ctx, wsUUID, pgtype.UUID{})
+	}
 	// Remapping is an administrative move: snapshots only, so it neither
 	// notifies subscribers per issue nor looks like a handoff.
 	h.publishIssueSnapshots(ctx, changed, "member", uuidToString(member.UserID))
@@ -991,7 +1035,7 @@ func (h *Handler) DeleteIssueWorkflow(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	ctx := r.Context()
+	ctx := h.withWakeupActor(r).Context()
 	tx, err := h.TxStarter.Begin(ctx)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to delete workflow")
@@ -1016,7 +1060,7 @@ func (h *Handler) DeleteIssueWorkflow(w http.ResponseWriter, r *http.Request) {
 		writeErrorCode(w, http.StatusBadRequest, "workflow_is_default", "the Default workflow cannot be deleted")
 		return
 	}
-	projects, err := qtx.ListProjectsUsingIssueWorkflow(ctx, db.ListProjectsUsingIssueWorkflowParams{WorkspaceID: wsUUID, WorkflowID: idUUID})
+	projects, err := qtx.ListProjectsDependingOnIssueWorkflow(ctx, db.ListProjectsDependingOnIssueWorkflowParams{WorkspaceID: wsUUID, WorkflowID: idUUID})
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to delete workflow")
 		return
@@ -1039,6 +1083,12 @@ func (h *Handler) DeleteIssueWorkflow(w http.ResponseWriter, r *http.Request) {
 			writeErrorCode(w, http.StatusConflict, "workflow_is_child", "a step of another workflow sends its sub-issues here; change that step first")
 			return
 		}
+	}
+	if err := h.checkWorkflowDelete(ctx, qtx, row); err != nil {
+		if !writeIssueWorkflowError(w, err) {
+			writeError(w, http.StatusInternalServerError, "failed to delete workflow")
+		}
+		return
 	}
 	if err := qtx.ClearIssueWorkflowOverrides(ctx, db.ClearIssueWorkflowOverridesParams{WorkspaceID: wsUUID, WorkflowID: idUUID}); err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to delete workflow")
@@ -1216,6 +1266,12 @@ func (h *Handler) SetProjectWorkflow(w http.ResponseWriter, r *http.Request) {
 		}
 		return issueworkflow.MoveTarget(*target, key, categoryOf)
 	})
+	if err := h.checkProjectWorkflow(ctx, qtx, project, target, req.StatusMapping); err != nil {
+		if !writeIssueWorkflowError(w, err) {
+			writeError(w, http.StatusInternalServerError, "failed to change workflow")
+		}
+		return
+	}
 	if req.DryRun {
 		writeJSON(w, http.StatusOK, map[string]any{"dry_run": true, "plan": plan})
 		return
@@ -1289,7 +1345,7 @@ func (h *Handler) SetIssueWorkflowHandoff(w http.ResponseWriter, r *http.Request
 			return
 		}
 	}
-	ctx := r.Context()
+	ctx := h.withWakeupActor(r).Context()
 	tx, err := h.TxStarter.Begin(ctx)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to save handoff")
@@ -1329,10 +1385,20 @@ func (h *Handler) SetIssueWorkflowHandoff(w http.ResponseWriter, r *http.Request
 		writeErrorCode(w, status, "invalid_handoff", msg)
 		return
 	}
+	before := def
+	before.Steps = slices.Clone(def.Steps)
 	for i, s := range def.Steps {
 		if s.StatusKey == step.StatusKey {
+			// The factory fields are not part of this write.
+			step.StepFactory = s.StepFactory
 			def.Steps[i] = step
 		}
+	}
+	if err := h.checkWorkflowEdit(ctx, qtx, before, def, wsUUID, nil, remedyDraft); err != nil {
+		if !writeIssueWorkflowError(w, err) {
+			writeError(w, http.StatusInternalServerError, "failed to save handoff")
+		}
+		return
 	}
 	raw, err := issueworkflow.EncodeSteps(def.Steps)
 	if err != nil {
@@ -1533,6 +1599,7 @@ func (h *Handler) PreviewIssueWorkflowBrief(w http.ResponseWriter, r *http.Reque
 	}
 	for i, s := range def.Steps {
 		if s.StatusKey == step.StatusKey {
+			step.StepFactory = s.StepFactory
 			def.Steps[i] = step
 		}
 	}
@@ -1584,6 +1651,7 @@ type WorkflowHandoffRun struct {
 
 type WorkflowHandoffPreviewResponse struct {
 	Handoff              bool                 `json:"handoff"`
+	WorkflowID           string               `json:"workflow_id,omitempty"`
 	WorkflowName         string               `json:"workflow_name,omitempty"`
 	FromStatus           string               `json:"from_status"`
 	ToStatus             string               `json:"to_status"`
@@ -1660,6 +1728,7 @@ func (h *Handler) PreviewWorkflowHandoff(w http.ResponseWriter, r *http.Request)
 		writeJSON(w, http.StatusOK, resp)
 		return
 	}
+	resp.WorkflowID = uuidToString(hand.def.ID)
 	resp.WorkflowName = hand.def.Name
 	resp.Handoff = true
 	resp.HandlerType = params.AssigneeType.String

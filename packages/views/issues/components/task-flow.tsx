@@ -13,7 +13,7 @@ import { useWorkspaceId } from "@multica/core/hooks";
 import { inboxKeys } from "@multica/core/inbox/queries";
 import { useIssueWorkflows } from "@multica/core/issue-workflows";
 import { issueKeys } from "@multica/core/issues/queries";
-import type { FactoryWorkflow, Issue, IssueStatus, WorkflowLane } from "@multica/core/types";
+import type { FactoryWorkflow, Issue, WorkflowLane } from "@multica/core/types";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { Button } from "@multica/ui/components/ui/button";
 import {
@@ -26,7 +26,7 @@ import {
 import { AlertTriangle, ChevronDown } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { useT } from "../../i18n";
-import { useStatusLabel } from "../utils/status-label";
+import { useTaskStepLabel } from "../utils/step-label";
 import { useColumnWorkflow } from "../utils/workflow-columns";
 
 type Flowing = Pick<Issue, "id" | "project_id" | "workflow_id" | "lane_key">;
@@ -137,23 +137,28 @@ export function ReleaseButton({ issueId, onReleased }: { issueId: string; onRele
 }
 
 /** Why a held task stands still, in plain words, and the way out of it. */
-export function HoldNotice({ issueId }: { issueId: string }) {
+export function HoldNotice({ issue }: { issue: Flowing }) {
+  const issueId = issue.id;
   const { t } = useT("tasks");
   const wsId = useWorkspaceId();
   const hold = useTaskHold(wsId, issueId);
-  const statusLabel = useStatusLabel(wsId);
+  const stepLabel = useTaskStepLabel(issue);
   const { getActorName } = useActorName();
-  if (!hold || hold.reason !== "returns_limit") return null;
+  const { t: model } = useT("model");
+  if (!hold || (hold.reason !== "returns_limit" && hold.reason !== "no_model")) return null;
+  const returns = hold.reason === "returns_limit";
   return (
     <div data-slot="task-hold" role="status" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card border border-warning p-3">
       <AlertTriangle aria-hidden className="size-4 shrink-0 self-start text-warning" />
       <div className="min-w-0 flex-1 basis-60">
         <p className="text-body font-medium text-foreground">
-          {t(($) => $.hold.why, { count: hold.returns, step: statusLabel(hold.status_key as IssueStatus) })}
+          {returns
+            ? t(($) => $.hold.why, { count: hold.returns, step: stepLabel(hold.status_key) })
+            : model(($) => $.setting.hold.why)}
         </p>
         <p className="text-caption text-muted-foreground">
           {[
-            t(($) => $.hold.limit, { count: hold.max_returns }),
+            returns ? t(($) => $.hold.limit, { count: hold.max_returns }) : model(($) => $.setting.hold.limit),
             hold.person_id ? t(($) => $.hold.told, { name: getActorName("member", hold.person_id) }) : "",
           ]
             .filter(Boolean)

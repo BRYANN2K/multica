@@ -6,6 +6,7 @@ import {
   defaultWorkflow,
   issueWorkflowExistenceOptions,
   issueWorkflowListOptions,
+  projectStudio,
   resolveProjectWorkflow,
 } from "./queries";
 
@@ -52,11 +53,20 @@ export function useIssueWorkflowPresence(wsId: string, workflowId: string | null
  * `defaultWorkflow` is the workspace Default itself, null until loaded or on a
  * server without workflows. An issue outside any project offers its statuses.
  * (MUL-8121)
+ *
+ * `studioId` names a studio of the project's pipeline a new task is meant for:
+ * when it is one, it is both `workflow` and `studio`.
  */
 export function useProjectWithWorkflow(
   wsId: string,
   projectId: string | null | undefined,
-): { project: Project | null; workflow: IssueWorkflow | null; defaultWorkflow: IssueWorkflow | null } {
+  studioId?: string,
+): {
+  project: Project | null;
+  workflow: IssueWorkflow | null;
+  studio: IssueWorkflow | null;
+  defaultWorkflow: IssueWorkflow | null;
+} {
   const { workflows } = useIssueWorkflows(wsId);
   const { data: projects } = useQuery({
     ...projectListOptions(wsId),
@@ -64,18 +74,21 @@ export function useProjectWithWorkflow(
   });
   return useMemo(() => {
     const project = projectId ? projects?.find((p) => p.id === projectId) ?? null : null;
+    const studio = projectStudio(workflows, project, studioId);
     return {
       project,
-      workflow: resolveProjectWorkflow(workflows, project),
+      studio,
+      workflow: studio ?? resolveProjectWorkflow(workflows, project),
       defaultWorkflow: defaultWorkflow(workflows),
     };
-  }, [projectId, projects, workflows]);
+  }, [projectId, projects, workflows, studioId]);
 }
 
 /** The workflow a project uses, or null for the Default workflow. */
 export function useProjectWorkflow(
   wsId: string,
   projectId: string | null | undefined,
+  studioId?: string,
 ): IssueWorkflow | null {
-  return useProjectWithWorkflow(wsId, projectId).workflow;
+  return useProjectWithWorkflow(wsId, projectId, studioId).workflow;
 }

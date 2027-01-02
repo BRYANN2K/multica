@@ -49,10 +49,11 @@
   "merge": {
     "merge": "Fusionner",
     "hold": "Maintenir pour fusionner",
+    "hold_hint": "Gardez le bouton enfoncé.",
     "failed": "La fusion n'a pas démarré. Réessayez.",
     "busy": "Une fusion est déjà en cours sur ce dépôt.",
     "plan_failed": "La fusion n'a pas pu être préparée.",
-    "into_one": "Fusionne dans {{target}} quand {{checks}} passe.",
+    "into_one": "Fusionne dans {{target}} quand « {{checks}} » passe.",
     "into_other": "Fusionne dans {{target}} quand ces contrôles passent : {{checks}}."
   }
 }

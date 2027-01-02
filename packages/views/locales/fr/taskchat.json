@@ -1,0 +1,64 @@
+{
+  "label": "Conversation de la tâche",
+  "label_named": "Conversation de {{title}}",
+  "load_failed": "La tâche n'a pas pu être chargée",
+  "not_found": "Cette tâche n'existe pas ou vous n'y avez plus accès",
+  "header": {
+    "holds": "tient {{step}}",
+    "working": "travaille",
+    "resting": "au repos",
+    "queued": "en attente de démarrage",
+    "held": "retenue",
+    "asking": "attend votre réponse",
+    "yours": "attend votre décision",
+    "yours_alone": "Votre décision est attendue",
+    "theirs": "attend {{name}}",
+    "nobody": "Personne ne tient cette tâche",
+    "search": "Chercher dans cette tâche",
+    "open_task": "Ouvrir la page de la tâche"
+  },
+  "step": {
+    "you": "vous",
+    "label": "Étape {{step}}",
+    "label_who": "Étape {{step}}, tenue par {{name}}",
+    "empty": "Rien n'a été dit à cette étape."
+  },
+  "run": {
+    "label": "{{name}}, exécution",
+    "working": "travaille...",
+    "queued": "en attente de démarrage",
+    "stopped": "arrêtée",
+    "in_progress": "en cours"
+  },
+  "message": {
+    "you": "vous",
+    "label": "Message de {{name}}, {{time}}",
+    "resume_draft": "Reprendre votre réponse"
+  },
+  "verdict": {
+    "title": "{{name}} a vérifié les critères",
+    "pass": "Tenu",
+    "fail": "Pas tenu",
+    "unknown": "Pas prouvé"
+  },
+  "composer": {
+    "write_to": "Écrire à {{name}}",
+    "answer": "Répondre à {{name}}",
+    "comment": "Commenter la tâche",
+    "gone": "{{name}} ne peut plus travailler. Votre message reste sur la tâche et ne réveille personne.",
+    "replying": "Réponse à {{name}}",
+    "cancel_reply": "Annuler la réponse",
+    "quick_actions": "Actions rapides",
+    "replies": "Réponses rapides"
+  },
+  "decision": {
+    "label": "Votre décision",
+    "question": "Passer à {{step}} ?",
+    "question_back": "Renvoyer cette étape ?",
+    "approve": "Approuver",
+    "move": "Passer à {{step}}",
+    "starts": "Passer à {{step}}, {{agent}} démarre",
+    "back": "Renvoyer à {{step}}",
+    "failed": "La tâche n'a pas bougé. Réessayez."
+  }
+}

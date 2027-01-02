@@ -1,0 +1,64 @@
+{
+  "label": "任務對話",
+  "label_named": "{{title}} 的對話",
+  "load_failed": "無法載入任務",
+  "not_found": "此任務不存在，或你已無權存取",
+  "header": {
+    "holds": "負責 {{step}}",
+    "working": "工作中",
+    "resting": "閒置",
+    "queued": "等待開始",
+    "held": "已暫停",
+    "asking": "等待你的回答",
+    "yours": "等待你的決定",
+    "yours_alone": "等待你的決定",
+    "theirs": "等待 {{name}}",
+    "nobody": "無人負責此任務",
+    "search": "在此任務中尋找",
+    "open_task": "開啟任務頁面"
+  },
+  "step": {
+    "you": "你",
+    "label": "步驟「{{step}}」",
+    "label_who": "步驟「{{step}}」，負責人：{{name}}",
+    "empty": "這一步沒有任何發言。"
+  },
+  "run": {
+    "label": "{{name}} 的執行",
+    "working": "工作中...",
+    "queued": "等待開始",
+    "stopped": "已停止",
+    "in_progress": "進行中"
+  },
+  "message": {
+    "you": "你",
+    "label": "{{name}} 的訊息，{{time}}",
+    "resume_draft": "繼續回覆"
+  },
+  "verdict": {
+    "title": "{{name}} 檢查了驗收標準",
+    "pass": "達標",
+    "fail": "未達標",
+    "unknown": "未證實"
+  },
+  "composer": {
+    "write_to": "寫給 {{name}}",
+    "answer": "回答 {{name}}",
+    "comment": "在任務中留言",
+    "gone": "{{name}} 已無法執行。你的訊息會保留在任務中，不會喚醒任何人。",
+    "replying": "回覆 {{name}}",
+    "cancel_reply": "取消回覆",
+    "quick_actions": "快速操作",
+    "replies": "快速回覆"
+  },
+  "decision": {
+    "label": "你的決定",
+    "question": "進入 {{step}}？",
+    "question_back": "退回此步驟？",
+    "approve": "核准",
+    "move": "移到 {{step}}",
+    "starts": "移到 {{step}}，{{agent}} 開始",
+    "back": "退回到 {{step}}",
+    "failed": "任務未移動，請再試一次。"
+  }
+}

@@ -40,7 +40,7 @@ import {
 import { searchSettings } from "./settings-search";
 import { DetailContent } from "./simple/block-content";
 import { SectionPage } from "./simple/section-page";
-import { placeOf, visibleBlocks } from "./simple/sections";
+import { blocksAt, placeOf, studioPageOf } from "./simple/sections";
 import { simpleSettings, useSettingsState } from "./simple/use-settings-state";
 import { HighlightText } from "../../search/highlight-text";
 import { useSettingsSearchIndex } from "./use-settings-search-index";
@@ -55,6 +55,7 @@ import { useAppShell, useListColumnCollapsed } from "../../layout/app-shell-cont
 import { ListColumn } from "../../layout/list-column";
 import { WorkspaceAvatar } from "../../workspace/workspace-avatar";
 import { useT } from "../../i18n";
+import { useInStudio } from "../../window/window-host";
 import { getSecretScanningExtension, useHostSettings, type HostSettingsPage } from "../../extensions";
 
 export interface ExtraSettingsTab {
@@ -80,6 +81,14 @@ const FLASH_MS = 1600;
 const ANCHOR_WAIT_MS = 1500;
 
 const EMPTY_EXTRA_DEVICE_TABS: ExtraSettingsTab[] = [];
+
+/** The page of the space that an address of "Agents and machines" stands for. */
+function spaceOf(tab: string, section: string | null): "agents" | "runtimes" | "skills" | null {
+  if (tab === "runtimes" || tab === "skills") return tab;
+  if (tab !== "agents") return null;
+  if (!section) return "agents";
+  return section === "machines" ? "runtimes" : section === "skills" ? "skills" : null;
+}
 
 function renderTabContent(
   tabValue: string,
@@ -168,13 +177,16 @@ export function SettingsPage({
   const appsTarget = movedAppsHref(paths.apps(), navigation.searchParams, location.section);
   // In the desktop app the numbers have their own page: no section holds them.
   const usageMoved = simpleSettings() && location.tab === "usage";
-  const usageTarget = usageMoved ? paths.usage() : null;
+  // The Studio frame lists the agents, machines and skills themselves.
+  const studio = useInStudio();
+  const inSpace = studio ? spaceOf(location.tab, location.section) : null;
+  const elsewhere = usageMoved ? paths.usage() : inSpace ? paths[inSpace]() : null;
   const { replace } = navigation;
   useEffect(() => {
     if (wakeupsMoved) replace(wakeupsTarget);
     else if (appsMoved) replace(appsTarget);
-    else if (usageTarget) replace(usageTarget);
-  }, [wakeupsMoved, wakeupsTarget, appsMoved, appsTarget, usageTarget, replace]);
+    else if (elsewhere) replace(elsewhere);
+  }, [wakeupsMoved, wakeupsTarget, appsMoved, appsTarget, elsewhere, replace]);
   const candidate =
     location.tab === "billing" && !tabByValue.has("billing")
       ? "workspace"
@@ -187,7 +199,8 @@ export function SettingsPage({
   const named = navigation.searchParams.get("tab") === "issue-statuses" ? "issue-statuses" : location.tab;
   const place = simple ? placeOf(named, location.section, state) : null;
   const active = tabByValue.get(place?.section ?? candidate) ?? tabs[0]!;
-  const blocks = place ? visibleBlocks(state).filter((block) => block.section === place.section) : [];
+  const blocks = place ? blocksAt(place, state) : [];
+  const studioPage = place ? studioPageOf(state, place.block) : null;
   const detail =
     place?.block === "factory" && navigation.searchParams.has("workflow")
       ? "factory"
@@ -233,7 +246,7 @@ export function SettingsPage({
 
   // --- anchors & scroll restoration ----------------------------------------
   const contentRef = useRef<HTMLDivElement>(null);
-  const contentKey = `${active.value}:${location.integration ?? ""}${detail ? `:${detail}` : ""}`;
+  const contentKey = `${active.value}:${location.integration ?? ""}${detail ?? studioPage ? `:${detail ?? studioPage}` : ""}`;
   const restoreScrollRef = useRestoredScrollRef(`settings:${contentKey}`);
   const attachContent = useCallback(
     (el: HTMLDivElement | null) => {
@@ -520,7 +533,7 @@ export function SettingsPage({
       <div
         className="flex min-h-0 min-w-0 flex-1 flex-col bg-page-canvas"
         // A workflow being edited is a map: it takes the whole width.
-        style={{ "--settings-column": (detail === "factory" || active.value === "workflows") && navigation.searchParams.has("workflow") ? "100%" : active.wide ? "60rem" : "47.5rem" } as React.CSSProperties}
+        style={{ "--settings-column": (detail === "factory" || active.value === "workflows") && navigation.searchParams.has("workflow") ? "100%" : studio ? "56.25rem" : active.wide ? "60rem" : "47.5rem" } as React.CSSProperties}
       >
         {/* Slim top chrome: keeps Desktop frameless drag region, collapsed-nav
             trigger, drill-in breadcrumb trails, and a quiet sticky title once
@@ -529,6 +542,8 @@ export function SettingsPage({
           className={cn(
             "group/settings-header transition-[border-color] duration-150 ease-ui-out motion-reduce:transition-none",
             showTopChromeTitle ? "border-surface-border" : "border-transparent",
+            // The Studio frame has its own bar: only a detail needs the way back.
+            studio && !detailOpen && "hidden",
           )}
           leading={
             (v1Enabled ? Boolean(sidebar?.isCompact) : listCollapsed) ? (
@@ -580,7 +595,7 @@ export function SettingsPage({
             }}
             className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable_both-edges]"
           >
-            <div className="mx-auto w-full max-w-(--settings-column) px-4 pb-12 pt-3 sm:px-6 md:px-10 md:pb-14 md:pt-4">
+            <div className={cn("mx-auto w-full max-w-(--settings-column) px-4 pb-12 pt-3 sm:px-6 md:px-10 md:pb-14 md:pt-4", studio && "pt-7 md:pt-7")}>
               {active.scopeKey === "workspace" &&
               active.value !== "taxonomy" &&
               (roleLoadError || roleRetrying) ? (
@@ -608,6 +623,8 @@ export function SettingsPage({
                   devicePages={extraDeviceTabs}
                   pageLabel={(page) => tabs.find((tab) => tab.value === page)?.label}
                   arrival={place.block}
+                  studioPage={studioPage}
+                  sectionHref={href(place.section)}
                   anchor={location.section}
                 />
               )}

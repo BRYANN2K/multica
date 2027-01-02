@@ -19,14 +19,17 @@ import frPlan from "./fr/plan.json";
 import frWorkbench from "./fr/workbench.json";
 import frWindow from "./fr/window.json";
 import frFactory from "./fr/factory.json";
+import frDossier from "./fr/dossier.json";
 import frPanel from "./fr/panel.json";
 import frFirst from "./fr/first.json";
 import frModel from "./fr/model.json";
 import frSoul from "./fr/soul.json";
 import frTasks from "./fr/tasks.json";
+import frTaskchat from "./fr/taskchat.json";
 import frPilot from "./fr/pilot.json";
 import frReview from "./fr/review.json";
 import frAutopilots from "./fr/autopilots.json";
+import frAutomations from "./fr/automations.json";
 import frSkills from "./fr/skills.json";
 import frChat from "./fr/chat.json";
 import frModals from "./fr/modals.json";
@@ -36,6 +39,7 @@ import frUsage from "./fr/usage.json";
 import frUi from "./fr/ui.json";
 import frSquads from "./fr/squads.json";
 import frBilling from "./fr/billing.json";
+import frDelivery from "./fr/delivery.json";
 
 const resources: LocaleResources = {
   docs: frDocs,
@@ -58,14 +62,17 @@ const resources: LocaleResources = {
   workbench: frWorkbench,
   window: frWindow,
   factory: frFactory,
+  dossier: frDossier,
   panel: frPanel,
   first: frFirst,
   model: frModel,
   soul: frSoul,
   tasks: frTasks,
+  taskchat: frTaskchat,
   pilot: frPilot,
   review: frReview,
   autopilots: frAutopilots,
+  automations: frAutomations,
   skills: frSkills,
   chat: frChat,
   modals: frModals,
@@ -75,6 +82,7 @@ const resources: LocaleResources = {
   ui: frUi,
   squads: frSquads,
   billing: frBilling,
+  delivery: frDelivery,
 };
 
 export default resources;

@@ -236,6 +236,8 @@ func daemonCommonCapabilities() []string {
 		protocol.DaemonCapabilityGithubStarV1,
 		protocol.DaemonCapabilityFirstTurnIssueV1,
 		protocol.DaemonCapabilityModelFallbackV1,
+		protocol.DaemonCapabilityAutomationFindingsV1,
+		protocol.DaemonCapabilityRunModelV1,
 	}
 }
 
@@ -824,6 +826,8 @@ type TaskEnvironmentReport struct {
 	StartedAt time.Time  `json:"started_at"`
 	ExpiresAt *time.Time `json:"expires_at"`
 	Excerpt   string     `json:"excerpt,omitempty"`
+	Alone     *bool      `json:"alone,omitempty"`
+	Data      string     `json:"data,omitempty"`
 }
 
 // ReportTaskEnvironments replaces the task's environment snapshot; whatever
@@ -868,6 +872,14 @@ func (c *Client) ReportTaskContextReceipt(ctx context.Context, taskID string, re
 	return c.postJSON(ctx, fmt.Sprintf("/api/daemon/tasks/%s/context-receipt", taskID), map[string]any{
 		"receipt": receipt,
 	}, nil)
+}
+
+// ReportRunModel tells the server which model a run is on, which could not
+// finish it, or that none could.
+func (c *Client) ReportRunModel(ctx context.Context, taskID string, report protocol.RunModelReport) (protocol.RunModelReply, error) {
+	var reply protocol.RunModelReply
+	err := c.postJSON(ctx, fmt.Sprintf("/api/daemon/tasks/%s/run-model", taskID), report, &reply)
+	return reply, err
 }
 
 // ReportTaskRateLimits posts the subscription rate-limit snapshot the agent
@@ -1694,6 +1706,8 @@ type SyncGitHubPRItem struct {
 	CheckRuns         []SyncGitHubPRCheckRun `json:"check_runs,omitempty"`
 	// Opened is set by the `gh` shim after `gh pr create`.
 	Opened bool `json:"opened,omitempty"`
+	// MergedByRun is set by the `gh` shim after `gh pr merge`.
+	MergedByRun bool `json:"merged_by_run,omitempty"`
 }
 
 // LocalGitHubPRItem mirrors GET /api/daemon/workspaces/{workspaceId}/github/local-prs.

@@ -9,6 +9,7 @@ SELECT atq.id, (CASE
     WHEN a.runtime_id IS DISTINCT FROM atq.runtime_id
          AND atq.context->'chat_model'->>'runtime_id' IS DISTINCT FROM atq.runtime_id::text THEN 'agent_moved'
     WHEN r.status <> 'online' THEN 'runtime_offline'
+    WHEN atq.fire_at > now() THEN 'model_wait'
     WHEN atq.context->>'wakeup_id' IS NOT NULL AND NOT EXISTS (
         SELECT 1 FROM issue_wakeup w
         WHERE w.id = (atq.context->>'wakeup_id')::uuid AND w.disabled_at IS NULL

@@ -18,5 +18,99 @@
   "count": "{{formatted}} 文字",
   "put_back": "本文に戻す",
   "put_back_failed": "テキストを戻せませんでした",
-  "speed": "速度"
+  "speed": "速度",
+  "setting": {
+    "percent": "{{percent}}%",
+    "left": "残り{{percent}}%",
+    "not_installed": "{{machine}}にインストールされていません",
+    "chip_title": "{{model}}、{{source}}",
+    "chip_label": "モデル: {{model}}",
+    "source": {
+      "run": "自動化の設定",
+      "task": "このタスク用の設定",
+      "lane": "このレーン用の設定",
+      "step": "ステップの設定",
+      "agent": "エージェントの設定"
+    },
+    "set_here": "ここで設定",
+    "follows": "継承元: {{source}}",
+    "model": "モデル",
+    "loading": "モデルを読み込み中",
+    "effort": "推論の強さ",
+    "effort_default": "既定",
+    "no_effort": "{{model}}には推論の強さの設定がありません。",
+    "backups": "このモデルが使えない場合",
+    "backups_hint": "プランの使い切り、障害、アクセス喪失",
+    "add_backup": "予備を追加",
+    "move_up": "上へ",
+    "remove": "削除",
+    "new_conversation": "ツールを変えると会話は引き継がれません。新しいモデルは履歴を読み直します。",
+    "none_left": "どれも使えない場合",
+    "end": {
+      "wait": "プランの回復を待つ",
+      "ask": "自分に確認する",
+      "agent": "エージェントのモデルを使う"
+    },
+    "cancel": "キャンセル",
+    "apply": "適用",
+    "reset": "前の設定に戻す",
+    "reset_step": "ステップの設定に戻す",
+    "this_task": "このタスクのみ",
+    "lane_tasks": "{{lane}}の全タスク",
+    "step_tasks": "このステップの全タスク",
+    "all_lanes": "全レーン",
+    "for_task_of": "{{agent}}、{{task}}向け",
+    "for_task": "{{task}}のみ、次のメッセージから",
+    "for_step": "{{step}}の今後の実行に適用",
+    "saved_effort": "{{model}}、推論の強さ {{effort}}",
+    "removed": "設定を削除しました",
+    "failed": "モデルを保存できませんでした",
+    "no_rights": "変更できるのはワークフローの所有者とワークスペースの管理者だけです。",
+    "backup_count_other": "予備 {{count}} 件",
+    "table": {
+      "step": "ステップ",
+      "skipped": "スキップ",
+      "verify": "コードを書いたモデルとは別のモデルで確認する",
+      "verify_hint": "モデルは自分の間違いに気づきにくいものです",
+      "writes": "コードを書くステップ",
+      "checks": "確認するステップ",
+      "pick": "コードを書くステップと確認するステップを選んでください。",
+      "clash": "{{lane}}: {{steps}}",
+      "covered": "コードと同じモデルです。最初の異なる予備が代わりに実行します。",
+      "uncovered": "コードと同じモデルで、異なる予備がないステップがあります。追加してください。",
+      "legend": "枠付き: このレーンで設定。薄い色: ステップかエージェントを継承。",
+      "empty": "このワークフローにはエージェントを実行するステップがありません。"
+    },
+    "view": {
+      "steps": "ステップ",
+      "models": "モデル"
+    },
+    "run": {
+      "waits": "{{time}}までプランの回復を待機",
+      "switched": "{{model}}: {{reason}}",
+      "other_model": "コードを書いたモデルとは別のモデルで確認しました",
+      "same_model": "コードと同じモデルです。ほかに実行できるモデルがありませんでした",
+      "ignored_old": "このマシンのMulticaが古いため、エージェントのモデルで実行しました",
+      "reason": {
+        "quota": "利用枠なし",
+        "outage": "サービス停止",
+        "access": "アクセス権なし、または未インストール",
+        "refusal": "リクエストを拒否",
+        "other": "失敗"
+      }
+    },
+    "hold": {
+      "why": "このステップを実行できるモデルがありませんでした。",
+      "limit": "別のモデルを選ぶか、プランが回復してからタスクを再開してください。"
+    },
+    "level": {
+      "none": "なし",
+      "minimal": "最小",
+      "low": "低",
+      "medium": "中",
+      "high": "高",
+      "xhigh": "最高",
+      "max": "最大"
+    }
+  }
 }

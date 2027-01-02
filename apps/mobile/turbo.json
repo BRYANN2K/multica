@@ -6,7 +6,10 @@
         "$TURBO_DEFAULT$",
         // lib/failure-reason-label.test.ts checks mobile's labels against the
         // failure reasons the server can emit, kept in one shared fixture.
-        "$TURBO_ROOT$/packages/views/agents/components/tabs/test-fixtures/server-failure-reasons.json"
+        "$TURBO_ROOT$/packages/views/agents/components/tabs/test-fixtures/server-failure-reasons.json",
+        // lib/step-glyphs.test.ts checks that each copied drawing matches the
+        // shared icons.
+        "$TURBO_ROOT$/packages/ui/icons/glyphs.ts"
       ]
     }
   }

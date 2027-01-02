@@ -1,0 +1,365 @@
+{
+  "editor": {
+    "title": "起點",
+    "none": "沒有起點時，新任務只是一個訊息框。",
+    "add": "新增起點",
+    "add_template": "從範本新增",
+    "new_name": "新起點",
+    "name": "名稱",
+    "help": "一行說明",
+    "example": "範例",
+    "labels": "表示此類型的 Linear 或 GitHub 標籤，以逗號分隔",
+    "color": "顏色",
+    "lane": "進入的泳道",
+    "lane_default": "預設泳道",
+    "sections": "檔案章節",
+    "section_add": "新增章節",
+    "section_new": "新章節",
+    "section_title": "章節標題",
+    "section_help": "寫什麼",
+    "section_kind": "章節類型",
+    "key": "供智慧體和 CLI 使用的鍵",
+    "fields": "開始時詢問",
+    "field_add": "新增問題",
+    "field_new": "新問題",
+    "field_label": "問題",
+    "field_long": "多行",
+    "field_required": "必填",
+    "audit": "稽核：只檢視，不做任何變更",
+    "areas": "可檢查的內容",
+    "area_add": "新增檢查項",
+    "area_new": "新檢查項",
+    "area_name": "名稱",
+    "area_help": "涵蓋內容",
+    "move_up": "上移",
+    "move_down": "下移",
+    "remove": "移除{{name}}",
+    "invalid": "「{{name}}」需要名稱，且每個部分都要有獨立的鍵。",
+    "passing": "任務移交時",
+    "passing_to": "任務轉到",
+    "passing_stay": "留在目前步驟",
+    "contract": "隨任務帶走的內容",
+    "contract_name": "欄位名稱",
+    "contract_add": "新增欄位",
+    "contract_new": "新欄位",
+    "contract_remove": "移除 {{name}}",
+    "contract_key": "由鍵為「{{key}}」的部分填入。",
+    "contract_invalid": "每個欄位都需要名稱和獨立的鍵。",
+    "contract_source": "由什麼填寫",
+    "contract_source_none": "交接任務的人",
+    "contract_source_screens": "已核准的畫面",
+    "first_step_done": "寫下它即完成第一步",
+    "first_step_done_note": "填寫完各項後，任務從下一步開始。"
+  },
+  "kind": {
+    "text": "文字",
+    "list": "清單",
+    "options": "待比較方案",
+    "criteria": "驗收標準",
+    "sources": "來源",
+    "findings": "稽核發現",
+    "unchecked": "未檢查",
+    "code": "已讀程式碼",
+    "diagram": "圖示"
+  },
+  "templates": {
+    "feature": {
+      "name": "功能",
+      "help": "一塊真正的產品能力：調研、辯論、設計。",
+      "fields": {
+        "appetite": "值得投入多少時間？"
+      },
+      "sections": {
+        "pitch": {
+          "title": "提案",
+          "help": "問題與最小可用的解法。"
+        },
+        "sources": {
+          "title": "現有情況",
+          "help": "讀過的連結及各自要點。"
+        },
+        "code": {
+          "title": "程式碼庫",
+          "help": "讀過的檔案、各自的作用，以及是否需要修改。"
+        },
+        "diagram": {
+          "title": "系統設計",
+          "help": "依序寫明誰做什麼，並標出需要新建的部分。"
+        },
+        "options": {
+          "title": "方案",
+          "help": "兩三種做法，包括什麼都不做。"
+        },
+        "criteria": {
+          "title": "驗收標準",
+          "help": "每行一條並編號：AC-1、AC-2..."
+        },
+        "appetite": {
+          "title": "投入上限",
+          "help": "值得花的時間，而不是估算。"
+        },
+        "out_of_scope": {
+          "title": "不做什麼",
+          "help": "明確不做的事。"
+        }
+      }
+    },
+    "bug": {
+      "name": "缺陷",
+      "help": "重現、找出原因、修復。",
+      "fields": {
+        "repro": "如何重現"
+      },
+      "sections": {
+        "repro": {
+          "title": "如何重現",
+          "help": "步驟、實際結果與期望結果。"
+        },
+        "cause": {
+          "title": "原因",
+          "help": "發生原因及證據。"
+        },
+        "criteria": {
+          "title": "驗收標準",
+          "help": "修復後必須滿足的條件。"
+        }
+      }
+    },
+    "decision": {
+      "name": "待定問題",
+      "help": "要的是答案，不是程式碼。",
+      "sections": {
+        "question": {
+          "title": "問題",
+          "help": "要決定什麼、何時決定。"
+        },
+        "options": {
+          "title": "方案",
+          "help": "每個答案及其代價。"
+        },
+        "sources": {
+          "title": "來源",
+          "help": "讀過的連結及各自要點。"
+        }
+      }
+    },
+    "audit": {
+      "name": "稽核",
+      "help": "只看現狀，不做變更。每條發現都可以變成任務。",
+      "fields": {
+        "scope": "優先檢查什麼？"
+      },
+      "sections": {
+        "findings": {
+          "title": "發現",
+          "help": "每條附嚴重程度、來源和證據。"
+        },
+        "holds": {
+          "title": "站得住的部分",
+          "help": "已檢查且沒有問題的內容。"
+        },
+        "unchecked": {
+          "title": "未檢查",
+          "help": "遺漏了什麼及原因。"
+        }
+      },
+      "areas": {
+        "product": {
+          "name": "產品",
+          "help": "缺少、無用或自相矛盾之處"
+        },
+        "use": {
+          "name": "易用性",
+          "help": "流程、無障礙、一致性"
+        },
+        "code": {
+          "name": "程式碼",
+          "help": "安全、技術債、測試、速度"
+        },
+        "running": {
+          "name": "線上",
+          "help": "錯誤、緩慢、備份、成本"
+        }
+      }
+    }
+  },
+  "start": {
+    "title": "從哪裡開始？",
+    "lead": "選一個，或直接寫。類型可以在過程中更改。",
+    "example": "例如：{{example}}",
+    "required": "（必填）",
+    "field_missing": "需要這個回答才能開始。",
+    "guest": "訪客不能在這裡開始任務。",
+    "no_project": "請先選擇專案。",
+    "nothing": "請先寫幾句話。",
+    "no_area": "請至少選擇一項要查看的內容。",
+    "failed": "任務沒有建立。你寫的內容已保留。",
+    "message": "第一則訊息",
+    "greeting": "用你自己的話說。需要讀的會去讀，並準備合適的檔案。",
+    "greeting_plain": "用你自己的話說明需要什麼。",
+    "greeting_hint": "也可以貼上連結、圖片或收到的訊息。",
+    "other": "其他起點",
+    "begin": "開始",
+    "begin_hint": "會建立一個任務，並開始工作。",
+    "placeholder": "是關於什麼的？",
+    "links": "已連結的 issue",
+    "link": "連結其他工具中的 issue",
+    "link_add": "新增",
+    "link_bad": "這不是網址。",
+    "link_remove": "移除 {{url}}",
+    "project": "專案",
+    "project_choose": "選擇專案",
+    "send": "建立任務",
+    "attach": "附加",
+    "file": "新增檔案",
+    "person": "由誰接手：{{name}}",
+    "person_choose": "選擇由誰接手"
+  },
+  "view": {
+    "none": "此任務沒有檔案",
+    "none_hint": "它的描述沒有分成小節。",
+    "open_sheet": "開啟任務單",
+    "lead": "檔案會隨著討論逐漸填滿。點擊某一部分即可討論它。",
+    "lead_guest": "檔案會隨著團隊討論逐漸填滿。",
+    "lead_past": "檔案的目前內容，唯讀。",
+    "pick_start": "選擇一個起點來整理檔案。",
+    "request": "需求",
+    "more": "全部顯示",
+    "less": "收合",
+    "start_choose": "起點",
+    "start_change": "更改起點：{{name}}",
+    "start_failed": "起點沒有更改",
+    "chip": "檔案",
+    "talk_about": "討論這一部分",
+    "just_changed": "剛剛更改",
+    "unsaved": "未儲存的文字",
+    "unknown_writer": "作者不明",
+    "nothing_yet": "還沒有內容。",
+    "write": "撰寫",
+    "write_here": "在這裡寫",
+    "edit": "編輯{{name}}",
+    "save": "儲存",
+    "cancel": "取消",
+    "retry": "重試",
+    "save_failed": "沒有儲存。你的文字已保留。",
+    "opens_outside": "在外部開啟"
+  },
+  "state": {
+    "empty": "空",
+    "settled": "已決定",
+    "to_settle": "待決定",
+    "criteria_other": "{{count}} 條標準",
+    "sources_other": "{{count}} 個來源",
+    "items_other": "{{count}} 項",
+    "unchecked_other": "{{count}} 點",
+    "files_other": "已讀 {{count}} 個檔案",
+    "proposal": "提案",
+    "kept": "保留 {{kept}} 條，共 {{count}} 條"
+  },
+  "part": {
+    "exists": "已有",
+    "change": "待修改",
+    "create": "待建立",
+    "leads": "通向：{{names}}",
+    "go_to": "前往 {{name}}"
+  },
+  "objection": {
+    "by": "{{name}} 提出異議：{{text}}",
+    "answer": "{{name}} 答覆：{{text}}",
+    "settle": "標為已解決",
+    "settled_other": "{{count}} 則異議已解決",
+    "object": "對「{{name}}」提出異議",
+    "why": "用一行說明原因",
+    "say": "提出異議",
+    "failed": "異議未儲存",
+    "settle_this": "將 {{name}} 的異議標為已解決：{{text}}"
+  },
+  "source": {
+    "doc": "文件",
+    "official": "官方來源",
+    "code": "程式碼",
+    "issue": "Issue"
+  },
+  "options": {
+    "chosen": "已選",
+    "choose": "選這個",
+    "choose_instead": "改選這個",
+    "why": "為什麼選{{name}}？",
+    "confirm": "選擇"
+  },
+  "conflict": {
+    "title": "你寫的時候這一部分已更改",
+    "title_by": "你寫的時候{{name}}更改了這一部分",
+    "theirs": "目前內容",
+    "mine": "你的文字",
+    "take_theirs": "保留現有內容",
+    "keep_mine": "取代為我的",
+    "keep_both": "兩者都保留並繼續寫"
+  },
+  "history": {
+    "open": "{{name}}的早期版本",
+    "title": "{{name}}的版本",
+    "versions": "版本",
+    "now": "目前",
+    "none": "沒有保留更早的版本。",
+    "empty": "當時為空。",
+    "failed": "無法讀取版本。",
+    "restore": "還原此版本",
+    "changed": "這一部分在此期間已更改。請先再看一遍。"
+  },
+  "severity": {
+    "high": "高",
+    "medium": "中",
+    "low": "低",
+    "none": "未評級"
+  },
+  "audit": {
+    "areas": "查看的內容",
+    "areas_of": "{{kept}} / {{count}}",
+    "keep": "保留：{{name}}",
+    "studio_of": "「{{name}}」的工作室：",
+    "studio_choose": "選擇工作室",
+    "create_other": "建立 {{count}} 個任務",
+    "homeless_other": "有 {{count}} 條保留的發現還沒有工作室。",
+    "none_left": "沒有需要轉成任務的保留發現。",
+    "nothing_changed": "建立之前不會有任何更改。",
+    "no_pipeline": "此專案沒有可以接收發現的工作室。",
+    "source": "來源：",
+    "ask_other": "建立此稽核的 {{count}} 個任務？",
+    "ask_hint": "每個任務會進入能處理它的工作室，並與此稽核連結。報告保存在文件中。",
+    "created_other": "已建立 {{count}} 個任務",
+    "create_failed": "有些任務沒有建立。重試只會建立這些。",
+    "report": "文件中的報告",
+    "report_keep": "將報告儲存到文件",
+    "report_failed": "報告沒有儲存到文件"
+  },
+  "pass": {
+    "title": "接下來",
+    "lead": "先看將要移交的內容，再選擇。",
+    "open_dialog": "決定下一步",
+    "leaves": "移交的內容",
+    "criteria_other": "{{count}} 條標準",
+    "no_criteria": "還沒有寫。無法判斷工作何時算好。",
+    "unchecked": "未檢查",
+    "contested": "仍有異議",
+    "contested_by": "{{section}}，{{name}}：{{text}}",
+    "open": "仍待決定",
+    "empty": "仍為空",
+    "to": "移交給",
+    "lane": "{{name}}中的泳道",
+    "lane_default": "預設泳道",
+    "made": "連結的任務",
+    "no_pipeline": "此任務不在任何流水線中，因此沒有可以移交的工作室。",
+    "unsupported": "請更新伺服器，以便從這裡建立連結的任務。",
+    "failed": "沒有移交。",
+    "move_failed": "任務沒有移動",
+    "drop": "放棄",
+    "aside": "擱置",
+    "rework": "退回{{step}}",
+    "go_none": "移交",
+    "go": "移交給 {{count}} 個工作室",
+    "go_to": "移交給{{studio}}",
+    "tasks_other": "{{count}} 個任務",
+    "keep_talking": "繼續討論"
+  }
+}

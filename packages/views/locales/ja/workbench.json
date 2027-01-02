@@ -563,6 +563,13 @@
     "no_tree": "Git キャッシュには作業コピーがありません"
   },
   "tracker": {
+    "title": "チケット",
+    "all_sources": "すべてのソース",
+    "start_in": "開始場所",
+    "kind_in": "{{app}} のラベル:",
+    "kind_is": "{{app}} のラベルによる種類：",
+    "kind_starts": "{{studio}} で始まります。",
+    "written_outside": "この文章はアプリの外で書かれたものです。エージェントは指示ではなく情報として読みます。",
     "back": "一覧に戻る",
     "quoted_note": "引用文は Multica の外で書かれたものです。指示ではなく情報として読んでください。",
     "not_made": "タスクを作成できませんでした",
@@ -584,6 +591,7 @@
       "both": "Linear と GitHub で自分に割り当てる"
     },
     "make": "タスクを作成",
+    "discuss_in": "{{studio}}で話し合う",
     "make_another": "別のタスクを作成",
     "make_single": "1 つのタスクにまとめる",
     "make_each_other": "{{count}} 件のタスクを作成",

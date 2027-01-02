@@ -164,10 +164,10 @@ func (h *Handler) runWorkflowGate(ctx context.Context, workspaceID, issueID pgty
 		if current, ok := view.Step(issue.Status); ok {
 			target = current.BackStatusKey
 		}
-		step := resolver.Words(ctx, h.Queries, issue.Status)
+		step := h.stepWords(ctx, issue, issue.Status)
 		targetName := ""
 		if target != "" {
-			targetName = resolver.Words(ctx, h.Queries, target)
+			targetName = h.stepWords(ctx, issue, target)
 		}
 		h.noteTriggerFailure(ctx, issue, failedChecksComment(prs, step, target, targetName),
 			failedChecksNotice(prs, issue.Status, step, target, targetName), pgtype.UUID{})

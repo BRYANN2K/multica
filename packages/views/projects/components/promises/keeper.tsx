@@ -13,6 +13,7 @@ import { checksOf, dayOf, keepPromises, promisesOf, type KeptPromise, type Promi
 import type { Issue, TimelineEntry } from "@multica/core/types";
 import { useGradual, UNWATCHED_AFTER_MS } from "../../../common/use-gradual";
 import { useT } from "../../../i18n";
+import { withServerVerdicts } from "../../../issues/components/criteria/server-verdicts";
 import { usePlanHost } from "../plan/plan-host";
 import { isFirstPage, openIssuesOptions } from "../plan/use-plan";
 import { changeRegister, useRegisters } from "./register";
@@ -77,8 +78,9 @@ export function PromiseKeeper({ after = UNWATCHED_AFTER_MS }: { after?: number }
         const group = found.get(issue.project_id!) ?? { promises: [], read: {} };
         found.set(issue.project_id!, group);
         try {
-          const [timeline, full] = await Promise.all([api.listTimeline(issue.id), api.getIssue(issue.id)]);
-          const { rows } = cardCriteria(full.description ?? "", timeline, settings.verdictTable, settings.proofTable);
+          const [timeline, full, server] = await Promise.all([api.listTimeline(issue.id), api.getIssue(issue.id), api.getIssueVerdicts(wsId, issue.id)]);
+          if (server.supported && server.unreadable) throw new Error(t(($) => $.train.unread_checks));
+          const { rows } = withServerVerdicts(cardCriteria(full.description ?? "", timeline, settings.verdictTable, settings.proofTable), server.verdicts);
           if (promisesOf(issue, rows, null, "").length > 0) {
             group.promises.push(...promisesOf(issue, rows, await codeOf(issue.id, host!), doneOn(issue, timeline)));
           }

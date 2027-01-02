@@ -13,7 +13,7 @@ import { cn } from "@multica/ui/lib/utils";
 import { useDurationFormat } from "../../../common/duration";
 import { useLocale, useT } from "../../../i18n";
 import { useStepHandlerLabel } from "../../../workflows/step-handler";
-import { useStatusLabel } from "../../utils/status-label";
+import { useStepLabel } from "../../utils/step-label";
 import { workflowHistory, type Visit } from "../../utils/workflow-history";
 import { laneOf, useTaskWorkflow } from "../task-flow";
 import { runningTask } from "./facts";
@@ -53,6 +53,7 @@ export function TaskPath({
 }) {
   const { t } = useT("tasks");
   const workflow = useTaskWorkflow(issue);
+  const labelOf = useStepLabel(useWorkspaceId(), workflow);
   const running = !!runningTask(tasks);
   const now = useTick(running ? 1000 : IDLE_TICK_MS);
   const history = useMemo(() => workflowHistory({ issue, timeline, tasks }, now), [issue, timeline, tasks, now]);
@@ -151,6 +152,7 @@ export function TaskPath({
                   running={running}
                   visits={history.visits}
                   elapsed={step.current && running ? runElapsed(history.visits, now) : null}
+                  name={labelOf(step.status)}
                   handler={workflowStep(workflow, step.status)}
                   onMove={onMove}
                   issueId={issue.id}
@@ -198,6 +200,7 @@ function Step({
   running,
   visits,
   elapsed,
+  name,
   handler,
   onMove,
   issueId,
@@ -207,6 +210,7 @@ function Step({
   running: boolean;
   visits: readonly Visit[];
   elapsed: number | null;
+  name: string;
   handler: ReturnType<typeof workflowStep>;
   onMove?: (status: IssueStatus) => void;
   issueId: string;
@@ -217,12 +221,10 @@ function Step({
   const { t } = useT("tasks");
   const askSendBack = useSendBackStore((s) => s.ask);
   const locale = useLocale();
-  const labelOf = useStatusLabel(useWorkspaceId());
   const handlerLabel = useStepHandlerLabel(undefined);
   const { getActorName } = useActorName();
   const [open, setOpen] = useState(false);
   const status = step.status as IssueStatus;
-  const name = labelOf(status);
   const spent = (ms: number | null) => (ms == null ? null : formatDuration(ms));
   const time = elapsed != null ? formatDuration(elapsed) : spent(step.duration);
   const here = visits.filter((visit) => visit.status === step.status);

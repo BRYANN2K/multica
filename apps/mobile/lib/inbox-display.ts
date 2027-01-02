@@ -145,6 +145,7 @@ export function getInboxDisplayTitle(item: InboxItem): string {
 export function isInboxNotice(type: InboxItem["type"]): boolean {
   return (
     type === "autopilot_quota_exceeded" ||
+    type === "autopilot_finding" ||
     type === "app_tool_calls_quota_exceeded" ||
     type === "storage_quota_exceeded" ||
     type === "autopilot_paused" ||

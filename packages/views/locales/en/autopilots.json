@@ -26,7 +26,8 @@
   },
   "execution_mode": {
     "create_issue": "Create issue",
-    "run_only": "Run only"
+    "run_only": "Run only",
+    "findings": "Only what it finds"
   },
   "relative_date": {
     "today": "Today",
@@ -101,7 +102,8 @@
     "summary": {
       "create_issue": "{{agent}} creates an issue each run",
       "run_only": "{{agent}} runs it without creating an issue",
-      "with_trigger": "{{trigger}} · {{action}}"
+      "with_trigger": "{{trigger}} · {{action}}",
+      "findings": "{{agent}} creates issues only for what it finds"
     },
     "add_trigger": "Add trigger",
     "no_triggers": "No triggers configured. Add a schedule or webhook to run automatically.",
@@ -143,7 +145,8 @@
     "schedule": "Schedule",
     "manual": "Manual",
     "webhook": "Webhook",
-    "api": "API"
+    "api": "API",
+    "event": "App event"
   },
   "run": {
     "issue_linked": "Issue linked",
@@ -169,7 +172,8 @@
   "trigger_kind": {
     "schedule": "Schedule",
     "webhook": "Webhook",
-    "api": "API"
+    "api": "API",
+    "event": "App event"
   },
   "trigger_row": {
     "disabled_badge": "Disabled",
@@ -392,6 +396,10 @@
       "run_only": {
         "label": "Run only",
         "description": "Silent run, no issue created"
+      },
+      "findings": {
+        "label": "Only what it finds",
+        "description": "A run opens a task only for what it finds"
       }
     },
     "event_filter_condition_all": "And payload matches all conditions"

@@ -57,19 +57,50 @@ API accepts, e.g.:
 
 Todo, done and cancelled are added when missing.
 
-Each step also takes "zone_key", "lane_keys" (the lanes that go through the
+Each step also takes "name" and "icon" (what it is called and drawn with inside
+this workflow; "" keeps the status's own, which lists outside the workflow
+always show), "zone_key", "lane_keys" (the lanes that go through the
 step; empty means all), "gate" ("checks": the status follows the checks of the
-pull request), "max_returns" and "child_workflow_id" (the workflow its
-sub-issues follow). A field you leave out keeps its stored value.
+pull request), "max_returns", "child_workflow_id" (the workflow its
+sub-issues follow) and "view" (what a studio shows on this step: document,
+changes, criteria, preview, review, release, dossier or canvas; "" for the default).
+A step a person handles holds for agents: they bring an issue up to it, not
+past it. "optional": true lets them pass it by, for a step that only some
+issues are sent to; "condition" says in a few words when, for people.
+"replies" are up to six short messages shown above the message box on that step,
+for a person to send with one click. A field you leave out keeps its stored value.
 
 --factory-file takes a JSON object with the lanes, zones and default lane:
 
   {
-    "lanes": [{"key": "full", "name": "Full"},
-              {"key": "short", "name": "Short", "rule": "Small fixes"}],
+    "lanes": [{"key": "full", "name": "Full", "letter": "F"},
+              {"key": "short", "name": "Short", "rule": "Small fixes",
+               "note": "What people read instead of the rule"}],
     "zones": [{"key": "build", "name": "Build"}],
-    "default_lane_key": "full"
-  }`,
+    "default_lane_key": "full",
+    "starting_points": [
+      {"key": "fix", "name": "Fix", "help": "Something is broken", "icon": "bug",
+       "lane_key": "short", "labels": ["bug"],
+       "fields": [{"key": "steps", "label": "How to see it", "long": true}],
+       "sections": [{"key": "cause", "title": "Cause"},
+                    {"key": "criteria", "title": "Criteria", "kind": "criteria"}]},
+      {"key": "check", "name": "Audit",
+       "audit": {"areas": [{"key": "code", "name": "Code"}]},
+       "sections": [{"key": "findings", "title": "Findings", "kind": "findings"}]}
+    ]
+  }
+
+A lane's "letter" (one or two characters) stands for it where its name has no
+room; without one it is taken from the name. "upkeep": true marks the one lane
+that the tasks of automations take unless the automation names another.
+
+"starting_points" are how a task of the workflow can begin: what a person
+picks, the lane it opens, the tracker labels that mean it (its own name when
+it has none), the fields asked at the start, and the sections of
+the task's dossier (kind: text, list, options, criteria, sources, findings or
+unchecked). One with "audit" looks at what exists and changes nothing. One with
+"first_step_done": true counts the first step as done by writing the task: once
+a person answers its fields, the task starts on the next step.`,
 	RunE: runWorkflowCreate,
 }
 
@@ -82,8 +113,12 @@ var workflowUpdateCmd = &cobra.Command{
 the new steps drop a status that issues still use, map each dropped status
 with --map old=new. Use --dry-run to print the migration plan without writing.
 
---factory-file replaces the lanes, zones and default lane it names (same JSON
-shape as "workflow create").`,
+--factory-file replaces the lanes, zones, default lane and starting points it
+names (same JSON shape as "workflow create").
+
+An agent cannot put a change in force that loosens a step a person handles.
+--draft saves the change as a draft instead, for a person to publish; it is
+refused when the workflow already has a draft.`,
 	Args: exactArgs(1),
 	RunE: runWorkflowUpdate,
 }
@@ -163,7 +198,7 @@ func init() {
 	workflowCreateCmd.Flags().String("name", "", "Workflow name (required)")
 	workflowCreateCmd.Flags().String("description", "", "Workflow description")
 	workflowCreateCmd.Flags().String("steps-file", "", "Path to a JSON array of steps")
-	workflowCreateCmd.Flags().String("factory-file", "", "Path to a JSON object with lanes, zones, default_lane_key, merged_status_key and released_status_key")
+	workflowCreateCmd.Flags().String("factory-file", "", "Path to a JSON object with lanes, zones, default_lane_key, merged_status_key, released_status_key, handed_status_key, contract_fields and starting_points")
 	workflowCreateCmd.Flags().String("output", "json", "Output format: table or json")
 
 	workflowUpdateCmd.Flags().String("name", "", "New name")
@@ -171,7 +206,8 @@ func init() {
 	workflowUpdateCmd.Flags().String("steps-file", "", "Path to a JSON array of steps; replaces all steps")
 	workflowUpdateCmd.Flags().StringArray("map", nil, "Move issues off a dropped status: old=new (repeatable)")
 	workflowUpdateCmd.Flags().Bool("dry-run", false, "Print the migration plan without writing")
-	workflowUpdateCmd.Flags().String("factory-file", "", "Path to a JSON object with lanes, zones, default_lane_key, merged_status_key and released_status_key")
+	workflowUpdateCmd.Flags().Bool("draft", false, "Save the change as a draft for a person to publish")
+	workflowUpdateCmd.Flags().String("factory-file", "", "Path to a JSON object with lanes, zones, default_lane_key, merged_status_key, released_status_key, handed_status_key, contract_fields and starting_points")
 	workflowUpdateCmd.Flags().String("output", "json", "Output format: table or json")
 
 	workflowDeleteCmd.Flags().String("output", "table", "Output format: table or json")
@@ -545,6 +581,11 @@ func runWorkflowUpdate(cmd *cobra.Command, args []string) error {
 		body["dry_run"] = true
 	}
 
+	draft, _ := cmd.Flags().GetBool("draft")
+	if draft && (dryRun || mapping != nil) {
+		return fmt.Errorf("--draft moves no issue; do not combine it with --map or --dry-run")
+	}
+
 	client, err := newAPIClient(cmd)
 	if err != nil {
 		return err
@@ -557,6 +598,13 @@ func runWorkflowUpdate(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("resolve workflow: %w", err)
 	}
 	var result map[string]any
+	if draft {
+		if err := client.PutJSON(ctx, "/api/issue-workflows/"+strVal(wf, "id")+"/draft", workflowDraft(wf, body), &result); err != nil {
+			return fmt.Errorf("save workflow draft: %w", err)
+		}
+		fmt.Fprintln(os.Stderr, "Draft saved. A person has to publish it.")
+		return cli.PrintJSON(os.Stdout, result)
+	}
 	if err := client.PatchJSON(ctx, "/api/issue-workflows/"+strVal(wf, "id"), body, &result); err != nil {
 		if reported := reportMappingRequired(cmd, err); reported != nil {
 			return reported
@@ -573,6 +621,22 @@ func runWorkflowUpdate(cmd *cobra.Command, args []string) error {
 		return nil
 	}
 	return cli.PrintJSON(os.Stdout, result)
+}
+
+// workflowDraft is the whole workflow with the changes on it, as a draft takes
+// it. It expects no draft yet, so it never writes over somebody's.
+func workflowDraft(wf, changes map[string]any) map[string]any {
+	doc := map[string]any{"base_version": wf["version"], "base_draft_version": ""}
+	for _, key := range []string{"name", "description", "steps", "lanes", "zones", "default_lane_key",
+		"merged_status_key", "released_status_key", "handed_status_key", "contract_fields", "starting_points"} {
+		if v, ok := wf[key]; ok {
+			doc[key] = v
+		}
+	}
+	for key, v := range changes {
+		doc[key] = v
+	}
+	return doc
 }
 
 func runWorkflowDelete(cmd *cobra.Command, args []string) error {

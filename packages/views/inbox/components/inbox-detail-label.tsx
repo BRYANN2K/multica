@@ -42,6 +42,7 @@ export function useTypeLabels(): Record<InboxItemType, string> {
     quick_create_unconfirmed: t(($) => $.types.quick_create_unconfirmed),
     autopilot_paused: t(($) => $.types.autopilot_paused),
     autopilot_quota_exceeded: t(($) => $.types.autopilot_quota_exceeded),
+    autopilot_finding: t(($) => $.types.autopilot_finding),
     app_tool_calls_quota_exceeded: t(($) => $.types.app_tool_calls_quota_exceeded),
     storage_quota_exceeded: t(($) => $.types.storage_quota_exceeded),
     children_done: t(($) => $.types.children_done),
@@ -165,6 +166,14 @@ export function InboxDetailLabel({ item }: { item: InboxItem }) {
           {details.autopilot_title
             ? t(($) => $.labels.autopilot_quota_not_run, { title: details.autopilot_title })
             : t(($) => $.labels.autopilot_quota_blocked)}
+        </span>
+      );
+    case "autopilot_finding":
+      return (
+        <span>
+          {details.autopilot_title
+            ? t(($) => $.labels.autopilot_finding_by, { title: details.autopilot_title })
+            : typeLabels[item.type]}
         </span>
       );
     case "app_tool_calls_quota_exceeded":

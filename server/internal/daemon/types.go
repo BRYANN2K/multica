@@ -307,6 +307,9 @@ type AgentData struct {
 	// daemon decodes provider-specific fields (e.g. openclaw mode +
 	// gateway endpoint, see issue #3260); other backends ignore it.
 	RuntimeConfig json.RawMessage `json:"runtime_config,omitempty"`
+	// RunModel names the models of this run in place of Model and
+	// ThinkingLevel, from a setting on the task or its workflow.
+	RunModel *protocol.RunModel `json:"run_model,omitempty"`
 	// AppsOverlayMerged reports that the server merged the Connected Apps
 	// overlay into McpConfig; McpConfigWithoutApps is McpConfig without it.
 	AppsOverlayMerged    bool            `json:"apps_overlay_merged,omitempty"`

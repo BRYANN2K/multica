@@ -1,0 +1,365 @@
+{
+  "editor": {
+    "title": "開始のしかた",
+    "none": "1つもなければ、新しいタスクはメッセージ欄だけです。",
+    "add": "開始のしかたを追加",
+    "add_template": "テンプレートから",
+    "new_name": "新しい開始のしかた",
+    "name": "名前",
+    "help": "1行の説明",
+    "example": "例",
+    "labels": "これを示す Linear や GitHub のラベル（カンマ区切り）",
+    "color": "色",
+    "lane": "開くレーン",
+    "lane_default": "既定のレーン",
+    "sections": "資料のセクション",
+    "section_add": "セクションを追加",
+    "section_new": "新しいセクション",
+    "section_title": "セクション名",
+    "section_help": "何を書くか",
+    "section_kind": "セクションの種類",
+    "key": "エージェントと CLI 用のキー",
+    "fields": "開始時に聞くこと",
+    "field_add": "質問を追加",
+    "field_new": "新しい質問",
+    "field_label": "質問",
+    "field_long": "複数行",
+    "field_required": "必須",
+    "audit": "監査: 調べるだけで何も変えない",
+    "areas": "調べられる対象",
+    "area_add": "対象を追加",
+    "area_new": "新しい対象",
+    "area_name": "名前",
+    "area_help": "含まれる内容",
+    "move_up": "上へ",
+    "move_down": "下へ",
+    "remove": "{{name}}を削除",
+    "invalid": "「{{name}}」には名前が、各項目には固有のキーが必要です。",
+    "passing": "タスクを引き継ぐとき",
+    "passing_to": "タスクの移動先",
+    "passing_stay": "今のステップのまま",
+    "contract": "引き継ぐ内容",
+    "contract_name": "項目の名前",
+    "contract_add": "項目を追加",
+    "contract_new": "新しい項目",
+    "contract_remove": "{{name}} を削除",
+    "contract_key": "キーが「{{key}}」のセクションの内容が入ります。",
+    "contract_invalid": "各項目には名前と固有のキーが必要です。",
+    "contract_source": "入力するもの",
+    "contract_source_none": "タスクを渡す人",
+    "contract_source_screens": "承認済みの画面",
+    "first_step_done": "書くだけで最初のステップは完了",
+    "first_step_done_note": "項目に答えると、タスクは次のステップから始まります。"
+  },
+  "kind": {
+    "text": "テキスト",
+    "list": "リスト",
+    "options": "比較する案",
+    "criteria": "基準",
+    "sources": "出典",
+    "findings": "指摘事項",
+    "unchecked": "未確認",
+    "code": "読んだコード",
+    "diagram": "図"
+  },
+  "templates": {
+    "feature": {
+      "name": "機能",
+      "help": "まとまった機能: 調べて、議論して、設計する。",
+      "fields": {
+        "appetite": "どれくらいの時間をかける価値がありますか？"
+      },
+      "sections": {
+        "pitch": {
+          "title": "提案",
+          "help": "課題と、役立つ最小の答え。"
+        },
+        "sources": {
+          "title": "既存のもの",
+          "help": "読んだリンクと、その内容。"
+        },
+        "code": {
+          "title": "コードベース",
+          "help": "読んだファイル、その役割、変更が必要かどうか。"
+        },
+        "diagram": {
+          "title": "システム設計",
+          "help": "誰が何をするかを順番に。新しく作るものには印を付けます。"
+        },
+        "options": {
+          "title": "案",
+          "help": "2〜3通りの方法（何もしない案を含む）。"
+        },
+        "criteria": {
+          "title": "受け入れ基準",
+          "help": "1行に1つ、番号付きで: AC-1, AC-2..."
+        },
+        "appetite": {
+          "title": "時間の予算",
+          "help": "見積もりではなく、かける価値のある時間。"
+        },
+        "out_of_scope": {
+          "title": "対象外",
+          "help": "やらないこと。"
+        }
+      }
+    },
+    "bug": {
+      "name": "不具合",
+      "help": "再現し、原因を突き止めて直す。",
+      "fields": {
+        "repro": "再現手順"
+      },
+      "sections": {
+        "repro": {
+          "title": "再現手順",
+          "help": "手順、実際の動きと期待する動き。"
+        },
+        "cause": {
+          "title": "原因",
+          "help": "起きる理由と、その根拠。"
+        },
+        "criteria": {
+          "title": "受け入れ基準",
+          "help": "修正後に満たすべきこと。"
+        }
+      }
+    },
+    "decision": {
+      "name": "決めたい問い",
+      "help": "ほしいのはコードではなく答え。",
+      "sections": {
+        "question": {
+          "title": "問い",
+          "help": "何をいつまでに決めるか。"
+        },
+        "options": {
+          "title": "案",
+          "help": "それぞれの答えとそのコスト。"
+        },
+        "sources": {
+          "title": "出典",
+          "help": "読んだリンクと、その内容。"
+        }
+      }
+    },
+    "audit": {
+      "name": "監査",
+      "help": "何も変えずに現状を調べる。指摘はタスクにできる。",
+      "fields": {
+        "scope": "最初に何を確認しますか？"
+      },
+      "sections": {
+        "findings": {
+          "title": "指摘事項",
+          "help": "重要度・出典・根拠を付ける。"
+        },
+        "holds": {
+          "title": "問題なかった点",
+          "help": "確認して問題なかったもの。"
+        },
+        "unchecked": {
+          "title": "未確認",
+          "help": "対象外にしたものと理由。"
+        }
+      },
+      "areas": {
+        "product": {
+          "name": "プロダクト",
+          "help": "足りない・使われない・矛盾する点"
+        },
+        "use": {
+          "name": "使いやすさ",
+          "help": "導線、アクセシビリティ、一貫性"
+        },
+        "code": {
+          "name": "コード",
+          "help": "セキュリティ、負債、テスト、速度"
+        },
+        "running": {
+          "name": "本番環境",
+          "help": "エラー、遅さ、バックアップ、コスト"
+        }
+      }
+    }
+  },
+  "start": {
+    "title": "何から始めますか？",
+    "lead": "選ぶか、そのまま書いてください。種類は途中で変えられます。",
+    "example": "例：{{example}}",
+    "required": "（必須）",
+    "field_missing": "始めるにはこの回答が必要です。",
+    "guest": "ゲストはここでタスクを始められません。",
+    "no_project": "先にプロジェクトを選んでください。",
+    "nothing": "先に少し書いてください。",
+    "no_area": "見るものを一つ以上選んでください。",
+    "failed": "タスクは作成されませんでした。書いた内容は残っています。",
+    "message": "最初のメッセージ",
+    "greeting": "自分の言葉で書いてください。必要なものを読み、合った資料を用意します。",
+    "greeting_plain": "必要なことを自分の言葉で書いてください。",
+    "greeting_hint": "リンク、画像、受け取ったメッセージを貼ることもできます。",
+    "other": "ほかの開始のしかた",
+    "begin": "始める",
+    "begin_hint": "タスクが一つ作られ、作業が始まります。",
+    "placeholder": "どんな内容ですか？",
+    "links": "リンクしたイシュー",
+    "link": "ほかのツールのイシューをリンク",
+    "link_add": "追加",
+    "link_bad": "ウェブアドレスではありません。",
+    "link_remove": "{{url}} を外す",
+    "project": "プロジェクト",
+    "project_choose": "プロジェクトを選ぶ",
+    "send": "タスクを作成",
+    "attach": "添付",
+    "file": "ファイルを追加",
+    "person": "担当：{{name}}",
+    "person_choose": "担当を選ぶ"
+  },
+  "view": {
+    "none": "このタスクには資料がありません",
+    "none_hint": "説明がセクションに分かれていません。",
+    "open_sheet": "タスクシートを開く",
+    "lead": "資料は話しながら埋まっていきます。部分をクリックするとその話ができます。",
+    "lead_guest": "資料はチームが話すあいだに埋まっていきます。",
+    "lead_past": "今の資料です。読み取り専用です。",
+    "pick_start": "開始のしかたを選ぶと資料が整います。",
+    "request": "依頼",
+    "more": "すべて表示",
+    "less": "折りたたむ",
+    "start_choose": "開始のしかた",
+    "start_change": "開始のしかたを変える：{{name}}",
+    "start_failed": "開始のしかたは変わりませんでした",
+    "chip": "資料",
+    "talk_about": "この部分について話す",
+    "just_changed": "変更されました",
+    "unsaved": "未保存の文章",
+    "unknown_writer": "作成者不明",
+    "nothing_yet": "まだ何もありません。",
+    "write": "書く",
+    "write_here": "ここに書く",
+    "edit": "{{name}} を編集",
+    "save": "保存",
+    "cancel": "キャンセル",
+    "retry": "再試行",
+    "save_failed": "保存できませんでした。文章は残っています。",
+    "opens_outside": "外部で開く"
+  },
+  "state": {
+    "empty": "空",
+    "settled": "決定済み",
+    "to_settle": "未決定",
+    "criteria_other": "基準 {{count}} 件",
+    "sources_other": "出典 {{count}} 件",
+    "items_other": "{{count}} 項目",
+    "unchecked_other": "{{count}} 件",
+    "files_other": "{{count}} 件のファイルを確認",
+    "proposal": "提案",
+    "kept": "{{count}} 件中 {{kept}} 件を採用"
+  },
+  "part": {
+    "exists": "既存",
+    "change": "変更",
+    "create": "新規作成",
+    "leads": "次へ: {{names}}",
+    "go_to": "{{name}} へ移動"
+  },
+  "objection": {
+    "by": "{{name}} の異議: {{text}}",
+    "answer": "{{name}}の返答：{{text}}",
+    "settle": "解決済みにする",
+    "settled_other": "解決済みの異議 {{count}} 件",
+    "object": "{{name}} に異議を出す",
+    "why": "理由を一行で",
+    "say": "異議を出す",
+    "failed": "異議を保存できませんでした",
+    "settle_this": "{{name}} の異議を解決済みにする: {{text}}"
+  },
+  "source": {
+    "doc": "ドキュメント",
+    "official": "公式の情報源",
+    "code": "コード",
+    "issue": "イシュー"
+  },
+  "options": {
+    "chosen": "採用",
+    "choose": "これを選ぶ",
+    "choose_instead": "代わりにこれを選ぶ",
+    "why": "{{name}} を選ぶ理由は？",
+    "confirm": "選ぶ"
+  },
+  "conflict": {
+    "title": "書いているあいだにこの部分が変わりました",
+    "title_by": "書いているあいだに {{name}} がこの部分を変えました",
+    "theirs": "今の内容",
+    "mine": "あなたの文章",
+    "take_theirs": "今の内容を残す",
+    "keep_mine": "自分の文章に置き換える",
+    "keep_both": "両方残して続ける"
+  },
+  "history": {
+    "open": "{{name}} の以前の版",
+    "title": "{{name}} の版",
+    "versions": "版",
+    "now": "現在",
+    "none": "以前の版はありません。",
+    "empty": "この時点では空でした。",
+    "failed": "版を読み込めませんでした。",
+    "restore": "この版に戻す",
+    "changed": "その間にこの部分が変わりました。先に見直してください。"
+  },
+  "severity": {
+    "high": "高",
+    "medium": "中",
+    "low": "低",
+    "none": "評価なし"
+  },
+  "audit": {
+    "areas": "見るもの",
+    "areas_of": "{{count}} 件中 {{kept}} 件",
+    "keep": "採用：{{name}}",
+    "studio_of": "「{{name}}」のスタジオ：",
+    "studio_choose": "スタジオを選ぶ",
+    "create_other": "タスクを {{count}} 件作成",
+    "homeless_other": "採用した指摘 {{count}} 件にまだスタジオがありません。",
+    "none_left": "タスクにする指摘は残っていません。",
+    "nothing_changed": "作成するまで何も変わりません。",
+    "no_pipeline": "このプロジェクトには指摘を送るスタジオがありません。",
+    "source": "出典：",
+    "ask_other": "この監査のタスクを {{count}} 件作成しますか？",
+    "ask_hint": "それぞれ、解決できるスタジオに、この監査とつながった形で送られます。レポートはドキュメントに残ります。",
+    "created_other": "タスクを {{count}} 件作成しました",
+    "create_failed": "一部のタスクは作成されませんでした。再試行するとその分だけ作ります。",
+    "report": "ドキュメントのレポート",
+    "report_keep": "レポートをドキュメントに残す",
+    "report_failed": "レポートをドキュメントに残せませんでした"
+  },
+  "pass": {
+    "title": "次にすること",
+    "lead": "渡す内容を読んでから選んでください。",
+    "open_dialog": "次を決める",
+    "leaves": "渡す内容",
+    "criteria_other": "基準 {{count}} 件",
+    "no_criteria": "まだ書かれていません。何をもって完了とするかが分かりません。",
+    "unchecked": "未確認",
+    "contested": "異議が残っているもの",
+    "contested_by": "{{section}}、{{name}}: {{text}}",
+    "open": "まだ未決定",
+    "empty": "まだ空",
+    "to": "渡す先",
+    "lane": "{{name}} のレーン",
+    "lane_default": "既定のレーン",
+    "made": "つながったタスク",
+    "no_pipeline": "このタスクはどのパイプラインにも入っていないため、渡すスタジオがありません。",
+    "unsupported": "ここからつながったタスクを作るにはサーバーを更新してください。",
+    "failed": "渡せませんでした。",
+    "move_failed": "タスクは移動しませんでした",
+    "drop": "やめる",
+    "aside": "保留にする",
+    "rework": "{{step}} に戻す",
+    "go_none": "引き継ぐ",
+    "go": "{{count}} 件のスタジオに渡す",
+    "go_to": "{{studio}} に渡す",
+    "tasks_other": "タスク {{count}} 件",
+    "keep_talking": "話を続ける"
+  }
+}

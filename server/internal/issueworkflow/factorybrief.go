@@ -13,9 +13,32 @@ func writeFactoryNotes(b *strings.Builder, in BriefInput, step Step) {
 	if step.Gate == GateChecks {
 		b.WriteString("\nThis step waits for the checks of the task's pull request: the task moves on by itself when they pass, and goes back when they fail. Do not move it on for them.\n")
 	}
+	id := in.IssueIdentifier
 	if step.Gate == GateChecks || step.BackStatusKey != "" {
-		fmt.Fprintf(b, "\nRecord a verdict for each acceptance criterion you check: multica issue verdict set %s --criterion \"<the criterion as written>\" --result pass|fail|unknown --note \"<evidence>\". `multica issue verdict list %[1]s` shows what was checked before.\n", in.IssueIdentifier)
+		fmt.Fprintf(b, "\nRecord a verdict for each acceptance criterion you check: multica issue verdict set %s --criterion \"<the criterion as written>\" --result pass|fail|unknown --note \"<evidence>\". `multica issue verdict list %[1]s` shows what was checked before. While you check one, record it with --result running: a person watching sees which.\n", id)
 	}
+	if step.View == viewCriteria || step.View == viewPreview {
+		fmt.Fprintf(b, "\nRecord each case you try beyond the criteria: multica issue case set %s --case \"<what you try>\" --result todo|running|pass|fail --note \"<what you saw>\". Plan them with todo first. Add --blocking to a failed case the task cannot go on with.\n", id)
+	}
+	if step.View == viewPreview {
+		fmt.Fprintf(b, "What works but bothers whoever uses it: multica issue case set %s --annoyance \"<what bothers>\" --note \"<where>\".\n", id)
+	}
+	if step.View == viewChanges && in.reviewAhead() {
+		fmt.Fprintf(b, "\nSay in one sentence what changes for the person who uses the product; the review opens on it: multica issue metadata set %s --key %s --type string --value \"<one sentence>\". Nothing changes for them: say that.\n", id, MetadataUserChange)
+	}
+	if step.View == viewRelease {
+		fmt.Fprintf(b, "\nWhat customers will read of the version goes in a section of its own, in their words: multica issue dossier set %s %s --title \"<its title>\" --content-file <file>. Never repeat the criteria there.\n", id, SectionCustomers)
+	}
+}
+
+// reviewAhead reports whether the task's way goes through a review.
+func (in BriefInput) reviewAhead() bool {
+	for _, s := range in.Workflow.Steps {
+		if s.View == viewReview {
+			return true
+		}
+	}
+	return false
 }
 
 func writeLaneNotes(b *strings.Builder, in BriefInput) {

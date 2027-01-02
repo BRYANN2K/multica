@@ -29,6 +29,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock("@/fork/workbench", () => ({
   BrowserHost: () => null,
+  DesignCanvasHost: () => null,
   FilesPanel: () => null,
   IssueCodeHost: ({ children }: { children: React.ReactNode }) => children,
   PlanBridge: ({ children }: { children: React.ReactNode }) => children,
@@ -111,6 +112,7 @@ vi.mock("@multica/views/layout", () => ({
   ResourceLeadingVisual: () => null,
 }));
 
+vi.mock("@/fork/design-canvas", () => ({ DesignCanvasProvider: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock("@multica/views/modals/registry", () => ({
   ModalRegistry: () => <div data-testid="modal-registry" />,
 }));

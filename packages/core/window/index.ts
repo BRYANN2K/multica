@@ -1,15 +1,18 @@
 export {
   VISIBLE_WINDOW_MODES,
+  WINDOW_FRAMES,
   WINDOW_GLASS,
   WINDOW_GROUNDS,
   WINDOW_MODES,
   WINDOW_STARTS,
   useWindowStore,
   type GlassGround,
+  type WindowFrame,
   type WindowGround,
   type WindowMode,
   type WindowStart,
 } from "./store";
+export { useStudioStore, type StudioLayout, type StudioSide } from "./studio-store";
 export {
   DEFAULT_SIDE_AGENTS,
   DEFAULT_SIDE_TASKS,

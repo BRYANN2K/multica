@@ -1,4 +1,6 @@
 import type { FactoryDraftStatus, FactoryStep, WorkflowLane, WorkflowZone, VerdictResult, FactoryTaskState } from "../types/factory";
+import type { StartingPoint } from "../types/starting-point";
+import type { ContractField } from "../types/handoff";
 
 /** What an editor saves as a draft. Every field replaces the stored one. */
 export interface FactoryDraftInput {
@@ -11,6 +13,10 @@ export interface FactoryDraftInput {
   default_lane_key?: string;
   merged_status_key?: string;
   released_status_key?: string;
+  starting_points?: StartingPoint[];
+  /** Left out: publishing keeps what the workflow has. */
+  handed_status_key?: string;
+  contract_fields?: ContractField[];
   /** The workflow `version` the draft was made from. */
   base_version?: string;
 }

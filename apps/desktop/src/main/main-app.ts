@@ -27,6 +27,13 @@ import { setupThemeFolder } from "./theme-folder";
 import { setupOpenLocalFile } from "./open-local-file";
 import { setupVoiceInput } from "./voice";
 import { configurePreviewGuest, setupPreview } from "./preview-capture";
+import {
+  attachDesignCanvasGuest,
+  configureDesignCanvasGuest,
+  isDesignCanvasGuest,
+  setupDesignCanvas,
+} from "./fork/design-canvas-guest";
+import { DESIGN_CANVAS_PARTITION } from "../shared/design-canvas";
 import { setupForkWorkbench } from "./fork-workbench";
 import { attachForkBrowserGuest, setupForkBrowserBridge } from "./fork-browser-bridge";
 import { forwardReload, listenInPage } from "./fork/page-shortcuts";
@@ -47,6 +54,8 @@ import { installNavigationGestures } from "./navigation-gestures";
 import { installPreviewFrameGuard } from "./fork/preview-frame-guard";
 import { groundOf, windowGlassHandler } from "./fork/window-glass";
 import { WINDOW_GLASS_SET_CHANNEL } from "../shared/window-glass";
+import { STUDIO_TITLE_BAR_CHANNEL } from "../shared/studio-title-bar";
+import { studioTitleBarHandler } from "./fork/studio-title-bar";
 import { installNavigationGuard } from "./navigation-guard";
 import { installWindowForegroundEvents, showWhenReady, windowForeground } from "./window-foreground";
 import {
@@ -722,9 +731,13 @@ function createMainWindow(saved: WindowState = {}): BrowserWindow {
 
   window.webContents.setWindowOpenHandler((details) => openAppLink(window.webContents, details));
 
-  // The page preview renders third-party content in a <webview>. Lock the guest
-  // down before it loads, and decide where anything it tries to open goes.
+  // The page preview and design canvas render third-party content in a <webview>.
+  // Lock each guest down before it loads, and decide where anything it tries to open goes.
   window.webContents.on("will-attach-webview", (event, webPreferences, params) => {
+    if (params.partition === DESIGN_CANVAS_PARTITION) {
+      configureDesignCanvasGuest(window.webContents, event, webPreferences, params);
+      return;
+    }
     configurePreviewGuest(event, webPreferences, params);
   });
   // Calling preventDefault in the shared shortcut handler prevents both the
@@ -732,6 +745,10 @@ function createMainWindow(saved: WindowState = {}): BrowserWindow {
   const onShortcut = installWindowShortcutHandler(window);
 
   window.webContents.on("did-attach-webview", (_event, guest) => {
+    if (isDesignCanvasGuest(guest)) {
+      attachDesignCanvasGuest(window, guest, onShortcut);
+      return;
+    }
     followPageLinks(guest);
     attachForkBrowserGuest(guest);
     listenInPage(window, guest, onShortcut);
@@ -873,10 +890,18 @@ function createEntityWindow(context: EntityWindowContext): void {
 
   window.webContents.setWindowOpenHandler((details) => openAppLink(window.webContents, details));
   window.webContents.on("will-attach-webview", (event, webPreferences, params) => {
+    if (params.partition === DESIGN_CANVAS_PARTITION) {
+      configureDesignCanvasGuest(window.webContents, event, webPreferences, params);
+      return;
+    }
     configurePreviewGuest(event, webPreferences, params);
   });
   const onShortcut = installWindowShortcutHandler(window);
   window.webContents.on("did-attach-webview", (_event, guest) => {
+    if (isDesignCanvasGuest(guest)) {
+      attachDesignCanvasGuest(window, guest, onShortcut);
+      return;
+    }
     followPageLinks(guest);
     attachForkBrowserGuest(guest);
     listenInPage(window, guest, onShortcut);
@@ -1307,6 +1332,14 @@ function startPrimaryInstance(): void {
       ),
     );
 
+    ipcMain.on(
+      STUDIO_TITLE_BAR_CHANNEL,
+      studioTitleBarHandler((event) => {
+        const window = BrowserWindow.fromWebContents(event.sender);
+        return window && mainWindows.has(window) ? window : null;
+      }),
+    );
+
     ipcMain.on(TRAY_ACTIVE_TASKS_REPORT_CHANNEL, (event, rawTasks: unknown) => {
       const window = BrowserWindow.fromWebContents(event.sender);
       if (!window || !mainWindows.has(window)) return;
@@ -1618,6 +1651,7 @@ function startPrimaryInstance(): void {
     setupOpenLocalFile();
     setupVoiceInput();
     setupPreview();
+    setupDesignCanvas();
     setupForkSettings();
     setupForkWorkbench(() => mainWindows.mostRecent());
     setupForkBrowserBridge(() => mainWindows.mostRecent());

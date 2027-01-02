@@ -1,0 +1,64 @@
+{
+  "label": "Conversación de la tarea",
+  "label_named": "Conversación de {{title}}",
+  "load_failed": "No se pudo cargar la tarea",
+  "not_found": "Esta tarea no existe o ya no tienes acceso a ella",
+  "header": {
+    "holds": "tiene {{step}}",
+    "working": "trabajando",
+    "resting": "en reposo",
+    "queued": "esperando para empezar",
+    "held": "retenida",
+    "asking": "espera tu respuesta",
+    "yours": "espera tu decisión",
+    "yours_alone": "Se espera tu decisión",
+    "theirs": "espera a {{name}}",
+    "nobody": "Nadie tiene esta tarea",
+    "search": "Buscar en esta tarea",
+    "open_task": "Abrir la página de la tarea"
+  },
+  "step": {
+    "you": "tú",
+    "label": "Paso {{step}}",
+    "label_who": "Paso {{step}}, a cargo de {{name}}",
+    "empty": "No se dijo nada en este paso."
+  },
+  "run": {
+    "label": "{{name}}, ejecución",
+    "working": "trabajando...",
+    "queued": "esperando para empezar",
+    "stopped": "detenida",
+    "in_progress": "en curso"
+  },
+  "message": {
+    "you": "tú",
+    "label": "Mensaje de {{name}}, {{time}}",
+    "resume_draft": "Retomar tu respuesta"
+  },
+  "verdict": {
+    "title": "{{name}} comprobó los criterios",
+    "pass": "Cumplido",
+    "fail": "No cumplido",
+    "unknown": "No demostrado"
+  },
+  "composer": {
+    "write_to": "Escribir a {{name}}",
+    "answer": "Responder a {{name}}",
+    "comment": "Comentar la tarea",
+    "gone": "{{name}} ya no puede trabajar. Tu mensaje queda en la tarea y no despierta a nadie.",
+    "replying": "Respuesta a {{name}}",
+    "cancel_reply": "Cancelar la respuesta",
+    "quick_actions": "Acciones rápidas",
+    "replies": "Respuestas rápidas"
+  },
+  "decision": {
+    "label": "Tu decisión",
+    "question": "¿Pasar a {{step}}?",
+    "question_back": "¿Devolver este paso?",
+    "approve": "Aprobar",
+    "move": "Pasar a {{step}}",
+    "starts": "Pasar a {{step}}, empieza {{agent}}",
+    "back": "Devolver a {{step}}",
+    "failed": "La tarea no se movió. Inténtalo de nuevo."
+  }
+}

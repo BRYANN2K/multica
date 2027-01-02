@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useEffect, useMemo } from "react";
+import { useRef, useState, useEffect, useMemo, type ReactNode } from "react";
 import { cn } from "@multica/ui/lib/utils";
 import { Info } from "@multica/ui/icons";
 import { useCurrentWorkspace } from "@multica/core/paths";
@@ -13,7 +13,7 @@ import { contentReferencesAttachment, type AgentTask, type Attachment } from "@m
 import { useShortcut } from "@multica/core/shortcuts";
 import { ShortcutKeycaps } from "../../common/shortcut-keycaps";
 import { useCommentDraftFlush } from "../hooks/use-comment-draft-flush";
-import { useCommentDraftStore } from "@multica/core/issues/stores";
+import { useCommentDraftStore, type CommentDraftKey } from "@multica/core/issues/stores";
 import { usePendingCommentsStore } from "@multica/core/issues/stores/pending-comments-store";
 import { composeAnnotatedReply, hasReplyIntent } from "@multica/core/drafts/reply-annotation";
 import { annotationsWithPending, type AnnotationComposerSlot } from "./annotation-composer";
@@ -32,7 +32,7 @@ import {
   QUIET_SEND_CLASS,
   useComposerFocus,
 } from "./composer-frame";
-import { commentTriggerPreviewSignature, useCommentTriggerPreview } from "../hooks/use-comment-trigger-preview";
+import { commentTriggerPreviewSignature, isNoteCommentDraft, useCommentTriggerPreview } from "../hooks/use-comment-trigger-preview";
 import { useRecipientActions } from "../hooks/use-recipient-actions";
 import { useStopRunsBeforeSend } from "./use-stop-runs-before-send";
 import { useCommentUploads } from "./use-comment-uploads";
@@ -41,6 +41,7 @@ import { useStickyComposer } from "../hooks/use-sticky-composer";
 import { registerComposerFocus } from "./composer-focus";
 import { useDraftSentElsewhere } from "./use-draft-sent-elsewhere";
 import { usePageAnnotations } from "../../platform/page-annotations";
+import { ChatLiveContextSlot, useLiveContext, type ChatLiveContext } from "../../chat/components/chat-live-context";
 
 interface CommentInputProps {
   issueId: string;
@@ -70,6 +71,20 @@ interface CommentInputProps {
   annotationComposer?: AnnotationComposerSlot;
   /** Replaces the invitation to comment where the page names who reads it. */
   invitation?: string;
+  /** Set where the box answers a thread instead of posting a top-level comment. */
+  parentId?: string;
+  /** Where the draft is kept; the task's comment draft by default. Remount the box when it changes. */
+  draftKey?: CommentDraftKey;
+  /** Whether a running turn takes the message by default. */
+  steerByDefault?: (task: AgentTask) => boolean;
+  /** Rewrites a message before it is previewed and sent, e.g. to name its recipient. */
+  address?: (content: string) => string;
+  /** What is selected beside the box: a pill, and one link line ahead of each message. */
+  liveContext?: ChatLiveContext | null;
+  /** One more control: it starts the bottom row, after the attach button. */
+  control?: ReactNode;
+  /** In place of the paperclip. */
+  attachIcon?: ReactNode;
 }
 
 // A top-level comment belongs to no thread, so it takes a running turn by
@@ -87,6 +102,13 @@ function CommentInput({
   onEditAnnotation,
   annotationComposer,
   invitation,
+  parentId,
+  draftKey: ownDraftKey,
+  steerByDefault = steerTopLevelByDefault,
+  address,
+  liveContext,
+  control,
+  attachIcon,
 }: CommentInputProps) {
   const pageAnnotations = usePageAnnotations(issueId);
   const hasPageAnnotations = !!pageAnnotations?.hasContent;
@@ -103,7 +125,7 @@ function CommentInput({
   const uploadGate = useUploadGate(editorRef);
   // Subscribe to the persisted draft so text written into it from outside
   // this composer shows up even while it is mounted.
-  const draftKey = `new:${issueId}` as const;
+  const draftKey = ownDraftKey ?? (`new:${issueId}` as const);
   const [initialDraft] = useState(() =>
     useCommentDraftStore.getState().getDraft(draftKey),
   );
@@ -115,7 +137,14 @@ function CommentInput({
   const composedContent = useMemo(() => composeAnnotatedReply(content, previewAnnotations), [content, previewAnnotations]);
   const canSend = hasPageAnnotations || (annotations.length ? hasReplyIntent(content, annotations) : !isEmpty);
   const previewContent = canSend || annotationComposer?.pending.note.trim() ? composedContent : "";
-  const triggerPreview = useCommentTriggerPreview({ issueId, content: pageAnnotations?.compose(previewContent) ?? previewContent });
+  // A `/note` wakes nobody only while it stays the first thing in the message.
+  const addressed = (text: string) => (address && text && !isNoteCommentDraft(text) ? address(text) : text);
+  const live = useLiveContext(liveContext, draftKey, content);
+  const triggerPreview = useCommentTriggerPreview({
+    issueId,
+    parentId,
+    content: addressed(pageAnnotations?.compose(previewContent) ?? previewContent),
+  });
   // Uploads for this composer session (MUL-5181). Owned by the module-level
   // coordinator and persisted in the draft store, so closing/scrolling the
   // composer away no longer drops an in-flight upload — its result lands in the
@@ -130,8 +159,8 @@ function CommentInput({
     issueId,
     agents: triggerPreview.agents,
     allowSteer: true,
-    steerByDefault: steerTopLevelByDefault,
-    resetKey: issueId,
+    steerByDefault,
+    resetKey: ownDraftKey ?? issueId,
   });
   useDraftSentElsewhere(draftKey, editorRef, () => {
     editorRef.current?.clearContent();
@@ -213,7 +242,7 @@ function CommentInput({
     normalize: (raw) => {
       const current = useCommentDraftStore.getState().getAnnotations(draftKey);
       const body = hasReplyIntent(raw, current) ? composeAnnotatedReply(raw, current) : "";
-      return pageAnnotations?.compose(body) ?? body;
+      return addressed(pageAnnotations?.compose(body) ?? body);
     },
     // A top-level comment ends a turn: the caret is dropped rather than kept,
     // so the composer stops reading as "still writing" once the comment is
@@ -221,10 +250,12 @@ function CommentInput({
     afterAccepted: () => (editorScrubbedRef.current ? "blur" : "none"),
     onSubmit: async (content) => {
       editorScrubbedRef.current = false;
+      // Frozen now: a selection that moves during the send is the next message's.
+      const context = live.atSend();
       const { suppressAgentIds, steerTaskIds } = routing;
       // A preview still catching up with an edited @mention can name a
       // recipient this comment no longer addresses: never stop a run on it.
-      const previewMatches = triggerPreview.isCurrent && commentTriggerPreviewSignature(content) === commentTriggerPreviewSignature(composedContent);
+      const previewMatches = triggerPreview.isCurrent && commentTriggerPreviewSignature(content) === commentTriggerPreviewSignature(addressed(composedContent));
       const restartTaskIds = previewMatches ? routing.restartTaskIds : [];
       if (!(await stopRunsBeforeSend(restartTaskIds))) return false;
       // Flush the editor's pending debounce before snapshotting — a late flush
@@ -241,20 +272,21 @@ function CommentInput({
         contentReferencesAttachment(content, a),
       ), ...(prepared?.attachments ?? [])];
       const activeIds = activeAttachments.map((a) => a.id);
+      const message = isNoteCommentDraft(content) ? content : context.apply(content);
       const pendingBefore = optimisticSend
         ? usePendingCommentsStore.getState().byIssue[issueId]?.at(-1)?.clientId
         : undefined;
       const request =
         optimisticSend && activeAttachments.length > 0
           ? onSubmit(
-              content,
+              message,
               activeIds.length > 0 ? activeIds : undefined,
               suppressAgentIds.length > 0 ? suppressAgentIds : undefined,
               steerTaskIds.length > 0 ? steerTaskIds : undefined,
               activeAttachments,
             )
           : onSubmit(
-              content,
+              message,
               activeIds.length > 0 ? activeIds : undefined,
               suppressAgentIds.length > 0 ? suppressAgentIds : undefined,
               steerTaskIds.length > 0 ? steerTaskIds : undefined,
@@ -329,6 +361,8 @@ function CommentInput({
   const { focused, focusProps } = useComposerFocus();
   const showsTriggerChips = recipients.length > 0 || triggerPreview.blocked.length > 0 || triggerPreview.hasAllMembersMention;
 
+  const tools = <ComposerTools voice={voice} icon={attachIcon} onAttach={(file) => lazy.uploadOrQueue([file])} />;
+
   return (<>
     {annotationComposer?.render({
       submit, submitting, uploading: gate.uploading, restart: routing.restartTaskIds.length > 0,
@@ -347,6 +381,7 @@ function CommentInput({
       ref={voice.rootRef}
       onFocusCapture={voice.onFocusCapture}
     >
+      <ChatLiveContextSlot live={live} />
       {pageAnnotations?.render(submitting)}
       {annotations.length > 0 && <div className="px-3 pt-3">
         <ReplyAnnotations draftKey={draftKey} annotations={annotations} disabled={submitting}
@@ -449,7 +484,8 @@ function CommentInput({
           draftContent={composedContent}
           onActionChange={setAction}
         />}
-        tools={guest ? null : <ComposerTools voice={voice} onAttach={(file) => lazy.uploadOrQueue([file])} />}
+        lead={control && !guest ? <>{tools}{control}</> : null}
+        tools={control || guest ? null : tools}
         send={routing.restartTaskIds.length > 0 ? (
           <Button
             size="sm"

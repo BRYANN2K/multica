@@ -10,6 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/multica-ai/multica/server/pkg/protocol"
 	"github.com/multica-ai/multica/server/pkg/taskfailure"
 )
 
@@ -177,8 +178,10 @@ func (t triedModel) cause() string {
 }
 
 // runTaskWithFallbacks runs the task with the agent's own model, then with each
-// backup in order while the failure is one a different model can get past. It
-// stays one task for the server: one start, one transcript, one final report.
+// backup in order while the failure is one a different model can get past. A
+// claim that names the run's models (run_model) replaces that list; the
+// conditions stay the agent's. It stays one task for the server: one start, one
+// transcript, one final report.
 func (d *Daemon) runTaskWithFallbacks(ctx context.Context, task Task, provider string, slot int, log *slog.Logger) (TaskResult, error) {
 	return d.runModels(ctx, task, provider, slot, log, d.runTask)
 }
@@ -189,7 +192,8 @@ func (d *Daemon) runModels(ctx context.Context, task Task, provider string, slot
 	}
 	cfg := decodeModelFallbacks(task.Agent.RuntimeConfig, log)
 	own := modelRow{Provider: provider, Model: task.Agent.Model, ThinkingLevel: task.Agent.ThinkingLevel}
-	if len(cfg.Fallbacks) == 0 {
+	chosen, chosenNotice := runModelRows(task.Agent.RunModel)
+	if len(chosen) == 0 && len(cfg.Fallbacks) == 0 {
 		result, err := run(ctx, task, provider, slot, log)
 		if err == nil && result.Status == "completed" {
 			d.limits.succeeded(own)
@@ -197,7 +201,10 @@ func (d *Daemon) runModels(ctx context.Context, task Task, provider string, slot
 		return result, err
 	}
 
-	rows := append([]modelRow{own}, cfg.Fallbacks...)
+	rows := chosen
+	if len(rows) == 0 {
+		rows = append([]modelRow{own}, cfg.Fallbacks...)
+	}
 	shared := &runAttempt{}
 	var (
 		tried      []triedModel
@@ -210,7 +217,7 @@ func (d *Daemon) runModels(ctx context.Context, task Task, provider string, slot
 		ran        bool
 	)
 	for i, row := range rows {
-		if i > 0 && !d.hasTool(row.Provider) {
+		if (i > 0 || row.Provider != provider) && !d.hasTool(row.Provider) {
 			tried = append(tried, triedModel{row: row, reason: taskfailure.ReasonAgentRuntimeMissingExecutable.String()})
 			continue
 		}
@@ -241,6 +248,9 @@ func (d *Daemon) runModels(ctx context.Context, task Task, provider string, slot
 			shared.notice = fallbackNotice(row, tried)
 			shared.handover = fallbackHandover(shared, tried, ran)
 		}
+		if !ran && chosenNotice != "" {
+			shared.notice = strings.TrimSpace(chosenNotice + "\n\n" + shared.notice)
+		}
 		if ran {
 			if last.WorkDir != "" {
 				attempt.PriorWorkDir = last.WorkDir
@@ -265,6 +275,9 @@ func (d *Daemon) runModels(ctx context.Context, task Task, provider string, slot
 		if len(tried) > 0 {
 			log.Info("model fallback: starting the next model",
 				"model", row.label(), "previous", tried[len(tried)-1].row.label(), "reason", tried[len(tried)-1].reason)
+		}
+		if len(chosen) > 0 || len(tried) > 0 {
+			d.reportRunModel(ctx, task.ID, protocol.RunModelReport{Ran: wireRow(row), Switches: switches(tried)}, log)
 		}
 		result, err := run(runCtx, attempt, row.Provider, slot, log)
 		ran, prev = true, row.Provider
@@ -320,6 +333,16 @@ func (d *Daemon) runModels(ctx context.Context, task Task, provider string, slot
 		firstCause = tried[0].reason
 	}
 	log.Warn("model fallback: no model could finish the task", "models_tried", len(tried), "failure_reason", firstCause)
+	if len(chosen) > 0 && ctx.Err() == nil {
+		exhausted := &protocol.ModelsExhausted{NothingRan: !ran}
+		if until := firstReturn(tried); !until.IsZero() {
+			exhausted.Until = &until
+		}
+		if d.reportRunModel(ctx, task.ID, protocol.RunModelReport{Switches: switches(tried), Exhausted: exhausted}, log).Held {
+			// The server queued the run again: it is no longer this claim's.
+			return TaskResult{}, errRunHeld
+		}
+	}
 	final := TaskResult{
 		Status:           "blocked",
 		Comment:          fallbackExhausted(tried),
@@ -334,6 +357,66 @@ func (d *Daemon) runModels(ctx context.Context, task Task, provider string, slot
 		ranProvider:      last.ranProvider,
 	}
 	return final, nil
+}
+
+var errRunHeld = fmt.Errorf("the run waits for its plan: %w", errStartClaimRejected)
+
+// runModelRows is the list a claim names, if any.
+func runModelRows(m *protocol.RunModel) ([]modelRow, string) {
+	if m == nil {
+		return nil, ""
+	}
+	var rows []modelRow
+	for _, r := range m.Rows {
+		// The chosen model and its backups, then the agent's own list.
+		if provider := strings.TrimSpace(r.Provider); provider != "" && len(rows) < 2*(maxModelFallbacks+1) {
+			rows = append(rows, modelRow{Provider: provider, Model: r.Model, ThinkingLevel: r.ThinkingLevel})
+		}
+	}
+	return rows, m.Notice
+}
+
+func wireRow(r modelRow) *protocol.ModelRow {
+	return &protocol.ModelRow{Provider: r.Provider, Model: r.Model, ThinkingLevel: r.ThinkingLevel}
+}
+
+func switches(tried []triedModel) []protocol.ModelSwitch {
+	out := make([]protocol.ModelSwitch, 0, len(tried))
+	for _, t := range tried {
+		s := protocol.ModelSwitch{Provider: t.row.Provider, Model: t.row.Model, Reason: t.reason}
+		if until := t.until; !until.IsZero() {
+			s.Until = &until
+		}
+		out = append(out, s)
+	}
+	return out
+}
+
+// firstReturn is when the first of the spent plans comes back.
+func firstReturn(tried []triedModel) time.Time {
+	var first time.Time
+	for _, t := range tried {
+		if !t.until.IsZero() && (first.IsZero() || t.until.Before(first)) {
+			first = t.until
+		}
+	}
+	return first
+}
+
+// reportRunModel is best effort: a server without the route, or an unreachable
+// one, leaves the run to end as it always has.
+func (d *Daemon) reportRunModel(ctx context.Context, taskID string, report protocol.RunModelReport, log *slog.Logger) protocol.RunModelReply {
+	if d.client == nil {
+		return protocol.RunModelReply{}
+	}
+	reportCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	reply, err := d.client.ReportRunModel(reportCtx, taskID, report)
+	if err != nil {
+		log.Warn("model fallback: report the run's model failed", "error", err)
+		return protocol.RunModelReply{}
+	}
+	return reply
 }
 
 // fallbackReason returns why an attempt failed, in the shared failure taxonomy.

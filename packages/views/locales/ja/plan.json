@@ -227,7 +227,16 @@
     "see_verdict": "{{name}} の確認を見る",
     "copy": "コピー",
     "your_verdict": "あなたの判定",
-    "save_failed": "判定を保存できませんでした"
+    "save_failed": "判定を保存できませんでした",
+    "col_criterion": "基準",
+    "col_proof": "証拠",
+    "col_verdict": "判定",
+    "not_yet": "まだなし",
+    "count_other": "基準 {{count}} 件",
+    "playing": "実行中",
+    "to_play": "これから",
+    "playing_now": "試行中",
+    "held_playing": "達成 {{met}}、実行中 {{count}}"
   },
   "train": {
     "open": "トレインを準備",
@@ -236,7 +245,9 @@
     "repo": "リポジトリ",
     "others": "その他のオープンな PR",
     "not_review": "タスクはレビュー待ちではありません",
-    "not_held": "基準 {{total}} 件中 {{met}} 件を満たす",
+    "not_held": "基準 {{total}} 件中 {{met}} 件を満たす。未達：{{names}}",
+    "blocked_by": "失敗したケースが進行を止めています：{{names}}",
+    "unread_checks": "チェックを読み込めませんでした",
     "no_check": "読める基準チェックがありません",
     "add": "追加",
     "add_ask": "それでもこのトレインでマージしますか?",

@@ -1,8 +1,9 @@
 import { resolveEffectiveQuietHours } from "@multica/core/autopilots";
 import type { Autopilot, CheckinQuietHours } from "@multica/core/types";
+import { browserTimezone } from "../../common/timezone-select";
 import { useViewingTimezone } from "../../common/use-viewing-timezone";
 import { useT } from "../../i18n";
-import { clockInTimeZone } from "./automation-time";
+import { clockInTimeZone, sameClock } from "./automation-time";
 import { cronFields, parseCron } from "./schedule-editor/cron-mapping";
 import { describeScheduleCompact } from "./schedule-editor/describe";
 import type { ScheduleConfig } from "./schedule-editor/model";
@@ -23,13 +24,14 @@ export function quietHoursException(
   return repeats ? null : override;
 }
 
-/** A schedule in words, naming its timezone only when the viewer uses another. */
+/** A schedule in words, naming its timezone only when its clock is neither the viewer's nor this computer's. */
 export function useScheduleReadback() {
   const { t } = useT("autopilots");
   const viewerTimezone = useViewingTimezone();
   return (config: ScheduleConfig, more = 0) => {
     const readback = describeScheduleCompact(t, config) ?? cronFields(config);
-    return [more ? `${readback} +${more}` : readback, config.timezone !== viewerTimezone && config.timezone]
+    const own = [viewerTimezone, browserTimezone()].some((zone) => sameClock(config.timezone, zone));
+    return [more ? `${readback} +${more}` : readback, !own && config.timezone]
       .filter(Boolean)
       .join(" · ");
   };

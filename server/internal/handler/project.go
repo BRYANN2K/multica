@@ -60,6 +60,14 @@ type ProjectResponse struct {
 	// WorkflowID is the workflow this project uses; null means the workspace
 	// Default workflow. (MUL-7420)
 	WorkflowID *string `json:"workflow_id"`
+	// PipelineWorkflowID is the workflow whose steps are the project's studios;
+	// null means the project has no pipeline.
+	PipelineWorkflowID *string `json:"pipeline_workflow_id"`
+	// VersionWorkflowID is the studio of a version's task; null is the
+	// project's own workflow. ReopenForbidden keeps a question back from
+	// opening a finished task again.
+	VersionWorkflowID *string `json:"version_workflow_id"`
+	ReopenForbidden   bool    `json:"reopen_forbidden"`
 	// Visibility is "workspace" (every member) or "private" (project members
 	// only, whatever their workspace role). (MUL-8472, MUL-9284)
 	Visibility string `json:"visibility"`
@@ -111,6 +119,9 @@ func projectToResponse(p db.Project) ProjectResponse {
 		Visibility:     projectVisibilityOrDefault(p.Visibility),
 		Progress:       newProjectProgress(0, 0, 0, 0),
 
+		PipelineWorkflowID:  uuidToPtr(p.PipelineWorkflowID),
+		VersionWorkflowID:   uuidToPtr(p.VersionWorkflowID),
+		ReopenForbidden:     p.ReopenForbidden,
 		ArchivedAt:          timestampToPtr(p.ArchivedAt),
 		ArchivedByType:      textToPtr(p.ArchivedByType),
 		ArchivedByID:        uuidToPtr(p.ArchivedByID),
@@ -1139,6 +1150,12 @@ func (h *Handler) UpdateProject(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusForbidden, "choose your own Lead Agent in this project before managing your check-in")
 			return
 		}
+		if err := h.checkProjectLead(h.withWakeupActor(r).Context(), qtx, params, prevProject.WorkspaceID); err != nil {
+			if !writeIssueWorkflowError(w, err) {
+				h.writeProjectWriteError(w, r, err, "update")
+			}
+			return
+		}
 		updated, err := qtx.UpdateProject(r.Context(), params)
 		if err != nil {
 			h.writeProjectWriteError(w, r, err, "update")
@@ -1438,6 +1455,15 @@ func (h *Handler) DeleteProject(w http.ResponseWriter, r *http.Request) {
 		WorkspaceID: project.WorkspaceID,
 	}); err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to delete project subscribers")
+		return
+	}
+	// The version tasks stay as ordinary tasks; what made them versions of this
+	// project goes with it.
+	if err := qtx.DeleteProjectVersionsByProject(r.Context(), db.DeleteProjectVersionsByProjectParams{
+		ProjectID:   project.ID,
+		WorkspaceID: project.WorkspaceID,
+	}); err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to delete project versions")
 		return
 	}
 	// No foreign key detaches issues and autopilots or deletes resources any

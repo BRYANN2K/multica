@@ -122,6 +122,13 @@ WHERE workspace_id = sqlc.arg('workspace_id')::uuid
   AND workflow_id = sqlc.arg('workflow_id')::uuid
 ORDER BY created_at, id;
 
+-- name: ListProjectsDependingOnIssueWorkflow :many
+-- Delete guard: projects that follow the workflow or use it as their pipeline.
+SELECT id FROM project
+WHERE workspace_id = sqlc.arg('workspace_id')::uuid
+  AND (workflow_id = sqlc.arg('workflow_id')::uuid
+    OR pipeline_workflow_id = sqlc.arg('workflow_id')::uuid);
+
 -- name: CountProjectIssuesByStatus :many
 -- Status census for a workflow switch or step removal, including terminal
 -- issues: every issue of the project must end on a status its workflow lists.
@@ -175,3 +182,28 @@ UPDATE project SET
 WHERE id = sqlc.arg('id')::uuid
   AND workspace_id = sqlc.arg('workspace_id')::uuid
 RETURNING *;
+
+-- name: ListProjectsFollowingIssueWorkflow :many
+-- Every project with tasks that follow the workflow, or can: it is the
+-- project's own, a studio of its pipeline, or set on one of its issues.
+SELECT p.* FROM project p
+WHERE p.workspace_id = sqlc.arg('workspace_id')::uuid
+  AND (p.workflow_id = sqlc.arg('workflow_id')::uuid
+    OR (sqlc.arg('is_default')::boolean AND p.workflow_id IS NULL)
+    OR p.pipeline_workflow_id = sqlc.arg('workflow_id')::uuid
+    OR EXISTS (
+        SELECT 1 FROM issue_workflow pipeline
+        WHERE pipeline.id = p.pipeline_workflow_id
+          AND position(sqlc.arg('workflow_id')::uuid::text in pipeline.factory::text) > 0
+    )
+    OR EXISTS (
+        SELECT 1 FROM issue i
+        WHERE i.project_id = p.id AND i.workflow_id = sqlc.arg('workflow_id')::uuid
+    ))
+ORDER BY p.created_at, p.id;
+
+-- name: ListIssueWorkflowsSetInProject :many
+-- The workflows issues of the project follow instead of its own.
+SELECT w.* FROM issue_workflow w
+WHERE w.workspace_id = sqlc.arg('workspace_id')::uuid
+  AND w.id IN (SELECT i.workflow_id FROM issue i WHERE i.project_id = sqlc.arg('project_id')::uuid AND i.workflow_id IS NOT NULL);

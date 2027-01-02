@@ -55,6 +55,7 @@ import type {
   PreviewCaptureResult,
 } from "../shared/element-grab/preview-channels";
 import type { ForkWorkbenchApi } from "../shared/fork-workbench";
+import type { ForkDesignCanvasApi } from "../shared/design-canvas";
 import type {
   VoiceHistoryAudio,
   VoiceHistoryEntry,
@@ -145,6 +146,8 @@ interface DesktopAPI {
   setThemeMode?: (mode: ThemeMode) => void;
   /** Show the desktop through this window (macOS). */
   setWindowGlass?: (on: boolean) => void;
+  /** Center the traffic lights in the Studio frame's taller bar (macOS). */
+  setStudioTitleBar?: (on: boolean) => void;
   /** Update the OS dock / taskbar unread badge. Pass 0 to clear. */
   setUnreadBadge: (count: number) => void;
   /** Listen for inbox/chat navigation from notification clicks. Returns an unsubscribe function. */
@@ -302,6 +305,8 @@ interface DesktopAPI {
   onDevToolbarVisibleChange: (callback: (visible: boolean) => void) => () => void;
   /** Fork-only workbench: review, files, browser tabs and terminals. */
   forkWorkbench: ForkWorkbenchApi;
+  /** Isolated design canvas API (dedicated partition, allow-listed routes). */
+  designCanvas?: ForkDesignCanvasApi;
 }
 
 type DaemonReauthResult =

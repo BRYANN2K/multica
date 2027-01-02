@@ -6,6 +6,9 @@
 import type { ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDiscussionStore } from "@multica/core/chat/discussion-store";
+import { gatheringBranch } from "@multica/core/delivery/roads";
+import { useWorkspaceId } from "@multica/core/hooks";
+import { projectResourcesOptions } from "@multica/core/projects";
 import { isTrainLive, trainCandidates, type TrainApi, type TrainCandidate, type TrainPlan } from "@multica/core/projects/train";
 import { useT } from "../i18n";
 import { useListText } from "../projects/components/plan/plan-text";
@@ -21,6 +24,10 @@ export interface TrainMerge {
   hold: boolean;
   /** What a ready merge does, or why it cannot be done. */
   note: ReactNode;
+  /** The merge was asked for and did not start. */
+  failed: boolean;
+  /** The branch it merges into: as the train planned it, before that as the project's roads say. */
+  target?: string;
   merge: () => void;
 }
 
@@ -79,6 +86,9 @@ export function useTrainMerge({
     onError: () => void prepared.refetch(),
   });
 
+  const { data: resources } = useQuery({ ...projectResourcesOptions(useWorkspaceId(), projectId ?? ""), enabled: !!projectId && !!pull });
+  const gathers = resources && gatheringBranch(resources, repo);
+
   const data = prepared.data;
   const reason = data?.cars[0]?.reason;
   const ready = !busy && held === null && !!data && !data.refusal && data.cars.length > 0 && !reason && !prepared.isFetching && !prepared.isError;
@@ -99,6 +109,8 @@ export function useTrainMerge({
     busy: start.isPending,
     hold,
     note,
+    failed: start.isError,
+    target: data?.target || gathers,
     merge: () => {
       if (data) start.mutate(data);
     },

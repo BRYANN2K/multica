@@ -5,12 +5,14 @@
 
 import type { FactoryDraftInput } from "@multica/core/factory/types";
 import type {
+  ContractField,
   FactoryStep,
   FactoryWorkflow,
   IssueStatusCategory,
   IssueWorkflowHandler,
   IssueWorkflowStepInput,
   IssueWorkflowWriteRequest,
+  StartingPoint,
   WorkflowLane,
   WorkflowZone,
 } from "@multica/core/types";
@@ -38,6 +40,12 @@ export interface Draft {
   default_lane_key?: string;
   merged_status_key?: string;
   released_status_key?: string;
+  /** Absent on a draft saved before they existed: publishing keeps the published ones. */
+  starting_points?: StartingPoint[];
+  /** Status a task passed to another studio takes; empty leaves it on its step. Absent like `starting_points`. */
+  handed_status_key?: string;
+  /** Free fields a task takes along to another studio. Absent like `starting_points`. */
+  contract_fields?: ContractField[];
   /** Icon and color changes of existing statuses, applied when publishing. */
   status_edits?: Record<string, { icon?: string; color?: string; name?: string }>;
 }
@@ -52,8 +60,14 @@ export const isNewKey = (key: string) => key.startsWith("new:");
 const NONE: IssueWorkflowHandler = { type: "none" };
 export const blankStep = (status_key: string, rest: Partial<DraftStep> = {}): DraftStep => ({ status_key, handler: NONE, instructions: "", ...rest });
 
-/** A workflow or its saved draft, as something to edit. */
-export function draftOf(workflow: Pick<FactoryWorkflow, "name" | "description" | "steps" | "lanes" | "zones" | "default_lane_key" | "merged_status_key" | "released_status_key">): Draft {
+/** A workflow or its saved draft, as something to edit. What a draft leaves out shows as `published` has it. */
+export function draftOf(
+  workflow: Pick<
+    FactoryWorkflow,
+    "name" | "description" | "steps" | "lanes" | "zones" | "default_lane_key" | "merged_status_key" | "released_status_key" | "starting_points" | "handed_status_key" | "contract_fields"
+  >,
+  published?: Draft,
+): Draft {
   return {
     name: workflow.name ?? "",
     description: workflow.description ?? "",
@@ -63,6 +77,9 @@ export function draftOf(workflow: Pick<FactoryWorkflow, "name" | "description" |
     default_lane_key: workflow.default_lane_key,
     merged_status_key: workflow.merged_status_key,
     released_status_key: workflow.released_status_key,
+    starting_points: (workflow.starting_points ?? published?.starting_points)?.map((p) => ({ ...p })),
+    handed_status_key: workflow.handed_status_key ?? published?.handed_status_key,
+    contract_fields: (workflow.contract_fields ?? published?.contract_fields)?.map((f) => ({ ...f })),
   };
 }
 
@@ -137,21 +154,27 @@ export function referrers(draft: Draft, key: string): string[] {
     .map((s) => s.status_key);
 }
 
-/** Where merges lead follows a step that is switched to another status or removed. */
-const repointMerges = (draft: Draft, key: string, next: string | undefined): Draft => ({
+/** Where merges and passed tasks lead follows a step that is switched to another status or removed. */
+const repointEnds = (draft: Draft, key: string, next: string | undefined): Draft => ({
   ...draft,
   merged_status_key: draft.merged_status_key === key ? next : draft.merged_status_key,
   released_status_key: draft.released_status_key === key ? next : draft.released_status_key,
+  // Empty, not absent: a save that leaves it out keeps the published one.
+  handed_status_key: draft.handed_status_key === key ? (next ?? "") : draft.handed_status_key,
 });
 
 /** Steps a merge may lead to: merged work neither waits to start nor is given up. */
 export const afterMergeSteps = (draft: Draft) =>
   draft.steps.filter((s) => s.status_key === "done" || !FIXED.has(s.status_key)).map((s) => s.status_key);
 
+/** Steps a passed task may end on: it neither starts over nor waits. */
+export const handedSteps = (draft: Draft) =>
+  draft.steps.filter((s) => !["backlog", "todo", "blocked"].includes(s.status_key)).map((s) => s.status_key);
+
 export function removeStep(draft: Draft, key: string): Draft {
   if ((REQUIRED as readonly string[]).includes(key)) return draft;
   return {
-    ...repointMerges(draft, key, undefined),
+    ...repointEnds(draft, key, undefined),
     steps: draft.steps
       .filter((s) => s.status_key !== key)
       .map((s) => ({
@@ -167,7 +190,7 @@ export function replaceStatus(draft: Draft, key: string, next: string): Draft {
   if (FIXED.has(key) || draft.steps.some((s) => s.status_key === next)) return draft;
   const re = new RegExp(`\\{\\{status:${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\}\\}`, "g");
   return {
-    ...repointMerges(draft, key, next),
+    ...repointEnds(draft, key, next),
     steps: draft.steps.map((s) => ({
       ...s,
       ...(s.status_key === key ? { status_key: next, new_status: undefined } : {}),
@@ -194,6 +217,12 @@ export const patchLane = (draft: Draft, key: string, patch: Partial<WorkflowLane
   lanes: draft.lanes.map((l) => (l.key === key ? { ...l, ...patch, key } : l)),
 });
 
+/** Marks the one lane of what automations find, or none. */
+export const setUpkeepLane = (draft: Draft, key: string | null): Draft => ({
+  ...draft,
+  lanes: draft.lanes.map(({ upkeep: _, ...lane }) => (lane.key === key ? { ...lane, upkeep: true } : lane)),
+});
+
 export function removeLane(draft: Draft, key: string): Draft {
   const lanes = draft.lanes.filter((l) => l.key !== key);
   return {
@@ -201,6 +230,9 @@ export function removeLane(draft: Draft, key: string): Draft {
     lanes,
     default_lane_key: draft.default_lane_key === key ? lanes[0]?.key : draft.default_lane_key,
     steps: draft.steps.map((s) => (s.lane_keys ? { ...s, lane_keys: s.lane_keys.filter((k) => k !== key) } : s)),
+    ...(draft.starting_points
+      ? { starting_points: draft.starting_points.map((p) => (p.lane_key === key ? { ...p, lane_key: undefined } : p)) }
+      : {}),
   };
 }
 
@@ -307,9 +339,13 @@ export type ChangeKind =
   | "lines"
   | "gate"
   | "returns"
+  | "optional"
   | "child"
   | "step_lanes"
+  | "own_name"
+  | "replies"
   | "step_zone"
+  | "view"
   | "look"
   | "lane_added"
   | "lane_removed"
@@ -317,13 +353,18 @@ export type ChangeKind =
   | "zone_added"
   | "zone_removed"
   | "zone_changed"
-  | "after_merge";
+  | "after_merge"
+  | "starting_points"
+  | "passing";
 
 export interface Change {
   kind: ChangeKind;
   /** The step, lane or zone it is about. */
   key?: string;
 }
+
+/** One reply a line; what the server keeps of them. */
+export const saidReplies = (replies: readonly string[] | undefined): string[] => [...new Set((replies ?? []).map((line) => line.trim()).filter(Boolean))];
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const list = (value: string[] | undefined) => [...(value ?? [])].sort();
@@ -349,9 +390,13 @@ export function changes(base: Draft, next: Draft): Change[] {
       out.push({ kind: "lines", key });
     if ((a.gate ?? "none") !== (b.gate ?? "none")) out.push({ kind: "gate", key });
     if ((a.max_returns ?? 0) !== (b.max_returns ?? 0)) out.push({ kind: "returns", key });
+    if (!same([!!a.optional, a.condition ?? ""], [!!b.optional, b.condition ?? ""])) out.push({ kind: "optional", key });
     if ((a.child_workflow_id ?? "") !== (b.child_workflow_id ?? "")) out.push({ kind: "child", key });
     if (!same(list(a.lane_keys), list(b.lane_keys))) out.push({ kind: "step_lanes", key });
     if ((a.zone_key ?? "") !== (b.zone_key ?? "")) out.push({ kind: "step_zone", key });
+    if ((a.view ?? "") !== (b.view ?? "")) out.push({ kind: "view", key });
+    if ((a.name ?? "").trim() !== (b.name ?? "").trim() || (a.icon ?? "") !== (b.icon ?? "")) out.push({ kind: "own_name", key });
+    if (!same(saidReplies(a.replies), saidReplies(b.replies))) out.push({ kind: "replies", key });
   }
   for (const key of Object.keys(next.status_edits ?? {})) out.push({ kind: "look", key });
   const compare = (kind: "lane" | "zone", a: { key: string }[], b: { key: string }[]) => {
@@ -367,6 +412,12 @@ export function changes(base: Draft, next: Draft): Change[] {
   if ((base.default_lane_key ?? "") !== (next.default_lane_key ?? "") && base.lanes.length && next.lanes.length)
     out.push({ kind: "lane_changed", key: next.default_lane_key });
   if (!same([base.merged_status_key || null, base.released_status_key || null], [next.merged_status_key || null, next.released_status_key || null])) out.push({ kind: "after_merge" });
+  if (next.starting_points && !same(base.starting_points ?? [], next.starting_points)) out.push({ kind: "starting_points" });
+  if (
+    (next.handed_status_key !== undefined && (base.handed_status_key ?? "") !== next.handed_status_key) ||
+    (next.contract_fields && !same(base.contract_fields ?? [], next.contract_fields))
+  )
+    out.push({ kind: "passing" });
   return out;
 }
 
@@ -447,7 +498,7 @@ export function writeOf(draft: Draft, options: { isDefault?: boolean; placeholde
   const lanes = new Set(draft.lanes.map((l) => l.key));
   const zones = new Set(draft.zones.map((z) => z.key));
   const steps: IssueWorkflowStepInput[] = order(draft.steps).map((step) => {
-    const { status_key, new_status, handler, instructions, next_status_key, back_status_key, route_by_instructions, zone_key, lane_keys, gate, max_returns, child_workflow_id, ...rest } = step;
+    const { status_key, new_status, handler, instructions, next_status_key, back_status_key, route_by_instructions, zone_key, lane_keys, gate, max_returns, child_workflow_id, view, lane_models, replies, ...rest } = step;
     // What a handoff saves depends on who runs it, as in the handoff form: a
     // person gets no instructions and no lines, unless the step moves on by
     // itself and needs somewhere to go back to.
@@ -465,6 +516,11 @@ export function writeOf(draft: Draft, options: { isDefault?: boolean; placeholde
       gate: gate ?? "none",
       max_returns: max_returns ?? 0,
       child_workflow_id: child_workflow_id ?? "",
+      view: view ?? "",
+      ...(replies ? { replies: saidReplies(replies) } : {}),
+      // A removed lane takes its model with it: the server refuses a model set
+      // for a lane the workflow does not have.
+      ...(lane_models ? { lane_models: Object.fromEntries(Object.entries(lane_models).filter(([k]) => lanes.has(k))) } : {}),
     };
     return new_status
       ? { ...(options.placeholders ? { status_key } : {}), new_status: { name: new_status.name.trim(), ...(new_status.category ? { category: new_status.category } : {}), ...(new_status.color ? { color: new_status.color } : {}), ...(new_status.icon ? { icon: new_status.icon as never } : {}) }, ...handoff }
@@ -479,6 +535,11 @@ export function writeOf(draft: Draft, options: { isDefault?: boolean; placeholde
     default_lane_key: draft.default_lane_key ?? "",
     merged_status_key: options.placeholders || real.has(draft.merged_status_key ?? "") ? (draft.merged_status_key ?? "") : "",
     released_status_key: options.placeholders || real.has(draft.released_status_key ?? "") ? (draft.released_status_key ?? "") : "",
+    ...(draft.starting_points ? { starting_points: draft.starting_points.map((p) => ({ ...p, lane_key: p.lane_key && lanes.has(p.lane_key) ? p.lane_key : undefined })) } : {}),
+    ...(draft.handed_status_key === undefined
+      ? {}
+      : { handed_status_key: options.placeholders || real.has(draft.handed_status_key) ? draft.handed_status_key : "" }),
+    ...(draft.contract_fields ? { contract_fields: draft.contract_fields.map((f) => ({ ...f, name: f.name.trim() })) } : {}),
   } as IssueWorkflowWriteRequest;
 }
 
@@ -486,6 +547,7 @@ export function writeOf(draft: Draft, options: { isDefault?: boolean; placeholde
 export const pointsAtNew = (draft: Draft) =>
   isNewKey(draft.merged_status_key ?? "") ||
   isNewKey(draft.released_status_key ?? "") ||
+  isNewKey(draft.handed_status_key ?? "") ||
   draft.steps.some(
     (s) => (s.next_status_key && isNewKey(s.next_status_key)) || (s.back_status_key && isNewKey(s.back_status_key)) || referencedKeys(s.instructions).some(isNewKey),
   );
@@ -505,5 +567,8 @@ export function documentOf(draft: Draft, name = draft.name.trim()): FactoryDraft
     default_lane_key: draft.default_lane_key ?? "",
     merged_status_key: draft.merged_status_key ?? "",
     released_status_key: draft.released_status_key ?? "",
+    ...(write.starting_points ? { starting_points: write.starting_points } : {}),
+    ...(write.handed_status_key === undefined ? {} : { handed_status_key: write.handed_status_key }),
+    ...(write.contract_fields ? { contract_fields: write.contract_fields } : {}),
   };
 }

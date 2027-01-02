@@ -6,10 +6,10 @@
  * and the list. Narrower, the less used actions fold into one menu.
  */
 
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useState, type ReactNode } from "react";
 import { useModalStore } from "@multica/core/modals";
 import type { FactoryLayout } from "@multica/core/factory-ui";
-import type { FactoryWorkflow, Project } from "@multica/core/types";
+import type { FactoryWorkflow, Project, StartingPoint } from "@multica/core/types";
 import { resolveProjectWorkflow } from "@multica/core/issue-workflows";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { Button } from "@multica/ui/components/ui/button";
@@ -23,10 +23,12 @@ import {
 import { Check, ChevronDown, Gauge, MoreHorizontal, Pencil, Plus, Settings } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { SegmentedToggle } from "../common/segmented-toggle";
+import { PrepareVersionButton } from "../delivery/version/version-facts";
 import { useT } from "../i18n";
 import { PropertyPicker, PickerItem } from "../issues/components/pickers/property-picker";
 import { matchesPinyin } from "../editor/extensions/pinyin-match";
 import { ProjectIcon } from "../projects/components/project-icon";
+import { StartingGlyph } from "./starting-glyph";
 import { useElementWidth } from "./use-width";
 
 const LAYOUTS = ["map", "board", "list"] as const;
@@ -38,6 +40,7 @@ export const HEADER_FOLDED = 960;
 export const HEADER_ICONS = 800;
 
 export interface FactoryHeaderProps {
+  lead?: ReactNode;
   factories: readonly FactoryWorkflow[];
   /** Undefined shows every factory. */
   factory: FactoryWorkflow | undefined;
@@ -55,6 +58,9 @@ export interface FactoryHeaderProps {
   measuring: boolean;
   onMeasures: () => void;
   onEdit?: () => void;
+  /** The factory's way to look at a whole area, under the name it gave it. */
+  audit?: StartingPoint;
+  onAudit?: () => void;
   onNewTask?: () => void;
   newTaskDisabled?: boolean;
   /** Told when words no longer fit. */
@@ -147,7 +153,7 @@ function ProjectFilter({ factories, factory, projects, project, onProject }: Pic
 }
 
 export function FactoryHeader(props: FactoryHeaderProps) {
-  const { layout, onLayout, project, measuring, onMeasures, onEdit, onNewTask, newTaskDisabled, onCompact, controls } = props;
+  const { layout, onLayout, factory, project, measuring, onMeasures, onEdit, audit, onAudit, onNewTask, newTaskDisabled, onCompact, controls } = props;
   const { t } = useT("factory");
   const [measure, width] = useElementWidth();
   const known = width > 0;
@@ -158,6 +164,7 @@ export function FactoryHeader(props: FactoryHeaderProps) {
 
   return (
     <header ref={measure} data-slot="factory-header" className="flex h-12 shrink-0 items-center gap-2 border-b border-surface-border px-4">
+      {props.lead}
       <FactoryMenu {...props} />
       <div role="group" aria-label={t(($) => $.views.label)} className="shrink-0">
         <SegmentedToggle
@@ -200,6 +207,12 @@ export function FactoryHeader(props: FactoryHeaderProps) {
                   {t(($) => $.header.edit)}
                 </DropdownMenuItem>
               )}
+              {audit && onAudit && (
+                <DropdownMenuItem disabled={newTaskDisabled} onClick={onAudit}>
+                  <StartingGlyph point={audit} className="size-3.5" />
+                  <span dir="auto" className="max-w-52 truncate">{audit.name}</span>
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         ) : (
@@ -214,8 +227,15 @@ export function FactoryHeader(props: FactoryHeaderProps) {
                 {known && width < HEADER_FULL ? t(($) => $.header.edit_short) : t(($) => $.header.edit)}
               </Button>
             )}
+            {audit && onAudit && (
+              <Button variant="outline" size="sm" className="max-w-40 min-w-0 shrink" title={audit.name} disabled={newTaskDisabled} onClick={onAudit}>
+                <StartingGlyph point={audit} className="size-3.5" />
+                <span dir="auto" className="truncate">{audit.name}</span>
+              </Button>
+            )}
           </>
         )}
+        <PrepareVersionButton projectId={project?.id} workflowId={factory?.id} />
         {onNewTask &&
           (icons ? (
             <IconButton size="icon-sm" label={t(($) => $.header.new_task)} disabled={newTaskDisabled} onClick={onNewTask}>

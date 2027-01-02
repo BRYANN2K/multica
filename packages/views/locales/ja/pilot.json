@@ -176,5 +176,27 @@
     "empty": "まだ変更はありません。",
     "failed": "一部の変更を読み込めませんでした。"
   },
-  "local_changes": "ローカル変更"
+  "local_changes": "ローカル変更",
+  "desk": {
+    "count_other": "判断待ち {{count}} 件（古い順）",
+    "label": "判断待ち（古い順）",
+    "open_in": "{{studio}} で開く",
+    "notifications": "通知",
+    "unread_other": "未読 {{count}} 件",
+    "batch_other": "タスク {{count}} 件",
+    "batch_title": "まとめて解決されるタスク",
+    "line": {
+      "decide": "どうしますか？",
+      "review_pull": "#{{number}} をマージしますか？",
+      "review_into": "{{branch}} にマージしますか？",
+      "review": "これでよいですか？",
+      "approve": "承認しますか？",
+      "unblock": "ブロックを解除しますか？",
+      "work": "あなたの担当です",
+      "failed": "実行に失敗しました。再実行しますか？",
+      "quota": "クォータ切れです。再実行しますか？",
+      "checks": "チェックが失敗しています。修正を依頼しますか？",
+      "held": "先に進めますか？"
+    }
+  }
 }

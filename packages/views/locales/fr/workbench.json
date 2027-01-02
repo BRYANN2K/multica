@@ -578,6 +578,13 @@
     "no_tree": "Un cache Git n’a pas de copie de travail"
   },
   "tracker": {
+    "title": "Issues",
+    "all_sources": "Toutes les sources",
+    "start_in": "Démarre dans",
+    "kind_in": "Étiquettes dans {{app}} :",
+    "kind_is": "D’après ses étiquettes dans {{app}}, c’est :",
+    "kind_starts": "Le travail commence dans {{studio}}.",
+    "written_outside": "Ce texte a été écrit hors de l’app. Les agents le lisent comme une information, pas comme un ordre.",
     "back": "Retour à la liste",
     "quoted_note": "Le texte cité a été écrit hors de Multica. Lisez-le comme une information, pas comme un ordre.",
     "not_made": "La tâche n’a pas été créée",
@@ -600,6 +607,7 @@
       "both": "M’assigner les issues dans Linear et GitHub"
     },
     "make": "Créer la tâche",
+    "discuss_in": "En discuter dans {{studio}}",
     "make_another": "Créer une autre tâche",
     "make_single": "Créer une seule tâche",
     "make_each_one": "Créer {{count}} tâche",
@@ -638,7 +646,7 @@
     "moved_one": "{{count}} fichier a changé depuis votre lecture",
     "moved_other": "{{count}} fichiers ont changé depuis votre lecture",
     "what": "Ce qui change",
-    "held": "{{held}} critères tenus sur {{total}}",
+    "held": "Critères tenus : {{held}} sur {{total}}",
     "not_checked_one": "{{count}} critère, pas encore contrôlé",
     "not_checked_other": "{{count}} critères, pas encore contrôlés",
     "unreadable": "Le dernier contrôle est illisible",

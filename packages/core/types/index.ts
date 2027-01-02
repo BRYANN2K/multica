@@ -33,6 +33,8 @@ export type {
   IssueWorkflowStepInput,
   SetWorkflowHandoffRequest,
 } from "./issue-workflow";
+export { MODEL_ENDS } from "./model-setting";
+export type { IssueModelSettings, ModelEnd, ModelRow, ModelSetting, ModelSwitch, TaskRunModel } from "./model-setting";
 export type {
   Agent,
   AgentDetail,
@@ -256,6 +258,8 @@ export type {
 } from "./chat";
 export type { StorageAdapter } from "./storage";
 export type {
+  ProjectPipeline,
+  ProjectStudio,
   Project,
   ProjectStatus,
   ProjectVisibility,
@@ -281,6 +285,7 @@ export type {
   ProjectResourceRef,
   GithubRepoResourceRef,
   LocalDirectoryResourceRef,
+  DesignCanvasResourceRef,
   LocalDirectoryExecutionMode,
   CreateProjectResourceRequest,
   UpdateProjectResourceRequest,
@@ -405,6 +410,20 @@ export type {
   RegisterTelegramRequest,
   RedeemTelegramBindingTokenResponse,
 } from "./telegram";
+export type {
+  AutomationAppEvent,
+  AutomationFindingsSummary,
+  AutomationRoad,
+  AutomationRoadStep,
+  AutomationRun,
+  AutomationRunTask,
+  AutomationWatch,
+  AutomationWatchList,
+  CreateAutomationDraftRequest,
+  FindingPolicy,
+  FindingPolicyPatch,
+  FindingSeverity,
+} from "./automation";
 export type {
   Autopilot,
   AutopilotSchedule,
@@ -541,4 +560,6 @@ export type { WeixinInstallation, ListWeixinInstallationsResponse, WeixinLogin }
 
 export * from "./doc";
 export type * from "./factory";
+export * from "./starting-point";
+export type * from "./handoff";
 export type { AgentLight } from "./agent-light";

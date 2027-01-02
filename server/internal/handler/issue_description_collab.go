@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/multica-ai/multica/server/internal/collab"
+	"github.com/multica-ai/multica/server/internal/dossier"
 	"github.com/multica-ai/multica/server/internal/featureflags"
 	"github.com/multica-ai/multica/server/internal/fieldlimit"
 	"github.com/multica-ai/multica/server/internal/logger"
@@ -55,16 +56,36 @@ func (h *Handler) issueCollab(ctx context.Context) *collab.Client {
 // being replaced is recorded too: an issue's first description, and one
 // written by a path that keeps no history, has no row of its own.
 func recordIssueDescriptionRevision(ctx context.Context, qtx *db.Queries, prev, issue db.Issue) error {
+	// The write's actor is the author of the revision it makes; who made the
+	// one it replaces is already on its row, when known.
+	authorType, authorID := revisionAuthor(ctx)
 	for _, rev := range []db.Issue{prev, issue} {
-		if err := qtx.InsertIssueDescriptionRevision(ctx, db.InsertIssueDescriptionRevisionParams{
+		params := db.InsertIssueDescriptionRevisionParams{
 			IssueID: rev.ID, WorkspaceID: rev.WorkspaceID, Revision: rev.DescriptionRevision, Content: rev.Description.String,
-		}); err != nil {
+		}
+		if rev.DescriptionRevision == issue.DescriptionRevision {
+			params.AuthorType, params.AuthorID = authorType, authorID
+		}
+		if err := qtx.InsertIssueDescriptionRevision(ctx, params); err != nil {
 			return err
 		}
 	}
 	return qtx.PruneIssueDescriptionRevisions(ctx, db.PruneIssueDescriptionRevisionsParams{
 		IssueID: issue.ID, KeepFrom: issue.DescriptionRevision - issueDescriptionRevisionsKept,
+		KeepTurns: dossier.Is(issue.Description.String),
 	})
+}
+
+func revisionAuthor(ctx context.Context) (pgtype.Text, pgtype.UUID) {
+	actor, ok := ctx.Value(wakeupActorKey{}).(wakeupActor)
+	if !ok || (actor.kind != "member" && actor.kind != "agent") {
+		return pgtype.Text{}, pgtype.UUID{}
+	}
+	id, err := util.ParseUUID(actor.id)
+	if err != nil {
+		return pgtype.Text{}, pgtype.UUID{}
+	}
+	return pgtype.Text{String: actor.kind, Valid: true}, id
 }
 
 // descriptionOnlyParams writes `description` and leaves every other field as
@@ -485,6 +506,15 @@ func (h *Handler) EditIssueDescription(w http.ResponseWriter, r *http.Request) {
 	// split by a concurrent change; the live session takes the result after.
 	client := h.issueCollab(ctx)
 	if client != nil && req.ExpectedRevision == nil {
+		if err := h.checkLivePersonObjections(ctx, issue, func(now string) (string, bool) {
+			next, failure, err := applyIssueDescriptionEdits(now, req.Edits)
+			return next, failure == nil && err == nil
+		}); err != nil {
+			if !writeIssueWorkflowError(w, err) {
+				writeError(w, http.StatusInternalServerError, "failed to edit issue description")
+			}
+			return
+		}
 		edit := collab.EditRequest{Actor: h.collabActor(ctx, actorType, actorID), Edits: req.Edits}
 		if sourceTask.Valid {
 			edit.TaskID = uuidToString(sourceTask)
@@ -540,6 +570,12 @@ func (h *Handler) EditIssueDescription(w http.ResponseWriter, r *http.Request) {
 	}
 	if content == current.Description.String {
 		h.writeIssueForCaller(w, r, current)
+		return
+	}
+	if err := checkPersonObjections(ctx, qtx, current, content); err != nil {
+		if !writeIssueWorkflowError(w, err) {
+			writeError(w, http.StatusInternalServerError, "failed to edit issue description")
+		}
 		return
 	}
 	updated, err := qtx.UpdateIssue(ctx, descriptionOnlyParams(current, content, sourceTask))

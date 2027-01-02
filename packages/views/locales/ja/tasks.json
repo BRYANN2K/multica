@@ -96,6 +96,8 @@
     "runtime_profile_missing": "{{name}} を開始できませんでした。このマシンには DeepSeek Harness CLI がインストールされていますが、`multica` ランタイムプロファイルがないか移行が必要なため、このトリガーはキューに入りませんでした。\n\n[multica-ai/dsh-multica-runtime](https://github.com/multica-ai/dsh-multica-runtime#local-development) から、README の DSH バージョン要件に従って互換性のある `@multica-ai/dsh-runtime` バンドルをビルドしてください。プロファイルがない場合は、ビルドしたディレクトリか tarball を `dsh plugin --profile multica add` でインストールするか、`MULTICA_DSH_PROFILE_BUNDLE` を設定してデーモンにインストールさせます。\n\n既存のブリッジ設定がある場合は、プロファイルをバックアップしてから互換バンドルを手動でインストールします。`dsh.profile.bundles` の `dsh-profile-multica` を `@multica-ai/dsh-runtime` に置き換え、両方ある場合は `dsh-profile-multica` を削除します。公式ランタイムが `dependencies` にしかない場合は `dsh.profile.bundles` に追加します。`MULTICA_DSH_PROFILE_BUNDLE` は既存のブリッジ設定を移行しません。\n\nアプリの更新後にプロファイル確認で互換性のない DSH コアパッケージが表示された場合は、プロファイルのマニフェストをバックアップし、ローカルの依存関係の上書きを見直してください。必要な独立プラグインは残し、インストール済みアプリと互換性のあるコアパッケージを使います。バージョンとマニフェストの場所はデーモンのプロファイル診断で確認し、`dsh --profile multica --probe` を再実行してください。\n\nその後、ランタイムは数分で自動的に登録されます。それからエージェントをもう一度起動してください。",
     "runtime_reinstall": "{{name}} を開始できませんでした。CLI はインストールされていますが、このマシンで実行できないため、このトリガーはキューに入りませんでした。インストールスクリプトを有効にしてエージェント CLI を再インストールしてください。ランタイムは数分で自動的に復帰します。",
     "runtime_repair": "{{name}} を開始できませんでした。CLI はインストールされていますが、このマシンで実行できないため、このトリガーはキューに入りませんでした。\n\n多くの場合、パッケージの postinstall がブロックされ (npm 12 allowScripts、pnpm 10 approve-builds、`--ignore-scripts`、`--omit=optional`)、実行ファイルがプレースホルダーのままです。このマシンで次を実行してください:",
-    "runtime_repair_after": "ランタイムは数分で自動的に復帰します。その後、エージェントをもう一度起動してください。"
+    "runtime_repair_after": "ランタイムは数分で自動的に復帰します。その後、エージェントをもう一度起動してください。",
+    "merged_before_person": "「{{step}}」が終わる前に、エージェントの実行が {{prs}} をマージしました。マージは有効ですが、タスクは「{{step}}」に留まり、{{person}}を待っています。",
+    "a_person": "担当者"
   }
 }

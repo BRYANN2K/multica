@@ -4156,6 +4156,18 @@ func (h *Handler) buildClaimedTaskResponse(r *http.Request, task *db.AgentTaskQu
 			}
 		}
 
+		// Last, so it works with any daemon version and stacks on the agent's own
+		// instructions as the squad briefing does.
+		if resp.Agent != nil {
+			def, _, defErr := h.workflowDefinition(r.Context(), issue)
+			if defErr != nil {
+				slog.Warn("issue claim: dossier briefing without its workflow", "issue_id", uuidToString(issue.ID), "error", defErr)
+			}
+			if brief := dossierBriefing(issue, def); brief != "" {
+				resp.Agent.Instructions = strings.TrimSpace(resp.Agent.Instructions + "\n\n" + brief)
+			}
+		}
+
 		projectCtx, projectErr := h.resolveClaimProjectContext(r.Context(), issue.ProjectID, issue.WorkspaceID)
 		if projectErr != nil {
 			slog.Error("issue claim: load project context failed; preserving task for redelivery",
@@ -4995,6 +5007,27 @@ func (h *Handler) buildClaimedTaskResponse(r *http.Request, task *db.AgentTaskQu
 		if ap.Description.Valid {
 			resp.AutopilotDescription = ap.Description.String
 		}
+		// Said in the instructions themselves, so that an app of before shows
+		// it like the rest.
+		switch draft := service.DraftOf(run); {
+		case draft != nil:
+			resp.AutopilotDescription = service.DraftInstructions(uuidToString(ap.ID), draft.Words, draft.Timezone)
+			resp.AutopilotTriggerPayload = nil
+		case ap.ExecutionMode == service.ExecutionModeFindings:
+			// A machine that lost the command since the run was admitted would
+			// end it as if nothing was found: fail it instead.
+			if !requestHasClientCapability(r, protocol.DaemonCapabilityAutomationFindingsV1) {
+				if _, cerr := h.TaskService.CancelTask(r.Context(), task.ID); cerr != nil {
+					slog.Error("autopilot claim: cancel a findings run on an older app failed", "task_id", uuidToString(task.ID), "error", cerr)
+				}
+				return resp, deliveredCommentIDs, issueSnapshot, agentSkillCount, builtinSkillCount, &claimBuildFailure{
+					outcome: "error_findings_unsupported",
+					status:  http.StatusInternalServerError,
+					message: "the app on this machine is too old to report findings",
+				}
+			}
+			resp.AutopilotDescription += service.FindingsInstructions(service.ParseFindingPolicy(ap.FindingPolicy).Cap)
+		}
 
 		// A run_only autopilot has no issue or chat session from which to
 		// inherit project context, so its configured project is hydrated here.
@@ -5340,6 +5373,10 @@ func (h *Handler) buildClaimedTaskResponse(r *http.Request, task *db.AgentTaskQu
 			resp.HandoffNote = service.EffectiveWakeupHandoffNote(rawHandoffNote, joined)
 		}
 	}
+
+	// The models chosen for the run, after its session is decided: a model left
+	// to its default must not resume on one chosen earlier.
+	h.applyRunModel(r, *task, agent, runtime, &resp)
 
 	// Hydrate attribution only after every source/workspace/version gate has
 	// passed so a rejected claim cannot receive another user's profile data.
@@ -6914,6 +6951,7 @@ func (h *Handler) failTask(w http.ResponseWriter, r *http.Request, taskID, works
 		return
 	}
 	h.TaskService.NotifyTaskFinished(*task)
+	h.holdForModel(r.Context(), *task)
 
 	// Best-effort revoke of the mat_ task token minted at claim. Same
 	// rationale as CompleteTask — eager deletion shrinks the post-

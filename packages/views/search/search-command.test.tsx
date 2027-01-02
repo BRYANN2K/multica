@@ -22,6 +22,8 @@ import { inboxUnreadSummaryOptions, snoozedInboxOptions } from "@multica/core/in
 import { useActiveIssueViewStore } from "@multica/core/issue-views/active-view-store";
 import { issueViewEverywhereOptions } from "@multica/core/issue-views/queries";
 import { recentProjectIds, recordProjectUse } from "@multica/core/projects";
+import { passedIssuesOptions } from "@multica/core/delivery/queries";
+import { issueWorkflowListOptions } from "@multica/core/issue-workflows/queries";
 import { projectListOptions } from "@multica/core/projects/queries";
 import { docDetailOptions, docTreeOptions } from "@multica/core/docs";
 import { I18nProvider } from "@multica/core/i18n/react";
@@ -1049,6 +1051,39 @@ describe("SearchCommand", () => {
       expect(
         screen.getByText((_, el) => !!el?.textContent?.includes("migrate away from HTML") && el?.tagName === "SPAN"),
       ).toBeInTheDocument();
+    });
+  });
+
+  describe("a task passed between studios", () => {
+    const task = (id: string, number: number, workflow_id: string, over: Partial<Issue> = {}) =>
+      makeIssue({ id, number, identifier: `MUL-${number}`, title: "Paper boat", project_id: "p-1", workflow_id, ...over });
+    const studio = (id: string) => ({ id, name: `${id} studio`, steps: [] });
+
+    it("comes up once, at the studio it is in, with the others one step away", async () => {
+      const user = userEvent.setup();
+      seed(projectListOptions("ws-test"), { projects: [{ id: "p-1", title: "Harbour", pipeline_workflow_id: "line" }] });
+      seed(issueWorkflowListOptions("ws-test"), { workflows: [
+        { id: "line", name: "Line", steps: [{ status_key: "one", name: "Atelier", child_workflow_id: "wf-1" }, { status_key: "two", name: "Chantier", child_workflow_id: "wf-2" }] },
+        studio("wf-1"),
+        studio("wf-2"),
+      ] });
+      const found = [task("first", 11, "wf-1", { status: "done" }), task("second", 12, "wf-2")];
+      seed(passedIssuesOptions("ws-test", ["first", "second"]), found.map((issue, i) => ({ ...issue, passed_from: i ? "first" : null })));
+      api("searchIssues").mockResolvedValue({
+        issues: found.map((issue) => ({ ...issue, match_source: "title", matched_description_snippet: "...wood {#wood .text}\n\n## The paper\n- `thin`..." })),
+      });
+      renderSearch();
+      await user.type(input(), "paper");
+
+      await waitFor(() => expect(renderedValues()).toContain("second"), { timeout: 2000 });
+      expect(renderedValues()).not.toContain("first");
+      const row = document.querySelector<HTMLElement>('[data-value="second"]')!;
+      expect(row.textContent).toContain("Chantier");
+      expect(row.textContent).toContain("...wood The paper thin...");
+      const before = document.querySelector<HTMLElement>('[data-value="passed:second:first"]')!;
+      expect(before.textContent).toBe("AtelierMUL-11");
+      fireEvent.click(before);
+      expect(mockPush).toHaveBeenCalledWith("/ws-test/issues/MUL-11");
     });
   });
 

@@ -11,6 +11,7 @@ import {
   Link2,
   Monitor,
   MoreHorizontal,
+  Palette,
   Pencil,
   Plus,
   Search,
@@ -24,7 +25,9 @@ import {
   useDeleteProjectResource,
   useUpdateProjectResource,
 } from "@multica/core/projects";
+import { isDesignCanvasResource, type DesignCanvasResource } from "@multica/core/design-canvas";
 import { splitGithubUrlRef } from "@multica/core/github";
+import { issueWorkflowListOptions } from "@multica/core/issue-workflows";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useCurrentWorkspace } from "@multica/core/paths";
 import type {
@@ -83,6 +86,7 @@ import {
   LocalDirectoryModeOptions,
   type WorktreeUnavailableReason,
 } from "./local-directory-mode-options";
+import { DesignCanvasDialog } from "./design-canvas-dialog";
 import { GithubRefField, githubRefHasError } from "./github-ref-field";
 import { localDirectoryLabel } from "./local-directory-label";
 import {
@@ -91,6 +95,8 @@ import {
 } from "../../runtimes/components/runtime-machines";
 import { useT } from "../../i18n";
 import { repoShortLabel } from "../../common/github-url";
+import { RoadsChip } from "../../delivery/roads-chip";
+import { DesignFileChip } from "./design-file-chip";
 import { ReleaseBranchChip } from "./release-branch-chip";
 import {
   ObjectSection,
@@ -185,8 +191,9 @@ export function ProjectResourcesSection({
 
   const repos = resources.filter(isGithubRef);
   const folders = resources.filter(isLocalDirectoryRef);
+  const canvases = resources.filter(isDesignCanvasResource);
   const others = resources.filter(
-    (r) => !isGithubRef(r) && !isLocalDirectoryRef(r),
+    (r) => !isGithubRef(r) && !isLocalDirectoryRef(r) && !isDesignCanvasResource(r),
   );
   // Picking a folder needs the desktop's daemon_id, so web cannot add one. It
   // still lists existing folders, and changing their mode or removing them
@@ -265,6 +272,7 @@ export function ProjectResourcesSection({
         <ObjectSectionCard>
           {repos.map((resource) => (
             <GithubRepoRow
+              hasCanvas={canvases.length > 0}
               key={resource.id}
               resource={resource}
               description={
@@ -284,6 +292,9 @@ export function ProjectResourcesSection({
               serverValidatesWorktree={serverValidatesWorktree}
               readOnly={readOnly}
             />
+          ))}
+          {canvases.map((resource) => (
+            <DesignCanvasRow key={resource.id} resource={resource} readOnly={readOnly} />
           ))}
           {others.map((resource) => (
             <UnknownResourceRow key={resource.id} resource={resource} readOnly={readOnly} />
@@ -337,6 +348,7 @@ function AddResourceMenu({
   const createResource = useCreateProjectResource(wsId, projectId);
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const [repoOpen, setRepoOpen] = useState(false);
+  const [canvasOpen, setCanvasOpen] = useState(false);
   // The menu hands focus back to its trigger as it closes, which would pull
   // focus out of the repository popover opening in its place.
   const openingRepo = useRef(false);
@@ -480,8 +492,15 @@ function AddResourceMenu({
             disabled={folderBlocker !== null}
             onClick={() => void pickFolder()}
           />
+          <AddMenuItem
+            icon={<Palette />}
+            title={t(($) => $.resources.canvas_name)}
+            hint={t(($) => $.resources.add_canvas_hint)}
+            onClick={() => setCanvasOpen(true)}
+          />
         </DropdownMenuContent>
       </DropdownMenu>
+      <DesignCanvasDialog projectId={projectId} open={canvasOpen} onOpenChange={setCanvasOpen} />
       <Popover open={repoOpen} onOpenChange={setRepoOpen}>
         <PopoverContent anchor={anchor} align="end" className="w-72 p-2">
           <AddRepositoryPanel
@@ -631,17 +650,19 @@ function ResourceRow({
   );
 }
 
-/** A row's ⋯ menu: one secondary action, then Remove. */
+/** A row's ⋯ menu: Copy, Edit where the row has one, then Remove. */
 function ResourceRowMenu({
   resource,
   name,
   copyLabel,
   copyValue,
+  onEdit,
 }: {
   resource: ProjectResource;
   name: string;
   copyLabel: string;
   copyValue: string;
+  onEdit?: () => void;
 }) {
   const { t } = useT("projects");
   const { remove, removing } = useRemoveResource(resource);
@@ -672,6 +693,12 @@ function ResourceRowMenu({
           <Copy className="size-3.5" />
           {copyLabel}
         </DropdownMenuItem>
+        {onEdit && (
+          <DropdownMenuItem onClick={onEdit}>
+            <Pencil className="size-3.5" />
+            {t(($) => $.resources.canvas_edit)}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onClick={() => void remove()}>
           <Trash2 className="size-3.5" />
@@ -685,10 +712,13 @@ function ResourceRowMenu({
 function GithubRepoRow({
   resource,
   description,
+  hasCanvas,
   readOnly,
 }: {
   resource: GithubResource;
   description?: string | null;
+  /** The project has a design canvas, so its design rules matter here. */
+  hasCanvas: boolean;
   readOnly: boolean;
 }) {
   const { t } = useT("projects");
@@ -723,6 +753,10 @@ function GithubRepoRow({
         <>
           <GithubRefChip resource={resource} readOnly={readOnly} />
           <ReleaseBranchChip resource={resource} readOnly={readOnly} className={readOnly ? readOnlyChipClassName : chipClassName} />
+          <RoadsChip resource={resource} className={chipClassName} />
+          {(hasCanvas || ref.design_file) && (
+            <DesignFileChip resource={resource} readOnly={readOnly} className={readOnly ? readOnlyChipClassName : chipClassName} />
+          )}
         </>
       }
       aside={liveDescription ? <span className="truncate">{liveDescription}</span> : undefined}
@@ -813,6 +847,63 @@ function LocalFolderRow({
         )
       }
     />
+  );
+}
+
+function DesignCanvasRow({ resource, readOnly }: { resource: DesignCanvasResource; readOnly: boolean }) {
+  const { t } = useT("projects");
+  const [editing, setEditing] = useState(false);
+  const { url, workflow_id: workflowId } = resource.resource_ref;
+  const { data: workflows = [] } = useQuery({
+    ...issueWorkflowListOptions(resource.workspace_id),
+    enabled: !!workflowId,
+  });
+  const studio = workflows.find((w) => w.id === workflowId)?.name;
+  const display = resource.label || t(($) => $.resources.canvas_name);
+
+  return (
+    <>
+      <ResourceRow
+        icon={Palette}
+        name={
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-w-0 truncate font-medium hover:underline"
+                >
+                  {display}
+                </a>
+              }
+            />
+            <TooltipContent side="top">{url}</TooltipContent>
+          </Tooltip>
+        }
+        chip={studio ? <span className={readOnlyChipClassName}>{studio}</span> : undefined}
+        menu={
+          readOnly ? undefined : (
+            <ResourceRowMenu
+              resource={resource}
+              name={display}
+              copyLabel={t(($) => $.resources.copy_url)}
+              copyValue={url}
+              onEdit={() => setEditing(true)}
+            />
+          )
+        }
+      />
+      {!readOnly && (
+        <DesignCanvasDialog
+          projectId={resource.project_id}
+          resource={resource}
+          open={editing}
+          onOpenChange={setEditing}
+        />
+      )}
+    </>
   );
 }
 

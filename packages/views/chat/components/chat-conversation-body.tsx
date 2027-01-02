@@ -28,6 +28,7 @@ import { issueDraftFromPrompt } from "./extras/selection-text";
 import { ChatTasksProvider } from "./extras/chat-task-cards";
 import { useChatLook } from "./chat-look";
 import { ChatInput } from "./chat-input";
+import type { ChatLiveContext } from "./chat-live-context";
 import { ChatQuoteContext, useChatQuote } from "./chat-quote";
 import {
   ChatMessageList,
@@ -143,6 +144,8 @@ export interface ChatConversationBodyProps {
   inputNoAgentPlaceholder?: string;
   inputContextItems?: MentionItem[];
   inputPageContext?: MentionItem | null;
+  /** Attached to every message sent from the composer; see ChatInput. */
+  liveContext?: ChatLiveContext | null;
   inputProjects?: Project[];
   inputProjectId?: string | null;
   onInputProjectChange?: (projectId: string | null) => void;
@@ -189,6 +192,7 @@ export function ChatConversationBody({
   inputNoAgentPlaceholder,
   inputContextItems,
   inputPageContext,
+  liveContext,
   inputProjects,
   inputProjectId,
   onInputProjectChange,
@@ -629,6 +633,7 @@ export function ChatConversationBody({
             onAsTask={first.phase === "first" ? askAsTask : undefined}
             contextItems={inputContextItems}
             pageContext={inputPageContext}
+            liveContext={liveContext}
             projects={inputProjects}
             projectId={inputProjectId}
             onProjectChange={onInputProjectChange}

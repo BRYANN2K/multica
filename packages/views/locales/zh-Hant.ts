@@ -19,14 +19,17 @@ import zhHantPlan from "./zh-Hant/plan.json";
 import zhHantWorkbench from "./zh-Hant/workbench.json";
 import zhHantWindow from "./zh-Hant/window.json";
 import zhHantFactory from "./zh-Hant/factory.json";
+import zhHantDossier from "./zh-Hant/dossier.json";
 import zhHantPanel from "./zh-Hant/panel.json";
 import zhHantFirst from "./zh-Hant/first.json";
 import zhHantModel from "./zh-Hant/model.json";
 import zhHantSoul from "./zh-Hant/soul.json";
 import zhHantTasks from "./zh-Hant/tasks.json";
+import zhHantTaskchat from "./zh-Hant/taskchat.json";
 import zhHantPilot from "./zh-Hant/pilot.json";
 import zhHantReview from "./zh-Hant/review.json";
 import zhHantAutopilots from "./zh-Hant/autopilots.json";
+import zhHantAutomations from "./zh-Hant/automations.json";
 import zhHantSkills from "./zh-Hant/skills.json";
 import zhHantChat from "./zh-Hant/chat.json";
 import zhHantModals from "./zh-Hant/modals.json";
@@ -36,6 +39,7 @@ import zhHantUsage from "./zh-Hant/usage.json";
 import zhHantUi from "./zh-Hant/ui.json";
 import zhHantSquads from "./zh-Hant/squads.json";
 import zhHantBilling from "./zh-Hant/billing.json";
+import zhHantDelivery from "./zh-Hant/delivery.json";
 
 const resources: LocaleResources = {
   docs: zhHantDocs,
@@ -58,14 +62,17 @@ const resources: LocaleResources = {
   workbench: zhHantWorkbench,
   window: zhHantWindow,
   factory: zhHantFactory,
+  dossier: zhHantDossier,
   panel: zhHantPanel,
   first: zhHantFirst,
   model: zhHantModel,
   soul: zhHantSoul,
   tasks: zhHantTasks,
+  taskchat: zhHantTaskchat,
   pilot: zhHantPilot,
   review: zhHantReview,
   autopilots: zhHantAutopilots,
+  automations: zhHantAutomations,
   skills: zhHantSkills,
   chat: zhHantChat,
   modals: zhHantModals,
@@ -75,6 +82,7 @@ const resources: LocaleResources = {
   ui: zhHantUi,
   squads: zhHantSquads,
   billing: zhHantBilling,
+  delivery: zhHantDelivery,
 };
 
 export default resources;

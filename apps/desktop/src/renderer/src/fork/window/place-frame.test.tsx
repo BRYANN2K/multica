@@ -13,6 +13,17 @@ vi.mock("@multica/core/paths", async (original) => ({
   ...(await original<typeof import("@multica/core/paths")>()),
   useCurrentWorkspace: () => ({ id: "ws" }),
 }));
+const at = vi.hoisted(() => ({ lit: null as null | { studio: string } }));
+vi.mock("./studio", () => ({
+  useStudio: () => ({
+    shown: { projectId: "p1", studios: [{ key: "shape", color: "#123456" }, { key: "build" }] },
+    lit: at.lit,
+  }),
+}));
+vi.mock("@multica/views/window/studio", async (original) => ({
+  ...(await original<typeof import("@multica/views/window/studio")>()),
+  StudioBeats: ({ projectId }: { projectId: string }) => <span data-testid="studio-beats">{projectId}</span>,
+}));
 vi.mock("@multica/views/common/place", () => ({
   WindowPlace: () => <span data-testid="window-place" />,
   PlaceBeats: ({ wsId }: { wsId: string }) => <span data-testid="place-beats">{wsId}</span>,
@@ -45,6 +56,25 @@ afterEach(() => {
 });
 
 describe("place frame", () => {
+  it("says the lit studio's color on the document in the Studio frame only, and takes it back", () => {
+    const accent = () => document.documentElement.style.getPropertyValue("--studio-accent");
+    const studio = (on: boolean) => (
+      <PlaceFrame framed studio={on}>
+        <main />
+      </PlaceFrame>
+    );
+    at.lit = { studio: "shape" };
+    const view = render(studio(true));
+    expect(accent()).toBe("#123456");
+    at.lit = null;
+    view.rerender(studio(true));
+    expect(accent()).toBe("");
+    at.lit = { studio: "shape" };
+    view.rerender(studio(false));
+    expect(accent()).toBe("");
+    at.lit = null;
+  });
+
   it("lends the element behind the window, draws the place in it, and takes it back", () => {
     const view = frame();
     const host = view.root.querySelector("[data-slot=place-host]");
@@ -68,6 +98,28 @@ describe("place frame", () => {
       view.rerender(tree(true));
       expect(usePlaceStore.getState().order).toBe(order);
     }
+  });
+
+  it("gives a studio in front the floor of its rank, in the Studio frame only", () => {
+    front.url = "/acme/factory?project=p1";
+    at.lit = { studio: "build" };
+    const studio = (
+      <PlaceFrame framed studio>
+        <main />
+      </PlaceFrame>
+    );
+    const view = render(studio);
+    expect(view.container.firstElementChild).toHaveAttribute("data-frame", "studio");
+    expect(usePlaceStore.getState().order).toBe("review");
+    expect(screen.getByTestId("studio-beats")).toHaveTextContent("p1");
+    at.lit = null;
+    view.rerender(
+      <PlaceFrame framed>
+        <main />
+      </PlaceFrame>,
+    );
+    expect(usePlaceStore.getState().order).toBe("tasks");
+    expect(screen.queryByTestId("studio-beats")).toBeNull();
   });
 
   it("leaves the frame opaque when the background is off", () => {
@@ -106,5 +158,13 @@ describe("place frame", () => {
     expect(view.root.querySelector("[data-slot=place-host]")).toBeNull();
     expect(view.ground()).toBeNull();
     expect(usePlaceStore.getState().host).toBeNull();
+  });
+
+  it("marks the document while the Studio frame stands, for what opens over it", () => {
+    const at = () => document.documentElement.dataset.windowFrame;
+    const view = render(<PlaceFrame framed studio><main /></PlaceFrame>);
+    expect(at()).toBe("studio");
+    view.rerender(tree(true));
+    expect(at()).toBeUndefined();
   });
 });

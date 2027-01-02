@@ -361,6 +361,8 @@ type Autopilot struct {
 	PauseReason         pgtype.Text        `json:"pause_reason"`
 	TargetChatSessionID pgtype.UUID        `json:"target_chat_session_id"`
 	QuietHours          []byte             `json:"quiet_hours"`
+	FindingPolicy       []byte             `json:"finding_policy"`
+	ModelSetting        []byte             `json:"model_setting"`
 }
 
 type AutopilotCollaborator struct {
@@ -368,6 +370,47 @@ type AutopilotCollaborator struct {
 	UserType    string             `json:"user_type"`
 	UserID      pgtype.UUID        `json:"user_id"`
 	GrantedBy   pgtype.UUID        `json:"granted_by"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+}
+
+type AutopilotFinding struct {
+	AutopilotID    pgtype.UUID        `json:"autopilot_id"`
+	Key            string             `json:"key"`
+	RunID          pgtype.UUID        `json:"run_id"`
+	WorkspaceID    pgtype.UUID        `json:"workspace_id"`
+	ProjectID      pgtype.UUID        `json:"project_id"`
+	Title          string             `json:"title"`
+	Body           string             `json:"body"`
+	Severity       string             `json:"severity"`
+	Source         string             `json:"source"`
+	ReporterUserID pgtype.UUID        `json:"reporter_user_id"`
+	Outcome        pgtype.Text        `json:"outcome"`
+	IssueID        pgtype.UUID        `json:"issue_id"`
+	DecidedAt      pgtype.Timestamptz `json:"decided_at"`
+	FollowedUpAt   pgtype.Timestamptz `json:"followed_up_at"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+}
+
+type AutopilotJob struct {
+	ScopeID     pgtype.UUID        `json:"scope_id"`
+	SubjectID   pgtype.UUID        `json:"subject_id"`
+	Kind        string             `json:"kind"`
+	WorkspaceID pgtype.UUID        `json:"workspace_id"`
+	AutopilotID pgtype.UUID        `json:"autopilot_id"`
+	Lineage     []pgtype.UUID      `json:"lineage"`
+	Payload     []byte             `json:"payload"`
+	DueAt       pgtype.Timestamptz `json:"due_at"`
+	DoneAt      pgtype.Timestamptz `json:"done_at"`
+	RunID       pgtype.UUID        `json:"run_id"`
+	Note        pgtype.Text        `json:"note"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+}
+
+type AutopilotLineage struct {
+	SubjectID   pgtype.UUID        `json:"subject_id"`
+	AutopilotID pgtype.UUID        `json:"autopilot_id"`
+	WorkspaceID pgtype.UUID        `json:"workspace_id"`
+	Born        bool               `json:"born"`
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
 }
 
@@ -429,6 +472,8 @@ type AutopilotRun struct {
 	QuotaReservationID pgtype.UUID        `json:"quota_reservation_id"`
 	ReasonCode         pgtype.Text        `json:"reason_code"`
 	IdempotencyKey     pgtype.Text        `json:"idempotency_key"`
+	Lineage            []pgtype.UUID      `json:"lineage"`
+	FindingsSummary    []byte             `json:"findings_summary"`
 }
 
 type AutopilotSubscriber struct {
@@ -463,6 +508,7 @@ type AutopilotTrigger struct {
 	// The member a schedule/webhook run fires AS: dispatch admission, the task's originator/accountable, and every delegated run all resolve to this one human (MUL-6951). For a trigger created since MUL-6951 it is the creator, written at creation. For a legacy trigger it is a best-effort principal inferred once by backfill and frozen (the last publisher, migration 449, else the autopilot's creator, migration 467), not proof of who created it. Ordinary edits never rewrite it, so editing the trigger cannot re-authorize its runs as the editor. NULL means no principal and the dispatch fails closed. No FK; workspace membership is re-validated on every dispatch.
 	CreatedByID       pgtype.UUID        `json:"created_by_id"`
 	ScheduleChangedAt pgtype.Timestamptz `json:"schedule_changed_at"`
+	AppEvent          []byte             `json:"app_event"`
 }
 
 type BrowserPush struct {
@@ -1230,6 +1276,7 @@ type GithubPullRequest struct {
 	SnapshotFetchedAt   pgtype.Timestamptz `json:"snapshot_fetched_at"`
 	BaseRef             pgtype.Text        `json:"base_ref"`
 	ReleaseNotedAt      pgtype.Timestamptz `json:"release_noted_at"`
+	RevertsNumber       pgtype.Int4        `json:"reverts_number"`
 }
 
 type GithubPullRequestCheckRun struct {
@@ -1371,6 +1418,8 @@ type IssueDescriptionRevision struct {
 	Revision    int64              `json:"revision"`
 	Content     string             `json:"content"`
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	AuthorType  pgtype.Text        `json:"author_type"`
+	AuthorID    pgtype.UUID        `json:"author_id"`
 }
 
 type IssueEnvironment struct {
@@ -1398,6 +1447,8 @@ type IssueEnvironment struct {
 	Repo         string             `json:"repo"`
 	Excerpt      string             `json:"excerpt"`
 	Controllable bool               `json:"controllable"`
+	Alone        pgtype.Bool        `json:"alone"`
+	Data         string             `json:"data"`
 }
 
 type IssueEnvironmentCommand struct {
@@ -1429,6 +1480,23 @@ type IssueEnvironmentConfig struct {
 	RuntimeID    pgtype.UUID        `json:"runtime_id"`
 	Environments []byte             `json:"environments"`
 	ReportedAt   pgtype.Timestamptz `json:"reported_at"`
+}
+
+type IssueHandoff struct {
+	ID            pgtype.UUID        `json:"id"`
+	WorkspaceID   pgtype.UUID        `json:"workspace_id"`
+	Kind          string             `json:"kind"`
+	SourceIssueID pgtype.UUID        `json:"source_issue_id"`
+	TargetIssueID pgtype.UUID        `json:"target_issue_id"`
+	DedupeKey     string             `json:"dedupe_key"`
+	FromStudio    []byte             `json:"from_studio"`
+	ToStudio      []byte             `json:"to_studio"`
+	FromStatusKey string             `json:"from_status_key"`
+	Contract      []byte             `json:"contract"`
+	Question      string             `json:"question"`
+	ActorType     string             `json:"actor_type"`
+	ActorID       pgtype.UUID        `json:"actor_id"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
 }
 
 type IssueLabel struct {
@@ -1627,6 +1695,8 @@ type IssueVerdict struct {
 	Failures     int32              `json:"failures"`
 	CreatedAt    pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
+	Kind         string             `json:"kind"`
+	Blocking     bool               `json:"blocking"`
 }
 
 type IssueView struct {
@@ -1735,6 +1805,7 @@ type IssueWorkflowState struct {
 	HeldAt          pgtype.Timestamptz `json:"held_at"`
 	ReleasedAt      pgtype.Timestamptz `json:"released_at"`
 	GateFingerprint string             `json:"gate_fingerprint"`
+	ModelSettings   []byte             `json:"model_settings"`
 }
 
 type LarkAppConnection struct {
@@ -2171,6 +2242,10 @@ type Project struct {
 	CheckinInstructions      pgtype.Text        `json:"checkin_instructions"`
 	CheckinDailyTime         []byte             `json:"checkin_daily_time"`
 	ChannelCheckinUserID     pgtype.UUID        `json:"channel_checkin_user_id"`
+	PipelineWorkflowID       pgtype.UUID        `json:"pipeline_workflow_id"`
+	UnattendedMergeAllowed   bool               `json:"unattended_merge_allowed"`
+	VersionWorkflowID        pgtype.UUID        `json:"version_workflow_id"`
+	ReopenForbidden          bool               `json:"reopen_forbidden"`
 }
 
 type ProjectChannelPost struct {
@@ -2254,6 +2329,7 @@ type ProjectResource struct {
 	CreatedAt          pgtype.Timestamptz `json:"created_at"`
 	CreatedBy          pgtype.UUID        `json:"created_by"`
 	ReleaseBranchSince pgtype.Timestamptz `json:"release_branch_since"`
+	ReleaseRoadsSince  pgtype.Timestamptz `json:"release_roads_since"`
 }
 
 type ProjectSubscriber struct {
@@ -2261,6 +2337,22 @@ type ProjectSubscriber struct {
 	ProjectID   pgtype.UUID        `json:"project_id"`
 	UserID      pgtype.UUID        `json:"user_id"`
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+}
+
+type ProjectVersion struct {
+	ID            pgtype.UUID        `json:"id"`
+	WorkspaceID   pgtype.UUID        `json:"workspace_id"`
+	ProjectID     pgtype.UUID        `json:"project_id"`
+	IssueID       pgtype.UUID        `json:"issue_id"`
+	Repository    string             `json:"repository"`
+	Road          []byte             `json:"road"`
+	Content       []byte             `json:"content"`
+	Origin        string             `json:"origin"`
+	ReleasedAt    pgtype.Timestamptz `json:"released_at"`
+	CreatedByType string             `json:"created_by_type"`
+	CreatedByID   pgtype.UUID        `json:"created_by_id"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
 }
 
 type QoderSessionCleanup struct {
@@ -2874,6 +2966,21 @@ type VerificationCodeLockout struct {
 	ConsecutiveFailures int32              `json:"consecutive_failures"`
 	LockedUntil         pgtype.Timestamptz `json:"locked_until"`
 	UpdatedAt           pgtype.Timestamptz `json:"updated_at"`
+}
+
+type VersionArrival struct {
+	WorkspaceID      pgtype.UUID        `json:"workspace_id"`
+	ProjectID        pgtype.UUID        `json:"project_id"`
+	VersionID        pgtype.UUID        `json:"version_id"`
+	Repository       string             `json:"repository"`
+	Branch           string             `json:"branch"`
+	PullRequestID    pgtype.UUID        `json:"pull_request_id"`
+	PrNumber         int32              `json:"pr_number"`
+	MergedAt         pgtype.Timestamptz `json:"merged_at"`
+	ContentUntil     pgtype.Timestamptz `json:"content_until"`
+	SkippedBranches  []string           `json:"skipped_branches"`
+	RevertedByNumber pgtype.Int4        `json:"reverted_by_number"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
 }
 
 type WebhookDelivery struct {

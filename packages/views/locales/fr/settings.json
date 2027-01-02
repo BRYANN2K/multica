@@ -2971,6 +2971,15 @@
       "storage": "La place prise sur cet ordinateur, et quoi supprimer",
       "updates": "La version de l’app et sa façon de se mettre à jour"
     },
-    "github_off": "GitHub n’est pas configuré sur ce serveur."
+    "github_off": "GitHub n’est pas configuré sur ce serveur.",
+    "studio": {
+      "chain": "Chaîne de {{project}}",
+      "subtitle": "La chaîne de chaque projet, ses étapes et qui s’en charge.",
+      "starts_hint": "Le dossier et les étapes de chacun",
+      "starts_count_one": "{{count}} type",
+      "starts_count_many": "{{count}} types",
+      "starts_count_other": "{{count}} types",
+      "labels": "Étiquettes, champs et statuts"
+    }
   }
 }

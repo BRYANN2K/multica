@@ -2125,6 +2125,12 @@
       "switched_other": "« {{project}} » utilise désormais « {{workflow}} » ; {{count}} tâches mises à jour",
       "nothing_moves": "Chaque tâche est à une étape présente dans les deux usines : rien ne bouge."
     },
+    "pipeline": {
+      "label": "Pipeline",
+      "none": "Aucun",
+      "error": "Impossible de changer le pipeline",
+      "empty": "Aucune usine n’a encore d’étape dont les sous-tâches suivent une autre usine."
+    },
     "project": {
       "label": "Usine",
       "switched": "Workflow modifié",

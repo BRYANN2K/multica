@@ -72,6 +72,8 @@ start = "npm ci && npx vite --port $MULTICA_PORT --strictPort"   # required
 # ready = "http://localhost:$MULTICA_PORT/health"   # defaults to url
 # stop = "docker compose down"      # optional; runs before the processes are signalled
 ttl = "24h"                         # 1m to 168h, default 24h
+alone = true                        # only if it runs nothing but this issue's work
+data = "Demo data"                  # what it is filled with
 ```
 
 | Field | Contract |
@@ -81,6 +83,8 @@ ttl = "24h"                         # 1m to 168h, default 24h
 | `ready` | Polled once a second until it answers with any status below 500 (a 404 counts). Defaults to `url` on `localhost`, whatever the public host. With no `ready` and no `url`, the environment is running as soon as `start` launches. |
 | `stop` | Run with the same directory and variables, with a one-minute limit. Afterwards the process group gets `SIGTERM`, then `SIGKILL` 10 seconds later. Needed whenever `start` creates something the process group does not own, such as containers. |
 | `ttl` | A Go duration: `30m`, `8h`, `168h`. `7d` is rejected. |
+| `alone` | `true` when it runs only this issue's work, `false` when others share it. Left out, nothing is said. Declare only what is true. |
+| `data` | What it is filled with, in the words the team reads, up to 120 characters. |
 
 The start and stop commands receive:
 

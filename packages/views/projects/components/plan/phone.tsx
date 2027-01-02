@@ -10,18 +10,17 @@ import { api } from "@multica/core/api";
 import { useAuthStore } from "@multica/core/auth";
 import { issuePullRequestsOptions } from "@multica/core/github/queries";
 import { useWorkspaceId } from "@multica/core/hooks";
-import { readCriteria } from "@multica/core/issues/criteria";
 import { issueDetailOptions, issueKeys, issueTimelineOptions } from "@multica/core/issues/queries";
 import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
 import { approvalTarget, forYou, saidLast, type PlanCard } from "@multica/core/projects/plan";
-import { usePlanStore } from "@multica/core/projects/plan-store";
 import { NEXT_TRAIN_KEY, isForNextTrain } from "@multica/core/projects/train";
 import type { Issue, TimelineEntry } from "@multica/core/types";
 import { ReadonlyContent } from "../../../editor";
 import { useT } from "../../../i18n";
-import { useStatusLabel } from "../../../issues/utils/status-label";
+import { useStepLabels } from "../../../issues/utils/step-label";
 import { AgentQuestionBody, commentQuestion, isOpenQuestion } from "../../../issues/components/agent-question-card";
 import { CriteriaSection } from "../../../issues/components/criteria/criteria-section";
+import { useCriteriaStands } from "../../../issues/components/criteria/use-criteria-stands";
 import { PageHeader } from "../../../layout/page-header";
 import { AppLink, useNavigation } from "../../../navigation";
 import { ApproveDialog, useApproval } from "./approve-dialog";
@@ -56,7 +55,7 @@ function Connection({ plan }: { plan: Plan }) {
 
 function useWhat(): (card: PlanCard, pull?: { number: number }) => string {
   const { t } = useT("plan");
-  const stepName = useStatusLabel(useWorkspaceId());
+  const stepName = useStepLabels(useWorkspaceId());
   return (card, pull) => {
     switch (card.ask) {
       case "answer":
@@ -64,7 +63,7 @@ function useWhat(): (card: PlanCard, pull?: { number: number }) => string {
       case "decide":
         return t(($) => $.decision.what);
       case "approve":
-        return stepName(card.issue.status);
+        return stepName(card.issue, card.issue.status);
       case "review":
         return pull ? t(($) => $.you.read_pull, { number: pull.number }) : t(($) => $.you.read);
       case "unblock":
@@ -194,7 +193,7 @@ function Decision({ card, plan }: { card: PlanCard; plan: Plan }) {
           <h1 className="text-title font-semibold">{full?.title ?? issue.title}</h1>
         </div>
         {entry && question && <AgentQuestionBody issueId={issue.id} entry={entry} question={question} />}
-        {pull && <PullFacts issueId={issue.id} number={pull.number} timeline={timeline} />}
+        {pull && <PullFacts issueId={issue.id} number={pull.number} />}
         {full && <CriteriaSection issue={full} timeline={timeline} onComment={(id) => push(`${cardHref}#comment-${id}`)} />}
         {detail.isError && !full ? (
           <div role="alert" className="flex items-center gap-3 text-body text-muted-foreground">
@@ -218,12 +217,12 @@ function Decision({ card, plan }: { card: PlanCard; plan: Plan }) {
   );
 }
 
-function PullFacts({ issueId, number, timeline }: { issueId: string; number: number; timeline: readonly TimelineEntry[] }) {
+function PullFacts({ issueId, number }: { issueId: string; number: number }) {
   const { t } = useT("plan");
-  const words = usePlanStore((s) => s.settings.verdictTable);
+  const reading = useCriteriaStands([issueId]).get(issueId);
   const { data } = useQuery(issuePullRequestsOptions(issueId));
   const pull = data?.pull_requests.find((p) => p.number === number);
-  const result = readCriteria(timeline, words)?.result;
+  const result = typeof reading === "object" ? reading.result : null;
   return (
     <p className="text-body text-muted-foreground">
       {result && (
@@ -248,7 +247,7 @@ function Actions({ card, plan, full, timeline }: { card: PlanCard; plan: Plan; f
   const approval = useApproval(plan)(card.issue);
   const said = useSaid(card, plan);
   const [asking, setAsking] = useState(false);
-  const stepName = useStatusLabel(useWorkspaceId());
+  const stepName = useStepLabels(useWorkspaceId());
   const { issue } = card;
   const pull = openPull(plan, issue.id);
   if (card.ask === "approve") {
@@ -266,7 +265,7 @@ function Actions({ card, plan, full, timeline }: { card: PlanCard; plan: Plan; f
           </Button>
         )}
         {asking && full && (
-          <ApproveDialog issue={full} approval={approval} step={stepName(issue.status)} seen={full.description ?? ""} sendKey={`plan-go-${issue.id}-${last}`} onClose={() => setAsking(false)} />
+          <ApproveDialog issue={full} approval={approval} step={stepName(issue, issue.status)} seen={full.description ?? ""} sendKey={`plan-go-${issue.id}-${last}`} onClose={() => setAsking(false)} />
         )}
       </Bar>
     );

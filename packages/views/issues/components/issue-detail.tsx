@@ -8,7 +8,7 @@ import {
 } from "@multica/core/issues";
 import { IssueFlowCard } from "../../workflows/issue-flow-card";
 import { IssueAppRequests } from "../../common/app-requests";
-import { useStatusLabel } from "../utils/status-label";
+import { useTaskStepLabel } from "../utils/step-label";
 import { latestSquadHandoffRound, type ActivityT } from "./activity-text";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, useId, memo, Fragment, type ComponentProps, type ReactNode } from "react";
@@ -53,7 +53,7 @@ import { useDocCollab, type DocCollaborator } from "../../docs/components/use-do
 import { composerFocusFor } from "./composer-focus";
 import { ImageReplyContext, ReplyComposer, useImageReply } from "../../editor/image-reply";
 import { PreviewBack, usePreviewDock } from "../../editor/preview-dock";
-import { ContentEditor, ReadonlyContent, type ContentEditorRef, useFileDropZone, FileDropOverlay, useEditorUpload, PreviewSequenceProvider, collectPreviewSequence, ImageThumbnailsProvider } from "../../editor";
+import { ContentEditor, type ContentEditorRef, useFileDropZone, FileDropOverlay, useEditorUpload, PreviewSequenceProvider, collectPreviewSequence, ImageThumbnailsProvider } from "../../editor";
 import type { ImageSequenceBlock } from "@multica/core/attachments/image-sequence";
 import { FileUploadButton } from "@multica/ui/components/common/file-upload-button";
 import {
@@ -175,7 +175,7 @@ import { useFeatureEnabled } from "@multica/core/config";
 import { PLUGINS_V1_FLAG } from "@multica/core/feature-flags";
 import { DeliverablesSection } from "./deliverables/deliverables-section";
 import { CriteriaSection } from "./criteria/criteria-section";
-import { DescriptionReading, useDescriptionReading } from "./criteria/description-reading";
+import { DescriptionReading, ReadonlyDescription, useDescriptionReading } from "./criteria/description-reading";
 import { IssueAppsSection } from "./issue-apps-section";
 import { DeliverablesOverview } from "./deliverables/deliverables-overview";
 import { IssueTreeDialog } from "./issue-tree-dialog";
@@ -358,7 +358,7 @@ function SubscriberAvatars({ subscribers }: { subscribers: IssueSubscriber[] }) 
   );
 }
 
-function SubscriberPopoverContent({
+export function SubscriberPopoverContent({
   members,
   agents,
   subscribers,
@@ -1033,7 +1033,7 @@ const SUB_ISSUE_ROW_PROPERTY_LABEL_KEY: Record<
   assignee: "card_assignee",
 };
 
-function SubIssueDisplayPopover({
+export function SubIssueDisplayPopover({
   workspaceProperties,
 }: {
   workspaceProperties: IssueProperty[];
@@ -1123,6 +1123,9 @@ export interface IssueDetailInboxHost {
   /** The open notification, so a cold load shows its identifier at once. */
   item?: InboxItem;
 }
+
+/** A task that is still loading. */
+const NO_WORKFLOW = { workflow_id: null, project_id: null };
 
 interface IssueDetailProps {
   onOpenBrowser?: () => void;
@@ -1463,7 +1466,6 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     enabled: (query) => query.state.data !== undefined,
   });
   const { getActorName } = useActorName();
-  const resolveStatusLabel = useStatusLabel(wsId);
   // Activity and issue visuals share the catalog's custom geometry and color;
   // built-ins keep their fixed glyph and semantic token.
   const { categoryOf: resolveStatusCategory, colorOf: resolveStatusColor, iconOf: resolveStatusIcon } =
@@ -1990,6 +1992,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     },
   });
   const { data: issue = null, isLoading: issueLoading, refetch: refetchIssue } = issueQuery;
+  const resolveStatusLabel = useTaskStepLabel(issue ?? NO_WORKFLOW);
   // The title, with the status and assignee under it when the sidebar is off
   // screen. Once it has scrolled away the header takes over from it.
   const titleBlockRef = useRef<HTMLDivElement | null>(null);
@@ -5022,7 +5025,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
               <TaskPath issue={issue} timeline={timeline} tasks={commentTasks} onMove={guest ? undefined : (status) => handleUpdateField({ status })} />
               {!guest && (
                 <div className="mt-3 empty:hidden">
-                  <HoldNotice issueId={issue.id} />
+                  <HoldNotice issue={issue} />
                 </div>
               )}
               <TaskNow tasks={commentTasks} attachments={issueAttachments} readOnly={guest} />
@@ -5128,7 +5131,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
                     />
                   )}
                   {guest ? !descAsRead && (
-                    <ReadonlyContent
+                    <ReadonlyDescription
                       content={issue.description ?? ""}
                       attachments={descEditorAttachments}
                       attachmentsLoading={issueAttachmentsLoading}
@@ -6103,7 +6106,7 @@ function IssueDetailActionsDropdown({
 }
 
 /** The workflow the issue follows: its own, else its project's (MUL-7420). */
-function IssueWorkflowPropRow({ issue, label }: { issue: Issue; label: string }) {
+export function IssueWorkflowPropRow({ issue, label }: { issue: Issue; label: string }) {
   const { project_id: projectId, status } = issue;
   const wsId = useWorkspaceId();
   const followed = useTaskWorkflow(issue);

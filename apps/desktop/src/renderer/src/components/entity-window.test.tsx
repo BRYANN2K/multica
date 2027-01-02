@@ -60,6 +60,7 @@ vi.mock("@multica/ui/components/common/multica-icon", () => ({
   MulticaIcon: () => <div data-testid="workspace-loading" />,
 }));
 
+vi.mock("@/fork/design-canvas", () => ({ DesignCanvasProvider: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock("@multica/views/modals/registry", () => ({
   ModalRegistry: () => null,
 }));

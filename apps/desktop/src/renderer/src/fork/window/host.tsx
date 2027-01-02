@@ -14,6 +14,7 @@ import { splitTabUrl, useActiveGroup, useActiveTabUrl, useTabStore } from "@/sto
 import { isToolUrl, toolSessionsOf } from "@/stores/window-tabs";
 import { openBrowser, openDiffs, openFile, openLink, openReview, openTerminal } from "../shared/open-tab";
 import { useWorkbenchStore } from "../shared/workbench-store";
+import { useStudioPage, type Shown } from "../studio/store";
 import { openTerminals, stopTerminal, watchTerminals } from "../terminal/terminal-registry";
 import { putBeside } from "./frame";
 import { filterProjectOf, issueRefOf, placeOf } from "./model";
@@ -112,11 +113,19 @@ function useRunningTerminals(agents: Agent[]): OpenTerminal[] {
 
 const NO_AGENTS: Agent[] = [];
 
+/** True when a studio is in front and took it. */
+function inStudio(shown: Shown): boolean {
+  const { page } = useStudioPage.getState();
+  page?.open(shown);
+  return page !== null;
+}
+
 function useHost(framed: boolean): WindowHost {
   const wsId = useCurrentWorkspace()?.id ?? "";
   const client = useQueryClient();
   const url = useActiveTabUrl() ?? "/";
   const group = useActiveGroup();
+  const projectId = group?.projectId ?? null;
   const looseTools = group ? toolSessionsOf(group).filter((tab) => !tab.projectId).length : 0;
   const { canonicalId, issue } = useCanonicalIssue(wsId, issueRefOf(url) ?? "");
   const { data: agents = NO_AGENTS } = useQuery({ ...agentListOptions(wsId), enabled: !!wsId });
@@ -140,8 +149,9 @@ function useHost(framed: boolean): WindowHost {
     () => [
       { id: "terminal", label: t(($) => $.tab.terminal), run: () => window.dispatchEvent(new Event(NEW_TOOL_EVENT)) },
       { id: "browser", label: t(($) => $.tab.browser), run: () => openBrowser() },
-      { id: "changes", label: t(($) => $.tab.diffs), run: openDiffs },
-      { id: "files", label: t(($) => $.tab.files), run: () => useWorkbenchStore.getState().togglePanel() },
+      // A studio shows its own in its viewer.
+      { id: "changes", label: t(($) => $.tab.diffs), run: () => inStudio("changes") || openDiffs() },
+      { id: "files", label: t(($) => $.tab.files), run: () => inStudio("files") || useWorkbenchStore.getState().togglePanel() },
     ],
     [t],
   );
@@ -149,13 +159,14 @@ function useHost(framed: boolean): WindowHost {
   return useMemo<WindowHost>(
     () => ({
       place,
+      projectId,
       open: (target, how) => openTarget(target, how, { wsId, client, framed }),
       terminals,
       stopTerminal,
       looseTools,
       tools,
     }),
-    [place, terminals, wsId, client, framed, looseTools, tools],
+    [place, projectId, terminals, wsId, client, framed, looseTools, tools],
   );
 }
 

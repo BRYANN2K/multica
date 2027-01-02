@@ -1,0 +1,113 @@
+[
+  {
+    "name": "none",
+    "body": "> A quote\n\n- x",
+    "objections": [],
+    "rest": "> A quote\n\n- x"
+  },
+  {
+    "name": "open and settled, in front",
+    "body": "> Objection 1 (open) **Ada**: sent again, it changes nothing\n\n> Objection 2 (settled) **Ben (QA)**: too long\n\nThe pitch.",
+    "objections": [
+      {
+        "number": 1,
+        "settled": false,
+        "by": "Ada",
+        "text": "sent again, it changes nothing"
+      },
+      {
+        "number": 2,
+        "settled": true,
+        "by": "Ben (QA)",
+        "text": "too long"
+      }
+    ],
+    "rest": "The pitch."
+  },
+  {
+    "name": "by hand: no number, any case, anywhere, several lines",
+    "body": "One.\n\n> objection (Open) **佐藤**：だめ\n> 理由\n\nTwo.\n\n> Objection 1 (settled) **Ada** ok",
+    "objections": [
+      {
+        "number": 2,
+        "settled": false,
+        "by": "佐藤",
+        "text": "だめ 理由"
+      },
+      {
+        "number": 1,
+        "settled": true,
+        "by": "Ada",
+        "text": "ok"
+      }
+    ],
+    "rest": "One.\n\nTwo."
+  },
+  {
+    "name": "a number twice",
+    "body": "> Objection 1 (open) **A**: a\n> Objection 1 (open) **B**: b",
+    "objections": [
+      {
+        "number": 1,
+        "settled": false,
+        "by": "A",
+        "text": "a"
+      },
+      {
+        "number": 2,
+        "settled": false,
+        "by": "B",
+        "text": "b"
+      }
+    ],
+    "rest": ""
+  },
+  {
+    "name": "escaped words",
+    "body": "> Objection 1 (open) **a\\_b**: R&amp;D \\*no\\* &lt;b&gt;",
+    "objections": [
+      {
+        "number": 1,
+        "settled": false,
+        "by": "a_b",
+        "text": "R&D *no* <b>"
+      }
+    ],
+    "rest": ""
+  },
+  {
+    "name": "inside a fence it is text",
+    "body": "```\n> Objection 1 (open) **A**: a\n```",
+    "objections": [],
+    "rest": "```\n> Objection 1 (open) **A**: a\n```"
+  },
+  {
+    "name": "without a name it is a quote",
+    "body": "> Objection (open): who?",
+    "objections": [],
+    "rest": "> Objection (open): who?"
+  },
+  {
+    "name": "answers stand under what they answer, and go on",
+    "body": "> Objection 1 (open) **Ada**: too wide\n>\n> Answer **Ben \\*QA\\***: it was cut\n> in two\n>\n> answer **佐藤**：はい\n\nThe pitch.\n\n> Answer **Ada**: a plain quote",
+    "objections": [
+      {
+        "number": 1,
+        "settled": false,
+        "by": "Ada",
+        "text": "too wide",
+        "answers": [
+          {
+            "by": "Ben *QA*",
+            "text": "it was cut in two"
+          },
+          {
+            "by": "佐藤",
+            "text": "はい"
+          }
+        ]
+      }
+    ],
+    "rest": "The pitch.\n\n> Answer **Ada**: a plain quote"
+  }
+]

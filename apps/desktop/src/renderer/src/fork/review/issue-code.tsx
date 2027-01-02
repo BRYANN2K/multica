@@ -7,6 +7,7 @@ import { GitBranch, SquarePen } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import type { GitHubPullRequest } from "@multica/core/types";
 import { IssueCodeProvider, type IssueCode } from "@multica/views/platform";
+import { DesignCanvasProvider } from "../design-canvas";
 import { useT } from "@multica/views/i18n";
 import type { ForkIssueWork } from "@shared/fork-workbench";
 import { ChangeMark, LineCounts } from "../shared/change-mark";
@@ -17,7 +18,9 @@ import { useForkSettings } from "../shared/settings-store";
 import type { WorkbenchT } from "../shared/workbench-t";
 import { useIssueRuns, useProofCode } from "../runs/issue-runs";
 import { isPassing } from "../runs/run-model";
+import { TicketChips } from "../tickets/ticket-chips";
 import { TicketsSection } from "../tickets/tickets-section";
+import { PreviewPage } from "../studio/kept-pages";
 import { countRead, isRead, leadFiles, splitPath } from "./review-model";
 import { useReviewStore, viewedOf } from "./review-store";
 
@@ -163,6 +166,8 @@ const ISSUE_CODE: IssueCode = {
   usePullRequest,
   open: (issueId, pr) => openReview(issueId, { pull: pullKey(pr) }),
   Tickets: TicketsSection,
+  TicketChips,
+  Page: PreviewPage,
   useRuns: useIssueRuns,
   useProofCode,
   passing: {
@@ -171,5 +176,9 @@ const ISSUE_CODE: IssueCode = {
 };
 
 export function IssueCodeHost({ children }: { children: ReactNode }) {
-  return <IssueCodeProvider value={ISSUE_CODE}>{children}</IssueCodeProvider>;
+  return (
+    <IssueCodeProvider value={ISSUE_CODE}>
+      <DesignCanvasProvider>{children}</DesignCanvasProvider>
+    </IssueCodeProvider>
+  );
 }

@@ -86,7 +86,7 @@ function ModeSwitch() {
 }
 
 /** Whether something shows on the right of the center, and the button for it. */
-function PanelButton() {
+export function PanelButton() {
   const { t } = useT("window");
   const { isCompact, open: sideOpen } = useSidebar();
   const panelWidth = useWindowStore((state) => state.panelWidth);

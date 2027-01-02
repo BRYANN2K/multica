@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { issuePullRequestSummariesOptions } from "@multica/core/github/queries";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { readChoices } from "@multica/core/issues/choices";
-import { cells, identifiers } from "@multica/core/issues/criteria";
+import { readingOrder, refusedCriteria, sharedFiles, type ReadingLine, type ReadingReason } from "@multica/core/issues/file-order";
 import { countHeld, type CardCriteria } from "@multica/core/issues/proofs";
 import { issueTimelineOptions } from "@multica/core/issues/queries";
 import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
@@ -27,26 +27,13 @@ import { ChangeMark, LineCounts } from "../shared/change-mark";
 import { isOpen } from "../shared/issue-pulls";
 import { openPullsOptions } from "../shared/queries";
 import { splitPath } from "./review-model";
-import { readingOrder, sharedFiles, type ReadingLine, type ReadingReason, type RefusedCriterion } from "./review-order";
 
 const NO_TIMELINE: TimelineEntry[] = [];
 
 export interface Guide {
   criteria: CardCriteria;
   timeline: readonly TimelineEntry[];
-  lines: ReadingLine[];
-}
-
-/** What is written about each criterion that is not held: its sentence, its proof and its verdict. */
-function refusedOf({ rows }: CardCriteria, timeline: readonly TimelineEntry[]): RefusedCriterion[] {
-  return rows
-    .filter(({ verdict }) => verdict && verdict.value !== "held")
-    .map(({ id, text, proof, verdict }) => {
-      const said = (timeline.find((e) => e.id === verdict!.commentId)?.content ?? "")
-        .split("\n")
-        .filter((line) => cells(line)?.some((cell) => identifiers(cell)?.includes(id)));
-      return { id, text: [text ?? "", proof?.text ?? "", proof?.redo ?? "", ...said].join("\n") };
-    });
+  lines: ReadingLine<ForkChangedFile>[];
 }
 
 export function useGuide(issue: Issue, repo: string, number: number, files: readonly ForkChangedFile[], viewed: Record<string, string>): Guide {
@@ -64,7 +51,7 @@ export function useGuide(issue: Issue, repo: string, number: number, files: read
   const { data: read } = useQuery(openPullsOptions(repo, others));
 
   const lines = useMemo(
-    () => readingOrder(files, { viewed, refused: refusedOf(criteria, timeline), shared: sharedFiles(read ?? []) }),
+    () => readingOrder(files, { viewed, refused: refusedCriteria(criteria, timeline), shared: sharedFiles(read ?? []) }),
     [files, viewed, criteria, timeline, read],
   );
   return { criteria, timeline, lines };
@@ -175,7 +162,7 @@ function useReasonText(): (reason: ReadingReason) => string {
 
 const URGENT = new Set<ReadingReason["kind"]>(["moved", "refused", "shared"]);
 
-function Lines({ lines, onFile }: { lines: readonly ReadingLine[]; onFile: (path: string) => void }) {
+function Lines({ lines, onFile }: { lines: readonly ReadingLine<ForkChangedFile>[]; onFile: (path: string) => void }) {
   const { t } = useT("workbench");
   const reasonText = useReasonText();
   const { shown, button } = useFirstRows(lines);

@@ -2,6 +2,7 @@ package issueworkflow
 
 import (
 	"errors"
+	"strings"
 	"testing"
 )
 
@@ -76,6 +77,49 @@ func TestStoredFactoryRoundTripAndOlderWrites(t *testing.T) {
 	}
 }
 
+func TestStepViewIsCheckedAndKept(t *testing.T) {
+	base := func() Definition {
+		return Definition{Steps: []Step{{StatusKey: "todo"}, {StatusKey: "build"}, {StatusKey: "done"}}}
+	}
+	write := func(prev Definition, view *string) (Definition, error) {
+		next := base()
+		err := MergeFactory(&next, prev, FactoryInput{}, map[string]StepFactoryInput{"build": {View: view}}, WorkflowRefs{}, "")
+		return next, err
+	}
+	for _, kind := range ViewKinds {
+		next, err := write(Definition{}, ptr(kind))
+		if err != nil || next.Steps[1].View != kind {
+			t.Fatalf("view %q: %q, %v", kind, next.Steps[1].View, err)
+		}
+	}
+	set, _ := write(Definition{}, ptr("criteria"))
+	raw, err := EncodeFactory(set)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stored := base()
+	ApplyStoredFactory(&stored, raw)
+	if stored.Steps[1].View != "criteria" {
+		t.Fatalf("a step with only a view is not stored: %s", raw)
+	}
+	if next, _ := write(stored, nil); next.Steps[1].View != "criteria" {
+		t.Errorf("a write without the field lost the view: %+v", next.Steps[1])
+	}
+	if next, _ := write(stored, ptr("")); next.Steps[1].View != "" {
+		t.Errorf("an empty view must clear it, got %q", next.Steps[1].View)
+	}
+	var invalid *ValidationError
+	if _, err := write(stored, ptr("hologram")); !errors.As(err, &invalid) {
+		t.Errorf("an unknown view: err = %v", err)
+	}
+	// Written by a newer server: a client echoing it back must still save.
+	newer := base()
+	newer.Steps[1].View = "hologram"
+	if next, err := write(newer, ptr("hologram")); err != nil || next.Steps[1].View != "hologram" {
+		t.Errorf("stored unknown view: %q, %v", next.Steps[1].View, err)
+	}
+}
+
 func TestMergeFactoryRefusesWithAReason(t *testing.T) {
 	cases := map[string]struct {
 		in    FactoryInput
@@ -87,6 +131,7 @@ func TestMergeFactoryRefusesWithAReason(t *testing.T) {
 		"unknown default":   {in: FactoryInput{DefaultLaneKey: ptr("nope")}},
 		"unknown step lane": {steps: map[string]StepFactoryInput{"build": {LaneKeys: &[]string{"nope"}}}},
 		"unknown gate":      {steps: map[string]StepFactoryInput{"build": {Gate: ptr("magic")}}},
+		"unknown view":      {steps: map[string]StepFactoryInput{"build": {View: ptr("magic")}}},
 		"negative returns":  {steps: map[string]StepFactoryInput{"build": {MaxReturns: ptr(-1)}}},
 		"missing child":     {steps: map[string]StepFactoryInput{"build": {ChildWorkflowID: ptr("nope")}}},
 		"child loops back":  {steps: map[string]StepFactoryInput{"build": {ChildWorkflowID: ptr("b")}}, refs: WorkflowRefs{"a": nil, "b": {"c"}, "c": {"a"}}},
@@ -101,5 +146,76 @@ func TestMergeFactoryRefusesWithAReason(t *testing.T) {
 		if !errors.As(err, &invalid) {
 			t.Errorf("%s: err = %v", name, err)
 		}
+	}
+}
+
+func TestStepNameIsItsOwnInsideItsWorkflow(t *testing.T) {
+	base := func() Definition {
+		return Definition{Steps: []Step{{StatusKey: "todo"}, {StatusKey: "build"}, {StatusKey: "done"}}}
+	}
+	write := func(prev Definition, step StepFactoryInput) (Definition, error) {
+		next := base()
+		err := MergeFactory(&next, prev, FactoryInput{}, map[string]StepFactoryInput{"todo": step}, WorkflowRefs{}, "")
+		return next, err
+	}
+	set, err := write(Definition{}, StepFactoryInput{Name: ptr("  Cutting table "), Icon: ptr("hammer")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := EncodeFactory(set)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stored := base()
+	ApplyStoredFactory(&stored, raw)
+	if got := stored.StepName("todo", "To do"); got != "Cutting table" || stored.Steps[0].Icon != "hammer" {
+		t.Fatalf("stored = %q, %q", got, stored.Steps[0].Icon)
+	}
+	if stored.StepName("build", "Building") != "Building" || stored.StepName("gone", "Gone") != "Gone" {
+		t.Error("a step without a name must read as its status")
+	}
+
+	// A client that knows neither field keeps both; an empty value clears.
+	if kept, _ := write(stored, StepFactoryInput{}); kept.Steps[0].Name != "Cutting table" || kept.Steps[0].Icon != "hammer" {
+		t.Errorf("a write without the fields lost them: %+v", kept.Steps[0])
+	}
+	if cleared, _ := write(stored, StepFactoryInput{Name: ptr(""), Icon: ptr("")}); !cleared.Steps[0].StepFactory.empty() {
+		t.Errorf("empty values must clear: %+v", cleared.Steps[0])
+	}
+	for _, bad := range []StepFactoryInput{{Name: ptr(strings.Repeat("a", MaxNameRunes+1))}, {Name: ptr("two\nlines")}, {Icon: ptr("<svg>")}} {
+		var invalid *ValidationError
+		if _, err := write(stored, bad); !errors.As(err, &invalid) {
+			t.Errorf("%+v: err = %v", bad, err)
+		}
+	}
+
+	// The brief calls the step what its workflow does, with the key commands take.
+	brief := Brief(BriefInput{Workflow: stored, StatusKey: "build", IssueIdentifier: "ABC-1", StatusName: func(string) string { return "" }})
+	if !strings.Contains(brief, "`todo` Cutting table") {
+		t.Errorf("brief = %s", brief)
+	}
+}
+
+func TestLaneLetter(t *testing.T) {
+	merge := func(letter string) ([]Lane, error) {
+		return mergeLanes(nil, &[]Lane{{Key: "full", Name: "Full", Letter: letter}})
+	}
+	if lanes, err := merge(" É2 "); err != nil || lanes[0].Letter != "É2" {
+		t.Errorf("lanes = %+v, %v", lanes, err)
+	}
+	if _, err := merge("ABC"); err == nil {
+		t.Error("three characters must be refused")
+	}
+}
+
+func TestLaneNote(t *testing.T) {
+	merge := func(note string) ([]Lane, error) {
+		return mergeLanes(nil, &[]Lane{{Key: "full", Name: "Full", Rule: "for agents", Note: note}})
+	}
+	if lanes, err := merge(" for people "); err != nil || lanes[0].Note != "for people" || lanes[0].Rule != "for agents" {
+		t.Errorf("lanes = %+v, %v", lanes, err)
+	}
+	if _, err := merge(strings.Repeat("a", MaxLaneRuleRunes+1)); err == nil {
+		t.Error("a note longer than a rule must be refused")
 	}
 }

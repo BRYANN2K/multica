@@ -16,6 +16,7 @@ import {
 import { useT } from "../../../i18n";
 import type { SettingsScopeGroupMeta, SettingsTabMeta, VisibleSettingsTab } from "../use-settings-tabs";
 import { SECTION_GROUP, SECTION_IDS, visibleBlocks, type SectionGroup, type SectionId } from "./sections";
+import { useSectionTitle } from "./use-section-title";
 import { simpleSettings, useSettingsState } from "./use-settings-state";
 
 const SECTION_ICON: Record<SectionId, SettingsTabMeta["icon"]> = {
@@ -51,6 +52,7 @@ export function useSimpleNav(before: Nav): Nav {
     [before.tabs],
   );
   const state = useSettingsState(devicePages);
+  const title = useSectionTitle();
 
   return useMemo(() => {
     if (!simple) return before;
@@ -63,7 +65,7 @@ export function useSimpleNav(before: Nav): Nav {
     };
     const sectionMeta = (id: SectionId): VisibleSettingsTab => ({
       value: id,
-      label: t(($) => $.sections.title[id]),
+      label: title(id),
       icon: SECTION_ICON[id],
       wide: WIDE.has(id),
       scopeKey: SECTION_GROUP[id],
@@ -90,5 +92,5 @@ export function useSimpleNav(before: Nav): Nav {
       }
     }
     return { groups, tabs, tabByValue };
-  }, [before, simple, state, t]);
+  }, [before, simple, state, t, title]);
 }

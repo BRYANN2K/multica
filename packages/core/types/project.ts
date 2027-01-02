@@ -1,5 +1,5 @@
-
 import type { ChatMessage } from "./chat";
+import type { ReleaseRoad } from "./handoff";
 
 export type ProjectStatus = "planned" | "in_progress" | "paused" | "completed" | "cancelled";
 
@@ -151,6 +151,18 @@ export interface Project {
    */
   workflow_id?: string | null;
   /**
+   * The workflow whose steps are the project's studios; null without a
+   * pipeline. Optional because older servers do not send it.
+   */
+  pipeline_workflow_id?: string | null;
+  /**
+   * The workflow of a version's task; null for the project's own. Optional
+   * because older servers do not send it.
+   */
+  version_workflow_id?: string | null;
+  /** A question back never opens a finished task again: it makes a new one. */
+  reopen_forbidden?: boolean;
+  /**
    * Set while the project is archived: hidden from default lists and pickers
    * and closed to new issues, otherwise intact. Orthogonal to `status`.
    * Optional because older servers do not send it. (MUL-8861)
@@ -173,6 +185,30 @@ export interface Project {
   checkin_last_outcome?: string | null;
   checkin_last_note?: string | null;
   checkin_next_at?: string | null;
+}
+
+/** A step of a project's pipeline that names a child workflow. */
+export interface ProjectStudio {
+  /** What the pipeline calls the step; absent when it keeps its status's name and icon. */
+  own_name?: string;
+  own_icon?: string;
+  step_key: string;
+  name: string;
+  icon: string;
+  color: string;
+  workflow_id: string;
+  workflow_name: string;
+  /** How many of the project's tasks are in each state. */
+  by_state: Record<string, number>;
+  total: number;
+  /** Without the tasks that ended. A server that does not say it counts them all in `total`. */
+  open?: number;
+}
+
+export interface ProjectPipeline {
+  pipeline_workflow_id: string | null;
+  /** In step order. */
+  studios: ProjectStudio[];
 }
 
 export interface CompactProjectChatResponse {
@@ -252,10 +288,19 @@ export interface ListProjectsResponse {
 // validateAndNormalizeResourceRef on the server and a renderer in the UI.
 //
 // Known types (UI must default-case unknown server-side additions):
-//   - github_repo: cloud-side git checkout, ref = { url, ref?, default_branch_hint?, sparse_paths?, release_branch? }
+//   - github_repo: cloud-side git checkout, ref = { url, ref?, default_branch_hint?, sparse_paths?, release_branch?, release_roads?, design_file? }
 //   - local_directory: agent execution on a specific daemon,
 //     ref = { local_path, daemon_id, label?, execution_mode? }
-export type ProjectResourceType = "github_repo" | "local_directory";
+//   - design_canvas: the project's live design canvas,
+//     ref = { url, workflow_id? }
+export type ProjectResourceType = "github_repo" | "local_directory" | "design_canvas";
+
+export interface DesignCanvasResourceRef {
+  /** Origin + /c/<canvas_id>. */
+  url: string;
+  /** The studio (issue workflow) whose page shows the canvas. */
+  workflow_id?: string;
+}
 
 export interface GithubRepoResourceRef {
   url: string;
@@ -264,6 +309,14 @@ export interface GithubRepoResourceRef {
   sparse_paths?: string[];
   /** The branch the project publishes from: a merge into it puts a version online. */
   release_branch?: string;
+  /**
+   * The ways a version can take. Roads that end on one branch fill in
+   * `release_branch`. Left out of an update, the stored ones are kept; an
+   * empty list removes them.
+   */
+  release_roads?: ReleaseRoad[];
+  /** Path of the file that holds the project's design rules; the default one without it. */
+  design_file?: string;
 }
 
 /**
@@ -296,6 +349,7 @@ export interface LocalDirectoryResourceRef {
 export type ProjectResourceRef =
   | GithubRepoResourceRef
   | LocalDirectoryResourceRef
+  | DesignCanvasResourceRef
   | Record<string, unknown>;
 
 export interface ProjectResource {

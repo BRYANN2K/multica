@@ -118,7 +118,7 @@ function TicketRow({ issueId, item, onUnlink }: { issueId: string; item: IssueTi
 }
 
 /** Tickets the text names. Naming one is not covering it, so the person says which. */
-function Suggested({ tickets, onLink }: { tickets: IssueTicket[]; onLink: (tickets: IssueTicket[]) => void }) {
+export function Suggested({ tickets, onLink }: { tickets: IssueTicket[]; onLink: (tickets: IssueTicket[]) => void }) {
   const { t } = useT("workbench");
   const [open, setOpen] = useState(false);
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
@@ -180,7 +180,7 @@ function Suggested({ tickets, onLink }: { tickets: IssueTicket[]; onLink: (ticke
 }
 
 /** The account is connected once, in the settings: an issue only points there. */
-function ConnectLinear() {
+export function ConnectLinear() {
   const { t } = useT("workbench");
   return (
     <div className="mx-2 mt-1 flex items-center gap-2 rounded-md border px-2 py-1.5 text-caption">
@@ -266,7 +266,7 @@ export function TicketsSection({ issueId }: { issueId: string }) {
   );
 }
 
-function AddTicket({
+export function AddTicket({
   linear,
   focus,
   onLink,

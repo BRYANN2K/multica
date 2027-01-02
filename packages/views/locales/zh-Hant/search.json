@@ -2,6 +2,7 @@
   "title": "命令列",
   "description": "搜尋、執行命令，或把工作交給 AI 代理",
   "placeholder": "搜尋，或輸入要做的事...",
+  "studio_placeholder": "任務、Issue、設定、命令...",
   "page_placeholder": "篩選...",
   "breadcrumb_aria": "目前選單",
   "groups": {

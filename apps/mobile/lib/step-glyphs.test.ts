@@ -7,7 +7,7 @@ const shared = readFileSync(path.resolve(__dirname, "../../../packages/ui/icons/
 
 describe("step drawings copied from the shared icons", () => {
   it("has every name a status can carry", () => {
-    expect(Object.keys(STEP_GLYPHS)).toHaveLength(57);
+    expect(Object.keys(STEP_GLYPHS)).toHaveLength(63);
   });
 
   it("draws each path exactly as web and desktop do", () => {

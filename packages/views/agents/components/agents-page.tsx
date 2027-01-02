@@ -52,6 +52,7 @@ import {
 } from "@multica/ui/components/ui/tooltip";
 import { TruncatedTooltip } from "@multica/ui/components/common/truncated-tooltip";
 import { useNavigation } from "../../navigation";
+import { useInStudio } from "../../window/window-host";
 import { ActorAvatar } from "../../common/actor-avatar";
 import { ProviderLogo } from "../../runtimes/components/provider-logo";
 import {
@@ -183,6 +184,7 @@ export function rowMatchesFilters(
  */
 import { isAccessChangeReady } from "@multica/core/agents";
 import { AgentBatchToolbar } from "./agent-batch-toolbar";
+import { AgentCards } from "./agent-cards";
 import { AgentsIntro } from "./agents-intro";
 export { isAccessChangeReady };
 
@@ -466,7 +468,15 @@ function LastActiveCell({ row }: { row: AgentListRow }) {
 
 // Page
 
+/** In the Studio frame the agents are cards first, and the table is one link away. */
 export function AgentsPage(_props: AgentsPageProps = {}) {
+  const studio = useInStudio();
+  const { searchParams } = useNavigation();
+  const table = <AgentsTable />;
+  return studio && searchParams.get("view") !== "table" ? <AgentCards otherwise={table} /> : table;
+}
+
+function AgentsTable() {
   const { t } = useT("agents");
   const locale = useLocale();
   const wsId = useWorkspaceId();

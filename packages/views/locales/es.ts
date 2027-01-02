@@ -19,14 +19,17 @@ import esPlan from "./es/plan.json";
 import esWorkbench from "./es/workbench.json";
 import esWindow from "./es/window.json";
 import esFactory from "./es/factory.json";
+import esDossier from "./es/dossier.json";
 import esPanel from "./es/panel.json";
 import esFirst from "./es/first.json";
 import esModel from "./es/model.json";
 import esSoul from "./es/soul.json";
 import esTasks from "./es/tasks.json";
+import esTaskchat from "./es/taskchat.json";
 import esPilot from "./es/pilot.json";
 import esReview from "./es/review.json";
 import esAutopilots from "./es/autopilots.json";
+import esAutomations from "./es/automations.json";
 import esSkills from "./es/skills.json";
 import esChat from "./es/chat.json";
 import esModals from "./es/modals.json";
@@ -36,6 +39,7 @@ import esUsage from "./es/usage.json";
 import esUi from "./es/ui.json";
 import esSquads from "./es/squads.json";
 import esBilling from "./es/billing.json";
+import esDelivery from "./es/delivery.json";
 
 const resources: LocaleResources = {
   docs: esDocs,
@@ -58,14 +62,17 @@ const resources: LocaleResources = {
   workbench: esWorkbench,
   window: esWindow,
   factory: esFactory,
+  dossier: esDossier,
   panel: esPanel,
   first: esFirst,
   model: esModel,
   soul: esSoul,
   tasks: esTasks,
+  taskchat: esTaskchat,
   pilot: esPilot,
   review: esReview,
   autopilots: esAutopilots,
+  automations: esAutomations,
   skills: esSkills,
   chat: esChat,
   modals: esModals,
@@ -75,6 +82,7 @@ const resources: LocaleResources = {
   ui: esUi,
   squads: esSquads,
   billing: esBilling,
+  delivery: esDelivery,
 };
 
 export default resources;

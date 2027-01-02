@@ -1,7 +1,7 @@
 // The panel on the right of every tab: the project's files, a search through
 // their content, and what is not committed yet.
 
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useContext, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronsDownUp, FolderGit2, GitBranch, RefreshCw, Search, X } from "@multica/ui/icons";
 import { isImeComposing } from "@multica/core/utils";
@@ -32,7 +32,7 @@ import { useSource } from "../shared/use-source";
 import { useWorkbenchStore, type FilesPanelTab } from "../shared/workbench-store";
 import { splitPath, treeOrder } from "../review/review-model";
 import { useReviewStore } from "../review/review-store";
-import { Directory, FileRow, openFromClick } from "./file-tree";
+import { Directory, FileRow, FilesInPlace, useOpenFromClick } from "./file-tree";
 import { useFilesStore } from "./files-store";
 
 const PANEL_WIDTH = 300;
@@ -43,6 +43,8 @@ const UNCOMMITTED = { kind: "working", area: "all" } as const;
 /** Path of the file shown by the tab in front, when it belongs to `root`. */
 function useActiveFile(root: string): string {
   const url = useActiveTabUrl() ?? "";
+  const place = useContext(FilesInPlace);
+  if (place) return place.file?.root === root ? place.file.path : "";
   const { pathname, suffix } = splitTabUrl(url);
   if (pathname.split("/")[2] !== "file") return "";
   const query = new URLSearchParams(suffix);
@@ -90,7 +92,8 @@ function OpenPanel({ className }: { className?: string }) {
   );
 }
 
-function PanelBody({ source }: { source: ForkProjectEntry }) {
+/** The files of one folder, a search in them and what is not committed. */
+export function PanelBody({ source }: { source: ForkProjectEntry }) {
   const { t } = useT("workbench");
   const root = source.path;
   const client = useQueryClient();
@@ -263,6 +266,7 @@ function Highlighted({ text, query }: { text: string; query: string }) {
 
 function SearchTab({ root, gitRef }: { root: string; gitRef: string }) {
   const { t } = useT("workbench");
+  const openFromClick = useOpenFromClick();
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");
   useEffect(() => {
