@@ -360,6 +360,24 @@ func (h *Handler) stepWords(ctx context.Context, issue db.Issue, key string) str
 	return cmp.Or(h.stepName(ctx, issue, key), issuestatus.KeyWords(key))
 }
 
+// nameNoticeSteps adds the names a notice's steps have of their own in the
+// task's workflow. The app puts them before the names it knows for a status.
+func (h *Handler) nameNoticeSteps(ctx context.Context, issue db.Issue, values map[string]any) {
+	for _, field := range []string{"step", "target"} {
+		key, _ := values[field].(string)
+		if key == "" {
+			continue
+		}
+		def, _, err := h.workflowDefinition(ctx, issue)
+		if err != nil || def == nil {
+			return
+		}
+		if own := def.StepName(key, ""); own != "" {
+			values[field+"_own_name"] = own
+		}
+	}
+}
+
 func (h *Handler) lastIssueStatusMover(ctx context.Context, issue db.Issue) string {
 	if last, err := h.Queries.GetLastIssueStatusChange(ctx, issue.ID); err == nil && last.ActorID.Valid {
 		return h.actorDisplayName(ctx, issue.WorkspaceID, last.ActorType.String, last.ActorID)

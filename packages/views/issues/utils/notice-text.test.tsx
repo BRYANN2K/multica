@@ -56,6 +56,11 @@ describe("useLocalizedNotices", () => {
     }
   });
 
+  it("names a step as the workflow of the task does, before its status", () => {
+    const [out] = read([entry({ code: "run_not_started", values: { step: "todo", step_name: "Raw note", step_own_name: "Raw note" } })], "fr");
+    expect(out!.notice_text).toContain("Raw note");
+  });
+
   it("falls back to the stored names when the workspace has none", () => {
     const [out] = read([
       entry({

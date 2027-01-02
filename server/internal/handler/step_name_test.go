@@ -34,6 +34,16 @@ func TestStepNameIsUsedInsideItsWorkflow(t *testing.T) {
 		t.Errorf("brief = %s", preview.Brief)
 	}
 
+	issue, err := testHandler.Queries.GetIssue(t.Context(), parseUUID(issueID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	notice := map[string]any{"step": fx.work, "target": fx.look}
+	testHandler.nameNoticeSteps(t.Context(), issue, notice)
+	if notice["target_own_name"] != "Spiegelprobe" || notice["step_own_name"] != nil {
+		t.Errorf("notice = %v", notice)
+	}
+
 	// A client that knows neither field saves whole steps without them, and a
 	// draft that does not name them publishes the same.
 	bare := statusSteps("backlog", "todo", fx.work, fx.look, fx.ship, "blocked")
