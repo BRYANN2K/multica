@@ -40,10 +40,9 @@ export function useFirstSteps(project: Project | null, studio?: string | null, l
   const point = kind && kind.studio === chosen ? kind.point : null;
   const workflow = chosen?.workflow ?? (project ? resolveProjectWorkflow(workflows, project) : defaultWorkflow(workflows));
   const lane = point?.lane_key;
-  const next = entryStep(
-    workflow && lane ? { ...workflow, steps: workflow.steps.filter((step) => !(step as FactoryStep).lane_keys?.length || (step as FactoryStep).lane_keys!.includes(lane)) } : workflow,
-    isParked,
-  );
+  const road = workflow && lane ? { ...workflow, steps: workflow.steps.filter((step) => !(step as FactoryStep).lane_keys?.length || (step as FactoryStep).lane_keys!.includes(lane)) } : workflow;
+  const next = entryStep(road, isParked);
+  const withAgent = (step: FactoryStep | null | undefined) => (step?.handler?.type === "agent" && step.handler.id ? { status: step.status_key, agentId: step.handler.id } : null);
   const parked = workflow?.steps.find(({ status_key }) => isParked(status_key))?.status_key;
   return {
     /** Made before that is known, a task could start its agent. */
@@ -58,7 +57,9 @@ export function useFirstSteps(project: Project | null, studio?: string | null, l
     point,
     /** The workflow the task follows, which names its steps. */
     workflow,
-    next: next?.handler?.type === "agent" && next.handler.id ? { status: next.status_key, agentId: next.handler.id } : null,
+    next: withAgent(next),
+    /** Where a discussion begins: the first step an agent holds, past the person's own. */
+    talk: withAgent(road?.steps.find((step) => !isParked(step.status_key) && withAgent(step))),
   };
 }
 

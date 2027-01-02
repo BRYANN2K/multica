@@ -90,7 +90,7 @@ export function MakeBox({
 
   // One issue, in a pipeline: it is talked about where the work begins, and the form waits behind.
   const where = studio && onOpen && !several ? steps.studio : null;
-  const begin = where ? steps.next : null;
+  const begin = where ? steps.talk : null;
 
   const run = (split: boolean, discuss = false) => {
     if (busy || !steps.ready || !title) return;
