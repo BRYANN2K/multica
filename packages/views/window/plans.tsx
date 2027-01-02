@@ -94,7 +94,7 @@ function WindowLine({ view }: { view: RateLimitWindowView }) {
       ? t(($) => $.plans.hours, { count: minutes / 60 })
       : text.shortLabel(view.window);
   return (
-    <div data-slot="plan-window" title={text.reset(view) ?? undefined} className="grid grid-cols-[minmax(3.875rem,auto)_minmax(0,1fr)_minmax(2.5rem,auto)] items-center gap-2.5 text-muted-foreground">
+    <div data-slot="plan-window" title={text.reset(view) ?? undefined} className="grid grid-cols-[minmax(3.875rem,auto)_minmax(0,1fr)_minmax(2.5rem,auto)] items-center gap-2 text-muted-foreground">
       <span className="max-w-32 truncate">{label}</span>
       <span aria-hidden className={cn("h-1 overflow-hidden rounded-full", view.remaining === undefined ? "border border-dashed border-foreground/25" : "bg-foreground/15")}>
         {view.remaining !== undefined && (
@@ -161,8 +161,8 @@ function PlanDetails({ plan, agents, failed, now }: { plan: Plan; agents: readon
   ].filter((fact): fact is string => !!fact);
 
   return (
-    <section aria-label={plan.name} className="grid gap-2 border-t px-4 py-2.5 first-of-type:border-t-0">
-      <header className="flex items-center gap-2.5">
+    <section aria-label={plan.name} className="grid gap-2 border-t px-4 py-3 first-of-type:border-t-0">
+      <header className="flex items-center gap-2">
         <ProviderLogo provider={plan.provider} className="size-4 shrink-0" />
         <strong className="shrink-0 text-label font-semibold">{plan.name}</strong>
         {!plan.online && <span className="shrink-0 text-warning">{text.t(($) => $.health.offline.label)}</span>}
@@ -226,7 +226,7 @@ function PlansContent({
         <AppLink
           href={paths.usage()}
           onClick={onUsage}
-          className={cn("flex h-8 items-center gap-2.5 rounded-md px-2.5 text-body text-foreground hover:bg-surface-hover", SIDE_FOCUS)}
+          className={cn("flex h-8 items-center gap-2 rounded-md px-2.5 text-body text-foreground hover:bg-surface-hover", SIDE_FOCUS)}
         >
           <Gauge aria-hidden className="size-4" />
           {t(($) => $.studio.usage)}

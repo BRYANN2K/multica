@@ -8,7 +8,7 @@ import { ChevronRight } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { AppLink } from "../../navigation";
 
-const LINE = "flex min-h-13 w-full min-w-0 scroll-mt-6 items-center gap-3 px-3.5 py-2.5 text-left text-body first:rounded-t-xl last:rounded-b-xl";
+const LINE = "flex min-h-13 w-full min-w-0 scroll-mt-6 items-center gap-3 px-4 py-2 text-left text-body first:rounded-t-xl last:rounded-b-xl";
 const WAY =
   "cursor-pointer hover:bg-surface-hover outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring data-[flash=true]:bg-surface-selected";
 
