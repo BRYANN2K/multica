@@ -190,6 +190,7 @@ func TestProjectPipelineCountsMatchFactoryLive(t *testing.T) {
 	queued := createFactoryIssueForTest(t, projectID, "count queued", "in_progress", own)
 	createFactoryIssueForTest(t, projectID, "count inherited", "todo", nil)
 	createFactoryIssueForTest(t, projectID, "count own", "todo", own)
+	createFactoryIssueForTest(t, projectID, "count ended", "done", nil)
 	createFactoryIssueForTest(t, otherID, "count elsewhere", "todo", nil)
 	createFactoryIssueForTest(t, otherID, "count elsewhere own", "todo", own)
 	agentID := createHandlerTestAgent(t, "pipeline-count-agent", nil)
@@ -214,7 +215,7 @@ func TestProjectPipelineCountsMatchFactoryLive(t *testing.T) {
 				byState[state] += n
 			}
 		}
-		if studio.Total != 2 || studio.Total != total || fmt.Sprint(studio.ByState) != fmt.Sprint(byState) {
+		if studio.Open != 2 || studio.Total != total || fmt.Sprint(studio.ByState) != fmt.Sprint(byState) {
 			t.Errorf("studio %d = %d %v, live = %d %v", i, studio.Total, studio.ByState, total, byState)
 		}
 	}

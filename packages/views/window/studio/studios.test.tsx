@@ -59,6 +59,15 @@ describe("useProjectStudios", () => {
     expect(screen.getByText("none")).toBeInTheDocument();
   });
 
+  it("counts the open tasks, and all of them for a server that does not say which are", () => {
+    const Counts = () => <p>{useProjectStudios("ws", "a")?.studios.map((s) => s.total).join("/")}</p>;
+    mountInWorkspace(<Counts />, (qc) => {
+      statuses(qc);
+      qc.setQueryData(projectPipelineOptions("ws", "a").queryKey, pipeline({ ...studio("shape", 9), open: 2 }, studio("gone", 4)));
+    });
+    expect(screen.getByText("2/4")).toBeInTheDocument();
+  });
+
   it("shows nothing without a pipeline or without the endpoint", async () => {
     api.getProjectPipeline.mockRejectedValue(Object.assign(new Error("gone"), { status: 404 }));
     mountInWorkspace(<Shown />, (qc) => {

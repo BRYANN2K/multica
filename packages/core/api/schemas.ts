@@ -2238,6 +2238,7 @@ const ProjectStudioSchema = z.object({
   workflow_name: z.string().default("").catch(""),
   by_state: z.record(z.string(), z.number()).default({}).catch({}),
   total: z.number().default(0).catch(0),
+  open: z.number().optional().catch(undefined),
 }).loose();
 
 export const ProjectPipelineSchema = z.object({

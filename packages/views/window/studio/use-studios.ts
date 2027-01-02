@@ -52,7 +52,7 @@ export function useStudioList(wsId: string, raw: readonly ProjectStudio[] | unde
           icon: catalog.iconOf(key),
           color: paletteColor(catalog.colorOf(key)) ?? undefined,
           hex: entry?.color ?? null,
-          total: studio.total,
+          total: studio.open ?? studio.total,
         };
       }),
     [raw, catalog, labelOf],

@@ -191,6 +191,8 @@ export interface ProjectStudio {
   /** How many of the project's tasks are in each state. */
   by_state: Record<string, number>;
   total: number;
+  /** Without the tasks that ended. A server that does not say it counts them all in `total`. */
+  open?: number;
 }
 
 export interface ProjectPipeline {

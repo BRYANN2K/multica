@@ -168,7 +168,9 @@ function Projects({ wsId, projects, decisions }: { wsId: string; projects: reado
   return (
     <Card title={t(($) => $.studio.projects)} empty={projects.length === 0 ? t(($) => $.side.no_project) : null}>
       {shown.map((project, index) => {
-        const studios = (pipelines[index]?.data?.studios ?? []).filter((studio) => studio.total > 0);
+        const studios = (pipelines[index]?.data?.studios ?? [])
+          .map((studio) => ({ ...studio, count: studio.open ?? studio.total }))
+          .filter((studio) => studio.count > 0);
         const waiting = counted ? list.filter((decision) => decisionProject(decision) === project.id).length : 0;
         return (
           <li key={project.id}>
@@ -178,14 +180,14 @@ function Projects({ wsId, projects, decisions }: { wsId: string; projects: reado
                 {studios.length > 0 && (
                   <span
                     role="img"
-                    aria-label={studios.map((studio) => `${statusLabel(studio.step_key)} ${studio.total}`).join(", ")}
+                    aria-label={studios.map((studio) => `${statusLabel(studio.step_key)} ${studio.count}`).join(", ")}
                     className="mt-1 flex h-1 gap-0.5"
                   >
                     {studios.map((studio) => (
                       <span
                         key={studio.step_key}
                         className="rounded-full bg-muted-foreground"
-                        style={{ flexGrow: studio.total, backgroundColor: paletteColor(statuses.colorOf(studio.step_key)) ?? undefined }}
+                        style={{ flexGrow: studio.count, backgroundColor: paletteColor(statuses.colorOf(studio.step_key)) ?? undefined }}
                       />
                     ))}
                   </span>

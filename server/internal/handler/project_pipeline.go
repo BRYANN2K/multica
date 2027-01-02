@@ -21,6 +21,8 @@ type projectStudioResponse struct {
 	WorkflowName string         `json:"workflow_name"`
 	ByState      map[string]int `json:"by_state"`
 	Total        int            `json:"total"`
+	// Open leaves out the tasks that ended, which Total keeps counting.
+	Open int `json:"open"`
 }
 
 // GetProjectPipeline is GET /api/projects/{id}/pipeline: the studios of the
@@ -107,7 +109,7 @@ func (h *Handler) GetProjectPipeline(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for _, g := range groups {
-		child, state, _ := judge.task(g.row)
+		child, state, open := judge.task(g.row)
 		if child < 0 {
 			continue
 		}
@@ -116,6 +118,9 @@ func (h *Handler) GetProjectPipeline(w http.ResponseWriter, r *http.Request) {
 		}
 		for _, i := range byChild[child] {
 			studios[i].Total += g.count
+			if open {
+				studios[i].Open += g.count
+			}
 			studios[i].ByState[state] += g.count
 		}
 	}
