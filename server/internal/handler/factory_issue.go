@@ -78,8 +78,10 @@ func (h *Handler) SetIssueLane(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	updated, err := h.Queries.SetIssueLane(ctx, db.SetIssueLaneParams{ID: issue.ID, WorkspaceID: issue.WorkspaceID, LaneKey: lane})
+	updated, err := h.setLane(h.withWakeupActor(r).Context(), issue, lane)
 	switch {
+	case writeIssueWorkflowError(w, err):
+		return
 	case errors.Is(err, pgx.ErrNoRows):
 		// Already on that lane.
 	case err != nil:

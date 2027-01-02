@@ -300,6 +300,14 @@ func (h *Handler) SetIssueDossierStart(w http.ResponseWriter, r *http.Request) {
 		failed(err)
 		return
 	}
+	if plan.lane != "" {
+		if err := checkLane(ctx, qtx, current, plan.lane); err != nil {
+			if !writeIssueWorkflowError(w, err) {
+				failed(err)
+			}
+			return
+		}
+	}
 	content, err := plan.layout(current.Description.String, nil)
 	if err != nil {
 		writeStartError(w, err)
@@ -329,6 +337,9 @@ func (h *Handler) SetIssueDossierStart(w http.ResponseWriter, r *http.Request) {
 			h.syncIssueDescriptionCollab(r, client, current, updated, actorType, actorID)
 		}
 		h.publishIssueDescriptionUpdated(ctx, current, updated, actorType, actorID, nil)
+	}
+	if updated.LaneKey != current.LaneKey {
+		h.releaseModelWaits(ctx, updated.WorkspaceID, updated.ID)
 	}
 	h.publishIssueSnapshots(ctx, []db.Issue{updated}, actorType, actorID)
 	h.writeDossier(w, r, updated)
