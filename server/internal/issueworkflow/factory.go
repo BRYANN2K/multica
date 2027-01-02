@@ -61,6 +61,9 @@ type Lane struct {
 	// Rule says in plain words when a task takes this lane; the agent that
 	// sorts tasks reads it.
 	Rule string `json:"rule,omitempty"`
+	// Upkeep marks the lane of what automations find, which their tasks take
+	// unless the automation names another.
+	Upkeep bool `json:"upkeep,omitempty"`
 }
 
 // Zone is a named group of consecutive steps.
@@ -470,6 +473,7 @@ func mergeLanes(prev []Lane, given *[]Lane) ([]Lane, error) {
 		return nil, invalid("a workflow can have at most %d lanes", MaxLanes)
 	}
 	seen := map[string]bool{}
+	upkeep := ""
 	lanes := make([]Lane, 0, len(*given))
 	for _, l := range *given {
 		l.Key, l.Name, l.Color, l.Rule = strings.TrimSpace(l.Key), strings.TrimSpace(l.Name), strings.TrimSpace(l.Color), strings.TrimSpace(l.Rule)
@@ -491,6 +495,12 @@ func mergeLanes(prev []Lane, given *[]Lane) ([]Lane, error) {
 				return nil, invalid("lane color must be a 6-digit hex value like #3b82f6")
 			}
 			l.Color = "#" + strings.ToLower(strings.TrimPrefix(l.Color, "#"))
+		}
+		if l.Upkeep {
+			if upkeep != "" {
+				return nil, invalid("lanes %q and %q cannot both be the one for upkeep", upkeep, l.Key)
+			}
+			upkeep = l.Key
 		}
 		lanes = append(lanes, l)
 	}
@@ -556,6 +566,16 @@ func (d Definition) LaneOf(issueLane string) (Lane, bool) {
 // statuses are on every path.
 func (s Step) Takes(laneKey string) bool {
 	return IsFixed(s.StatusKey) || len(s.LaneKeys) == 0 || slices.Contains(s.LaneKeys, laneKey)
+}
+
+// UpkeepLane is the key of the lane for what automations find, empty without one.
+func (d Definition) UpkeepLane() string {
+	for _, l := range d.Lanes {
+		if l.Upkeep {
+			return l.Key
+		}
+	}
+	return ""
 }
 
 // ForLane is the workflow as one task sees it: without the steps its lane does

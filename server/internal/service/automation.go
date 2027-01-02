@@ -206,6 +206,9 @@ type AutomationPlaceInput struct {
 	// StudioWorkflowID and LaneKey are the choice, either may be empty.
 	StudioWorkflowID string
 	LaneKey          string
+	// Propose fills an empty choice: the studio that changes the code, and its
+	// lane for upkeep. Only a task born from a finding takes such a road.
+	Propose bool
 	// AssigneeType and AssigneeID hold the task until a step hands it on.
 	AssigneeType string
 	AssigneeID   pgtype.UUID
@@ -215,6 +218,8 @@ type AutomationPlaceInput struct {
 type Studio struct {
 	StatusKey  string
 	WorkflowID string
+	// ChangesCode is set when one of its steps shows the changes as they are made.
+	ChangesCode bool
 }
 
 // ProjectStudios lists the studios of the project's pipeline, in step order.
@@ -240,9 +245,15 @@ func ProjectStudios(ctx context.Context, q *db.Queries, project db.Project) ([]S
 	}
 	out := []Studio{}
 	for _, step := range def.Steps {
-		if _, ok := known[step.ChildWorkflowID]; ok {
-			out = append(out, Studio{StatusKey: step.StatusKey, WorkflowID: step.ChildWorkflowID})
+		row, ok := known[step.ChildWorkflowID]
+		if !ok {
+			continue
 		}
+		studio, err := issueworkflow.Decode(row)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, Studio{StatusKey: step.StatusKey, WorkflowID: step.ChildWorkflowID, ChangesCode: slices.ContainsFunc(studio.Steps, func(s issueworkflow.Step) bool { return s.View == "changes" })})
 	}
 	return out, nil
 }
@@ -266,6 +277,15 @@ func ResolveAutomationPlace(ctx context.Context, q *db.Queries, in AutomationPla
 		}
 	}
 
+	if in.Propose && in.StudioWorkflowID == "" && in.LaneKey == "" {
+		studios, err := ProjectStudios(ctx, q, out.Project)
+		if err != nil {
+			return out, err
+		}
+		if i := slices.IndexFunc(studios, func(s Studio) bool { return s.ChangesCode }); i >= 0 {
+			in.StudioWorkflowID = studios[i].WorkflowID
+		}
+	}
 	if in.StudioWorkflowID != "" {
 		studios, err := ProjectStudios(ctx, q, out.Project)
 		if err != nil {
@@ -308,6 +328,9 @@ func ResolveAutomationPlace(ctx context.Context, q *db.Queries, in AutomationPla
 			out.Problem = PlaceLaneGone
 		}
 		return out, nil
+	}
+	if in.Propose && in.LaneKey == "" && out.StudioID.Valid {
+		in.LaneKey = def.UpkeepLane()
 	}
 	if in.LaneKey != "" {
 		if !slices.ContainsFunc(def.Lanes, func(l issueworkflow.Lane) bool { return l.Key == in.LaneKey }) {

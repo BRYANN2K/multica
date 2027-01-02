@@ -121,7 +121,7 @@ export function Road({ autopilot, canWrite }: { autopilot: Autopilot; canWrite: 
                 value={road.studio_workflow_id}
                 onValueChange={(studio) => void choose({ studio, lane: "" })}
               >
-                <DropdownMenuRadioItem value="">{t(($) => $.road.project_workflow)}</DropdownMenuRadioItem>
+                {!road.proposes && <DropdownMenuRadioItem value="">{t(($) => $.road.project_workflow)}</DropdownMenuRadioItem>}
                 {road.studios.map((studio) => (
                   <DropdownMenuRadioItem key={studio.workflow_id} value={studio.workflow_id}>
                     {names.statusOf(studio.status_key).name}
