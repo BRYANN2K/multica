@@ -165,7 +165,7 @@ func askKey(later, asked pgtype.UUID, studio, question string) string {
 	if asked.Valid {
 		who = uuidToString(asked)
 	}
-	sum := sha256.Sum256([]byte(criterionKey(question)))
+	sum := sha256.Sum256([]byte(criterionKey(verdictCriterion, question)))
 	return "ask:" + uuidToString(later) + ":" + who + ":" + hex.EncodeToString(sum[:16])
 }
 

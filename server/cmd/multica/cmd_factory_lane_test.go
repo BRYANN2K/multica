@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 )
 
 // An agent reads the refusal from the command's error.
@@ -66,5 +67,45 @@ func TestWorkflowUpdateSavesADraft(t *testing.T) {
 	if line != "PUT /api/issue-workflows/"+handoffWorkflowID+"/draft" || sent["description"] != "Neu" || sent["name"] != "Atelier" ||
 		sent["base_version"] != "v1" || sent["base_draft_version"] != "" || sent["steps"] == nil || sent["lanes"] == nil || sent["owner_id"] != nil {
 		t.Fatalf("%s %v", line, sent)
+	}
+}
+
+func TestIssueCaseSetNamesWhatItRecords(t *testing.T) {
+	var sent map[string][]map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			_ = json.NewDecoder(r.Body).Decode(&sent)
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"id": handoffIssueID, "identifier": "WRK-1"})
+	}))
+	t.Cleanup(srv.Close)
+	t.Setenv("MULTICA_SERVER_URL", srv.URL)
+	t.Setenv("MULTICA_WORKSPACE_ID", "ws-1")
+	t.Setenv("MULTICA_TOKEN", "test-token")
+	run := func(flags ...string) error {
+		cmd := &cobra.Command{Use: "set"}
+		cmd.Flags().AddFlagSet(issueCaseSetCmd.Flags())
+		issueCaseSetCmd.Flags().VisitAll(func(f *pflag.Flag) { _ = f.Value.Set(f.DefValue); f.Changed = false })
+		if err := cmd.ParseFlags(flags); err != nil {
+			t.Fatal(err)
+		}
+		return runIssueCaseSet(cmd, []string{handoffIssueID})
+	}
+	if err := run("--case", "Twice", "--result", "fail", "--blocking"); err != nil {
+		t.Fatal(err)
+	}
+	if got := sent["verdicts"][0]; got["kind"] != "case" || got["result"] != "fail" || got["blocking"] != true {
+		t.Fatalf("sent = %v", got)
+	}
+	if err := run("--annoyance", "It moves"); err != nil {
+		t.Fatal(err)
+	}
+	if got := sent["verdicts"][0]; got["kind"] != "annoyance" || got["criterion"] != "It moves" {
+		t.Fatalf("sent = %v", got)
+	}
+	for _, flags := range [][]string{{}, {"--case", "a"}, {"--case", "a", "--annoyance", "b"}, {"--case", "a", "--result", "pass", "--blocking"}, {"--annoyance", "b", "--result", "fail"}} {
+		if run(flags...) == nil {
+			t.Errorf("%v was accepted", flags)
+		}
 	}
 }

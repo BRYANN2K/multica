@@ -19,6 +19,8 @@ start = "pnpm dev --port $MULTICA_PORT"
 start = "pnpm worker"
 url = ""
 ttl = "2h"
+alone = true
+data = " Demo   data "
 `))
 	if err != nil {
 		t.Fatalf("ParseConfig: %v", err)
@@ -28,7 +30,7 @@ ttl = "2h"
 		t.Fatalf("web = %+v", web)
 	}
 	worker := cfg.Environments["worker"]
-	if worker.URL != "" || worker.Ready != "" || worker.TTL != 2*time.Hour {
+	if worker.URL != "" || worker.Ready != "" || worker.TTL != 2*time.Hour || !worker.Alone || worker.Data != "Demo data" || web.Alone || web.Data != "" {
 		t.Fatalf("worker = %+v, want no URL and a 2h TTL", worker)
 	}
 	if got := strings.Join(cfg.Names(), ","); got != "web,worker" {
@@ -42,6 +44,7 @@ ttl = "2h"
 func TestParseConfigRejects(t *testing.T) {
 	cases := map[string]string{
 		"no environments": ``,
+		"data too long":   "[environments.web]\nstart = \"x\"\ndata = \"" + strings.Repeat("a", 121) + "\"",
 		"bad name":        "[environments.Web]\nstart = \"x\"",
 		"no start":        "[environments.web]\nlabel = \"x\"",
 		"ttl too long":    "[environments.web]\nstart = \"x\"\nttl = \"720h\"",

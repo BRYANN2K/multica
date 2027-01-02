@@ -880,6 +880,9 @@ type BriefInput struct {
 	// The zero value renders the status map, whose rules the runtime brief
 	// states (MUL-9913). LegacyRuntimeRules implies the command list.
 	StepCommands bool
+	// Rule is said to every agent on the issue, whatever its step. Empty says
+	// nothing.
+	Rule string
 }
 
 // Brief renders what an agent reads about the issue's project workflow: the
@@ -895,6 +898,11 @@ type BriefInput struct {
 // and instructions are user-authored, so control characters are dropped and
 // names are kept to one line.
 func Brief(in BriefInput) string {
+	if in.Rule != "" {
+		rule := in.Rule
+		in.Rule = ""
+		return strings.TrimRight(Brief(in), "\n") + "\n\n" + rule + "\n"
+	}
 	if !in.StepCommands && !in.LegacyRuntimeRules {
 		return statusMapBrief(in)
 	}

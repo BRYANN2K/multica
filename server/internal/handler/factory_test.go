@@ -927,3 +927,46 @@ func TestFactoryDraftCreatesNewStatusesAtPublish(t *testing.T) {
 		t.Errorf("next of review = %q, want %q", got, key)
 	}
 }
+
+// What was tried beyond the criteria is kept apart from them: an app that only
+// knows criteria never shows a case as one.
+func TestIssueCasesStayApartFromTheCriteria(t *testing.T) {
+	if testHandler == nil {
+		t.Skip("database not available")
+	}
+	_, projectID := createFactoryWorkflowForTest(t, "Factory: cases", factoryStepsForTest())
+	issueID := createFactoryIssueForTest(t, projectID, "Cases", "in_progress", nil)
+	type answer struct {
+		Verdicts []issueVerdictResponse `json:"verdicts"`
+		Cases    []issueVerdictResponse `json:"cases"`
+	}
+	set := func(line map[string]any) *testutil.Response {
+		return testutil.Call(t, testHandler.SetIssueVerdicts, factoryIssueRequest("PUT", issueID, "/verdicts", map[string]any{"verdicts": []map[string]any{line}}))
+	}
+	var got answer
+	set(map[string]any{"criterion": "Two exports at once", "result": "running"}).Want(http.StatusOK)
+	set(map[string]any{"criterion": "Two exports at once", "kind": "case", "result": "unknown"}).Want(http.StatusOK)
+	set(map[string]any{"criterion": "The button moves", "kind": "annoyance"}).Want(http.StatusOK)
+	set(map[string]any{"criterion": "Two exports at once", "kind": "case", "result": "fail", "blocking": true, "note": "empty file"}).
+		Want(http.StatusOK).JSON(&got)
+	if len(got.Verdicts) != 1 || got.Verdicts[0].Result != "running" || got.Verdicts[0].Kind != "criterion" {
+		t.Fatalf("criteria = %+v, want the one being checked", got.Verdicts)
+	}
+	if len(got.Cases) != 2 || !got.Cases[0].Blocking || got.Cases[0].Note != "empty file" || got.Cases[0].StatusKey != "in_progress" ||
+		got.Cases[1].Kind != "annoyance" {
+		t.Fatalf("cases = %+v", got.Cases)
+	}
+	// Tried again and fixed, it no longer blocks.
+	set(map[string]any{"criterion": "Two exports at once", "kind": "case", "result": "pass"}).Want(http.StatusOK).JSON(&got)
+	if got.Cases[0].Blocking {
+		t.Fatalf("case = %+v, want it to stop blocking", got.Cases[0])
+	}
+	for _, line := range []map[string]any{
+		{"criterion": "x", "kind": "idea", "result": "pass"},
+		{"criterion": "x", "kind": "case", "result": "pass", "blocking": true},
+		{"criterion": "x", "result": "fail", "blocking": true},
+		{"criterion": "x", "kind": "case"},
+	} {
+		set(line).Want(http.StatusBadRequest)
+	}
+}

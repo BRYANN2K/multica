@@ -14,7 +14,13 @@ const MaxContractFields = 20
 type ContractField struct {
 	Key  string `json:"key"`
 	Name string `json:"name"`
+	// Source names what fills the field before anyone writes in it. Empty: nothing does.
+	Source string `json:"source,omitempty"`
 }
+
+// ContractSourceScreens fills a field with the screens approved on the
+// project's design canvas.
+const ContractSourceScreens = "screens"
 
 // Passing is what a workflow says of a task passed on to another studio.
 type Passing struct {
@@ -75,6 +81,9 @@ func mergePassing(def Definition, prev Passing, in PassingInput) (Passing, error
 		seen[f.Key] = true
 		if f.Name == "" || utf8.RuneCountInString(f.Name) > MaxNameRunes {
 			return Passing{}, invalid("contract field name must be 1-%d characters", MaxNameRunes)
+		}
+		if f.Source != "" && f.Source != ContractSourceScreens {
+			return Passing{}, invalid("contract field source must be %q or left out", ContractSourceScreens)
 		}
 		fields = append(fields, f)
 	}

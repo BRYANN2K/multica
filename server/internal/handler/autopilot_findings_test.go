@@ -269,8 +269,18 @@ func TestFindingsCapKeepsTheWorstAndSumsUpTheRest(t *testing.T) {
 		t.Fatalf("tasks = %+v, want the two worst", got)
 	}
 	for _, task := range got {
-		if task.status != "todo" || task.assigneeID != agentID || task.runs != 1 || !strings.Contains(task.description, service.SecurityRule) {
-			t.Errorf("task = %+v, want as a task of an automation is born, with the rule on public pull requests", task)
+		if task.status != "todo" || task.assigneeID != agentID || task.runs != 1 {
+			t.Errorf("task = %+v, want as a task of an automation is born", task)
+		}
+		// Its facts are data a reader gets in their language, and the rule on
+		// public pull requests reaches the agents.
+		if strings.Contains(task.description, "Severity") || strings.Contains(task.description, "Found by") {
+			t.Errorf("description = %q, want the finding alone", task.description)
+		}
+		var issue IssueResponse
+		testutil.Call(t, testHandler.GetIssue, factoryIssueRequest("GET", task.id, "", nil)).Want(http.StatusOK).JSON(&issue)
+		if o := issue.AutopilotOrigin; o == nil || o.Key == "" || o.Rule != service.SecurityRule {
+			t.Errorf("origin = %+v, want the key and the rule", o)
 		}
 	}
 	line := watchedRun(t, ap, run.runID)

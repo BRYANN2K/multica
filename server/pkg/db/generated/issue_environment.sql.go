@@ -227,7 +227,7 @@ func (q *Queries) EndIssueEnvironmentsMissingFromSnapshot(ctx context.Context, a
 }
 
 const getIssueEnvironment = `-- name: GetIssueEnvironment :one
-SELECT id, workspace_id, issue_id, task_id, runtime_id, agent_id, local_key, source, name, label, url, port, state, detail, started_at, expires_at, last_seen_at, ended_at, created_at, updated_at, kind, repo, excerpt, controllable FROM issue_environment
+SELECT id, workspace_id, issue_id, task_id, runtime_id, agent_id, local_key, source, name, label, url, port, state, detail, started_at, expires_at, last_seen_at, ended_at, created_at, updated_at, kind, repo, excerpt, controllable, alone, data FROM issue_environment
 WHERE id = $1 AND issue_id = $2 AND workspace_id = $3
 `
 
@@ -265,6 +265,8 @@ func (q *Queries) GetIssueEnvironment(ctx context.Context, arg GetIssueEnvironme
 		&i.Repo,
 		&i.Excerpt,
 		&i.Controllable,
+		&i.Alone,
+		&i.Data,
 	)
 	return i, err
 }
@@ -446,7 +448,7 @@ func (q *Queries) ListIssueEnvironmentControls(ctx context.Context, arg ListIssu
 }
 
 const listIssueEnvironments = `-- name: ListIssueEnvironments :many
-SELECT id, workspace_id, issue_id, task_id, runtime_id, agent_id, local_key, source, name, label, url, port, state, detail, started_at, expires_at, last_seen_at, ended_at, created_at, updated_at, kind, repo, excerpt, controllable FROM issue_environment
+SELECT id, workspace_id, issue_id, task_id, runtime_id, agent_id, local_key, source, name, label, url, port, state, detail, started_at, expires_at, last_seen_at, ended_at, created_at, updated_at, kind, repo, excerpt, controllable, alone, data FROM issue_environment
 WHERE issue_id = $1
   AND workspace_id = $2
   AND (ended_at IS NULL OR ended_at > $3::timestamptz)
@@ -495,6 +497,8 @@ func (q *Queries) ListIssueEnvironments(ctx context.Context, arg ListIssueEnviro
 			&i.Repo,
 			&i.Excerpt,
 			&i.Controllable,
+			&i.Alone,
+			&i.Data,
 		); err != nil {
 			return nil, err
 		}
@@ -547,7 +551,7 @@ func (q *Queries) ListLatestIssueEnvironmentConfigs(ctx context.Context, arg Lis
 }
 
 const listOpenIssueEnvironmentsByTask = `-- name: ListOpenIssueEnvironmentsByTask :many
-SELECT id, workspace_id, issue_id, task_id, runtime_id, agent_id, local_key, source, name, label, url, port, state, detail, started_at, expires_at, last_seen_at, ended_at, created_at, updated_at, kind, repo, excerpt, controllable FROM issue_environment
+SELECT id, workspace_id, issue_id, task_id, runtime_id, agent_id, local_key, source, name, label, url, port, state, detail, started_at, expires_at, last_seen_at, ended_at, created_at, updated_at, kind, repo, excerpt, controllable, alone, data FROM issue_environment
 WHERE task_id = $1 AND ended_at IS NULL
 `
 
@@ -585,6 +589,8 @@ func (q *Queries) ListOpenIssueEnvironmentsByTask(ctx context.Context, taskID pg
 			&i.Repo,
 			&i.Excerpt,
 			&i.Controllable,
+			&i.Alone,
+			&i.Data,
 		); err != nil {
 			return nil, err
 		}
@@ -600,12 +606,12 @@ const upsertIssueEnvironment = `-- name: UpsertIssueEnvironment :one
 INSERT INTO issue_environment (
     workspace_id, issue_id, task_id, runtime_id, agent_id, local_key, source,
     kind, repo, name, label, url, port, state, detail, started_at, expires_at, ended_at,
-    excerpt, controllable
+    excerpt, controllable, alone, data
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7,
     $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
     CASE WHEN $14::text IN ('exited', 'stopped') THEN now() END,
-    $18, $19
+    $18, $19, $20, $21
 )
 ON CONFLICT (task_id, local_key) DO UPDATE SET
     source = EXCLUDED.source,
@@ -619,6 +625,8 @@ ON CONFLICT (task_id, local_key) DO UPDATE SET
     detail = EXCLUDED.detail,
     excerpt = EXCLUDED.excerpt,
     controllable = EXCLUDED.controllable,
+    alone = EXCLUDED.alone,
+    data = EXCLUDED.data,
     started_at = EXCLUDED.started_at,
     expires_at = EXCLUDED.expires_at,
     last_seen_at = now(),
@@ -626,7 +634,7 @@ ON CONFLICT (task_id, local_key) DO UPDATE SET
         WHEN EXCLUDED.state IN ('exited', 'stopped') THEN COALESCE(issue_environment.ended_at, now())
     END,
     updated_at = now()
-RETURNING id, workspace_id, issue_id, task_id, runtime_id, agent_id, local_key, source, name, label, url, port, state, detail, started_at, expires_at, last_seen_at, ended_at, created_at, updated_at, kind, repo, excerpt, controllable
+RETURNING id, workspace_id, issue_id, task_id, runtime_id, agent_id, local_key, source, name, label, url, port, state, detail, started_at, expires_at, last_seen_at, ended_at, created_at, updated_at, kind, repo, excerpt, controllable, alone, data
 `
 
 type UpsertIssueEnvironmentParams struct {
@@ -649,6 +657,8 @@ type UpsertIssueEnvironmentParams struct {
 	ExpiresAt    pgtype.Timestamptz `json:"expires_at"`
 	Excerpt      string             `json:"excerpt"`
 	Controllable bool               `json:"controllable"`
+	Alone        bool               `json:"alone"`
+	Data         string             `json:"data"`
 }
 
 // A reported environment that has exited or stopped keeps its first ended_at,
@@ -674,6 +684,8 @@ func (q *Queries) UpsertIssueEnvironment(ctx context.Context, arg UpsertIssueEnv
 		arg.ExpiresAt,
 		arg.Excerpt,
 		arg.Controllable,
+		arg.Alone,
+		arg.Data,
 	)
 	var i IssueEnvironment
 	err := row.Scan(
@@ -701,6 +713,8 @@ func (q *Queries) UpsertIssueEnvironment(ctx context.Context, arg UpsertIssueEnv
 		&i.Repo,
 		&i.Excerpt,
 		&i.Controllable,
+		&i.Alone,
+		&i.Data,
 	)
 	return i, err
 }

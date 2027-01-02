@@ -618,7 +618,7 @@ func (h *Handler) findingTask(
 	if open.Valid {
 		previousID = open
 	}
-	task.Description = pgtype.Text{String: h.findingDescription(ctx, qtx, ap, run, f, place, previousID), Valid: true}
+	task.Description = pgtype.Text{String: h.findingDescription(ctx, qtx, ap, f, place, previousID), Valid: true}
 	born.task.params = task
 	return born, nil
 }
@@ -668,19 +668,14 @@ func (h *Handler) automationPerson(ctx context.Context, ap db.Autopilot, run db.
 	return h.workflowPerson(ctx, db.Issue{WorkspaceID: ap.WorkspaceID, CreatorType: "member", CreatorID: creator}, project)
 }
 
-// findingDescription is what the task says: the finding, where it came from and
-// what whoever works on it must not do with it.
+// findingDescription is what the task says: the finding, and what only this
+// task knows. Its severity, its key, who found it and the rule of its agents
+// are facts of its origin, which a reader gets in their own language.
 func (h *Handler) findingDescription(
-	ctx context.Context, qtx *db.Queries, ap db.Autopilot, run db.AutopilotRun, f db.AutopilotFinding,
+	ctx context.Context, qtx *db.Queries, ap db.Autopilot, f db.AutopilotFinding,
 	place service.AutomationPlace, previous pgtype.UUID,
 ) string {
 	var foot strings.Builder
-	foot.WriteString("\n\n---\n")
-	fmt.Fprintf(&foot, "**Severity:** %s · **Key:** `%s`", f.Severity, strings.ReplaceAll(f.Key, "`", "'"))
-	if f.Source != "" {
-		fmt.Fprintf(&foot, " · **Source:** %s", strings.Join(strings.Fields(f.Source), " "))
-	}
-	fmt.Fprintf(&foot, "\n\nFound by the automation %q on %s UTC.", ap.Title, run.TriggeredAt.Time.UTC().Format("2006-01-02 15:04"))
 	if previous.Valid {
 		if issue, err := qtx.GetIssueInWorkspace(ctx, db.GetIssueInWorkspaceParams{ID: previous, WorkspaceID: ap.WorkspaceID}); err == nil {
 			fmt.Fprintf(&foot, "\n\nBefore this: [%s](mention://issue/%s).",
@@ -690,7 +685,6 @@ func (h *Handler) findingDescription(
 	if place.Problem != "" {
 		fmt.Fprintf(&foot, "\n\nWaits for a person: %s.", service.PlaceProblemText(place.Problem))
 	}
-	fmt.Fprintf(&foot, "\n\n_%s_", service.SecurityRule)
 	body := f.Body
 	if body == "" {
 		body = f.Title

@@ -114,7 +114,7 @@ func buildContract(in *ContractInput, fields []issueworkflow.ContractField, rece
 	// A criterion that came with a number keeps it.
 	numberOf := map[string]string{}
 	for _, c := range received {
-		numberOf[criterionKey(c.Text)] = c.Number
+		numberOf[criterionKey(verdictCriterion, c.Text)] = c.Number
 	}
 	seen := map[string]bool{}
 	for _, c := range criteria {
@@ -129,7 +129,7 @@ func buildContract(in *ContractInput, fields []issueworkflow.ContractField, rece
 		case seen[strings.ToLower(c.Number)]:
 			return out, invalidContract("criterion number " + c.Number + " appears more than once")
 		}
-		if was, ok := numberOf[criterionKey(c.Text)]; ok && !strings.EqualFold(was, c.Number) {
+		if was, ok := numberOf[criterionKey(verdictCriterion, c.Text)]; ok && !strings.EqualFold(was, c.Number) {
 			return out, &handoffError{status: 400, code: "criterion_renumbered",
 				message: "a criterion keeps its number: " + was + " cannot become " + c.Number}
 		}

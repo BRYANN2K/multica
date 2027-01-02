@@ -270,7 +270,7 @@ func (q *Queries) IsAgentPlacementWithPullRequest(ctx context.Context, arg IsAge
 }
 
 const listIssueVerdicts = `-- name: ListIssueVerdicts :many
-SELECT id, workspace_id, issue_id, criterion, criterion_key, position, result, note, status_key, author_type, author_id, failures, created_at, updated_at FROM issue_verdict
+SELECT id, workspace_id, issue_id, criterion, criterion_key, position, result, note, status_key, author_type, author_id, failures, created_at, updated_at, kind, blocking FROM issue_verdict
 WHERE issue_id = $1::uuid
   AND workspace_id = $2::uuid
 ORDER BY position, created_at, id
@@ -305,6 +305,8 @@ func (q *Queries) ListIssueVerdicts(ctx context.Context, arg ListIssueVerdictsPa
 			&i.Failures,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Kind,
+			&i.Blocking,
 		); err != nil {
 			return nil, err
 		}
@@ -627,17 +629,18 @@ func (q *Queries) SwapIssueWorkflowDraft(ctx context.Context, arg SwapIssueWorkf
 const upsertIssueVerdict = `-- name: UpsertIssueVerdict :one
 INSERT INTO issue_verdict (
     workspace_id, issue_id, criterion, criterion_key, position, result, note,
-    status_key, author_type, author_id, failures
+    status_key, author_type, author_id, failures, kind, blocking
 )
 SELECT i.workspace_id, i.id, $1::text, $2::text,
        COALESCE($3::integer,
                 (SELECT COALESCE(MAX(v.position) + 1, 0) FROM issue_verdict v WHERE v.issue_id = i.id)),
        $4::text, $5::text, i.status,
        $6::text, $7::uuid,
-       CASE WHEN $4::text = 'fail' THEN 1 ELSE 0 END
+       CASE WHEN $4::text = 'fail' THEN 1 ELSE 0 END,
+       $8::text, $9::boolean
 FROM issue i
-WHERE i.id = $8::uuid
-  AND i.workspace_id = $9::uuid
+WHERE i.id = $10::uuid
+  AND i.workspace_id = $11::uuid
 FOR KEY SHARE
 ON CONFLICT (issue_id, criterion_key) DO UPDATE SET
     criterion = excluded.criterion,
@@ -647,13 +650,14 @@ ON CONFLICT (issue_id, criterion_key) DO UPDATE SET
     status_key = excluded.status_key,
     author_type = excluded.author_type,
     author_id = excluded.author_id,
+    blocking = excluded.blocking,
     failures = CASE excluded.result
         WHEN 'fail' THEN issue_verdict.failures + 1
         WHEN 'pass' THEN 0
         ELSE issue_verdict.failures
     END,
     updated_at = now()
-RETURNING id, workspace_id, issue_id, criterion, criterion_key, position, result, note, status_key, author_type, author_id, failures, created_at, updated_at
+RETURNING id, workspace_id, issue_id, criterion, criterion_key, position, result, note, status_key, author_type, author_id, failures, created_at, updated_at, kind, blocking
 `
 
 type UpsertIssueVerdictParams struct {
@@ -664,6 +668,8 @@ type UpsertIssueVerdictParams struct {
 	Note         string      `json:"note"`
 	AuthorType   string      `json:"author_type"`
 	AuthorID     pgtype.UUID `json:"author_id"`
+	Kind         string      `json:"kind"`
+	Blocking     bool        `json:"blocking"`
 	IssueID      pgtype.UUID `json:"issue_id"`
 	WorkspaceID  pgtype.UUID `json:"workspace_id"`
 }
@@ -678,6 +684,8 @@ func (q *Queries) UpsertIssueVerdict(ctx context.Context, arg UpsertIssueVerdict
 		arg.Note,
 		arg.AuthorType,
 		arg.AuthorID,
+		arg.Kind,
+		arg.Blocking,
 		arg.IssueID,
 		arg.WorkspaceID,
 	)
@@ -697,6 +705,8 @@ func (q *Queries) UpsertIssueVerdict(ctx context.Context, arg UpsertIssueVerdict
 		&i.Failures,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Kind,
+		&i.Blocking,
 	)
 	return i, err
 }

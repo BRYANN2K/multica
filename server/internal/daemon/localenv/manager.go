@@ -93,6 +93,9 @@ type Environment struct {
 	// Excerpt is the last lines a crashed environment printed, so the
 	// sidebar can say why it crashed; the server redacts it before storing.
 	Excerpt string `json:"excerpt,omitempty"`
+	// Alone and Data are what the repository declares of it.
+	Alone bool   `json:"alone,omitempty"`
+	Data  string `json:"data,omitempty"`
 	// Dir is the directory the environment runs from, kept local so GC can
 	// leave it in place; it is never reported.
 	Dir  string `json:"-"`
@@ -123,6 +126,8 @@ type record struct {
 	Excerpt     string     `json:"excerpt,omitempty"`
 	StartedAt   time.Time  `json:"started_at"`
 	ExpiresAt   time.Time  `json:"expires_at"`
+	Alone       bool       `json:"alone,omitempty"`
+	Data        string     `json:"data,omitempty"`
 	EndedAt     *time.Time `json:"ended_at,omitempty"`
 	// Adopted lists the sessions of environments of the same checkout that
 	// ended while this one ran. What is left of them, such as an API both
@@ -292,7 +297,7 @@ func (m *Manager) Start(task Task, dir, name, pathEnv string) (Environment, erro
 		URL:   publicURL(expandVars(def.URL, port, m.PublicHost), m.PublicHost),
 		Ready: expandVars(def.Ready, port, m.PublicHost), Stop: def.Stop,
 		Port: port, Path: pathEnv, State: StateStarting,
-		StartedAt: now, ExpiresAt: now.Add(def.TTL),
+		StartedAt: now, ExpiresAt: now.Add(def.TTL), Alone: def.Alone, Data: def.Data,
 	}
 	cmd := shellCommand(def.Start)
 	cmd.Dir = cfg.RepoRoot
@@ -665,7 +670,7 @@ func (m *Manager) viewLocked(e *entry) Environment {
 	view := Environment{
 		Key: "config:" + rec.ID, TaskID: rec.TaskID, IssueID: rec.IssueID,
 		Source: SourceConfig, Kind: KindServer, Repo: filepath.Base(rec.RepoRoot), Name: rec.Name, Label: rec.Label, URL: rec.URL, Port: rec.Port,
-		State: rec.State, Detail: rec.Detail, Excerpt: rec.Excerpt, StartedAt: rec.StartedAt,
+		State: rec.State, Detail: rec.Detail, Excerpt: rec.Excerpt, StartedAt: rec.StartedAt, Alone: rec.Alone, Data: rec.Data,
 		LogPath: filepath.Join(m.dir, rec.ID, outputFile), Dir: rec.RepoRoot, pgid: rec.PID,
 	}
 	if e.live() {

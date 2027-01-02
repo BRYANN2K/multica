@@ -1447,6 +1447,8 @@ type IssueEnvironment struct {
 	Repo         string             `json:"repo"`
 	Excerpt      string             `json:"excerpt"`
 	Controllable bool               `json:"controllable"`
+	Alone        bool               `json:"alone"`
+	Data         string             `json:"data"`
 }
 
 type IssueEnvironmentCommand struct {
@@ -1693,6 +1695,8 @@ type IssueVerdict struct {
 	Failures     int32              `json:"failures"`
 	CreatedAt    pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
+	Kind         string             `json:"kind"`
+	Blocking     bool               `json:"blocking"`
 }
 
 type IssueView struct {
