@@ -7,6 +7,7 @@
 
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { isDossier } from "@multica/core/dossier";
 import { stepView } from "@multica/core/factory/step-view";
 import { issuePullRequestsOptions } from "@multica/core/github";
 import { useWorkspaceId } from "@multica/core/hooks";
@@ -122,7 +123,7 @@ function StepCentre({ issue, guest, lookedAt, onLook, onSheetChange }: TaskCentr
 
   // `ask` again: a query that is off still hands back what another read cached.
   const openPull = ask && !!pulls.data?.pull_requests.some((pr) => pr.state === "open");
-  const kind = stepView(setting, { openPull, past });
+  const kind = stepView(setting, { openPull, past, dossier: isDossier(issue.description) });
   const { View, guests } = TASK_VIEWS[kind];
   const openSheet = () => onSheetChange(true);
   return (

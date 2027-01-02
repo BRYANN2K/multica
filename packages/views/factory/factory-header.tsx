@@ -9,7 +9,7 @@
 import { useLayoutEffect, useState } from "react";
 import { useModalStore } from "@multica/core/modals";
 import type { FactoryLayout } from "@multica/core/factory-ui";
-import type { FactoryWorkflow, Project } from "@multica/core/types";
+import type { FactoryWorkflow, Project, StartingPoint } from "@multica/core/types";
 import { resolveProjectWorkflow } from "@multica/core/issue-workflows";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { Button } from "@multica/ui/components/ui/button";
@@ -27,6 +27,7 @@ import { useT } from "../i18n";
 import { PropertyPicker, PickerItem } from "../issues/components/pickers/property-picker";
 import { matchesPinyin } from "../editor/extensions/pinyin-match";
 import { ProjectIcon } from "../projects/components/project-icon";
+import { StartingGlyph } from "./starting-glyph";
 import { useElementWidth } from "./use-width";
 
 const LAYOUTS = ["map", "board", "list"] as const;
@@ -55,6 +56,9 @@ export interface FactoryHeaderProps {
   measuring: boolean;
   onMeasures: () => void;
   onEdit?: () => void;
+  /** The factory's way to look at a whole area, under the name it gave it. */
+  audit?: StartingPoint;
+  onAudit?: () => void;
   onNewTask?: () => void;
   newTaskDisabled?: boolean;
   /** Told when words no longer fit. */
@@ -147,7 +151,7 @@ function ProjectFilter({ factories, factory, projects, project, onProject }: Pic
 }
 
 export function FactoryHeader(props: FactoryHeaderProps) {
-  const { layout, onLayout, project, measuring, onMeasures, onEdit, onNewTask, newTaskDisabled, onCompact, controls } = props;
+  const { layout, onLayout, project, measuring, onMeasures, onEdit, audit, onAudit, onNewTask, newTaskDisabled, onCompact, controls } = props;
   const { t } = useT("factory");
   const [measure, width] = useElementWidth();
   const known = width > 0;
@@ -200,6 +204,12 @@ export function FactoryHeader(props: FactoryHeaderProps) {
                   {t(($) => $.header.edit)}
                 </DropdownMenuItem>
               )}
+              {audit && onAudit && (
+                <DropdownMenuItem disabled={newTaskDisabled} onClick={onAudit}>
+                  <StartingGlyph point={audit} className="size-3.5" />
+                  <span dir="auto" className="max-w-52 truncate">{audit.name}</span>
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         ) : (
@@ -212,6 +222,12 @@ export function FactoryHeader(props: FactoryHeaderProps) {
               <Button variant="ghost" size="sm" className="shrink-0" aria-label={t(($) => $.header.edit)} onClick={onEdit}>
                 <Pencil aria-hidden />
                 {known && width < HEADER_FULL ? t(($) => $.header.edit_short) : t(($) => $.header.edit)}
+              </Button>
+            )}
+            {audit && onAudit && (
+              <Button variant="outline" size="sm" className="max-w-40 min-w-0 shrink" title={audit.name} disabled={newTaskDisabled} onClick={onAudit}>
+                <StartingGlyph point={audit} className="size-3.5" />
+                <span dir="auto" className="truncate">{audit.name}</span>
               </Button>
             )}
           </>

@@ -24,6 +24,14 @@ function saved(markdown: string): string {
   return editor.getMarkdown();
 }
 
+describe("the marks of a heading", () => {
+  it("stay in the editor, quieter than the title", () => {
+    saved("## Criteria {#criteria .criteria}\n\nAbout {#nothing}");
+    const marks = [...document.querySelectorAll("[data-heading-mark]")].map((m) => m.textContent);
+    expect(marks).toEqual([" {#criteria .criteria}"]);
+  });
+});
+
 describe("a dossier through the description editor", () => {
   it("keeps its keys, kinds, choice and findings", () => {
     const findings = writeFindings("", [

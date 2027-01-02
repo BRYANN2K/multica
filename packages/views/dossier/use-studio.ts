@@ -1,0 +1,50 @@
+"use client";
+
+/** What a studio is for the screens that start or end a task in it. */
+
+import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { projectPipelineOptions } from "@multica/core/factory/queries";
+import { useWorkspaceId } from "@multica/core/hooks";
+import { projectStudio, resolveProjectWorkflow } from "@multica/core/issue-workflows";
+import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
+import type { FactoryStep, FactoryWorkflow, IssueAssigneeType, Project, ProjectStudio, StartingPoint } from "@multica/core/types";
+import { useStudioList, type Studio } from "../window/studio/use-studios";
+
+const NO_STUDIOS: ProjectStudio[] = [];
+
+/** The projects whose tasks can go through this workflow: theirs, or a studio of their pipeline. */
+export function projectsOf(workflows: readonly FactoryWorkflow[], projects: readonly Project[], workflowId: string): Project[] {
+  return projects.filter(
+    (p) => resolveProjectWorkflow(workflows, p)?.id === workflowId || projectStudio(workflows, p, workflowId) !== null,
+  );
+}
+
+/** The first step a new task takes on a lane, and who works it when that is somebody in particular. */
+export function firstStep(workflow: FactoryWorkflow, laneKey: string | undefined, isParked: (status: string) => boolean): FactoryStep | undefined {
+  const lane = laneKey ?? workflow.default_lane_key ?? workflow.lanes?.[0]?.key;
+  return workflow.steps.find((s) => !isParked(s.status_key) && (!lane || !s.lane_keys?.length || s.lane_keys.includes(lane)));
+}
+
+export function useFirstHandler(workflow: FactoryWorkflow, point: StartingPoint | undefined): { type: IssueAssigneeType; id: string } | null {
+  const { isParked } = useIssueStatuses(useWorkspaceId());
+  const handler = firstStep(workflow, point?.lane_key, isParked)?.handler;
+  if (!handler?.id || (handler.type !== "agent" && handler.type !== "squad" && handler.type !== "member")) return null;
+  return { type: handler.type, id: handler.id };
+}
+
+export const startingPoint = (workflow: FactoryWorkflow | null | undefined, key: string | null | undefined): StartingPoint | undefined =>
+  key ? workflow?.starting_points?.find((p) => p.key === key) : undefined;
+
+/** The studios of a project's pipeline, in its order; empty without one. */
+export function usePipelineStudios(projectId: string | null | undefined): { studios: Studio[]; raw: ProjectStudio[] } {
+  const wsId = useWorkspaceId();
+  const { data } = useQuery({ ...projectPipelineOptions(wsId, projectId ?? ""), enabled: !!projectId });
+  const raw = data?.studios ?? NO_STUDIOS;
+  const studios = useStudioList(wsId, raw);
+  return useMemo(() => ({ studios, raw }), [studios, raw]);
+}
+
+/** The way to audit a studio, when its workflow has one. */
+export const auditPoint = (workflow: FactoryWorkflow | null | undefined): StartingPoint | undefined =>
+  workflow?.starting_points?.find((p) => !!p.audit);

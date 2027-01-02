@@ -19,6 +19,7 @@ import type { Issue, IssueStatus, IssueWorkflow } from "@multica/core/types";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { Button } from "@multica/ui/components/ui/button";
 import { ArrowRight, Check, Undo2 } from "@multica/ui/icons";
+import { PassOnButton } from "../dossier/pass-on";
 import { ReadonlyContent } from "../editor";
 import { laneOf } from "../issues/components/task-flow";
 import { useStatusLabel } from "../issues/utils/status-label";
@@ -117,6 +118,7 @@ export function DecisionCard({
               : t(($) => $.decision.move, { step: stepName(next) })}
           </Button>
         ) : null}
+        <PassOnButton issueId={issue.id} variant="outline" />
       </div>
       {approving && approvable && (
         <ApproveDialog

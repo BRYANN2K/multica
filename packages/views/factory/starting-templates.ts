@@ -4,6 +4,7 @@
  * nothing is ever recognized by them.
  */
 
+import { PALETTE_PRESETS } from "@multica/core/appearance";
 import type { DossierSectionTemplate, SectionKind, StartingPoint } from "@multica/core/types";
 
 export type StartingTemplateId = "feature" | "bug" | "decision" | "audit";
@@ -21,7 +22,7 @@ export const STARTING_TEMPLATES: readonly Shape[] = [
   {
     id: "feature",
     icon: "lightbulb",
-    color: "#a855f7",
+    color: PALETTE_PRESETS.purple,
     fields: [{ key: "appetite" }],
     sections: [
       { key: "pitch", kind: "text" },
@@ -35,7 +36,7 @@ export const STARTING_TEMPLATES: readonly Shape[] = [
   {
     id: "bug",
     icon: "bug",
-    color: "#ef4444",
+    color: PALETTE_PRESETS.red,
     fields: [{ key: "repro", long: true }],
     sections: [
       { key: "repro", kind: "text" },
@@ -46,7 +47,7 @@ export const STARTING_TEMPLATES: readonly Shape[] = [
   {
     id: "decision",
     icon: "scale",
-    color: "#f59e0b",
+    color: PALETTE_PRESETS.orange,
     fields: [],
     sections: [
       { key: "question", kind: "text" },
@@ -57,7 +58,7 @@ export const STARTING_TEMPLATES: readonly Shape[] = [
   {
     id: "audit",
     icon: "scan-line",
-    color: "#3b82f6",
+    color: PALETTE_PRESETS.blue,
     fields: [{ key: "scope" }],
     sections: [
       { key: "findings", kind: "findings" },
@@ -65,10 +66,10 @@ export const STARTING_TEMPLATES: readonly Shape[] = [
       { key: "unchecked", kind: "unchecked" },
     ],
     areas: [
-      { key: "product", icon: "target", color: "#a855f7" },
-      { key: "design", icon: "palette", color: "#ec4899" },
-      { key: "code", icon: "code", color: "#3b82f6" },
-      { key: "running", icon: "gauge", color: "#22c55e" },
+      { key: "product", icon: "target", color: PALETTE_PRESETS.purple },
+      { key: "use", icon: "palette", color: PALETTE_PRESETS.pink },
+      { key: "code", icon: "code", color: PALETTE_PRESETS.blue },
+      { key: "running", icon: "gauge", color: PALETTE_PRESETS.green },
     ],
   },
 ];

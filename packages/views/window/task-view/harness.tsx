@@ -13,6 +13,18 @@ import { RESOURCES } from "../../locales";
 import type { IssueCode } from "../../platform/issue-code";
 import type { PlanHost } from "../../projects/components/plan/plan-host";
 import { FixtureWorkspace, NO_CODE_HOST } from "./fixture-workspace";
+import {
+  DOSSIER_AUDIT,
+  DOSSIER_BEGUN,
+  DOSSIER_EMPTY,
+  DOSSIER_READY,
+  dossierOptions,
+  dossierServer,
+  longDossier,
+  manyPoints,
+} from "../../dossier/fixtures";
+import { PassOnButton } from "../../dossier/pass-on";
+import { StudioStart } from "../../dossier/studio-start";
 import { fixtureApi, fixtureData, type FixtureOptions } from "./fixtures";
 import { TaskCentre } from "./task-view";
 
@@ -20,6 +32,10 @@ interface Scene {
   options: FixtureOptions;
   sheet?: boolean;
   look?: string;
+  /** The start of a task in place of the centre; a key opens one starting point. */
+  start?: string | true;
+  /** The decision, as the chat and the frame's header open it. */
+  pass?: boolean;
 }
 
 const SCENES: Record<string, Scene> = {
@@ -43,6 +59,18 @@ const SCENES: Record<string, Scene> = {
   },
   guest: { options: { status: "in_review", role: "guest" } },
   empty: { options: { status: "try", environments: false, running: false } },
+  start: { options: dossierOptions(DOSSIER_EMPTY), start: true },
+  "start-fields": { options: dossierOptions(DOSSIER_EMPTY), start: "fault" },
+  "start-audit": { options: dossierOptions(DOSSIER_EMPTY), start: "look-over" },
+  "start-plain": { options: dossierOptions(DOSSIER_EMPTY, { startingPoints: [] }), start: true },
+  "start-many": { options: dossierOptions(DOSSIER_EMPTY, { startingPoints: manyPoints(20) }), start: true },
+  dossier: { options: dossierOptions(DOSSIER_BEGUN, { metadata: { dossier_start: "request" } }) },
+  "dossier-empty": { options: dossierOptions(DOSSIER_EMPTY, { metadata: { dossier_start: "request" } }) },
+  "dossier-ready": { options: dossierOptions(DOSSIER_READY, { metadata: { dossier_start: "request" } }) },
+  "dossier-long": { options: dossierOptions(longDossier(30)) },
+  "dossier-guest": { options: dossierOptions(DOSSIER_READY, { metadata: { dossier_start: "request" }, role: "guest" }) },
+  pass: { options: dossierOptions(DOSSIER_READY, { metadata: { dossier_start: "request" } }), pass: true },
+  audit: { options: dossierOptions(DOSSIER_AUDIT, { metadata: { dossier_start: "look-over" }, title: "Look the whole shop over" }) },
 };
 
 const ICON = <Link2 className="size-3.5" />;
@@ -120,13 +148,22 @@ export function TaskViewHarness({
   height?: number;
 }) {
   const chosen = SCENES[scene] ?? SCENES.changes!;
-  const [api] = useState(() => fixtureApi(fixtureData(chosen.options)));
+  const [{ api, workflowId }] = useState(() => {
+    const data = fixtureData(chosen.options);
+    const dossier = chosen.options.startingPoints ? dossierServer(data).calls : {};
+    return { api: fixtureApi(data, dossier), workflowId: data.project.workflow_id };
+  });
   const [sheet, setSheet] = useState(!!chosen.sheet);
   const [looked, setLooked] = useState<string | null>(chosen.look ?? null);
   return (
     <FixtureWorkspace api={api} locale={locale} resources={{ [locale]: RESOURCES[locale] }} host={HOST} planHost={PLAN_HOST}>
       <div className="overflow-hidden bg-background text-body text-foreground" style={{ width, height }}>
-        <TaskCentre issueId="issue-1" lookedAt={looked} onLook={setLooked} sheet={sheet} onSheetChange={setSheet} />
+        {chosen.start ? (
+          <StudioStart workflowId={workflowId} startKey={chosen.start === true ? null : chosen.start} onCreated={() => {}} />
+        ) : (
+          <TaskCentre issueId="issue-1" lookedAt={looked} onLook={setLooked} sheet={sheet} onSheetChange={setSheet} />
+        )}
+        {chosen.pass && <PassOnButton issueId="issue-1" className="fixed end-5 top-3" />}
       </div>
     </FixtureWorkspace>
   );
