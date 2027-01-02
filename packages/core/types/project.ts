@@ -1,5 +1,5 @@
-
 import type { ChatMessage } from "./chat";
+import type { ReleaseRoad } from "./handoff";
 
 export type ProjectStatus = "planned" | "in_progress" | "paused" | "completed" | "cancelled";
 
@@ -156,6 +156,13 @@ export interface Project {
    */
   pipeline_workflow_id?: string | null;
   /**
+   * The workflow of a version's task; null for the project's own. Optional
+   * because older servers do not send it.
+   */
+  version_workflow_id?: string | null;
+  /** A question back never opens a finished task again: it makes a new one. */
+  reopen_forbidden?: boolean;
+  /**
    * Set while the project is archived: hidden from default lists and pickers
    * and closed to new issues, otherwise intact. Orthogonal to `status`.
    * Optional because older servers do not send it. (MUL-8861)
@@ -276,7 +283,7 @@ export interface ListProjectsResponse {
 // validateAndNormalizeResourceRef on the server and a renderer in the UI.
 //
 // Known types (UI must default-case unknown server-side additions):
-//   - github_repo: cloud-side git checkout, ref = { url, ref?, default_branch_hint?, sparse_paths?, release_branch? }
+//   - github_repo: cloud-side git checkout, ref = { url, ref?, default_branch_hint?, sparse_paths?, release_branch?, release_roads? }
 //   - local_directory: agent execution on a specific daemon,
 //     ref = { local_path, daemon_id, label?, execution_mode? }
 //   - design_canvas: the project's live design canvas,
@@ -297,6 +304,12 @@ export interface GithubRepoResourceRef {
   sparse_paths?: string[];
   /** The branch the project publishes from: a merge into it puts a version online. */
   release_branch?: string;
+  /**
+   * The ways a version can take. Roads that end on one branch fill in
+   * `release_branch`. Left out of an update, the stored ones are kept; an
+   * empty list removes them.
+   */
+  release_roads?: ReleaseRoad[];
 }
 
 /**

@@ -409,6 +409,32 @@ import {
   WindowCountsSchema,
   type IssueCardFacts,
 } from "./factory-schemas";
+import {
+  AskBackResultSchema,
+  EMPTY_ISSUE_HANDOFFS,
+  EMPTY_ISSUE_VERSION,
+  EMPTY_PROJECT_VERSIONS,
+  FindingResultsSchema,
+  HandoffResultSchema,
+  IssueHandoffsSchema,
+  IssueVersionSchema,
+  PrepareVersionResultSchema,
+  ProjectVersionsSchema,
+} from "./handoff-schemas";
+import type {
+  AskBackInput,
+  AskBackResult,
+  FindingInput,
+  FindingResult,
+  HandoffResult,
+  IssueHandoffs,
+  IssueVersion,
+  PassIssueInput,
+  PrepareVersionInput,
+  PrepareVersionResult,
+  ProjectDeliveryInput,
+  ProjectVersions,
+} from "../types/handoff";
 import type { FactoryDraftInput, IssueVerdictInput } from "../factory/types";
 import type {
   FactoryLive,
@@ -6702,6 +6728,74 @@ export class ApiClient {
       method: "PUT",
       body: JSON.stringify({ pipeline_workflow_id: workflowId }),
     });
+  }
+
+  // Passing tasks on, questions back, findings and versions. Every act carries
+  // its own key on the server: sent twice, it answers the same task with
+  // `created: false`.
+
+  async getIssueHandoffs(wsId: string, issueId: string, signal?: AbortSignal): Promise<IssueHandoffs & { supported: boolean }> {
+    return this.fetchFactory(
+      `/api/issues/${issueId}/handoffs`,
+      wsId,
+      IssueHandoffsSchema,
+      EMPTY_ISSUE_HANDOFFS,
+      "GET /api/issues/{id}/handoffs",
+      { signal },
+    );
+  }
+
+  async passIssue(issueId: string, data: PassIssueInput): Promise<HandoffResult> {
+    return this.act<HandoffResult>("POST", `/api/issues/${issueId}/handoffs`, data, HandoffResultSchema);
+  }
+
+  /** All the tasks or none. `while_open` lets a finding whose task is done make a new one. */
+  async createIssueFindings(issueId: string, data: { findings: FindingInput[]; while_open?: boolean }): Promise<FindingResult[]> {
+    const { results } = await this.act<{ results: FindingResult[] }>("POST", `/api/issues/${issueId}/findings`, data, FindingResultsSchema);
+    return results;
+  }
+
+  async askBack(issueId: string, data: AskBackInput): Promise<AskBackResult> {
+    return this.act<AskBackResult>("POST", `/api/issues/${issueId}/ask-back`, data, AskBackResultSchema);
+  }
+
+  async getIssueVersion(wsId: string, issueId: string, signal?: AbortSignal): Promise<IssueVersion & { supported: boolean }> {
+    return this.fetchFactory(
+      `/api/issues/${issueId}/version`,
+      wsId,
+      IssueVersionSchema,
+      EMPTY_ISSUE_VERSION,
+      "GET /api/issues/{id}/version",
+      { signal },
+    );
+  }
+
+  async getProjectVersions(wsId: string, projectId: string, signal?: AbortSignal): Promise<ProjectVersions & { supported: boolean }> {
+    return this.fetchFactory(
+      `/api/projects/${projectId}/versions`,
+      wsId,
+      ProjectVersionsSchema,
+      EMPTY_PROJECT_VERSIONS,
+      "GET /api/projects/{id}/versions",
+      { signal },
+    );
+  }
+
+  async prepareVersion(projectId: string, data: PrepareVersionInput = {}): Promise<PrepareVersionResult> {
+    return this.act<PrepareVersionResult>("POST", `/api/projects/${projectId}/versions`, data, PrepareVersionResultSchema);
+  }
+
+  async setProjectDelivery(projectId: string, data: ProjectDeliveryInput): Promise<Project> {
+    return this.act<Project>("PUT", `/api/projects/${projectId}/delivery`, data, ProjectSchema);
+  }
+
+  /** An act whose answer cannot be read is a failed one, never an empty task. */
+  private async act<T>(method: "POST" | "PUT", path: string, data: unknown, schema: ZodType): Promise<T> {
+    const endpoint = `${method} ${path}`;
+    const raw = await this.fetch<unknown>(path, { method, body: JSON.stringify(data) });
+    const result = parseWithFallback<T | null>(raw, schema, null, { endpoint });
+    if (!result) throw new Error(`Malformed response from ${endpoint}`);
+    return result;
   }
 
   async getFactorySummaries(

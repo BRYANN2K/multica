@@ -2059,7 +2059,7 @@ func (h *Handler) mirrorPullRequestForWorkspace(ctx context.Context, wsID pgtype
 		return
 	}
 
-	if err := notePullRequestBase(ctx, h.Queries, pr.ID, p.PullRequest.Base.Ref); err != nil {
+	if err := notePullRequestRefs(ctx, h.Queries, pr.ID, p.Repository.Owner.Login+"/"+p.Repository.Name, p.PullRequest.Base.Ref, p.PullRequest.Body); err != nil {
 		slog.Warn("github: store pr base failed", "err", err)
 	}
 

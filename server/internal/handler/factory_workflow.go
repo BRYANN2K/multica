@@ -36,6 +36,10 @@ type FactoryDraftDocument struct {
 	Zones          []issueworkflow.Zone `json:"zones"`
 	DefaultLaneKey string               `json:"default_lane_key,omitempty"`
 	issueworkflow.AfterMerge
+	// Pointers, so that a draft which does not name them keeps the published
+	// ones.
+	HandedStatusKey *string                        `json:"handed_status_key,omitempty"`
+	ContractFields  *[]issueworkflow.ContractField `json:"contract_fields,omitempty"`
 	// BaseVersion is the published version the draft was made from; publishing
 	// it over a later one is refused.
 	BaseVersion string  `json:"base_version,omitempty"`
@@ -156,6 +160,8 @@ func (d FactoryDraftDocument) writeRequest() IssueWorkflowWriteRequest {
 
 		MergedStatusKey:   &after.MergedStatusKey,
 		ReleasedStatusKey: &after.ReleasedStatusKey,
+		HandedStatusKey:   d.HandedStatusKey,
+		ContractFields:    d.ContractFields,
 
 		newKeys: newKeys,
 	}
@@ -248,7 +254,8 @@ func mergeWorkflowFactory(
 		return nil, err
 	}
 	in := issueworkflow.FactoryInput{Lanes: req.Lanes, Zones: req.Zones, DefaultLaneKey: req.DefaultLaneKey,
-		AfterMergeInput: issueworkflow.AfterMergeInput{MergedStatusKey: req.MergedStatusKey, ReleasedStatusKey: req.ReleasedStatusKey}}
+		AfterMergeInput: issueworkflow.AfterMergeInput{MergedStatusKey: req.MergedStatusKey, ReleasedStatusKey: req.ReleasedStatusKey},
+		PassingInput:    issueworkflow.PassingInput{HandedStatusKey: req.HandedStatusKey, ContractFields: req.ContractFields}}
 	if err := issueworkflow.MergeFactory(next, prev, in, stepInputs, issueworkflow.RefsOf(rows), selfID); err != nil {
 		return nil, err
 	}
