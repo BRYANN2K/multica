@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -29,6 +30,14 @@ type FindingInput struct {
 	Priority    string         `json:"priority"`
 	LaneKey     string         `json:"lane_key"`
 	Contract    *ContractInput `json:"contract"`
+	// planned is the task as a caller inside the server already planned it, who
+	// has checked where it is born. Only Key and Contract are read beside it.
+	planned *plannedTask
+}
+
+type plannedTask struct {
+	params  service.IssueCreateParams
+	laneKey string
 }
 
 // FindingBatch is a list of findings turned into tasks in one act. It is the
@@ -43,6 +52,10 @@ type FindingBatch struct {
 	// WhileOpen lets a finding whose task is done make a new one.
 	WhileOpen bool
 	Findings  []FindingInput
+	// HoldRuns leaves the runs of the new tasks to the caller.
+	HoldRuns bool
+	// InTx writes what must exist with the new tasks or not at all.
+	InTx func(ctx context.Context, tx pgx.Tx, qtx *db.Queries, issues []db.Issue) error
 }
 
 type FindingResult struct {
@@ -81,7 +94,8 @@ func (h *Handler) createFindingTasks(ctx context.Context, batch FindingBatch) ([
 	if err != nil {
 		return nil, err
 	}
-	if len(studios.byWorkflow) == 0 {
+	needsStudio := slices.ContainsFunc(batch.Findings, func(f FindingInput) bool { return f.planned == nil })
+	if needsStudio && len(studios.byWorkflow) == 0 {
 		return nil, refuse(http.StatusConflict, "no_pipeline", "findings become tasks of a project's studios; this project has no pipeline")
 	}
 	var fields []issueworkflow.ContractField
@@ -112,6 +126,7 @@ func (h *Handler) createFindingTasks(ctx context.Context, batch FindingBatch) ([
 	var items []service.IssueBatchItem
 	seen := map[string]bool{}
 	opts := h.newTaskOpts(ctx, ws, batch.Actor)
+	opts.SuppressRun = batch.HoldRuns
 	for i, finding := range batch.Findings {
 		name := strings.TrimSpace(sanitizeNullBytes(finding.Key))
 		if name == "" || utf8.RuneCountInString(name) > maxFindingKeyRunes || seen[name] {
@@ -128,10 +143,6 @@ func (h *Handler) createFindingTasks(ctx context.Context, batch FindingBatch) ([
 			results[i].Link = link
 			continue
 		}
-		studio, err := util.ParseUUID(finding.WorkflowID)
-		if _, ok := studios.byWorkflow[uuidToString(studio)]; err != nil || !ok {
-			return nil, refuse(http.StatusBadRequest, "not_a_studio", "finding "+name+": workflow_id is not a studio of the project's pipeline")
-		}
 		contract, err := buildContract(finding.Contract, fields, nil)
 		if err != nil {
 			return nil, err
@@ -140,13 +151,24 @@ func (h *Handler) createFindingTasks(ctx context.Context, batch FindingBatch) ([
 		if err != nil {
 			return nil, err
 		}
-		lane := strings.TrimSpace(finding.LaneKey)
-		params, err := h.planNewTask(ctx, batch.Actor, newTask{
-			project: project, studio: studio, laneKey: lane, title: finding.Title,
-			description: sanitizeNullBytes(finding.Description), priority: finding.Priority,
-		})
-		if err != nil {
-			return nil, err
+		planned := finding.planned
+		if planned == nil {
+			studio, err := util.ParseUUID(finding.WorkflowID)
+			if _, ok := studios.byWorkflow[uuidToString(studio)]; err != nil || !ok {
+				return nil, refuse(http.StatusBadRequest, "not_a_studio", "finding "+name+": workflow_id is not a studio of the project's pipeline")
+			}
+			planned = &plannedTask{laneKey: strings.TrimSpace(finding.LaneKey)}
+			if planned.params, err = h.planNewTask(ctx, batch.Actor, newTask{
+				project: project, studio: studio, laneKey: planned.laneKey, title: finding.Title,
+				description: sanitizeNullBytes(finding.Description), priority: finding.Priority,
+			}); err != nil {
+				return nil, err
+			}
+		}
+		// A task of the project's own workflow names none.
+		studio, params, lane := planned.params.WorkflowID, planned.params, planned.laneKey
+		if !studio.Valid {
+			studio = project.WorkflowID
 		}
 		todo = append(todo, pending{at: i, key: key, studio: studio, lane: lane, contract: raw})
 		items = append(items, service.IssueBatchItem{Params: params, Opts: opts})
@@ -178,6 +200,9 @@ func (h *Handler) createFindingTasks(ctx context.Context, batch FindingBatch) ([
 				return err
 			}
 			results[p.at].Link, results[p.at].Created = link, true
+		}
+		if batch.InTx != nil {
+			return batch.InTx(ctx, tx, qtx, issues)
 		}
 		return nil
 	})

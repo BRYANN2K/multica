@@ -320,9 +320,6 @@ func (h *Handler) settleAutomationRun(ctx context.Context, autopilotID, runID pg
 			continue
 		}
 		why, err := h.decideFinding(ctx, ap, run, f)
-		if err != nil && service.HealIssueCounter(ctx, h.Queries, ap.WorkspaceID, err) {
-			why, err = h.decideFinding(ctx, ap, run, f)
-		}
 		if err != nil && !errors.Is(err, errFindingTaken) {
 			return fmt.Errorf("finding %q: %w", f.Key, err)
 		}
@@ -402,43 +399,119 @@ func (h *Handler) sumUpRun(ctx context.Context, ap db.Autopilot, runID pgtype.UU
 	return nil
 }
 
-// decideFinding settles what one finding becomes, in one transaction. Runs
-// that name the same key wait for each other on it, so they open one task. It
-// returns why the task could not take the road chosen, if it could not.
+// errFindingMoved: what was read before creating the task no longer holds.
+var errFindingMoved = errors.New("the findings of this key or run changed")
+
+// decideFinding settles what one finding becomes: an outcome alone, or a task
+// made by the function every finding goes through. It returns why the task
+// could not take the road chosen, if it could not.
 func (h *Handler) decideFinding(ctx context.Context, ap db.Autopilot, run db.AutopilotRun, f db.AutopilotFinding) (string, error) {
+	var standing pgtype.UUID
+	for attempt := 1; ; attempt++ {
+		problem, born, err := h.weighFinding(ctx, ap, run, f, standing)
+		if err != nil || born == nil {
+			return problem, err
+		}
+		standing, err = h.openFindingTask(ctx, ap, run, f, *born)
+		if err == nil && !standing.Valid {
+			return problem, nil
+		}
+		if err != nil && !errors.Is(err, errFindingMoved) {
+			return "", err
+		}
+		if attempt == handoffWriteRetries {
+			return "", errFindingMoved
+		}
+	}
+}
+
+// openFindingTask creates the task of a finding and writes, with it, that the
+// finding opened it. When another run opened the task of this key first, it
+// returns that one.
+func (h *Handler) openFindingTask(ctx context.Context, ap db.Autopilot, run db.AutopilotRun, f db.AutopilotFinding, born findingBirth) (pgtype.UUID, error) {
+	policy := service.ParseFindingPolicy(ap.FindingPolicy)
+	scope := "autopilot:" + uuidToString(ap.ID) + ":" + uuidToString(f.ProjectID)
+	if !policy.UpdateOpen {
+		// Every run opens its own task for the key.
+		scope += ":" + uuidToString(run.ID)
+	}
+	results, err := h.CreateFindingTasks(ctx, FindingBatch{
+		Project: born.project, Scope: scope, WhileOpen: true, HoldRuns: true,
+		Actor:    linkActor{Type: born.task.params.CreatorType, ID: born.task.params.CreatorID},
+		Findings: []FindingInput{{Key: f.Key, planned: &born.task}},
+		InTx: func(ctx context.Context, _ pgx.Tx, qtx *db.Queries, issues []db.Issue) error {
+			if _, err := qtx.LockAutopilotRunForSettle(ctx, run.ID); err != nil {
+				return err
+			}
+			opened, err := qtx.CountOpenedAutopilotFindings(ctx, db.CountOpenedAutopilotFindingsParams{AutopilotID: ap.ID, RunID: run.ID})
+			if err != nil {
+				return err
+			}
+			if opened >= int64(policy.Cap) {
+				return errFindingMoved
+			}
+			issue := issues[0]
+			if err := service.SubscribeAutomationIssue(ctx, qtx, ap.ID, issue.ID); err != nil {
+				return err
+			}
+			if err := qtx.MarkAutopilotLineage(ctx, db.MarkAutopilotLineageParams{
+				SubjectID: issue.ID, WorkspaceID: ap.WorkspaceID, Born: true,
+				AutopilotIds: append(append([]pgtype.UUID{}, run.Lineage...), ap.ID),
+			}); err != nil {
+				return err
+			}
+			return writeFindingOutcome(ctx, qtx, f, findingOpened, issue.ID)
+		},
+	})
+	if err != nil {
+		return pgtype.UUID{}, err
+	}
+	if !results[0].Created {
+		return results[0].Link.TargetIssueID, nil
+	}
+	return pgtype.UUID{}, nil
+}
+
+func writeFindingOutcome(ctx context.Context, qtx *db.Queries, f db.AutopilotFinding, outcome string, issueID pgtype.UUID) error {
+	n, err := qtx.DecideAutopilotFinding(ctx, db.DecideAutopilotFindingParams{
+		Outcome: pgtype.Text{String: outcome, Valid: true}, IssueID: issueID,
+		AutopilotID: f.AutopilotID, Key: f.Key, RunID: f.RunID,
+	})
+	if err == nil && n == 0 {
+		return errFindingTaken
+	}
+	return err
+}
+
+// weighFinding writes the outcome of a finding that makes no task, and plans
+// the task of one that does. standing is a task known to be open for the key.
+func (h *Handler) weighFinding(ctx context.Context, ap db.Autopilot, run db.AutopilotRun, f db.AutopilotFinding, standing pgtype.UUID) (string, *findingBirth, error) {
 	tx, err := h.TxStarter.Begin(ctx)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	defer tx.Rollback(ctx)
 	qtx := h.Queries.WithTx(tx)
 	// The run first, then the key: the order every worker takes them in.
 	if _, err := qtx.LockAutopilotRunForSettle(ctx, run.ID); err != nil {
-		return "", err
+		return "", nil, err
 	}
 	if err := qtx.LockIssueDuplicateKey(ctx, "automation-finding:"+uuidToString(ap.ID)+":"+uuidToString(f.ProjectID)+":"+f.Key); err != nil {
-		return "", err
+		return "", nil, err
 	}
 	decide := func(outcome string, issueID pgtype.UUID) error {
-		n, err := qtx.DecideAutopilotFinding(ctx, db.DecideAutopilotFindingParams{
-			Outcome: pgtype.Text{String: outcome, Valid: true}, IssueID: issueID,
-			AutopilotID: ap.ID, Key: f.Key, RunID: run.ID,
-		})
-		if err != nil {
+		if err := writeFindingOutcome(ctx, qtx, f, outcome, issueID); err != nil {
 			return err
-		}
-		if n == 0 {
-			return errFindingTaken
 		}
 		return tx.Commit(ctx)
 	}
 
 	history, err := qtx.GetAutopilotFindingsByKey(ctx, db.GetAutopilotFindingsByKeyParams{AutopilotID: ap.ID, Key: f.Key, ProjectID: f.ProjectID})
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	resolver := issuestatus.NewResolver(ap.WorkspaceID)
-	var open, previous pgtype.UUID
+	open, previous := standing, pgtype.UUID{}
 	for _, past := range history {
 		switch {
 		case h.statusIsOver(ctx, resolver, past.IssueStatus):
@@ -461,63 +534,66 @@ func (h *Handler) decideFinding(ctx context.Context, ap db.Autopilot, run db.Aut
 		if service.SeverityRank(f.Severity) < worst {
 			outcome = findingEscalated
 		}
-		return "", decide(outcome, open)
+		return "", nil, decide(outcome, open)
 	}
 	opened, err := qtx.CountOpenedAutopilotFindings(ctx, db.CountOpenedAutopilotFindingsParams{AutopilotID: ap.ID, RunID: run.ID})
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	if opened >= int64(policy.Cap) {
-		return "", decide(findingOverCap, pgtype.UUID{})
+		return "", nil, decide(findingOverCap, pgtype.UUID{})
 	}
 
 	in := automationPlaceInput(ap, policy)
 	in.ProjectID = f.ProjectID
 	place, err := service.ResolveAutomationPlace(ctx, qtx, in)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	if place.Problem == service.PlaceProjectArchived {
 		// An archived project takes no new task: the finding stays on the run.
-		return place.Problem, decide(findingKept, pgtype.UUID{})
+		return place.Problem, nil, decide(findingKept, pgtype.UUID{})
 	}
 	born, err := h.findingTask(ctx, qtx, ap, run, f, place, open, previous)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
-	issue, err := service.CreateAutomationIssue(ctx, tx, qtx, born)
-	if err != nil {
-		return "", err
-	}
-	if err := qtx.MarkAutopilotLineage(ctx, db.MarkAutopilotLineageParams{
-		SubjectID: issue.ID, WorkspaceID: ap.WorkspaceID, Born: true,
-		AutopilotIds: append(append([]pgtype.UUID{}, run.Lineage...), ap.ID),
-	}); err != nil {
-		return "", err
-	}
-	return place.Problem, decide(findingOpened, issue.ID)
+	return place.Problem, &born, nil
+}
+
+// findingBirth is the task a finding is about to become, and the project it is in,
+// which only names the workspace when there is none.
+type findingBirth struct {
+	project db.Project
+	task    plannedTask
 }
 
 // findingTask says where the task of a finding is born and who holds it.
 func (h *Handler) findingTask(
 	ctx context.Context, qtx *db.Queries, ap db.Autopilot, run db.AutopilotRun, f db.AutopilotFinding,
 	place service.AutomationPlace, open, previous pgtype.UUID,
-) (service.AutomationIssue, error) {
-	born := service.AutomationIssue{
-		Autopilot: ap, Title: f.Title, Priority: service.SeverityPriority(f.Severity),
-		AssigneeType: ap.AssigneeType, AssigneeID: ap.AssigneeID,
+) (findingBirth, error) {
+	born := findingBirth{project: place.Project}
+	born.project.WorkspaceID = ap.WorkspaceID
+	task := service.IssueCreateParams{
+		WorkspaceID: ap.WorkspaceID, ProjectID: place.Project.ID, Title: f.Title,
+		Status: issueworkflow.StartStatus, Priority: service.SeverityPriority(f.Severity),
+		OriginType: pgtype.Text{String: "autopilot", Valid: true}, OriginID: ap.ID,
+		// The key says whether the task exists, not its title.
+		AllowDuplicate: true,
 	}
-	if place.Project.ID.Valid {
-		born.ProjectID = place.Project.ID
+	assign := func(holderType string, id pgtype.UUID) {
+		task.AssigneeType, task.AssigneeID = pgtype.Text{String: holderType, Valid: holderType != ""}, id
 	}
+	assign(ap.AssigneeType, ap.AssigneeID)
 	agent, err := h.automationAgent(ctx, qtx, ap)
 	if err != nil {
 		return born, err
 	}
 	person := h.automationPerson(ctx, ap, run, place.Project)
-	born.CreatorType, born.CreatorID = "agent", agent
+	task.CreatorType, task.CreatorID = "agent", agent
 	if !agent.Valid {
-		born.CreatorType, born.CreatorID = "member", person
+		task.CreatorType, task.CreatorID = "member", person
 	}
 	switch {
 	case place.Problem != "" || !agent.Valid:
@@ -525,15 +601,15 @@ func (h *Handler) findingTask(
 		if !person.Valid {
 			return born, errors.New("no member to give the task to")
 		}
-		born.AssigneeType, born.AssigneeID = "member", person
+		assign("member", person)
 	default:
-		born.StudioID, born.LaneKey = place.StudioID, place.LaneKey
-		if born.ProjectID.Valid && place.Chosen() && place.Definition != nil {
+		task.WorkflowID, born.task.laneKey = place.StudioID, place.LaneKey
+		if task.ProjectID.Valid && place.Chosen() && place.Definition != nil {
 			view := place.Definition.ForLane(place.LaneKey, issueworkflow.StartStatus)
 			if step, ok := view.Step(issueworkflow.StartStatus); ok && step.HandsOff() {
-				if t, id, ok := issueworkflow.ResolveHandler(step, place.Project, born.CreatorType, born.CreatorID); ok &&
+				if t, id, ok := issueworkflow.ResolveHandler(step, place.Project, task.CreatorType, task.CreatorID); ok &&
 					!h.handoffTargetRetired(ctx, ap.WorkspaceID, t, id) {
-					born.AssigneeType, born.AssigneeID = t, id
+					assign(t, id)
 				}
 			}
 		}
@@ -542,7 +618,8 @@ func (h *Handler) findingTask(
 	if open.Valid {
 		previousID = open
 	}
-	born.Description = h.findingDescription(ctx, qtx, ap, run, f, place, previousID)
+	task.Description = pgtype.Text{String: h.findingDescription(ctx, qtx, ap, run, f, place, previousID), Valid: true}
+	born.task.params = task
 	return born, nil
 }
 
@@ -641,10 +718,6 @@ func (h *Handler) followUpFinding(ctx context.Context, ap db.Autopilot, f db.Aut
 	prefix := h.getIssuePrefix(ctx, ap.WorkspaceID)
 	switch f.Outcome.String {
 	case findingOpened:
-		actorID := uuidToString(issue.CreatorID)
-		resp := issueToResponse(issue, prefix)
-		h.fillStatusCategory(ctx, ap.WorkspaceID, projectaccess.Hidden{}, &resp)
-		h.publish(protocol.EventIssueCreated, uuidToString(ap.WorkspaceID), issue.CreatorType, actorID, map[string]any{"issue": resp})
 		return h.startFindingRun(ctx, issue, f)
 	case findingAdded, findingEscalated:
 		if err := h.commentFinding(ctx, ap, issue, f); err != nil {

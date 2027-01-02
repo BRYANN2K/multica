@@ -15,12 +15,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/multica-ai/multica/server/internal/issueposition"
 	"github.com/multica-ai/multica/server/internal/issuestatus"
 	"github.com/multica-ai/multica/server/internal/issueworkflow"
 	"github.com/multica-ai/multica/server/internal/util"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
-	"github.com/multica-ai/multica/server/pkg/dbid"
 )
 
 // ExecutionModeFindings opens tasks only from the findings of a run.
@@ -420,80 +418,20 @@ func DraftOf(run db.AutopilotRun) *DraftRequest {
 	return payload.Draft
 }
 
-// AutomationIssue is a task an automation opens from a finding.
-type AutomationIssue struct {
-	Autopilot    db.Autopilot
-	ProjectID    pgtype.UUID
-	Title        string
-	Description  string
-	Priority     string
-	AssigneeType string
-	AssigneeID   pgtype.UUID
-	CreatorType  string
-	CreatorID    pgtype.UUID
-	StudioID     pgtype.UUID
-	LaneKey      string
-}
-
-// CreateAutomationIssue writes the task inside the caller's transaction, with
-// the subscribers of the automation.
-func CreateAutomationIssue(ctx context.Context, tx pgx.Tx, qtx *db.Queries, in AutomationIssue) (db.Issue, error) {
-	number, err := qtx.IncrementIssueCounter(ctx, in.Autopilot.WorkspaceID)
+// SubscribeAutomationIssue gives a task of an automation its subscribers.
+func SubscribeAutomationIssue(ctx context.Context, qtx *db.Queries, autopilotID, issueID pgtype.UUID) error {
+	subscribers, err := qtx.ListAutopilotSubscribers(ctx, autopilotID)
 	if err != nil {
-		return db.Issue{}, fmt.Errorf("increment issue counter: %w", err)
-	}
-	position, err := issueposition.NextTopPosition(ctx, tx, in.Autopilot.WorkspaceID, issueworkflow.StartStatus)
-	if err != nil {
-		return db.Issue{}, fmt.Errorf("get next issue position: %w", err)
-	}
-	issue, err := qtx.CreateIssueWithOrigin(ctx, db.CreateIssueWithOriginParams{
-		ID:           dbid.NewV7(),
-		WorkspaceID:  in.Autopilot.WorkspaceID,
-		Title:        util.SanitizeTextForPostgres(in.Title),
-		Description:  pgtype.Text{String: util.SanitizeTextForPostgres(in.Description), Valid: true},
-		Status:       issueworkflow.StartStatus,
-		Priority:     in.Priority,
-		AssigneeType: pgtype.Text{String: in.AssigneeType, Valid: in.AssigneeType != ""},
-		AssigneeID:   in.AssigneeID,
-		CreatorType:  in.CreatorType,
-		CreatorID:    in.CreatorID,
-		Position:     position,
-		Number:       number,
-		ProjectID:    in.ProjectID,
-		OriginType:   pgtype.Text{String: "autopilot", Valid: true},
-		OriginID:     in.Autopilot.ID,
-	})
-	if err != nil {
-		return db.Issue{}, classifyIssueNumberCollision(fmt.Errorf("create issue: %w", err), number)
-	}
-	if in.StudioID.Valid {
-		if issue, err = qtx.SetIssueWorkflowOverride(ctx, db.SetIssueWorkflowOverrideParams{ID: issue.ID, WorkspaceID: issue.WorkspaceID, WorkflowID: in.StudioID}); err != nil {
-			return db.Issue{}, fmt.Errorf("set the studio: %w", err)
-		}
-	}
-	if in.LaneKey != "" {
-		if issue, err = qtx.SetIssueLane(ctx, db.SetIssueLaneParams{ID: issue.ID, WorkspaceID: issue.WorkspaceID, LaneKey: pgtype.Text{String: in.LaneKey, Valid: true}}); err != nil {
-			return db.Issue{}, fmt.Errorf("set the lane: %w", err)
-		}
-	}
-	subscribers, err := qtx.ListAutopilotSubscribers(ctx, in.Autopilot.ID)
-	if err != nil {
-		return db.Issue{}, fmt.Errorf("list autopilot subscribers: %w", err)
+		return fmt.Errorf("list autopilot subscribers: %w", err)
 	}
 	for _, sub := range subscribers {
 		if _, err := qtx.AddIssueSubscriber(ctx, db.AddIssueSubscriberParams{
-			IssueID: issue.ID, UserType: sub.UserType, UserID: sub.UserID, Reason: "autopilot",
+			IssueID: issueID, UserType: sub.UserType, UserID: sub.UserID, Reason: "autopilot",
 		}); err != nil {
-			return db.Issue{}, fmt.Errorf("add autopilot subscriber to issue: %w", err)
+			return fmt.Errorf("add autopilot subscriber to issue: %w", err)
 		}
 	}
-	return issue, nil
-}
-
-// HealIssueCounter repairs a workspace counter behind its issues and reports
-// whether the create that failed with cause is worth trying again.
-func HealIssueCounter(ctx context.Context, q *db.Queries, workspaceID pgtype.UUID, cause error) bool {
-	return healIssueCounterAfterCollision(ctx, q, workspaceID, cause)
+	return nil
 }
 
 // firstLine is the first line of text that says something.

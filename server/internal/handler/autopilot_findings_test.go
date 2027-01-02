@@ -41,6 +41,7 @@ func forgetAutomation(t *testing.T, autopilotID string) {
 			`DELETE FROM comment WHERE issue_id IN ` + issues,
 			`DELETE FROM issue_step_passage WHERE issue_id IN ` + issues,
 			`DELETE FROM issue_subscriber WHERE issue_id IN ` + issues,
+			`DELETE FROM issue_handoff WHERE target_issue_id IN ` + issues,
 			`DELETE FROM issue WHERE origin_id = $1 AND origin_type = 'autopilot'`,
 			`DELETE FROM inbox_item WHERE details->>'autopilot_id' = $1::text`,
 			`DELETE FROM autopilot_finding WHERE autopilot_id = $1`,
@@ -301,6 +302,10 @@ func TestFindingsSameKeyCompletesTheOpenTask(t *testing.T) {
 	first := tasksOf(t, ap)
 	if len(first) != 1 || first[0].runs != 1 {
 		t.Fatalf("tasks = %+v", first)
+	}
+	// The same link an audit leaves, with no task behind it.
+	if came := readHandoffs(t, first[0].id).CameFrom; len(came) != 1 || came[0].Kind != linkFinding || came[0].Source != nil {
+		t.Fatalf("came from = %+v", came)
 	}
 	dbfx.Exec(t, `UPDATE agent_task_queue SET status = 'completed', completed_at = now() WHERE issue_id = $1`, first[0].id)
 
