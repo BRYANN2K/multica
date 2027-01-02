@@ -579,6 +579,7 @@ var concurrentIndexCleanups = map[string]string{
 	"1105_issue_workflow_state_workspace_index":                 "idx_issue_workflow_state_workspace",
 	"1107_agent_task_queue_issue_latest_index":                  "idx_agent_task_queue_issue_latest",
 	"1110_agent_task_queue_pinned_chat_index":                   "idx_agent_task_queue_pinned_chat",
+	"1119_automation_job_due_index":                             "idx_autopilot_job_due",
 }
 
 // concurrentDownIndexCleanups covers every migration whose down direction
