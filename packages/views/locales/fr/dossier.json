@@ -357,6 +357,7 @@
     "drop": "Abandonner",
     "aside": "Mettre de côté",
     "rework": "Retour à {{step}}",
+    "go_none": "Transmettre",
     "go": "Transmettre à {{count}} studios",
     "go_to": "Transmettre à {{studio}}",
     "tasks_one": "{{count}} tâche",

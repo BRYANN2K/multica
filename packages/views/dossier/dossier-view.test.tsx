@@ -283,6 +283,7 @@ describe("the decision at the end", () => {
     });
     const link = await screen.findByRole("link", { name: "ABC-90" });
     expect(link.getAttribute("href")).toContain("ABC-90");
+    expect(passOn()).toMatchObject({ disabled: true, textContent: "Pass on" });
     expect(calls).toHaveLength(1);
     expect(calls[0]).toMatchObject({
       workflow_id: "wf-st-d",

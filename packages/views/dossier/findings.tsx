@@ -153,10 +153,10 @@ export function Findings({ issue, section, readOnly }: { issue: Issue; section: 
   );
 }
 
-export function TaskLink({ task }: { task: HandoffIssueRef }) {
+export function TaskLink({ task, onFollow }: { task: HandoffIssueRef; onFollow?: () => void }) {
   const paths = useWorkspacePaths();
   return (
-    <AppLink href={paths.issueDetail(issueRouteRef(task))} title={task.title} className="text-label font-medium text-brand hover:underline">
+    <AppLink href={paths.issueDetail(issueRouteRef(task))} title={task.title} onClick={onFollow} className="text-label font-medium text-brand hover:underline">
       {task.identifier}
     </AppLink>
   );

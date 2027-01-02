@@ -109,10 +109,12 @@ function Start({ workflow, projects, projectId, startKey, onCreated, className }
     setMissing(empty);
     if (empty.length > 0) return void toast.error(t(($) => $.start.field_missing));
     if (!project) return void toast.error(t(($) => $.start.no_project));
-    if (!text.trim() && Object.keys(answers).length === 0) return void toast.error(t(($) => $.start.nothing));
-    const areas = (point?.audit?.areas ?? []).map((a) => a.key);
-    const looked = areas.filter((key) => !draft.skipped.includes(key));
+    const areas = point?.audit?.areas ?? [];
+    const looked = areas.filter((a) => !draft.skipped.includes(a.key));
     if (areas.length > 0 && looked.length === 0) return void toast.error(t(($) => $.start.no_area));
+    // What an audit looks at says enough: it needs no message.
+    const words = text.trim() || (point && looked.length > 0 ? `${point.name}: ${looked.map((a) => a.name).join(", ")}` : "");
+    if (!words && Object.keys(answers).length === 0) return void toast.error(t(($) => $.start.nothing));
 
     sending.current = true;
     const { requestKey } = draft;
@@ -123,7 +125,7 @@ function Start({ workflow, projects, projectId, startKey, onCreated, className }
         title: "",
         auto_title: true,
         allow_duplicate: true,
-        description: [text.trim(), draft.links.map((url) => `- ${url}`).join("\n")].filter(Boolean).join("\n\n"),
+        description: [words, draft.links.map((url) => `- ${url}`).join("\n")].filter(Boolean).join("\n\n"),
         project_id: project.id,
         workflow_id: workflow.id,
         request_key: requestKey,
@@ -131,7 +133,7 @@ function Start({ workflow, projects, projectId, startKey, onCreated, className }
         ...(draft.assignee ? { assignee_type: draft.assignee.type, assignee_id: draft.assignee.id } : {}),
         // A server that knows no starting points is told the step itself.
         ...(point
-          ? { start: { key: point.key, answers, ...(areas.length > 0 ? { areas: looked } : {}) } }
+          ? { start: { key: point.key, answers, ...(areas.length > 0 ? { areas: looked.map((a) => a.key) } : {}) } }
           : { status: firstStep(workflow, undefined, isParked)?.status_key }),
       });
       useStartDraftStore.getState().finish(workflow.id, requestKey);

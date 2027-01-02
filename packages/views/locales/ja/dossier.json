@@ -346,6 +346,7 @@
     "drop": "やめる",
     "aside": "保留にする",
     "rework": "{{step}} に戻す",
+    "go_none": "引き継ぐ",
     "go": "{{count}} 件のスタジオに渡す",
     "go_to": "{{studio}} に渡す",
     "tasks_other": "タスク {{count}} 件",

@@ -346,6 +346,7 @@
     "drop": "放棄",
     "aside": "擱置",
     "rework": "退回{{step}}",
+    "go_none": "移交",
     "go": "移交給 {{count}} 個工作室",
     "go_to": "移交給{{studio}}",
     "tasks_other": "{{count}} 個任務",

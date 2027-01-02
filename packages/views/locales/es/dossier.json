@@ -357,6 +357,7 @@
     "drop": "Descartar",
     "aside": "Dejar de lado",
     "rework": "Volver a {{step}}",
+    "go_none": "Pasar",
     "go": "Pasar a {{count}} estudios",
     "go_to": "Pasar a {{studio}}",
     "tasks_one": "{{count}} tarea",

@@ -109,6 +109,13 @@ describe("the ways to begin", () => {
     expect(server.created[0]).toMatchObject({ start: { key: "look-over", areas: ["safety", "code", "use"] } });
   });
 
+  it("begins an audit without a message: what it looks at says enough", async () => {
+    const { server, onCreated } = mount({ startKey: "look-over" });
+    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+    await waitFor(() => expect(onCreated).toHaveBeenCalledOnce());
+    expect((server.created[0] as { description: string }).description).toMatch(/^.+: .*Speed/);
+  });
+
   it("does not look at nothing", async () => {
     const { server } = mount({ startKey: "look-over" });
     for (const area of await screen.findAllByRole("checkbox")) fireEvent.click(area);
