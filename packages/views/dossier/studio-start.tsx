@@ -114,6 +114,11 @@ function Start({ workflow, projects, projectId, startKey, onCreated, className }
     const answers = Object.fromEntries(
       fields.flatMap((f) => (draft.answers[f.key]?.trim() ? [[f.key, draft.answers[f.key]!.trim()]] : [])),
     );
+    // What is asked first is what the message box was used for, unless it has its answer.
+    const asksFirst = fields.find((f) => f.required);
+    const answered = !!asksFirst && !answers[asksFirst.key] && !!text.trim();
+    if (answered) answers[asksFirst.key] = text.trim();
+    const message = answered ? "" : text.trim();
     const empty = fields.filter((f) => f.required && !answers[f.key]).map((f) => f.key);
     setMissing(empty);
     if (empty.length > 0) return void toast.error(t(($) => $.start.field_missing));
@@ -122,7 +127,7 @@ function Start({ workflow, projects, projectId, startKey, onCreated, className }
     const looked = areas.filter((a) => !draft.skipped.includes(a.key));
     if (areas.length > 0 && looked.length === 0) return void toast.error(t(($) => $.start.no_area));
     // What an audit looks at says enough: it needs no message.
-    const words = text.trim() || (point && looked.length > 0 ? `${point.name}: ${looked.map((a) => a.name).join(", ")}` : "");
+    const words = message || (point && looked.length > 0 ? `${point.name}: ${looked.map((a) => a.name).join(", ")}` : "");
     if (!words && Object.keys(answers).length === 0) return void toast.error(t(($) => $.start.nothing));
 
     sending.current = true;
