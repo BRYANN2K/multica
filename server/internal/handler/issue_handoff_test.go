@@ -184,7 +184,7 @@ func TestPassTaskToAnotherStudio(t *testing.T) {
 			from, to := fx.studios[0], fx.studios[n-1]
 			labelID := dbfx.Insert(t, "issue_label", testutil.Cols{"workspace_id": testWorkspaceID, "name": "Etikett " + workflowTestSuffix(), "color": "#123456"})
 			source := fx.task(t, 0, "Ein Boot aus Papier", map[string]any{
-				"description": "- **AC-1** Es schwimmt.\n- **AC-2** Es bleibt trocken.", "priority": "high", "label_ids": []string{labelID},
+				"description": "- **AC-1** Es schwimmt.\n- **AC-2** Es bleibt trocken.\n\n## Papier {#papier}\n\n> Objection 1 (open) **Ada**: wird nass\n\n> Objection 2 (settled) **Ada**: egal", "priority": "high", "label_ids": []string{labelID},
 			})
 			contract := map[string]any{
 				"criteria":    []map[string]any{{"number": "AC-1", "text": "Es schwimmt.", "result": "pass"}, {"number": "AC-2", "text": "Es bleibt trocken."}},
@@ -224,7 +224,8 @@ func TestPassTaskToAnotherStudio(t *testing.T) {
 			}
 			c := link.Contract
 			if c == nil || c.SchemaVersion != 1 || len(c.Criteria) != 2 || c.Criteria[1].Number != "AC-2" || c.Criteria[0].Result != "pass" ||
-				len(c.Decided) != 1 || len(c.NotChecked) != 1 || len(c.Links) != 1 {
+				len(c.Decided) != 1 || len(c.NotChecked) != 1 || len(c.Links) != 1 ||
+				len(c.Contested) != 1 || c.Contested[0] != (ContractObjection{Section: "Papier", By: "Ada", Text: "wird nass"}) {
 				t.Fatalf("contract = %+v", c)
 			}
 			// Fields come in the workflow's order, with the names they had.

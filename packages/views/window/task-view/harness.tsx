@@ -7,6 +7,7 @@
 
 import { useEffect, useState } from "react";
 import type { CanvasFrameSummary } from "@multica/core/design-canvas";
+import { useDossierFocus } from "@multica/core/dossier/focus-store";
 import type { SupportedLocale } from "@multica/core/i18n";
 import { Link2 } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
@@ -22,11 +23,13 @@ import { FixtureWorkspace, NO_CODE_HOST } from "./fixture-workspace";
 import {
   DOSSIER_AUDIT,
   DOSSIER_BEGUN,
+  DOSSIER_CONTESTED,
   DOSSIER_EMPTY,
   DOSSIER_READY,
   dossierOptions,
   dossierServer,
-  branchingDiagram, longDossier,
+  branchingDiagram,
+  longDossier,
   manyPoints,
 } from "../../dossier/fixtures";
 import { FactoryPage } from "../../factory/factory-page";
@@ -245,6 +248,8 @@ interface Scene {
   look?: string;
   /** The start of a task in place of the centre; a key opens one starting point. */
   start?: string | true;
+  /** The section being talked about. */
+  talk?: string;
   /** The studio's map in place of the centre. */
   map?: boolean;
   /** The decision, as the chat and the frame's header open it. */
@@ -294,6 +299,7 @@ const SCENES: Record<string, Scene> = {
   "start-plain": { options: dossierOptions(DOSSIER_EMPTY, { startingPoints: [] }), start: true },
   "start-many": { options: dossierOptions(DOSSIER_EMPTY, { startingPoints: manyPoints(20) }), start: true },
   dossier: { options: dossierOptions(DOSSIER_BEGUN, { metadata: { dossier_start: "request" } }) },
+  "dossier-contested": { options: dossierOptions(DOSSIER_CONTESTED, { metadata: { dossier_start: "request" } }), talk: "pitch" },
   "dossier-empty": { options: dossierOptions(DOSSIER_EMPTY, { metadata: { dossier_start: "request" } }) },
   "dossier-ready": { options: dossierOptions(DOSSIER_READY, { metadata: { dossier_start: "request" } }) },
   "dossier-long": { options: dossierOptions(longDossier(30)) },
@@ -454,6 +460,7 @@ export function TaskViewHarness({
       : {};
     return { api: fixtureApi(data, { ...dossier, ...map }), data, workflowId: data.project.workflow_id, projectId: data.project.id };
   });
+  useState(() => useDossierFocus.getState().pick("issue-1", chosen.talk ?? null));
   const [sheet, setSheet] = useState(!!chosen.sheet);
   const [looked, setLooked] = useState<string | null>(chosen.look ?? null);
   return (

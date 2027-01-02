@@ -10,7 +10,7 @@ import { useRef, useState, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, clientErrorMessage } from "@multica/core/api";
-import { bySeverity, parseDossier, parseFindings, writeFindings, type Finding, type Severity } from "@multica/core/dossier";
+import { bySeverity, parseDossier, parseFindings, splitObjections, writeFindings, type Finding, type Severity } from "@multica/core/dossier";
 import type { IssueDossierSection } from "@multica/core/dossier/schema";
 import { useCreateDoc } from "@multica/core/docs";
 import { FINDINGS_PER_CALL, useMakeFindingTasks } from "@multica/core/delivery/mutations";
@@ -76,7 +76,7 @@ export function Findings({ issue, section, readOnly }: { issue: Issue; section: 
       return all.some((f) => f.id === id) ? writeFindings(text, all.map((f) => (f.id === id ? { ...f, ...with_ } : f))) : text;
     });
 
-  if (findings.length === 0) return <ReadonlyContent content={section.body} className="text-body" />;
+  if (findings.length === 0) return <ReadonlyContent content={splitObjections(section.body).rest} className="text-body" />;
   const kept = findings.filter((f) => f.kept);
   const left = kept.filter((f) => !taskOf(f));
   const homeless = left.filter((f) => !studioNamed(studios, names, f.studio));

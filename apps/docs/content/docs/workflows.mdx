@@ -117,6 +117,8 @@ A workflow can say how its issues begin. Each **starting point** has a name, a f
 - **Audit**: a starting point can look at a whole area. Its findings are kept or dropped one by one, and nothing changes until you create their tasks.
 - **Code read**: one line per file, `` - `src/note.go` (change) what it does ``. The word in brackets is `exists`, `change` or `create`.
 - **Diagram**: one line per box, in order: `- **Title** (create) a short line`. A box leads to the next one. End a line with `-> Title; Other title` to lead elsewhere, or with `->` where it stops.
+- **Sources**: `(doc)`, `(official)`, `(code)` or `(issue)` right after a link says what kind of source it is. Without it, a source is a link.
+- **Objection**: one quoted line in a section, `> Objection 1 (open) **Name**: why`, by a person or an agent. An open one makes the section **To settle** and goes with the task to the next studio; it never stops anyone. Write `settled` in the brackets, or press **Settle**, to fold it. An agent that rewrites the section keeps it.
 
 Agents and the CLI write one section at a time with `multica issue dossier`, and begin from a starting point with `multica issue create --start <key>`. An older app that saves a workflow keeps its starting points.
 

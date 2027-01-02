@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
-import { composeDossier, parseCode, parseDiagram, parseDossier, parseFindings, parseOptions, parseSources, writeFindings, chooseOption } from "@multica/core/dossier";
+import { composeDossier, parseCode, parseDiagram, parseDossier, parseFindings, parseOptions, parseSources, splitObjections, writeFindings, chooseOption } from "@multica/core/dossier";
 import { createEditorExtensions } from "../editor/extensions";
 import { preprocessMarkdown } from "../editor/utils/preprocess";
 
@@ -49,6 +49,15 @@ describe("a dossier through the description editor", () => {
     }
   });
 
+  it("keeps every objection, and what kind of source a line names", () => {
+    const body = "> Objection 1 (open) **Ada (QA)**: a\\_b is R&amp;D &lt;b&gt;, \\*really\\*\n\n> Objection 2 (settled) **佐藤**: だめ\n\nThe pitch.";
+    const sources = "- [Spec](https://example.com/s) (official) the rule";
+    const after = parseDossier(saved(composeDossier("", [{ key: "a", title: "A", body }, { key: "b", title: "B", kind: "sources", body: sources }]))).sections;
+    expect(splitObjections(after[0]!.body)).toEqual(splitObjections(body));
+    expect(splitObjections(body).objections[0]).toEqual({ number: 1, settled: false, by: "Ada (QA)", text: "a_b is R&D <b>, *really*" });
+    expect(parseSources(after[1]!.body)).toEqual([{ label: "Spec", url: "https://example.com/s", note: "the rule", type: "official" }]);
+  });
+
   it("keeps its keys, kinds, choice and findings", () => {
     const findings = writeFindings("", [
       { id: "F1", severity: "high", title: "Lost | data", source: "a.go", evidence: "log_line", studio: "Make", kept: true },
@@ -74,7 +83,7 @@ describe("a dossier through the description editor", () => {
     ]);
     expect(parseFindings(body("found"))).toEqual(parseFindings(findings));
     expect(parseFindings(body("found"))[0]?.title).toBe("Lost ｜ data");
-    expect(parseSources(body("sources"))).toEqual([{ label: "Spec", url: "https://example.com/s", note: "final" }]);
+    expect(parseSources(body("sources"))).toEqual([{ label: "Spec", url: "https://example.com/s", note: "final", type: null }]);
     expect(body("empty")).toBe("");
   });
 });

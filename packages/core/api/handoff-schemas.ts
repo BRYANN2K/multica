@@ -77,6 +77,7 @@ const ContractSchema = z
     links: rows(z.object({ label: text, url: z.string() }).loose()),
     fields: rows(z.object({ key: z.string(), name: text, value: text }).loose()),
     not_checked: rows<string>(z.string()),
+    contested: rows(z.object({ section: text, by: text, text: text }).loose()),
   })
   .loose()
   .nullable()

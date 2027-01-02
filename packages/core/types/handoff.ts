@@ -40,6 +40,8 @@ export interface HandoffContract {
   links: ContractLink[];
   fields: (ContractField & { value: string })[];
   not_checked: string[];
+  /** What was still contested in the dossier when the task left; the server reads it there. */
+  contested: { section: string; by: string; text: string }[];
 }
 
 export interface HandoffContractInput {
