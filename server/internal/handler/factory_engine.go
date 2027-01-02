@@ -165,15 +165,50 @@ func (h *Handler) moveByWorkflow(ctx context.Context, issue db.Issue, target, so
 
 // moveByWorkflowBecause is moveByWorkflow with more said about why on the event.
 func (h *Handler) moveByWorkflowBecause(ctx context.Context, issue db.Issue, target, source string, why map[string]any) (db.Issue, bool, error) {
+	move, err := h.planWorkflowMove(ctx, issue, target)
+	if err != nil || move == nil {
+		return issue, false, err
+	}
+	tx, err := h.beginWakeupWrite(ctx)
+	if err != nil {
+		return issue, false, err
+	}
+	defer tx.Rollback(ctx)
+	updated, cancelled, err := writeWorkflowMove(ctx, h.Queries.WithTx(tx), *move)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return issue, false, nil
+	}
+	if err != nil {
+		return issue, false, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return issue, false, err
+	}
+	h.publishWorkflowMove(ctx, *move, updated, cancelled, source, why)
+	return updated, true, nil
+}
+
+// workflowMove is a move the engine decided, to be written in a transaction of
+// the caller's and published once it is committed.
+type workflowMove struct {
+	prev    db.Issue
+	params  db.UpdateIssueParams
+	handoff *workflowHandoff
+	hold    *workflowHold
+}
+
+// planWorkflowMove decides a move of issue to target; nil when its workflow
+// has no such status.
+func (h *Handler) planWorkflowMove(ctx context.Context, issue db.Issue, target string) (*workflowMove, error) {
 	def, project, err := h.workflowDefinition(ctx, issue)
 	if err != nil || def == nil || !def.Has(target) {
-		return issue, false, err
+		return nil, err
 	}
 	step, _ := def.Step(target)
 	var hold *workflowHold
 	if target != issue.Status {
 		if hold, err = h.returnsHold(ctx, *def, issue, project, target); err != nil {
-			return issue, false, err
+			return nil, err
 		}
 	}
 	assigneeType, assigneeID := issue.AssigneeType, issue.AssigneeID
@@ -191,14 +226,7 @@ func (h *Handler) moveByWorkflowBecause(ctx context.Context, issue db.Issue, tar
 			handoff = &workflowHandoff{def: *def, step: step, project: project}
 		}
 	}
-
-	tx, err := h.beginWakeupWrite(ctx)
-	if err != nil {
-		return issue, false, err
-	}
-	defer tx.Rollback(ctx)
-	qtx := h.Queries.WithTx(tx)
-	updated, err := qtx.UpdateIssue(ctx, db.UpdateIssueParams{
+	return &workflowMove{prev: issue, handoff: handoff, hold: hold, params: db.UpdateIssueParams{
 		ID:               issue.ID,
 		ExpectedRevision: pgtype.Int8{Int64: issue.Revision, Valid: true},
 		Status:           pgtype.Text{String: target, Valid: true},
@@ -209,20 +237,22 @@ func (h *Handler) moveByWorkflowBecause(ctx context.Context, issue db.Issue, tar
 		ParentIssueID:    issue.ParentIssueID,
 		ProjectID:        issue.ProjectID,
 		Stage:            issue.Stage,
-	})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return issue, false, nil
-	}
+	}}, nil
+}
+
+// writeWorkflowMove writes a planned move; pgx.ErrNoRows when the task changed
+// since it was planned.
+func writeWorkflowMove(ctx context.Context, qtx *db.Queries, move workflowMove) (db.Issue, []db.AgentTaskQueue, error) {
+	updated, err := qtx.UpdateIssue(ctx, move.params)
 	if err != nil {
-		return issue, false, err
+		return db.Issue{}, nil, err
 	}
-	cancelledWakeups, err := service.StopClosedIssueWakeups(ctx, qtx, updated)
-	if err != nil {
-		return issue, false, err
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return issue, false, err
-	}
+	cancelled, err := service.StopClosedIssueWakeups(ctx, qtx, updated)
+	return updated, cancelled, err
+}
+
+func (h *Handler) publishWorkflowMove(ctx context.Context, move workflowMove, updated db.Issue, cancelledWakeups []db.AgentTaskQueue, source string, why map[string]any) {
+	issue, handoff, hold := move.prev, move.handoff, move.hold
 	h.broadcastCancelledWakeups(ctx, updated.WorkspaceID, cancelledWakeups)
 
 	statusChanged := issue.Status != updated.Status
@@ -262,7 +292,6 @@ func (h *Handler) moveByWorkflowBecause(ctx context.Context, issue db.Issue, tar
 	if statusChanged && updated.ParentIssueID.Valid {
 		h.processChildEvents(ctx, updated.ParentIssueID)
 	}
-	return updated, true, nil
 }
 
 // startWorkflowRun starts the assignee's run for the step the engine moved the

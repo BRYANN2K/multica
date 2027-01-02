@@ -23,6 +23,7 @@ export type WSEventType =
   | "issue:updated"
   | "issue_attachments:changed"
   | "issue:deleted"
+  | "issue:handoffs_changed"
   | "comment:created"
   | "comment:updated"
   | "comment:deleted"
@@ -761,6 +762,7 @@ export interface WSEventPayloadMap {
   "issue:created": IssueCreatedPayload;
   "issue:updated": IssueUpdatedPayload;
   "issue:deleted": IssueDeletedPayload;
+  "issue:handoffs_changed": { issue_id: string };
   "issue_attachments:changed": IssueAttachmentsChangedPayload;
   "issue_labels:changed": IssueLabelsChangedPayload;
   "issue_unread:changed": IssueUnreadChangedPayload;

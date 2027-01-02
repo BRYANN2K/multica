@@ -31,7 +31,7 @@ WHERE EXISTS (SELECT 1 FROM workspace WHERE workspace.id = $2 FOR KEY SHARE)
   AND EXISTS (
     SELECT 1 FROM project WHERE project.id = $1 AND project.workspace_id = $2 FOR KEY SHARE
   )
-RETURNING id, project_id, workspace_id, resource_type, resource_ref, label, position, created_at, created_by, release_branch_since
+RETURNING id, project_id, workspace_id, resource_type, resource_ref, label, position, created_at, created_by, release_branch_since, release_roads_since
 `
 
 type CreateProjectResourceParams struct {
@@ -70,6 +70,7 @@ func (q *Queries) CreateProjectResource(ctx context.Context, arg CreateProjectRe
 		&i.CreatedAt,
 		&i.CreatedBy,
 		&i.ReleaseBranchSince,
+		&i.ReleaseRoadsSince,
 	)
 	return i, err
 }
@@ -116,7 +117,7 @@ func (q *Queries) GetProjectResourceCounts(ctx context.Context, projectIds []pgt
 }
 
 const getProjectResourceInWorkspace = `-- name: GetProjectResourceInWorkspace :one
-SELECT id, project_id, workspace_id, resource_type, resource_ref, label, position, created_at, created_by, release_branch_since FROM project_resource
+SELECT id, project_id, workspace_id, resource_type, resource_ref, label, position, created_at, created_by, release_branch_since, release_roads_since FROM project_resource
 WHERE id = $1 AND workspace_id = $2
 `
 
@@ -139,12 +140,13 @@ func (q *Queries) GetProjectResourceInWorkspace(ctx context.Context, arg GetProj
 		&i.CreatedAt,
 		&i.CreatedBy,
 		&i.ReleaseBranchSince,
+		&i.ReleaseRoadsSince,
 	)
 	return i, err
 }
 
 const getProjectResourceInWorkspaceForUpdate = `-- name: GetProjectResourceInWorkspaceForUpdate :one
-SELECT id, project_id, workspace_id, resource_type, resource_ref, label, position, created_at, created_by, release_branch_since FROM project_resource
+SELECT id, project_id, workspace_id, resource_type, resource_ref, label, position, created_at, created_by, release_branch_since, release_roads_since FROM project_resource
 WHERE id = $1 AND workspace_id = $2
 FOR UPDATE
 `
@@ -171,12 +173,13 @@ func (q *Queries) GetProjectResourceInWorkspaceForUpdate(ctx context.Context, ar
 		&i.CreatedAt,
 		&i.CreatedBy,
 		&i.ReleaseBranchSince,
+		&i.ReleaseRoadsSince,
 	)
 	return i, err
 }
 
 const listProjectResources = `-- name: ListProjectResources :many
-SELECT id, project_id, workspace_id, resource_type, resource_ref, label, position, created_at, created_by, release_branch_since FROM project_resource
+SELECT id, project_id, workspace_id, resource_type, resource_ref, label, position, created_at, created_by, release_branch_since, release_roads_since FROM project_resource
 WHERE project_id = $1
 ORDER BY position ASC, created_at ASC
 `
@@ -201,6 +204,7 @@ func (q *Queries) ListProjectResources(ctx context.Context, projectID pgtype.UUI
 			&i.CreatedAt,
 			&i.CreatedBy,
 			&i.ReleaseBranchSince,
+			&i.ReleaseRoadsSince,
 		); err != nil {
 			return nil, err
 		}
@@ -213,7 +217,7 @@ func (q *Queries) ListProjectResources(ctx context.Context, projectID pgtype.UUI
 }
 
 const listProjectResourcesInWorkspace = `-- name: ListProjectResourcesInWorkspace :many
-SELECT id, project_id, workspace_id, resource_type, resource_ref, label, position, created_at, created_by, release_branch_since FROM project_resource
+SELECT id, project_id, workspace_id, resource_type, resource_ref, label, position, created_at, created_by, release_branch_since, release_roads_since FROM project_resource
 WHERE project_id = $1 AND workspace_id = $2
 ORDER BY position ASC, created_at ASC
 `
@@ -246,6 +250,7 @@ func (q *Queries) ListProjectResourcesInWorkspace(ctx context.Context, arg ListP
 			&i.CreatedAt,
 			&i.CreatedBy,
 			&i.ReleaseBranchSince,
+			&i.ReleaseRoadsSince,
 		); err != nil {
 			return nil, err
 		}
@@ -263,7 +268,7 @@ SET resource_ref = $2,
     label        = $3,
     position     = $4
 WHERE id = $1
-RETURNING id, project_id, workspace_id, resource_type, resource_ref, label, position, created_at, created_by, release_branch_since
+RETURNING id, project_id, workspace_id, resource_type, resource_ref, label, position, created_at, created_by, release_branch_since, release_roads_since
 `
 
 type UpdateProjectResourceParams struct {
@@ -292,6 +297,7 @@ func (q *Queries) UpdateProjectResource(ctx context.Context, arg UpdateProjectRe
 		&i.CreatedAt,
 		&i.CreatedBy,
 		&i.ReleaseBranchSince,
+		&i.ReleaseRoadsSince,
 	)
 	return i, err
 }

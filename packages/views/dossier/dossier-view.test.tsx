@@ -368,9 +368,9 @@ describe("an audit", () => {
     const { server, section } = mount(DOSSIER_AUDIT, {
       more: start,
       overrides: {
-        createFindingTasks: ((id: string, findings: never[]) => {
-          calls.push(findings);
-          return server.calls.createFindingTasks!(id as never, findings as never);
+        createIssueFindings: ((id: string, input: { findings: never[] }) => {
+          calls.push(input.findings);
+          return server.calls.createIssueFindings!(id as never, input as never);
         }) as never,
       },
     });

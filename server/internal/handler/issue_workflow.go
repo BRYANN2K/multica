@@ -98,6 +98,7 @@ type IssueWorkflowResponse struct {
 	issueworkflow.AfterMerge
 	// StartingPoints is how a task of the workflow can begin.
 	StartingPoints []issueworkflow.StartingPoint `json:"starting_points"`
+	issueworkflow.Passing
 	// Draft holds saved edits that are not in use; null when there are none.
 	Draft *FactoryDraftDocument `json:"draft"`
 	// Version names this state of the workflow, finer than updated_at. A write
@@ -199,6 +200,7 @@ func issueWorkflowToResponse(row db.IssueWorkflow, def issueworkflow.Definition,
 		DefaultLaneKey: def.DefaultLaneKey,
 		AfterMerge:     def.AfterMerge,
 		StartingPoints: append([]issueworkflow.StartingPoint{}, def.StartingPoints...),
+		Passing:        def.Passing,
 		Draft:          draft,
 		Version:        workflowVersion(row.UpdatedAt),
 
@@ -433,6 +435,10 @@ type IssueWorkflowWriteRequest struct {
 	ReleasedStatusKey *string `json:"released_status_key,omitempty"`
 	// StartingPoints omitted keeps the stored ones.
 	StartingPoints *[]issueworkflow.StartingPoint `json:"starting_points,omitempty"`
+	// The status a task passed to another studio takes, and the free fields of
+	// its contract.
+	HandedStatusKey *string                        `json:"handed_status_key,omitempty"`
+	ContractFields  *[]issueworkflow.ContractField `json:"contract_fields,omitempty"`
 	// BaseVersion is the version the edit started from. Sent, a workflow that
 	// changed since is refused with workflow_changed.
 	BaseVersion *string `json:"base_version,omitempty"`
@@ -879,7 +885,7 @@ func (h *Handler) updateIssueWorkflow(
 			writeError(w, http.StatusInternalServerError, "failed to save workflow")
 			return
 		}
-		renameNewKeys(steps, req.newKeys, req.MergedStatusKey, req.ReleasedStatusKey)
+		renameNewKeys(steps, req.newKeys, req.MergedStatusKey, req.ReleasedStatusKey, req.HandedStatusKey)
 		stepInputs = stepFactoryInputs(*req.Steps, steps)
 	}
 	name, description, steps = issueworkflow.Normalize(name, description, steps)

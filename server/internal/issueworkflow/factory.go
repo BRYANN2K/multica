@@ -68,6 +68,7 @@ type Factory struct {
 	DefaultLaneKey string
 	AfterMerge
 	StartingPoints []StartingPoint
+	Passing
 }
 
 // StepFactory is the per-step part.
@@ -90,6 +91,7 @@ type factoryDocument struct {
 	Zones          []Zone `json:"zones,omitempty"`
 	DefaultLaneKey string `json:"default_lane_key,omitempty"`
 	AfterMerge
+	Passing
 	StartingPoints []StartingPoint        `json:"starting_points,omitempty"`
 	Steps          map[string]StepFactory `json:"steps,omitempty"`
 }
@@ -105,7 +107,7 @@ func ApplyStoredFactory(def *Definition, raw []byte) {
 	if err := json.Unmarshal(raw, &doc); err != nil {
 		return
 	}
-	def.Lanes, def.Zones, def.DefaultLaneKey, def.AfterMerge = doc.Lanes, doc.Zones, doc.DefaultLaneKey, doc.AfterMerge
+	def.Lanes, def.Zones, def.DefaultLaneKey, def.AfterMerge, def.Passing = doc.Lanes, doc.Zones, doc.DefaultLaneKey, doc.AfterMerge, doc.Passing
 	def.StartingPoints = doc.StartingPoints
 	for i := range def.Steps {
 		if f, ok := doc.Steps[def.Steps[i].StatusKey]; ok {
@@ -116,7 +118,7 @@ func ApplyStoredFactory(def *Definition, raw []byte) {
 
 // EncodeFactory serializes a definition's factory fields for storage.
 func EncodeFactory(def Definition) ([]byte, error) {
-	doc := factoryDocument{Lanes: def.Lanes, Zones: def.Zones, DefaultLaneKey: def.DefaultLaneKey, AfterMerge: def.AfterMerge}
+	doc := factoryDocument{Lanes: def.Lanes, Zones: def.Zones, DefaultLaneKey: def.DefaultLaneKey, AfterMerge: def.AfterMerge, Passing: def.Passing}
 	doc.StartingPoints = def.StartingPoints
 	for _, s := range def.Steps {
 		if s.StepFactory.empty() {
@@ -138,6 +140,7 @@ type FactoryInput struct {
 	DefaultLaneKey *string
 	AfterMergeInput
 	StartingPoints *[]StartingPoint
+	PassingInput
 }
 
 // StepFactoryInput is what a write asks of one step. A nil field keeps what
@@ -233,6 +236,9 @@ func MergeFactory(def *Definition, prev Definition, in FactoryInput, steps map[s
 		return err
 	}
 	if def.StartingPoints, err = mergeStartingPoints(prev.StartingPoints, in.StartingPoints, laneKeys); err != nil {
+		return err
+	}
+	if def.Passing, err = mergePassing(*def, prev.Passing, in.PassingInput); err != nil {
 		return err
 	}
 

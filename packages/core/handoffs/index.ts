@@ -6,23 +6,18 @@
 
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
-import { retryServerErrors } from "../factory/queries";
 import { useWorkspaceId } from "../hooks";
 import { issueKeys } from "../issues/queries";
-import { factoryKeys } from "../factory/queries";
-import type { PassIssueInput, FindingTaskInput } from "./schema";
+import { factoryKeys, retryServerErrors } from "../factory/queries";
+import type { FindingInput, PassIssueInput } from "../types";
 
-export * from "./schema";
-
-export const handoffKeys = {
-  all: (wsId: string) => ["handoffs", wsId] as const,
-  issue: (wsId: string, issueId: string) => [...handoffKeys.all(wsId), issueId] as const,
-};
+/** The most findings one call takes. */
+export const FINDINGS_PER_CALL = 50;
 
 /** Where a task came from and what came out of it. `supported` is false on a server without the engine. */
 export function issueHandoffsOptions(wsId: string, issueId: string) {
   return queryOptions({
-    queryKey: handoffKeys.issue(wsId, issueId),
+    queryKey: factoryKeys.handoffs(wsId, issueId),
     queryFn: ({ signal }) => api.getIssueHandoffs(wsId, issueId, signal),
     enabled: !!issueId,
     staleTime: 30_000,
@@ -34,7 +29,6 @@ function useSettle() {
   const qc = useQueryClient();
   const wsId = useWorkspaceId();
   return () => {
-    void qc.invalidateQueries({ queryKey: handoffKeys.all(wsId) });
     void qc.invalidateQueries({ queryKey: issueKeys.all(wsId) });
     void qc.invalidateQueries({ queryKey: factoryKeys.all(wsId) });
   };
@@ -48,7 +42,7 @@ export function usePassIssue(issueId: string) {
 /** Linked tasks for findings, all of them or none; a finding already made into one gives that one. */
 export function useCreateFindingTasks(issueId: string) {
   return useMutation({
-    mutationFn: (findings: FindingTaskInput[]) => api.createFindingTasks(issueId, findings),
+    mutationFn: (findings: FindingInput[]) => api.createIssueFindings(issueId, { findings }),
     onSettled: useSettle(),
   });
 }

@@ -1230,6 +1230,7 @@ type GithubPullRequest struct {
 	SnapshotFetchedAt   pgtype.Timestamptz `json:"snapshot_fetched_at"`
 	BaseRef             pgtype.Text        `json:"base_ref"`
 	ReleaseNotedAt      pgtype.Timestamptz `json:"release_noted_at"`
+	RevertsNumber       pgtype.Int4        `json:"reverts_number"`
 }
 
 type GithubPullRequestCheckRun struct {
@@ -1431,6 +1432,23 @@ type IssueEnvironmentConfig struct {
 	RuntimeID    pgtype.UUID        `json:"runtime_id"`
 	Environments []byte             `json:"environments"`
 	ReportedAt   pgtype.Timestamptz `json:"reported_at"`
+}
+
+type IssueHandoff struct {
+	ID            pgtype.UUID        `json:"id"`
+	WorkspaceID   pgtype.UUID        `json:"workspace_id"`
+	Kind          string             `json:"kind"`
+	SourceIssueID pgtype.UUID        `json:"source_issue_id"`
+	TargetIssueID pgtype.UUID        `json:"target_issue_id"`
+	DedupeKey     string             `json:"dedupe_key"`
+	FromStudio    []byte             `json:"from_studio"`
+	ToStudio      []byte             `json:"to_studio"`
+	FromStatusKey string             `json:"from_status_key"`
+	Contract      []byte             `json:"contract"`
+	Question      string             `json:"question"`
+	ActorType     string             `json:"actor_type"`
+	ActorID       pgtype.UUID        `json:"actor_id"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
 }
 
 type IssueLabel struct {
@@ -2174,6 +2192,8 @@ type Project struct {
 	CheckinDailyTime         []byte             `json:"checkin_daily_time"`
 	ChannelCheckinUserID     pgtype.UUID        `json:"channel_checkin_user_id"`
 	PipelineWorkflowID       pgtype.UUID        `json:"pipeline_workflow_id"`
+	VersionWorkflowID        pgtype.UUID        `json:"version_workflow_id"`
+	ReopenForbidden          bool               `json:"reopen_forbidden"`
 }
 
 type ProjectChannelPost struct {
@@ -2257,6 +2277,7 @@ type ProjectResource struct {
 	CreatedAt          pgtype.Timestamptz `json:"created_at"`
 	CreatedBy          pgtype.UUID        `json:"created_by"`
 	ReleaseBranchSince pgtype.Timestamptz `json:"release_branch_since"`
+	ReleaseRoadsSince  pgtype.Timestamptz `json:"release_roads_since"`
 }
 
 type ProjectSubscriber struct {
@@ -2264,6 +2285,22 @@ type ProjectSubscriber struct {
 	ProjectID   pgtype.UUID        `json:"project_id"`
 	UserID      pgtype.UUID        `json:"user_id"`
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+}
+
+type ProjectVersion struct {
+	ID            pgtype.UUID        `json:"id"`
+	WorkspaceID   pgtype.UUID        `json:"workspace_id"`
+	ProjectID     pgtype.UUID        `json:"project_id"`
+	IssueID       pgtype.UUID        `json:"issue_id"`
+	Repository    string             `json:"repository"`
+	Road          []byte             `json:"road"`
+	Content       []byte             `json:"content"`
+	Origin        string             `json:"origin"`
+	ReleasedAt    pgtype.Timestamptz `json:"released_at"`
+	CreatedByType string             `json:"created_by_type"`
+	CreatedByID   pgtype.UUID        `json:"created_by_id"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
 }
 
 type QoderSessionCleanup struct {
@@ -2877,6 +2914,21 @@ type VerificationCodeLockout struct {
 	ConsecutiveFailures int32              `json:"consecutive_failures"`
 	LockedUntil         pgtype.Timestamptz `json:"locked_until"`
 	UpdatedAt           pgtype.Timestamptz `json:"updated_at"`
+}
+
+type VersionArrival struct {
+	WorkspaceID      pgtype.UUID        `json:"workspace_id"`
+	ProjectID        pgtype.UUID        `json:"project_id"`
+	VersionID        pgtype.UUID        `json:"version_id"`
+	Repository       string             `json:"repository"`
+	Branch           string             `json:"branch"`
+	PullRequestID    pgtype.UUID        `json:"pull_request_id"`
+	PrNumber         int32              `json:"pr_number"`
+	MergedAt         pgtype.Timestamptz `json:"merged_at"`
+	ContentUntil     pgtype.Timestamptz `json:"content_until"`
+	SkippedBranches  []string           `json:"skipped_branches"`
+	RevertedByNumber pgtype.Int4        `json:"reverted_by_number"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
 }
 
 type WebhookDelivery struct {

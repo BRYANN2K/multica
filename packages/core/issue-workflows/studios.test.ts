@@ -42,4 +42,11 @@ describe("pipeline refresh", () => {
       mark.mockRestore();
     },
   );
+
+  it("reads the links of the one task that was passed on", () => {
+    const mark = vi.spyOn(coalesced, "markForCoalescedRefresh").mockImplementation(() => {});
+    refreshFactoryOnEvent(new QueryClient(), "ws-1", "issue:handoffs_changed", { issue_id: "i1" });
+    expect(mark.mock.calls.flatMap((c) => c[2].map((f) => f.queryKey))).toContainEqual(factoryKeys.handoffs("ws-1", "i1"));
+    mark.mockRestore();
+  });
 });

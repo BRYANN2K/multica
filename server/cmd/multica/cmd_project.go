@@ -286,6 +286,8 @@ func init() {
 	projectResourceUpdateCmd.Flags().String("url", "", "Shortcut: new repo URL (github_repo)")
 	projectResourceAddCmd.Flags().String("release-branch", "", "Shortcut: the branch this project publishes from (only used when --type github_repo)")
 	projectResourceUpdateCmd.Flags().String("release-branch", "", "Shortcut: new branch this project publishes from, empty to clear (github_repo)")
+	projectResourceAddCmd.Flags().String("release-roads-file", "", "JSON array of the roads a version can take: {key, name, advised, lane_key, branches: [{branch, step, optional}]}, - for stdin (only used when --type github_repo)")
+	projectResourceUpdateCmd.Flags().String("release-roads-file", "", "JSON array of the roads a version can take, [] to remove them, - for stdin (github_repo)")
 	projectResourceUpdateCmd.Flags().String("default-branch-hint", "", "Shortcut: new default branch hint (github_repo)")
 	projectResourceUpdateCmd.Flags().StringSlice("sparse-paths", nil, "Shortcut: new cone-mode sparse-checkout directories, comma-separated or repeated (github_repo)")
 	projectResourceUpdateCmd.Flags().Bool("clear-sparse-paths", false, "Shortcut: clear sparse-checkout directories back to full checkout (github_repo)")
@@ -1271,7 +1273,12 @@ func buildResourceRefFromFlags(cmd *cobra.Command, resourceType string, existing
 		sparseSet := cmd.Flags().Changed("sparse-paths")
 		clearSparse, _ := cmd.Flags().GetBool("clear-sparse-paths")
 		releaseSet := cmd.Flags().Changed("release-branch")
-		if !urlSet && !hintSet && !refSet && !sparseSet && !clearSparse && !releaseSet {
+		roads := []any{}
+		roadsSet, err := readJSONFlag(cmd, "release-roads-file", &roads)
+		if err != nil {
+			return nil, false, err
+		}
+		if !urlSet && !hintSet && !refSet && !sparseSet && !clearSparse && !releaseSet && !roadsSet {
 			return nil, false, nil
 		}
 		if sparseSet && clearSparse {
@@ -1296,6 +1303,14 @@ func buildResourceRefFromFlags(cmd *cobra.Command, resourceType string, existing
 			}
 			if b, ok := existingRef["release_branch"].(string); ok && strings.TrimSpace(b) != "" {
 				ref["release_branch"] = strings.TrimSpace(b)
+			}
+		}
+		if roadsSet {
+			// The server fills the release branch from the roads; the stored one
+			// may name a branch they no longer end on.
+			ref["release_roads"] = roads
+			if len(roads) > 0 {
+				delete(ref, "release_branch")
 			}
 		}
 		if releaseSet {

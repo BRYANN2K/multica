@@ -821,6 +821,8 @@ const factoryFields = {
   default_lane_key: z.string().optional().catch(undefined),
   merged_status_key: z.string().optional().catch(undefined),
   released_status_key: z.string().optional().catch(undefined),
+  handed_status_key: z.string().optional().catch(undefined),
+  contract_fields: z.array(z.object({ key: z.string(), name: z.string().default("") }).loose()).optional().catch(undefined),
 };
 
 const WorkflowDraftSchema = z.object({
@@ -2243,6 +2245,8 @@ export const ProjectSchema = z.object({
   resource_count: z.number().default(0),
   workflow_id: z.string().nullable().default(null),
   pipeline_workflow_id: z.string().nullable().default(null).catch(null),
+  version_workflow_id: z.string().nullable().optional().catch(undefined),
+  reopen_forbidden: z.boolean().optional().catch(undefined),
   archived_at: z.string().nullable().default(null).catch(null),
   archived_by_type: z.enum(["member", "agent"]).nullable().default(null).catch(null),
   archived_by_id: z.string().nullable().default(null).catch(null),

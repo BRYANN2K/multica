@@ -12,7 +12,7 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { clientErrorMessage } from "@multica/core/api";
 import { dossierContract, dossierLeaving, isDossier, parseDossier, type Leaving } from "@multica/core/dossier";
-import { issueHandoffsOptions, usePassIssue, type HandoffIssueRef } from "@multica/core/handoffs";
+import { issueHandoffsOptions, usePassIssue } from "@multica/core/handoffs";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { issueWorkflowListOptions } from "@multica/core/issue-workflows";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
@@ -21,7 +21,7 @@ import { issueDetailOptions } from "@multica/core/issues/queries";
 import { useSendBackStore } from "@multica/core/panel";
 import { useIsGuest } from "@multica/core/permissions";
 import { stepExits } from "@multica/core/projects/plan";
-import type { FactoryWorkflow, Issue, IssueStatus } from "@multica/core/types";
+import type { FactoryWorkflow, HandoffIssueRef, Issue, IssueStatus } from "@multica/core/types";
 import { Button } from "@multica/ui/components/ui/button";
 import { Checkbox } from "@multica/ui/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@multica/ui/components/ui/dialog";
@@ -36,10 +36,6 @@ import { StepMark } from "../window/task-frame/step-mark";
 import type { Studio } from "../window/studio/use-studios";
 import { TaskLink } from "./findings";
 import { usePipelineStudios } from "./use-studio";
-
-/** The fields a workflow names for what it hands on; an older server names none. */
-const contractFields = (workflow: FactoryWorkflow | null) =>
-  (workflow as { contract_fields?: { key: string; name: string }[] } | null)?.contract_fields ?? [];
 
 /** What would leave, in a few lines. */
 export function LeavingSummary({ leaving }: { leaving: Leaving }) {
@@ -139,7 +135,7 @@ export function PassOn({ issue, onDone }: { issue: Issue; onDone?: () => void })
     sending.current = true;
     setBusy(true);
     setFailed({});
-    const contract = dossierContract(leaving, contractFields(workflow));
+    const contract = dossierContract(leaving, workflow?.contract_fields);
     // One after the other: a refusal by one studio stops none of the others, and what was made stays made.
     for (const studio of chosen) {
       try {

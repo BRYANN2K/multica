@@ -1,5 +1,6 @@
 import type { IssueStatusCategory, IssueStatusIcon } from "./issue-status";
 import type { StartingPoint } from "./starting-point";
+import type { ContractField, HandoffPathNode } from "./handoff";
 import type { IssueWorkflow, IssueWorkflowHandlerType, IssueWorkflowStep } from "./issue-workflow";
 
 /**
@@ -61,6 +62,10 @@ export interface FactoryFields {
   released_status_key?: string;
   /** How a task of the workflow can begin. Absent: a plain message box. */
   starting_points?: StartingPoint[];
+  /** Status a task passed on to another studio takes. Empty: it stays where it is. */
+  handed_status_key?: string;
+  /** Free fields of the contract a task leaves with. */
+  contract_fields?: ContractField[];
   /** Edits that are saved but not in use yet; null or absent when there are none. */
   draft?: FactoryDraft | null;
 }
@@ -85,6 +90,9 @@ export interface FactoryDraft {
   released_status_key?: string;
   /** Absent: publishing keeps the published ones. */
   starting_points?: StartingPoint[];
+  /** Absent in a draft that does not change them; publishing then keeps them. */
+  handed_status_key?: string;
+  contract_fields?: ContractField[];
   /** The workflow `version` the draft was made from. */
   base_version?: string;
   updated_at: string;
@@ -112,6 +120,8 @@ export interface FactoryTask {
   entered_at: string;
   /** Times it came back to this step. */
   returns: number;
+  /** The tasks it came from and those that came out of it, itself among them; empty or absent for one never passed on. */
+  path?: HandoffPathNode[];
 }
 
 export interface FactoryStepLive {

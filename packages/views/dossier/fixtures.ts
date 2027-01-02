@@ -5,8 +5,7 @@
 
 import { ApiError } from "@multica/core/api";
 import { composeDossier, parseDossier } from "@multica/core/dossier";
-import type { PassIssueInput, FindingTaskInput } from "@multica/core/handoffs";
-import type { StartingPoint } from "@multica/core/types";
+import type { FindingInput, PassIssueInput, StartingPoint } from "@multica/core/types";
 import type { Fixture, FixtureOptions } from "../window/task-view/fixtures";
 
 export const POINTS: StartingPoint[] = [
@@ -230,9 +229,9 @@ export function dossierServer(data: Fixture, now = new Date(Date.now() - 2 * 60_
         if (!same) created.push(input);
         return { ...data.issue, id: `new-${input.request_key as string}`, identifier: "ABC-90" };
       },
-      getIssueHandoffs: () => ({ supported: true, came_from: [], came_out: links }),
+      getIssueHandoffs: () => ({ supported: true, issue_id: data.issue.id, came_from: [], came_out: links, path: [] }),
       passIssue: (_id: string, input: PassIssueInput) => handOn("passed", input.workflow_id, input.title ?? data.issue.title),
-      createFindingTasks: (_id: string, findings: FindingTaskInput[]) => findings.map((f) => ({ key: f.key, ...handOn("finding", f.workflow_id, f.title) })),
+      createIssueFindings: (_id: string, { findings }: { findings: FindingInput[] }) => findings.map((f) => ({ key: f.key, ...handOn("finding", f.workflow_id, f.title) })),
       createDoc: (input: Record<string, unknown>) => {
         docs.push(input);
         return { id: `doc-${docs.length}`, ...input };

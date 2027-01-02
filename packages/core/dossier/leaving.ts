@@ -1,6 +1,6 @@
 /** What a dossier hands to the next studio, read from its sections by their kind. No section is known by its name. */
 
-import type { ContractInput } from "../handoffs/schema";
+import type { HandoffContractInput } from "../types";
 import type { DossierSection } from "./format";
 import { parseCriteria, parseItems, parseOptions, parseSources } from "./kinds";
 
@@ -42,7 +42,7 @@ const MOST = { criteria: 100, items: 50, text: 1000, item: 2000, label: 200 };
 const cut = (text: string, most: number) => (text.length > most ? `${text.slice(0, most - 1)}…` : text);
 
 /** `fields` are the keys the workflow names; a section of the same key fills one. */
-export function dossierContract(leaving: Leaving, fields: readonly { key: string }[] = []): ContractInput {
+export function dossierContract(leaving: Leaving, fields: readonly { key: string }[] = []): HandoffContractInput {
   const seen = new Set<string>();
   const criteria = leaving.criteria
     .filter((c) => !seen.has(c.number.toLowerCase()) && !!seen.add(c.number.toLowerCase()))

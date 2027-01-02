@@ -36,6 +36,10 @@ export function refreshFactoryOnEvent(qc: QueryClient, wsId: string, type: strin
       markForCoalescedRefresh(qc, wsId, filters(work()));
       return;
     case "issue":
+      if (type === "issue:handoffs_changed") {
+        const id = (payload as { issue_id?: unknown } | null)?.issue_id;
+        markForCoalescedRefresh(qc, wsId, filters([typeof id === "string" ? factoryKeys.handoffs(wsId, id) : factoryKeys.handoffLists(wsId)]));
+      }
     case "issue_workflow":
     case "project":
       markForCoalescedRefresh(qc, wsId, filters(work()));
