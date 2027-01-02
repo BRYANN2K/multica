@@ -88,6 +88,7 @@ export function ReviewView(props: TaskViewProps) {
 function Review({
   issue,
   readOnly,
+  actionsElsewhere,
   pull,
   timeline,
   children,
@@ -177,7 +178,7 @@ function Review({
       </div>
 
       <Files issue={issue} pull={pull} criteria={criteria} timeline={timeline} />
-      <Checks issue={issue} pull={pull} readOnly={readOnly} onComments={() => push(paths.issueDetail(issueRouteRef(issue)))} />
+      <Checks issue={issue} pull={pull} readOnly={readOnly || !!actionsElsewhere} onComments={() => push(paths.issueDetail(issueRouteRef(issue)))} />
     </ViewPage>
   );
 }

@@ -9,5 +9,7 @@ export interface TaskViewProps {
   readOnly: boolean;
   /** A guest sees no runs, code or environments. */
   guest: boolean;
+  /** The buttons that settle the task are shown above the view, not in it. */
+  actionsElsewhere?: boolean;
   onOpenSheet: () => void;
 }

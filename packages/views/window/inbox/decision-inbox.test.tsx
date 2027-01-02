@@ -1,0 +1,188 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { inboxKeys } from "@multica/core/inbox/queries";
+import { issueKeys } from "@multica/core/issues/queries";
+import { usePilotPlaceStore } from "@multica/core/projects/plan-place-store";
+import { useDecisionCount, useDecisionsByProject } from "../../projects/components/plan/use-decisions";
+import { PAGES_WS, pagesData, pagesDecisions, pagesIssueId } from "../pages-fixture";
+import { layOut, mountPage } from "../pages-test";
+import { StudioInbox } from "./studio-inbox";
+
+vi.setConfig({ testTimeout: 60_000 });
+beforeAll(layOut);
+afterEach(() => {
+  cleanup();
+  usePilotPlaceStore.setState({ places: {} });
+});
+
+const LONG = { timeout: 20_000 };
+/** What a badge in the dock and the project menu read, beside the page. */
+function Counts() {
+  const dock = useDecisionCount(PAGES_WS, true);
+  const byProject = useDecisionsByProject(PAGES_WS, true);
+  const menu = byProject && [...byProject.values()].reduce((a, b) => a + b, 0);
+  return (
+    <>
+      <output data-testid="dock">{dock ?? "?"}</output>
+      <output data-testid="menu">{menu ?? "?"}</output>
+    </>
+  );
+}
+
+const mount = (options: Parameters<typeof mountPage>[1] = {}) =>
+  mountPage(
+    <>
+      <Counts />
+      <StudioInbox inbox={<div>Les notifications</div>} />
+    </>,
+    { state: pagesDecisions(pagesData()), ...options },
+  );
+
+const rows = () => [...document.querySelectorAll<HTMLElement>("[data-row-key]")];
+const keys = () => rows().map((row) => row.dataset.rowKey!);
+const current = () => rows().find((row) => row.getAttribute("aria-current"))!;
+const ready = () => waitFor(() => expect(rows().length).toBeGreaterThan(5), LONG);
+const header = () => document.querySelector<HTMLElement>('[data-slot="decision-header"]')!;
+
+describe("what waits", () => {
+  it("lists it the oldest first, everything the Plan counts and nothing that only informs", async () => {
+    mount();
+    await ready();
+    const kinds = keys().map((key) => key.replace(/^chat:.*/, "chat").replace("issue-", ""));
+    // Tasks 72 and 96 share one pull request: the one that waited longest stands for both.
+    expect(kinds).toEqual(["200:review", "77:failed", "75:answer", "73:held", "74:notice", "98:review", "96:review", "83:review", "68:review", "chat"]);
+    expect(screen.getByText("10 decisions, the oldest first")).toBeTruthy();
+    // The informing notification is not a decision; it is on the notifications page.
+    expect(screen.getByRole("link", { name: /Notifications/ }).getAttribute("href")).toContain("view=inbox");
+  });
+
+  it("counts the same from one fixture for the dock, the project menu and the list", async () => {
+    mount();
+    await ready();
+    await waitFor(() => expect(screen.getByTestId("dock").textContent).toBe("10"), LONG);
+    expect(screen.getByTestId("menu").textContent).toBe("10");
+    expect(rows()).toHaveLength(10);
+  });
+
+  it("counts a release once: the tasks one pull request carries", async () => {
+    mount();
+    await ready();
+    const batched = rows().find((row) => row.dataset.rowKey === `${pagesIssueId(96)}:review`)!;
+    expect(batched.textContent).toContain("Merge #12?");
+    expect(batched.textContent).toContain("2 tasks");
+    expect(keys()).not.toContain(`${pagesIssueId(72)}:review`);
+    fireEvent.click(batched);
+    const together = await screen.findByRole("region", { name: "Settled together" }, LONG);
+    expect(within(together).getByRole("link").textContent).toContain("ESS-72");
+  });
+
+  it("names each line by the studio and the step the workspace uses", async () => {
+    mount();
+    await ready();
+    const line = rows().find((row) => row.dataset.rowKey === `${pagesIssueId(83)}:review`)!;
+    expect(line.textContent).toContain("Remise");
+    expect(line.textContent).toContain("Maquette");
+  });
+});
+
+describe("the decision being read", () => {
+  it("has its task, its steps, its view and its buttons, and opens it in its studio", async () => {
+    mount();
+    await ready();
+    // The oldest is read first.
+    expect(current().dataset.rowKey).toBe(`${pagesIssueId(200)}:review`);
+    await waitFor(() => expect(header().textContent).toContain("AUT-200"), LONG);
+    await waitFor(() => expect(within(header()).getByRole("button", { name: "Open in Envoi" })).toBeTruthy(), LONG);
+    await waitFor(() => expect(screen.getByRole("toolbar", { name: "Steps of AUT-200" })).toBeTruthy(), LONG);
+    await waitFor(() => expect(document.querySelector('[data-slot="task-centre"]')).toBeTruthy(), LONG);
+  });
+
+  it("puts a step's moves above its view, and offers to undo one", async () => {
+    const { state } = mount();
+    await ready();
+    fireEvent.click(rows().find((row) => row.dataset.rowKey === `${pagesIssueId(68)}:review`)!);
+    // The next step is the workflow's, named as the workspace names it.
+    const move = await within(header()).findByRole("button", { name: /^Move to Regard/ }, LONG);
+    const before = state.issues.find((i) => i.number === 68)!.status;
+    fireEvent.click(move);
+    await waitFor(() => expect(state.issues.find((i) => i.number === 68)!.status).not.toBe(before), LONG);
+    const { workspaceUndoStack } = await import("@multica/core/undo");
+    await waitFor(() => expect(workspaceUndoStack.hasUndo(PAGES_WS)).toBe(true), LONG);
+    await act(() => workspaceUndoStack.undoLatest(PAGES_WS).then(() => {}));
+    await waitFor(() => expect(state.issues.find((i) => i.number === 68)!.status).toBe(before), LONG);
+  });
+
+  it("answers J, K and Enter, and keeps its place", async () => {
+    const { push } = mount();
+    await ready();
+    act(() => void fireEvent.keyDown(document.body, { key: "j" }));
+    await waitFor(() => expect(current().dataset.rowKey).toBe(`${pagesIssueId(77)}:failed`));
+    expect(document.activeElement).toBe(current());
+    act(() => void fireEvent.keyDown(document.activeElement!, { key: "j" }));
+    act(() => void fireEvent.keyDown(document.activeElement!, { key: "k" }));
+    await waitFor(() => expect(current().dataset.rowKey).toBe(`${pagesIssueId(77)}:failed`));
+    act(() => void fireEvent.keyDown(document.activeElement!, { key: "Enter" }));
+    expect(push).toHaveBeenCalledWith("/synthetic/issues/ESS-77");
+  });
+});
+
+describe("live", () => {
+  it("drops a decision taken elsewhere and reads the next one", async () => {
+    const { state, client } = mount();
+    await ready();
+    fireEvent.click(rows().find((row) => row.dataset.rowKey === `${pagesIssueId(83)}:review`)!);
+    // Someone else moved it on.
+    state.issues = state.issues.map((i) => (i.number === 83 ? { ...i, status: "done", status_category: "done" } : i));
+    await act(() => client().invalidateQueries({ queryKey: issueKeys.tableAll(PAGES_WS) }));
+    await waitFor(() => expect(keys()).not.toContain(`${pagesIssueId(83)}:review`), LONG);
+    // What took its place is read.
+    expect(current().dataset.rowKey).toBe(`${pagesIssueId(68)}:review`);
+    expect(screen.getByText("9 decisions, the oldest first")).toBeTruthy();
+  });
+
+  it("takes in a new question as it arrives", async () => {
+    const { state, client } = mount({ state: { inbox: [] } });
+    await waitFor(() => expect(rows().length).toBeGreaterThan(0), LONG);
+    expect(keys()).not.toContain(`${pagesIssueId(75)}:answer`);
+    state.inbox = pagesDecisions(pagesData()).inbox!;
+    await act(() => client().invalidateQueries({ queryKey: inboxKeys.all(PAGES_WS) }));
+    await waitFor(() => expect(keys()).toContain(`${pagesIssueId(75)}:answer`), LONG);
+  });
+});
+
+describe("states", () => {
+  it("says when nothing waits", async () => {
+    mount({ tasks: [], state: {} });
+    await waitFor(() => expect(screen.getByTestId("inbox-settled")).toBeTruthy(), LONG);
+    expect(screen.getByText("0 decisions, the oldest first")).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId("dock").textContent).toBe("0"), LONG);
+  });
+
+  it("shows it is loading, then says when it could not, and tries again", async () => {
+    let down = true;
+    const data = pagesData();
+    mount({
+      overrides: {
+        listIssues: () => {
+          if (down) throw new Error("offline");
+          return { issues: data.issues, total: data.issues.length };
+        },
+      },
+      state: {},
+    });
+    expect(screen.getByTestId("inbox-loading")).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("could not be loaded"), LONG);
+    down = false;
+    fireEvent.click(screen.getByRole("button", { name: /Retry|Try again/ }));
+    await waitFor(() => expect(rows().length).toBeGreaterThan(0), LONG);
+  });
+
+  it("keeps guests and a link to a notification on the notifications", async () => {
+    mount({ role: "guest" });
+    await waitFor(() => expect(screen.getByText("Les notifications")).toBeTruthy(), LONG);
+    cleanup();
+    mount({ search: "view=inbox" });
+    await waitFor(() => expect(screen.getByText("Les notifications")).toBeTruthy(), LONG);
+  });
+});

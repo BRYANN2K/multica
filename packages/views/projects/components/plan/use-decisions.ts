@@ -12,7 +12,7 @@ import { isTrainLive } from "@multica/core/projects/train";
 import type { PlanCard } from "@multica/core/projects/plan";
 import { useReviewQueue } from "../../../review-queue/use-review-queue";
 import { usePlanHost } from "./plan-host";
-import { buildDecisions, decisionProject, isHoldNotice, type Decision } from "./pilot-model";
+import { batchDecisions, buildDecisions, decisionProject, isHoldNotice, type Decision } from "./pilot-model";
 import { useTrainRuns } from "./train";
 import { useReadingOrder } from "./use-reading-order";
 import type { Plan } from "./use-plan";
@@ -50,7 +50,7 @@ export function useDecisions(wsId: string, enabled = true, quiet = false): Decis
     // What is on a train that runs waits for nobody.
     const onTrain = new Set(runs.filter(isTrainLive).flatMap((run) => run.cars.map((car) => `${run.repo}#${car.number}`)));
     const leads = new Map(plan.projects.map((p) => [p.id, p.lead_type === "member" ? p.lead_id : null]));
-    return buildDecisions({
+    const all = buildDecisions({
       asked: items,
       cards: plan.cards,
       tasksByIssue: plan.tasksByIssue,
@@ -67,12 +67,19 @@ export function useDecisions(wsId: string, enabled = true, quiet = false): Decis
         !(decision.kind === "held" && holds && !holds.get(decision.issueId!)?.hold) &&
         !(decision.kind === "review" && plan.pullsByIssue[decision.issueId!]?.some((p) => onTrain.has(`${p.repo_owner}/${p.repo_name}#${p.number}`))),
     );
+    // Counted once for the dock, the home and the list alike.
+    return batchDecisions(all, plan.pullsByIssue);
   }, [items, plan.cards, plan.tasksByIssue, plan.failures, plan.isParked, plan.projects, plan.pullsByIssue, queue.waiting, queue.soon, inbox, chats.data, userId, done, runs, holds]);
   const asking = enabled && chats.isPending && !chats.isError;
   return {
     list,
     notes,
-    markDone: (decision) => setDone((old) => new Set(old).add(decision.key)),
+    markDone: (decision) =>
+      setDone((old) => {
+        const next = new Set(old).add(decision.key);
+        for (const card of decision.batch ?? []) next.add(`${card.issue.id}:${decision.kind}`);
+        return next;
+      }),
     plan,
     loading: plan.loading || asking,
     counted: enabled && !queue.loading && !queue.failed && !asking,

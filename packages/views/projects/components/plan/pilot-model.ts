@@ -4,8 +4,9 @@
 // length of this list.
 
 import { failureClassOf } from "@multica/core/dashboard";
+import { PROMOTION_KEY } from "@multica/core/projects/branches";
 import type { PlanCard } from "@multica/core/projects/plan";
-import type { AgentTask, ChatSession, InboxItem } from "@multica/core/types";
+import type { AgentTask, ChatSession, InboxItem, IssuePullRequestSummary } from "@multica/core/types";
 import { checkState, isRunning, type QueueEntry } from "../../../review-queue/queue-model";
 
 export type DecisionKind = NonNullable<PlanCard["ask"]> | "failed" | "quota" | "checks" | "held" | "notice" | "chat";
@@ -35,6 +36,8 @@ export interface Decision {
   stopped: boolean;
   /** When it started to wait, in milliseconds. */
   since: number;
+  /** The other tasks the same action settles: a release, or one pull request for several. */
+  batch?: PlanCard[];
 }
 
 const time = (value: string | null | undefined) => {
@@ -236,4 +239,45 @@ export function buildDecisions(input: DecisionInput): Decision[] {
     ...stopped.filter((d) => !broken(d)),
     ...out.filter((d) => !d.stopped),
   ];
+}
+
+/** What one merge or one release would settle, as the data says it; null for a decision of its own. */
+function settledBy(decision: Decision, pullsByIssue: Readonly<Record<string, readonly IssuePullRequestSummary[]>>): string | null {
+  const { card, kind } = decision;
+  if (!card) return null;
+  if (kind === "review" || kind === "checks") {
+    const open = (pullsByIssue[card.issue.id] ?? [])
+      .filter((pr) => pr.state === "open" || pr.state === "draft")
+      .map((pr) => `${pr.repo_owner}/${pr.repo_name}#${pr.number}`.toLowerCase());
+    if (open.length > 0) return `${kind} ${open.sort().join(" ")}`;
+  }
+  if (kind !== "review" && kind !== "approve" && kind !== "work") return null;
+  const release = card.issue.metadata?.[PROMOTION_KEY];
+  return typeof release === "string" && release ? `release ${release}` : null;
+}
+
+/**
+ * Decisions one action settles are one decision: the task that has waited the
+ * longest stands for them, where the first of them stood.
+ */
+export function batchDecisions(
+  decisions: readonly Decision[],
+  pullsByIssue: Readonly<Record<string, readonly IssuePullRequestSummary[]>>,
+): Decision[] {
+  const groups = new Map<string, Decision[]>();
+  const order: (Decision | string)[] = [];
+  for (const decision of decisions) {
+    const key = settledBy(decision, pullsByIssue);
+    const group = key ? groups.get(key) : undefined;
+    if (group) group.push(decision);
+    else {
+      if (key) groups.set(key, [decision]);
+      order.push(key ?? decision);
+    }
+  }
+  return order.map((entry) => {
+    if (typeof entry !== "string") return entry;
+    const [first, ...rest] = [...groups.get(entry)!].sort((a, b) => a.since - b.since || a.card!.issue.number - b.card!.issue.number);
+    return rest.length === 0 ? first! : { ...first!, batch: rest.map((d) => d.card!).sort((a, b) => a.issue.number - b.issue.number) };
+  });
 }

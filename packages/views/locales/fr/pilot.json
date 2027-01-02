@@ -181,5 +181,32 @@
     "empty": "Rien n’a encore changé ici.",
     "failed": "Certains changements n’ont pas pu être lus."
   },
-  "local_changes": "Modifs locales"
+  "local_changes": "Modifs locales",
+  "desk": {
+    "count_one": "{{count}} décision, la plus ancienne d’abord",
+    "count_many": "{{count}} de décisions, la plus ancienne d’abord",
+    "count_other": "{{count}} décisions, la plus ancienne d’abord",
+    "label": "Décisions, la plus ancienne d’abord",
+    "open_in": "Ouvrir dans {{studio}}",
+    "notifications": "Notifications",
+    "unread_one": "{{count}} non lue",
+    "unread_many": "{{count}} de non lues",
+    "unread_other": "{{count}} non lues",
+    "batch_one": "{{count}} tâche",
+    "batch_many": "{{count}} de tâches",
+    "batch_other": "{{count}} tâches",
+    "batch_title": "Réglées ensemble",
+    "line": {
+      "decide": "Votre décision ?",
+      "review_pull": "On fusionne la #{{number}} ?",
+      "review": "Ça vous va ?",
+      "approve": "On approuve ?",
+      "unblock": "On débloque ?",
+      "work": "À vous de la faire",
+      "failed": "L’exécution a échoué. On relance ?",
+      "quota": "Quota épuisé. On relance ?",
+      "checks": "Les contrôles échouent. On les fait corriger ?",
+      "held": "On la laisse continuer ?"
+    }
+  }
 }

@@ -238,6 +238,109 @@ export interface PagesState {
   pulls: Record<string, unknown[]>;
 }
 
+const note = (id: string, type: string, issue: number | null, minutes: number, more: Partial<InboxItem> = {}): InboxItem =>
+  ({
+    id,
+    workspace_id: WS,
+    recipient_type: "member",
+    recipient_id: "me",
+    type,
+    severity: "action_required",
+    issue_id: issue ? issueId(issue) : null,
+    issue_identifier: issue ? `ESS-${issue}` : undefined,
+    title: "Un avis qui demande une action",
+    body: null,
+    read: false,
+    archived: false,
+    actor_type: "agent",
+    actor_id: "agent-2",
+    created_at: ago(minutes),
+    details: {},
+    ...more,
+  }) as unknown as InboxItem;
+
+const pull = (number: number) => ({
+  id: `pr-${number}`,
+  provider: "github",
+  repo_owner: "example",
+  repo_name: "atelier",
+  number,
+  title: `Proposition ${number}`,
+  state: "open",
+  html_url: `https://example.com/example/atelier/pull/${number}`,
+  branch: "essai",
+  author_login: "example",
+  pr_created_at: ago(500),
+  pr_updated_at: ago(100),
+  mergeable: "mergeable",
+  checks_total: 3,
+  checks_passed: 3,
+  checks_failed: 0,
+  checks_running: 0,
+  snapshot_available: true,
+  additions: 86,
+  deletions: 31,
+  changed_files: 3,
+});
+
+/** One thing of each kind that waits for the person, and one of another project. */
+export function pagesDecisions(data: PagesData): Partial<PagesState> {
+  const other: Issue = {
+    ...data.issues.find((i) => i.number === 98)!,
+    id: issueId(200),
+    number: 200,
+    identifier: "AUT-200",
+    title: "Décider pour l’autre projet",
+    project_id: "project-2",
+    last_activity_at: ago(900),
+    updated_at: ago(900),
+  };
+  return {
+    issues: [...data.issues, other],
+    // Two tasks of one pull request are one thing to merge.
+    pulls: { [issueId(72)]: [pull(12)], [issueId(96)]: [pull(12)] },
+    inbox: [
+      note("n-question", "agent_question", 75, 400, { title: "Faut-il garder la signature ?" }),
+      note("n-held", "step_stalled", 73, 300, { details: { reason: "returns_limit" } }),
+      note("n-notice", "review_requested", 74, 200, { title: "Relisez le plan avant envoi" }),
+      // Only says something: never a decision.
+      note("n-info", "new_comment", 79, 100, { severity: "info", title: "Un commentaire" }),
+    ],
+    failures: [
+      {
+        id: "0199aaaa-0000-7000-8000-000000000077",
+        agent_id: "agent-2",
+        runtime_id: "runtime-1",
+        issue_id: issueId(77),
+        status: "failed",
+        priority: 0,
+        dispatched_at: ago(620),
+        started_at: ago(610),
+        completed_at: ago(600),
+        created_at: ago(620),
+        result: null,
+        error: "exit status 1",
+        failure_reason: "agent_error",
+      } as unknown as AgentTask,
+    ],
+    chats: [
+      {
+        id: "chat-1",
+        workspace_id: WS,
+        agent_id: "agent-3",
+        creator_id: "me",
+        title: "Le ton des relances",
+        status: "active",
+        waits_for_you: true,
+        has_unread: true,
+        created_at: ago(1000),
+        updated_at: ago(30),
+        last_message: { content: "Quel ton pour les relances ?", role: "assistant", created_at: ago(30) },
+      } as unknown as ChatSession,
+    ],
+  };
+}
+
 /**
  * The API the pages read. `state` is what lives on the server: change it, tell
  * the query client, and the page follows as it does on a real event.
@@ -288,10 +391,11 @@ export function pagesApi(data: PagesData, overrides: Record<string, (...args: ne
       supported: true,
       facts: ids.map((id) => {
         const run = state.runs.find((r) => r.issue_id === id && r.status === "running");
+        const held = state.inbox.find((item) => item.issue_id === id && item.type === "step_stalled" && !item.archived);
         return {
           issue_id: id,
           lane_key: null,
-          hold: null,
+          hold: held ? { reason: "returns_limit", status_key: find(id)!.status, returns: 3, max_returns: 3, person_id: "me", since: held.created_at } : null,
           returns_since: null,
           question: null,
           pull_requests: null,
@@ -317,8 +421,13 @@ export function pagesApi(data: PagesData, overrides: Record<string, (...args: ne
     listChatSessions: () => state.chats,
     getAgentTaskSnapshot: () => state.runs,
     getIssueRunFailures: () => ({ supported: true, tasks: state.failures }),
-    listIssuePullRequestSummaries: () => ({ pull_requests_by_issue: state.pulls }),
+    listIssuePullRequestSummaries: () => ({
+      pull_requests: Object.entries(state.pulls).flatMap(([id, pulls]) => pulls.map((pr) => ({ ...(pr as object), issue_id: id }))),
+    }),
     listIssuePullRequests: (id: string) => ({ pull_requests: state.pulls[id] ?? [], auto_complete: null, auto_link: null }),
+    listTimeline: () => [],
+    listTasksByIssue: () => [],
+    listChatMessagesPage: () => ({ messages: [{ id: "msg-1", role: "assistant", content: "Quel ton pour les relances ?", created_at: ago(30), quick_actions: [] }], next_cursor: null }),
     listIssueEnvironments: () => ({ environments: [], configs: [], pending_starts: [], failed_starts: [] }),
     listIssueViews: () => [],
     getIssueViewPreference: () => ({ prefs: {}, updated_at: "" }),

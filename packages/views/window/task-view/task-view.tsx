@@ -36,6 +36,8 @@ export interface TaskCentreProps {
   onSheetChange: (open: boolean) => void;
   /** Brings the task's chat forward. Without it, comments open on the task page. */
   onOpenChat?: () => void;
+  /** The buttons that settle the task are shown above this, not in the view. */
+  actionsElsewhere?: boolean;
   className?: string;
 }
 
@@ -91,10 +93,9 @@ export function TaskCentre(props: TaskCentreProps) {
   );
 }
 
-function StepCentre({ issue, guest, lookedAt, onLook, onSheetChange }: TaskCentreProps & { issue: Issue; guest: boolean }) {
-  const { t } = useT("factory");
+/** The kind of view the step of a task opens with, and whether it is known yet. */
+export function useStepViewKind(issue: Issue, guest: boolean, lookedAt: string | null = null) {
   const wsId = useWorkspaceId();
-  const stepName = useStatusLabel(wsId);
   const workflows = useQuery(issueWorkflowListOptions(wsId));
   // The project says which workflow the task follows: without it there is
   // no telling what its step is set to.
@@ -108,21 +109,29 @@ function StepCentre({ issue, guest, lookedAt, onLook, onSheetChange }: TaskCentr
   const ask = !setting && !past && !guest && !unknown;
   const pulls = useQuery({ ...issuePullRequestsOptions(issue.id), enabled: ask });
 
-  if (unknown || (ask && pulls.isPending)) return <ViewLoading />;
-  if ((workflows.isError && !workflows.data) || (projects.isError && !projects.data)) {
-    return (
-      <ViewFailed
-        onRetry={() => {
-          void workflows.refetch();
-          void projects.refetch();
-        }}
-      />
-    );
-  }
-
   // `ask` again: a query that is off still hands back what another read cached.
   const openPull = ask && !!pulls.data?.pull_requests.some((pr) => pr.state === "open");
-  const kind = stepView(setting, { openPull, past });
+  return {
+    kind: stepView(setting, { openPull, past }),
+    stepKey,
+    past,
+    loading: unknown || (ask && pulls.isPending),
+    failed: (workflows.isError && !workflows.data) || (projects.isError && !projects.data),
+    retry: () => {
+      void workflows.refetch();
+      void projects.refetch();
+    },
+  };
+}
+
+function StepCentre({ issue, guest, lookedAt, onLook, onSheetChange, actionsElsewhere }: TaskCentreProps & { issue: Issue; guest: boolean }) {
+  const { t } = useT("factory");
+  const wsId = useWorkspaceId();
+  const stepName = useStatusLabel(wsId);
+  const { kind, stepKey, past, loading, failed, retry } = useStepViewKind(issue, guest, lookedAt);
+
+  if (loading) return <ViewLoading />;
+  if (failed) return <ViewFailed onRetry={retry} />;
   const { View, guests } = TASK_VIEWS[kind];
   const openSheet = () => onSheetChange(true);
   return (
@@ -144,6 +153,7 @@ function StepCentre({ issue, guest, lookedAt, onLook, onSheetChange }: TaskCentr
           issue={issue}
           stepName={stepName(stepKey)}
           readOnly={past || guest}
+          actionsElsewhere={actionsElsewhere}
           guest={guest}
           onOpenSheet={openSheet}
         />

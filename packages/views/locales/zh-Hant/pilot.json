@@ -176,5 +176,26 @@
     "empty": "這裡尚無任何變更。",
     "failed": "部分變更無法讀取。"
   },
-  "local_changes": "本機變更"
+  "local_changes": "本機變更",
+  "desk": {
+    "count_other": "{{count}} 項待決定，最早的在前",
+    "label": "待決定事項，最早的在前",
+    "open_in": "在 {{studio}} 中開啟",
+    "notifications": "通知",
+    "unread_other": "{{count}} 則未讀",
+    "batch_other": "{{count}} 個任務",
+    "batch_title": "一併解決",
+    "line": {
+      "decide": "您怎麼決定？",
+      "review_pull": "合併 #{{number}}？",
+      "review": "這樣可以嗎？",
+      "approve": "核准嗎？",
+      "unblock": "解除阻塞？",
+      "work": "需要您來完成",
+      "failed": "執行失敗。要重新執行嗎？",
+      "quota": "額度已用完。要重新執行嗎？",
+      "checks": "檢查未通過。要讓它修復嗎？",
+      "held": "讓它繼續嗎？"
+    }
+  }
 }

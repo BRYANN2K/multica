@@ -181,5 +181,29 @@
     "empty": "Nothing has changed here yet.",
     "failed": "Some changes could not be read."
   },
-  "local_changes": "Local changes"
+  "local_changes": "Local changes",
+  "desk": {
+    "count_one": "{{count}} decision, the oldest first",
+    "count_other": "{{count}} decisions, the oldest first",
+    "label": "Decisions, oldest first",
+    "open_in": "Open in {{studio}}",
+    "notifications": "Notifications",
+    "unread_one": "{{count}} unread",
+    "unread_other": "{{count}} unread",
+    "batch_one": "{{count}} task",
+    "batch_other": "{{count}} tasks",
+    "batch_title": "Settled together",
+    "line": {
+      "decide": "Your decision?",
+      "review_pull": "Merge #{{number}}?",
+      "review": "Does it look right?",
+      "approve": "Approve it?",
+      "unblock": "Unblock it?",
+      "work": "It is yours to do",
+      "failed": "The run failed. Run it again?",
+      "quota": "Out of quota. Run it again?",
+      "checks": "The checks fail. Have them fixed?",
+      "held": "Let it go on?"
+    }
+  }
 }

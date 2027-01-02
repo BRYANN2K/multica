@@ -29,8 +29,8 @@ export function useListKeys({
       const row = target?.closest("[data-row-key]");
       if (event.key === "Enter") {
         if (!row && target?.closest("button, a, [role=button], [role=tab], [role=combobox], summary")) return;
-        // A row that is itself a link opens by itself.
-        if (row && target?.closest("a, button")) return;
+        // A row that is a link opens by itself; one that is a button only selects when pressed.
+        if (row && target?.closest("a")) return;
         event.preventDefault();
         if (!event.repeat) latest.current.open();
         return;
