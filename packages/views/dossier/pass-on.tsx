@@ -26,6 +26,7 @@ import { Checkbox } from "@multica/ui/components/ui/checkbox";
 import { Spinner } from "@multica/ui/components/ui/spinner";
 import { ArrowRight, Undo2 } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
+import { FinishButton } from "../delivery/finish-button";
 import { FactorySelect } from "../factory/select";
 import { useT } from "../i18n";
 import { useTaskWorkflow } from "../issues/components/task-flow";
@@ -227,6 +228,7 @@ export function PassOn({ issue, onDone }: { issue: Issue; onDone?: () => void })
         {aside && (
           <Button size="sm" variant="ghost" disabled={busy || update.isPending} onClick={() => move(aside)}>{t(($) => $.pass.aside)}</Button>
         )}
+        <FinishButton issue={issue} size="sm" disabled={busy || update.isPending} onDone={onDone} />
         {back && (
           <Button
             size="sm"

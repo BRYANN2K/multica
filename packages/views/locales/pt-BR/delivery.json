@@ -40,6 +40,7 @@
     "stays": "{{id}} continua em “{{status}}”.",
     "choose": "Escolha um estúdio",
     "send": "Passar para {{studio}}",
+    "finish": "Concluir sem passar",
     "failed": "Nada foi passado.",
     "done": "Passada para {{studio}}. A tarefa vinculada:",
     "done_before": "Já tinha sido passada para {{studio}}:",

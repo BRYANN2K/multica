@@ -40,6 +40,7 @@
     "stays": "{{id}} 保持\"{{status}}\"。",
     "choose": "选择工作室",
     "send": "移交到 {{studio}}",
+    "finish": "不移交，直接完成",
     "failed": "未移交任何内容。",
     "done": "已移交到 {{studio}}。关联任务：",
     "done_before": "此任务此前已移交到 {{studio}}：",

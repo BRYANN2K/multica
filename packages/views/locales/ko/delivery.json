@@ -40,6 +40,7 @@
     "stays": "{{id}}은(는) ‘{{status}}’에 남습니다.",
     "choose": "스튜디오 선택",
     "send": "{{studio}}(으)로 넘기기",
+    "finish": "넘기지 않고 완료",
     "failed": "아무것도 넘기지 않았습니다.",
     "done": "{{studio}}(으)로 넘겼습니다. 연결된 작업:",
     "done_before": "이미 {{studio}}(으)로 넘긴 작업입니다:",

@@ -40,6 +40,7 @@
     "stays": "{{id}}は「{{status}}」のままです。",
     "choose": "スタジオを選択",
     "send": "{{studio}}に引き継ぐ",
+    "finish": "引き継がずに完了",
     "failed": "何も引き継がれませんでした。",
     "done": "{{studio}}に引き継ぎました。リンクされたタスク：",
     "done_before": "すでに{{studio}}に引き継がれています：",

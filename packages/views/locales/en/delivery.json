@@ -40,6 +40,7 @@
     "stays": "{{id}} stays on {{status}}.",
     "choose": "Choose a studio",
     "send": "Pass on to {{studio}}",
+    "finish": "Finish without passing on",
     "failed": "Nothing was passed on.",
     "done": "Passed on to {{studio}}. The linked task:",
     "done_before": "This had already been passed to {{studio}}:",
