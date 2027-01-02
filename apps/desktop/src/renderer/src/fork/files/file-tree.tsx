@@ -1,6 +1,6 @@
 // The project's folders, read one level at a time and kept current while open.
 
-import { useEffect, useRef, type MouseEvent } from "react";
+import { createContext, useContext, useEffect, useRef, type MouseEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, Folder, FolderOpen } from "@multica/ui/icons";
 import { fileIcon } from "@multica/views/editor";
@@ -8,7 +8,7 @@ import { cn } from "@multica/ui/lib/utils";
 import { useT } from "@multica/views/i18n";
 import type { ForkChangeStatus, ForkStatusMap } from "@shared/fork-workbench";
 import { ChangeMark } from "../shared/change-mark";
-import { openFile } from "../shared/open-tab";
+import { openFile, type FileTarget } from "../shared/open-tab";
 import { directoryOptions } from "../shared/queries";
 import { openDirsOf, useFilesStore } from "./files-store";
 
@@ -25,9 +25,18 @@ export interface TreeProps {
   active: string;
 }
 
-/** Plain click reuses the file tab in front, ⌘-click opens another. */
-export const openFromClick = (event: MouseEvent, target: Parameters<typeof openFile>[0]) =>
-  openFile(target, { newTab: event.metaKey || event.ctrlKey });
+/** Set where the files are read beside their tree, in one page: what is read, and how to read another. */
+export const FilesInPlace = createContext<{ file: FileTarget | null; read: (file: FileTarget) => void } | null>(null);
+
+/** Plain click reuses the file tab in front, or the page's own place; ⌘-click opens another. */
+export function useOpenFromClick(): (event: MouseEvent, target: FileTarget) => void {
+  const place = useContext(FilesInPlace);
+  return (event, target) => {
+    const newTab = event.metaKey || event.ctrlKey;
+    if (place && !newTab) place.read(target);
+    else openFile(target, { newTab });
+  };
+}
 
 export function FileRow({
   root,
@@ -49,6 +58,7 @@ export function FileRow({
   active: boolean;
 }) {
   const Icon = fileIcon("", name);
+  const openFromClick = useOpenFromClick();
   const row = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (active) row.current?.scrollIntoView({ block: "nearest" });

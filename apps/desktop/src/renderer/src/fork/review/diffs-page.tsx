@@ -65,7 +65,8 @@ export function DiffsPage({ aside }: { aside?: ReactNode } = {}) {
   );
 }
 
-function Review({ source, refs, aside }: { source: ForkProjectEntry; refs: ForkGitRefsResult; aside?: ReactNode }) {
+/** What changed in one folder. `fixed` keeps to that folder: no other can be picked. */
+export function Review({ source, refs, aside, fixed = false }: { source: ForkProjectEntry; refs: ForkGitRefsResult; aside?: ReactNode; fixed?: boolean }) {
   const { t } = useT("workbench");
   const root = source.path;
   const client = useQueryClient();
@@ -90,7 +91,7 @@ function Review({ source, refs, aside }: { source: ForkProjectEntry; refs: ForkG
       onRefresh={() => void client.invalidateQueries({ queryKey: forkKeys.repo(root) })}
       toolbar={() => (
         <>
-          <SourcePicker />
+          {fixed ? null : <SourcePicker />}
           {scope ? <ScopeBar root={root} refs={refs} scope={scope} onChange={change} /> : null}
         </>
       )}

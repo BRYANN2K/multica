@@ -1,13 +1,14 @@
 // Where the Studio frame stands: the project in view, its studios, and the one
 // the address is on.
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useChatStore } from "@multica/core/chat";
+import { useTaskStudio } from "@multica/views/window/studio-task";
 import { litEntry, spaceEntryOf, useProjectStudios, type LitEntry, type ProjectStudios } from "@multica/views/window/studio";
 import { isHomeUrl } from "@/stores/home-url";
 import { splitTabUrl, useActiveGroup, useTabStore } from "@/stores/tab-store";
 import { isToolUrl, pageSessionOf } from "@/stores/window-tabs";
-import { modeOfUrl } from "./model";
+import { issueRefOf, modeOfUrl } from "./model";
 
 /** The page's address: a tool in front leaves it as it was. */
 function useLitUrl(): string {
@@ -22,6 +23,12 @@ export function useStudio(wsId: string): { shown: ProjectStudios | null; project
   const shown = useProjectStudios(wsId, projectId);
   const url = useLitUrl();
   const { pathname, suffix } = splitTabUrl(url);
+  const ref = pathname.split("/")[2] === "issues" ? issueRefOf(url) : null;
+  const at = useTaskStudio(ref ?? "");
+  // The last studio stays lit while the next task is read.
+  const [around, setAround] = useState<string | null>(null);
+  const settled = !ref || at.state === "none" ? null : at.state === "studio" ? at.workflowId : around;
+  if (settled !== around) setAround(settled);
   const lit = url
     ? litEntry({
         pathname,
@@ -30,6 +37,7 @@ export function useStudio(wsId: string): { shown: ProjectStudios | null; project
         mode: modeOfUrl(url),
         projectId: shown?.projectId ?? null,
         studios: shown?.studios ?? [],
+        taskWorkflowId: settled,
       })
     : null;
   return { shown, projectId, lit };

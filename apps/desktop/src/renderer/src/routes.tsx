@@ -12,6 +12,7 @@ import { useRenderedRouteStore } from "./stores/rendered-route-store";
 // render, and React holds the content for 300ms after a Suspense fallback
 // shows, which delayed opening an issue on launch by ~140ms (MUL-11039).
 import { IssueDetailPage } from "./pages/issue-detail-page";
+import { StudioRoute, TaskRoute } from "./fork/studio/routes";
 import { DiscussionsRoute } from "./fork/window/discussions-route";
 
 const DocsHomePage = lazy(() => import("@multica/views/docs").then((m) => ({ default: m.DocsHomePage })));
@@ -19,7 +20,6 @@ const DocRoute = lazy(() => import("./pages/doc-pages").then((m) => ({ default: 
 const DocHistoryRoute = lazy(() => import("./pages/doc-pages").then((m) => ({ default: m.DocHistoryRoute })));
 const DocFolderRoute = lazy(() => import("./pages/doc-pages").then((m) => ({ default: m.DocFolderRoute })));
 const ProjectDetailPage = lazy(() => import("./pages/project-detail-page").then((m) => ({ default: m.ProjectDetailPage })));
-const ProjectFactoryPage = lazy(() => import("./pages/project-factory-page").then((m) => ({ default: m.ProjectFactoryPage })));
 const AutopilotDetailPage = lazy(() => import("./pages/autopilot-detail-page").then((m) => ({ default: m.AutopilotDetailPage })));
 const SkillDetailPage = lazy(() => import("./pages/skill-detail-page").then((m) => ({ default: m.SkillDetailPage })));
 const AppDetailPage = lazy(() => import("./pages/app-detail-page").then((m) => ({ default: m.AppDetailPage })));
@@ -125,7 +125,7 @@ export const appRoutes: RouteObject[] = [
             ),
           },
           { path: "compose/:draftId", element: <CreateIssueTab /> },
-          { path: "issues/:id", element: <IssueDetailPage /> },
+          { path: "issues/:id", element: <TaskRoute /> },
           {
             // The issue, opened on the newest version of one deliverable.
             path: "issues/:id/deliverables/:name",
@@ -133,7 +133,7 @@ export const appRoutes: RouteObject[] = [
           },
           { path: "projects", element: <ProjectsPage /> },
           { path: "projects/:id", element: <ProjectDetailPage /> },
-          { path: "projects/:id/factory", element: <ProjectFactoryPage /> },
+          { path: "projects/:id/factory", element: <StudioRoute /> },
           { path: "autopilots", element: <AutopilotsPage /> },
           { path: "autopilots/:id", element: <AutopilotDetailPage /> },
           {

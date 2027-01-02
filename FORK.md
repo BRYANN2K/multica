@@ -67,10 +67,11 @@ files it **shares** with the original, because those are the ones a merge can br
 | `discussion` | The model of a discussion | A model or effort chosen under the message box belongs to that discussion (migration 1109), is copied onto its runs and handed to the daemon at claim; a run can go to a runtime that is not the agent's. Chat opens on the last discussion, a message or the home's words become a task, and generic starters show only in an empty workspace. A project's own discussion opens in Chat by its link, without appearing in the side list., The model of a discussion | A model or effort chosen under the message box belongs to that discussion (migrations 1109 and 1110), and generic starters show only in an empty workspace. |
 | `pipeline` | Pipeline of studios | A project can name a workflow whose steps name other workflows (`project.pipeline_workflow_id`, migration 1112). `GET`/`PUT /api/projects/{id}/pipeline` reads the studios with their counts and sets it, a new task can name a studio, and the project's factory page opens any of them. |
 | `canvas` | Design canvas of a project | A project names its live design canvas, and a studio may have its own (`core/design-canvas`, `views/projects/components/design-canvas-dialog.tsx`). It is a `design_canvas` project resource, named in the agent brief. |
-| `task-chat` | Chat of a task | A task read as one conversation (`views/task-chat`, exported as `TaskChat`): comments, runs, questions, steps and verdicts in the order they happened, a box that writes to the agent holding the step and carries the live context, and the step's decision. It is built from the task page's and the chat's own pieces, which it opens up: comment menu and forms, tool lines, run stop, quick actions. Nothing mounts it yet. `apps/desktop/src/renderer/src/fork/task-chat-harness` shows it alone on synthetic data. |
+| `task-chat` | Chat of a task | A task read as one conversation (`views/task-chat`, exported as `TaskChat`): comments, runs, questions, steps and verdicts in the order they happened, a box that writes to the agent holding the step and carries the live context, and the step's decision. It is built from the task page's and the chat's own pieces, which it opens up: comment menu and forms, tool lines, run stop, quick actions. The Studio page mounts it. `apps/desktop/src/renderer/src/fork/task-chat-harness` shows it alone on synthetic data. |
 | `live-context` | Live context in the chat composer | A surface beside a chat passes what is selected there (`liveContext`); the composer shows it as a removable pill and puts one link line ahead of each message (`views/chat/components/chat-live-context.tsx`), in a chat and in the task's comment box. |
 | `task-view` | Step views and task sheet | A workflow step says what the centre of a studio shows (`view`: document, changes, criteria, preview, review or release, stored with the other factory fields and edited in the step editor). The views and the task sheet are components the desktop frame mounts (`views/window/task-view`, `TaskCentre`); `apps/desktop/test/task-view-harness` shows them on synthetic data. Linear and GitHub chips and the embedded page come from the desktop app through the issue code bridge. |
 | `task-frame` | Step bar, task strip and trail | For any task, the steps of its workflow with its lane, returns and holder; the open tasks of one studio of one project; the project's studios beside a task's title (`core/factory/task-steps.ts`, `views/window/task-frame`). The frame of the desktop app mounts them; `apps/desktop/test/task-frame-harness` shows them on synthetic data. |
+| `studio-page` | A studio with a task in hand | In the Studio frame a task of a studio opens at its usual address inside that studio: its line, its steps, its chat, one viewer and the studio's other tasks (`desktop/src/renderer/src/fork/studio`, `views/window/studio-task`, `core/window/studio-store.ts`). A rail chooses what the viewer shows: the step's view, the task sheet, or the task's changes, folder, page and terminal. The chat can take the whole room, and a page is read large with the agent in a bar over it. A step whose pull request is open ends with its merge. `?page=task` is the task's page as elsewhere; a task in no studio, and the other frame, keep it too. |
 
 ## Shared files
 
@@ -101,7 +102,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/desktop/src/renderer/src/components/desktop-layout-v1.test.tsx` | diffs-pr, workbench, plan, window |
 | `apps/desktop/src/renderer/src/components/desktop-layout.search-workspace.test.tsx` | diffs-pr, workbench, plan |
 | `apps/desktop/src/renderer/src/components/desktop-layout.test.tsx` | diffs-pr, workbench, plan, window |
-| `apps/desktop/src/renderer/src/components/desktop-layout.tsx` | diffs-pr, workbench, plan, window |
+| `apps/desktop/src/renderer/src/components/desktop-layout.tsx` | diffs-pr, workbench, plan, window, studio-page |
 | `apps/desktop/src/renderer/src/components/desktop-layout.workspace-gate.test.tsx` | diffs-pr, workbench, plan, window |
 | `apps/desktop/src/renderer/src/components/document-title-sync.test.tsx` | window |
 | `apps/desktop/src/renderer/src/components/tab-bar.test.tsx` | tabs, ux |
@@ -118,7 +119,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/desktop/src/renderer/src/platform/navigation.tsx` | tabs, window |
 | `apps/desktop/src/renderer/src/platform/project-view-switch.test.tsx` | window |
 | `apps/desktop/src/renderer/src/platform/workspace-window-bridge.tsx` | window |
-| `apps/desktop/src/renderer/src/routes.tsx` | diffs-pr, annotate, workbench, external, chat, plan, factory, queue, window |
+| `apps/desktop/src/renderer/src/routes.tsx` | diffs-pr, annotate, workbench, external, chat, plan, factory, queue, window, studio-page |
 | `apps/desktop/src/renderer/src/stores/issue-tabs.test.ts` | window |
 | `apps/desktop/src/renderer/src/stores/issue-tabs.ts` | tabs, window |
 | `apps/desktop/src/renderer/src/stores/tab-store.test.ts` | ux |
@@ -334,6 +335,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/issues/actions/issue-actions-context-menu.tsx` | factory |
 | `packages/views/issues/actions/issue-actions-dropdown.tsx` | annotate |
 | `packages/views/issues/actions/issue-actions-menu-items.tsx` | annotate, factory |
+| `packages/views/issues/components/agent-question-card.tsx` | studio-page |
 | `packages/views/issues/components/annotation-composer.tsx` | runfiles |
 | `packages/views/issues/components/board-card.tsx` | window, queue |
 | `packages/views/issues/components/board-column.tsx` | ux, window |
@@ -348,7 +350,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/issues/components/execution-log-section.test.tsx` | window |
 | `packages/views/issues/components/execution-log-section.tsx` | window |
 | `packages/views/issues/components/find-bar.tsx` | chat |
-| `packages/views/issues/components/index.ts` | external |
+| `packages/views/issues/components/index.ts` | external, studio-page |
 | `packages/views/issues/components/inline-comment-run-header-lazy.test.tsx` | window |
 | `packages/views/issues/components/inline-comment-run.focus.test.tsx` | window |
 | `packages/views/issues/components/inline-comment-run.test.tsx` | calls, window |
@@ -466,7 +468,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/modals/quick-assignee-bar.tsx` | window |
 | `packages/views/modals/registry.tsx` | window |
 | `packages/views/navigation/types.ts` | tabs |
-| `packages/views/package.json` | runfiles, workbench, external, chat, plan, pulls, window, factory, place, queue, task-chat, task-frame, task-view |
+| `packages/views/package.json` | runfiles, workbench, external, chat, plan, pulls, window, factory, place, queue, task-chat, task-frame, task-view, studio-page |
 | `packages/views/platform/index.ts` | diffs-pr, annotate, runfiles, workbench, external, task-view |
 | `packages/views/plugins/plugin-panel-section.tsx` | window |
 | `packages/views/projects/components/index.ts` | tabs, window |

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { I18nProvider } from "@multica/core/i18n/react";
 import { RESOURCES } from "@multica/views/locales";
 import { StudioTopBar } from "./studio-top";
@@ -29,7 +29,6 @@ vi.mock("@/stores/tab-store", () => ({
   useTabStore: { getState: () => ({ navigateActiveSession: shell.navigate }) },
 }));
 vi.mock("../workbench", () => ({ WorkbenchControls: () => <span data-testid="tools" /> }));
-vi.mock("./top-bar", () => ({ PanelButton: () => null }));
 vi.mock("./mode-counts", () => ({ useModeCounts: () => ({}) }));
 vi.mock("../tracker/free-count", () => ({ useFreeCount: () => undefined }));
 vi.mock("./studio", () => ({
@@ -86,15 +85,9 @@ describe("studio top bar", () => {
     expect(shell.navigate).toHaveBeenLastCalledWith("/acme/settings?tab=you");
   });
 
-  it("puts the tools behind one button where room is short", async () => {
+  it("leaves the tools to the rail", () => {
     mount();
-    expect(screen.getByTestId("tools")).toBeTruthy();
+    expect(screen.queryByTestId("tools")).toBeNull();
     expect(screen.queryByRole("button", { name: "Tools" })).toBeNull();
-    shell.roomy = false;
-    const narrow = mount();
-    const button = screen.getByRole("button", { name: "Tools" });
-    await act(async () => fireEvent.click(button));
-    expect(screen.getAllByTestId("tools")).toHaveLength(2);
-    narrow.unmount();
   });
 });

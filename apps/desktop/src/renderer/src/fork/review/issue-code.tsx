@@ -19,7 +19,7 @@ import { useIssueRuns, useProofCode } from "../runs/issue-runs";
 import { isPassing } from "../runs/run-model";
 import { TicketChips } from "../tickets/ticket-chips";
 import { TicketsSection } from "../tickets/tickets-section";
-import { PreviewPage } from "./preview-page";
+import { PreviewPage } from "../studio/kept-pages";
 import { countRead, isRead, leadFiles, splitPath } from "./review-model";
 import { useReviewStore, viewedOf } from "./review-store";
 

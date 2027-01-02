@@ -1,15 +1,14 @@
 // The Studio frame's top bar: the project on the left, Home, Inbox and the
 // project's studios in the middle; plans, agents, search and the space on the
-// right, then the tools.
+// right. The tools stand on the rail at the right edge.
 
-import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchStore } from "@multica/core/command-bar";
 import { useCurrentWorkspace, paths } from "@multica/core/paths";
 import { useIsGuest } from "@multica/core/permissions";
 import { IconButton } from "@multica/ui/components/common/icon-button";
-import { Popover, PopoverContent, PopoverTrigger } from "@multica/ui/components/ui/popover";
-import { MoreHorizontal, Search, Settings } from "@multica/ui/icons";
+import { Search, Settings } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { ActionShortcutKeycaps } from "@multica/views/common/shortcut-keycaps";
 import { useT } from "@multica/views/i18n";
@@ -17,14 +16,14 @@ import { PlanRings } from "@multica/views/window";
 import { StudioAgentsMenu, StudioDock, StudioProjectMenu } from "@multica/views/window/studio";
 import { WindowHistoryButtons } from "@/components/window-toolbar";
 import { useWindowChrome } from "@/hooks/use-window-chrome";
-import { useActiveGroup, useActiveTabUrl, useTabStore } from "@/stores/tab-store";
-import { WorkbenchControls } from "../workbench";
+import { useTabStore } from "@/stores/tab-store";
 import { ticketAccountsOptions } from "../tickets/ticket-queries";
+import { studioHref } from "../studio/addresses";
 import { useFreeCount } from "../tracker/free-count";
 import { goMode } from "./frame";
 import { useModeCounts } from "./mode-counts";
 import { useHomeProject, useSpaceUrl, useStudio } from "./studio";
-import { PanelButton } from "./top-bar";
+import { setStudioJumps } from "./keys";
 
 const NO_DRAG = { WebkitAppRegion: "no-drag" } as CSSProperties;
 
@@ -36,6 +35,8 @@ function Dock({ wsId, slug }: { wsId: string; slug: string }) {
   const go = (path: string) => useTabStore.getState().navigateActiveSession(path);
   const { t } = useT("workbench");
   const { t: tWindow } = useT("window");
+  const { t: tLayout } = useT("layout");
+  const guest = useIsGuest(wsId);
   const free = useFreeCount();
   const { data: accounts } = useQuery(ticketAccountsOptions());
   const issues =
@@ -47,9 +48,16 @@ function Dock({ wsId, slug }: { wsId: string; slug: string }) {
           onSelect: () => go(workspace.host("tracker")),
         }
       : null;
+  const openStudio = (workflowId: string) => shown && go(studioHref(workspace, shown.projectId, workflowId));
+  // The number keys open the studios in the order of the chain.
+  useEffect(() => {
+    setStudioJumps((shown?.studios ?? []).map(({ workflowId }) => () => openStudio(workflowId)));
+    return () => setStudioJumps([]);
+  });
   return (
     <StudioDock
       issues={issues}
+      automations={guest ? null : { label: tLayout(($) => $.nav.autopilots), onSelect: () => go(workspace.autopilots()) }}
       studios={shown?.studios ?? null}
       lit={lit}
       count={count}
@@ -57,54 +65,8 @@ function Dock({ wsId, slug }: { wsId: string; slug: string }) {
       onInbox={() => goMode("pilot")}
       onFactory={() => goMode("tasks")}
       onPipeline={() => shown && go(`${workspace.factory()}?project=${encodeURIComponent(shown.projectId)}`)}
-      onStudio={(studio) =>
-        shown && go(`${workspace.projectFactory(shown.projectId)}?factory=${encodeURIComponent(studio.workflowId)}`)
-      }
+      onStudio={(studio) => openStudio(studio.workflowId)}
     />
-  );
-}
-
-/** Under this width the tools stand behind one button, so that the dock keeps its icons. */
-const ROOMY = "(min-width: 1200px)";
-
-function useRoomy(): boolean {
-  return useSyncExternalStore(
-    (changed) => {
-      const media = window.matchMedia?.(ROOMY);
-      media?.addEventListener("change", changed);
-      return () => media?.removeEventListener("change", changed);
-    },
-    () => window.matchMedia?.(ROOMY).matches ?? true,
-  );
-}
-
-/** The tools, as they are reached in the other frame. */
-function Tools() {
-  const { t } = useT("window");
-  const roomy = useRoomy();
-  const url = useActiveTabUrl();
-  const opened = useActiveGroup()?.tabs.length;
-  const [open, setOpen] = useState(false);
-  // A tool was opened, in front or beside: the button's panel is done with.
-  useEffect(() => setOpen(false), [url, opened]);
-  const controls = (
-    <>
-      <WorkbenchControls className="ml-0 pr-0" />
-      <div style={NO_DRAG}>
-        <PanelButton />
-      </div>
-    </>
-  );
-  if (roomy) return controls;
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger render={<IconButton label={t(($) => $.studio.more_tools)} tooltipSide="bottom" className="size-7 text-muted-foreground" style={NO_DRAG} />}>
-        <MoreHorizontal className="size-4" />
-      </PopoverTrigger>
-      <PopoverContent align="end" aria-label={t(($) => $.studio.more_tools)} className="w-auto flex-row items-center gap-0.5 p-1">
-        {controls}
-      </PopoverContent>
-    </Popover>
   );
 }
 
@@ -186,7 +148,6 @@ export function StudioTopBar() {
           <Search className="size-4" />
         </IconButton>
         {workspace && <Gear wsId={workspace.id} slug={workspace.slug} />}
-        <Tools />
       </div>
     </header>
   );

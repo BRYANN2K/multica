@@ -11,6 +11,9 @@ import { closeBeside, putBeside, useFramed } from "./frame";
 /** True inside what is shown beside the center. */
 export const InBeside = createContext(false);
 
+/** The tab of a tool drawn inside a page, which is the one to move; null when the tool is the page. */
+export const ToolTab = createContext<string | null>(null);
+
 /**
  * Whether a key pressed now is for this pane. The center and the pane beside it
  * each listen on the window, so each takes what was typed in it.
@@ -25,13 +28,14 @@ export function BesideButton() {
   const framed = useFramed();
   const beside = useContext(InBeside);
   const activeId = useActiveGroup()?.activeTabId;
+  const moved = useContext(ToolTab) ?? activeId;
   if (!framed) return null;
   return beside ? (
     <IconButton size="icon-xs" label={t(($) => $.beside.back)} onClick={closeBeside}>
       <X />
     </IconButton>
   ) : (
-    <IconButton size="icon-xs" label={t(($) => $.beside.put)} onClick={() => activeId && putBeside(activeId)}>
+    <IconButton size="icon-xs" label={t(($) => $.beside.put)} onClick={() => moved && putBeside(moved)}>
       <Columns2 />
     </IconButton>
   );

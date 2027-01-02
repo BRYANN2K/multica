@@ -42,4 +42,15 @@ describe("pane tab bar", () => {
     shown.tabs = [page, tool];
     expect(strip()).not.toBeNull();
   });
+
+  it("does not list the tools of a task, which its page shows, unless one is in front", () => {
+    const own = { id: "b", url: "/acme/terminal/task-1f", title: "Terminal" };
+    shown.tabs = [page, own];
+    expect(strip()).toBeNull();
+    useWindowStore.setState({ frame: "standard" });
+    expect(strip()?.textContent).toContain("Terminal");
+    useWindowStore.setState({ frame: "studio" });
+    shown.tabs = [{ ...own, id: "a" }];
+    expect(strip()?.textContent).toContain("Terminal");
+  });
 });

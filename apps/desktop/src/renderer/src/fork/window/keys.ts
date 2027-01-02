@@ -49,6 +49,10 @@ export function selectInWindow(key: TabSelectionShortcutKey): boolean {
   return true;
 }
 
+/** The studios of the Studio frame, in the order of the chain. Empty without any. */
+let studioJumps: readonly (() => void)[] = [];
+export const setStudioJumps = (jumps: readonly (() => void)[]): void => void (studioJumps = jumps);
+
 /** On macOS, Ctrl and a number reach the page, not the main process. */
 export function useModeKeys(): void {
   useEffect(() => {
@@ -57,11 +61,13 @@ export function useModeKeys(): void {
       if (!event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
       // By position, so layouts that need Shift for digits work too.
       const digit = /^Digit([1-9])$/.exec(event.code)?.[1];
-      const mode = digit ? VISIBLE_WINDOW_MODES[Number(digit) - 1] : undefined;
-      if (!mode || useWindowOverlayStore.getState().overlay) return;
+      const jump = digit ? studioJumps[Number(digit) - 1] : undefined;
+      const mode = studioJumps.length || !digit ? undefined : VISIBLE_WINDOW_MODES[Number(digit) - 1];
+      if ((!mode && !jump) || useWindowOverlayStore.getState().overlay) return;
       event.preventDefault();
       event.stopPropagation();
-      goMode(mode);
+      if (jump) jump();
+      else goMode(mode!);
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
