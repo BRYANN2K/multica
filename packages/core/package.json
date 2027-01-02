@@ -214,6 +214,7 @@
     "./billing/queries": "./billing/queries.ts",
     "./billing/mutations": "./billing/mutations.ts",
     "./design-canvas": "./design-canvas/index.ts",
+    "./design-canvas/live-selection-store": "./design-canvas/live-selection-store.ts",
     "./github": "./github/index.ts",
     "./github/queries": "./github/queries.ts",
     "./github/repo-ref": "./github/repo-ref.ts",

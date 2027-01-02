@@ -9,13 +9,14 @@
 
 // Control characters (C0/C1) and Unicode bidi control characters that could
 // spoof directionality or inject invisible formatting into UI labels or chat.
+// eslint-disable-next-line no-control-regex -- removing control characters is the point
 const UNSAFE_CHARS = /[\u0000-\u001F\u007F-\u009F\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
 
 // Every other character that shows nothing, which could hide an instruction in
 // a name handed to an agent. Joiners and emoji selectors stay: some scripts and
 // emoji need them, though never several in a row.
-const INVISIBLE_CHARS = /(?![\u200C\u200D\uFE0E\uFE0F])[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
-const JOINER_RUNS = /[\u200C\u200D]{2,}/g;
+const INVISIBLE_CHARS = /(?!\u200C|\u200D|\uFE0E|\uFE0F)[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
+const JOINER_RUNS = /(?:\u200C|\u200D){2,}/g;
 
 /** Clean a foreign string from the canvas into one safe single-line label. */
 export function sanitizeCanvasText(value: unknown, maxLength = 160): string {

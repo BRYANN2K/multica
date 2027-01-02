@@ -83,7 +83,7 @@ export function activateCanvas(
 
   const remembered = canvasTarget(canvasUrl, state.lastUrlByCanvas[canvasUrl]);
   const openAt = explicitTarget ?? remembered ?? canvasUrl;
-  let entries = [...state.entries];
+  const entries = [...state.entries];
   if (entries.length >= maxLive) {
     // Evict the entry with the lowest `seq` (least recently used).
     let lruIndex = 0;

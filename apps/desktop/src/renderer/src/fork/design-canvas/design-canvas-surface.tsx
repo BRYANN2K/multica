@@ -2,7 +2,7 @@
 // `DesignCanvasHost` positions the persistent `<webview>` right over it without
 // ever unmounting or reloading when the user switches step, task, studio, or view.
 
-import { useEffect, useImperativeHandle, useRef } from "react";
+import { useCallback, useEffect, useImperativeHandle, useRef } from "react";
 import { normalizeCanvasUrl } from "@multica/core/design-canvas";
 import { Button, buttonVariants } from "@multica/ui/components/ui/button";
 import { CircleAlert, ExternalLink, Lock, RotateCw, WifiOff } from "@multica/ui/icons";
@@ -84,7 +84,7 @@ export function DesignCanvasSurface({
     };
   }, [setSlotRect, surfaceState?.error, selection?.signedOut, surfaceState?.blockedUrl]);
 
-  const reloadCanvas = () => {
+  const reloadCanvas = useCallback(() => {
     const webview = getCanvasWebview(normalized);
     updateSurfaceState(normalized, { error: null, errorDetail: undefined, loading: true });
     if (!webview) return;
@@ -100,9 +100,9 @@ export function DesignCanvasSurface({
     } catch {
       // Ignore.
     }
-  };
+  }, [normalized, updateSurfaceState]);
 
-  const checkSignIn = () => {
+  const checkSignIn = useCallback(() => {
     const api = window.desktopAPI?.designCanvas;
     if (!api) return;
     void api.checkSession(normalized).then((res) => {
@@ -113,7 +113,7 @@ export function DesignCanvasSurface({
         updateSurfaceState(normalized, { error: "signed-out" });
       }
     });
-  };
+  }, [normalized, updateSurfaceState]);
 
   useImperativeHandle(
     surfaceRef,
@@ -133,7 +133,7 @@ export function DesignCanvasSurface({
       checkSignIn,
       applyFrame: (frame) => applyFrameUpdate(normalized, frame),
     }),
-    [normalized, applyFrameUpdate],
+    [normalized, applyFrameUpdate, reloadCanvas, checkSignIn],
   );
 
   const isSignedOut = surfaceState?.error === "signed-out" || Boolean(selection?.signedOut);

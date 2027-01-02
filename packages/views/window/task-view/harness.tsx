@@ -23,6 +23,8 @@ import { fixtureApi, fixtureData, type FixtureOptions } from "./fixtures";
 import { TaskCentre } from "./task-view";
 
 const SYNTHETIC_CANVAS_URL = "https://canvas.example.com/c/demo_v1";
+const SYNTHETIC_CANVAS_NAME = "Catalog V1";
+const SYNTHETIC_CANVAS_NOTE = "Component set";
 
 function svgThumb(title: string, subtitle: string, accent: string, tall = false) {
   const w = tall ? 180 : 320;
@@ -110,7 +112,7 @@ function SyntheticCanvasSurface({ canvasUrl, onSelectionChange, onSurfaceStateCh
       href,
       frame,
       elementName: null,
-      canvasName: "Catalog V1",
+      canvasName: SYNTHETIC_CANVAS_NAME,
       liveContext: { key: `demo_v1:${frame.id}`, label: frame.name, detail: plainFrame, href },
       signedOut: false,
     });
@@ -120,8 +122,8 @@ function SyntheticCanvasSurface({ canvasUrl, onSelectionChange, onSurfaceStateCh
     <div className="flex min-h-0 flex-1 overflow-hidden bg-muted/30">
       <div className="flex flex-1 flex-col gap-4 overflow-auto p-5">
         <div className="inline-flex w-fit items-center gap-2 rounded-lg border bg-card px-3 py-1.5 text-caption shadow-surface">
-          <span className="font-semibold text-foreground">Catalog V1</span>
-          <span className="text-muted-foreground">Component set</span>
+          <span className="font-semibold text-foreground">{SYNTHETIC_CANVAS_NAME}</span>
+          <span className="text-muted-foreground">{SYNTHETIC_CANVAS_NOTE}</span>
         </div>
         <div className="grid grid-cols-2 gap-4">
           {SYNTHETIC_FRAMES.map((item) => {
@@ -160,12 +162,12 @@ function SyntheticCanvasSurface({ canvasUrl, onSelectionChange, onSurfaceStateCh
 const SYNTHETIC_CANVAS_HOST: DesignCanvasHost = {
   Surface: SyntheticCanvasSurface,
   checkSession: async () => ({ ok: true, user: { id: "u1", name: "Sam" } }),
-  readCanvasName: async () => ({ ok: true, name: "Catalog V1" }),
+  readCanvasName: async () => ({ ok: true, name: SYNTHETIC_CANVAS_NAME }),
   readCanvasFrames: async () => ({
     ok: true,
     overview: {
       id: "demo_v1",
-      name: "Catalog V1",
+      name: SYNTHETIC_CANVAS_NAME,
       role: "edit",
       frames: [
         ...SYNTHETIC_FRAMES.map((frame) => ({ ...frame, componentIds: ["cp_check", "cp_photo", "cp_table"] })),
