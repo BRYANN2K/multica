@@ -97,7 +97,7 @@ func init() {
 		cmd.Flags().String("content-file", "", "Read the content from a UTF-8 file inside the working directory")
 		cmd.Flags().Bool("allow-external-file", false, "Allow --content-file to read a path outside the current working directory")
 		cmd.Flags().String("title", "", "Title of a section to create")
-		cmd.Flags().String("kind", "", "Kind of a section to create: text, list, options, criteria, sources, findings or unchecked")
+		cmd.Flags().String("kind", "", "Kind of a section to create: text, list, options, criteria, sources, findings, unchecked, code or diagram")
 		cmd.Flags().String("output", "json", "Output format: json or table")
 	}
 	issueDossierSetCmd.Flags().String("base-version", "", "Version of the section you read")

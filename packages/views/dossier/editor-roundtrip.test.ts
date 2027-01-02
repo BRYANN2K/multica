@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
-import { composeDossier, parseDossier, parseFindings, parseOptions, parseSources, writeFindings, chooseOption } from "@multica/core/dossier";
+import { composeDossier, parseCode, parseDiagram, parseDossier, parseFindings, parseOptions, parseSources, writeFindings, chooseOption } from "@multica/core/dossier";
 import { createEditorExtensions } from "../editor/extensions";
 import { preprocessMarkdown } from "../editor/utils/preprocess";
 
@@ -33,6 +33,22 @@ describe("the marks of a heading", () => {
 });
 
 describe("a dossier through the description editor", () => {
+  it("keeps the files read, and every box and arrow of a diagram", () => {
+    const code = "- `core/_note_*.go` (exists) Prepares it\n- `ui/Sent.tsx` (change) Shows <why>";
+    const flow = "- **Sent** never changed\n- **Refused | late** (create) a_b -> Sent; R&D\n- **Stop** ->\n- **Last**";
+    for (const marker of ["-", "1."]) {
+      const body = flow.replace(/^-/gm, marker);
+      const after = parseDossier(saved(composeDossier("", [
+        { key: "code", title: "Code", kind: "code", body: code },
+        { key: "flow", title: "Flow", kind: "diagram", body },
+      ]))).sections;
+      expect(after.map((s) => s.kind)).toEqual(["code", "diagram"]);
+      expect(parseCode(after[0]!.body)).toEqual(parseCode(code));
+      expect(parseDiagram(after[1]!.body)).toEqual(parseDiagram(flow));
+      editor?.destroy();
+    }
+  });
+
   it("keeps its keys, kinds, choice and findings", () => {
     const findings = writeFindings("", [
       { id: "F1", severity: "high", title: "Lost | data", source: "a.go", evidence: "log_line", studio: "Make", kept: true },

@@ -27,6 +27,8 @@ export const STARTING_TEMPLATES: readonly Shape[] = [
     sections: [
       { key: "pitch", kind: "text" },
       { key: "sources", kind: "sources" },
+      { key: "code", kind: "code" },
+      { key: "diagram", kind: "diagram" },
       { key: "options", kind: "options" },
       { key: "criteria", kind: "criteria" },
       { key: "appetite", kind: "text" },

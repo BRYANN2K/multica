@@ -5,7 +5,7 @@
  */
 
 /** The kinds of a dossier section (`server/internal/issueworkflow`). */
-export const SECTION_KINDS = ["text", "list", "options", "criteria", "sources", "findings", "unchecked"] as const;
+export const SECTION_KINDS = ["text", "list", "options", "criteria", "sources", "findings", "unchecked", "code", "diagram"] as const;
 
 export type SectionKind = (typeof SECTION_KINDS)[number];
 

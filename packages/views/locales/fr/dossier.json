@@ -33,7 +33,16 @@
     "move_up": "Monter",
     "move_down": "Descendre",
     "remove": "Retirer {{name}}",
-    "invalid": "« {{name}} » a besoin d’un nom, et chaque partie de sa propre clé."
+    "invalid": "« {{name}} » a besoin d’un nom, et chaque partie de sa propre clé.",
+    "passing": "Quand une tâche est transmise",
+    "passing_to": "La tâche va à",
+    "passing_stay": "Reste à son étape",
+    "contract": "Ce qu’elle emporte",
+    "contract_name": "Nom du champ",
+    "contract_add": "Ajouter un champ",
+    "contract_remove": "Retirer {{name}}",
+    "contract_key": "Une partie du dossier de clé « {{key}} » le remplit.",
+    "contract_invalid": "Chaque champ doit avoir un nom."
   },
   "kind": {
     "text": "Texte",
@@ -42,7 +51,9 @@
     "criteria": "Critères",
     "sources": "Sources",
     "findings": "Constats",
-    "unchecked": "Pas regardé"
+    "unchecked": "Pas regardé",
+    "code": "Code lu",
+    "diagram": "Schéma"
   },
   "templates": {
     "feature": {
@@ -59,6 +70,14 @@
         "sources": {
           "title": "Ce qui existe",
           "help": "Les liens lus, et ce que dit chacun."
+        },
+        "code": {
+          "title": "Codebase",
+          "help": "Les fichiers lus, ce que fait chacun et s’il doit changer."
+        },
+        "diagram": {
+          "title": "System design",
+          "help": "Qui fait quoi, dans l’ordre. Marquez ce qui est à créer."
         },
         "options": {
           "title": "Options",
@@ -226,7 +245,17 @@
     "items_other": "{{count}} éléments",
     "unchecked_one": "{{count}} point",
     "unchecked_other": "{{count}} points",
+    "files_one": "{{count}} fichier lu",
+    "files_other": "{{count}} fichiers lus",
+    "proposal": "Proposition",
     "kept": "{{kept}} gardés sur {{count}}"
+  },
+  "part": {
+    "exists": "Existe",
+    "change": "À modifier",
+    "create": "À créer",
+    "leads": "Mène à {{names}}",
+    "go_to": "Aller à {{name}}"
   },
   "options": {
     "chosen": "Choisie",

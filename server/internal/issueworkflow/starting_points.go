@@ -25,7 +25,7 @@ const (
 
 // SectionKinds are the kinds of a dossier section. The clients hold the same
 // list (packages/core/dossier).
-var SectionKinds = []string{"text", "list", "options", "criteria", "sources", "findings", "unchecked"}
+var SectionKinds = []string{"text", "list", "options", "criteria", "sources", "findings", "unchecked", "code", "diagram"}
 
 // StartingPoint is one way a task of the workflow can begin.
 type StartingPoint struct {

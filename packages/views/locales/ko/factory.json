@@ -278,6 +278,7 @@
     "zone_removed": "구역 삭제: {{name}}",
     "zone_changed": "구역 변경: {{name}}",
     "after_merge": "병합 후 작업이 가는 곳",
+    "passing": "넘긴 작업의 처리",
     "view": "{{name}}: 가운데 표시",
     "starting_points": "시작 지점 변경"
   },

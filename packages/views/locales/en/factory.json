@@ -293,6 +293,7 @@
     "zone_removed": "Zone removed: {{name}}",
     "zone_changed": "Zone changed: {{name}}",
     "after_merge": "Where tasks go after the merge",
+    "passing": "What happens to a task passed on",
     "view": "{{name}}: what the centre shows",
     "starting_points": "Starting points changed"
   },

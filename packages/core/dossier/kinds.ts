@@ -5,7 +5,11 @@ import { scanLines, trimBlank } from "./format";
 
 const ITEM = /^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?(.*)$/;
 
-const unescapeMarkdown = (text: string) => text.replace(/\\([\\`*_{}[\]()#+\-.!|>~<])/g, "$1");
+/** The description editor writes `<`, `>` and `&` of plain words as entities. */
+const ENTITY: Record<string, string> = { "&lt;": "<", "&gt;": ">", "&amp;": "&" };
+const withoutEntities = (text: string) => text.replace(/&(?:lt|gt|amp);/g, (entity) => ENTITY[entity]!);
+
+const unescapeMarkdown = (text: string) => withoutEntities(text.replace(/\\([\\`*_{}[\]()#+\-.!|>~<])/g, "$1"));
 
 /** The items of a list section; a line that goes on belongs to its item. */
 export function parseItems(body: string): string[] {
@@ -21,6 +25,19 @@ export function parseItems(body: string): string[] {
     else out.push(line.trim());
   });
   return out.filter(Boolean);
+}
+
+/** The items of a list, and the words that stand outside it, which belong to no item. */
+export function splitList(body: string): { items: string[]; around: string } {
+  const list: string[] = [];
+  const around: string[] = [];
+  let open = false;
+  scanLines(body, (line, _at, fenced) => {
+    const item = !fenced && ITEM.test(line);
+    open = item || (open && !fenced && !!line.trim());
+    (open ? list : around).push(line);
+  });
+  return { items: parseItems(list.join("\n")).map(withoutEntities), around: trimBlank(around.join("\n")) };
 }
 
 /** Numbered as every criterion is read (`AC-3: …`), so a number keeps its place from one studio to the next. */
@@ -202,4 +219,104 @@ export function writeFindings(body: string, findings: readonly Finding[]): strin
 export function bySeverity(findings: readonly Finding[]): Finding[] {
   const rank = (f: Finding) => (f.severity ? SEVERITIES.indexOf(f.severity) : SEVERITIES.length);
   return [...findings].sort((a, b) => rank(a) - rank(b));
+}
+
+/** What a file or a box is, as the word its line carries: `(exists)`, `(change)` or `(create)`. */
+export const PART_STATES = ["exists", "change", "create"] as const;
+export type PartState = (typeof PART_STATES)[number];
+
+const STATE = new RegExp(`\\s*\\(\\s*(${PART_STATES.join("|")})\\s*\\)`, "i");
+const LEAD = /^[\s:,;–—-]+/;
+
+/** The line without its state, and that state. Only the first one counts; other brackets are words. */
+function takeState(text: string): { state: PartState | null; before: string; after: string } {
+  const found = STATE.exec(text);
+  return found
+    ? { state: found[1]!.toLowerCase() as PartState, before: text.slice(0, found.index), after: text.slice(found.index + found[0].length) }
+    : { state: null, before: text, after: "" };
+}
+
+export interface CodeFile {
+  path: string;
+  /** Null when the line does not say. */
+  state: PartState | null;
+  note: string;
+}
+
+const PATH = /^(`+)\s*(.+?)\s*\1/;
+
+/** One file a line: `` - `src/note.go` (change) what it does ``. */
+export function parseCode(body: string): CodeFile[] {
+  return splitList(body).items.map((item) => {
+    const quoted = PATH.exec(item);
+    // Without its quotes, the path is the first word.
+    const path = quoted ? quoted[2]! : unescapeMarkdown(/^\S+/.exec(item)![0]).replace(/[:,;]+$/, "");
+    const rest = item.slice(quoted ? quoted[0].length : /^\S+/.exec(item)![0].length);
+    // The state stands beside the path; further on, the same word is a word.
+    const beside = /^[\s:,;–—-]*\(/.test(rest) ? takeState(rest) : { state: null, before: rest, after: "" };
+    const stated = beside.state && !beside.before.replace(LEAD, "") ? beside : { state: null, before: rest, after: "" };
+    return { path, state: stated.state, note: unescapeMarkdown((stated.state ? stated.after : rest).replace(LEAD, "").trim()) };
+  });
+}
+
+export interface DiagramBox {
+  title: string;
+  note: string;
+  state: PartState | null;
+  /** Positions of the boxes its arrows reach. */
+  to: number[];
+}
+
+const ARROW = /\s*(?:-+\\?>|=+\\?>|→)\s*/;
+const BOLD = /^(\*\*|__)(.+?)\1/;
+const plain = (text: string) => unescapeMarkdown(text.replace(/(\*\*|__|`)(.+?)\1/g, "$2")).replace(/\s+/g, " ").trim();
+const sameName = (text: string) => plain(text).toLowerCase();
+
+/**
+ * One box a line, in the order they are met: `- **Title** (create) a short line`.
+ * A box leads to the next one. One that leads elsewhere, or to several, ends
+ * with `-> Title; Other title`; a bare `->` leads nowhere. A name no box has
+ * becomes a box, so no arrow is lost.
+ */
+export function parseDiagram(body: string): DiagramBox[] {
+  const ends: (string[] | null)[] = [];
+  const boxes: DiagramBox[] = splitList(body).items.map((item) => {
+    const bold = BOLD.exec(item);
+    const rest = bold ? item.slice(bold[0].length) : item;
+    const arrow = ARROW.exec(rest);
+    ends.push(arrow ? rest.slice(arrow.index + arrow[0].length).split(";").map(plain).filter(Boolean) : null);
+    const own = arrow ? rest.slice(0, arrow.index) : rest;
+    const { state, before, after } = takeState(own);
+    if (bold) return { title: plain(bold[2]!), note: plain(`${before} ${after}`.replace(LEAD, "")), state, to: [] };
+    // Without bold, the title ends at the state or at the first colon.
+    const colon = state ? -1 : before.indexOf(": ");
+    const title = colon < 0 ? before : before.slice(0, colon);
+    const note = state ? after : colon < 0 ? "" : before.slice(colon + 1);
+    return { title: plain(title), note: plain(note.replace(LEAD, "")), state, to: [] };
+  });
+  const written = boxes.length;
+  for (let i = 0; i < written; i++) {
+    const names = ends[i];
+    if (!names) {
+      if (i + 1 < written) boxes[i]!.to.push(i + 1);
+      continue;
+    }
+    for (const name of names) {
+      const same = (b: DiagramBox, at: number) => sameName(b.title) === sameName(name) && at !== i;
+      let at = boxes.findIndex(same);
+      if (at < 0 && sameName(boxes[i]!.title) === sameName(name)) at = i;
+      if (at < 0) at = boxes.push({ title: name, note: "", state: null, to: [] }) - 1;
+      if (!boxes[i]!.to.includes(at)) boxes[i]!.to.push(at);
+    }
+  }
+  return boxes;
+}
+
+/** Places on rows that turn at their end, so each box stands beside the one before it. */
+export function diagramPlaces(count: number, columns: number): { row: number; column: number }[] {
+  const wide = Math.max(1, Math.floor(columns));
+  return Array.from({ length: count }, (_, i) => {
+    const row = Math.floor(i / wide);
+    return { row, column: row % 2 === 0 ? i % wide : wide - 1 - (i % wide) };
+  });
 }

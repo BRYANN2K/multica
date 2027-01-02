@@ -33,7 +33,16 @@
     "move_up": "위로",
     "move_down": "아래로",
     "remove": "{{name}} 제거",
-    "invalid": "\"{{name}}\"에는 이름이, 각 항목에는 고유한 키가 필요합니다."
+    "invalid": "\"{{name}}\"에는 이름이, 각 항목에는 고유한 키가 필요합니다.",
+    "passing": "작업을 넘길 때",
+    "passing_to": "작업의 이동 위치",
+    "passing_stay": "현재 단계에 유지",
+    "contract": "함께 넘기는 내용",
+    "contract_name": "항목 이름",
+    "contract_add": "항목 추가",
+    "contract_remove": "{{name}} 제거",
+    "contract_key": "키가 “{{key}}”인 섹션의 내용이 들어갑니다.",
+    "contract_invalid": "각 항목에는 이름이 필요합니다."
   },
   "kind": {
     "text": "텍스트",
@@ -42,7 +51,9 @@
     "criteria": "기준",
     "sources": "출처",
     "findings": "발견 사항",
-    "unchecked": "확인하지 않음"
+    "unchecked": "확인하지 않음",
+    "code": "읽은 코드",
+    "diagram": "다이어그램"
   },
   "templates": {
     "feature": {
@@ -59,6 +70,14 @@
         "sources": {
           "title": "이미 있는 것",
           "help": "읽은 링크와 각 내용."
+        },
+        "code": {
+          "title": "코드베이스",
+          "help": "읽은 파일, 각 파일의 역할, 변경이 필요한지 여부."
+        },
+        "diagram": {
+          "title": "시스템 설계",
+          "help": "누가 무엇을 하는지 순서대로. 새로 만들 것은 표시하세요."
         },
         "options": {
           "title": "선택지",
@@ -222,7 +241,16 @@
     "sources_other": "출처 {{count}}개",
     "items_other": "항목 {{count}}개",
     "unchecked_other": "{{count}}건",
+    "files_other": "파일 {{count}}개 확인",
+    "proposal": "제안",
     "kept": "{{count}}건 중 {{kept}}건 유지"
+  },
+  "part": {
+    "exists": "있음",
+    "change": "변경 필요",
+    "create": "새로 만들기",
+    "leads": "다음: {{names}}",
+    "go_to": "{{name}}(으)로 이동"
   },
   "options": {
     "chosen": "선택됨",

@@ -278,6 +278,7 @@
     "zone_removed": "已移除区域：{{name}}",
     "zone_changed": "已修改区域：{{name}}",
     "after_merge": "合并后任务的去向",
+    "passing": "移交后的任务如何处理",
     "view": "{{name}}：中间显示的内容",
     "starting_points": "起点已修改"
   },

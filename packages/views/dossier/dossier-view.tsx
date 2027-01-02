@@ -41,7 +41,7 @@ import { SectionCard } from "./section-card";
 import { startingPoint } from "./use-studio";
 
 /** Kinds short enough to stand side by side. */
-const HALF: readonly IssueDossierSection["kind"][] = ["sources", "list", "unchecked"];
+const HALF: readonly IssueDossierSection["kind"][] = ["sources", "code", "list", "unchecked"];
 
 /** Two short sections in a row share a line; one alone takes it whole. */
 export function halves(sections: readonly IssueDossierSection[]): ReadonlySet<string> {

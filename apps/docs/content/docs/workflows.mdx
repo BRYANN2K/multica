@@ -114,6 +114,8 @@ A workflow can say how its issues begin. Each **starting point** has a name, a f
 - **Starting an issue**: on a workflow with starting points, **New task** on its map opens a start screen instead of the create dialog. Pick one, or just write. One message creates one issue, and its first step begins.
 - **Dossier**: the sections live in the issue's description, so agents, search and history see them. Set a step's view to **Dossier** to read and write them one by one. If someone changes a section while you write in it, you see both texts and choose.
 - **Audit**: a starting point can look at a whole area. Its findings are kept or dropped one by one, and nothing changes until you create their tasks.
+- **Code read**: one line per file, `` - `src/note.go` (change) what it does ``. The word in brackets is `exists`, `change` or `create`.
+- **Diagram**: one line per box, in order: `- **Title** (create) a short line`. A box leads to the next one. End a line with `-> Title; Other title` to lead elsewhere, or with `->` where it stops.
 
 Agents and the CLI write one section at a time with `multica issue dossier`, and begin from a starting point with `multica issue create --start <key>`. An older app that saves a workflow keeps its starting points.
 

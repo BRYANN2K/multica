@@ -33,7 +33,16 @@
     "move_up": "上移",
     "move_down": "下移",
     "remove": "移除{{name}}",
-    "invalid": "「{{name}}」需要名稱，且每個部分都要有獨立的鍵。"
+    "invalid": "「{{name}}」需要名稱，且每個部分都要有獨立的鍵。",
+    "passing": "任務移交時",
+    "passing_to": "任務轉到",
+    "passing_stay": "留在目前步驟",
+    "contract": "隨任務帶走的內容",
+    "contract_name": "欄位名稱",
+    "contract_add": "新增欄位",
+    "contract_remove": "移除 {{name}}",
+    "contract_key": "由鍵為「{{key}}」的部分填入。",
+    "contract_invalid": "每個欄位都需要名稱。"
   },
   "kind": {
     "text": "文字",
@@ -42,7 +51,9 @@
     "criteria": "驗收標準",
     "sources": "來源",
     "findings": "稽核發現",
-    "unchecked": "未檢查"
+    "unchecked": "未檢查",
+    "code": "已讀程式碼",
+    "diagram": "圖示"
   },
   "templates": {
     "feature": {
@@ -59,6 +70,14 @@
         "sources": {
           "title": "現有情況",
           "help": "讀過的連結及各自要點。"
+        },
+        "code": {
+          "title": "程式碼庫",
+          "help": "讀過的檔案、各自的作用，以及是否需要修改。"
+        },
+        "diagram": {
+          "title": "系統設計",
+          "help": "依序寫明誰做什麼，並標出需要新建的部分。"
         },
         "options": {
           "title": "方案",
@@ -222,7 +241,16 @@
     "sources_other": "{{count}} 個來源",
     "items_other": "{{count}} 項",
     "unchecked_other": "{{count}} 點",
+    "files_other": "已讀 {{count}} 個檔案",
+    "proposal": "提案",
     "kept": "保留 {{kept}} 條，共 {{count}} 條"
+  },
+  "part": {
+    "exists": "已有",
+    "change": "待修改",
+    "create": "待建立",
+    "leads": "通向：{{names}}",
+    "go_to": "前往 {{name}}"
   },
   "options": {
     "chosen": "已選",

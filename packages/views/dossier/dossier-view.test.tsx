@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { useQueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@multica/core/api";
-import { parseDossier, parseFindings, parseOptions } from "@multica/core/dossier";
+import { parseDiagram, parseDossier, parseFindings, parseOptions } from "@multica/core/dossier";
 import { useDossierFocus } from "@multica/core/dossier/focus-store";
 import { useDossierSectionStore } from "@multica/core/dossier/section-store";
 import type { SupportedLocale } from "@multica/core/i18n";
@@ -14,7 +14,7 @@ import { getTestResources } from "../test/i18n";
 import { FixtureWorkspace } from "../window/task-view/fixture-workspace";
 import { fixtureApi, fixtureData, type FixtureOptions } from "../window/task-view/fixtures";
 import { TaskCentre } from "../window/task-view/task-view";
-import { DOSSIER_AUDIT, DOSSIER_BEGUN, DOSSIER_EMPTY, DOSSIER_READY, dossierOptions, dossierServer, longDossier } from "./fixtures";
+import { DOSSIER_AUDIT, DOSSIER_BEGUN, DOSSIER_EMPTY, DOSSIER_READY, branchingDiagram, dossierOptions, dossierServer, longDossier } from "./fixtures";
 
 const { failed, done } = vi.hoisted(() => ({ failed: vi.fn(), done: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { error: failed, success: done, info: vi.fn() } }));
@@ -347,6 +347,53 @@ describe("the decision at the end", () => {
     await studio("Deliver");
     expect(screen.queryByText("What leaves")).toBeNull();
     expect(screen.getByRole("button", { name: /Deliver/ })).toBeTruthy();
+  });
+});
+
+describe("the code read and the diagram", () => {
+  it("says what each file is, and counts the ones read", async () => {
+    mount(DOSSIER_READY);
+    const code = within(await card("Code read"));
+    expect(code.getByText("4 files read")).toBeTruthy();
+    const rows = code.getAllByRole("listitem").map((r) => r.textContent);
+    expect(rows[0]).toContain("core/order.go");
+    expect(rows[3]).toContain("To change");
+    expect((await card("Code read")).className).not.toContain("col-span-2");
+    expect((await card("How it goes")).className).toContain("col-span-2");
+  });
+
+  it("reads the boxes in order, with what leads where", async () => {
+    mount(DOSSIER_READY, { locale: "fr" });
+    const flow = await card("How it goes");
+    const boxes = within(flow).getAllByRole("listitem");
+    expect(boxes).toHaveLength(8);
+    expect(boxes[3]!.textContent).toContain("Mène à Create the next one");
+    expect(boxes[4]!.dataset.state).toBe("create");
+    expect(boxes[4]!.textContent).toContain("À créer");
+    expect(flow.querySelectorAll("[data-slot=diagram-arrow]")).toHaveLength(7);
+    expect(flow.textContent).toContain("Proposition");
+  });
+
+  it.each([1, 2, 30])("draws %i boxes and loses no link", async (count) => {
+    mount(branchingDiagram(count));
+    const flow = await card("Every road");
+    const body = parseDossier(branchingDiagram(count)).sections[0]!.body;
+    const links = parseDiagram(body).flatMap((b, i) => b.to.map((to) => [i, to]));
+    const boxes = within(flow).getAllByRole("listitem");
+    expect(boxes).toHaveLength(count);
+    const shown = boxes.map((box) => (box.querySelector("[data-slot=diagram-arrow]") ? 1 : 0) + within(box).queryAllByRole("button").length);
+    links.forEach(([from]) => expect(shown[from!]).toBeGreaterThan(0));
+    if (count === 30) {
+      const go = within(boxes[3]!).getByRole("button", { name: "Go to Step 8" });
+      go.focus();
+      fireEvent.click(go);
+      expect(document.activeElement).toBe(boxes[7]);
+    }
+  });
+
+  it("shows the text of one that cannot be read", async () => {
+    mount("## Flow {#flow .diagram}\n\n```\na\n```");
+    expect((await card("Flow")).querySelector("ol")).toBeNull();
   });
 });
 
