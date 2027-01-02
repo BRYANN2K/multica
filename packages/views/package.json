@@ -94,6 +94,7 @@
     "./window": "./window/index.ts",
     "./window/task-frame": "./window/task-frame/index.ts",
     "./window/pipeline": "./window/pipeline/index.ts",
+    "./window/pages-harness": "./window/pages-harness.tsx",
     "./window/list-keys": "./window/list-keys.ts",
     "./window/inbox": "./window/inbox/index.ts",
     "./window/task-view": "./window/task-view/index.ts",
