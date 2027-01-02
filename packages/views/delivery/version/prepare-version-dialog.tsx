@@ -23,7 +23,7 @@ import { FactorySelect } from "../../factory/select";
 import { useT } from "../../i18n";
 import { useNavigation } from "../../navigation";
 import { ChoiceList } from "../choice-list";
-import { Failure, LinkedTask, Refused, Waiting } from "../parts";
+import { Failure, LinkedTask, Refused, useStillOpen, Waiting } from "../parts";
 import { openRoads } from "../open";
 import { TaskRiskList } from "./task-risks";
 
@@ -124,6 +124,7 @@ function Prepare({
   const { push } = useNavigation();
   const prepare = usePrepareVersion(projectId);
   const sending = useRef(false);
+  const stillOpen = useStillOpen();
   const [chosen, setRoad] = useState<string | null>(null);
   const roads = ordered(repo.roads);
   const advised = advisedRoad(repo.roads);
@@ -143,21 +144,20 @@ function Prepare({
     }
     if (!road || blocked || nothing || sending.current || prepare.isPending) return;
     sending.current = true;
-    prepare.mutate(
-      { repository: repo.repository, road_key: road.key },
-      {
-        onSuccess: (result) => {
+    prepare
+      .mutateAsync({ repository: repo.repository, road_key: road.key })
+      .then(
+        (result) => {
+          const id = result.issue.identifier;
+          toast.success(result.created ? t(($) => $.version.prepared, { id }) : t(($) => $.version.already_open, { id }));
+          // Whoever closed the dialog meanwhile is told, not taken elsewhere.
+          if (!stillOpen.current) return;
           onClose();
-          toast.success(
-            result.created
-              ? t(($) => $.version.prepared, { id: result.version.issue?.identifier ?? "" })
-              : t(($) => $.version.already_open, { id: result.version.issue?.identifier ?? "" }),
-          );
           push(paths.issueDetail(issueRouteRef(result.issue)));
         },
-        onSettled: () => (sending.current = false),
-      },
-    );
+        () => void (stillOpen.current || toast.error(t(($) => $.version.failed))),
+      )
+      .finally(() => (sending.current = false));
   };
 
   const route = (r: ReleaseRoad) =>
@@ -218,7 +218,7 @@ function Prepare({
         {nothing ? (
           settings
         ) : (
-          <Button disabled={!road || blocked || prepare.isPending} onClick={submit}>
+          <Button autoFocus disabled={!road || blocked || prepare.isPending} onClick={submit}>
             {road ? (open ? t(($) => $.version.open) : t(($) => $.version.confirm)) : t(($) => $.version.choose_road)}
           </Button>
         )}

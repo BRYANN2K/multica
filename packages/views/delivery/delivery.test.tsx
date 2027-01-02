@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { NO_ISSUE_VERSION, NO_LINKS, NO_VERSIONS, setDeliveryClient, VersionOpenError, type DeliveryClient } from "@multica/core/delivery/client";
 import { usePassDraftStore } from "@multica/core/delivery/drafts";
 import { deliveryKeys } from "@multica/core/delivery/queries";
@@ -200,6 +201,27 @@ describe("preparing a version", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Prepare" }, TEXT));
     expect(await screen.findByText(/already open on “Straight online”/)).toBeDefined();
     expect(screen.getByText("Version of January 2")).toBeDefined();
+  });
+
+  it.each([
+    [true, "success", "ABC-98 prepares the version."],
+    [false, "error", "The version was not prepared."],
+  ] as const)("tells whoever closed the dialog meanwhile, and takes them nowhere (made: %s)", async (made, kind, said) => {
+    const told = vi.spyOn(toast, kind).mockReturnValue("");
+    let answer = () => {};
+    const { push } = show(prepare(), {
+      prepareVersion: () =>
+        new Promise((resolve, reject) => {
+          answer = () =>
+            made ? resolve({ created: true, issue: { id: "v", identifier: "ABC-98" } as Issue, version: version() }) : reject(new Error("halfway"));
+        }),
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Prepare" }, TEXT));
+    await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "Prepare" }).disabled).toBe(true));
+    cleanup();
+    answer();
+    await waitFor(() => expect(told).toHaveBeenCalledWith(said));
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("keeps two repositories apart", async () => {

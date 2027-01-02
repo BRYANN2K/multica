@@ -34,23 +34,25 @@ interface Scene {
   tasks?: number;
 }
 
-const facts = (id: string) => (workflows: FactoryWorkflow[]) => (
-  <div className="flex flex-col gap-3 p-3">
-    <div className="flex h-9 justify-end">
-      <PrepareVersionButton projectId="project-1" workflowId={id} />
+function Facts({ id, workflows }: { id: string; workflows: FactoryWorkflow[] }) {
+  return (
+    <div className="flex flex-col gap-3 p-3">
+      <div className="flex h-9 justify-end">
+        <PrepareVersionButton projectId="project-1" workflowId={id} />
+      </div>
+      <VersionFacts projectId="project-1" workflow={workflows.find((w) => w.id === id)!} />
     </div>
-    <VersionFacts projectId="project-1" workflow={workflows.find((w) => w.id === id)!} />
-  </div>
-);
+  );
+}
 
 const SCENES: Record<string, Scene> = {
   version: { options: release, body: () => centre() },
-  prepare: { body: facts("wf-st-d"), open: () => openPrepareVersion("project-1") },
-  nothing: { body: facts("wf-st-d"), open: () => openPrepareVersion("project-1"), tasks: 0 },
-  many: { body: facts("wf-st-d"), open: () => openPrepareVersion("project-1"), tasks: 60 },
-  roads: { body: facts("wf-st-d"), open: () => openRoads("project-1") },
-  road: { body: facts("wf-st-d") },
-  ahead: { body: facts("wf-st-c") },
+  prepare: { body: (w) => <Facts id="wf-st-d" workflows={w} />, open: () => openPrepareVersion("project-1") },
+  nothing: { body: (w) => <Facts id="wf-st-d" workflows={w} />, open: () => openPrepareVersion("project-1"), tasks: 0 },
+  many: { body: (w) => <Facts id="wf-st-d" workflows={w} />, open: () => openPrepareVersion("project-1"), tasks: 60 },
+  roads: { body: (w) => <Facts id="wf-st-d" workflows={w} />, open: () => openRoads("project-1") },
+  road: { body: (w) => <Facts id="wf-st-d" workflows={w} /> },
+  ahead: { body: (w) => <Facts id="wf-st-c" workflows={w} /> },
   pass: { body: () => centre(), open: () => openPassTask("issue-1") },
   ask: { body: () => centre(), open: () => openAskBack("issue-1") },
   sheet: { options: { status: "in_progress" }, body: () => centre(true) },

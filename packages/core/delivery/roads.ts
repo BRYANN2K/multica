@@ -90,7 +90,7 @@ export function roadProblem(road: ReleaseRoad): RoadProblem | null {
   const names = road.branches.map((b) => b.branch.trim());
   if (names.length < 2 || names.length > MAX_ROAD_BRANCHES) return "branches";
   if (names.some((name) => !name)) return "unnamed";
-  if (names.some((name) => name.startsWith("-") || name === "HEAD" || /[\s~^:?*\[\\]|\.\.|@\{|\/\/|^\/|\/$|\.$|\.lock$/.test(name))) return "ref";
+  if (names.some((name) => name.startsWith("-") || name === "HEAD" || /[\s~^:?*[\\]|\.\.|@\{|\/\/|^\/|\/$|\.$|\.lock$/.test(name))) return "ref";
   if (new Set(names).size !== names.length) return "twice";
   if (road.branches[0]!.step || road.branches[0]!.optional) return "first";
   if (road.branches.at(-1)!.optional) return "last_optional";

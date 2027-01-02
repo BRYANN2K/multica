@@ -9,6 +9,7 @@
 
 import { useId, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { projectVersionsOptions } from "@multica/core/delivery/queries";
 import { useSaveDelivery } from "@multica/core/delivery/mutations";
 import {
@@ -37,7 +38,7 @@ import { useT } from "../i18n";
 import { useStatusLabel } from "../issues/utils/status-label";
 import { usePlanHost } from "../projects/components/plan/plan-host";
 import { useWorkflowPermissions } from "../workflows/permissions";
-import { Failure, Refused, Waiting } from "./parts";
+import { Failure, Refused, useStillOpen, Waiting } from "./parts";
 import { useFollowed } from "./use-followed";
 
 const ASIDE = ["backlog", "blocked", "cancelled"];
@@ -139,6 +140,7 @@ function RoadsForm({
   const save = useSaveDelivery(project.id);
   const update = useUpdateProjectResource(wsId, project.id);
   const saving = useRef(false);
+  const stillOpen = useStillOpen();
   const [failed, setFailed] = useState<unknown>(null);
   const [chosen, setChosen] = useState("");
   const repo = repos.find((r) => r.resource.id === chosen) ?? repos[0]!;
@@ -171,7 +173,8 @@ function RoadsForm({
       }
       onClose();
     } catch (error) {
-      setFailed(error);
+      if (stillOpen.current) setFailed(error);
+      else toast.error(t(($) => $.roads.failed));
     } finally {
       saving.current = false;
     }
@@ -407,7 +410,7 @@ function Road({
             value={road.lane_key ?? ""}
             disabled={readOnly}
             onChange={(lane_key) => onChange({ ...road, lane_key: lane_key || undefined })}
-            options={[{ value: "", label: t(($) => $.pass.lane_any) }, ...lanes.map((l) => ({ value: l.key, label: l.name }))]}
+            options={[{ value: "", label: `${t(($) => $.pass.lane)}: ${t(($) => $.pass.lane_any)}` }, ...lanes.map((l) => ({ value: l.key, label: l.name }))]}
           />
         )}
         {!readOnly && (

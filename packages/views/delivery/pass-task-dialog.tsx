@@ -8,6 +8,7 @@
 
 import { useRef, type CSSProperties, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { contractCriteria, passingOf, receivedContract, toLines, uncheckedOf } from "@multica/core/delivery/contract";
 import { usePassDraftStore } from "@multica/core/delivery/drafts";
 import { usePassIssue } from "@multica/core/delivery/mutations";
@@ -29,7 +30,7 @@ import { useStatusLabel } from "../issues/utils/status-label";
 import { useNavigation } from "../navigation";
 import { StepMark } from "../window/task-frame/step-mark";
 import { ChoiceList } from "./choice-list";
-import { Failure, LinkedTask, Refused, Waiting } from "./parts";
+import { Failure, LinkedTask, Refused, useStillOpen, Waiting } from "./parts";
 import { usePassing, type PassStudio } from "./use-passing";
 
 const NO_TIMELINE: TimelineEntry[] = [];
@@ -112,6 +113,7 @@ function PassForm({ issue, passing, pass, onClose }: { issue: Issue; passing: Pa
   const draft = usePassDraftStore((s) => s.drafts[issue.id]);
   const change = usePassDraftStore((s) => s.change);
   const sending = useRef(false);
+  const stillOpen = useStillOpen();
 
   const received = receivedContract(passing.links?.came_from ?? []);
   const stated = contractCriteria(rows, received?.criteria);
@@ -141,10 +143,10 @@ function PassForm({ issue, passing, pass, onClose }: { issue: Issue; passing: Pa
       links,
       fields: values,
     };
-    pass.mutate(
-      { workflow_id: target.workflowId, ...(lane ? { lane_key: lane } : {}), contract },
-      { onSettled: () => (sending.current = false) },
-    );
+    pass
+      .mutateAsync({ workflow_id: target.workflowId, ...(lane ? { lane_key: lane } : {}), contract })
+      .catch(() => void (stillOpen.current || toast.error(t(($) => $.pass.failed))))
+      .finally(() => (sending.current = false));
   };
 
   return (

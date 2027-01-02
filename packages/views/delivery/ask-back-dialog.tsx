@@ -4,6 +4,7 @@
 
 import { useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { usePassDraftStore } from "@multica/core/delivery/drafts";
 import { useAskBack } from "@multica/core/delivery/mutations";
 import type { AskBackResult, LinkIssue } from "@multica/core/delivery/types";
@@ -15,7 +16,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Textarea } from "@multica/ui/components/ui/textarea";
 import { useT } from "../i18n";
 import { ChoiceList } from "./choice-list";
-import { Failure, LinkedTask, Refused, Waiting } from "./parts";
+import { Failure, LinkedTask, Refused, useStillOpen, Waiting } from "./parts";
 import { usePassing } from "./use-passing";
 
 export interface AskBackDialogProps {
@@ -49,6 +50,7 @@ function AskBody({ issueId, onClose }: { issueId: string; onClose: () => void })
   const draft = usePassDraftStore((s) => s.drafts[issueId]);
   const change = usePassDraftStore((s) => s.change);
   const sending = useRef(false);
+  const stillOpen = useStillOpen();
 
   if (ask.data) return <Asked result={ask.data} onClose={onClose} />;
   if (query.isPending || passing.pending) return <Waiting />;
@@ -75,7 +77,10 @@ function AskBody({ issueId, onClose }: { issueId: string; onClose: () => void })
   const submit = () => {
     if (!question.trim() || sending.current || ask.isPending) return;
     sending.current = true;
-    ask.mutate({ question: question.trim(), ...(chosen ? { issue_id: chosen } : {}) }, { onSettled: () => (sending.current = false) });
+    ask
+      .mutateAsync({ question: question.trim(), ...(chosen ? { issue_id: chosen } : {}) })
+      .catch(() => void (stillOpen.current || toast.error(t(($) => $.ask.failed))))
+      .finally(() => (sending.current = false));
   };
 
   return (

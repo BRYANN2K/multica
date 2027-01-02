@@ -2,7 +2,7 @@
 
 /** What the passing and version dialogs share. */
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
 import { ArrowUpRight } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
@@ -10,6 +10,16 @@ import { DialogFooter } from "@multica/ui/components/ui/dialog";
 import { Skeleton } from "@multica/ui/components/ui/skeleton";
 import { useT } from "../i18n";
 import { AppLink } from "../navigation";
+
+/** Whether the dialog that sent something is still there to show the answer. */
+export function useStillOpen() {
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => void (open.current = false);
+  }, []);
+  return open;
+}
 
 export function LinkedTask({
   task,
