@@ -61,41 +61,26 @@ const HERE: ReadonlySet<Mark["state"]> = new Set(["current", "waiting", "held", 
 
 const BAR: Partial<Record<Mark["state"], string>> = {
   passed: "bg-(--studio)/55",
+  // Drawn by UNKNOWN.
+  unknown: "",
 };
 
-/** Pixels between two marks, as `gap-1`. */
-const GAP = 4;
-/** Where the round ends of a mark begin. */
-const END = 2.5;
+const DASHES = "repeating-linear-gradient(90deg, var(--border) 0 3px, transparent 3px 5px)";
+const ENDS = "linear-gradient(90deg, var(--border) 1px, transparent 1px calc(100% - 1px), var(--border) calc(100% - 1px))";
 
 /**
- * The dashed outlines of a studio nothing is known of, all in one element. A
- * dashed round border is a path drawn for each mark on each frame, and a screen
- * of tracks holds hundreds: three gradients, repeated, cost next to nothing.
+ * The dashed outline of a step nothing is known of. A dashed round border is a
+ * path drawn again on each frame, and a screen of tracks holds hundreds of them:
+ * that alone halved the speed of scrolling. Gradients give the same look.
  */
-const unknownMarks = (count: number): CSSProperties => {
-  const wide = `calc((100% - ${GAP * (count - 1)}px) / ${count} - 0.02px)`;
-  const inner = `calc((100% - ${(GAP + 2 * END) * (count - 1)}px) / ${count} - 0.02px)`;
-  const dashes = "repeating-linear-gradient(90deg, var(--border) 0 3px, transparent 3px 5px)";
-  const ends = "linear-gradient(90deg, var(--border) 1px, transparent 1px calc(100% - 1px), var(--border) calc(100% - 1px))";
-  return {
-    minWidth: count * 4 + GAP * (count - 1),
-    paddingInline: END,
-    backgroundImage: `${dashes}, ${dashes}, ${ends}`,
-    backgroundSize: `${inner} 1px, ${inner} 1px, ${wide} 3px`,
-    backgroundPosition: "0 0, 0 100%, 0 50%",
-    backgroundRepeat: "space no-repeat",
-    backgroundOrigin: "content-box, content-box, border-box",
-  };
+const UNKNOWN: CSSProperties = {
+  background: `${DASHES} 50% 0 / calc(100% - 5px) 1px no-repeat, ${DASHES} 50% 100% / calc(100% - 5px) 1px no-repeat, ${ENDS} 0 50% / 100% 3px no-repeat`,
 };
 
 /** One small mark per step of a studio, the current one as its chip. */
 export function Marks({ marks, names, facts, current }: { marks: readonly Mark[]; names: (key: string) => string; facts: TaskFacts; current: boolean }) {
   // The current step is the one a task stands on, whatever stops it there.
   const at = current ? marks.findIndex((m) => HERE.has(m.state)) : -1;
-  // Nothing says the task was in this studio: then that holds for each of its steps.
-  const unknown = marks.length > 0 && marks.every((m) => m.state === "unknown");
-  if (unknown) return <i aria-hidden data-state="unknown" data-steps={marks.length} className="block h-1.75" style={unknownMarks(marks.length)} />;
   return (
     <span aria-hidden className="flex min-w-0 items-center gap-1">
       {marks.map((mark, i) =>
@@ -104,7 +89,12 @@ export function Marks({ marks, names, facts, current }: { marks: readonly Mark[]
         ) : mark.state === "skipped" || mark.state === "optional" || mark.state === "bypassed" ? (
           <i key={mark.key} data-state={mark.state} className="size-1 shrink-0 rounded-full bg-muted-foreground/40" />
         ) : (
-          <i key={mark.key} data-state={mark.state} className={cn("h-1.75 min-w-1 flex-1 rounded-sm", BAR[mark.state] ?? "bg-muted")} />
+          <i
+            key={mark.key}
+            data-state={mark.state}
+            className={cn("h-1.75 min-w-1 flex-1 rounded-sm", BAR[mark.state] ?? "bg-muted")}
+            style={mark.state === "unknown" ? UNKNOWN : undefined}
+          />
         ),
       )}
     </span>
