@@ -1444,6 +1444,15 @@ func (h *Handler) DeleteProject(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to delete project subscribers")
 		return
 	}
+	// The version tasks stay as ordinary tasks; what made them versions of this
+	// project goes with it.
+	if err := qtx.DeleteProjectVersionsByProject(r.Context(), db.DeleteProjectVersionsByProjectParams{
+		ProjectID:   project.ID,
+		WorkspaceID: project.WorkspaceID,
+	}); err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to delete project versions")
+		return
+	}
 	// No foreign key detaches issues and autopilots or deletes resources any
 	// more (MUL-11572).
 	if err := qtx.DetachProjectReferences(r.Context(), db.DetachProjectReferencesParams{
