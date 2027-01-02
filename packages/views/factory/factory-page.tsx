@@ -6,7 +6,7 @@
  * address.
  */
 
-import { useCallback, useEffect, useMemo, useState, useRef } from "react";
+import { useCallback, useEffect, useMemo, useState, useRef, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useStore } from "zustand";
 import { toast } from "sonner";
@@ -60,7 +60,7 @@ const PLACE_PARAMS = ["factory", "project", "view", "layout", "task", "step", "m
 /** The segment a board or list preference belongs under. */
 const familyOf = (mode: ViewMode): "board" | "list" => (mode === "board" || mode === "swimlane" ? "board" : "list");
 
-export function FactoryPage({ projectId }: { projectId?: string }) {
+export function FactoryPage({ projectId, lead }: { projectId?: string; /** Stands first in the header, such as the way back to the page around. */ lead?: ReactNode }) {
   const { t } = useT("factory");
   const wsId = useWorkspaceId();
   const url = useFactoryUrl();
@@ -352,6 +352,7 @@ export function FactoryPage({ projectId }: { projectId?: string }) {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <FactoryHeader
+        lead={lead}
         factories={list}
         factory={everything ? undefined : workflow}
         onFactory={openFactory}

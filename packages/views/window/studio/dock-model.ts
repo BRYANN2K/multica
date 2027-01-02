@@ -3,7 +3,7 @@
 
 import type { PlaceOrder, WindowMode } from "@multica/core/window";
 
-export type LitEntry = "home" | "inbox" | "issues" | "factory" | "pipeline" | { studio: string } | null;
+export type LitEntry = "home" | "inbox" | "issues" | "automations" | "factory" | "pipeline" | { studio: string } | null;
 
 export interface LitInput {
   /** The address of the page in front. */
@@ -15,17 +15,24 @@ export interface LitInput {
   /** The project the dock is about, and its studios; none without a pipeline. */
   projectId: string | null;
   studios: readonly { key: string; workflowId: string }[];
+  /** The studio of the task the page is about, as its workflow. */
+  taskWorkflowId?: string | null;
 }
 
 /** The entry the address says one is on. Nothing is kept: Back and Forward follow. */
-export function litEntry({ pathname, search, home, mode, projectId, studios }: LitInput): LitEntry {
+export function litEntry({ pathname, search, home, mode, projectId, studios, taskWorkflowId }: LitInput): LitEntry {
   if (home) return "home";
   // The numbers are a page of the space, though the factory draws them.
   if (search.get("measures") === "1") return null;
   if (mode === "pilot") return "inbox";
   if (pathname.split("/")[2] === "tracker") return "issues";
+  if (pathname.split("/")[2] === "autopilots") return "automations";
   if (studios.length === 0) return mode === "tasks" ? "factory" : null;
   const [, , page, id, sub] = pathname.split("/");
+  if (page === "issues" && id) {
+    const around = studios.find((candidate) => candidate.workflowId === taskWorkflowId);
+    return around ? { studio: around.key } : null;
+  }
   const own = page === "projects" && !!id && (!sub || sub === "factory");
   // `/issues` is the factory's page under its older address.
   const factory = (page === "factory" || page === "issues") && !id;

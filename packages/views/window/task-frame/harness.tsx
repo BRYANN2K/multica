@@ -141,6 +141,7 @@ export function stripTasks(studio: number, count?: number): StripTask[] {
       stepName: STEPS[studio]![count ? Math.floor((i / count) * STEPS[studio]!.length) : step]![0],
       holder,
       failed: false,
+      working: false,
     };
   });
 }

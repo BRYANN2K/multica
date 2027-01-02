@@ -94,6 +94,7 @@ export function useStudioStrip(projectId: string, workflowId: string) {
         stepName: names.statusOf(task.status_key).name,
         step: bar.indexOf(task.status_key),
         failed: task.state === "failed",
+        working: task.state === "working",
         holder: !holder
           ? null
           : holder.kind === "you"

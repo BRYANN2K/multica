@@ -17,6 +17,8 @@ describe("lit entry", () => {
     expect(lit("/acme/chat", { home: true })).toBe("home");
     expect(lit("/acme/inbox", { mode: "pilot" })).toBe("inbox");
     expect(lit("/acme/tracker")).toBe("issues");
+    expect(lit("/acme/autopilots")).toBe("automations");
+    expect(lit("/acme/autopilots/a-1", { studios: [], projectId: null })).toBe("automations");
     expect(lit("/acme/factory?project=p1")).toBe("pipeline");
     expect(lit("/acme/issues?project=p1")).toBe("pipeline");
     expect(lit("/acme/projects/p1")).toBe("pipeline");
@@ -30,6 +32,15 @@ describe("lit entry", () => {
     expect(lit("/acme/settings")).toBeNull();
     // The numbers are a page of the space, though the factory draws them.
     expect(lit("/acme/issues?measures=1&project=p1", { mode: "tasks" })).toBeNull();
+  });
+
+  it("lights the studio of the task in hand, in any chain", () => {
+    expect(lit("/acme/issues/ABC-1", { mode: "tasks", taskWorkflowId: "wf-2" })).toEqual({ studio: "build" });
+    expect(lit("/acme/issues/ABC-1", { mode: "tasks", taskWorkflowId: null })).toBeNull();
+    expect(lit("/acme/issues/ABC-1", { mode: "tasks", taskWorkflowId: "elsewhere" })).toBeNull();
+    const seven = Array.from({ length: 7 }, (_, i) => ({ key: `étape-${i}`, workflowId: `f${i}` }));
+    expect(lit("/acme/issues/ABC-1", { studios: seven, taskWorkflowId: "f6" })).toEqual({ studio: "étape-6" });
+    expect(lit("/acme/issues/ABC-1", { studios: seven.slice(0, 1), taskWorkflowId: "f0" })).toEqual({ studio: "étape-0" });
   });
 
   it("falls back to the factory entry without a pipeline", () => {

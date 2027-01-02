@@ -6,7 +6,7 @@
  * and the list. Narrower, the less used actions fold into one menu.
  */
 
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useState, type ReactNode } from "react";
 import { useModalStore } from "@multica/core/modals";
 import type { FactoryLayout } from "@multica/core/factory-ui";
 import type { FactoryWorkflow, Project } from "@multica/core/types";
@@ -38,6 +38,7 @@ export const HEADER_FOLDED = 960;
 export const HEADER_ICONS = 800;
 
 export interface FactoryHeaderProps {
+  lead?: ReactNode;
   factories: readonly FactoryWorkflow[];
   /** Undefined shows every factory. */
   factory: FactoryWorkflow | undefined;
@@ -158,6 +159,7 @@ export function FactoryHeader(props: FactoryHeaderProps) {
 
   return (
     <header ref={measure} data-slot="factory-header" className="flex h-12 shrink-0 items-center gap-2 border-b border-surface-border px-4">
+      {props.lead}
       <FactoryMenu {...props} />
       <div role="group" aria-label={t(($) => $.views.label)} className="shrink-0">
         <SegmentedToggle

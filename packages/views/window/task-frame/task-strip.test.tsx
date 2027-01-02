@@ -55,6 +55,7 @@ const task = (n: number, more: Partial<StripTask> = {}): StripTask => ({
   step: 1,
   holder: { name: "Maker", actor: { type: "agent", id: "agent-1" } },
   failed: false,
+  working: false,
   ...more,
 });
 const many = (n: number) => Array.from({ length: n }, (_, i) => task(i + 1));
@@ -107,7 +108,7 @@ describe("TaskStripView", () => {
     expect(option("ABC-2").getAttribute("aria-selected")).toBe("true");
     expect(option("ABC-2").className).toContain("border-(--clip-color)");
     fireEvent.click(option("ABC-1"));
-    expect(onSelect).toHaveBeenCalledWith("task-1");
+    expect(onSelect).toHaveBeenCalledWith("task-1", expect.any(String));
     expect(onReselect).not.toHaveBeenCalled();
     fireEvent.click(option("ABC-2"));
     expect(onReselect).toHaveBeenCalledWith("task-2");
@@ -192,6 +193,17 @@ describe("TaskStrip", () => {
     expect(server.getFactoryLive).toHaveBeenCalledWith("ws-1", "studio", { projectId: "project-1", days: undefined, perStep: 100 }, expect.anything());
     // One read is enough while no step is over what it lists.
     expect(server.listFactoryTasks).not.toHaveBeenCalled();
+  });
+
+  it("names the person a held task waits for, and counts only mine for me", async () => {
+    // A hold hands the task to the person it names, so its assignee is its holder.
+    const held = (n: number, person: string) => factoryTask(n, "make", { state: "waits", assignee_type: "member", assignee_id: person });
+    server.listMembers.mockResolvedValue([{ user_id: "other", name: "Robin Doe" }]);
+    server.getFactoryLive.mockResolvedValue(answer([held(1, "other"), held(2, "me")]));
+    connected();
+    await waitFor(() => expect(option("ABC-1").getAttribute("aria-label")).toContain("held by Robin Doe"));
+    expect(within(option("ABC-2")).getByText("You")).toBeDefined();
+    expect(screen.getByText("1 for you")).toBeDefined();
   });
 
   it("is not there for a studio with nothing open", async () => {

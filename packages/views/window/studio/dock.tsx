@@ -11,7 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@multica/ui/components/ui/dropdown-menu";
-import { ChevronDown, ChevronRight, CircleDot, Columns3, House, Inbox, Layers, Workflow, type IconComponent } from "@multica/ui/icons";
+import { ChevronDown, ChevronRight, CircleDot, Columns3, House, Inbox, Layers, Repeat, Workflow, type IconComponent } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { BUILT_IN } from "../../factory/step-glyph";
 import { stepIcon } from "../../factory/step-icons";
@@ -251,6 +251,8 @@ export interface DockProps {
   count: number | undefined;
   /** The Issues page of the trackers; null while none is connected. */
   issues?: { label: string; count?: number; countLabel?: string; onSelect: () => void } | null;
+  /** The automations page; absent for who may not see it. */
+  automations?: { label: string; onSelect: () => void } | null;
   onHome: () => void;
   onInbox: () => void;
   onFactory: () => void;
@@ -258,7 +260,7 @@ export interface DockProps {
   onStudio: (studio: Studio) => void;
 }
 
-export function StudioDock({ studios, lit, count, issues, onHome, onInbox, onFactory, onPipeline, onStudio }: DockProps) {
+export function StudioDock({ studios, lit, count, issues, automations, onHome, onInbox, onFactory, onPipeline, onStudio }: DockProps) {
   const { t } = useT("window");
   const fixed: Entry[] = [
     plain("home", t(($) => $.modes.home), House, lit === "home", onHome),
@@ -271,6 +273,7 @@ export function StudioDock({ studios, lit, count, issues, onHome, onInbox, onFac
       countLabel: issues.countLabel,
     });
   }
+  if (automations) fixed.push(plain("automations", automations.label, Repeat, lit === "automations", automations.onSelect));
   const project: Entry[] = studios
     ? [
         plain("pipeline", t(($) => $.studio.pipeline), Columns3, lit === "pipeline", onPipeline),

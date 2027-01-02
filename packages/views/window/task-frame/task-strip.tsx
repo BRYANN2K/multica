@@ -34,6 +34,8 @@ export interface StripTask {
   step: number;
   holder: FrameHolder | null;
   failed: boolean;
+  /** An agent is at work on it. */
+  working: boolean;
 }
 
 /** A clip's width and the room between two, in pixels. */
@@ -50,7 +52,7 @@ export interface TaskStripViewProps {
   /** Steps of the studio, for the progress of each task. */
   stepCount: number;
   selectedId: string | null;
-  onSelect: (taskId: string) => void;
+  onSelect: (taskId: string, identifier: string) => void;
   /** The selected task picked again. */
   onReselect: (taskId: string) => void;
   onContextMenu?: (task: StripTask, event: MouseEvent<HTMLButtonElement>) => void;
@@ -101,10 +103,11 @@ export function TaskStripView({
     ),
   });
 
-  // Keep the selection in the middle, also when its task moves to another step.
+  // Keep the selection in the middle, also when its task moves to another step or the window changes size.
+  const room = virtual.scrollRect?.width;
   useEffect(() => {
     if (selected >= 0) virtual.scrollToIndex(selected, { align: "center" });
-  }, [selectedId, selected, virtual]);
+  }, [selectedId, selected, room, virtual]);
 
   const clip = (id: string) =>
     [...(row.current?.querySelectorAll<HTMLElement>("[data-clip]") ?? [])].find((el) => el.dataset.clip === id);
@@ -185,7 +188,7 @@ export function TaskStripView({
                   held.current = task.id;
                   setFocused(task.id);
                 }}
-                onClick={() => (on ? onReselect(task.id) : onSelect(task.id))}
+                onClick={() => (on ? onReselect(task.id) : onSelect(task.id, task.identifier))}
                 onContextMenu={onContextMenu && ((event) => onContextMenu(task, event))}
                 style={{ left: item.start, width: CLIP }}
                 className={cn(
@@ -233,7 +236,7 @@ export interface TaskStripProps {
   /** The studio's workflow. */
   workflowId: string;
   selectedId: string | null;
-  onSelect: (taskId: string) => void;
+  onSelect: (taskId: string, identifier: string) => void;
   onReselect: (taskId: string) => void;
   className?: string;
 }
