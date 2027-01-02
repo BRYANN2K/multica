@@ -27,7 +27,13 @@ vi.mock("@multica/core/auth", () => ({ useAuthStore: (select: (s: unknown) => un
 vi.mock("@multica/core/permissions", async (original) => ({ ...(await original<object>()), useIsGuest: () => false }));
 vi.mock("@multica/ui/hooks/use-mobile", () => ({ useIsMobile: () => false }));
 vi.mock("../../../common/actor-avatar", () => ({ ActorAvatar: () => null }));
-vi.mock("../../../issues/components/issue-peek", () => ({ IssuePeekHost: ({ children }: { children: React.ReactNode }) => children }));
+vi.mock("../../../issues/components/issue-peek", () => ({ IssuePeekHost: ({ children }: { children: React.ReactNode }) => (
+    <>
+      <i data-testid="side-preview" />
+      {children}
+    </>
+  ),
+}));
 vi.mock("@multica/core/chat", async (original) => ({
   ...(await original<object>()),
   useChatStore: (select: (s: unknown) => unknown) => select({ quickChatAgentId: null }),
@@ -293,6 +299,16 @@ describe("Pilot", () => {
     expect(screen.getByRole("button", { name: "The plan" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "To decide" }));
     expect(nav.replace).toHaveBeenCalledWith("/acme/inbox");
+  });
+
+  it("leads to a task's studio in the Studio frame, and to a side preview elsewhere", () => {
+    mount();
+    expect(screen.queryByTestId("side-preview")).not.toBeNull();
+    cleanup();
+    useWindowStore.setState({ frame: "studio" });
+    mount();
+    expect(screen.queryByTestId("side-preview")).toBeNull();
+    useWindowStore.setState({ frame: "standard" });
   });
 
   it("is not there in a web browser", () => {
