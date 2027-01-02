@@ -14,18 +14,19 @@ import { ModeToggle } from "./mode-toggle";
 
 function Amount({ label, range, value, onChange }: { label: string; range: { min: number; max: number; step: number }; value: number; onChange: (value: number) => void }) {
   return (
-    <Slider
-      aria-label={label}
-      min={range.min}
-      max={range.max}
-      step={range.step}
-      value={value}
-      onValueChange={(next) => {
-        const picked = Array.isArray(next) ? next[0] : next;
-        if (typeof picked === "number") onChange(picked);
-      }}
-      className="w-37.5 shrink-0"
-    />
+    <div className="w-37.5 shrink-0">
+      <Slider
+        aria-label={label}
+        min={range.min}
+        max={range.max}
+        step={range.step}
+        value={value}
+        onValueChange={(next) => {
+          const picked = Array.isArray(next) ? next[0] : next;
+          if (typeof picked === "number") onChange(picked);
+        }}
+      />
+    </div>
   );
 }
 

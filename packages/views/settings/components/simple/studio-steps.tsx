@@ -7,7 +7,9 @@
  */
 
 import { useQuery } from "@tanstack/react-query";
+import { pathSteps } from "@multica/core/factory/tracks";
 import { useWorkspaceId } from "@multica/core/hooks";
+import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import { issueWorkflowListOptions } from "@multica/core/issue-workflows/queries";
 import { useWorkspacePaths } from "@multica/core/paths";
 import { projectListOptions } from "@multica/core/projects/queries";
@@ -33,6 +35,7 @@ export function StudioSteps() {
   const shown = useProjectStudios(wsId, projectId);
   const { data: projects } = useQuery(projectListOptions(wsId));
   const { data } = useQuery(issueWorkflowListOptions(wsId));
+  const { categoryOf } = useIssueStatuses(wsId);
   const workflowOf = (id: string) => (data as FactoryWorkflow[] | undefined)?.find((workflow) => workflow.id === id);
   const project = projects?.find((entry) => entry.id === shown?.projectId);
 
@@ -40,6 +43,9 @@ export function StudioSteps() {
     const workflow = workflowOf(studio.workflowId);
     return workflow ? [{ studio, workflow }] : [];
   });
+  const starts = chain.filter(({ workflow }) => !!workflow.starting_points?.length);
+  // What a task goes through, without where it ends or stands aside.
+  const stepsOf = (workflow: FactoryWorkflow) => pathSteps(workflow).filter((step) => !["done", "closed"].includes(categoryOf(step.status_key))).length;
   const editorOf = (workflowId: string) =>
     `${paths.factory()}?${new URLSearchParams({ project: shown?.projectId ?? "", factory: workflowId, edit: "1" })}`;
   const settings = (page: string) => settingsHref(pathname, searchParams, page);
@@ -58,7 +64,7 @@ export function StudioSteps() {
                 />
               }
               label={studio.label}
-              hint={tFactory(($) => $.map.steps, { count: workflow.steps.length })}
+              hint={tFactory(($) => $.map.steps, { count: stepsOf(workflow) })}
               href={editorOf(workflow.id)}
             />
           ))}
@@ -66,19 +72,20 @@ export function StudioSteps() {
       ) : (
         <FactoryDoor />
       )}
-      {chain
-        .filter(({ workflow }) => !!workflow.starting_points?.length)
-        .map(({ studio, workflow }) => (
-          <StudioSection key={studio.key} title={studio.label}>
+      {starts.length > 0 && (
+        <StudioSection title={tDossier(($) => $.editor.title)}>
+          {starts.map(({ studio, workflow }) => (
             <StudioLine
+              key={studio.key}
               icon={<ListTree aria-hidden />}
-              label={tDossier(($) => $.editor.title)}
+              label={studio.label}
               hint={t(($) => $.sections.studio.starts_hint)}
               value={t(($) => $.sections.studio.starts_count, { count: workflow.starting_points!.length })}
               href={editorOf(workflow.id)}
             />
-          </StudioSection>
-        ))}
+          ))}
+        </StudioSection>
+      )}
       <StudioSection title={t(($) => $.sections.title.tasks)}>
         <StudioLine icon={<Tags aria-hidden />} label={t(($) => $.sections.studio.labels)} href={settings("taxonomy")} />
         <StudioLine icon={<Zap aria-hidden />} label={t(($) => $.page.tabs.quick_actions)} href={settings("quick-actions")} />

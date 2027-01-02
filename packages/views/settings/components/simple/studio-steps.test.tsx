@@ -21,7 +21,7 @@ function mount() {
     qc.setQueryData(projectPipelineOptions("ws", "shop").queryKey, { studios: [studio("a", "wa", "Shape"), studio("b", "wb", "Make")] } as never);
     qc.setQueryData(issueWorkflowListOptions("ws").queryKey, {
       workflows: [
-        { id: "wa", name: "Shape", steps: [step("x"), step("y")], starting_points: [{ key: "bug", name: "Bug" }, { key: "idea", name: "Idea" }] },
+        { id: "wa", name: "Shape", steps: [step("x"), step("y"), step("blocked"), step("done")], starting_points: [{ key: "bug", name: "Bug" }, { key: "idea", name: "Idea" }] },
         { id: "wb", name: "Make", steps: [step("z")] },
       ],
       total: 2,
@@ -36,8 +36,8 @@ it("lists the chain of the project in view, then how a task begins, then what ta
   expect(within(chain).getAllByRole("link").map((link) => link.textContent)).toEqual(["Shape2 steps", "Make1 step"]);
   expect(within(chain).getByRole("link", { name: /Make/ })).toHaveAttribute("href", "/acme/factory?project=shop&factory=wb&edit=1");
   // Only the studio whose workflow says how a task begins.
-  expect(screen.getByRole("region", { name: "Shape" })).toHaveTextContent("2 types");
-  expect(screen.queryByRole("region", { name: "Make" })).toBeNull();
+  const starts = screen.getByRole("region", { name: "Starting points" });
+  expect(within(starts).getAllByRole("link").map((link) => link.textContent)).toEqual([expect.stringMatching(/^Shape.*2 types$/)]);
   const shared = screen.getByRole("region", { name: "Tasks" });
   expect(within(shared).getByRole("link", { name: "Labels, fields and statuses" }).getAttribute("href")).toContain("tab=taxonomy");
   expect(within(shared).getByRole("link", { name: "Quick actions" }).getAttribute("href")).toContain("tab=quick-actions");

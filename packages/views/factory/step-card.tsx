@@ -209,7 +209,7 @@ export const StepCard = memo(function StepCard({
       data-step={step.key}
       className={cn(
         "group/step relative h-full w-full rounded-lg border bg-card text-left transition-[border-color,opacity] duration-150 ease-ui-out motion-reduce:transition-none",
-        "border-surface-border",
+        plain && step.step.optional ? "border-foreground/25" : "border-surface-border",
         follow?.state === "now" && "border-info ring-1 ring-info",
         follow && (follow.state === "later" || follow.state === "skipped") && "opacity-50",
         follow?.alert && "border-destructive",
@@ -259,14 +259,18 @@ export const StepCard = memo(function StepCard({
               ) : step.status.missing ? (
                 <span className="truncate text-destructive">{t(($) => $.map.status_gone)}</span>
               ) : (
-                <>
+                // One line of text, cut once: who, then when an optional step is taken.
+                <span className="min-w-0 truncate">
                   <Who step={step} live={live} context={context} />
                   {step.step.optional && step.step.condition && (
-                    <span dir="auto" data-slot="step-condition" title={step.step.condition} className="min-w-0 truncate">
-                      {step.step.condition}
-                    </span>
+                    <>
+                      {", "}
+                      <span dir="auto" data-slot="step-condition" title={step.step.condition}>
+                        {step.step.condition}
+                      </span>
+                    </>
                   )}
-                </>
+                </span>
               )}
               {compact && !follow && live && (live.by_state.failed > 0 || live.by_state.waits > 0) && (
                 <span aria-hidden className="flex shrink-0 gap-0.5">
