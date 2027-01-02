@@ -249,11 +249,13 @@ function Criteria({ criteria, cases, found, checked }: { criteria: CardCriteria;
   const held = countHeld(rows);
   const all = held === rows.length;
   const judged = rows.some((row) => row.verdict);
+  // On a finding its checks are one of the lines counted.
+  const checks = found && checked ? 1 : 0;
   return (
     <ViewBox
       icon={found ? ShieldCheck : ListChecks}
       title={found ? t(($) => $.view.review.verified) : t(($) => $.view.criteria.box)}
-      aside={rows.length === 0 ? undefined : judged ? t(($) => $.view.review.held, { held, total: rows.length }) : rows.length}
+      aside={rows.length === 0 ? undefined : judged ? t(($) => $.view.review.held, { held: held + checks, total: rows.length + checks }) : rows.length}
       tone={judged && all ? "success" : judged ? "warning" : "muted"}
     >
       {unreadable && <p className="text-label text-warning">{workbench(($) => $.guide.unreadable)}</p>}

@@ -568,7 +568,7 @@
       "try": "À essayer",
       "try_none": "Rien ne dit quoi essayer : la tâche ne donne aucun critère.",
       "environment": "Cet environnement",
-      "expires": "S’arrête seul à {{time}}",
+      "expires": "Arrêt automatique : {{time}}",
       "sandbox": "Cette sandbox",
       "ready": "Prête",
       "alone": "Cette tâche seule",

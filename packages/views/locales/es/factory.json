@@ -568,7 +568,7 @@
       "try": "Qué probar",
       "try_none": "Nada dice qué probar: la tarea no indica criterios.",
       "environment": "Este entorno",
-      "expires": "Se detiene solo a las {{time}}",
+      "expires": "Parada automática: {{time}}",
       "sandbox": "Este sandbox",
       "ready": "Listo",
       "alone": "Solo esta tarea",
