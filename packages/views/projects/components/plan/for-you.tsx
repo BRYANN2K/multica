@@ -5,16 +5,15 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@multica/ui/components/ui/button";
 import { cn } from "@multica/ui/lib/utils";
 import { issuePullRequestsOptions } from "@multica/core/github/queries";
-import { readCriteria } from "@multica/core/issues/criteria";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { issueDetailOptions, issueTimelineOptions } from "@multica/core/issues/queries";
 import { openBlockers } from "@multica/core/projects/owner";
 import { withoutStart, type PlanCard } from "@multica/core/projects/plan";
 import type { ReadingNote } from "@multica/core/projects/reading-order";
-import { usePlanStore } from "@multica/core/projects/plan-store";
 import type { Issue } from "@multica/core/types";
 import { useT } from "../../../i18n";
 import { AgentQuestionBody, commentQuestion, isOpenQuestion } from "../../../issues/components/agent-question-card";
+import { useCriteriaStands } from "../../../issues/components/criteria/use-criteria-stands";
 import { useIssuePeekActions } from "../../../issues/surface/peek-context";
 import { useTaskStepLabel } from "../../../issues/utils/step-label";
 import { useNavigation } from "../../../navigation";
@@ -196,12 +195,11 @@ function DecideRow({ card, plan, first, title }: AskRowProps) {
 export function useReviewFacts(card: PlanCard, plan: Plan) {
   const { t } = useT("plan");
   const pull = plan.pullsByIssue[card.issue.id]?.find((p) => p.state === "open" || p.state === "draft");
-  const { data: timeline } = useQuery(issueTimelineOptions(card.issue.id));
+  const reading = useCriteriaStands([card.issue.id]).get(card.issue.id);
+  const stand = typeof reading === "object" ? reading : null;
   const { data: detail } = useQuery({ ...issuePullRequestsOptions(card.issue.id), enabled: !!pull });
-  const words = usePlanStore((s) => s.settings.verdictTable);
-  const criteria = timeline ? readCriteria(timeline, words) : null;
   const full = pull && detail?.pull_requests.find((p) => p.id === pull.id);
-  const result = criteria?.result;
+  const result = stand?.result;
 
   const facts: ReactNode[] = [];
   if (result) {
@@ -210,8 +208,8 @@ export function useReviewFacts(card: PlanCard, plan: Plan) {
         {t(($) => $.you.criteria, { met: result.met, total: result.total })}
       </span>,
     );
-  } else if (criteria) {
-    facts.push(<CriteriaLink key="ac" card={card.issue} commentId={criteria.commentId} />);
+  } else if (stand?.unreadIn) {
+    facts.push(<CriteriaLink key="ac" card={card.issue} commentId={stand.unreadIn} />);
   }
   if (full?.snapshot_available && full.checks_total) {
     facts.push(
@@ -224,7 +222,7 @@ export function useReviewFacts(card: PlanCard, plan: Plan) {
       ) : null,
     );
   }
-  return { pull, criteria: result ?? null, facts: facts.filter(Boolean) };
+  return { pull, facts: facts.filter(Boolean) };
 }
 
 function ReviewRow({ card, plan, first, note, title }: AskRowProps) {

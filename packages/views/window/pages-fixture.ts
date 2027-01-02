@@ -429,6 +429,8 @@ export function pagesApi(data: PagesData, overrides: Record<string, (...args: ne
     }),
     listIssuePullRequests: (id: string) => ({ pull_requests: state.pulls[id] ?? [], auto_complete: null, auto_link: null }),
     listTimeline: () => [],
+    // These tasks are checked in the tables of their comments.
+    getIssueVerdicts: () => ({ supported: true, verdicts: [], cases: [] }),
     listTasksByIssue: () => [],
     listChatMessagesPage: () => ({ messages: [{ id: "msg-1", role: "assistant", content: "Quel ton pour les relances ?", created_at: ago(30), quick_actions: [] }], next_cursor: null }),
     listIssueEnvironments: () => ({ environments: [], configs: [], pending_starts: [], failed_starts: [] }),

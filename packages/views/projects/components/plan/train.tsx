@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { keepPreviousData, queryOptions, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@multica/ui/components/ui/alert-dialog";
 import { Button } from "@multica/ui/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@multica/ui/components/ui/dialog";
@@ -10,8 +10,6 @@ import { IconButton } from "@multica/ui/components/common/icon-button";
 import { ArrowDown, ArrowUp, X } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { api } from "@multica/core/api";
-import { readCriteria } from "@multica/core/issues/criteria";
-import { issueTimelineOptions } from "@multica/core/issues/queries";
 import { specAgent, type PlanCard } from "@multica/core/projects/plan";
 import { usePlanStore } from "@multica/core/projects/plan-store";
 import {
@@ -30,6 +28,7 @@ import {
 import type { Issue } from "@multica/core/types";
 import { useT } from "../../../i18n";
 import { CopyLine } from "../../../issues/components/criteria/copy-line";
+import { useCriteriaStands } from "../../../issues/components/criteria/use-criteria-stands";
 import { agentMention, useStarterName, wokenBy } from "./plan-actions";
 import { usePlanHost } from "./plan-host";
 import { useAgentName, useListText } from "./plan-text";
@@ -261,20 +260,25 @@ function SendBack({ car, issue, run, plan }: { car: TrainRunCar; issue: Issue; r
   );
 }
 
+/** The first ones by name, then how many more: the sentence stays one. */
+const firstNames = (names: readonly string[]) => (names.length > 4 ? [...names.slice(0, 3), `+${names.length - 3}`] : names);
+
 /** Why a pull request is not taken by itself, or null when nothing holds it. Undefined while it is read. */
 export function useHolds(pulls: readonly TrainCandidate[]): ReadonlyMap<number, string | null | undefined> {
   const { t } = useT("plan");
-  const words = usePlanStore((s) => s.settings.verdictTable);
+  const list = useListText();
   const cards = [...new Set(pulls.filter(({ inReview }) => inReview).flatMap((pull) => pull.cards.map(({ id }) => id)))];
-  const timelines = useQueries({ queries: cards.map((id) => issueTimelineOptions(id)) });
+  const stands = useCriteriaStands(cards);
   const holdOf = (pull: TrainCandidate): string | null | undefined => {
     if (!pull.inReview) return t(($) => $.train.not_review);
     for (const { id } of pull.cards) {
-      const { data, isError } = timelines[cards.indexOf(id)]!;
-      if (!data && !isError) return undefined;
-      const result = data ? readCriteria(data, words)?.result : null;
+      const stand = stands.get(id)!;
+      if (stand === "loading") return undefined;
+      if (stand === "failed") return t(($) => $.train.unread_checks);
+      const { result, blocking } = stand;
+      if (blocking.length > 0) return t(($) => $.train.blocked_by, { names: list(firstNames(blocking)) });
       if (!result) return t(($) => $.train.no_check);
-      if (result.met < result.total) return t(($) => $.train.not_held, { met: result.met, total: result.total });
+      if (result.open.length > 0) return t(($) => $.train.not_held, { met: result.met, total: result.total, names: list(firstNames(result.open)) });
     }
     return null;
   };

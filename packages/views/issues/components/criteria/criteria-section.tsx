@@ -8,6 +8,7 @@ import { cn } from "@multica/ui/lib/utils";
 import { issuePullRequestsOptions } from "@multica/core/github/queries";
 import { issueVerdictsOptions } from "@multica/core/factory/queries";
 import type { Verdict } from "@multica/core/issues/criteria";
+import { rowOf } from "@multica/core/issues/criteria-stand";
 import { cardCriteria, countHeld, isOlderCommit, type CardCriteria, type CriterionState, type Proof } from "@multica/core/issues/proofs";
 import { snapshotOf, specChange, useSpecSnapshotStore } from "@multica/core/issues/spec-snapshot-store";
 import { usePlanStore } from "@multica/core/projects/plan-store";
@@ -22,7 +23,7 @@ import { DeliverableThumbnail } from "../deliverables/deliverable-thumbnail";
 import { useOpenAttachment } from "../deliverables/use-open-attachment";
 import { CopyLine } from "./copy-line";
 import { useStillAtWork } from "./cases";
-import { rowOf, withServerVerdicts, type ServerVerdict } from "./server-verdicts";
+import { withServerVerdicts, type ServerVerdict } from "./server-verdicts";
 import { VerdictActions } from "./verdict-actions";
 
 /** Files shown on a closed line; the others are inside. */
