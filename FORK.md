@@ -67,7 +67,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `discussion` | The model of a discussion | A model or effort chosen under the message box belongs to that discussion (migration 1109), is copied onto its runs and handed to the daemon at claim; a run can go to a runtime that is not the agent's. Chat opens on the last discussion, a message or the home's words become a task, and generic starters show only in an empty workspace. A project's own discussion opens in Chat by its link, without appearing in the side list., The model of a discussion | A model or effort chosen under the message box belongs to that discussion (migrations 1109 and 1110), and generic starters show only in an empty workspace. |
 | `pipeline` | Pipeline of studios | A project can name a workflow whose steps name other workflows (`project.pipeline_workflow_id`, migration 1112). `GET`/`PUT /api/projects/{id}/pipeline` reads the studios with their counts and sets it, a new task can name a studio, and the project's factory page opens any of them. |
 | `handoffs` | From one studio to the next, and versions | A task passes to another studio as a new linked task with a versioned contract (`issue_handoff`, migrations 1121 to 1124), a question goes back, findings become tasks, and factory lists carry each task's path. A repository names `release_roads`; a version is a task moved by the merges that reach their branches (`project_version`, `version_arrival`, migrations 1125 to 1128). A project that names no road keeps the one release branch. |
-| `person-steps` | A person's step holds | An agent cannot take a task past a step a person holds, nor off it but back or to cancelled (`issueworkflow/personstep.go`, `handler/person_steps.go`): status changes, batches, passing on, managed runs. Nor can it change the road instead: a new lane without a step still ahead, another project once work has begun, entering a project past one, or an issue it created past one and linked to a pull request. A merge made by an agent's run is recorded and leaves the task on that step, with a notice. `optional` on a step, stored with the other factory fields, restricts it to the tasks sent there. Workflows without a person's step behave as before. |
+| `person-steps` | A person's step holds | An agent cannot take a task past a step a person holds, nor off it but back or to cancelled (`issueworkflow/personstep.go`, `handler/person_steps.go`): status changes, batches, passing on, managed runs. Nor can it change the road instead: a new lane without a step still ahead, another project once work has begun, entering a project past one, or an issue it created past one and linked to a pull request. Nor can it loosen the step in a workflow in force (`issueworkflow/loosening.go`, `handler/person_hold.go`): publish, direct edit, handoff, delete, the project's workflow, pipeline or lead, archiving a status of Default; `workflow update --draft` saves the change for a person. A merge made by an agent's run is recorded and leaves the task on that step, with a notice. `optional` on a step, stored with the other factory fields, restricts it to the tasks sent there. Workflows without a person's step behave as before. |
 | `canvas` | Design canvas of a project | A project names its live design canvas, and a studio may have its own (`core/design-canvas`, `views/projects/components/design-canvas-dialog.tsx`). It is a `design_canvas` project resource, named in the agent brief. |
 | `live-context` | Live context in the chat composer | A surface beside a chat passes what is selected there (`liveContext`); the composer shows it as a removable pill and puts one link line ahead of each message (`views/chat/components/chat-live-context.tsx`). |
 | `task-view` | Step views and task sheet | A workflow step says what the centre of a studio shows (`view`: document, changes, criteria, preview, review or release, stored with the other factory fields and edited in the step editor). The views and the task sheet are components the desktop frame mounts (`views/window/task-view`, `TaskCentre`); `apps/desktop/test/task-view-harness` shows them on synthetic data. Linear and GitHub chips and the embedded page come from the desktop app through the issue code bridge. |
@@ -608,13 +608,14 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/handler/issue_blocker_plan_test.go` | factory |
 | `server/internal/handler/issue_fields_projection_test.go` | factory, lights |
 | `server/internal/handler/issue_payload_shape_test.go` | factory |
-| `server/internal/handler/issue_status.go` | factory |
+| `server/internal/handler/issue_status.go` | factory, person-steps |
 | `server/internal/handler/issue_table_rows.go` | factory |
 | `server/internal/handler/issue_wakeup_test.go` | factory |
 | `server/internal/handler/issue_workflow.go` | factory, pipeline, task-view, handoffs, person-steps |
 | `server/internal/handler/issue_workflow_entry.go` | factory, person-steps |
 | `server/internal/handler/pr_auto_complete.go` | factory, handoffs, person-steps |
-| `server/internal/handler/project.go` | pipeline, handoffs |
+| `server/internal/handler/project.go` | pipeline, handoffs, person-steps |
+| `server/internal/handler/project_member.go` | person-steps |
 | `server/internal/handler/project_resource.go` | factory, canvas, handoffs |
 | `server/internal/handler/runtime.go` | discussion |
 | `server/internal/handler/runtime_rate_limit.go` | runtime-truth |
@@ -676,7 +677,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/pkg/db/generated/issue_blocker.sql.go` | factory |
 | `server/pkg/db/generated/issue_description_collab.sql.go` | factory |
 | `server/pkg/db/generated/issue_property.sql.go` | factory |
-| `server/pkg/db/generated/issue_workflow.sql.go` | factory, pipeline, handoffs |
+| `server/pkg/db/generated/issue_workflow.sql.go` | factory, pipeline, handoffs, person-steps |
 | `server/pkg/db/generated/models.go` | runfiles, branch, panel, factory, lights, discussion, pipeline, handoffs |
 | `server/pkg/db/generated/pr_automation.sql.go` | factory |
 | `server/pkg/db/generated/project.sql.go` | pipeline, handoffs |
@@ -697,7 +698,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/pkg/db/queries/github.sql` | pulls |
 | `server/pkg/db/queries/issue.sql` | factory, handoffs |
 | `server/pkg/db/queries/issue_blocker.sql` | factory |
-| `server/pkg/db/queries/issue_workflow.sql` | factory, pipeline |
+| `server/pkg/db/queries/issue_workflow.sql` | factory, pipeline, person-steps |
 | `server/pkg/db/queries/project.sql` | pipeline |
 | `server/pkg/db/queries/runtime.sql` | discussion |
 | `server/pkg/db/queries/storage_cleanup.sql` | panel, handoffs |

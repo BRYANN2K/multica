@@ -150,7 +150,7 @@ func (h *Handler) SetProjectPipeline(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	ctx := r.Context()
+	ctx := h.withWakeupActor(r).Context()
 	fail := func(err error) {
 		slog.Warn("SetProjectPipeline failed", append(logger.RequestAttrs(r), "error", err)...)
 		writeError(w, http.StatusInternalServerError, "failed to change the pipeline")
@@ -190,6 +190,16 @@ func (h *Handler) SetProjectPipeline(w http.ResponseWriter, r *http.Request) {
 			writeErrorCode(w, http.StatusBadRequest, "workflow_has_no_studios", "a pipeline needs at least one step with a child workflow")
 			return
 		}
+	}
+	if err := h.checkProjectPipeline(ctx, qtx, loaded, targetID); err != nil {
+		switch {
+		case writeIssueWorkflowError(w, err):
+		case isNotFound(err):
+			writeError(w, http.StatusNotFound, "project not found")
+		default:
+			fail(err)
+		}
+		return
 	}
 	updated, err := qtx.SetProjectPipelineWorkflow(ctx, db.SetProjectPipelineWorkflowParams{
 		ID: loaded.ID, WorkspaceID: loaded.WorkspaceID, PipelineWorkflowID: targetID,

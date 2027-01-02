@@ -341,8 +341,11 @@ func (h *Handler) requireExistingProjectMembers(w http.ResponseWriter, r *http.R
 // writeProjectUpdate stores params and, in the same transaction, a prepared
 // access update, so a rejected member list leaves the project untouched.
 func (h *Handler) writeProjectUpdate(w http.ResponseWriter, r *http.Request, params db.UpdateProjectParams, access projectAccessUpdate, actorUserID string) (db.Project, bool) {
-	ctx := r.Context()
-	if access.empty() {
+	ctx := h.withWakeupActor(r).Context()
+	// An agent's change of lead is checked against the workflows in force, on
+	// the locked row.
+	leads := movedByAgent(ctx) && (params.LeadTypeSet || params.LeadIDSet)
+	if access.empty() && !leads {
 		project, err := h.Queries.UpdateProject(ctx, params)
 		if err != nil {
 			h.writeProjectWriteError(w, r, err, "update")
@@ -357,6 +360,12 @@ func (h *Handler) writeProjectUpdate(w http.ResponseWriter, r *http.Request, par
 	}
 	defer tx.Rollback(ctx)
 	qtx := h.Queries.WithTx(tx)
+	if err := h.checkProjectLead(ctx, qtx, params, parseUUID(h.resolveWorkspaceID(r))); err != nil {
+		if !writeIssueWorkflowError(w, err) {
+			h.writeProjectWriteError(w, r, err, "update")
+		}
+		return db.Project{}, false
+	}
 	project, err := qtx.UpdateProject(ctx, params)
 	if err != nil {
 		h.writeProjectWriteError(w, r, err, "update")

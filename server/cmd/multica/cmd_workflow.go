@@ -87,7 +87,11 @@ the new steps drop a status that issues still use, map each dropped status
 with --map old=new. Use --dry-run to print the migration plan without writing.
 
 --factory-file replaces the lanes, zones and default lane it names (same JSON
-shape as "workflow create").`,
+shape as "workflow create").
+
+An agent cannot put a change in force that loosens a step a person handles.
+--draft saves the change as a draft instead, for a person to publish; it is
+refused when the workflow already has a draft.`,
 	Args: exactArgs(1),
 	RunE: runWorkflowUpdate,
 }
@@ -175,6 +179,7 @@ func init() {
 	workflowUpdateCmd.Flags().String("steps-file", "", "Path to a JSON array of steps; replaces all steps")
 	workflowUpdateCmd.Flags().StringArray("map", nil, "Move issues off a dropped status: old=new (repeatable)")
 	workflowUpdateCmd.Flags().Bool("dry-run", false, "Print the migration plan without writing")
+	workflowUpdateCmd.Flags().Bool("draft", false, "Save the change as a draft for a person to publish")
 	workflowUpdateCmd.Flags().String("factory-file", "", "Path to a JSON object with lanes, zones, default_lane_key, merged_status_key, released_status_key, handed_status_key and contract_fields")
 	workflowUpdateCmd.Flags().String("output", "json", "Output format: table or json")
 
@@ -549,6 +554,11 @@ func runWorkflowUpdate(cmd *cobra.Command, args []string) error {
 		body["dry_run"] = true
 	}
 
+	draft, _ := cmd.Flags().GetBool("draft")
+	if draft && (dryRun || mapping != nil) {
+		return fmt.Errorf("--draft moves no issue; do not combine it with --map or --dry-run")
+	}
+
 	client, err := newAPIClient(cmd)
 	if err != nil {
 		return err
@@ -561,6 +571,13 @@ func runWorkflowUpdate(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("resolve workflow: %w", err)
 	}
 	var result map[string]any
+	if draft {
+		if err := client.PutJSON(ctx, "/api/issue-workflows/"+strVal(wf, "id")+"/draft", workflowDraft(wf, body), &result); err != nil {
+			return fmt.Errorf("save workflow draft: %w", err)
+		}
+		fmt.Fprintln(os.Stderr, "Draft saved. A person has to publish it.")
+		return cli.PrintJSON(os.Stdout, result)
+	}
 	if err := client.PatchJSON(ctx, "/api/issue-workflows/"+strVal(wf, "id"), body, &result); err != nil {
 		if reported := reportMappingRequired(cmd, err); reported != nil {
 			return reported
@@ -577,6 +594,22 @@ func runWorkflowUpdate(cmd *cobra.Command, args []string) error {
 		return nil
 	}
 	return cli.PrintJSON(os.Stdout, result)
+}
+
+// workflowDraft is the whole workflow with the changes on it, as a draft takes
+// it. It expects no draft yet, so it never writes over somebody's.
+func workflowDraft(wf, changes map[string]any) map[string]any {
+	doc := map[string]any{"base_version": wf["version"], "base_draft_version": ""}
+	for _, key := range []string{"name", "description", "steps", "lanes", "zones", "default_lane_key",
+		"merged_status_key", "released_status_key", "handed_status_key", "contract_fields"} {
+		if v, ok := wf[key]; ok {
+			doc[key] = v
+		}
+	}
+	for key, v := range changes {
+		doc[key] = v
+	}
+	return doc
 }
 
 func runWorkflowDelete(cmd *cobra.Command, args []string) error {

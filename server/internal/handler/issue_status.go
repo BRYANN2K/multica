@@ -600,6 +600,12 @@ func (h *Handler) ArchiveIssueStatus(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to archive issue status")
 		return
 	}
+	if err := h.checkDefaultLoses(h.withWakeupActor(r).Context(), qtx, wsUUID, entry.Key); err != nil {
+		if !writeIssueWorkflowError(w, err) {
+			writeError(w, http.StatusInternalServerError, "failed to archive issue status")
+		}
+		return
+	}
 	if err := qtx.RemoveStatusFromDefaultIssueWorkflow(r.Context(), db.RemoveStatusFromDefaultIssueWorkflowParams{
 		WorkspaceID: wsUUID,
 		StatusKey:   entry.Key,

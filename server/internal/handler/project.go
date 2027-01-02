@@ -1150,6 +1150,12 @@ func (h *Handler) UpdateProject(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusForbidden, "choose your own Lead Agent in this project before managing your check-in")
 			return
 		}
+		if err := h.checkProjectLead(h.withWakeupActor(r).Context(), qtx, params, prevProject.WorkspaceID); err != nil {
+			if !writeIssueWorkflowError(w, err) {
+				h.writeProjectWriteError(w, r, err, "update")
+			}
+			return
+		}
 		updated, err := qtx.UpdateProject(r.Context(), params)
 		if err != nil {
 			h.writeProjectWriteError(w, r, err, "update")

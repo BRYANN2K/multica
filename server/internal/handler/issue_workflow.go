@@ -906,6 +906,17 @@ func (h *Handler) updateIssueWorkflow(
 		return
 	}
 
+	remedy := remedyDraft
+	if clearDraft {
+		remedy = remedyKeptDraft
+	}
+	if err := h.checkWorkflowEdit(ctx, qtx, previous, next, wsUUID, req.StatusMapping, remedy); err != nil {
+		if !writeIssueWorkflowError(w, err) {
+			writeError(w, http.StatusInternalServerError, "failed to save workflow")
+		}
+		return
+	}
+
 	// Default accepts every status, so editing it never moves issues; issues
 	// on a status it drops stay there and show under hidden columns.
 	plan := workflowMappingPlan{Required: []StatusMappingRequirement{}, Unchanged: []StatusIssueCount{}}
@@ -999,7 +1010,7 @@ func (h *Handler) DeleteIssueWorkflow(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	ctx := r.Context()
+	ctx := h.withWakeupActor(r).Context()
 	tx, err := h.TxStarter.Begin(ctx)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to delete workflow")
@@ -1047,6 +1058,12 @@ func (h *Handler) DeleteIssueWorkflow(w http.ResponseWriter, r *http.Request) {
 			writeErrorCode(w, http.StatusConflict, "workflow_is_child", "a step of another workflow sends its sub-issues here; change that step first")
 			return
 		}
+	}
+	if err := h.checkWorkflowDelete(ctx, qtx, row); err != nil {
+		if !writeIssueWorkflowError(w, err) {
+			writeError(w, http.StatusInternalServerError, "failed to delete workflow")
+		}
+		return
 	}
 	if err := qtx.ClearIssueWorkflowOverrides(ctx, db.ClearIssueWorkflowOverridesParams{WorkspaceID: wsUUID, WorkflowID: idUUID}); err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to delete workflow")
@@ -1224,6 +1241,12 @@ func (h *Handler) SetProjectWorkflow(w http.ResponseWriter, r *http.Request) {
 		}
 		return issueworkflow.MoveTarget(*target, key, categoryOf)
 	})
+	if err := h.checkProjectWorkflow(ctx, qtx, project, target, req.StatusMapping); err != nil {
+		if !writeIssueWorkflowError(w, err) {
+			writeError(w, http.StatusInternalServerError, "failed to change workflow")
+		}
+		return
+	}
 	if req.DryRun {
 		writeJSON(w, http.StatusOK, map[string]any{"dry_run": true, "plan": plan})
 		return
@@ -1297,7 +1320,7 @@ func (h *Handler) SetIssueWorkflowHandoff(w http.ResponseWriter, r *http.Request
 			return
 		}
 	}
-	ctx := r.Context()
+	ctx := h.withWakeupActor(r).Context()
 	tx, err := h.TxStarter.Begin(ctx)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to save handoff")
@@ -1337,10 +1360,20 @@ func (h *Handler) SetIssueWorkflowHandoff(w http.ResponseWriter, r *http.Request
 		writeErrorCode(w, status, "invalid_handoff", msg)
 		return
 	}
+	before := def
+	before.Steps = slices.Clone(def.Steps)
 	for i, s := range def.Steps {
 		if s.StatusKey == step.StatusKey {
+			// The factory fields are not part of this write.
+			step.StepFactory = s.StepFactory
 			def.Steps[i] = step
 		}
+	}
+	if err := h.checkWorkflowEdit(ctx, qtx, before, def, wsUUID, nil, remedyDraft); err != nil {
+		if !writeIssueWorkflowError(w, err) {
+			writeError(w, http.StatusInternalServerError, "failed to save handoff")
+		}
+		return
 	}
 	raw, err := issueworkflow.EncodeSteps(def.Steps)
 	if err != nil {
