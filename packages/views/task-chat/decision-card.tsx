@@ -42,7 +42,7 @@ export function DecisionCard({
   const exits = useStepExits(issue, workflow, been);
   const { next, back, starterOf, target, merge, pending, ends } = exits;
   const words = useExitWords(issue, exits);
-  const { canPass } = usePassing(issue);
+  const { goesOn } = usePassing(issue);
   const update = useUpdateIssue();
   const askSendBack = useSendBackStore((s) => s.ask);
   const [approving, setApproving] = useState(false);
@@ -88,7 +88,7 @@ export function DecisionCard({
           <Button
             size="sm"
             // At the end of its studio a task is passed on first, and closed only if that is the choice.
-            variant={ends && canPass ? "outline" : "default"}
+            variant={ends && goesOn ? "outline" : "default"}
             className="h-auto min-h-7 max-w-full py-1 whitespace-normal"
             title={words.onHint}
             disabled={update.isPending}
@@ -98,7 +98,7 @@ export function DecisionCard({
             {starts && !words.onHint ? t(($) => $.decision.starts, { step: stepName(next), agent: starts }) : words.on}
           </Button>
         ) : null}
-        {((ends && !merge) || isDossier(text)) && <PassTaskButton issue={issue} variant={ends && !merge ? "default" : "outline"} />}
+        {((ends && goesOn && !merge) || isDossier(text)) && <PassTaskButton issue={issue} variant={ends && goesOn && !merge ? "default" : "outline"} />}
       </div>
       {approving && approvable && (
         <ApproveDialog
