@@ -1,6 +1,6 @@
 "use client";
 
-/** The message box of the start screen: words, files, outside issues, the project and who takes it. */
+/** The message box of the start screen: words and a model; files, outside issues, the project and who takes it behind one menu. */
 
 import { useImperativeHandle, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import type { DraftUpload } from "@multica/core/drafts";
@@ -8,13 +8,25 @@ import { attachmentToDraftUpload } from "@multica/core/drafts";
 import { emptyStartDraft, useStartDraftStore, type StartDraft } from "@multica/core/dossier/start-store";
 import type { Project } from "@multica/core/types";
 import { isImeComposing } from "@multica/core/utils";
-import { FileUploadButton } from "@multica/ui/components/common/file-upload-button";
+import { useActorName } from "@multica/core/workspace/hooks";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { Button } from "@multica/ui/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@multica/ui/components/ui/dropdown-menu";
 import { Input } from "@multica/ui/components/ui/input";
 import { Spinner } from "@multica/ui/components/ui/spinner";
-import { ArrowUp, Link2, UserRound, X } from "@multica/ui/icons";
+import { ArrowUp, Folder, Link2, Paperclip, Plus, UserRound, X } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
+import { ActorAvatar } from "../common/actor-avatar";
 import { StorageLimitNotice } from "../billing/storage-limit-notice";
 import { ContentEditor, FileDropOverlay, useFileDropZone, useUploadGate, type ContentEditorRef } from "../editor";
 import { useCoordinatedUploads, type UploadDraftBinding } from "../editor/use-coordinated-uploads";
@@ -96,6 +108,10 @@ export function StartComposer({
   const editor = useRef<ContentEditorRef>(null);
   const [link, setLink] = useState<string | null>(null);
   const [badLink, setBadLink] = useState(false);
+  const files = useRef<HTMLInputElement>(null);
+  const [picking, setPicking] = useState(false);
+  const { getActorName } = useActorName();
+  const taker = draft.assignee ? getActorName(draft.assignee.type, draft.assignee.id) : by;
   const binding = useMemo(() => bindingOf(workflowId), [workflowId]);
   const editorGate = useUploadGate(editor);
   const { handleUpload, attachments, gate, storageRefusal, dismissStorageRefusal } = useCoordinatedUploads(
@@ -152,6 +168,42 @@ export function StartComposer({
             ))}
           </ul>
         )}
+        {/* Said only once chosen, or while it is missing: the box itself stays a box for words. */}
+        {(!project || draft.projectId || draft.assignee || picking) && (
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5 px-2.5 pt-3">
+            {(!project || (draft.projectId && projects.length > 1)) && (
+              <FactorySelect
+                label={t(($) => $.start.project)}
+                value={project?.id ?? ""}
+                options={[
+                  ...(project ? [] : [{ value: "", label: t(($) => $.start.project_choose) }]),
+                  ...projects.map((p) => ({ value: p.id, label: p.title })),
+                ]}
+                onChange={(id) => id && onEdit({ projectId: id })}
+                className={cn("max-w-full", !project && "text-warning")}
+              />
+            )}
+            {(draft.assignee || picking) && (
+              <AssigneePicker
+                open={picking}
+                onOpenChange={setPicking}
+                assigneeType={draft.assignee?.type ?? null}
+                assigneeId={draft.assignee?.id ?? null}
+                onUpdate={({ assignee_type: type, assignee_id: id }) => onEdit({ assignee: type && id ? { type, id } : null })}
+                trigger={
+                  <span className="flex min-w-0 items-center gap-1 text-caption text-muted-foreground">
+                    {draft.assignee ? (
+                      <ActorAvatar actorType={draft.assignee.type} actorId={draft.assignee.id} size="xs" />
+                    ) : (
+                      <UserRound aria-hidden className="size-3.5 shrink-0" />
+                    )}
+                    <span className="truncate">{taker ?? t(($) => $.start.person_choose)}</span>
+                  </span>
+                }
+              />
+            )}
+          </div>
+        )}
         <div className="max-h-72 min-h-18 overflow-y-auto px-4 pt-3">
           <ContentEditor
             ref={editor}
@@ -189,45 +241,56 @@ export function StartComposer({
         )}
         {badLink && link !== null && <p role="alert" className="px-3 pt-1 text-caption text-destructive">{t(($) => $.start.link_bad)}</p>}
         <div className="flex min-w-0 items-center gap-1 p-2">
-          <FileUploadButton multiple onSelect={(file) => editor.current?.uploadFile(file)} />
-          {control}
-          <IconButton
-            variant="ghost"
-            size="icon-sm"
-            className="text-muted-foreground"
-            label={t(($) => $.start.link)}
-            aria-expanded={link !== null}
-            onClick={() => setLink(link === null ? "" : null)}
-          >
-            <Link2 />
-          </IconButton>
-          {(projects.length > 1 || !project) && (
-            <FactorySelect
-              label={t(($) => $.start.project)}
-              value={project?.id ?? ""}
-              options={[
-                ...(project ? [] : [{ value: "", label: t(($) => $.start.project_choose) }]),
-                ...projects.map((p) => ({ value: p.id, label: p.title })),
-              ]}
-              onChange={(id) => id && onEdit({ projectId: id })}
-              className={cn("max-w-32 border-0", !project && "text-warning")}
-            />
-          )}
-          <AssigneePicker
-            assigneeType={draft.assignee?.type ?? null}
-            assigneeId={draft.assignee?.id ?? null}
-            onUpdate={({ assignee_type: type, assignee_id: id }) => onEdit({ assignee: type && id ? { type, id } : null })}
-            {...(draft.assignee || !by
-              ? {}
-              : {
-                  trigger: (
-                    <span className="flex min-w-0 items-center gap-1 text-caption text-muted-foreground">
-                      <UserRound aria-hidden className="size-3.5 shrink-0" />
-                      <span className="truncate">{by}</span>
-                    </span>
-                  ),
-                })}
+          <input
+            ref={files}
+            type="file"
+            multiple
+            hidden
+            onChange={(event) => {
+              const picked = Array.from(event.target.files ?? []);
+              event.target.value = "";
+              picked.forEach((file) => editor.current?.uploadFile(file));
+            }}
           />
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={<Button variant="ghost" size="icon-sm" className="shrink-0 text-muted-foreground" aria-label={t(($) => $.start.attach)} title={t(($) => $.start.attach)} />}
+            >
+              <Plus />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="top" align="start" className="w-auto min-w-52 max-w-80">
+              <DropdownMenuItem onClick={() => files.current?.click()}>
+                <Paperclip />
+                {t(($) => $.start.file)}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setLink((was) => was ?? "")}>
+                <Link2 />
+                {t(($) => $.start.link)}
+              </DropdownMenuItem>
+              {projects.length > 1 && (
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger>
+                    <Folder />
+                    <span className="min-w-0 truncate">{project ? `${t(($) => $.start.project)} · ${project.title}` : t(($) => $.start.project_choose)}</span>
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent className="max-h-72 max-w-80 overflow-y-auto">
+                    <DropdownMenuRadioGroup value={project?.id ?? ""} onValueChange={(id) => onEdit({ projectId: id as string })}>
+                      {projects.map((p) => (
+                        <DropdownMenuRadioItem key={p.id} value={p.id}>
+                          <span className="min-w-0 truncate">{p.title}</span>
+                        </DropdownMenuRadioItem>
+                      ))}
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+              )}
+              <DropdownMenuItem onClick={() => setPicking(true)}>
+                <UserRound />
+                <span className="min-w-0 truncate">{taker ? t(($) => $.start.person, { name: taker }) : t(($) => $.start.person_choose)}</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {control}
           <IconButton
             variant="default"
             size="icon-sm"

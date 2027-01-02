@@ -72,6 +72,7 @@
   "version": {
     "prepare": "准备版本",
     "promote": "推进到 {{branch}}",
+    "promote_named": "提升到 {{name}}",
     "promote_question": "将此版本推进到 {{branch}}？",
     "prepare_lead": "整个版本只创建一个任务。在您同意之前不会发布任何内容。",
     "unreadable": "无法读取此项目的版本。",
@@ -139,6 +140,8 @@
     "gathers": "工作汇集于",
     "arrives": "然后，第 {{number}} 站",
     "step_at": "到达 {{branch}} 时的步骤",
+    "branch_name": "{{branch}} 的叫法，例如 prod",
+    "branch_name_placeholder": "名称",
     "no_step": "保持当前步骤",
     "optional_of": "{{branch}} 可选",
     "optional": "可选",

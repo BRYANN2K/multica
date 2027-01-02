@@ -14,7 +14,7 @@ import { useSendBackStore } from "@multica/core/panel";
 import type { Issue, IssueStatus, IssueWorkflow } from "@multica/core/types";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { Button } from "@multica/ui/components/ui/button";
-import { ArrowRight, Check, Send, Stamp, Undo2 } from "@multica/ui/icons";
+import { ArrowRight, Check, Rocket, Send, Stamp, Undo2 } from "@multica/ui/icons";
 import { PassTaskButton } from "../delivery/pass-buttons";
 import { usePassing } from "../delivery/use-passing";
 import { ReadonlyContent } from "../editor";
@@ -83,7 +83,7 @@ export function DecisionCard({
           </Button>
         )}
         {merge ? (
-          <TaskMerge issue={issue} pull={merge} label={words.merge} />
+          <TaskMerge issue={issue} pull={merge} label={words.merge} icon={words.promotes ? <Rocket /> : undefined} />
         ) : approvable ? (
           <Button size="sm" onClick={() => setApproving(true)}>
             <Check />
@@ -108,7 +108,8 @@ export function DecisionCard({
             {starts && !words.onHint ? t(($) => $.decision.starts, { step: stepName(next), agent: starts }) : words.on}
           </Button>
         ) : null}
-        {(passes || isDossier(text)) && <PassTaskButton issue={issue} variant={passes && !(onCanvas && canvas.toApprove) ? "default" : "outline"} />}
+        {/* Before the last step, passing it on early is in the header's menu. */}
+        {(passes || (ends && isDossier(text))) && <PassTaskButton issue={issue} variant={passes && !(onCanvas && canvas.toApprove) ? "default" : "outline"} />}
       </div>
       {canvas.dialog}
       {approving && approvable && (

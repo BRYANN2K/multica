@@ -280,7 +280,9 @@
     "own_name_note": "Las listas fuera de la fábrica conservan el nombre y el icono del estado.",
     "own_icon_reset": "Usar el icono del estado",
     "lane_letter": "Letra de {{name}}",
-    "lane_upkeep": "Para lo que encuentran las automatizaciones"
+    "lane_upkeep": "Para lo que encuentran las automatizaciones",
+    "replies": "Respuestas rápidas",
+    "replies_note": "Una por línea, hasta seis. Se muestran sobre el cuadro de mensaje en este paso; un clic envía las palabras."
   },
   "changes": {
     "title": "Qué cambia",
@@ -309,7 +311,8 @@
     "passing": "Qué pasa con una tarea ya pasada",
     "view": "{{name}}: lo que muestra el centro",
     "starting_points": "Puntos de partida modificados",
-    "own_name": "{{name}}: nombre o icono aquí"
+    "own_name": "{{name}}: nombre o icono aquí",
+    "replies": "{{name}}: respuestas rápidas"
   },
   "problems": {
     "name": "Pon nombre a la fábrica.",

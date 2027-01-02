@@ -47,7 +47,9 @@
     "contract_invalid": "各項目には名前と固有のキーが必要です。",
     "contract_source": "入力するもの",
     "contract_source_none": "タスクを渡す人",
-    "contract_source_screens": "承認済みの画面"
+    "contract_source_screens": "承認済みの画面",
+    "first_step_done": "書くだけで最初のステップは完了",
+    "first_step_done_note": "項目に答えると、タスクは次のステップから始まります。"
   },
   "kind": {
     "text": "テキスト",
@@ -198,7 +200,7 @@
     "greeting_hint": "リンク、画像、受け取ったメッセージを貼ることもできます。",
     "other": "ほかの開始のしかた",
     "begin": "始める",
-    "begin_hint": "タスクが一つ作られ、最初のステップが始まります。",
+    "begin_hint": "タスクが一つ作られ、作業が始まります。",
     "placeholder": "どんな内容ですか？",
     "links": "リンクしたイシュー",
     "link": "ほかのツールのイシューをリンク",
@@ -207,7 +209,11 @@
     "link_remove": "{{url}} を外す",
     "project": "プロジェクト",
     "project_choose": "プロジェクトを選ぶ",
-    "send": "タスクを作成"
+    "send": "タスクを作成",
+    "attach": "添付",
+    "file": "ファイルを追加",
+    "person": "担当：{{name}}",
+    "person_choose": "担当を選ぶ"
   },
   "view": {
     "none": "このタスクには資料がありません",

@@ -72,6 +72,8 @@ type FactoryDraftStep struct {
 	Condition *string `json:"condition,omitempty"`
 	Name      *string `json:"name,omitempty"`
 	Icon      *string `json:"icon,omitempty"`
+	// Replies likewise.
+	Replies *[]string `json:"replies,omitempty"`
 }
 
 // workflowVersion is the version of a workflow as clients send it back.
@@ -152,6 +154,7 @@ func (d FactoryDraftDocument) writeRequest() IssueWorkflowWriteRequest {
 			RouteByInstructions: &route,
 			Name:                s.Name,
 			Icon:                s.Icon,
+			Replies:             s.Replies,
 			ZoneKey:             &zone,
 			LaneKeys:            &lanes,
 			Gate:                &gate,
@@ -270,6 +273,7 @@ func stepFactoryInputs(inputs []IssueWorkflowStepInput, steps []issueworkflow.St
 			CodeRole:        in.CodeRole,
 			Optional:        in.Optional,
 			Condition:       in.Condition,
+			Replies:         in.Replies,
 		}
 	}
 	return out

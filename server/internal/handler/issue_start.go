@@ -24,6 +24,7 @@ import (
 	"github.com/multica-ai/multica/server/internal/projectaccess"
 	"github.com/multica-ai/multica/server/pkg/agent"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
+	"github.com/multica-ai/multica/server/pkg/dbid"
 )
 
 // A task begun from a starting point of its workflow takes that start's lane
@@ -68,6 +69,46 @@ func startStep(def issueworkflow.Definition, lane string) string {
 		}
 	}
 	return issueworkflow.StartStatus
+}
+
+// answered reports whether what the starting point asks was written: a field
+// where it asks any, else the areas of an audit or the words of the task.
+func (s issueStart) answered(description string, answers map[string]string) bool {
+	if s.point == nil {
+		return false
+	}
+	for _, f := range s.point.Fields {
+		if strings.TrimSpace(answers[f.Key]) != "" {
+			return true
+		}
+	}
+	return len(s.areas) > 0 || (len(s.point.Fields) == 0 && strings.TrimSpace(description) != "")
+}
+
+// afterFirst is the step a task goes straight on to when writing it was the
+// whole of its first step, or "" when it waits there.
+func (s issueStart) afterFirst(def issueworkflow.Definition, first string) string {
+	if s.point == nil || !s.point.FirstStepDone {
+		return ""
+	}
+	next := def.ForLane(s.lane, "").NextStatus(first)
+	if next == first || issueworkflow.IsFixed(next) {
+		return ""
+	}
+	return next
+}
+
+// recordWrittenStep says in the history that the task left its first step, done
+// by writing it: the step is then one it went through, not one it jumped.
+func (h *Handler) recordWrittenStep(ctx context.Context, issue db.Issue, first, actorType, actorID string) {
+	details, _ := json.Marshal(map[string]string{"from": first, "to": issue.Status})
+	if _, err := h.Queries.CreateActivity(ctx, db.CreateActivityParams{
+		ID: dbid.NewV7(), WorkspaceID: issue.WorkspaceID, IssueID: issue.ID,
+		ActorType: strToText(actorType), ActorID: optionalActorUUID(actorID),
+		Action: "status_changed", Details: details,
+	}); err != nil {
+		slog.Warn("record written step failed", "issue_id", uuidToString(issue.ID), "error", err)
+	}
 }
 
 func findStartingPoint(def *issueworkflow.Definition, key string) (*issueworkflow.StartingPoint, error) {

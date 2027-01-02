@@ -16,14 +16,15 @@ export function AutomationModel({ autopilot, canWrite }: { autopilot: Autopilot;
   const { t } = useT("model");
   const { t: a } = useT("automations");
   const wsId = useWorkspaceId();
-  const watch = useQuery(automationWatchOptions(wsId, autopilot.id)).data;
+  const { data: watch, isPending } = useQuery(automationWatchOptions(wsId, autopilot.id));
   const agentId = useRunningAgent()(autopilot.assignee_type, autopilot.assignee_id);
   const catalog = useModelCatalogs([agentId])(agentId);
   const save = useSetAutomationModel(autopilot.id);
   const applied = useApplied();
   const [open, setOpen] = useState(false);
 
-  if (!agentId || !catalog.own.provider) return null;
+  // The agent's own model is not the automation's: nothing is said until it is known.
+  if (!agentId || !catalog.own.provider || isPending) return null;
   // A task it opens follows its workflow, and an older server keeps no setting.
   const own = autopilot.execution_mode === "run_only" || autopilot.execution_mode === "findings";
   const keeps = own && watch?.model_setting !== undefined;

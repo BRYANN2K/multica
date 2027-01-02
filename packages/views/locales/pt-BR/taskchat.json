@@ -48,7 +48,8 @@
     "gone": "{{name}} não pode mais trabalhar. Sua mensagem fica na tarefa e não aciona ninguém.",
     "replying": "Resposta a {{name}}",
     "cancel_reply": "Cancelar a resposta",
-    "quick_actions": "Ações rápidas"
+    "quick_actions": "Ações rápidas",
+    "replies": "Respostas rápidas"
   },
   "decision": {
     "label": "Sua decisão",

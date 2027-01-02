@@ -47,7 +47,9 @@
     "contract_invalid": "每個欄位都需要名稱和獨立的鍵。",
     "contract_source": "由什麼填寫",
     "contract_source_none": "交接任務的人",
-    "contract_source_screens": "已核准的畫面"
+    "contract_source_screens": "已核准的畫面",
+    "first_step_done": "寫下它即完成第一步",
+    "first_step_done_note": "填寫完各項後，任務從下一步開始。"
   },
   "kind": {
     "text": "文字",
@@ -198,7 +200,7 @@
     "greeting_hint": "也可以貼上連結、圖片或收到的訊息。",
     "other": "其他起點",
     "begin": "開始",
-    "begin_hint": "會建立一個任務，並開始它的第一步。",
+    "begin_hint": "會建立一個任務，並開始工作。",
     "placeholder": "是關於什麼的？",
     "links": "已連結的 issue",
     "link": "連結其他工具中的 issue",
@@ -207,7 +209,11 @@
     "link_remove": "移除 {{url}}",
     "project": "專案",
     "project_choose": "選擇專案",
-    "send": "建立任務"
+    "send": "建立任務",
+    "attach": "附加",
+    "file": "新增檔案",
+    "person": "由誰接手：{{name}}",
+    "person_choose": "選擇由誰接手"
   },
   "view": {
     "none": "此任務沒有檔案",

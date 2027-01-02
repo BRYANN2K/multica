@@ -48,7 +48,8 @@
     "gone": "{{name}} はもう実行できません。メッセージはタスクに残り、誰も起動しません。",
     "replying": "{{name}} への返信",
     "cancel_reply": "返信をキャンセル",
-    "quick_actions": "クイックアクション"
+    "quick_actions": "クイックアクション",
+    "replies": "クイック返信"
   },
   "decision": {
     "label": "あなたの判断",

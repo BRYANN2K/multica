@@ -83,6 +83,8 @@ interface CommentInputProps {
   liveContext?: ChatLiveContext | null;
   /** One more control: it starts the bottom row, after the attach button. */
   control?: ReactNode;
+  /** In place of the paperclip. */
+  attachIcon?: ReactNode;
 }
 
 // A top-level comment belongs to no thread, so it takes a running turn by
@@ -106,6 +108,7 @@ function CommentInput({
   address,
   liveContext,
   control,
+  attachIcon,
 }: CommentInputProps) {
   const pageAnnotations = usePageAnnotations(issueId);
   const hasPageAnnotations = !!pageAnnotations?.hasContent;
@@ -358,7 +361,7 @@ function CommentInput({
   const { focused, focusProps } = useComposerFocus();
   const showsTriggerChips = recipients.length > 0 || triggerPreview.blocked.length > 0 || triggerPreview.hasAllMembersMention;
 
-  const tools = <ComposerTools voice={voice} onAttach={(file) => lazy.uploadOrQueue([file])} />;
+  const tools = <ComposerTools voice={voice} icon={attachIcon} onAttach={(file) => lazy.uploadOrQueue([file])} />;
 
   return (<>
     {annotationComposer?.render({

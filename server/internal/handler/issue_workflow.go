@@ -425,6 +425,7 @@ type IssueWorkflowStepInput struct {
 	CodeRole     *string                          `json:"code_role,omitempty"`
 	Optional     *bool                            `json:"optional,omitempty"`
 	Condition    *string                          `json:"condition,omitempty"`
+	Replies      *[]string                        `json:"replies,omitempty"`
 }
 
 type IssueWorkflowWriteRequest struct {

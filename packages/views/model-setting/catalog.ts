@@ -8,13 +8,14 @@ import { useCallback, useMemo } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { agentSetting } from "@multica/core/model-settings";
-import { providerDisplayName, runtimeModelsOptions } from "@multica/core/runtimes";
+import { runtimeModelsOptions } from "@multica/core/runtimes";
 import { runtimeListOptions, workspaceRuntimeRateLimitsOptions } from "@multica/core/runtimes/queries";
 import type { Agent, AgentRuntime, ModelRow, ModelSetting, RuntimeModelThinkingLevel, Squad } from "@multica/core/types";
 import { agentListOptions, squadListOptions } from "@multica/core/workspace/queries";
 import { useMinuteTick } from "../runtimes/components/rate-limit-section";
 import { runtimeDeviceName, runtimeMachineId } from "../runtimes/components/runtime-machines";
 import { buildPlans, isLow } from "../window/plan-model";
+import { modelLabel, useEffortName } from "./names";
 
 export interface CatalogModel {
   provider: string;
@@ -77,6 +78,7 @@ export function usePlanLeft(runtime: AgentRuntime | null): { remaining?: number;
 export function useModelCatalogs(agentIds: readonly (string | undefined)[]): (agentId: string | undefined) => ModelCatalog {
   const wsId = useWorkspaceId();
   const now = useMinuteTick();
+  const effortName = useEffortName();
   const agents = useQuery(agentListOptions(wsId)).data ?? NO_AGENTS;
   const runtimeList = useQuery(runtimeListOptions(wsId));
   const runtimes = runtimeList.data ?? NO_RUNTIMES;
@@ -113,9 +115,10 @@ export function useModelCatalogs(agentIds: readonly (string | undefined)[]): (ag
         seen.add(tool.provider);
         const found = discovered.get(tool.id);
         const listed = found?.supported === false ? [] : (found?.models ?? []);
-        if (!listed.length) models.push({ provider: tool.provider, id: "", label: providerDisplayName(tool.provider), levels: [] });
+        if (!listed.length) models.push({ provider: tool.provider, id: "", label: modelLabel(tool.provider, ""), levels: [] });
         for (const model of listed) {
-          models.push({ provider: tool.provider, id: model.id, label: model.label || model.id, levels: model.thinking?.supported_levels ?? [] });
+          const levels = (model.thinking?.supported_levels ?? []).map((level) => ({ ...level, label: effortName(level.value, level.label) }));
+          models.push({ provider: tool.provider, id: model.id, label: modelLabel(tool.provider, model.id, model.label), levels });
         }
       }
       const plans = buildPlans(runtimes, reports ?? {}, runtime?.owner_id ?? null, now);
@@ -130,14 +133,13 @@ export function useModelCatalogs(agentIds: readonly (string | undefined)[]): (ag
         installed: (provider) => !tools.length || seen.has(provider),
         remaining,
         low: (provider) => isLow(remaining(provider)),
-        labelOf: (row) => found(row)?.label ?? (row.model || providerDisplayName(row.provider)),
+        labelOf: (row) => found(row)?.label ?? modelLabel(row.provider, row.model),
         levelsOf,
-        effortOf: (row) =>
-          row.thinking_level && (levelsOf(row).find((l) => l.value === row.thinking_level)?.label ?? row.thinking_level),
+        effortOf: (row) => effortName(row.thinking_level, levelsOf(row).find((l) => l.value === row.thinking_level)?.label),
         loading: runtimeList.isPending || results.some((r) => r.isLoading),
       };
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `stamp` stands for the results
-    [machineOf, discovered, runtimes, reports, now, runtimeList.isPending, stamp],
+    [machineOf, discovered, runtimes, reports, now, runtimeList.isPending, stamp, effortName],
   );
 }

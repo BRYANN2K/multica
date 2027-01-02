@@ -48,7 +48,8 @@
     "gone": "{{name}} ne peut plus travailler. Votre message reste sur la tâche et ne réveille personne.",
     "replying": "Réponse à {{name}}",
     "cancel_reply": "Annuler la réponse",
-    "quick_actions": "Actions rapides"
+    "quick_actions": "Actions rapides",
+    "replies": "Réponses rapides"
   },
   "decision": {
     "label": "Votre décision",

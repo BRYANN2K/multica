@@ -49,6 +49,7 @@
   "merge": {
     "merge": "Mesclar",
     "hold": "Segure para mesclar",
+    "hold_hint": "Mantenha o botão pressionado.",
     "failed": "A mesclagem não começou. Tente de novo.",
     "busy": "Já há uma mesclagem em andamento neste repositório.",
     "plan_failed": "Não foi possível preparar a mesclagem.",

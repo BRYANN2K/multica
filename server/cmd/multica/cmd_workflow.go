@@ -66,8 +66,9 @@ sub-issues follow) and "view" (what a studio shows on this step: document,
 changes, criteria, preview, review, release, dossier or canvas; "" for the default).
 A step a person handles holds for agents: they bring an issue up to it, not
 past it. "optional": true lets them pass it by, for a step that only some
-issues are sent to; "condition" says in a few words when, for people. A field
-you leave out keeps its stored value.
+issues are sent to; "condition" says in a few words when, for people.
+"replies" are up to six short messages shown above the message box on that step,
+for a person to send with one click. A field you leave out keeps its stored value.
 
 --factory-file takes a JSON object with the lanes, zones and default lane:
 
@@ -97,7 +98,9 @@ that the tasks of automations take unless the automation names another.
 picks, the lane it opens, the tracker labels that mean it (its own name when
 it has none), the fields asked at the start, and the sections of
 the task's dossier (kind: text, list, options, criteria, sources, findings or
-unchecked). One with "audit" looks at what exists and changes nothing.`,
+unchecked). One with "audit" looks at what exists and changes nothing. One with
+"first_step_done": true counts the first step as done by writing the task: once
+a person answers its fields, the task starts on the next step.`,
 	RunE: runWorkflowCreate,
 }
 

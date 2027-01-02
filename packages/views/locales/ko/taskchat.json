@@ -48,7 +48,8 @@
     "gone": "{{name}}은(는) 더 이상 실행할 수 없습니다. 메시지는 작업에 남고 아무도 깨우지 않습니다.",
     "replying": "{{name}}에게 답장",
     "cancel_reply": "답장 취소",
-    "quick_actions": "빠른 작업"
+    "quick_actions": "빠른 작업",
+    "replies": "빠른 답장"
   },
   "decision": {
     "label": "내 결정",

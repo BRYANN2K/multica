@@ -56,7 +56,7 @@ describe("the Models table", () => {
     const build = cells("assemble");
     expect(build).toHaveLength(6);
     expect(build.map((c) => c.own)).toEqual([false, true, false, true, true, false]);
-    expect(build[1]!.text).toBe("Atlas SMoyen+2");
+    expect(build[1]!.text).toBe("Atlas SMedium+2");
     expect(build[5]!.text).toBe("Skipped");
     // Set for the step: its own there, followed on every lane that has none.
     expect(cells("spin").map((c) => c.own)).toEqual([true, false, false, false, false, false]);
@@ -154,9 +154,9 @@ describe("the chip under a task's message box", () => {
 
   it("chooses for this task only", async () => {
     const { user, writes } = open({}, { chip: true });
-    expect((await chip()).textContent).toBe("Cobalt 2Élevé70%");
+    expect((await chip()).textContent).toBe("Cobalt 2High70%");
     await user.click(await chip());
-    expect(chosen()).toEqual(expect.arrayContaining(["This task only", "Cobalt 270% left", "Élevé", "Wait for the plan"]));
+    expect(chosen()).toEqual(expect.arrayContaining(["This task only", "Cobalt 270% left", "High", "Wait for the plan"]));
     await user.click(screen.getByRole("button", { name: /Atlas L/ }));
     await user.click(screen.getByRole("button", { name: "Max" }));
     await user.click(screen.getByRole("button", { name: "Apply" }));
@@ -274,7 +274,7 @@ describe("a run", () => {
           switches: [{ provider: "claude", model: "atlas-large", reason: "agent_error.provider_quota_limit" }],
         },
       }),
-    ).toBe("cobaltatlas-large: no quota left");
+    ).toBe("CobaltAtlas Large: no quota left");
   });
 
   it("says when its machine is too old, and when no other model could check", () => {

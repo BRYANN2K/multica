@@ -21,7 +21,7 @@ export function roadsOf(resource: Pick<ProjectResource, "resource_ref">): Releas
     if (!r || typeof r.key !== "string" || !Array.isArray(r.branches)) return [];
     const branches = r.branches.flatMap((b) =>
       b && typeof b.branch === "string" && b.branch
-        ? [{ branch: b.branch, ...(typeof b.step === "string" && b.step ? { step: b.step } : {}), ...(b.optional === true ? { optional: true } : {}) }]
+        ? [{ branch: b.branch, ...(typeof b.name === "string" && b.name ? { name: b.name } : {}), ...(typeof b.step === "string" && b.step ? { step: b.step } : {}), ...(b.optional === true ? { optional: true } : {}) }]
         : [],
     );
     return branches.length < 2
@@ -51,6 +51,12 @@ export function roadRepos(resources: readonly ProjectResource[]): RoadRepo[] {
     const repo = resource.resource_type === "github_repo" && typeof url === "string" ? repoOf(url) : null;
     return repo ? [{ resource, repo, roads: roadsOf(resource) }] : [];
   });
+}
+
+/** Where work of a repository gathers, when its roads agree: the branch a task's pull request goes into. */
+export function gatheringBranch(resources: readonly ProjectResource[], repo: string): string | undefined {
+  const from = new Set(roadRepos(resources).flatMap((one) => (one.repo.toLowerCase() === repo.toLowerCase() ? one.roads.map((road) => road.branches[0]!.branch) : [])));
+  return from.size === 1 ? [...from][0] : undefined;
 }
 
 /** The road to propose first: the one marked, else the only one. */
@@ -97,6 +103,8 @@ export type StopState =
 
 export interface RoadStop {
   branch: string;
+  /** What people call it, where the road says. */
+  name?: string;
   optional: boolean;
   state: StopState;
   /** The latest arrival on the branch, undone or not. */
@@ -128,6 +136,6 @@ export function versionStops(road: ReleaseRoad, arrivals: readonly VersionArriva
             : i === furthest + 1
               ? "next"
               : "ahead";
-    return { branch: b.branch, optional: !!b.optional, state, arrival };
+    return { branch: b.branch, ...(b.name ? { name: b.name } : {}), optional: !!b.optional, state, arrival };
   });
 }

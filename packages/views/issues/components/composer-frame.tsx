@@ -60,11 +60,11 @@ export function useComposerExpanded(wanted: boolean, voice: ComposerVoice): bool
  * do not focus a clicked button (Safari) would otherwise blur to the page and
  * fold an empty box, unmounting attach before its click lands.
  */
-export function ComposerTools({ voice, onAttach }: { voice: ComposerVoice; onAttach: (file: File) => void }) {
+export function ComposerTools({ voice, onAttach, icon }: { voice: ComposerVoice; onAttach: (file: File) => void; icon?: ReactNode }) {
   return (
     <>
       <span className="contents" onMouseDown={(event) => event.preventDefault()}>
-        <FileUploadButton multiple onSelect={onAttach} />
+        <FileUploadButton multiple onSelect={onAttach} icon={icon} />
       </span>
       <VoiceMicButton voice={voice} />
     </>

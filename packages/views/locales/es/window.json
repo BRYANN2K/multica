@@ -237,7 +237,8 @@
     "bar_notes_other": "{{count}} notas en la página",
     "empty_title": "No hay tareas abiertas en este estudio",
     "empty_hint": "Una tarea nueva empieza aquí, o abre el mapa para ver el flujo de trabajo.",
-    "new_task": "Nueva tarea"
+    "new_task": "Nueva tarea",
+    "more": "Más acciones"
   },
   "rail": {
     "label": "Herramientas",

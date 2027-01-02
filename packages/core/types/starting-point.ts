@@ -51,6 +51,8 @@ export interface StartingPoint {
   labels?: string[];
   fields?: StartField[];
   sections?: DossierSectionTemplate[];
+  /** Writing it is the whole first step: once its fields are answered, the task begins on the next one. */
+  first_step_done?: boolean;
   /** Set on a start that looks at what exists and changes nothing. */
   audit?: { areas?: AuditArea[] } | null;
 }

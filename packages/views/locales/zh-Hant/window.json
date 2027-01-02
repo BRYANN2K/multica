@@ -216,7 +216,8 @@
     "bar_notes_other": "{{count}} 則頁面註記",
     "empty_title": "此工作室沒有未完成的任務",
     "empty_hint": "新任務從這裡開始，也可以開啟地圖查看工作流程。",
-    "new_task": "新增任務"
+    "new_task": "新增任務",
+    "more": "更多操作"
   },
   "rail": {
     "label": "工具",

@@ -47,7 +47,9 @@
     "contract_invalid": "Chaque champ doit avoir un nom et sa propre clé.",
     "contract_source": "Ce qui le remplit",
     "contract_source_none": "La personne qui transmet",
-    "contract_source_screens": "Les écrans approuvés"
+    "contract_source_screens": "Les écrans approuvés",
+    "first_step_done": "L’écrire suffit pour la première étape",
+    "first_step_done_note": "Une fois les questions remplies, la tâche commence à l’étape suivante."
   },
   "kind": {
     "text": "Texte",
@@ -198,7 +200,7 @@
     "greeting_hint": "Vous pouvez aussi coller un lien, une image ou un message reçu.",
     "other": "Autres points de départ",
     "begin": "Commencer",
-    "begin_hint": "Une tâche est créée et sa première étape commence.",
+    "begin_hint": "Une tâche est créée et le travail commence.",
     "placeholder": "De quoi s’agit-il ?",
     "links": "Issues liées",
     "link": "Lier une issue d’un autre outil",
@@ -207,7 +209,11 @@
     "link_remove": "Retirer {{url}}",
     "project": "Projet",
     "project_choose": "Choisir un projet",
-    "send": "Créer la tâche"
+    "send": "Créer la tâche",
+    "attach": "Joindre",
+    "file": "Joindre des fichiers",
+    "person": "Qui la prend : {{name}}",
+    "person_choose": "Choisir qui la prend"
   },
   "view": {
     "none": "Cette tâche n’a pas de dossier",

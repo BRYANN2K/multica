@@ -20,7 +20,7 @@ import { useSetChatSessionModel } from "@multica/core/chat/mutations";
 import { refreshFeaturesOnLockedError } from "@multica/core/billing";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useAgentPermissions } from "@multica/core/permissions";
-import { isRuntimeUsableForUser, providerDisplayName, runtimeListOptions, runtimeModelsOptions } from "@multica/core/runtimes";
+import { isRuntimeUsableForUser, runtimeListOptions, runtimeModelsOptions } from "@multica/core/runtimes";
 import type { Agent, ChatModelOverride, UpdateAgentRequest } from "@multica/core/types";
 import { cacheAgentResponse, workspaceKeys } from "@multica/core/workspace/queries";
 import { findModelCapabilityEntry } from "../../agents/components/inspector/model-capability";
@@ -30,6 +30,7 @@ import { usePaidFeatureErrorMessage } from "../../billing";
 import { useT } from "../../i18n";
 import { usePlanLeft } from "../../model-setting/catalog";
 import { ModelChipFace } from "../../model-setting/chip";
+import { modelLabel as shortLabel, useEffortName } from "../../model-setting/names";
 import { ModelPanel, type ModelPanelHandle } from "./model-panel/model-panel";
 import { useModelPanelHost } from "./model-panel/panel-host";
 import { Unfold } from "./model-panel/unfold";
@@ -48,6 +49,7 @@ export function ChatModelButton({ agent, compact = false }: { agent: Agent; comp
   const [proposed, setProposed] = useState<Record<string, string> | null>(null);
   const { t: tAgents } = useT("agents");
   const { t: tModel } = useT("model");
+  const effortName = useEffortName();
   const wsId = useWorkspaceId();
   const qc = useQueryClient();
   const userId = useAuthStore((s) => s.user?.id ?? null);
@@ -185,14 +187,14 @@ export function ChatModelButton({ agent, compact = false }: { agent: Agent; comp
   const entry = pickModelEntry(models, shown.model, provider);
   const levels = entry?.thinking?.supported_levels ?? [];
   const level = shown.thinking_level ?? "";
-  const modelLabel =
+  const reported =
     findModelCapabilityEntry(models, shown.model, provider)?.label ||
     // A machine that is off serves no list: the name it gave before.
-    modelName(provider, shown.model ?? "") ||
-    shown.model ||
-    // Nobody chose one: the tool picks its own, so it is the tool that is named.
-    (provider ? providerDisplayName(provider) : tAgents(($) => $.pickers.model_default));
-  const levelLabel = levels.find((l) => l.value === level)?.label ?? level;
+    modelName(provider, shown.model ?? "");
+  // Nobody chose one: the tool picks its own, so it is the tool that is named.
+  const modelLabel =
+    provider || shown.model ? shortLabel(provider, shown.model ?? "", reported) : tAgents(($) => $.pickers.model_default);
+  const levelLabel = effortName(level, levels.find((l) => l.value === level)?.label);
   const left = usePlanLeft(runtime);
 
   const scope = perDiscussion ? null : t(($) => $.model_menu.everywhere, { name: agent.name });
@@ -212,7 +214,7 @@ export function ChatModelButton({ agent, compact = false }: { agent: Agent; comp
   );
   const valueClass = cn(
     "flex h-7 min-w-0 items-center gap-1.5 text-caption text-muted-foreground",
-    scope && !compact ? "max-w-44 @xs:max-w-56 @sm:max-w-80 @lg:max-w-96" : "max-w-28 @xs:max-w-36 @sm:max-w-64",
+    scope && !compact ? "max-w-44 @xs:max-w-56 @sm:max-w-80 @lg:max-w-96" : "max-w-full",
     inline || compact ? "rounded-lg border border-surface-border bg-surface-hover px-2" : "px-1.5",
   );
 

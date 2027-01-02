@@ -63,6 +63,7 @@ import type { MentionItem } from "./extensions/mention-suggestion";
 import type { IssueIdentifierResolver } from "./extensions/issue-identifier-autolink";
 import type { BuiltinCommandSuggestionOptions } from "./extensions/slash-command-suggestion";
 import { EditorEscapeContext } from "./extensions/blur-shortcut";
+import { useMarkWords } from "../dossier/mark-words";
 import { createEditorExtensions, type EditorCollaboration } from "./extensions";
 import {
   uploadAndInsertFile,
@@ -716,6 +717,10 @@ const ContentEditor = forwardRef<ContentEditorRef, ContentEditorProps>(
     // parseMarkdownChunked). Small docs stay on the single-parse fast path.
     const mountChunked = initialContent.length > MARKDOWN_CHUNK_THRESHOLD;
 
+    const markWords = useMarkWords();
+    const markWordsRef = useRef(markWords);
+    markWordsRef.current = markWords;
+
     // Tiptap compares these to the editor's options after every render and,
     // when they differ, calls `setOptions`, which re-runs every plugin view.
     // The collaboration plugin answers that by diffing the whole document
@@ -724,6 +729,7 @@ const ContentEditor = forwardRef<ContentEditorRef, ContentEditorProps>(
     // only read when the editor is created; editorProps follow their inputs.
     const [extensions] = useState(() =>
       createEditorExtensions({
+        sayDossierMark: (mark) => markWordsRef.current(mark),
         placeholder: () => placeholderRef.current,
         queryClient,
         onSubmitRef,

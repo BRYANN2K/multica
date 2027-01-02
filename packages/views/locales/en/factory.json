@@ -280,7 +280,9 @@
     "own_name_note": "Lists outside the factory keep the status’s name and icon.",
     "own_icon_reset": "Use the status’s icon",
     "lane_letter": "Letter of {{name}}",
-    "lane_upkeep": "For what automations find"
+    "lane_upkeep": "For what automations find",
+    "replies": "Quick replies",
+    "replies_note": "One a line, up to six. Shown above the message box on this step; a click sends the words."
   },
   "changes": {
     "title": "What changes",
@@ -309,7 +311,8 @@
     "passing": "What happens to a task passed on",
     "view": "{{name}}: what the centre shows",
     "starting_points": "Starting points changed",
-    "own_name": "{{name}}: name or icon here"
+    "own_name": "{{name}}: name or icon here",
+    "replies": "{{name}}: quick replies"
   },
   "problems": {
     "name": "Name the factory.",

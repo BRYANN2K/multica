@@ -159,8 +159,8 @@ describe("Pilot", () => {
     const total = count();
     // EX-31 holds every criterion.
     pick("EX-31");
-    await waitFor(() => expect(screen.getByRole("button", { name: "Merge" })).toBeEnabled());
-    fireEvent.click(screen.getByRole("button", { name: "Merge" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Merge into main" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Merge into main" }));
     await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(count()).toBe(total - 1));
     expect(read().textContent).not.toContain("EX-31");

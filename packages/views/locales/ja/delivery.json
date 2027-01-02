@@ -72,6 +72,7 @@
   "version": {
     "prepare": "バージョンを準備",
     "promote": "{{branch}} に昇格",
+    "promote_named": "{{name}}へ昇格",
     "promote_question": "このバージョンを {{branch}} に進めますか？",
     "prepare_lead": "バージョン全体で 1 つのタスクを作ります。承認するまで何も公開されません。",
     "unreadable": "このプロジェクトのバージョンを読み込めませんでした。",
@@ -139,6 +140,8 @@
     "gathers": "作業の集約先",
     "arrives": "次に、{{number}} 番目",
     "step_at": "{{branch}} に届いたときのステップ",
+    "branch_name": "{{branch}}の呼び名（例：prod）",
+    "branch_name_placeholder": "名前",
     "no_step": "ステップを変えない",
     "optional_of": "{{branch}} は任意",
     "optional": "任意",

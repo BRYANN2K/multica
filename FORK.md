@@ -67,6 +67,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `discussion` | The model of a discussion | A model or effort chosen under the message box belongs to that discussion (migration 1109), is copied onto its runs and handed to the daemon at claim; a run can go to a runtime that is not the agent's. Chat opens on the last discussion, a message or the home's words become a task, and generic starters show only in an empty workspace. A project's own discussion opens in Chat by its link, without appearing in the side list., The model of a discussion | A model or effort chosen under the message box belongs to that discussion (migrations 1109 and 1110), and generic starters show only in an empty workspace. |
 | `pipeline` | Pipeline of studios | A project can name a workflow whose steps name other workflows (`project.pipeline_workflow_id`, migration 1112). `GET`/`PUT /api/projects/{id}/pipeline` reads the studios with their counts and sets it, a new task can name a studio, and the project's factory page opens any of them. |
 | `handoffs` | From one studio to the next, and versions | A task passes to another studio as a new linked task with a versioned contract (`issue_handoff`, migrations 1121 to 1124), a question goes back, findings become tasks, and factory lists carry each task's path. A repository names `release_roads`; a version is a task moved by the merges that reach their branches (`project_version`, `version_arrival`, migrations 1125 to 1128). A project that names no road keeps the one release branch. |
+| `step-words` | The words of a step, and writing as the first step | A step carries up to six quick replies for its agent (`replies`, stored with the other factory fields), shown above the chat box. A starting point can say that writing the task is its whole first step (`first_step_done`): with its questions answered, the task begins on the next one and the history keeps the first. A release road's branch can say what people call arriving there (`name`). Models and efforts are named by one helper (`views/model-setting/names.ts`), and the description says the marks of a dossier's lines in words (`core/dossier/marks.ts`, `views/dossier/mark-words.ts`). |
 | `person-steps` | A person's step holds | An agent cannot take a task past a step a person holds, nor off it but back or to cancelled (`issueworkflow/personstep.go`, `handler/person_steps.go`): status changes, batches, passing on, managed runs. Nor can it change the road instead: a new lane without a step still ahead, another project once work has begun, entering a project past one, or an issue it created past one and linked to a pull request. Nor can it loosen the step in a workflow in force (`issueworkflow/loosening.go`, `handler/person_hold.go`): publish, direct edit, handoff, delete, the project's workflow, pipeline or lead, archiving a status of Default; `workflow update --draft` saves the change for a person. A merge made by an agent's run is recorded and leaves the task on that step, with a notice. `optional` on a step, stored with the other factory fields, restricts it to the tasks sent there. Workflows without a person's step behave as before. |
 | `canvas` | Design canvas of a project | A project names its live design canvas, and a studio may have its own (`core/design-canvas`, `views/projects/components/design-canvas-dialog.tsx`). It is a `design_canvas` project resource, named in the agent brief. A repository of the project names the file that holds its design rules (`design_file`, `DESIGN.md` by default). |
 | `task-chat` | Chat of a task | A task read as one conversation (`views/task-chat`, exported as `TaskChat`): comments, runs, questions, steps and verdicts in the order they happened, a box that writes to the agent holding the step and carries the live context, and the step's decision. A past step is one line: its name, who held it and how long agents worked; a run that said nothing is left out. It is built from the task page's and the chat's own pieces, which it opens up: comment menu and forms, tool lines, run stop, quick actions. The Studio page mounts it. `apps/desktop/src/renderer/src/fork/task-chat-harness` shows it alone on synthetic data. |
@@ -166,13 +167,13 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/docs/content/docs/environments.pt-BR.mdx` | cases |
 | `apps/docs/content/docs/environments.zh-Hant.mdx` | cases |
 | `apps/docs/content/docs/environments.zh.mdx` | cases |
-| `apps/docs/content/docs/workflows.fr.mdx` | person-steps, step-names, factory, dossier |
-| `apps/docs/content/docs/workflows.ja.mdx` | person-steps, step-names, factory, dossier |
-| `apps/docs/content/docs/workflows.ko.mdx` | person-steps, step-names, factory, dossier |
-| `apps/docs/content/docs/workflows.mdx` | person-steps, step-names, factory, dossier |
-| `apps/docs/content/docs/workflows.pt-BR.mdx` | person-steps, step-names, factory, dossier |
-| `apps/docs/content/docs/workflows.zh-Hant.mdx` | person-steps, step-names, factory, dossier |
-| `apps/docs/content/docs/workflows.zh.mdx` | person-steps, step-names, factory, dossier |
+| `apps/docs/content/docs/workflows.fr.mdx` | person-steps, step-names, factory, dossier, step-words |
+| `apps/docs/content/docs/workflows.ja.mdx` | person-steps, step-names, factory, dossier, step-words |
+| `apps/docs/content/docs/workflows.ko.mdx` | person-steps, step-names, factory, dossier, step-words |
+| `apps/docs/content/docs/workflows.mdx` | person-steps, step-names, factory, dossier, step-words |
+| `apps/docs/content/docs/workflows.pt-BR.mdx` | person-steps, step-names, factory, dossier, step-words |
+| `apps/docs/content/docs/workflows.zh-Hant.mdx` | person-steps, step-names, factory, dossier, step-words |
+| `apps/docs/content/docs/workflows.zh.mdx` | person-steps, step-names, factory, dossier, step-words |
 | `apps/mobile/components/chat/chat-message-list.tsx` | chat |
 | `apps/mobile/components/inbox/detail-label.tsx` | stalled, automations |
 | `apps/mobile/components/ui/status-icon.tsx` | factory |
@@ -196,7 +197,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/agents/use-workspace-agent-availability.ts` | ux |
 | `packages/core/api/client.test.ts` | diffs-pr, runfiles |
 | `packages/core/api/client.ts` | diffs-pr, annotate, runfiles, external, branch, pulls, window, factory, discussion, plan, pipeline, canvas, handoffs, automations, run-model, dossier |
-| `packages/core/api/schemas.ts` | diffs-pr, branch, pulls, runtime-truth, factory, window, discussion, plan, pipeline, canvas, task-view, handoffs, automations, run-model, person-steps, dossier, step-names |
+| `packages/core/api/schemas.ts` | diffs-pr, branch, pulls, runtime-truth, factory, window, discussion, plan, pipeline, canvas, task-view, handoffs, automations, run-model, person-steps, dossier, step-names, step-words |
 | `packages/core/appearance/built-in-themes.ts` | look |
 | `packages/core/appearance/index.test.ts` | look |
 | `packages/core/appearance/index.ts` | look |
@@ -257,6 +258,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/types/issue.ts` | factory, automations |
 | `packages/core/types/project.ts` | factory, pipeline, canvas, handoffs, canvas-live, step-names |
 | `packages/ui/components/common/actor-avatar.tsx` | lights |
+| `packages/ui/components/common/file-upload-button.tsx` | task-chat |
 | `packages/ui/components/common/reaction-bar.tsx` | ux |
 | `packages/ui/components/ui/context-menu.tsx` | factory |
 | `packages/ui/docs/motion.md` | look, pulls, model |
@@ -357,17 +359,17 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/docs/components/doc-page.tsx` | ux |
 | `packages/views/docs/components/docs-home-page.tsx` | window |
 | `packages/views/editor/attachment.tsx` | chat |
-| `packages/views/editor/content-editor.tsx` | chat, enter |
+| `packages/views/editor/content-editor.tsx` | chat, enter, step-words |
 | `packages/views/editor/dynamic-block.tsx` | chat |
 | `packages/views/editor/extensions/file-upload.ts` | chat |
-| `packages/views/editor/extensions/index.ts` | chat, enter, dossier |
+| `packages/views/editor/extensions/index.ts` | chat, enter, dossier, step-words |
 | `packages/views/editor/extensions/slash-command-suggestion.tsx` | chat |
 | `packages/views/editor/extensions/submit-shortcut.test.ts` | enter |
 | `packages/views/editor/extensions/submit-shortcut.ts` | enter |
 | `packages/views/editor/html-block-preview.tsx` | chat |
 | `packages/views/editor/index.ts` | workbench |
 | `packages/views/editor/mermaid-diagram.tsx` | window |
-| `packages/views/editor/styles/prose.css` | task-chat |
+| `packages/views/editor/styles/prose.css` | task-chat, step-words |
 | `packages/views/editor/styles/shell.css` | chat |
 | `packages/views/editor/utils/html-block-document.test.ts` | chat |
 | `packages/views/editor/utils/html-block-document.ts` | chat |
@@ -415,7 +417,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/issues/components/issue-detail.inbox.test.tsx` | window |
 | `packages/views/issues/components/issue-detail.subscriptions.test.tsx` | runfiles |
 | `packages/views/issues/components/issue-detail.test.tsx` | history |
-| `packages/views/issues/components/issue-detail.tsx` | annotate, history, external, ux, window, queue, task-view, step-names |
+| `packages/views/issues/components/issue-detail.tsx` | annotate, history, external, ux, window, queue, task-view, step-names, step-words |
 | `packages/views/issues/components/issue-environments-section.test.tsx` | workbench |
 | `packages/views/issues/components/issue-environments-section.tsx` | workbench, window |
 | `packages/views/issues/components/issue-runs-cumulative-chart.tsx` | window |
@@ -629,11 +631,11 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/cmd/multica/cmd_environment.go` | envs |
 | `server/cmd/multica/cmd_issue.go` | factory, dossier |
 | `server/cmd/multica/cmd_issue_status.go` | factory |
-| `server/cmd/multica/cmd_project.go` | factory, handoffs, canvas-live |
+| `server/cmd/multica/cmd_project.go` | factory, handoffs, canvas-live, step-words |
 | `server/cmd/multica/cmd_project_test.go` | canvas-live |
 | `server/cmd/multica/cmd_repo_gh_proxy_sync.go` | pulls, factory, person-steps |
 | `server/cmd/multica/cmd_repo_gh_proxy_test.go` | person-steps |
-| `server/cmd/multica/cmd_workflow.go` | factory, task-view, handoffs, person-steps, dossier, canvas-live, step-names |
+| `server/cmd/multica/cmd_workflow.go` | factory, task-view, handoffs, person-steps, dossier, canvas-live, step-names, step-words |
 | `server/cmd/multica/main.go` | panel |
 | `server/cmd/server/listeners.go` | panel, automations |
 | `server/cmd/server/listeners_scope_test.go` | panel |
@@ -684,7 +686,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/handler/github_local_pr.go` | pulls, factory, handoffs, automations, person-steps |
 | `server/internal/handler/github_test.go` | diffs-pr |
 | `server/internal/handler/handler.go` | runfiles, factory, automations |
-| `server/internal/handler/issue.go` | factory, pipeline, automations, person-steps, dossier |
+| `server/internal/handler/issue.go` | factory, pipeline, automations, person-steps, dossier, step-words |
 | `server/internal/handler/issue_batch.go` | person-steps |
 | `server/internal/handler/issue_blocker_plan_test.go` | factory |
 | `server/internal/handler/issue_description_collab.go` | dossier |
@@ -695,7 +697,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/handler/issue_status.go` | factory, person-steps |
 | `server/internal/handler/issue_table_rows.go` | factory |
 | `server/internal/handler/issue_wakeup_test.go` | factory |
-| `server/internal/handler/issue_workflow.go` | factory, pipeline, task-view, handoffs, run-model, person-steps, dossier, step-names |
+| `server/internal/handler/issue_workflow.go` | factory, pipeline, task-view, handoffs, run-model, person-steps, dossier, step-names, step-words |
 | `server/internal/handler/issue_workflow_entry.go` | factory, person-steps, dossier, step-names |
 | `server/internal/handler/pr_auto_complete.go` | factory, handoffs, person-steps |
 | `server/internal/handler/project.go` | pipeline, handoffs, person-steps |

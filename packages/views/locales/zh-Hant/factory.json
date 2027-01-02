@@ -265,7 +265,9 @@
     "own_name_note": "工廠之外的清單仍顯示狀態的名稱和圖示。",
     "own_icon_reset": "使用狀態的圖示",
     "lane_letter": "{{name}} 的字母",
-    "lane_upkeep": "用於自動化發現的事項"
+    "lane_upkeep": "用於自動化發現的事項",
+    "replies": "快速回覆",
+    "replies_note": "每行一條，最多六條。顯示在此步驟的訊息框上方，點擊即送出。"
   },
   "changes": {
     "title": "變更內容",
@@ -294,7 +296,8 @@
     "passing": "移交後的任務如何處理",
     "view": "{{name}}：中間顯示的內容",
     "starting_points": "起點已修改",
-    "own_name": "{{name}}：此處的名稱或圖示"
+    "own_name": "{{name}}：此處的名稱或圖示",
+    "replies": "{{name}}：快速回覆"
   },
   "problems": {
     "name": "請為工廠命名。",

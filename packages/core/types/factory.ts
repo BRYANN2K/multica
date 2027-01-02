@@ -74,6 +74,8 @@ export interface FactoryStepFields {
   optional?: boolean;
   /** When a task stops at an optional step, in a few words for people. */
   condition?: string;
+  /** Ready-made messages to the step's agent, offered above the chat box. */
+  replies?: string[];
 }
 
 export type FactoryStep = IssueWorkflowStep & FactoryStepFields;

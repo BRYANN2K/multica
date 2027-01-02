@@ -343,6 +343,7 @@ export type ChangeKind =
   | "child"
   | "step_lanes"
   | "own_name"
+  | "replies"
   | "step_zone"
   | "view"
   | "look"
@@ -361,6 +362,9 @@ export interface Change {
   /** The step, lane or zone it is about. */
   key?: string;
 }
+
+/** One reply a line; what the server keeps of them. */
+export const saidReplies = (replies: readonly string[] | undefined): string[] => [...new Set((replies ?? []).map((line) => line.trim()).filter(Boolean))];
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const list = (value: string[] | undefined) => [...(value ?? [])].sort();
@@ -392,6 +396,7 @@ export function changes(base: Draft, next: Draft): Change[] {
     if ((a.zone_key ?? "") !== (b.zone_key ?? "")) out.push({ kind: "step_zone", key });
     if ((a.view ?? "") !== (b.view ?? "")) out.push({ kind: "view", key });
     if ((a.name ?? "").trim() !== (b.name ?? "").trim() || (a.icon ?? "") !== (b.icon ?? "")) out.push({ kind: "own_name", key });
+    if (!same(saidReplies(a.replies), saidReplies(b.replies))) out.push({ kind: "replies", key });
   }
   for (const key of Object.keys(next.status_edits ?? {})) out.push({ kind: "look", key });
   const compare = (kind: "lane" | "zone", a: { key: string }[], b: { key: string }[]) => {
@@ -493,7 +498,7 @@ export function writeOf(draft: Draft, options: { isDefault?: boolean; placeholde
   const lanes = new Set(draft.lanes.map((l) => l.key));
   const zones = new Set(draft.zones.map((z) => z.key));
   const steps: IssueWorkflowStepInput[] = order(draft.steps).map((step) => {
-    const { status_key, new_status, handler, instructions, next_status_key, back_status_key, route_by_instructions, zone_key, lane_keys, gate, max_returns, child_workflow_id, view, lane_models, ...rest } = step;
+    const { status_key, new_status, handler, instructions, next_status_key, back_status_key, route_by_instructions, zone_key, lane_keys, gate, max_returns, child_workflow_id, view, lane_models, replies, ...rest } = step;
     // What a handoff saves depends on who runs it, as in the handoff form: a
     // person gets no instructions and no lines, unless the step moves on by
     // itself and needs somewhere to go back to.
@@ -512,6 +517,7 @@ export function writeOf(draft: Draft, options: { isDefault?: boolean; placeholde
       max_returns: max_returns ?? 0,
       child_workflow_id: child_workflow_id ?? "",
       view: view ?? "",
+      ...(replies ? { replies: saidReplies(replies) } : {}),
       // A removed lane takes its model with it: the server refuses a model set
       // for a lane the workflow does not have.
       ...(lane_models ? { lane_models: Object.fromEntries(Object.entries(lane_models).filter(([k]) => lanes.has(k))) } : {}),

@@ -265,7 +265,9 @@
     "own_name_note": "팩토리 밖의 목록에는 상태의 이름과 아이콘이 그대로 표시됩니다.",
     "own_icon_reset": "상태 아이콘 사용",
     "lane_letter": "{{name}}의 글자",
-    "lane_upkeep": "자동화가 찾은 항목용"
+    "lane_upkeep": "자동화가 찾은 항목용",
+    "replies": "빠른 답장",
+    "replies_note": "한 줄에 하나씩, 최대 6개. 이 단계의 메시지 입력란 위에 표시되며 클릭하면 전송됩니다."
   },
   "changes": {
     "title": "변경 내용",
@@ -294,7 +296,8 @@
     "passing": "넘긴 작업의 처리",
     "view": "{{name}}: 가운데 표시",
     "starting_points": "시작 지점 변경",
-    "own_name": "{{name}}: 여기서의 이름 또는 아이콘"
+    "own_name": "{{name}}: 여기서의 이름 또는 아이콘",
+    "replies": "{{name}}: 빠른 답장"
   },
   "problems": {
     "name": "팩토리 이름을 지어 주세요.",

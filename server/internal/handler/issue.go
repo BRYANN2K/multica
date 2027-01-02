@@ -3948,8 +3948,16 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 	if writeStartError(w, err) {
 		return
 	}
+	// writtenStep is the first step when writing the task was all of it.
+	writtenStep := ""
 	if req.Start != nil && req.Status == "" && createWorkflow != nil {
 		status = startStep(*createWorkflow, start.lane)
+		// Only a person's own words are the first step: an agent's task waits on it.
+		if author, _ := h.resolveActor(r, creatorID, workspaceID); author == "member" && start.answered(ptrToText(req.Description).String, req.Start.Answers) {
+			if next := start.afterFirst(*createWorkflow, status); next != "" {
+				writtenStep, status = status, next
+			}
+		}
 	}
 	if createWorkflow != nil {
 		if err := issueworkflow.CheckStatus(createWorkflow, status); err != nil {
@@ -4251,6 +4259,9 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 	// understood label_ids and skip its legacy post-create attach fallback.
 	labelResponses := labelsToResponse(res.Labels)
 	resp.Labels = &labelResponses
+	if writtenStep != "" {
+		h.recordWrittenStep(r.Context(), issue, writtenStep, creatorType, actualCreatorID)
+	}
 	if req.PRAutoCompleteDisabled {
 		h.recordPRAutoCompleteActivity(r.Context(), issue, creatorType, actualCreatorID, true)
 	}

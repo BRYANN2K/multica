@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { projectPipelineOptions } from "@multica/core/factory/queries";
 import { stepView } from "@multica/core/factory/step-view";
 import { issueWorkflowListOptions } from "@multica/core/issue-workflows";
 import { issuePullRequestsOptions } from "@multica/core/github";
@@ -15,16 +16,15 @@ import { useIsGuest } from "@multica/core/permissions";
 import { shortcutMatchesEvent, useShortcut } from "@multica/core/shortcuts";
 import { useStudioStore, type StudioSide } from "@multica/core/window";
 import type { FactoryWorkflow, Issue } from "@multica/core/types";
-import { Button } from "@multica/ui/components/ui/button";
 import { IconButton } from "@multica/ui/components/common/icon-button";
-import { AppWindow, Folder, GitBranch, Globe, Maximize2, Minimize2, Plus, ScrollText, SquareTerminal } from "@multica/ui/icons";
+import { AppWindow, Folder, GitBranch, Globe, Maximize2, Minimize2, ScrollText, SquareTerminal } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { ActionShortcutKeycaps } from "@multica/views/common/shortcut-keycaps";
 import { useDossierLiveContext } from "@multica/views/dossier";
 import { useT } from "@multica/views/i18n";
 import { useTaskStepLabel } from "@multica/views/issues/utils/step-label";
 import { useNavigation } from "@multica/views/navigation";
-import { TaskChat } from "@multica/views/task-chat";
+import { TaskChat, useWaitsForMe } from "@multica/views/task-chat";
 import { useWindowHost } from "@multica/views/window";
 import { StudioRail, type RailItem } from "@multica/views/window/studio";
 import { AgentBar, StepActions, StudioTaskHeader, TaskMapSwitch, TaskSplit } from "@multica/views/window/studio-task";
@@ -54,9 +54,12 @@ interface StudioPageProps {
 /** What is beside the chat, whether the strip stands, and every way to change them. */
 function useSides(issue: Issue, workflowId: string) {
   // Worked out before it is written down: no tool starts for a task it gives way to.
-  const shown = useStudioPage((state) => shownIn(state, issue.id, workflowId));
+  const waits = useWaitsForMe(issue);
+  const shown = useStudioPage((state) => shownIn(state, issue.id, workflowId, waits));
   const enter = useStudioPage((state) => state.enter);
-  useLayoutEffect(() => enter(issue.id, workflowId), [enter, issue.id, workflowId]);
+  const leave = useStudioPage((state) => state.leave);
+  useLayoutEffect(() => enter(issue.id, workflowId, waits), [enter, issue.id, workflowId, waits]);
+  useLayoutEffect(() => leave, [leave]);
   const show = useStudioPage((state) => state.show);
   const layout = useStudioStore((state) => state.layouts[workflowId]);
   const setSide = useStudioStore((state) => state.setSide);
@@ -139,6 +142,10 @@ export function StudioPage({ issue, projectId, workflowId, highlightCommentId }:
   const liveContext = useTaskCanvasLiveContext(issue.id) ?? dossierContext;
   const workflows = useQuery(issueWorkflowListOptions(wsId)).data as FactoryWorkflow[] | undefined;
   const begins = !guest && !!workflows?.find((workflow) => workflow.id === workflowId)?.starting_points?.length;
+  // Tasks are born in the first studio of the project's pipeline, or in the only one there is.
+  const pipeline = useQuery(projectPipelineOptions(wsId, projectId));
+  const first = pipeline.data?.studios[0]?.workflow_id;
+  const birthplace = first === undefined || first === workflowId;
   const kind = useCentreKind(issue, lookedAt);
   // A guest sees no code, no run and no environment.
   const tool = !guest && TOOLS.includes(shown) ? shown : null;
@@ -270,15 +277,13 @@ export function StudioPage({ issue, projectId, workflowId, highlightCommentId }:
         }
         // Looking back is reading: what the step can do is offered on the step itself.
         actions={
-          <>
-            {begins && (
-              <Button variant="ghost" size="sm" onClick={() => push(startHref(paths, projectId, workflowId))}>
-                <Plus />
-                {t(($) => $.task.new_task)}
-              </Button>
-            )}
-            {lookedAt ? null : <StepActions issue={issue} canvas={kind === "canvas"} />}
-          </>
+          <StepActions
+            issue={issue}
+            canvas={kind === "canvas"}
+            looking={lookedAt !== null}
+            onNewTask={begins && !pipeline.isPending ? () => push(startHref(paths, projectId, workflowId)) : undefined}
+            birthplace={birthplace}
+          />
         }
       />
       <StepBar issueId={issue.id} lookedAt={lookedAt} onLook={look} />

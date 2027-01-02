@@ -802,6 +802,7 @@ const IssueWorkflowStepSchema = z.object({
   code_role: z.string().optional().catch(undefined),
   optional: z.boolean().optional().catch(undefined),
   condition: z.string().optional().catch(undefined),
+  replies: z.array(z.string()).optional().catch(undefined),
 }).loose();
 
 const WorkflowLaneSchema = z.object({
@@ -836,6 +837,7 @@ const StartingPointSchema = z.object({
   color: z.string().optional().catch(undefined),
   lane_key: z.string().optional().catch(undefined),
   labels: readable(z.string()).optional().catch(undefined),
+  first_step_done: z.boolean().optional().catch(undefined),
   fields: readable(z.object({
     key: z.string().min(1),
     label: z.string(),

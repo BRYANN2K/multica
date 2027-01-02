@@ -47,7 +47,9 @@
     "contract_invalid": "Cada campo necesita un nombre y una clave propia.",
     "contract_source": "Qué lo rellena",
     "contract_source_none": "Quien pasa la tarea",
-    "contract_source_screens": "Las pantallas aprobadas"
+    "contract_source_screens": "Las pantallas aprobadas",
+    "first_step_done": "Escribirla completa el primer paso",
+    "first_step_done_note": "Con sus campos respondidos, la tarea empieza en el paso siguiente."
   },
   "kind": {
     "text": "Texto",
@@ -198,7 +200,7 @@
     "greeting_hint": "También puedes pegar un enlace, una imagen o un mensaje que recibiste.",
     "other": "Otros puntos de partida",
     "begin": "Empezar",
-    "begin_hint": "Se crea una tarea y empieza su primer paso.",
+    "begin_hint": "Se crea una tarea y empieza el trabajo.",
     "placeholder": "¿De qué se trata?",
     "links": "Incidencias vinculadas",
     "link": "Vincular una incidencia de otra herramienta",
@@ -207,7 +209,11 @@
     "link_remove": "Quitar {{url}}",
     "project": "Proyecto",
     "project_choose": "Elegir un proyecto",
-    "send": "Crear la tarea"
+    "send": "Crear la tarea",
+    "attach": "Adjuntar",
+    "file": "Añadir archivos",
+    "person": "Quién la toma: {{name}}",
+    "person_choose": "Elegir quién la toma"
   },
   "view": {
     "none": "Esta tarea no tiene dosier",

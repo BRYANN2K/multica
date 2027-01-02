@@ -32,7 +32,7 @@ import { LookedAt } from "./looked-at";
 import { useStatusLabel } from "../../../issues/utils/status-label";
 import { useStepLabels, useTaskStepLabel } from "../../../issues/utils/step-label";
 import { AppLink } from "../../../navigation";
-import { MergeButton } from "../../../review-queue/merge-button";
+import { MergeButton, useMergeLabel } from "../../../review-queue/merge-button";
 import { checkState } from "../../../review-queue/queue-model";
 import { useTrainMerge } from "../../../review-queue/use-train-merge";
 import { useWindowHost } from "../../../window/window-host";
@@ -410,6 +410,7 @@ function Review({ card, plan, note, decision, onDone }: CardProps) {
     enabled: decision.kind === "review" && !!pull && pull.provider === "github" && pull.state === "open",
     onMerged: onDone,
   });
+  const mergeLabel = useMergeLabel(merge);
   const url = failed?.html_url || pull?.html_url;
   const state = failed ? checkState(failed) : null;
   const slot = useContext(DecisionSlotContext);
@@ -459,7 +460,7 @@ function Review({ card, plan, note, decision, onDone }: CardProps) {
         {decision.kind === "checks" && decision.agentId && <AskFix card={card} agentId={decision.agentId} onDone={onDone} />}
         {/* Above its view, a review can be sent back beside its merge. */}
         {slot && decision.kind === "review" && (pull || url) && <Exits card={card} plan={plan} onDone={onDone} only="back" />}
-        {merge.offered && <MergeButton merge={merge} />}
+        {merge.offered && <MergeButton merge={merge} label={mergeLabel} />}
         {decision.kind === "review" && !pull && !url && <Exits card={card} plan={plan} onDone={onDone} />}
       </Actions>
     </>

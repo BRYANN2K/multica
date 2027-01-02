@@ -280,7 +280,9 @@
     "own_name_note": "As listas fora da fábrica mantêm o nome e o ícone do status.",
     "own_icon_reset": "Usar o ícone do status",
     "lane_letter": "Letra de {{name}}",
-    "lane_upkeep": "Para o que as automações encontram"
+    "lane_upkeep": "Para o que as automações encontram",
+    "replies": "Respostas rápidas",
+    "replies_note": "Uma por linha, até seis. Aparecem acima da caixa de mensagem nesta etapa; um clique envia as palavras."
   },
   "changes": {
     "title": "O que muda",
@@ -309,7 +311,8 @@
     "passing": "O que acontece com uma tarefa repassada",
     "view": "{{name}}: o que o centro mostra",
     "starting_points": "Pontos de partida alterados",
-    "own_name": "{{name}}: nome ou ícone aqui"
+    "own_name": "{{name}}: nome ou ícone aqui",
+    "replies": "{{name}}: respostas rápidas"
   },
   "problems": {
     "name": "Dê um nome à fábrica.",

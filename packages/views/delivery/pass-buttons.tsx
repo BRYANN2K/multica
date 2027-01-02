@@ -13,28 +13,29 @@ import { usePassing } from "./use-passing";
 
 type ButtonLook = Pick<React.ComponentProps<typeof Button>, "size" | "variant" | "className">;
 
-/** A dossier is decided on even where no other studio can take it: it can go back, aside or be dropped. */
-function useDecision(issue: Issue) {
+/** What passing the task on is called where it stands, and whether it is offered. A dossier is decided on even where no other studio can take it: it can go back, aside or be dropped. */
+export function usePassOffer(issue: Issue) {
+  const { t } = useT("delivery");
+  const { t: tDossier } = useT("dossier");
   const { canPass, canAskBack, guest, next } = usePassing(issue);
   const dossier = isDossier(issue.description) && !guest;
-  return { dossier, offered: canPass || dossier, canAskBack, next };
+  const label = next
+    ? dossier
+      ? tDossier(($) => $.pass.go_to, { studio: next.name })
+      : t(($) => $.pass.send, { studio: next.name })
+    : dossier
+      ? tDossier(($) => $.pass.open_dialog)
+      : t(($) => $.pass.open_dialog);
+  return { dossier, offered: canPass || dossier, canAskBack, label };
 }
 
 export function PassTaskButton({ issue, ...look }: { issue: Issue } & ButtonLook) {
-  const { t } = useT("delivery");
-  const { t: tDossier } = useT("dossier");
-  const { dossier, offered, next } = useDecision(issue);
+  const { offered, label } = usePassOffer(issue);
   if (!offered) return null;
   return (
     <Button size="sm" variant="outline" {...look} onClick={() => openPassTask(issue.id)}>
       <Send />
-      {next
-        ? dossier
-          ? tDossier(($) => $.pass.go_to, { studio: next.name })
-          : t(($) => $.pass.send, { studio: next.name })
-        : dossier
-          ? tDossier(($) => $.pass.open_dialog)
-          : t(($) => $.pass.open_dialog)}
+      {label}
     </Button>
   );
 }
@@ -50,16 +51,24 @@ export function AskBackButton({ issue, ...look }: { issue: Issue } & ButtonLook)
   );
 }
 
-export function PassMenuItems({ issue, primitives: P }: { issue: Issue; primitives: MenuPrimitives }) {
+export function PassMenuItems({
+  issue,
+  primitives: P,
+  pass = true,
+}: {
+  issue: Issue;
+  primitives: MenuPrimitives;
+  /** Off where a button beside the menu passes it on. */
+  pass?: boolean;
+}) {
   const { t } = useT("delivery");
-  const { t: tDossier } = useT("dossier");
-  const { dossier, offered, canAskBack } = useDecision(issue);
+  const { offered, label, canAskBack } = usePassOffer(issue);
   return (
     <>
-      {offered && (
+      {pass && offered && (
         <P.Item onClick={() => openPassTask(issue.id)}>
           <Send className="h-3.5 w-3.5" />
-          {dossier ? tDossier(($) => $.pass.open_dialog) : t(($) => $.pass.open_dialog)}
+          {label}
         </P.Item>
       )}
       {canAskBack && (

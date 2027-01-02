@@ -47,7 +47,9 @@
     "contract_invalid": "Cada campo precisa de um nome e de uma chave própria.",
     "contract_source": "O que o preenche",
     "contract_source_none": "Quem passa a tarefa",
-    "contract_source_screens": "As telas aprovadas"
+    "contract_source_screens": "As telas aprovadas",
+    "first_step_done": "Escrevê-la conclui a primeira etapa",
+    "first_step_done_note": "Com os campos respondidos, a tarefa começa na etapa seguinte."
   },
   "kind": {
     "text": "Texto",
@@ -198,7 +200,7 @@
     "greeting_hint": "Você também pode colar um link, uma imagem ou uma mensagem que recebeu.",
     "other": "Outros pontos de partida",
     "begin": "Começar",
-    "begin_hint": "Uma tarefa é criada e sua primeira etapa começa.",
+    "begin_hint": "Uma tarefa é criada e o trabalho começa.",
     "placeholder": "Do que se trata?",
     "links": "Issues vinculadas",
     "link": "Vincular uma issue de outra ferramenta",
@@ -207,7 +209,11 @@
     "link_remove": "Remover {{url}}",
     "project": "Projeto",
     "project_choose": "Escolher um projeto",
-    "send": "Criar a tarefa"
+    "send": "Criar a tarefa",
+    "attach": "Anexar",
+    "file": "Adicionar arquivos",
+    "person": "Quem assume: {{name}}",
+    "person_choose": "Escolher quem assume"
   },
   "view": {
     "none": "Esta tarefa não tem dossiê",

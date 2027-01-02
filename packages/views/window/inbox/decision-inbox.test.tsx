@@ -136,7 +136,7 @@ describe("the decision being read", () => {
       mount({ planHost: { train }, overrides: { listTimeline: pagesAllHeld } });
       await ready();
       fireEvent.click(rows().find((row) => row.dataset.rowKey === `${pagesIssueId(96)}:review`)!);
-      const merge = () => within(header()).getByRole("button", { name: "Merge" });
+      const merge = () => within(header()).getByRole("button", { name: "Merge into essai" });
       // Another button takes its place once the merge is ready.
       await waitFor(() => expect(merge()).toHaveProperty("disabled", false), LONG);
       expect(within(header()).getByRole("button", { name: /^Send back to Frappe/ })).toBeTruthy();

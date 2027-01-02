@@ -103,6 +103,15 @@
     "hold": {
       "why": "Nenhum modelo conseguiu rodar esta etapa.",
       "limit": "Escolha outro modelo, ou libere a tarefa quando um plano voltar."
+    },
+    "level": {
+      "none": "Nenhum",
+      "minimal": "Mínimo",
+      "low": "Baixo",
+      "medium": "Médio",
+      "high": "Alto",
+      "xhigh": "Muito alto",
+      "max": "Máx."
     }
   }
 }

@@ -150,6 +150,8 @@ export interface AskBackResult extends HandoffResult {
 /** One branch of a road. The first is where the work gathers. */
 export interface ReleaseRoadBranch {
   branch: string;
+  /** What people call arriving there, such as prod; absent: the branch. */
+  name?: string;
   /** Status the version's task takes on arrival; absent moves nothing. */
   step?: string;
   optional?: boolean;

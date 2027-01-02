@@ -8,7 +8,7 @@ import { isAgentRuntimeBound, parseModelFallbacks } from "@multica/core/agents";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useWorkspacePaths } from "@multica/core/paths";
 import { useIsGuest } from "@multica/core/permissions";
-import { providerDisplayName, runtimeListOptions } from "@multica/core/runtimes";
+import { runtimeListOptions } from "@multica/core/runtimes";
 import type { Agent, AgentRuntime } from "@multica/core/types";
 import { agentListOptions } from "@multica/core/workspace/queries";
 import { Plus, Repeat } from "@multica/ui/icons";
@@ -17,7 +17,7 @@ import { Skeleton } from "@multica/ui/components/ui/skeleton";
 import { modelName } from "../../chat/components/model-panel/recent-models";
 import { ActorAvatar } from "../../common/actor-avatar";
 import { useT } from "../../i18n";
-import { shortModelName } from "../../issues/components/issue-run-timeline";
+import { modelLabel } from "../../model-setting/names";
 import { AppLink } from "../../navigation";
 import { ProviderLogo } from "../../runtimes/components/provider-logo";
 import { StudioLine, StudioSection } from "../../window/studio/lines";
@@ -33,7 +33,7 @@ function Model({ agent, runtime }: { agent: Agent; runtime: AgentRuntime | undef
   if (!isAgentRuntimeBound(agent)) return <span className="truncate text-warning">{t(($) => $.row.needs_runtime)}</span>;
   if (!runtime) return null;
   // Without a model of its own it runs on its tool's.
-  const name = agent.model ? shortModelName(modelName(runtime.provider, agent.model) ?? agent.model) : providerDisplayName(runtime.provider);
+  const name = modelLabel(runtime.provider, agent.model, agent.model ? modelName(runtime.provider, agent.model) : undefined);
   return (
     <>
       <ProviderLogo provider={runtime.provider} className="size-4 shrink-0" />

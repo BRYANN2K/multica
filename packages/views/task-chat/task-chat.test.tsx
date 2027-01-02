@@ -286,6 +286,26 @@ describe("writing", () => {
     expect(await screen.findByDisplayValue("Half a thought")).toBeInTheDocument();
   });
 
+  it("sends the words its step suggests, into the run in course, and suggests none without them", async () => {
+    const scenario = working();
+    const first = show(scenario);
+    await screen.findByRole("button", { name: "Implement" });
+    expect(screen.queryByRole("group", { name: "Quick replies" })).toBeNull();
+    first.unmount();
+    const replies = ["Where are you?", "Show me the preview"];
+    scenario.workflow = { ...scenario.workflow, steps: scenario.workflow.steps.map((step) => (step.status_key === scenario.issue.status ? { ...step, replies } : step)) };
+    const { sent } = show(scenario);
+    const group = await screen.findByRole("group", { name: "Quick replies" });
+    expect(within(group).getAllByRole("button").map((button) => button.textContent)).toEqual(expect.arrayContaining(replies));
+    const say = within(group).getByRole("button", { name: replies[0] });
+    act(() => {
+      say.click();
+      say.click();
+    });
+    await waitFor(() => expect(sent()).toHaveLength(1));
+    expect(sent()[0]).toMatchObject({ content: replies[0], steer: [expect.any(String)] });
+  });
+
   it("replies to one message from the keyboard's own button and leaves with Escape", async () => {
     const { sent } = show(review());
     const message = await screen.findByRole("article", { name: /^Message from Atlas/ });

@@ -48,7 +48,8 @@
     "gone": "{{name}} can no longer run. Your message stays on the task and wakes nobody.",
     "replying": "Replying to {{name}}",
     "cancel_reply": "Cancel the reply",
-    "quick_actions": "Quick actions"
+    "quick_actions": "Quick actions",
+    "replies": "Quick replies"
   },
   "decision": {
     "label": "Your decision",

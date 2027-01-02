@@ -129,7 +129,7 @@ describe("agents menu", () => {
     const { menu } = await open();
     fireEvent.click(within(menu).getAllByRole("button", { name: /^Stop EX-13/ })[0]!);
     await waitFor(() => expect(api.cancelTaskById).toHaveBeenCalledWith("r1"));
-    fireEvent.click(within(menu).getByRole("button", { name: "Pause everything" }));
+    fireEvent.click(within(menu).getByRole("button", { name: "Stop all" }));
     expect(await screen.findByRole("alertdialog")).toHaveTextContent("Stop everything?");
   });
 

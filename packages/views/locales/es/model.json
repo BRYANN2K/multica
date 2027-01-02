@@ -103,6 +103,15 @@
     "hold": {
       "why": "Ningún modelo pudo ejecutar este paso.",
       "limit": "Elige otro modelo, o deja continuar la tarea cuando vuelva un plan."
+    },
+    "level": {
+      "none": "Ninguno",
+      "minimal": "Mínimo",
+      "low": "Bajo",
+      "medium": "Medio",
+      "high": "Alto",
+      "xhigh": "Muy alto",
+      "max": "Máx."
     }
   }
 }
