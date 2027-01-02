@@ -4,6 +4,7 @@
  * an unknown enum value degrades instead of failing the response.
  */
 import { z } from "zod";
+import { HandoffPathSchema } from "./handoff-schemas";
 import type {
   FactoryLive,
   FactorySummary,
@@ -45,6 +46,7 @@ export const FactoryTaskSchema = z.object({
   running_agent_id: z.string().nullable().optional().catch(undefined),
   entered_at: text,
   returns: count,
+  path: HandoffPathSchema,
 }).loose();
 
 /** A list that drops the rows it cannot read instead of the whole response. */
