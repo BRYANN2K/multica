@@ -198,23 +198,3 @@ export const RunTurn = memo(function RunTurn({
     </section>
   );
 });
-
-/** Runs that ended with nothing to say, on one line. */
-export function QuietRuns({ runs }: { runs: CommentRun[] }) {
-  const { t } = useT("taskchat");
-  const { getActorName } = useActorName();
-  const first = runs[0]!.task;
-  return (
-    <div className="flex min-w-0 items-center gap-2 text-caption text-muted-foreground">
-      <ActorAvatar actorType="agent" actorId={first.agent_id} size="xs" />
-      <span className="min-w-0 truncate">
-        {runs.length === 1
-          ? t(($) => $.run.quiet_single, { name: getActorName("agent", first.agent_id) })
-          : t(($) => $.run.quiet_several, { count: runs.length })}
-      </span>
-      <span className="ml-auto flex shrink-0 items-center">
-        <CommentRunLogButton run={runs.at(-1)!} />
-      </span>
-    </div>
-  );
-}

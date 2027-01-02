@@ -11,6 +11,7 @@
     "held": "保留中",
     "asking": "あなたの回答を待っています",
     "yours": "あなたの判断を待っています",
+    "yours_alone": "あなたの判断を待っています",
     "theirs": "{{name}} を待っています",
     "nobody": "このタスクの担当はいません",
     "search": "このタスク内を検索",
@@ -27,9 +28,7 @@
     "working": "作業中...",
     "queued": "開始待ち",
     "stopped": "停止",
-    "in_progress": "実行中",
-    "quiet_single": "{{name}} が実行されましたが、報告はありません",
-    "quiet_several": "{{count}} 件の実行が報告なしで終了しました"
+    "in_progress": "実行中"
   },
   "message": {
     "you": "あなた",

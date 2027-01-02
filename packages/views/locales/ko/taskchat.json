@@ -11,6 +11,7 @@
     "held": "보류됨",
     "asking": "답변을 기다리는 중",
     "yours": "결정을 기다리는 중",
+    "yours_alone": "회원님의 결정을 기다리고 있습니다",
     "theirs": "{{name}} 님을 기다리는 중",
     "nobody": "이 작업의 담당자가 없습니다",
     "search": "이 작업에서 찾기",
@@ -27,9 +28,7 @@
     "working": "작업 중...",
     "queued": "시작 대기 중",
     "stopped": "중지됨",
-    "in_progress": "진행 중",
-    "quiet_single": "{{name}} 실행 결과 보고할 내용이 없습니다",
-    "quiet_several": "{{count}}개 실행이 보고할 내용 없이 끝났습니다"
+    "in_progress": "진행 중"
   },
   "message": {
     "you": "나",
