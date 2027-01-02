@@ -26,24 +26,34 @@ import { useModelCatalogs, useRunningAgent } from "./catalog";
 import { ModelSettingDialog } from "./dialog";
 import { useApplied } from "./use-applied";
 
-/** The chip alone, for a box that keeps its own setting. */
-export function ModelChip({
-  provider,
-  label,
-  effort,
-  remaining,
-  low,
-  className,
-  ...button
-}: {
+interface ModelChipFaceProps {
   provider: string;
   label: string;
   effort?: string;
   /** Share left of the plan that pays this turn. */
   remaining?: number;
   low?: boolean;
-} & ComponentProps<"button">) {
+}
+
+/** What the chip says, for a button that opens something else. */
+export function ModelChipFace({ provider, label, effort, remaining, low }: ModelChipFaceProps) {
   const { t } = useT("model");
+  return (
+    <>
+      <ProviderLogo provider={provider} className="size-3 shrink-0" />
+      <span className="min-w-0 truncate font-medium text-foreground">{label}</span>
+      {effort && <span className="shrink-0 font-normal text-muted-foreground">{effort}</span>}
+      {remaining !== undefined && (
+        <span className={cn("shrink-0 font-normal tabular-nums", low ? "text-warning" : "text-muted-foreground")}>
+          {t(($) => $.setting.percent, { percent: Math.round(remaining) })}
+        </span>
+      )}
+    </>
+  );
+}
+
+/** The chip alone, for a box that keeps its own setting. */
+export function ModelChip({ provider, label, effort, remaining, low, className, ...button }: ModelChipFaceProps & ComponentProps<"button">) {
   return (
     <button
       type="button"
@@ -54,14 +64,7 @@ export function ModelChip({
         className,
       )}
     >
-      <ProviderLogo provider={provider} className="size-3 shrink-0" />
-      <span className="truncate">{label}</span>
-      {effort && <span className="shrink-0 font-normal text-muted-foreground">{effort}</span>}
-      {remaining !== undefined && (
-        <span className={cn("shrink-0 font-normal tabular-nums", low ? "text-warning" : "text-muted-foreground")}>
-          {t(($) => $.setting.percent, { percent: Math.round(remaining) })}
-        </span>
-      )}
+      <ModelChipFace provider={provider} label={label} effort={effort} remaining={remaining} low={low} />
     </button>
   );
 }
