@@ -777,6 +777,20 @@ describe("CanvasDocumentsView (design documents) and non-hardcoded workspaces", 
     expect(screen.queryByRole("region", { name: /receives/ })).toBeNull();
   });
 
+  it("warns of what the next studio receives still contested, before and after it is sent", async () => {
+    const dossier = ["## Vorschlag {#pitch}", "", "Ein Bild.", "", "> Objection 1 (open) **Ada**: too small"].join("\n");
+    showDocs({ description: dossier });
+    const before = await box("What Deliver receives");
+    await waitFor(() => expect(before.textContent).toContain("Still contested"));
+    expect(before.textContent).toContain("Vorschlag, Ada: too small");
+    cleanup();
+
+    const contract = { schema_version: 1, criteria: [], decided: [], links: [], not_checked: [], fields: [], contested: [{ section: "Notes", by: "Bo", text: "which size?" }] };
+    showDocs({}, undefined, {}, { getIssueHandoffs: (async () => ({ came_from: [], came_out: [{ id: "l1", kind: "passed", contract }], path: [] })) as never });
+    const after = await box("What Deliver receives");
+    await waitFor(() => expect(after.textContent).toContain("Notes, Bo: which size?"));
+  });
+
   it("shows a guest the screens, and neither code nor rules", async () => {
     showDocs({}, undefined, { guest: true });
     expect(await screen.findByText(FRAME_A.name)).toBeDefined();

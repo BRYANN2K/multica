@@ -21,6 +21,7 @@ import {
   type FileChange,
 } from "@multica/core/design-canvas";
 import { issueLinksOptions } from "@multica/core/delivery/queries";
+import { dossierLeaving, isDossier, parseDossier } from "@multica/core/dossier";
 import { projectPipelineOptions } from "@multica/core/factory/queries";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { readChoices } from "@multica/core/issues/choices";
@@ -301,6 +302,7 @@ export function NextReceivesBox({
   design: TaskDesignFile;
 }) {
   const { t } = useT("factory");
+  const { t: dossier } = useT("dossier");
   const wsId = useWorkspaceId();
   const pipeline = useQuery({ ...projectPipelineOptions(wsId, issue.project_id ?? ""), enabled: !!issue.project_id });
   const { data: timeline = NO_TIMELINE } = useQuery(issueTimelineOptions(issue.id));
@@ -326,6 +328,7 @@ export function NextReceivesBox({
       missing: (screen, state) => t(($) => $.view.canvas_docs.next_missing, { screen, state }),
     },
   });
+  const contested = sent ? sent.contested : isDossier(issue.description) ? dossierLeaving(parseDossier(issue.description).sections).contested : [];
   const passed = contract.criteria.filter((c) => c.result === "pass").length;
   const changed = design.change?.file && design.pull;
   return (
@@ -361,6 +364,15 @@ export function NextReceivesBox({
       {changed && (
         <ViewLine icon={Check} tone="success">
           {t(($) => $.view.canvas_docs.next_rules, { file: design.file!.path, number: changed.number })}
+        </ViewLine>
+      )}
+      {contested.length > 0 && (
+        <ViewLine
+          icon={TriangleAlert}
+          tone="warning"
+          note={<List items={contested.map((c) => dossier(($) => $.pass.contested_by, { section: c.section, name: c.by, text: c.text }))} />}
+        >
+          {dossier(($) => $.pass.contested)}
         </ViewLine>
       )}
       {contract.not_checked.length > 0 && (
