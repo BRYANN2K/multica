@@ -449,7 +449,7 @@ export function writeOf(draft: Draft, options: { isDefault?: boolean; placeholde
   const lanes = new Set(draft.lanes.map((l) => l.key));
   const zones = new Set(draft.zones.map((z) => z.key));
   const steps: IssueWorkflowStepInput[] = order(draft.steps).map((step) => {
-    const { status_key, new_status, handler, instructions, next_status_key, back_status_key, route_by_instructions, zone_key, lane_keys, gate, max_returns, child_workflow_id, view, ...rest } = step;
+    const { status_key, new_status, handler, instructions, next_status_key, back_status_key, route_by_instructions, zone_key, lane_keys, gate, max_returns, child_workflow_id, view, lane_models, ...rest } = step;
     // What a handoff saves depends on who runs it, as in the handoff form: a
     // person gets no instructions and no lines, unless the step moves on by
     // itself and needs somewhere to go back to.
@@ -468,6 +468,9 @@ export function writeOf(draft: Draft, options: { isDefault?: boolean; placeholde
       max_returns: max_returns ?? 0,
       child_workflow_id: child_workflow_id ?? "",
       view: view ?? "",
+      // A removed lane takes its model with it: the server refuses a model set
+      // for a lane the workflow does not have.
+      ...(lane_models ? { lane_models: Object.fromEntries(Object.entries(lane_models).filter(([k]) => lanes.has(k))) } : {}),
     };
     return new_status
       ? { ...(options.placeholders ? { status_key } : {}), new_status: { name: new_status.name.trim(), ...(new_status.category ? { category: new_status.category } : {}), ...(new_status.color ? { color: new_status.color } : {}), ...(new_status.icon ? { icon: new_status.icon as never } : {}) }, ...handoff }

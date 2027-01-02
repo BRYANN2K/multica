@@ -43,6 +43,7 @@
         "test/electron-guard.ts",
         // A dev page loaded by its index.html.
         "test/task-frame-harness/main.tsx",
+        "test/model-harness/main.tsx",
         "test/task-view-harness/main.tsx"
       ],
       // Consumed by `extends` in tsconfig.node.json / tsconfig.web.json.

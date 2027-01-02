@@ -18,5 +18,91 @@
   "count": "{{formatted}} caracteres",
   "put_back": "Devolver al texto",
   "put_back_failed": "No se pudo devolver el texto",
-  "speed": "Velocidad"
+  "speed": "Velocidad",
+  "setting": {
+    "percent": "{{percent}} %",
+    "left": "Queda un {{percent}} %",
+    "not_installed": "No instalado en {{machine}}",
+    "chip_title": "{{model}}, {{source}}",
+    "chip_label": "Modelo: {{model}}",
+    "source": {
+      "run": "fijado por la automatización",
+      "task": "elegido para esta tarea",
+      "lane": "elegido para este carril",
+      "step": "elegido para el paso",
+      "agent": "ajuste del agente"
+    },
+    "set_here": "Fijado aquí",
+    "follows": "Sigue: {{source}}",
+    "model": "Modelo",
+    "loading": "Cargando modelos",
+    "effort": "Esfuerzo",
+    "effort_default": "Predeterminado",
+    "no_effort": "{{model}} no tiene nivel de esfuerzo.",
+    "backups": "Si este modelo no está disponible",
+    "backups_hint": "Plan agotado, caída o acceso perdido",
+    "add_backup": "Añadir un sustituto",
+    "move_up": "Subir",
+    "remove": "Quitar",
+    "new_conversation": "Al cambiar de herramienta empieza una conversación nueva: el nuevo modelo lee el historial.",
+    "none_left": "Y si ninguno está disponible",
+    "end": {
+      "wait": "Esperar al plan",
+      "ask": "Preguntarme",
+      "agent": "Usar el modelo del agente"
+    },
+    "cancel": "Cancelar",
+    "apply": "Aplicar",
+    "reset": "Volver al ajuste anterior",
+    "reset_step": "Volver al ajuste del paso",
+    "this_task": "Solo esta tarea",
+    "lane_tasks": "Todas las tareas {{lane}}",
+    "step_tasks": "Todas las tareas de este paso",
+    "all_lanes": "Todos los carriles",
+    "for_task_of": "{{agent}}, para {{task}}",
+    "for_task": "Solo para {{task}}, desde su próximo mensaje",
+    "for_step": "Para las próximas ejecuciones de {{step}}",
+    "saved_effort": "{{model}}, esfuerzo {{effort}}",
+    "removed": "Ajuste eliminado",
+    "failed": "No se pudo guardar el modelo",
+    "no_rights": "Solo el propietario del flujo y los administradores del espacio pueden cambiarlo.",
+    "backup_count_one": "{{count}} sustituto",
+    "backup_count_other": "{{count}} sustitutos",
+    "table": {
+      "step": "Paso",
+      "skipped": "Omitido",
+      "verify": "Verificar con otro modelo distinto del que escribió el código",
+      "verify_hint": "A un modelo le cuesta ver sus propios errores",
+      "writes": "Pasos que escriben el código",
+      "checks": "Pasos que lo verifican",
+      "pick": "Elige los pasos que escriben el código y los que lo verifican.",
+      "clash": "{{lane}}: {{steps}}",
+      "covered": "Mismo modelo que el código. El primer sustituto distinto ocupará su lugar.",
+      "uncovered": "Mismo modelo que el código, y no hay sustituto distinto en todos. Añade uno.",
+      "legend": "Con borde: fijado para este carril. En gris: sigue al paso o al agente.",
+      "empty": "Ningún paso de este flujo ejecuta un agente."
+    },
+    "view": {
+      "steps": "Pasos",
+      "models": "Modelos"
+    },
+    "run": {
+      "waits": "Espera al plan hasta {{time}}",
+      "switched": "{{model}}: {{reason}}",
+      "other_model": "Verificado con otro modelo distinto del que escribió el código",
+      "same_model": "Mismo modelo que el código: ningún otro podía ejecutarse",
+      "ignored_old": "El Multica de esta máquina es demasiado antiguo: trabajó el modelo del agente",
+      "reason": {
+        "quota": "sin cuota",
+        "outage": "servicio no disponible",
+        "access": "sin acceso o no instalado",
+        "refusal": "rechazó la petición",
+        "other": "falló"
+      }
+    },
+    "hold": {
+      "why": "Ningún modelo pudo ejecutar este paso.",
+      "limit": "Elige otro modelo, o deja continuar la tarea cuando vuelva un plan."
+    }
+  }
 }

@@ -8,6 +8,7 @@ import { ChevronRight, Layers, Plus } from "@multica/ui/icons";
 import { ActorAvatar } from "../common/actor-avatar";
 import { AppLink } from "../navigation";
 import { useT } from "../i18n";
+import { ProviderLogo } from "../runtimes/components/provider-logo";
 import { countText } from "./format";
 import { HeapView } from "./heap-view";
 import type { LayoutNode } from "./layout";
@@ -147,6 +148,10 @@ export interface StepCardProps {
   selected: boolean;
   dimmed?: boolean;
   changed?: boolean;
+  /** The model the step's runs are set to, marked in its corner. */
+  modelProvider?: string;
+  modelLabel?: string;
+  onModel?: (stepKey: string) => void;
   /** Editing: extra controls laid over the card. */
   children?: ReactNode;
   buttonProps?: React.ButtonHTMLAttributes<HTMLButtonElement> & { ref?: React.Ref<HTMLButtonElement> };
@@ -163,6 +168,9 @@ export const StepCard = memo(function StepCard({
   selected,
   dimmed,
   changed,
+  modelProvider,
+  modelLabel,
+  onModel,
   children,
   buttonProps,
 }: StepCardProps) {
@@ -223,6 +231,18 @@ export const StepCard = memo(function StepCard({
               )}
               {compact && !follow && live && live.total > 0 && (
                 <span className="shrink-0 text-micro font-semibold tabular-nums">{countText(live.total, context.locale)}</span>
+              )}
+              {modelProvider && onModel && (
+                <button
+                  type="button"
+                  data-slot="step-model"
+                  aria-label={modelLabel}
+                  title={modelLabel}
+                  onClick={() => onModel(step.key)}
+                  className="pointer-events-auto -m-0.5 shrink-0 self-center rounded-xs p-0.5 hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+                >
+                  <ProviderLogo provider={modelProvider} className="size-3" />
+                </button>
               )}
             </div>
             <div className="flex min-w-0 items-center gap-1.5 text-caption leading-4 text-muted-foreground">

@@ -55,7 +55,7 @@ import { ViewTools } from "./view-tools";
 
 const LAYOUTS = ["map", "board", "list"] as const;
 /** Every parameter that says where in the factory one is. None of them: a bare door. */
-const PLACE_PARAMS = ["factory", "project", "view", "layout", "task", "step", "measures", "edit", "new"];
+const PLACE_PARAMS = ["factory", "project", "view", "layout", "task", "step", "measures", "edit", "new", "show"];
 
 /** The segment a board or list preference belongs under. */
 const familyOf = (mode: ViewMode): "board" | "list" => (mode === "board" || mode === "swimlane" ? "board" : "list");

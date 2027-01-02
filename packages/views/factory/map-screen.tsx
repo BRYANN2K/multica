@@ -8,13 +8,18 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@multica/core/auth";
+import { useConfigStore } from "@multica/core/config";
 import { useFactoryUiStore } from "@multica/core/factory-ui";
 import { useWorkspaceId } from "@multica/core/hooks";
+import { laneTakesStep, stepChoice } from "@multica/core/model-settings";
 import { issueDetailOptions, issueTimelineOptions } from "@multica/core/issues/queries";
 import type { FactoryTask, FactoryTaskState, FactoryWorkflow } from "@multica/core/types";
 import { Button } from "@multica/ui/components/ui/button";
 import { Spinner } from "@multica/ui/components/ui/spinner";
+import { SegmentedToggle } from "../common/segmented-toggle";
 import { useT } from "../i18n";
+import { useStepModelDialog } from "../model-setting/step-dialog";
+import { ModelsTable } from "../model-setting/table";
 import { useWindowHost } from "../window/window-host";
 import { FactoryMap } from "./factory-map";
 import { durationText, hueOf, sinceSeconds } from "./format";
@@ -60,6 +65,9 @@ export function MapScreen({ workflow, projectId }: { workflow: FactoryWorkflow; 
   const names = useFactoryNames();
   const days = useFactoryUiStore((s) => s.days);
   const model = useFactoryModel(workflow);
+  const { t: tm } = useT("model");
+  const modelsSupported = useConfigStore((s) => s.modelSettingsSupported);
+  const showModels = modelsSupported && url.params.get("show") === "models";
   const live = useFactoryLive(workflow, { projectId, days });
 
   const taskId = url.params.get("task");
@@ -109,6 +117,29 @@ export function MapScreen({ workflow, projectId }: { workflow: FactoryWorkflow; 
       onToggleZone: () => {},
     }),
     [taskId, locale, me, names.agents, open, followTask],
+  );
+
+  // A step's mark says which tool its runs are set to; the step's machine is
+  // asked for its models only once the dialog opens.
+  const stepModels = useStepModelDialog(workflow);
+  const { agentOf, catalogFor, openFor } = stepModels;
+  const marks = useMemo(
+    () =>
+      modelsSupported
+        ? {
+            of: (key: string, laneKey: string) => {
+              const found = workflow.steps.find((s) => s.status_key === key);
+              const agentId = agentOf(found);
+              if (!found || !agentId || !laneTakesStep(found, laneKey)) return null;
+              const catalog = catalogFor(agentId);
+              const shown = stepChoice(found, laneKey).setting ?? catalog.own;
+              if (!shown.provider) return null;
+              return { provider: shown.provider, label: tm(($) => $.setting.chip_label, { model: catalog.labelOf(shown) }) };
+            },
+            open: openFor,
+          }
+        : undefined,
+    [modelsSupported, workflow.steps, agentOf, catalogFor, openFor, tm],
   );
 
   const step = stepKey ? [...model.path, ...model.aside, ...(model.done ? [model.done] : [])].find((s) => s.key === stepKey) : undefined;
@@ -167,49 +198,67 @@ export function MapScreen({ workflow, projectId }: { workflow: FactoryWorkflow; 
           <Button size="xs" variant="ghost" className="ml-2" onClick={() => url.go({ task: null })}>{t(($) => $.header.back_to_live)}</Button>
         </Notice>
       )}
+      {modelsSupported && !taskId && (
+        <div className="flex shrink-0 justify-center py-3">
+          <SegmentedToggle
+            value={showModels ? "models" : "steps"}
+            options={[
+              ["steps", tm(($) => $.setting.view.steps)],
+              ["models", tm(($) => $.setting.view.models)],
+            ]}
+            onChange={(next) => url.go({ show: next === "models" ? "models" : null, step: null })}
+          />
+        </div>
+      )}
+      {stepModels.dialog}
       {taskId && issue.isError && (
         <Notice>
           {t(($) => $.follow.not_found)}
           <Button size="xs" variant="ghost" className="ml-2" onClick={() => url.swap({ task: null })}>{t(($) => $.header.back_to_live)}</Button>
         </Notice>
       )}
-      <div className="relative flex min-h-0 flex-1">
-        <FactoryMap
-          name={workflow.name}
-          model={model}
-          live={live.data}
-          context={context}
-          selected={step?.key ?? null}
-          follow={followed ? follow : undefined}
-          footer={
-            model.path.every((s) => s.key === START_KEY && s.step.handler.type === "none") ? (
-              <div className="space-y-2 px-10 pb-6 text-center">
-                <p className="text-title-sm font-semibold">{t(($) => $.map.empty_title)}</p>
-                <p className="text-body text-muted-foreground">{t(($) => $.map.empty_description)}</p>
-                <Button size="sm" onClick={() => url.go({ edit: "1" })}>{t(($) => $.header.edit)}</Button>
-              </div>
-            ) : undefined
-          }
-        />
-        {taskId && followed && (
-          <TaskFollow key={followed.id} model={model} issue={followed} history={history} state={liveState} locale={locale} side={side} onClose={() => url.go({ task: null })} />
-        )}
-        {step && !taskId && (
-          <StepSheet
-            key={step.key}
-            workflow={workflow}
+      {showModels && !taskId ? (
+        <ModelsTable workflow={workflow} />
+      ) : (
+        <div className="relative flex min-h-0 flex-1">
+          <FactoryMap
+            name={workflow.name}
             model={model}
-            step={step}
-            live={live.data?.steps.find((s) => s.status_key === step.key)}
-            projectId={projectId}
-            locale={locale}
-            me={me}
-            side={side}
-            onClose={() => url.go({ step: null })}
-            onFollow={followTask}
+            live={live.data}
+            context={context}
+            selected={step?.key ?? null}
+            follow={followed ? follow : undefined}
+            models={marks}
+            footer={
+              model.path.every((s) => s.key === START_KEY && s.step.handler.type === "none") ? (
+                <div className="space-y-2 px-10 pb-6 text-center">
+                  <p className="text-title-sm font-semibold">{t(($) => $.map.empty_title)}</p>
+                  <p className="text-body text-muted-foreground">{t(($) => $.map.empty_description)}</p>
+                  <Button size="sm" onClick={() => url.go({ edit: "1" })}>{t(($) => $.header.edit)}</Button>
+                </div>
+              ) : undefined
+            }
           />
-        )}
-      </div>
+          {taskId && followed && (
+            <TaskFollow key={followed.id} model={model} issue={followed} history={history} state={liveState} locale={locale} side={side} onClose={() => url.go({ task: null })} />
+          )}
+          {step && !taskId && (
+            <StepSheet
+              key={step.key}
+              workflow={workflow}
+              model={model}
+              step={step}
+              live={live.data?.steps.find((s) => s.status_key === step.key)}
+              projectId={projectId}
+              locale={locale}
+              me={me}
+              side={side}
+              onClose={() => url.go({ step: null })}
+              onFollow={followTask}
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 }
