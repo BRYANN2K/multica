@@ -172,7 +172,7 @@ describe("PlanRings", () => {
     );
     const popup = await open();
     expect(popup).toHaveTextContent("Used by Ada and Bo");
-    expect(popup).toHaveTextContent("Ada falls back to backup-1");
+    expect(popup).toHaveTextContent("Ada falls back to Backup 1");
     expect(popup).toHaveTextContent("12.5 left");
     expect(popup).not.toHaveTextContent("Gone");
   });

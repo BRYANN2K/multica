@@ -8,7 +8,6 @@ import { useQuery } from "@tanstack/react-query";
 import { parseModelFallbacks, runtimeSupportsModelFallback } from "@multica/core/agents";
 import { useAuthStore } from "@multica/core/auth";
 import { useWorkspacePaths } from "@multica/core/paths";
-import { providerDisplayName } from "@multica/core/runtimes";
 import { runtimeListOptions, workspaceRuntimeRateLimitsOptions } from "@multica/core/runtimes/queries";
 import type { RateLimitWindowView } from "@multica/core/runtimes/rate-limits";
 import type { Agent, AgentRuntime, RuntimeRateLimits } from "@multica/core/types";
@@ -17,6 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@multica/ui/components/
 import { Gauge } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { useT, useTimeAgo } from "../i18n";
+import { modelLabel } from "../model-setting/names";
 import { AppLink } from "../navigation";
 import { ProviderLogo } from "../runtimes/components/provider-logo";
 import {
@@ -118,7 +118,7 @@ function PlanDetails({ plan, agents, failed }: { plan: Plan; agents: readonly Ag
     const { rows, on } = parseModelFallbacks(agent.runtime_config);
     const row = rows[0];
     return row && on.quota && runtimeSupportsModelFallback(runtime)
-      ? [{ agent, model: row.model || providerDisplayName(row.provider) }]
+      ? [{ agent, model: modelLabel(row.provider, row.model) }]
       : [];
   });
   const credits = plan.credits;

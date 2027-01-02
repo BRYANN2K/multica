@@ -103,6 +103,15 @@
     "hold": {
       "why": "Aucun modèle n’a pu faire cette étape.",
       "limit": "Choisissez un autre modèle, ou relancez la tâche au retour d’un plan."
+    },
+    "level": {
+      "none": "Aucun",
+      "minimal": "Minimal",
+      "low": "Bas",
+      "medium": "Moyen",
+      "high": "Élevé",
+      "xhigh": "Très élevé",
+      "max": "Max"
     }
   }
 }

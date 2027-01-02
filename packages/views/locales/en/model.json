@@ -103,6 +103,15 @@
     "hold": {
       "why": "No model could run this step.",
       "limit": "Choose another model, or let the task go again once a plan is back."
+    },
+    "level": {
+      "none": "None",
+      "minimal": "Minimal",
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "xhigh": "Extra high",
+      "max": "Max"
     }
   }
 }

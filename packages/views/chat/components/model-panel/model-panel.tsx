@@ -21,6 +21,7 @@ import { pickModelEntry } from "../../../agents/components/inspector/thinking-pr
 import { SegmentedToggle } from "../../../common/segmented-toggle";
 import type { EffortSliderHandle } from "../../../common/effort-slider";
 import { useT } from "../../../i18n";
+import { modelLabel, useEffortName } from "../../../model-setting/names";
 import { ProviderLogo } from "../../../runtimes/components/provider-logo";
 import { buildPickUpdate, carriedLevel, groupProviders, machineLabels, type ProviderGroup } from "./choices";
 import { ModelList, SEARCH_FROM } from "./model-list";
@@ -106,7 +107,19 @@ export function ModelPanel({
   const group = groups[index];
   const runtime = group && runtimeOf(group);
   const catalog = catalogs[index];
-  const models = useMemo(() => (runtime ? (catalog?.data?.models ?? []) : []), [runtime, catalog?.data]);
+  const effortName = useEffortName();
+  // Called as everywhere else; kept between renders, the slider compares its levels.
+  const models = useMemo(
+    () =>
+      (runtime ? (catalog?.data?.models ?? []) : []).map((one) => ({
+        ...one,
+        label: modelLabel(provider, one.id, one.label),
+        ...(one.thinking
+          ? { thinking: { ...one.thinking, supported_levels: one.thinking.supported_levels.map((l) => ({ ...l, label: effortName(l.value, l.label) })) } }
+          : {}),
+      })),
+    [runtime, catalog?.data, provider, effortName],
+  );
 
   const [search, setSearch] = useState("");
   const [look, setLook] = useState<string | null>(null);
@@ -383,7 +396,7 @@ export function ModelPanel({
                 />
                 <ModelStage
                   model={model}
-                  name={entry?.label ?? ((mine && agent.model) || tAgents(($) => $.pickers.model_default))}
+                  name={entry?.label ?? (mine && agent.model ? modelLabel(provider, agent.model) : tAgents(($) => $.pickers.model_default))}
                   speeds={speeds}
                   speed={speed}
                   onSpeed={setSpeed}

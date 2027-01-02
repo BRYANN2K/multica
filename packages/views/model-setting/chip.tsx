@@ -41,8 +41,8 @@ export function ModelChipFace({ provider, label, effort, remaining, low }: Model
   return (
     <>
       <ProviderLogo provider={provider} className="size-3 shrink-0" />
-      <span className="min-w-0 truncate font-medium text-foreground">{label}</span>
-      {effort && <span className="shrink-0 font-normal text-muted-foreground">{effort}</span>}
+      <span className="shrink-0 font-medium whitespace-nowrap text-foreground">{label}</span>
+      {effort && <span className="min-w-0 truncate font-normal text-muted-foreground">{effort}</span>}
       {remaining !== undefined && (
         <span className={cn("shrink-0 font-normal tabular-nums", low ? "text-warning" : "text-muted-foreground")}>
           {t(($) => $.setting.percent, { percent: Math.round(remaining) })}

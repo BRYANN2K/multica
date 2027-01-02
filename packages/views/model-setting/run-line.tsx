@@ -3,10 +3,10 @@
 /** Which model worked on a run, and why it is not the one that was chosen. */
 
 import type { AgentTask, ModelSwitch } from "@multica/core/types";
-import { providerDisplayName } from "@multica/core/runtimes";
 import { cn } from "@multica/ui/lib/utils";
 import { useT } from "../i18n";
 import { ProviderLogo } from "../runtimes/components/provider-logo";
+import { modelLabel } from "./names";
 
 const REASONS: Record<string, "quota" | "outage" | "access" | "refusal"> = {
   "agent_error.provider_quota_limit": "quota",
@@ -19,7 +19,7 @@ const REASONS: Record<string, "quota" | "outage" | "access" | "refusal"> = {
 };
 
 type Worked = { provider?: string; model: string };
-const name = (row: Worked) => row.model || providerDisplayName(row.provider ?? "");
+const name = (row: Worked) => modelLabel(row.provider ?? "", row.model);
 
 /** The model a run worked with: what the daemon said, else the one that wrote the most. */
 function workedModel(task: AgentTask): Worked | undefined {

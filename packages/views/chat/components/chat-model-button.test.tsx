@@ -10,6 +10,7 @@ import type { Agent } from "@multica/core/types";
 import enAgents from "../../locales/en/agents.json";
 import enChat from "../../locales/en/chat.json";
 import enCommon from "../../locales/en/common.json";
+import enModel from "../../locales/en/model.json";
 
 const updateAgent = vi.hoisted(() => vi.fn());
 const setChatSessionModel = vi.hoisted(() => vi.fn());
@@ -59,7 +60,7 @@ function mount(over: Partial<Agent> = {}, status = "online", compact = false) {
   qc.setQueryData(runtimeModelsOptions("rt").queryKey, catalog as never);
   return render(
     <QueryClientProvider client={qc}>
-      <I18nProvider locale="en" resources={{ en: { chat: enChat, agents: enAgents, common: enCommon } }}>
+      <I18nProvider locale="en" resources={{ en: { chat: enChat, agents: enAgents, common: enCommon, model: enModel } }}>
         <ChatModelButton agent={{ ...agent, ...over }} compact={compact} />
       </I18nProvider>
     </QueryClientProvider>,
@@ -87,7 +88,7 @@ function mountDiscussion(discussionId: string | null, kept?: object) {
   qc.setQueryData(chatSessionsOptions("ws").queryKey, [{ id: "s1", model_override: kept ?? null }] as never);
   render(
     <QueryClientProvider client={qc}>
-      <I18nProvider locale="en" resources={{ en: { chat: enChat, agents: enAgents, common: enCommon } }}>
+      <I18nProvider locale="en" resources={{ en: { chat: enChat, agents: enAgents, common: enCommon, model: enModel } }}>
         <ModelPanelHostContext value={host(discussionId)}>
           <ChatModelButton agent={agent} />
         </ModelPanelHostContext>

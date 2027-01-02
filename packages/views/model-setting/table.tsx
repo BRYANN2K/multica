@@ -59,7 +59,7 @@ function Cell({
       )}
     >
       {shown.provider && <ProviderLogo provider={shown.provider} className="size-3.25 shrink-0" />}
-      <span className="max-w-40 shrink-0 truncate">{model}</span>
+      <span className="shrink-0">{model}</span>
       {effort && <span className="text-micro text-muted-foreground">{effort}</span>}
       {backups > 0 && (
         <span className="ml-auto pl-1 text-micro text-muted-foreground" title={t(($) => $.setting.backup_count, { count: backups })}>
