@@ -69,6 +69,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `canvas` | Design canvas of a project | A project names its live design canvas, and a studio may have its own (`core/design-canvas`, `views/projects/components/design-canvas-dialog.tsx`). It is a `design_canvas` project resource, named in the agent brief. |
 | `live-context` | Live context in the chat composer | A surface beside a chat passes what is selected there (`liveContext`); the composer shows it as a removable pill and puts one link line ahead of each message (`views/chat/components/chat-live-context.tsx`). |
 | `task-view` | Step views and task sheet | A workflow step says what the centre of a studio shows (`view`: document, changes, criteria, preview, review or release, stored with the other factory fields and edited in the step editor). The views and the task sheet are components the desktop frame mounts (`views/window/task-view`, `TaskCentre`); `apps/desktop/test/task-view-harness` shows them on synthetic data. Linear and GitHub chips and the embedded page come from the desktop app through the issue code bridge. |
+| `run-model` | The model of a step, a lane and a task | One setting (tool, model, effort, ordered backups, what to do when none can run) on a task, a step in one lane or a step; the closest wins as a whole and the agent's own comes last (`server/internal/modelsetting`, migration 1113). The server resolves it at claim and copies it onto the run; the daemon tries it with its backup code (`run-model-v1`), and an older one keeps the agent's model and the run says so. A run can wait for its plan or hold the task for a person, and a workflow can have its checks run on another model than the one that wrote the code. Screens in `views/model-setting`; `apps/desktop/test/model-harness` shows them on synthetic data. |
 | `task-frame` | Step bar, task strip and trail | For any task, the steps of its workflow with its lane, returns and holder; the open tasks of one studio of one project; the project's studios beside a task's title (`core/factory/task-steps.ts`, `views/window/task-frame`). The frame of the desktop app mounts them; `apps/desktop/test/task-frame-harness` shows them on synthetic data. |
 
 ## Shared files
@@ -148,7 +149,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/web/features/landing/i18n/zh.ts` | runtime-truth, vibe |
 | `apps/web/app/[workspaceSlug]/(dashboard)/usage/page.tsx` | factory |
 | `package.json` | window |
-| `knip.jsonc` | task-frame, task-view |
+| `knip.jsonc` | task-frame, task-view, run-model |
 | `e2e/perf/agent-recent-work.spec.ts` | window |
 | `packages/core/agents/draft.ts` | lights |
 | `packages/core/agents/index.ts` | fallback |
@@ -156,15 +157,15 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/agents/stored-draft.ts` | lights |
 | `packages/core/agents/use-workspace-agent-availability.ts` | ux |
 | `packages/core/api/client.test.ts` | diffs-pr, runfiles |
-| `packages/core/api/client.ts` | diffs-pr, annotate, runfiles, external, branch, pulls, window, factory, discussion, plan, pipeline, canvas |
-| `packages/core/api/schemas.ts` | diffs-pr, branch, pulls, runtime-truth, factory, window, discussion, plan, pipeline, canvas, task-view |
+| `packages/core/api/client.ts` | diffs-pr, annotate, runfiles, external, branch, pulls, window, factory, discussion, plan, pipeline, canvas, run-model |
+| `packages/core/api/schemas.ts` | diffs-pr, branch, pulls, runtime-truth, factory, window, discussion, plan, pipeline, canvas, task-view, run-model |
 | `packages/core/appearance/built-in-themes.ts` | look |
 | `packages/core/appearance/index.test.ts` | look |
 | `packages/core/appearance/index.ts` | look |
 | `packages/core/chat/index.ts` | chat |
 | `packages/core/chat/mutations.ts` | discussion |
 | `packages/core/chat/queries.ts` | pulls, discussion |
-| `packages/core/config/index.ts` | discussion |
+| `packages/core/config/index.ts` | discussion, run-model |
 | `packages/core/diagnostics/diagnostic-context.test.ts` | external |
 | `packages/core/diagnostics/diagnostic-context.ts` | window |
 | `packages/core/drafts/register-all-drafts.ts` | discussion |
@@ -182,7 +183,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/issues/stores/issue-sidebar-sections-persistence.test.ts` | window |
 | `packages/core/issues/stores/issue-sidebar-sections-store.ts` | window |
 | `packages/core/modals/store.ts` | window |
-| `packages/core/package.json` | runfiles, external, chat, plan, tabs, branch, pulls, window, first, factory, queue, discussion, canvas, task-frame, task-view |
+| `packages/core/package.json` | runfiles, external, chat, plan, tabs, branch, pulls, window, first, factory, queue, discussion, canvas, task-frame, task-view, run-model |
 | `packages/core/paths/paths.test.ts` | factory |
 | `packages/core/paths/paths.ts` | external, chat, factory, window |
 | `packages/core/paths/route-icons.ts` | annotate, workbench, external, plan, window |
@@ -192,7 +193,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/paths/tab-presentation.ts` | diffs-pr, workbench, external, chat, plan |
 | `packages/core/paths/tab-subject.test.ts` | chat, plan |
 | `packages/core/paths/tab-subject.ts` | diffs-pr, workbench, external, chat, plan, window |
-| `packages/core/platform/auth-initializer.tsx` | discussion |
+| `packages/core/platform/auth-initializer.tsx` | discussion, run-model |
 | `packages/core/platform/core-provider.tsx` | factory |
 | `packages/core/realtime/use-realtime-sync-task-messages.test.tsx` | runfiles |
 | `packages/core/realtime/use-realtime-sync.ts` | runfiles, pulls, window, factory, discussion |
@@ -203,13 +204,14 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/shortcuts/index.ts` | enter |
 | `packages/core/shortcuts/store.test.ts` | enter |
 | `packages/core/shortcuts/store.ts` | enter |
-| `packages/core/types/agent.ts` | runtime-truth, vibe, lights |
+| `packages/core/types/agent.ts` | runtime-truth, vibe, lights, run-model |
 | `packages/core/types/api.ts` | pipeline |
 | `packages/core/types/chat.ts` | branch, chat, factory, window, discussion |
 | `packages/core/types/events.ts` | window |
 | `packages/core/types/github.ts` | diffs-pr |
 | `packages/core/types/inbox.ts` | stalled |
-| `packages/core/types/index.ts` | diffs-pr, branch, factory, lights, discussion, pipeline, canvas |
+| `packages/core/types/index.ts` | diffs-pr, branch, factory, lights, discussion, pipeline, canvas, run-model |
+| `packages/core/types/issue-workflow.ts` | factory, pipeline, run-model |
 | `packages/core/types/issue-status.ts` | factory |
 | `packages/core/types/issue.ts` | factory |
 | `packages/core/types/project.ts` | factory, pipeline, canvas |
@@ -343,7 +345,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/issues/components/create-run-hint.tsx` | queue |
 | `packages/views/issues/components/deliverables/deliverables-section.tsx` | window |
 | `packages/views/issues/components/execution-log-section.test.tsx` | window |
-| `packages/views/issues/components/execution-log-section.tsx` | window |
+| `packages/views/issues/components/execution-log-section.tsx` | window, run-model |
 | `packages/views/issues/components/find-bar.tsx` | chat |
 | `packages/views/issues/components/index.ts` | external |
 | `packages/views/issues/components/inline-comment-run-header-lazy.test.tsx` | window |
@@ -414,7 +416,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/layout/v1-sidebar.tsx` | external, plan, tabs, window |
 | `packages/views/layout/workspace-presence-prefetch.tsx` | lights |
 | `packages/views/common/use-dialog-return-focus.ts` | window |
-| `packages/views/locales/*/*.json` | diffs-pr, annotate, calls, history, runfiles, stalled, fallback, chat, plan, tabs, ux, runtime-truth, factory, queue, window, task-frame, task-view |
+| `packages/views/locales/*/*.json` | diffs-pr, annotate, calls, history, runfiles, stalled, fallback, chat, plan, tabs, ux, runtime-truth, factory, queue, window, task-frame, task-view, run-model |
 | `packages/views/locales/*/projects.json` | canvas |
 | `packages/views/locales/en.ts` | workbench, plan, window, first, factory, queue |
 | `packages/views/locales/en/chat.json` | discussion, live-context |
@@ -463,7 +465,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/modals/quick-assignee-bar.tsx` | window |
 | `packages/views/modals/registry.tsx` | window |
 | `packages/views/navigation/types.ts` | tabs |
-| `packages/views/package.json` | runfiles, workbench, external, chat, plan, pulls, window, factory, place, queue, task-frame, task-view |
+| `packages/views/package.json` | runfiles, workbench, external, chat, plan, pulls, window, factory, place, queue, task-frame, task-view, run-model |
 | `packages/views/platform/index.ts` | diffs-pr, annotate, runfiles, workbench, external, task-view |
 | `packages/views/plugins/plugin-panel-section.tsx` | window |
 | `packages/views/projects/components/index.ts` | tabs, window |
@@ -548,11 +550,11 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/cmd/server/listeners.go` | panel |
 | `server/cmd/server/listeners_scope_test.go` | panel |
 | `server/cmd/server/private_project_routes_test.go` | runfiles, panel |
-| `server/cmd/server/router.go` | diffs-pr, runfiles, branch, panel, factory, discussion, plan, pipeline |
+| `server/cmd/server/router.go` | diffs-pr, runfiles, branch, panel, factory, discussion, plan, pipeline, run-model |
 | `server/internal/daemon/agents_probe.go` | vibe |
 | `server/internal/daemon/agents_refresh.go` | settings |
-| `server/internal/daemon/client.go` | runfiles, fallback, branch, pickup, factory |
-| `server/internal/daemon/client_test.go` | fallback |
+| `server/internal/daemon/client.go` | runfiles, fallback, branch, pickup, factory, run-model |
+| `server/internal/daemon/client_test.go` | fallback, run-model |
 | `server/internal/daemon/config.go` | vibe |
 | `server/internal/daemon/daemon.go` | runfiles, fallback, branch, runtime-truth, vibe, pickup, factory |
 | `server/internal/daemon/execenv/context.go` | vibe |
@@ -570,18 +572,18 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/daemon/rate_limits.go` | fallback, runtime-truth |
 | `server/internal/daemon/rate_limits_test.go` | fallback |
 | `server/internal/daemon/terminal_report_queue.go` | branch |
-| `server/internal/daemon/types.go` | fallback, branch |
+| `server/internal/daemon/types.go` | fallback, branch, run-model |
 | `server/internal/daemon/wakeup.go` | runfiles, pickup, factory |
 | `server/internal/daemon/wsrpc.go` | pickup |
 | `server/internal/daemonws/hub.go` | runfiles, factory |
 | `server/internal/daemonws/notifier.go` | runfiles |
-| `server/internal/handler/agent.go` | branch, lights |
+| `server/internal/handler/agent.go` | branch, lights, run-model |
 | `server/internal/handler/agent_names_test.go` | factory, lights |
 | `server/internal/handler/chat.go` | branch, factory, discussion |
 | `server/internal/handler/chat_wakeup.go` | pulls |
 | `server/internal/handler/comment_reply_actions.go` | factory |
-| `server/internal/handler/config.go` | discussion |
-| `server/internal/handler/daemon.go` | stalled, branch, pickup, discussion |
+| `server/internal/handler/config.go` | discussion, run-model |
+| `server/internal/handler/daemon.go` | stalled, branch, pickup, discussion, run-model |
 | `server/internal/handler/github.go` | diffs-pr, factory |
 | `server/internal/handler/github_local_pr.go` | pulls, factory |
 | `server/internal/handler/github_test.go` | diffs-pr |
@@ -593,7 +595,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/handler/issue_status.go` | factory |
 | `server/internal/handler/issue_table_rows.go` | factory |
 | `server/internal/handler/issue_wakeup_test.go` | factory |
-| `server/internal/handler/issue_workflow.go` | factory, pipeline, task-view |
+| `server/internal/handler/issue_workflow.go` | factory, pipeline, task-view, run-model |
 | `server/internal/handler/issue_workflow_entry.go` | factory |
 | `server/internal/handler/pr_auto_complete.go` | factory |
 | `server/internal/handler/project.go` | pipeline |
@@ -621,7 +623,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/service/issue.go` | factory, pipeline |
 | `server/internal/service/issue_wakeup.go` | stalled |
 | `server/internal/service/runtime_teardown.go` | branch, discussion |
-| `server/internal/service/task.go` | choices, factory, discussion |
+| `server/internal/service/task.go` | choices, factory, discussion, run-model |
 | `server/pkg/agent/agent.go` | branch, vibe, factory |
 | `server/pkg/agent/antigravity.go` | runtime-truth |
 | `server/pkg/agent/antigravity_catalog_unix_test.go` | runtime-truth |
@@ -647,7 +649,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/pkg/agent/thinking_test.go` | runtime-truth |
 | `server/pkg/agent/warm_pool.go` | factory |
 | `server/pkg/db/generated/account_deletion.sql.go` | discussion |
-| `server/pkg/db/generated/agent.sql.go` | lights, discussion |
+| `server/pkg/db/generated/agent.sql.go` | lights, discussion, run-model |
 | `server/pkg/db/generated/chat.sql.go` | factory, discussion |
 | `server/pkg/db/generated/comment_delivery_obligation.sql.go` | lights |
 | `server/pkg/db/generated/github.sql.go` | pulls, factory |
@@ -657,7 +659,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/pkg/db/generated/issue_description_collab.sql.go` | factory |
 | `server/pkg/db/generated/issue_property.sql.go` | factory |
 | `server/pkg/db/generated/issue_workflow.sql.go` | factory, pipeline |
-| `server/pkg/db/generated/models.go` | runfiles, branch, panel, factory, lights, discussion, pipeline |
+| `server/pkg/db/generated/models.go` | runfiles, branch, panel, factory, lights, discussion, pipeline, run-model |
 | `server/pkg/db/generated/pr_automation.sql.go` | factory |
 | `server/pkg/db/generated/project.sql.go` | pipeline |
 | `server/pkg/db/generated/project_member.sql.go` | pipeline |
@@ -672,7 +674,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/pkg/db/generated/wakeup.sql.go` | stalled, factory |
 | `server/pkg/db/generated/workspace.sql.go` | branch, panel |
 | `server/pkg/db/generated/workspace_delete.sql.go` | runfiles, branch, panel |
-| `server/pkg/db/queries/agent.sql` | lights, discussion |
+| `server/pkg/db/queries/agent.sql` | lights, discussion, run-model |
 | `server/pkg/db/queries/chat.sql` | factory, discussion |
 | `server/pkg/db/queries/github.sql` | pulls |
 | `server/pkg/db/queries/issue.sql` | factory |
