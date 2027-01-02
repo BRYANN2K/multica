@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import type { Project } from "@multica/core/types";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { Button } from "@multica/ui/components/ui/button";
+import { Checkbox } from "@multica/ui/components/ui/checkbox";
 import { Input } from "@multica/ui/components/ui/input";
 import { Switch } from "@multica/ui/components/ui/switch";
 import { Textarea } from "@multica/ui/components/ui/textarea";
@@ -136,7 +137,7 @@ export function FactorySettings({
                 {t(($) => $.editor.lane_default)}
               </label>
               <label className="flex items-center gap-2 text-caption text-muted-foreground">
-                <input type="checkbox" checked={!!lane.upkeep} disabled={!canEdit} onChange={(e) => edit((now) => setUpkeepLane(now, e.target.checked ? lane.key : null))} />
+                <Checkbox checked={!!lane.upkeep} disabled={!canEdit} onCheckedChange={(on) => edit((now) => setUpkeepLane(now, on ? lane.key : null))} />
                 {t(($) => $.editor.lane_upkeep)}
               </label>
             </li>

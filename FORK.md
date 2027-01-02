@@ -639,6 +639,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/handler/autopilot_origin.go` | automations |
 | `server/internal/handler/chat.go` | branch, factory, discussion |
 | `server/internal/handler/chat_wakeup.go` | pulls |
+| `server/internal/handler/comment.go` | task-chat |
 | `server/internal/handler/comment_reply_actions.go` | factory |
 | `server/internal/handler/config.go` | discussion, run-model |
 | `server/internal/handler/daemon.go` | stalled, branch, pickup, discussion, automations, run-model, dossier |
@@ -737,6 +738,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/pkg/db/generated/runtime.sql.go` | lights, discussion |
 | `server/pkg/db/generated/search_index.sql.go` | factory, pipeline, handoffs, automations |
 | `server/pkg/db/generated/storage_cleanup.sql.go` | panel, handoffs, automations |
+| `server/pkg/db/generated/supplement.sql.go` | task-chat |
 | `server/pkg/db/generated/system_wakeup.sql.go` | factory |
 | `server/pkg/db/generated/task_cleanup.sql.go` | discussion |
 | `server/pkg/db/generated/wakeup.sql.go` | stalled, factory |
