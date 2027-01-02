@@ -89,7 +89,7 @@ export function TaskCentre(props: TaskCentreProps) {
           <ViewFailed title={t(($) => $.view.task_missing)} onRetry={() => void query.refetch()} />
         )
       ) : sheet ? (
-        <TaskSheet key={issue.id} issue={issue} guest={guest} onOpenChat={props.onOpenChat} />
+        <TaskSheet key={issue.id} issue={issue} guest={guest} onOpenChat={props.onOpenChat} actionsElsewhere={props.actionsElsewhere} />
       ) : (
         <StepCentre key={issue.id} {...props} issue={issue} guest={guest} />
       )}

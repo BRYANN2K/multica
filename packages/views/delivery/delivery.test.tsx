@@ -348,6 +348,23 @@ describe("the sheet's path", () => {
     expect(useModalStore.getState().modal).toBe("issue-ask-back");
   });
 
+  it("leaves the doors to the header and the chat where they are shown there", async () => {
+    show(<TaskCentre issueId="issue-1" lookedAt={null} onLook={noop} sheet onSheetChange={noop} actionsElsewhere />, {
+      readLinks: async () =>
+        links({
+          came_from: [link()],
+          path: [
+            { ...linkIssue(40, { workflow_id: "wf-st-a" }), relation: "before", kind: "passed" },
+            { ...linkIssue(74, { id: "issue-1" }), relation: "self" },
+          ],
+        }),
+    });
+    const path = await screen.findByRole("region", { name: "Path through the studios" }, TEXT);
+    expect(await within(path).findByText("From ABC-40", {}, TEXT)).toBeDefined();
+    expect(within(path).queryByRole("button", { name: "Pass on..." })).toBeNull();
+    expect(within(path).queryByRole("button", { name: "Go back with a question..." })).toBeNull();
+  });
+
   it.each([
     ["an old server", { readLinks: async () => NO_LINKS }, {}],
     ["a guest", {}, { role: "guest" as const }],
