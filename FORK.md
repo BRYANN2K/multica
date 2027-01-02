@@ -110,9 +110,10 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/desktop/src/renderer/src/components/desktop-layout-v1.test.tsx` | diffs-pr, workbench, plan, window |
 | `apps/desktop/src/renderer/src/components/desktop-layout.search-workspace.test.tsx` | diffs-pr, workbench, plan |
 | `apps/desktop/src/renderer/src/components/desktop-layout.test.tsx` | diffs-pr, workbench, plan, window |
-| `apps/desktop/src/renderer/src/components/desktop-layout.tsx` | diffs-pr, workbench, plan, window, studio-page |
+| `apps/desktop/src/renderer/src/components/desktop-layout.tsx` | diffs-pr, workbench, plan, window, studio-page, canvas-live |
 | `apps/desktop/src/renderer/src/components/desktop-layout.workspace-gate.test.tsx` | diffs-pr, workbench, plan, window |
 | `apps/desktop/src/renderer/src/components/document-title-sync.test.tsx` | window |
+| `apps/desktop/src/renderer/src/components/entity-window.tsx` | canvas-live |
 | `apps/desktop/src/renderer/src/components/tab-bar.test.tsx` | tabs, ux |
 | `apps/desktop/src/renderer/src/components/tab-bar.tsx` | workbench, tabs, ux, window |
 | `apps/desktop/src/renderer/src/components/workspace-route-layout.test.tsx` | annotate, runfiles |
