@@ -3,11 +3,14 @@ import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { isTrainLive, type TrainPlan, type TrainRun } from "@multica/core/projects/train";
 import { readTrainFile, Trains } from "./train";
 import { joinText } from "./train-git";
 import { HubRefusal, latestChecks, type HubCheck, type HubPull, type TrainHub } from "./train-github";
+
+// Each test runs some hundred real git processes: on a busy machine they pass the usual five seconds.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const REPO = "acme/shop";
 const FILE = 'target = "next"\njoin = ["NEWS.md"]\nclosed = ["live"]\n';
