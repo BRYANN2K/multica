@@ -29,11 +29,12 @@ afterEach(() => {
 
 const row = (provider: string, model: string, thinking_level = "") => ({ provider, model, thinking_level });
 
-function open(options: ModelFixtureOptions = {}, view: { query?: string; chip?: boolean } = {}) {
+function open(options: ModelFixtureOptions = {}, view: { query?: string; chip?: boolean; person?: boolean } = {}) {
   const fixture = modelFixture(options);
+  if (view.person) Object.assign(fixture.data.issue, { assignee_type: "member", assignee_id: "user-1" });
   render(
     <ModelWorkspace fixture={fixture} locale="en" query={view.query ?? "show=models"}>
-      {view.chip ? <TaskModelChip issueId="issue-1" /> : undefined}
+      {view.chip ? <TaskModelChip issueId="issue-1" writesTo={{ type: "agent", id: "agent-1" }} /> : undefined}
     </ModelWorkspace>,
   );
   return { ...fixture, user: { click: async (element: Element) => void fireEvent.click(element) } };
@@ -161,6 +162,16 @@ describe("the chip under a task's message box", () => {
     expect(writes.task[0]).toMatchObject({ statusKey: "assemble", setting: row("claude", "atlas-large", "max") });
     expect(writes.workflow).toHaveLength(0);
     expect(await screen.findByRole("button", { name: "Atlas L, chosen for this task" })).toBeTruthy();
+  });
+
+  it("shows the model of who reads the message while a person has the task, for this task only", async () => {
+    const { user, writes } = open({}, { chip: true, person: true });
+    await user.click(await screen.findByRole("button", { name: /^Atlas L, the agent/ }));
+    expect(screen.queryByRole("button", { name: "All Courante tasks" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: /Delta/ }));
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    await waitFor(() => expect(writes.task).toHaveLength(1));
+    expect(writes.workflow).toHaveLength(0);
   });
 
   it("chooses for every task of its lane", async () => {
