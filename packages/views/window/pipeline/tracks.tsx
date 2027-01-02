@@ -21,11 +21,11 @@ import { Slide } from "../slide";
 import { Marks, studioColor, useStatusLook } from "./look";
 import { useLinks, useTaskFacts, type Pipeline, type PipelineTask, type TaskFacts } from "./use-pipeline";
 
-const ROW = 42;
-const HEAD = 44;
+const ROW = 50;
+const HEAD = 46;
 /** Width of the names, in pixels; the marks take the rest. */
-const NAMES = 200;
-const GAP = 12;
+const NAMES = 228;
+const GAP = 14;
 /** What a column needs: its chip, then a sliver for each step. */
 const minWidth = (steps: number) => 110 + steps * 8;
 

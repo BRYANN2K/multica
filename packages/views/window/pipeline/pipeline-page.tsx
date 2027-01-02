@@ -119,7 +119,7 @@ function Header({
     : { href: `${paths.projectFactory(project.id)}?edit=1`, label: t(($) => $.pipeline.edit_workflow) };
 
   return (
-    <header className="flex min-h-13 shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border px-3.5 py-2">
+    <header className="flex min-h-13 shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border px-4 py-2">
       <SegmentedToggle<PipelineLayout>
         value={layout}
         onChange={(next) => setLayout(project.id, next)}
