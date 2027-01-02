@@ -8,6 +8,7 @@ import type { DesignCanvasSurfaceHandle } from "@multica/views/platform";
 import { DESIGN_CANVAS_PARTITION, type ForkDesignCanvasApi } from "@shared/design-canvas";
 import {
   DesignCanvasHost,
+  DesignCanvasProvider,
   DesignCanvasSurface,
   useDesignCanvasPoolStore,
 } from "./index";
@@ -120,6 +121,12 @@ afterEach(() => {
 });
 
 describe("DesignCanvasHost and DesignCanvasSurface", () => {
+  it("leaves the live canvases to the layout: the provider mounts none of its own", () => {
+    act(() => useDesignCanvasPoolStore.getState().mountSlot({ canvasUrl: A, issueId: "i1" }));
+    const { container } = render(<DesignCanvasProvider>page</DesignCanvasProvider>);
+    expect(container.innerHTML).toBe("page");
+  });
+
   it("hides without unmounting across view changes, caps at 2 live canvases, and restores evicted last URL", () => {
     const { container, rerender } = render(
       wrap(

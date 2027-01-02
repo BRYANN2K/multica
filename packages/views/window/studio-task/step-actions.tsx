@@ -162,7 +162,8 @@ function Exits({
 
   return (
     <>
-      {back && !working && (
+      {/* On the canvas the chat's card alone sends it back: the line has the canvas's own actions. */}
+      {back && !working && !canvas && (
         <Button variant="ghost" size="sm" onClick={() => askSendBack(issue.id, back as IssueStatus)}>
           <Undo2 />
           {words.back}

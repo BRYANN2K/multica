@@ -739,13 +739,14 @@
       "next_lead": "Lido da tarefa como ela está agora.",
       "next_screens": "As telas aprovadas",
       "next_screens_none": "Nenhuma tela aprovada ainda",
-      "next_criteria": "{{passed}} de {{total}} critérios atendidos",
+      "next_criteria": "Critérios atendidos: {{passed}} de {{total}}",
       "next_criteria_none": "A tarefa não lista critérios",
       "next_decided": "Decisões tomadas",
       "next_rules": "As regras de {{file}}, no pull request #{{number}}",
       "next_left": "Em aberto",
       "next_not_approved": "{{screen}}: não aprovada",
-      "next_missing": "{{screen}}: {{state}} não desenhado"
+      "next_missing": "{{screen}}: {{state}} não desenhado",
+      "next_unread": "Não foi possível ler as telas do canvas de design"
     }
   },
   "task_sheet": {

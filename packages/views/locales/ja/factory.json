@@ -714,7 +714,8 @@
       "next_rules": "プルリクエスト #{{number}} の {{file}} のルール",
       "next_left": "未完了",
       "next_not_approved": "{{screen}}: 未承認",
-      "next_missing": "{{screen}}: {{state}} が未作成"
+      "next_missing": "{{screen}}: {{state}} が未作成",
+      "next_unread": "デザインキャンバスの画面を読み込めませんでした"
     }
   },
   "task_sheet": {

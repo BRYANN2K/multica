@@ -1,12 +1,11 @@
-// Connects the desktop main-process design canvas IPC bridge and persistent
-// webview surface to `@multica/views`.
+// Connects the desktop main-process design canvas IPC bridge to `@multica/views`.
+// The live webviews are mounted once, by the desktop layout.
 
 import type { ReactNode } from "react";
 import {
   DesignCanvasHostProvider,
   type DesignCanvasHost as DesignCanvasHostBridge,
 } from "@multica/views/platform";
-import { DesignCanvasHost } from "./design-canvas-host";
 import { DesignCanvasSurface } from "./design-canvas-surface";
 
 const api = () => window.desktopAPI?.designCanvas;
@@ -31,12 +30,7 @@ export const DESKTOP_DESIGN_CANVAS_HOST: DesignCanvasHostBridge = {
     api()?.approveFrame(req) ?? Promise.resolve({ ok: false, kind: "offline" }),
 };
 
-/** Provides the design canvas host bridge and mounts the persistent webview host. */
+/** Provides the design canvas host bridge. */
 export function DesignCanvasProvider({ children }: { children: ReactNode }) {
-  return (
-    <DesignCanvasHostProvider value={DESKTOP_DESIGN_CANVAS_HOST}>
-      {children}
-      <DesignCanvasHost />
-    </DesignCanvasHostProvider>
-  );
+  return <DesignCanvasHostProvider value={DESKTOP_DESIGN_CANVAS_HOST}>{children}</DesignCanvasHostProvider>;
 }

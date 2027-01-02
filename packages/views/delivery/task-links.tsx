@@ -9,6 +9,7 @@ import { useWorkspaceId } from "@multica/core/hooks";
 import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
 import type { Issue } from "@multica/core/types";
 import { useActorName } from "@multica/core/workspace/hooks";
+import { TriangleAlert } from "@multica/ui/icons";
 import { useT, useTimeAgo } from "../i18n";
 import { AppLink } from "../navigation";
 
@@ -93,13 +94,16 @@ function ContestedLines({ contested }: { contested: Contract["contested"] }) {
   const { t } = useT("dossier");
   if (contested.length === 0) return null;
   return (
-    <div data-slot="contested" className="flex min-w-0 flex-col gap-0.5 text-caption text-warning">
-      <p className="font-medium">{t(($) => $.pass.contested)}</p>
-      <ul className="flex min-w-0 flex-col gap-0.5">
-        {contested.map((c, i) => (
-          <li key={i} dir="auto" className="break-words">{t(($) => $.pass.contested_by, { section: c.section, name: c.by, text: c.text })}</li>
-        ))}
-      </ul>
+    <div data-slot="contested" className="flex min-w-0 items-start gap-2 text-caption">
+      <TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0 text-warning" />
+      <div className="min-w-0 flex-1">
+        <p className="font-medium text-warning">{t(($) => $.pass.contested)}</p>
+        <ul>
+          {contested.map((c, i) => (
+            <li key={i} dir="auto" className="break-words">{t(($) => $.pass.contested_by, { section: c.section, name: c.by, text: c.text })}</li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
@@ -120,46 +124,49 @@ const RESULT = { pass: "held", fail: "not_held" } as const;
 
 function ContractLines({ contract }: { contract: Contract }) {
   const { t } = useT("delivery");
-  const { t: dossier } = useT("dossier");
   const lists = [
-    {
-      title: dossier(($) => $.pass.contested),
-      lines: contract.contested.map((c) => dossier(($) => $.pass.contested_by, { section: c.section, name: c.by, text: c.text })),
-    },
     { title: t(($) => $.links.decided), lines: contract.decided },
     ...contract.fields.map((field) => ({ title: field.name, lines: [field.value] })),
     { title: t(($) => $.links.not_checked), lines: contract.not_checked },
   ].filter((list) => list.lines.length > 0);
-  if (contract.criteria.length + lists.length + contract.links.length === 0) return null;
+  const folded = contract.criteria.length + lists.length + contract.links.length > 0;
   return (
-    <details className="text-caption">
-      <summary className="cursor-pointer text-muted-foreground">{t(($) => $.pass.contract)}</summary>
-      <div className="mt-1.5 flex flex-col gap-2 rounded-md border p-3">
-        {contract.criteria.length > 0 && (
-          <ul aria-label={t(($) => $.pass.criteria)} className="flex flex-col gap-1">
-            {contract.criteria.map((c) => (
-              <li key={c.number} className="flex min-w-0 gap-2">
-                <span className="shrink-0 font-medium tabular-nums">{c.number}</span>
-                <span dir="auto" className="min-w-0 flex-1 break-words">{c.text}</span>
-                <span className="shrink-0 text-muted-foreground">{t(($) => $.pass[RESULT[c.result as keyof typeof RESULT] ?? "unverified"])}</span>
-              </li>
+    <>
+      {/* Not folded: whoever receives the task has to settle it. */}
+      {contract.contested.length > 0 && (
+        <div className="rounded-md bg-warning/10 px-3 py-2"><ContestedLines contested={contract.contested} /></div>
+      )}
+      {folded && (
+        <details className="text-caption">
+          <summary className="cursor-pointer text-muted-foreground">{t(($) => $.pass.contract)}</summary>
+          <div className="mt-1.5 flex flex-col gap-2 rounded-md border p-3">
+            {contract.criteria.length > 0 && (
+              <ul aria-label={t(($) => $.pass.criteria)} className="flex flex-col gap-1">
+                {contract.criteria.map((c) => (
+                  <li key={c.number} className="flex min-w-0 gap-2">
+                    <span className="shrink-0 font-medium tabular-nums">{c.number}</span>
+                    <span dir="auto" className="min-w-0 flex-1 break-words">{c.text}</span>
+                    <span className="shrink-0 text-muted-foreground">{t(($) => $.pass[RESULT[c.result as keyof typeof RESULT] ?? "unverified"])}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {lists.map((list, i) => (
+              <div key={i}>
+                <p className="font-medium text-muted-foreground">{list.title}</p>
+                {list.lines.map((line, j) => (
+                  <p key={j} dir="auto" className="break-words whitespace-pre-wrap">{line}</p>
+                ))}
+              </div>
             ))}
-          </ul>
-        )}
-        {lists.map((list, i) => (
-          <div key={i}>
-            <p className="font-medium text-muted-foreground">{list.title}</p>
-            {list.lines.map((line, j) => (
-              <p key={j} dir="auto" className="break-words whitespace-pre-wrap">{line}</p>
+            {contract.links.map((link) => (
+              <a key={link.url} href={link.url} target="_blank" rel="noreferrer noopener" className="truncate hover:underline">
+                {link.label || link.url}
+              </a>
             ))}
           </div>
-        ))}
-        {contract.links.map((link) => (
-          <a key={link.url} href={link.url} target="_blank" rel="noreferrer noopener" className="truncate hover:underline">
-            {link.label || link.url}
-          </a>
-        ))}
-      </div>
-    </details>
+        </details>
+      )}
+    </>
   );
 }

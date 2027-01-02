@@ -807,7 +807,8 @@
       "next_rules": "Правила из {{file}} в pull request #{{number}}",
       "next_left": "Осталось открытым",
       "next_not_approved": "{{screen}}: не одобрен",
-      "next_missing": "{{screen}}: состояние «{{state}}» не нарисовано"
+      "next_missing": "{{screen}}: состояние «{{state}}» не нарисовано",
+      "next_unread": "Не удалось прочитать экраны с холста дизайна"
     }
   },
   "task_sheet": {

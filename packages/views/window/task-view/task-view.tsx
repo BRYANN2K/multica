@@ -148,7 +148,8 @@ function StepCentre({ issue, guest, lookedAt, onLook, onSheetChange, onOpenChat,
   return (
     <div data-view={kind} className="flex min-h-0 flex-1 flex-col">
       {past && <AfterTheFact looked={stepName(stepKey)} current={stepName(issue.status)} onBack={() => onLook(null)} />}
-      {!past && !guest && <ReceivedContested issue={issue} />}
+      {/* A dossier says it in its own sections, as it stands now. */}
+      {!past && !guest && kind !== "dossier" && <ReceivedContested issue={issue} />}
       {guest && !guests ? (
         <ViewEmpty
           icon={Lock}
@@ -164,6 +165,7 @@ function StepCentre({ issue, guest, lookedAt, onLook, onSheetChange, onOpenChat,
           key={`${kind}:${stepKey}`}
           issue={issue}
           stepName={stepName(stepKey)}
+          stepKey={stepKey}
           readOnly={past || guest}
           actionsElsewhere={actionsElsewhere}
           guest={guest}

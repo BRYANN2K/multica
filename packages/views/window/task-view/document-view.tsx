@@ -1,8 +1,13 @@
 "use client";
 
-/** The task's document: its request, its criteria and what it delivered. */
+/**
+ * The task's document: its request, its criteria and what it delivered. Once the
+ * task went through the live design canvas, what it designed is the document.
+ */
 
 import { useQuery } from "@tanstack/react-query";
+import { followsCanvas } from "@multica/core/factory/step-view";
+import { workflowForLane } from "@multica/core/factory/task-steps";
 import { issueTimelineOptions } from "@multica/core/issues/queries";
 import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
 import { FileText, Package } from "@multica/ui/icons";
@@ -12,11 +17,20 @@ import { CriteriaSection } from "../../issues/components/criteria/criteria-secti
 import { useNavigation } from "../../navigation";
 import { DeliverableFiles, useDeliverables } from "./sheet/deliverables";
 import { TaskDescription } from "./sheet/description";
-import { CanvasFramesSection } from "./canvas-docs-view";
+import { CanvasDocumentsView, CanvasFramesSection } from "./canvas-docs-view";
+import { useProjectCanvas } from "./use-design-docs";
 import { ViewBox, ViewFailed, ViewLoading, ViewPage } from "./shell";
 import type { TaskViewProps } from "./types";
 
-export function DocumentView({ issue, stepName, readOnly, guest, onOpenSheet }: TaskViewProps) {
+export function DocumentView(props: TaskViewProps) {
+  const { issue, stepKey = issue.status } = props;
+  const { workflow, canvasUrl, resources } = useProjectCanvas(issue);
+  const designed = !!workflow && followsCanvas(workflowForLane(workflow, issue.lane_key, issue.status).steps as { status_key: string; view?: string }[], stepKey);
+  if (designed && issue.project_id && resources.isPending) return <ViewLoading />;
+  return designed && canvasUrl ? <CanvasDocumentsView {...props} /> : <TaskDocument {...props} />;
+}
+
+function TaskDocument({ issue, stepName, readOnly, guest, onOpenSheet }: TaskViewProps) {
   const { t } = useT("factory");
   const paths = useWorkspacePaths();
   const { push } = useNavigation();

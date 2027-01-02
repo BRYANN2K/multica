@@ -32,12 +32,14 @@ import { useTaskWorkflow } from "../issues/components/task-flow";
 import { useTaskStepLabel } from "../issues/utils/step-label";
 import { StepMark } from "../window/task-frame/step-mark";
 import type { Studio } from "../window/studio/use-studios";
+import { useDesignHandoff } from "../window/task-view/use-design-handoff";
 import { TaskLink } from "./findings";
 import { usePipelineStudios } from "./use-studio";
 
 /** What would leave, in a few lines. */
-export function LeavingSummary({ leaving }: { leaving: Leaving }) {
+export function LeavingSummary({ leaving, screens = [] }: { leaving: Leaving; /** Approved on the design canvas. */ screens?: readonly { label: string }[] }) {
   const { t } = useT("dossier");
+  const { t: tFactory } = useT("factory");
   const line = (body: string) => body.replace(/(\*\*|__|`)(.+?)\1/g, "$2").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/^\s*[-*]\s+/gm, "").replace(/\s*\n+\s*/g, " · ");
   const rows: { key: string; label: string; value: React.ReactNode; warn?: boolean }[] = [
     // First: the list scrolls, and this is what a person should not miss.
@@ -76,6 +78,7 @@ export function LeavingSummary({ leaving }: { leaving: Leaving }) {
       : [{ key: "criteria", label: t(($) => $.pass.criteria, { count: 0 }), value: t(($) => $.pass.no_criteria), warn: true }]),
     ...leaving.decided.map((d, i) => ({ key: `d${i}`, label: d.section, value: [d.choice, d.reason].filter(Boolean).join(" · ") })),
     ...leaving.texts.map((s) => ({ key: s.key, label: s.title, value: <span className="line-clamp-2">{line(s.body)}</span> })),
+    ...(screens.length > 0 ? [{ key: "screens", label: tFactory(($) => $.view.canvas_docs.next_screens), value: screens.map((s) => s.label).join(", ") }] : []),
     ...(leaving.unchecked.length > 0
       ? [{ key: "unchecked", label: t(($) => $.pass.unchecked), value: leaving.unchecked.join(" · "), warn: true }]
       : []),
@@ -132,7 +135,10 @@ export function PassOn({ issue, onDone }: { issue: Issue; onDone?: () => void })
   const [done, setDone] = useState<Record<string, HandoffIssueRef>>({});
   const [failed, setFailed] = useState<Record<string, string>>({});
 
-  const leaving = dossierLeaving(parseDossier(issue.description).sections);
+  const design = useDesignHandoff(issue);
+  const screens = design.contract?.links ?? [];
+  const written = dossierLeaving(parseDossier(issue.description).sections);
+  const leaving = { ...written, unchecked: [...written.unchecked, ...(design.contract?.not_checked ?? [])] };
   const made = (studio: Studio) => done[studio.key] ?? taskIn(studio);
   const chosen = others.filter((s) => !made(s) && (picked ?? (next ? [next.key] : [])).includes(s.key));
   const isAside = (status: string) => categoryOf(status) === "closed";
@@ -146,11 +152,11 @@ export function PassOn({ issue, onDone }: { issue: Issue; onDone?: () => void })
       .then(onDone, (error: unknown) => toast.error(t(($) => $.pass.move_failed), { description: clientErrorMessage(error) }));
 
   const go = async () => {
-    if (sending.current || chosen.length === 0) return;
+    if (sending.current || design.loading || chosen.length === 0) return;
     sending.current = true;
     setBusy(true);
     setFailed({});
-    const contract = dossierContract(leaving, workflow?.contract_fields);
+    const contract = dossierContract({ ...leaving, links: [...screens, ...leaving.links] }, workflow?.contract_fields);
     // One after the other: a refusal by one studio stops none of the others, and what was made stays made.
     for (const studio of chosen) {
       try {
@@ -170,7 +176,7 @@ export function PassOn({ issue, onDone }: { issue: Issue; onDone?: () => void })
 
   return (
     <div data-slot="dossier-pass-on" className="flex min-w-0 flex-col gap-3">
-      <LeavingSummary leaving={leaving} />
+      <LeavingSummary leaving={leaving} screens={screens} />
       {others.length > 0 && inPipeline && supported && (
         <fieldset className="flex min-w-0 flex-col gap-1.5">
           <legend className="mb-1.5 text-label font-medium">{t(($) => $.pass.to)}</legend>
@@ -236,7 +242,7 @@ export function PassOn({ issue, onDone }: { issue: Issue; onDone?: () => void })
           </Button>
         )}
         {inPipeline && others.length > 0 && supported && (
-          <Button size="sm" className="ml-auto" disabled={busy || chosen.length === 0} onClick={() => void go()}>
+          <Button size="sm" className="ml-auto" disabled={busy || design.loading || chosen.length === 0} onClick={() => void go()}>
             {busy ? <Spinner className="size-3.5" /> : <ArrowRight aria-hidden />}
             {chosen.length === 0
               ? t(($) => $.pass.go_none)
