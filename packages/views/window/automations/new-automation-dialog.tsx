@@ -11,6 +11,7 @@ import { useCreateAutomationDraft } from "@multica/core/autopilots/watch";
 import { isAgentRuntimeBound } from "@multica/core/agents";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { projectListOptions } from "@multica/core/projects/queries";
+import { isImeComposing } from "@multica/core/utils";
 import { agentListOptions } from "@multica/core/workspace/queries";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { ArrowUp } from "@multica/ui/icons";
@@ -114,7 +115,8 @@ export function NewAutomationDialog({
             placeholder={t(($) => $.new.placeholder)}
             onChange={(event) => setWords(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+              if (isImeComposing(event)) return;
+              if (event.key !== "Enter" || event.shiftKey) return;
               event.preventDefault();
               send();
             }}
@@ -134,6 +136,7 @@ export function NewAutomationDialog({
                 ) : undefined
               }
             />
+            {/* eslint-disable-next-line no-restricted-syntax -- the composer send button */}
             <Button size="icon-sm" className="rounded-full" aria-label={t(($) => $.new.send)} disabled={!ready} onClick={send}>
               {create.isPending ? <Spinner aria-hidden className="size-3.5" /> : <ArrowUp aria-hidden />}
             </Button>

@@ -5,6 +5,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { useUpdateAutopilot } from "@multica/core/autopilots";
 import { FINDING_SEVERITIES, useSetFindingPolicy } from "@multica/core/autopilots/watch";
+import { isImeComposing } from "@multica/core/utils";
 import type { Autopilot, FindingPolicy, FindingPolicyPatch, FindingSeverity } from "@multica/core/types";
 import { Bell, Copy, FilePlus2, ListOrdered, type IconComponent } from "@multica/ui/icons";
 import { Switch } from "@multica/ui/components/ui/switch";
@@ -166,6 +167,7 @@ function Cap({
       onChange={(event) => setText(event.target.value)}
       onBlur={commit}
       onKeyDown={(event) => {
+        if (isImeComposing(event)) return;
         if (event.key === "Enter") event.currentTarget.blur();
         if (event.key === "ArrowUp" || event.key === "ArrowDown") {
           event.preventDefault();
