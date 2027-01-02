@@ -293,6 +293,7 @@
     "zone_removed": "Zona removida: {{name}}",
     "zone_changed": "Zona alterada: {{name}}",
     "after_merge": "Para onde vão as tarefas após o merge",
+    "passing": "O que acontece com uma tarefa repassada",
     "view": "{{name}}: o que o centro mostra",
     "starting_points": "Pontos de partida alterados"
   },

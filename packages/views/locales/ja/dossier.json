@@ -33,7 +33,17 @@
     "move_up": "上へ",
     "move_down": "下へ",
     "remove": "{{name}}を削除",
-    "invalid": "「{{name}}」には名前が、各項目には固有のキーが必要です。"
+    "invalid": "「{{name}}」には名前が、各項目には固有のキーが必要です。",
+    "passing": "タスクを引き継ぐとき",
+    "passing_to": "タスクの移動先",
+    "passing_stay": "今のステップのまま",
+    "contract": "引き継ぐ内容",
+    "contract_name": "項目の名前",
+    "contract_add": "項目を追加",
+    "contract_new": "新しい項目",
+    "contract_remove": "{{name}} を削除",
+    "contract_key": "キーが「{{key}}」のセクションの内容が入ります。",
+    "contract_invalid": "各項目には名前と固有のキーが必要です。"
   },
   "kind": {
     "text": "テキスト",
@@ -42,7 +52,9 @@
     "criteria": "基準",
     "sources": "出典",
     "findings": "指摘事項",
-    "unchecked": "未確認"
+    "unchecked": "未確認",
+    "code": "読んだコード",
+    "diagram": "図"
   },
   "templates": {
     "feature": {
@@ -59,6 +71,14 @@
         "sources": {
           "title": "既存のもの",
           "help": "読んだリンクと、その内容。"
+        },
+        "code": {
+          "title": "コードベース",
+          "help": "読んだファイル、その役割、変更が必要かどうか。"
+        },
+        "diagram": {
+          "title": "システム設計",
+          "help": "誰が何をするかを順番に。新しく作るものには印を付けます。"
         },
         "options": {
           "title": "案",
@@ -222,7 +242,16 @@
     "sources_other": "出典 {{count}} 件",
     "items_other": "{{count}} 項目",
     "unchecked_other": "{{count}} 件",
+    "files_other": "{{count}} 件のファイルを確認",
+    "proposal": "提案",
     "kept": "{{count}} 件中 {{kept}} 件を採用"
+  },
+  "part": {
+    "exists": "既存",
+    "change": "変更",
+    "create": "新規作成",
+    "leads": "次へ: {{names}}",
+    "go_to": "{{name}} へ移動"
   },
   "options": {
     "chosen": "採用",

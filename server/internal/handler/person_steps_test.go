@@ -729,38 +729,52 @@ func TestPersonStepHoldsATasksLane(t *testing.T) {
 	sorts(blocked, "alltag").Want(http.StatusOK)
 }
 
-// Another starting point brings its lane, held like one set by hand.
-func TestPersonStepHoldsTheLaneOfAStartingPoint(t *testing.T) {
+// A starting point brings its lane along, so it is held to the same rule.
+func TestPersonStepHoldsATasksStartingPoint(t *testing.T) {
 	fx := newPersonFixture(t)
 	fx.lanes(t)
-	sections := []map[string]any{{"key": "schnitt", "title": "Schnitt"}}
+	point := func(key, lane string) map[string]any {
+		return map[string]any{"key": key, "name": key, "lane_key": lane,
+			"sections": []map[string]any{{"key": "notes-" + key, "title": "Notes " + key, "kind": "text"}}}
+	}
 	fx.edit(t, map[string]any{"starting_points": []map[string]any{
-		{"key": "ball", "name": "Ball", "lane_key": "gala", "sections": sections},
-		{"key": "schnell", "name": "Schnell", "lane_key": "alltag", "sections": []map[string]any{{"key": "eile", "title": "Eile"}}},
-		{"key": "offen", "name": "Offen", "sections": sections},
+		point("anlass", "gala"), point("kurz", "alltag"), point("lang", "fest"), point("offen", ""),
 	}}, "", nil)
-	start := func(id, key string) *http.Request {
+	request := func(id, key string) *http.Request {
 		return linkRequest(id, "/dossier/start", "PUT", map[string]any{"key": key})
 	}
-	byAgent := func(id, key string) *testutil.Response {
-		return testutil.Call(t, testHandler.SetIssueDossierStart, fx.by(t, start(id, key), id))
+	begins := func(id, key string) *testutil.Response {
+		return testutil.Call(t, testHandler.SetIssueDossierStart, fx.by(t, request(id, key), id))
 	}
+	written := func(id string) (text, meta string) {
+		t.Helper()
+		if err := testPool.QueryRow(context.Background(), `SELECT COALESCE(description, ''), metadata::text FROM issue WHERE id = $1`, id).Scan(&text, &meta); err != nil {
+			t.Fatal(err)
+		}
+		return text, meta
+	}
+
 	id := fx.task(t, fx.work, nil)
-	byAgent(id, "ball").Want(http.StatusOK)
+	begins(id, "anlass").Want(http.StatusOK)
 	wantLane(t, id, "gala")
-	fx.wantRefused(t, byAgent(id, "schnell"), fx.look)
+	text, meta := written(id)
+	fx.wantRefused(t, begins(id, "kurz"), fx.look)
 	wantLane(t, id, "gala")
-	var description string
-	dbfx.QueryRow(t, `SELECT description FROM issue WHERE id = $1`, id).Scan(&description)
-	if strings.Contains(description, "Eile") {
-		t.Fatalf("the refused start was laid out: %q", description)
+	if nowText, nowMeta := written(id); nowText != text || nowMeta != meta {
+		t.Fatalf("a refused start wrote %q %s", nowText, nowMeta)
 	}
-	// One without a lane leaves the task on its own.
-	byAgent(id, "offen").Want(http.StatusOK)
-	wantLane(t, id, "gala")
-	// A person begins again as they like.
-	testutil.Call(t, testHandler.SetIssueDossierStart, start(id, "schnell")).Want(http.StatusOK)
+	// The step stays ahead on the other lane, and a start without one keeps it.
+	begins(id, "lang").Want(http.StatusOK)
+	wantLane(t, id, "fest")
+	begins(id, "offen").Want(http.StatusOK)
+	wantLane(t, id, "fest")
+
+	// A person begins as they like.
+	testutil.Call(t, testHandler.SetIssueDossierStart, request(id, "kurz")).Want(http.StatusOK)
 	wantLane(t, id, "alltag")
+	if text, _ := written(id); !strings.Contains(text, "Notes kurz") {
+		t.Fatalf("the person's start was not laid out: %q", text)
+	}
 }
 
 // What counts for a lane too is where the task stands when the write has it.

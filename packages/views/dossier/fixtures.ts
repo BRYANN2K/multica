@@ -20,6 +20,8 @@ export const POINTS: StartingPoint[] = [
     sections: [
       { key: "pitch", title: "Pitch", help: "The problem, for whom, and what changes." },
       { key: "sources", title: "Already there", kind: "sources", help: "What exists, in the code and elsewhere." },
+      { key: "code", title: "Code read", kind: "code", help: "Each file, and whether it has to change." },
+      { key: "flow", title: "How it goes", kind: "diagram", help: "Who does what, in order." },
       { key: "options", title: "Ways to compare", kind: "options", help: "At least two, side by side." },
       { key: "criteria", title: "Criteria", kind: "criteria", help: "What will say that it is good." },
       { key: "appetite", title: "Appetite", help: "The size we accept." },
@@ -91,6 +93,10 @@ const BODIES: Record<string, string> = {
     "A technician who finishes an order often has a **second visit** to plan. Today they copy the customer, the place and the device by hand, and one time in five something is wrong.\n\nThe confirmed order offers to create the next request, already filled in.",
   sources:
     "- [Create an order from a request](https://example.com/shop/blob/dev/core/order.go): the same fields are copied there\n- [ABC-212 Plan a second visit](https://example.com/shop/ABC-212): asked by three people\n- [How others chain visits](https://example.org/articles/chained-visits)",
+  code:
+    "- `core/order.go` (exists) Confirms an order and keeps what was left\n- `core/request.go` (exists) Creates a request\n- `core/visit.go` (exists) Plans a visit, one at a time\n- `ui/Banner.tsx` (change) Shows the button once confirmed",
+  flow:
+    "1. **Order confirmed** never changed after\n2. **Work remains** said by the technician\n3. **Banner** shown once\n4. **Button** ui/Banner.tsx\n5. **Create the next one** (create) the missing link\n6. **Request filled in** core/request.go\n7. **Visit planned** core/visit.go\n8. **You confirm** one click",
   options:
     "### A button on the banner\n\nShown once the order is confirmed. One click, then the filled request.\n\n- Two screens to change\n- Nothing new to learn\n\n### A question when confirming\n\nThe confirmation asks whether work remains.\n\n- One screen more for everybody\n- Nobody forgets",
   criteria:
@@ -129,6 +135,20 @@ export const DOSSIER_AUDIT = dossier(
   POINTS[3],
   "Look at the whole shop before the season.",
 );
+
+/** A diagram of `count` boxes with long names, and links that are no single path. */
+export const branchingDiagram = (count: number) =>
+  composeDossier("A wide one.", [
+    {
+      key: "flow",
+      title: "Every road",
+      kind: "diagram",
+      body: Array.from({ length: count }, (_, i) => {
+        const to = i % 7 === 3 ? ` -> ${[i + 2, i + 5].filter((n) => n <= count).map((n) => `Step ${n}`).join("; ")}` : i % 11 === 10 ? " -> Step 1" : "";
+        return `- **Step ${i + 1}**${i % 5 === 4 ? " (create)" : ""} ${i % 3 ? "Zahlungsabwicklungsprüfung and what follows from it" : "short"}${to}`;
+      }).join("\n"),
+    },
+  ]);
 
 /** A dossier of `count` sections with long words in each. */
 export const longDossier = (count: number, words = 400) =>

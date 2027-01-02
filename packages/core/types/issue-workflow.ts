@@ -12,6 +12,7 @@
 
 import type { IssueStatusIcon } from "./issue-status";
 import type { ModelSetting } from "./model-setting";
+import type { ContractField } from "./handoff";
 import type { StartingPoint } from "./starting-point";
 
 export type IssueWorkflowHandlerType =
@@ -91,6 +92,9 @@ export type IssueWorkflowStepInput = ({ status_key: string } | { new_status: New
 export interface IssueWorkflowWriteRequest {
   /** How a task can begin. Omitted keeps the stored ones. */
   starting_points?: StartingPoint[];
+  /** Absent keeps what the workflow has; empty leaves a passed task on its step. */
+  handed_status_key?: string;
+  contract_fields?: ContractField[];
   name?: string;
   description?: string;
   /**

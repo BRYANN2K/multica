@@ -245,8 +245,8 @@ func (h *Handler) writeStartedIssue(w http.ResponseWriter, r *http.Request, issu
 }
 
 // SetIssueDossierStart is PUT /api/issues/{id}/dossier/start: it lays the
-// dossier out as another starting point does and takes its lane. Nothing
-// written is removed.
+// dossier out as another starting point does and takes its lane, which an agent
+// may not use to pass a person by. Nothing written is removed.
 func (h *Handler) SetIssueDossierStart(w http.ResponseWriter, r *http.Request) {
 	r = h.withWakeupActor(r)
 	issue, ok := h.loadIssueForUser(w, r, chi.URLParam(r, "id"))

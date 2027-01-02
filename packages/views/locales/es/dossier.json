@@ -33,7 +33,17 @@
     "move_up": "Subir",
     "move_down": "Bajar",
     "remove": "Quitar {{name}}",
-    "invalid": "«{{name}}» necesita un nombre, y cada una de sus partes una clave propia."
+    "invalid": "«{{name}}» necesita un nombre, y cada una de sus partes una clave propia.",
+    "passing": "Cuando una tarea se pasa a otro estudio",
+    "passing_to": "La tarea va a",
+    "passing_stay": "Se queda en su paso",
+    "contract": "Lo que lleva consigo",
+    "contract_name": "Nombre del campo",
+    "contract_add": "Añadir un campo",
+    "contract_new": "Nuevo campo",
+    "contract_remove": "Quitar {{name}}",
+    "contract_key": "Lo rellena la parte del dosier con la clave «{{key}}».",
+    "contract_invalid": "Cada campo necesita un nombre y una clave propia."
   },
   "kind": {
     "text": "Texto",
@@ -42,7 +52,9 @@
     "criteria": "Criterios",
     "sources": "Fuentes",
     "findings": "Hallazgos",
-    "unchecked": "Sin revisar"
+    "unchecked": "Sin revisar",
+    "code": "Código leído",
+    "diagram": "Diagrama"
   },
   "templates": {
     "feature": {
@@ -59,6 +71,14 @@
         "sources": {
           "title": "Lo que existe",
           "help": "Enlaces leídos y qué dice cada uno."
+        },
+        "code": {
+          "title": "Código",
+          "help": "Los archivos leídos, qué hace cada uno y si debe cambiar."
+        },
+        "diagram": {
+          "title": "Diseño del sistema",
+          "help": "Quién hace qué, en orden. Marca lo que hay que crear."
         },
         "options": {
           "title": "Opciones",
@@ -226,7 +246,17 @@
     "items_other": "{{count}} elementos",
     "unchecked_one": "{{count}} punto",
     "unchecked_other": "{{count}} puntos",
+    "files_one": "{{count}} archivo leído",
+    "files_other": "{{count}} archivos leídos",
+    "proposal": "Propuesta",
     "kept": "{{kept}} conservados de {{count}}"
+  },
+  "part": {
+    "exists": "Existe",
+    "change": "Por cambiar",
+    "create": "Por crear",
+    "leads": "Lleva a {{names}}",
+    "go_to": "Ir a {{name}}"
   },
   "options": {
     "chosen": "Elegida",

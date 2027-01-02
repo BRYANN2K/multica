@@ -3,7 +3,7 @@
 /** One section of a dossier: its state, who wrote it last, its words, and the ways to change it. */
 
 import { useState } from "react";
-import { parseCriteria, parseFindings, parseItems, parseOptions, parseSources } from "@multica/core/dossier";
+import { parseCode, parseCriteria, parseDiagram, parseFindings, parseItems, parseOptions, parseSources } from "@multica/core/dossier";
 import type { IssueDossierSection } from "@multica/core/dossier/schema";
 import { useDossierSectionStore } from "@multica/core/dossier/section-store";
 import type { Attachment } from "@multica/core/types";
@@ -12,11 +12,13 @@ import { IconButton } from "@multica/ui/components/common/icon-button";
 import { Button } from "@multica/ui/components/ui/button";
 import {
   CircleHelp,
+  FileCode,
   FileText,
   Globe,
   History,
   List,
   ListChecks,
+  Network,
   Pencil,
   Scale,
   ScanLine,
@@ -37,6 +39,8 @@ const ICONS: Record<IssueDossierSection["kind"], IconComponent> = {
   sources: Globe,
   findings: ScanLine,
   unchecked: CircleHelp,
+  code: FileCode,
+  diagram: Network,
 };
 
 /** What its header says of a section, and how loud. */
@@ -44,7 +48,7 @@ export function useSectionState(section: IssueDossierSection): { text: string; t
   const { t } = useT("dossier");
   const { body, kind } = section;
   if (!body.trim()) return { text: t(($) => $.state.empty) };
-  const count = (n: number, key: "criteria" | "sources" | "items" | "unchecked", tone?: "warning") =>
+  const count = (n: number, key: "criteria" | "sources" | "items" | "unchecked" | "files", tone?: "warning") =>
     n > 0 ? { text: t(($) => $.state[key], { count: n }), tone } : null;
   switch (kind) {
     case "options": {
@@ -62,6 +66,11 @@ export function useSectionState(section: IssueDossierSection): { text: string; t
       return count(parseItems(body).length, "items");
     case "unchecked":
       return count(parseItems(body).length, "unchecked", "warning");
+    case "code":
+      // A file still to be made was not read.
+      return count(parseCode(body).filter((f) => f.state !== "create").length, "files");
+    case "diagram":
+      return parseDiagram(body).some((b) => b.state === "create" || b.state === "change") ? { text: t(($) => $.state.proposal) } : null;
     case "findings": {
       const findings = parseFindings(body);
       return findings.length > 0
@@ -129,26 +138,29 @@ export function SectionCard({ issueId, section, help, picked, onPick, fresh, rea
           <Button size="xs" variant="outline" className="h-5 shrink-0 px-1.5 text-micro" onClick={() => setEditing(true)}>{t(($) => $.view.unsaved)}</Button>
         )}
         <span className="ml-auto flex min-w-0 shrink-0 items-center gap-2 text-caption text-muted-foreground">
-          {section.updated_at && !empty && (
-            <span className="hidden min-w-0 items-center gap-1.5 @lg/view:flex">
-              <Writer type={section.updated_by_type} id={section.updated_by_id} className="max-w-32" />
-              <time dateTime={section.updated_at}>{ago(section.updated_at)}</time>
-            </span>
-          )}
+          {/* Who, when and the ways in wait for a pointer or the keyboard; a touch screen has neither. */}
+          <span className="flex min-w-0 items-center gap-2 opacity-0 transition-opacity duration-100 group-focus-within/section:opacity-100 group-hover/section:opacity-100 [@media(hover:none)]:opacity-100">
+            {section.updated_at && !empty && (
+              <span className="hidden min-w-0 items-center gap-1.5 @lg/view:flex">
+                <Writer type={section.updated_by_type} id={section.updated_by_id} className="max-w-32" />
+                <time dateTime={section.updated_at}>{ago(section.updated_at)}</time>
+              </span>
+            )}
+            {live && (
+              <span className="-my-1 flex items-center">
+                <IconButton variant="ghost" size="icon-xs" label={t(($) => $.history.open, { name: section.title })} onClick={() => setHistory(true)}>
+                  <History />
+                </IconButton>
+                {canWrite && !editing && (
+                  <IconButton variant="ghost" size="icon-xs" label={t(($) => $.view.edit, { name: section.title })} onClick={() => setEditing(true)}>
+                    <Pencil />
+                  </IconButton>
+                )}
+              </span>
+            )}
+          </span>
           {state && (
             <span className={cn("font-medium tabular-nums", state.tone === "success" && "text-success", state.tone === "warning" && "text-warning")}>{state.text}</span>
-          )}
-          {live && (
-            <span className="-my-1 flex items-center opacity-60 group-focus-within/section:opacity-100 group-hover/section:opacity-100">
-              <IconButton variant="ghost" size="icon-xs" label={t(($) => $.history.open, { name: section.title })} onClick={() => setHistory(true)}>
-                <History />
-              </IconButton>
-              {canWrite && !editing && (
-                <IconButton variant="ghost" size="icon-xs" label={t(($) => $.view.edit, { name: section.title })} onClick={() => setEditing(true)}>
-                  <Pencil />
-                </IconButton>
-              )}
-            </span>
           )}
         </span>
       </header>

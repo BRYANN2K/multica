@@ -33,7 +33,17 @@
     "move_up": "Subir",
     "move_down": "Descer",
     "remove": "Remover {{name}}",
-    "invalid": "“{{name}}” precisa de um nome, e cada parte de uma chave própria."
+    "invalid": "“{{name}}” precisa de um nome, e cada parte de uma chave própria.",
+    "passing": "Quando uma tarefa é repassada",
+    "passing_to": "A tarefa vai para",
+    "passing_stay": "Fica na sua etapa",
+    "contract": "O que ela leva",
+    "contract_name": "Nome do campo",
+    "contract_add": "Adicionar um campo",
+    "contract_new": "Novo campo",
+    "contract_remove": "Remover {{name}}",
+    "contract_key": "Preenchido pela parte do dossiê com a chave “{{key}}”.",
+    "contract_invalid": "Cada campo precisa de um nome e de uma chave própria."
   },
   "kind": {
     "text": "Texto",
@@ -42,7 +52,9 @@
     "criteria": "Critérios",
     "sources": "Fontes",
     "findings": "Achados",
-    "unchecked": "Não verificado"
+    "unchecked": "Não verificado",
+    "code": "Código lido",
+    "diagram": "Diagrama"
   },
   "templates": {
     "feature": {
@@ -59,6 +71,14 @@
         "sources": {
           "title": "O que existe",
           "help": "Links lidos e o que cada um diz."
+        },
+        "code": {
+          "title": "Código",
+          "help": "Os arquivos lidos, o que cada um faz e se precisa mudar."
+        },
+        "diagram": {
+          "title": "Desenho do sistema",
+          "help": "Quem faz o quê, em ordem. Marque o que precisa ser criado."
         },
         "options": {
           "title": "Opções",
@@ -226,7 +246,17 @@
     "items_other": "{{count}} itens",
     "unchecked_one": "{{count}} ponto",
     "unchecked_other": "{{count}} pontos",
+    "files_one": "{{count}} arquivo lido",
+    "files_other": "{{count}} arquivos lidos",
+    "proposal": "Proposta",
     "kept": "{{kept}} mantidos de {{count}}"
+  },
+  "part": {
+    "exists": "Existe",
+    "change": "A alterar",
+    "create": "A criar",
+    "leads": "Leva a {{names}}",
+    "go_to": "Ir para {{name}}"
   },
   "options": {
     "chosen": "Escolhida",

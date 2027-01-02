@@ -314,6 +314,25 @@ func TestDossierBriefing(t *testing.T) {
 	}
 }
 
+// An agent is told how to write each kind, or the clients could not read it.
+func TestEveryKindSaysHowItIsWritten(t *testing.T) {
+	for _, kind := range issueworkflow.SectionKinds {
+		if kind != "text" && kindNotes[kind] == "" {
+			t.Errorf("no note for %q", kind)
+		}
+	}
+	laid, err := dossier.Layout("Ask", []dossier.Section{{Key: "flux", Title: "Flux", Kind: "diagram"}, {Key: "lu", Title: "Lu", Kind: "code"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := dossierBriefing(describedIssue(laid), nil)
+	for _, want := range []string{"-> Title; Other title", "(exists) what it does"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in %q", want, got)
+		}
+	}
+}
+
 func describedIssue(description string) db.Issue {
 	return db.Issue{Description: pgtype.Text{String: description, Valid: true}}
 }

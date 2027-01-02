@@ -21,6 +21,8 @@ var kindNotes = map[string]string{
 	"sources":   "one `- [title](https://...) what it says` line each",
 	"findings":  "written only with `multica issue dossier finding`",
 	"unchecked": "one `- ` line per thing not looked at, and why",
+	"code":      "one line per file you read: - `path/file` (exists) what it does; the word in brackets is exists, change or create, for a file that stays, has to change or has to be made",
+	"diagram":   "one line per box, in order: - **Title** a short line; (create) after the title marks a box that has to be made. A box leads to the next one; to lead elsewhere, to several boxes or back, end its line with -> Title; Other title, and with a bare -> where it stops",
 }
 
 // dossierBriefing tells an agent that the task it works on has a dossier, how

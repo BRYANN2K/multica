@@ -135,7 +135,7 @@ export function useCentreKind(issue: Issue, lookedAt: string | null): StepView |
   return loading || failed ? null : kind;
 }
 
-function StepCentre({ issue, guest, lookedAt, onLook, onSheetChange, actionsElsewhere, fullFrame, onFullFrameChange }: TaskCentreProps & { issue: Issue; guest: boolean }) {
+function StepCentre({ issue, guest, lookedAt, onLook, onSheetChange, onOpenChat, actionsElsewhere, fullFrame, onFullFrameChange }: TaskCentreProps & { issue: Issue; guest: boolean }) {
   const { t } = useT("factory");
   const wsId = useWorkspaceId();
   const stepName = useStatusLabel(wsId);
@@ -167,6 +167,7 @@ function StepCentre({ issue, guest, lookedAt, onLook, onSheetChange, actionsElse
           actionsElsewhere={actionsElsewhere}
           guest={guest}
           onOpenSheet={openSheet}
+          besideChat={!!onOpenChat}
           fullFrame={fullFrame}
           onFullFrameChange={onFullFrameChange}
         />

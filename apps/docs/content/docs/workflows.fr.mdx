@@ -115,6 +115,8 @@ Un workflow peut dire comment ses tâches commencent. Chaque **point de départ*
 - **Commencer une tâche** : sur un workflow qui a des points de départ, **Nouvelle tâche** sur sa carte ouvre un écran de départ au lieu de la fenêtre de création. Choisissez-en un, ou écrivez simplement. Un message crée une tâche, et sa première étape commence.
 - **Dossier** : les sections sont dans la description de la tâche, donc les agents, la recherche et l’historique les voient. Réglez la vue d’une étape sur **Dossier** pour les lire et les écrire une par une. Si quelqu’un change une section pendant que vous y écrivez, vous voyez les deux textes et vous choisissez.
 - **Audit** : un point de départ peut regarder tout un domaine. Ses constats se gardent ou s’écartent un par un, et rien ne change tant que vous n’avez pas créé leurs tâches.
+- **Code lu** : une ligne par fichier, `` - `src/note.go` (change) ce qu’il fait ``. Le mot entre parenthèses est `exists`, `change` ou `create`.
+- **Schéma** : une ligne par boîte, dans l’ordre : `- **Titre** (create) une courte ligne`. Une boîte mène à la suivante. Terminez la ligne par `-> Titre; Autre titre` pour mener ailleurs, ou par `->` là où ça s’arrête.
 
 Les agents et la CLI écrivent une section à la fois avec `multica issue dossier`, et partent d’un point de départ avec `multica issue create --start <key>`. Une ancienne app qui enregistre un workflow conserve ses points de départ.
 

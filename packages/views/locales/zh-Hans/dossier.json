@@ -33,7 +33,17 @@
     "move_up": "上移",
     "move_down": "下移",
     "remove": "移除{{name}}",
-    "invalid": "\"{{name}}\"需要名称，且每个部分都要有独立的键。"
+    "invalid": "\"{{name}}\"需要名称，且每个部分都要有独立的键。",
+    "passing": "任务移交时",
+    "passing_to": "任务转到",
+    "passing_stay": "留在当前步骤",
+    "contract": "随任务带走的内容",
+    "contract_name": "字段名称",
+    "contract_add": "添加字段",
+    "contract_new": "新字段",
+    "contract_remove": "移除 {{name}}",
+    "contract_key": "由键为\"{{key}}\"的部分填写。",
+    "contract_invalid": "每个字段都需要名称和独立的键。"
   },
   "kind": {
     "text": "文本",
@@ -42,7 +52,9 @@
     "criteria": "验收标准",
     "sources": "来源",
     "findings": "审计发现",
-    "unchecked": "未检查"
+    "unchecked": "未检查",
+    "code": "已读代码",
+    "diagram": "图示"
   },
   "templates": {
     "feature": {
@@ -59,6 +71,14 @@
         "sources": {
           "title": "现有情况",
           "help": "读过的链接及各自要点。"
+        },
+        "code": {
+          "title": "代码库",
+          "help": "读过的文件、各自的作用，以及是否需要修改。"
+        },
+        "diagram": {
+          "title": "系统设计",
+          "help": "按顺序写明谁做什么，并标出需要新建的部分。"
         },
         "options": {
           "title": "方案",
@@ -222,7 +242,16 @@
     "sources_other": "{{count}} 个来源",
     "items_other": "{{count}} 项",
     "unchecked_other": "{{count}} 点",
+    "files_other": "已读 {{count}} 个文件",
+    "proposal": "提案",
     "kept": "保留 {{kept}} 条，共 {{count}} 条"
+  },
+  "part": {
+    "exists": "已有",
+    "change": "待修改",
+    "create": "待创建",
+    "leads": "通向：{{names}}",
+    "go_to": "转到 {{name}}"
   },
   "options": {
     "chosen": "已选",

@@ -3,17 +3,18 @@
 /** What a section looks like, by its kind. Each falls back to its text when it cannot be read as that kind. */
 
 import { useId, useState } from "react";
-import { parseCriteria, parseItems, parseOptions, parseSources, chooseOption, type DossierOption } from "@multica/core/dossier";
+import { parseCode, parseCriteria, parseDiagram, parseItems, parseOptions, parseSources, chooseOption, splitList, type CodeFile, type DossierOption } from "@multica/core/dossier";
 import type { IssueDossierSection } from "@multica/core/dossier/schema";
 import type { Attachment } from "@multica/core/types";
 import { isImeComposing } from "@multica/core/utils";
 import { Button } from "@multica/ui/components/ui/button";
 import { Textarea } from "@multica/ui/components/ui/textarea";
-import { Check, CircleHelp, ExternalLink, Link2, ListChecks } from "@multica/ui/icons";
+import { Check, CircleHelp, ExternalLink, Link2, ListChecks, Plus } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { ReadonlyContent } from "../editor";
 import { useT } from "../i18n";
 import { ViewLine } from "../window/task-view/shell";
+import { Diagram } from "./diagram";
 import { useSectionWriter } from "./use-section-writer";
 
 export interface SectionBodyProps {
@@ -31,6 +32,14 @@ export function SectionBody(props: SectionBodyProps) {
   if (section.kind === "sources") {
     const sources = parseSources(section.body);
     return sources.length > 0 ? <Sources sources={sources} /> : text;
+  }
+  if (section.kind === "code") {
+    const files = parseCode(section.body);
+    return files.length > 0 ? <Around {...props}><Files files={files} /></Around> : text;
+  }
+  if (section.kind === "diagram") {
+    const boxes = parseDiagram(section.body);
+    return boxes.length > 0 ? <Around {...props}><Diagram boxes={boxes} title={section.title} /></Around> : text;
   }
   if (section.kind === "criteria") {
     const criteria = parseCriteria(section.body);
@@ -91,6 +100,40 @@ function Sources({ sources }: { sources: ReturnType<typeof parseSources> }) {
         );
       })}
     </div>
+  );
+}
+
+/** What was written beside the list stays readable above it. */
+function Around({ section, attachments, children }: SectionBodyProps & { children: React.ReactNode }) {
+  const { around } = splitList(section.body);
+  if (!around) return children;
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      <ReadonlyContent content={around} attachments={attachments} className="text-body break-words" />
+      {children}
+    </div>
+  );
+}
+
+function Files({ files }: { files: readonly CodeFile[] }) {
+  const { t } = useT("dossier");
+  return (
+    <ul className="flex min-w-0 flex-col gap-2">
+      {files.map((file, i) => (
+        <li key={i} className="flex min-w-0 items-start gap-2">
+          <div className="min-w-0 flex-1">
+            <ViewLine icon={file.state === "change" || file.state === "create" ? Plus : Check} note={file.note ? <bdi>{file.note}</bdi> : undefined}>
+              <code dir="ltr" className="font-mono break-all">{file.path}</code>
+            </ViewLine>
+          </div>
+          {file.state && (
+            <span className={cn("shrink-0 rounded-sm px-1.5 py-0.5 text-micro font-semibold", file.state === "exists" ? "bg-muted text-muted-foreground" : "bg-brand/15 text-brand")}>
+              {t(($) => $.part[file.state!])}
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
 

@@ -278,6 +278,7 @@
     "zone_removed": "ゾーンを削除：{{name}}",
     "zone_changed": "ゾーンを変更：{{name}}",
     "after_merge": "マージ後のタスクの移動先",
+    "passing": "引き継いだタスクの扱い",
     "view": "{{name}}：中央の表示",
     "starting_points": "開始のしかたを変更"
   },

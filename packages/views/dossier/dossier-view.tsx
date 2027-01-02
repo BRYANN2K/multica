@@ -41,7 +41,7 @@ import { SectionCard } from "./section-card";
 import { startingPoint } from "./use-studio";
 
 /** Kinds short enough to stand side by side. */
-const HALF: readonly IssueDossierSection["kind"][] = ["sources", "list", "unchecked"];
+const HALF: readonly IssueDossierSection["kind"][] = ["sources", "code", "list", "unchecked"];
 
 /** Two short sections in a row share a line; one alone takes it whole. */
 export function halves(sections: readonly IssueDossierSection[]): ReadonlySet<string> {
@@ -55,7 +55,7 @@ export function halves(sections: readonly IssueDossierSection[]): ReadonlySet<st
   return out;
 }
 
-export function DossierView({ issue, readOnly, guest, actionsElsewhere, onOpenSheet }: TaskViewProps) {
+export function DossierView({ issue, readOnly, guest, actionsElsewhere, besideChat, onOpenSheet }: TaskViewProps) {
   const { t } = useT("dossier");
   const wsId = useWorkspaceId();
   const me = useAuthStore((s) => s.user?.id);
@@ -114,7 +114,7 @@ export function DossierView({ issue, readOnly, guest, actionsElsewhere, onOpenSh
             {t(($) => (guest ? $.view.lead_guest : readOnly ? $.view.lead_past : $.view.lead))}
           </p>
         </header>
-        {dossier.preamble && <FirstWords text={dossier.preamble} attachments={attachments} />}
+        {dossier.preamble && <FirstWords text={dossier.preamble} attachments={attachments} brief={besideChat} />}
         {areas.length > 0 && <Areas issueId={issue.id} point={point!} kept={dossier.areas} disabled={!canWrite} />}
         {dossier.sections.length === 0 && <p className="text-label text-muted-foreground">{t(($) => $.view.pick_start)}</p>}
         <div className="grid min-w-0 items-start gap-4 @2xl/view:grid-cols-2">
@@ -147,13 +147,13 @@ export function DossierView({ issue, readOnly, guest, actionsElsewhere, onOpenSh
 }
 
 /** The request the dossier began with, folded when long. */
-function FirstWords({ text, attachments }: { text: string; attachments?: React.ComponentProps<typeof ReadonlyContent>["attachments"] }) {
+function FirstWords({ text, attachments, brief = false }: { text: string; /** One line: the chat beside it shows the rest. */ brief?: boolean; attachments?: React.ComponentProps<typeof ReadonlyContent>["attachments"] }) {
   const { t } = useT("dossier");
-  const long = text.length > 280 || text.split("\n").length > 4;
+  const long = text.length > (brief ? 80 : 280) || text.split("\n").length > (brief ? 1 : 4);
   const [open, setOpen] = useState(false);
   return (
     <section aria-label={t(($) => $.view.request)} className="min-w-0 border-l-2 pl-3">
-      <div className={cn("text-body", long && !open && "max-h-20 overflow-hidden mask-b-from-60%")}>
+      <div className={cn("text-body", long && !open && (brief ? "line-clamp-1" : "max-h-20 overflow-hidden mask-b-from-60%"))}>
         <ReadonlyContent content={text} attachments={attachments} className="break-words" />
       </div>
       {long && (

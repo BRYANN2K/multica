@@ -33,7 +33,17 @@
     "move_up": "Move up",
     "move_down": "Move down",
     "remove": "Remove {{name}}",
-    "invalid": "“{{name}}” needs a name, and each of its parts a key of its own."
+    "invalid": "“{{name}}” needs a name, and each of its parts a key of its own.",
+    "passing": "When a task is passed on",
+    "passing_to": "The task goes to",
+    "passing_stay": "Stays on its step",
+    "contract": "What it takes along",
+    "contract_name": "Name of the field",
+    "contract_add": "Add a field",
+    "contract_new": "New field",
+    "contract_remove": "Remove {{name}}",
+    "contract_key": "A dossier section with the key “{{key}}” fills it.",
+    "contract_invalid": "Each field needs a name and a key of its own."
   },
   "kind": {
     "text": "Text",
@@ -42,7 +52,9 @@
     "criteria": "Criteria",
     "sources": "Sources",
     "findings": "Audit findings",
-    "unchecked": "Not looked at"
+    "unchecked": "Not looked at",
+    "code": "Code read",
+    "diagram": "Diagram"
   },
   "templates": {
     "feature": {
@@ -59,6 +71,14 @@
         "sources": {
           "title": "What exists",
           "help": "Links read, and what each one says."
+        },
+        "code": {
+          "title": "Codebase",
+          "help": "The files read, what each one does and whether it has to change."
+        },
+        "diagram": {
+          "title": "Architecture",
+          "help": "Who does what, in order. Mark what has to be made."
         },
         "options": {
           "title": "Options",
@@ -226,7 +246,17 @@
     "items_other": "{{count}} items",
     "unchecked_one": "{{count}} point",
     "unchecked_other": "{{count}} points",
+    "files_one": "{{count}} file read",
+    "files_other": "{{count}} files read",
+    "proposal": "Proposal",
     "kept": "{{kept}} kept of {{count}}"
+  },
+  "part": {
+    "exists": "Exists",
+    "change": "To change",
+    "create": "To create",
+    "leads": "Leads to {{names}}",
+    "go_to": "Go to {{name}}"
   },
   "options": {
     "chosen": "Chosen",
