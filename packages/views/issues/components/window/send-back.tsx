@@ -118,7 +118,7 @@ export function useSendBack(issue: Issue, status: IssueStatus, onSent: () => voi
     retry: false,
     gcTime: 0,
   });
-  const starts = preview.data?.triggers[0]?.agent_id;
+  const starts = preview.data?.triggers?.[0]?.agent_id;
   // Whoever takes the step it goes back to, else whoever the move starts, else whoever holds the task.
   const handler = workflow ? workflowStep(workflow, status)?.handler : undefined;
   const to =

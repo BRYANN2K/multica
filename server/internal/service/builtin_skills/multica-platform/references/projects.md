@@ -306,6 +306,11 @@ issue inside a workflow needs none of them.
   same code refuses a new lane that leaves out such a step still ahead (sorting
   an issue without a lane is free; clearing the lane is not), leaving the project
   with one ahead once work has begun, and entering a project past one.
+- Changing a workflow: `loosens_person_step` refuses an agent's change in force
+  that would let issues past a person's step (removed, optional, another handler,
+  out of a lane, led around), also through the project's workflow, pipeline or
+  lead. Save it with `multica workflow update <workflow> ... --draft` and ask a
+  person to publish it. Other changes are free.
 - After a merge: the same file takes `merged_status_key`, the step an issue
   enters once all its pull requests are merged, and `released_status_key`, the
   step for a merge into the branch its project publishes from

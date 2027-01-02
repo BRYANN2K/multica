@@ -224,6 +224,19 @@ func writeIssueWorkflowError(w http.ResponseWriter, err error) bool {
 		})
 		return true
 	}
+	var loosens *issueworkflow.LoosensPersonError
+	if errors.As(err, &loosens) {
+		writeJSON(w, http.StatusConflict, map[string]any{
+			"error":         loosens.Error(),
+			"code":          codeLoosensPersonStep,
+			"workflow_id":   uuidToString(loosens.WorkflowID),
+			"workflow_name": loosens.Workflow,
+			"step":          loosens.Step,
+			"step_name":     cmp.Or(loosens.StepName, loosens.Step),
+			"reason":        loosens.Why,
+		})
+		return true
+	}
 	var waits *issueworkflow.WaitsForPersonError
 	if errors.As(err, &waits) {
 		writeJSON(w, http.StatusConflict, map[string]any{
