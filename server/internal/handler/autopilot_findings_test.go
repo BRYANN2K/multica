@@ -9,6 +9,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/multica-ai/multica/server/internal/events"
 	"github.com/multica-ai/multica/server/internal/service"
 	"github.com/multica-ai/multica/server/internal/testutil"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
@@ -231,13 +232,16 @@ func TestFindingsRunWithNothingLeavesOnlyAHistoryLine(t *testing.T) {
 	ap := automation(t, agentID, "", nil)
 	run := startAutomationRun(t, ap)
 	completeRun(t, run, "214 paquets regardés, rien à signaler.\nDétail.")
+	// The server's task listener says so; the handler alone has none.
+	testHandler.Bus.Publish(events.Event{Type: protocol.EventAutopilotRunDone, WorkspaceID: testWorkspaceID, ActorType: "system",
+		Payload: map[string]any{"run_id": run.runID, "autopilot_id": ap, "status": "completed"}})
 	workAutomations(t)
 
 	if got := tasksOf(t, ap); len(got) != 0 {
 		t.Fatalf("tasks = %+v, want none", got)
 	}
 	line := watchedRun(t, ap, run.runID)
-	if line.Status != "completed" || line.Headline != "214 paquets regardés, rien à signaler." || len(line.Tasks) != 0 || line.Findings != nil {
+	if line.Status != "completed" || line.Headline != "214 paquets regardés, rien à signaler." || len(line.Tasks) != 0 || line.Findings == nil || line.Findings.Reported != 0 {
 		t.Fatalf("history line = %+v", line)
 	}
 	if n := dbfx.Count(t, `SELECT count(*) FROM inbox_item WHERE details->>'autopilot_id' = $1`, ap); n != 0 {
