@@ -26,6 +26,7 @@ import { usePlanHost } from "../../projects/components/plan/plan-host";
 import { checkState, hasConflicts } from "../../review-queue/queue-model";
 import { TaskMerge } from "../../review-queue/task-merge";
 import { shownPull } from "./changes-view";
+import { useSeverityWords } from "../automations/words";
 import { ViewBox, ViewEmpty, ViewFailed, ViewLine, ViewLoading, ViewPage } from "./shell";
 import type { TaskViewProps } from "./types";
 
@@ -102,6 +103,8 @@ function Review({
   const held = countHeld(criteria.rows);
   const judged = criteria.rows.some((row) => row.verdict);
   const pictured = criteria.rows.some((row) => row.proof?.files.length);
+  const severity = issue.autopilot_origin?.severity;
+  const severityWords = useSeverityWords();
   const ended = pull.state === "merged" || pull.state === "closed";
 
   return (
@@ -109,7 +112,12 @@ function Review({
       {children}
       {issue.autopilot_origin && (
         // A task an automation opened: its request is what was found.
-        <ViewBox icon={ShieldCheck} title={t(($) => $.view.review.found)}>
+        <ViewBox
+          icon={ShieldCheck}
+          title={t(($) => $.view.review.found)}
+          aside={severity ? severityWords(severity) : undefined}
+          tone={severity === "critical" || severity === "high" ? "warning" : "muted"}
+        >
           <div className="text-label">
             <ReadonlyContent content={issue.description ?? ""} />
           </div>

@@ -26,7 +26,8 @@
   },
   "execution_mode": {
     "create_issue": "创建任务",
-    "run_only": "仅运行"
+    "run_only": "仅运行",
+    "findings": "仅针对发现"
   },
   "relative_date": {
     "today": "今天",
@@ -101,7 +102,8 @@
     "summary": {
       "create_issue": "{{agent}} 每次运行创建一个任务",
       "run_only": "{{agent}} 直接运行，不创建任务",
-      "with_trigger": "{{trigger}} · {{action}}"
+      "with_trigger": "{{trigger}} · {{action}}",
+      "findings": "{{agent}} 仅为发现的内容创建任务"
     },
     "add_trigger": "添加触发器",
     "no_triggers": "未配置触发器。添加定时计划或 Webhook 即可自动运行。",
@@ -143,7 +145,8 @@
     "schedule": "时间表",
     "manual": "手动",
     "webhook": "Webhook",
-    "api": "API"
+    "api": "API",
+    "event": "应用事件"
   },
   "run": {
     "issue_linked": "已关联任务",
@@ -169,7 +172,8 @@
   "trigger_kind": {
     "schedule": "时间表",
     "webhook": "Webhook",
-    "api": "API"
+    "api": "API",
+    "event": "应用事件"
   },
   "trigger_row": {
     "disabled_badge": "已禁用",
@@ -391,6 +395,10 @@
       "run_only": {
         "label": "仅运行",
         "description": "静默运行，不创建任务"
+      },
+      "findings": {
+        "label": "仅针对发现",
+        "description": "仅为发现的内容创建任务"
       }
     },
     "event_filter_condition_all": "且正文满足全部条件"

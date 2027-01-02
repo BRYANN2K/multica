@@ -101,7 +101,8 @@
     "open_app": "開啟應用程式",
     "archive": "歸檔",
     "unarchive": "取消歸檔",
-    "open_doc": "開啟文件"
+    "open_doc": "開啟文件",
+    "open_automation": "開啟自動化"
   },
   "types": {
     "issue_assigned": "已分配",
@@ -142,7 +143,8 @@
     "doc_comment": "文件有新評論",
     "doc_mentioned": "在文件中提到了你",
     "blockers_done": "等待的任務已結束",
-    "issue_snoozed": "延後提醒"
+    "issue_snoozed": "延後提醒",
+    "autopilot_finding": "自動化發現"
   },
   "labels": {
     "set_status_to": "狀態設為",
@@ -162,7 +164,8 @@
     "children_done_stage": "第 {{stage}} 階段的子任務已全部結束",
     "children_delivered": "子任務已全部交付",
     "children_stopped": "子任務已停下，其中 {{undelivered}} 個沒有交付",
-    "autopilot_quota_not_run": "{{title}}沒有執行"
+    "autopilot_quota_not_run": "{{title}}沒有執行",
+    "autopilot_finding_by": "由 {{title}} 發現"
   },
   "toasts": {
     "source_context_retry_started": "已使用原始上下文開始重試",

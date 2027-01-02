@@ -586,6 +586,7 @@ var concurrentIndexCleanups = map[string]string{
 	"1126_project_version_repository_index":                     "idx_project_version_repository",
 	"1127_version_arrival_pull_request_index":                   "uq_version_arrival_pull_request",
 	"1128_version_arrival_version_index":                        "idx_version_arrival_version",
+	"1119_automation_job_due_index":                             "idx_autopilot_job_due",
 }
 
 // concurrentDownIndexCleanups covers every migration whose down direction

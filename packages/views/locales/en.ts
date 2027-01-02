@@ -28,6 +28,7 @@ import enTaskchat from "./en/taskchat.json";
 import enPilot from "./en/pilot.json";
 import enReview from "./en/review.json";
 import enAutopilots from "./en/autopilots.json";
+import enAutomations from "./en/automations.json";
 import enSkills from "./en/skills.json";
 import enChat from "./en/chat.json";
 import enModals from "./en/modals.json";
@@ -68,6 +69,7 @@ const resources: LocaleResources = {
   pilot: enPilot,
   review: enReview,
   autopilots: enAutopilots,
+  automations: enAutomations,
   skills: enSkills,
   chat: enChat,
   modals: enModals,

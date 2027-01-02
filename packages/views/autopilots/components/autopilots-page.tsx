@@ -168,6 +168,7 @@ const TRIGGER_ICONS: Record<string, typeof Zap> = {
   schedule: Clock,
   webhook: Webhook,
   api: Code,
+  event: Zap,
 };
 
 function TriggerCell({ autopilot }: { autopilot: Autopilot }) {
@@ -180,7 +181,7 @@ function TriggerCell({ autopilot }: { autopilot: Autopilot }) {
         // Server-driven enum: unknown kinds get a generic icon + raw label.
         const Icon = TRIGGER_ICONS[kind] ?? Zap;
         const label =
-          kind === "schedule" || kind === "webhook" || kind === "api"
+          kind === "schedule" || kind === "webhook" || kind === "api" || kind === "event"
             ? t(($) => $.trigger_kind[kind])
             : kind;
         return (
@@ -245,7 +246,7 @@ function ModeCell({ autopilot }: { autopilot: Autopilot }) {
   const { t } = useT("autopilots");
   const mode = autopilot.execution_mode;
   const label =
-    mode === "create_issue" || mode === "run_only"
+    mode === "create_issue" || mode === "run_only" || mode === "findings"
       ? t(($) => $.execution_mode[mode])
       : mode;
   return <span className="truncate">{label}</span>;

@@ -1,0 +1,143 @@
+{
+  "title": "自動化",
+  "load_failed": "無法載入。",
+  "retry": "重試",
+  "empty": "還沒有自動化。用文字描述一個，或從範本開始。",
+  "paused": "已暫停",
+  "older_server": "此伺服器版本過舊，無法顯示發現、路線和每次執行的結果。更新後即可顯示。",
+  "save_failed": "變更未儲存",
+  "new": {
+    "title": "新增自動化",
+    "lead": "用自己的話說出你想要什麼。{{name}} 會準備好自動化，在你接受之前它保持關閉。",
+    "lead_nobody": "說出你想要什麼，並選擇負責準備的 AI 代理。在你接受之前它保持關閉。",
+    "words": "自動化要做什麼",
+    "placeholder": "每週五晚上檢查文件是否仍與程式碼一致，並為過時的內容建立任務。",
+    "send": "準備自動化",
+    "templates": "或從範本開始",
+    "by_hand": "自己填寫",
+    "not_started": "草稿已建立，但 AI 代理無法開始準備"
+  },
+  "draft": {
+    "label": "草稿",
+    "off": "草稿。在你接受之前不會執行。",
+    "preparing": "AI 代理正在準備此自動化",
+    "ready": "已就緒，請檢查",
+    "not_prepared": "AI 代理未能完成準備",
+    "note": "檢查執行時間、內容和路線，然後開啟。",
+    "accept": "接受並開啟"
+  },
+  "detail": {
+    "run_now": "立即執行",
+    "on": "{{title}} 已開啟",
+    "off": "已關閉。不會自動執行。",
+    "no_next": "未設定下次執行時間",
+    "next": "下次執行：{{time}}",
+    "when": "何時",
+    "who": "誰，用哪個模型",
+    "what": "做什麼",
+    "quiet": "勿擾時段 {{start}} 至 {{end}}",
+    "agent_model": "AI 代理自己的模型",
+    "nothing_asked": "還沒有指示",
+    "edit": "編輯",
+    "everything": "存取權、訂閱者、Webhook 與歷史記錄",
+    "delete": "刪除"
+  },
+  "problem": {
+    "project_gone": "此自動化的專案已不存在。請選擇其他專案。",
+    "project_archived": "此自動化的專案已封存。",
+    "studio_gone": "為任務選擇的工作室已不存在。請選擇其他工作室。",
+    "lane_gone": "為任務選擇的泳道已不存在。請選擇其他泳道。",
+    "no_person": "這條泳道沒有人參與，且以合併結束。請選擇有人參與的泳道，或在此專案中允許。",
+    "other": "任務無法走這條路線。"
+  },
+  "outcome": {
+    "nothing": "未發現問題",
+    "over": "超出上限",
+    "running": "執行中",
+    "failed": "失敗",
+    "skipped": "已略過",
+    "done": "已完成",
+    "prepared": "草稿已準備",
+    "never": "從未執行",
+    "unknown": "結果未知",
+    "tasks_other": "{{count}} 個任務",
+    "updated_other": "補充了 {{count}} 個任務"
+  },
+  "event": {
+    "release_merged": "拉取請求合併到發佈分支後",
+    "step_reached": "任務到達 {{step}} 時",
+    "step_reached_in": "任務在 {{workflow}} 中到達 {{step}} 時",
+    "other": "應用程式事件發生時"
+  },
+  "when": {
+    "by_hand": "僅在有人執行時",
+    "title": "何時執行",
+    "none": "還沒有任何觸發方式。",
+    "add_time": "時間或 Webhook",
+    "add_event": "應用程式事件",
+    "event_step": "任務到達某個步驟",
+    "event_release": "拉取請求合併到發佈分支",
+    "event_what": "發生什麼",
+    "event_workflow": "在哪個工作流程中",
+    "event_any_workflow": "任意工作流程",
+    "event_which_step": "哪個步驟",
+    "event_note": "自動化所做的事不會再次觸發它自己。",
+    "add": "新增"
+  },
+  "found": {
+    "title": "如果有發現",
+    "only": "僅在有事要做時建立任務",
+    "only_note": "沒有發現的執行只在歷史中留下一行。",
+    "never_note": "目前每次執行都不建立任務。",
+    "always_note": "目前無論結果如何，每次執行都建立任務。",
+    "complete": "補充已開啟的任務，而不是新建",
+    "complete_note": "同一問題不會產生兩個開啟的任務。",
+    "cap_note": "最嚴重的優先，其餘列在該次執行中。",
+    "tell": "情況嚴重時立即通知我",
+    "tell_note": "即使在勿擾時段。不嚴重的留在你的通知中。",
+    "tell_from": "從哪個嚴重程度起",
+    "cap_other": "每次執行最多 {{count}} 個任務"
+  },
+  "severity": {
+    "critical": "嚴重",
+    "high": "高",
+    "medium": "中",
+    "low": "低"
+  },
+  "severity_from": {
+    "critical": "僅嚴重",
+    "high": "高及以上",
+    "medium": "中及以上",
+    "low": "任意程度"
+  },
+  "road": {
+    "title": "任務的路線",
+    "in": "在 {{place}}",
+    "choose_studio": "選擇工作室",
+    "project_workflow": "專案預設起點",
+    "lanes": "泳道",
+    "steps": "路線的步驟",
+    "no_workflow": "這裡沒有工作流程：任務的開始方式與手動建立的一樣。",
+    "person_step": "{{name}} 在此處理",
+    "held_by": "由 {{name}} 負責",
+    "you_at": "你只需在 {{steps}} 處理。",
+    "one_at": "{{name}} 只需在 {{steps}} 處理。",
+    "people_at": "需要人處理：{{steps}}。",
+    "rest": "其餘步驟無需你參與。",
+    "nobody": "這條路線沒有人參與。",
+    "nobody_rest": "它不會合併程式碼。",
+    "allowed": "此專案允許在無人參與時合併程式碼。",
+    "allow": "在此專案中允許",
+    "disallow": "不再允許",
+    "keep": "保留目前路線"
+  },
+  "runs": {
+    "title": "最近的執行",
+    "none": "還沒有執行。",
+    "over_title": "本次未建任務的發現",
+    "added": "已補充此發現",
+    "escalated": "本次執行中惡化",
+    "over_other": "另有 {{count}} 項發現"
+  },
+  "active_other": "{{count}} 個已開啟"
+}

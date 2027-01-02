@@ -409,6 +409,20 @@ export type {
   RedeemTelegramBindingTokenResponse,
 } from "./telegram";
 export type {
+  AutomationAppEvent,
+  AutomationFindingsSummary,
+  AutomationRoad,
+  AutomationRoadStep,
+  AutomationRun,
+  AutomationRunTask,
+  AutomationWatch,
+  AutomationWatchList,
+  CreateAutomationDraftRequest,
+  FindingPolicy,
+  FindingPolicyPatch,
+  FindingSeverity,
+} from "./automation";
+export type {
   Autopilot,
   AutopilotSchedule,
   AutopilotStatus,

@@ -142,7 +142,7 @@ func init() {
 	autopilotCreateCmd.Flags().String("agent", "", "Assignee agent (name or ID); one of --agent, --squad, --squad-id is required")
 	autopilotCreateCmd.Flags().String("squad", "", "Assignee squad (name or ID)")
 	autopilotCreateCmd.Flags().String("squad-id", "", "Assignee squad ID (canonical UUID)")
-	autopilotCreateCmd.Flags().String("mode", "", "Execution mode: create_issue or run_only (required)")
+	autopilotCreateCmd.Flags().String("mode", "", "Execution mode: create_issue, run_only or findings (required)")
 	autopilotCreateCmd.Flags().String("project", "", "Project ID (optional)")
 	autopilotCreateCmd.Flags().String("issue-title-template", "", "Template for issue titles (create_issue mode). Only {{date}} (UTC, YYYY-MM-DD) is interpolated; any other {{...}} token is rejected at create-time.")
 	autopilotCreateCmd.Flags().StringArray("subscriber", nil, "Member subscriber to notify for issues this autopilot creates (name or user ID; repeatable)")
@@ -156,7 +156,8 @@ func init() {
 	autopilotUpdateCmd.Flags().String("squad-id", "", "New assignee squad ID (canonical UUID)")
 	autopilotUpdateCmd.Flags().String("project", "", "New project ID (use empty string to clear)")
 	autopilotUpdateCmd.Flags().String("status", "", "New status (active, paused)")
-	autopilotUpdateCmd.Flags().String("mode", "", "New execution mode (create_issue or run_only)")
+	autopilotUpdateCmd.Flags().String("mode", "", "New execution mode (create_issue, run_only or findings)")
+	addAutopilotFindingFlags(autopilotUpdateCmd)
 	autopilotUpdateCmd.Flags().String("issue-title-template", "", "New issue title template. Only {{date}} (UTC, YYYY-MM-DD) is interpolated; any other {{...}} token is rejected.")
 	autopilotUpdateCmd.Flags().StringArray("subscriber", nil, "Replace subscribers with this member (name or user ID; repeatable)")
 	autopilotUpdateCmd.Flags().Bool("clear-subscribers", false, "Remove all autopilot subscribers")
@@ -179,7 +180,10 @@ func init() {
 	autopilotDeliveriesCmd.Flags().String("output", "table", "Output format: table or json")
 
 	// trigger-add — supports schedule and webhook
-	autopilotTriggerAddCmd.Flags().String("kind", "schedule", "Trigger kind: schedule or webhook")
+	autopilotTriggerAddCmd.Flags().String("kind", "schedule", "Trigger kind: schedule, webhook or event")
+	autopilotTriggerAddCmd.Flags().String("on", "", "What an event trigger waits for: step_reached or release_merged")
+	autopilotTriggerAddCmd.Flags().String("status", "", "Status key of the step (with --on step_reached)")
+	autopilotTriggerAddCmd.Flags().String("workflow", "", "Only tasks that follow this workflow ID (with --on step_reached)")
 	autopilotTriggerAddCmd.Flags().String("cron", "", "Cron expression (required for --kind schedule)")
 	autopilotTriggerAddCmd.Flags().String("timezone", "", "IANA timezone (default UTC; schedule only)")
 	autopilotTriggerAddCmd.Flags().String("label", "", "Optional human-readable label")
@@ -420,10 +424,10 @@ func runAutopilotCreate(cmd *cobra.Command, _ []string) error {
 	}
 	mode, _ := cmd.Flags().GetString("mode")
 	if mode == "" {
-		return fmt.Errorf("--mode is required (create_issue or run_only)")
+		return fmt.Errorf("--mode is required (create_issue, run_only or findings)")
 	}
-	if mode != "create_issue" && mode != "run_only" {
-		return fmt.Errorf("--mode must be create_issue or run_only")
+	if !isAutopilotCLIMode(mode) {
+		return fmt.Errorf("--mode must be create_issue, run_only or findings")
 	}
 
 	ctx, cancel := cli.APIContext(context.Background())
@@ -528,8 +532,8 @@ func runAutopilotUpdate(cmd *cobra.Command, args []string) error {
 	}
 	if cmd.Flags().Changed("mode") {
 		v, _ := cmd.Flags().GetString("mode")
-		if v != "create_issue" && v != "run_only" {
-			return fmt.Errorf("--mode must be create_issue or run_only")
+		if !isAutopilotCLIMode(v) {
+			return fmt.Errorf("--mode must be create_issue, run_only or findings")
 		}
 		body["execution_mode"] = v
 	}
@@ -552,13 +556,22 @@ func runAutopilotUpdate(cmd *cobra.Command, args []string) error {
 		body["subscribers"] = subscribers
 	}
 
-	if len(body) == 0 {
+	policy := autopilotFindingPolicyFromFlags(cmd)
+	if len(body) == 0 && len(policy) == 0 {
 		return fmt.Errorf("no fields to update; use flags like --title, --description, --agent, --status, --mode, etc.")
+	}
+	if len(body) == 0 {
+		return putAutopilotFindingPolicy(ctx, client, cmd, autopilotRef.ID, policy)
 	}
 
 	var result map[string]any
 	if err := client.PatchJSON(ctx, "/api/autopilots/"+autopilotRef.ID, body, &result); err != nil {
 		return autopilotWriteRequestError("update autopilot", err)
+	}
+	if len(policy) > 0 {
+		if err := client.PutJSON(ctx, "/api/autopilots/"+autopilotRef.ID+"/findings-policy", policy, new(map[string]any)); err != nil {
+			return autopilotWriteRequestError("set where the tasks go", err)
+		}
 	}
 
 	output, _ := cmd.Flags().GetString("output")
@@ -881,8 +894,12 @@ func runAutopilotTriggerAdd(cmd *cobra.Command, args []string) error {
 	if kind == "" {
 		kind = "schedule"
 	}
-	if kind != "schedule" && kind != "webhook" {
-		return fmt.Errorf("--kind must be schedule or webhook")
+	if kind != "schedule" && kind != "webhook" && kind != "event" {
+		return fmt.Errorf("--kind must be schedule, webhook or event")
+	}
+	appEvent, err := autopilotAppEventFromFlags(cmd, kind)
+	if err != nil {
+		return err
 	}
 	cron, _ := cmd.Flags().GetString("cron")
 	if kind == "schedule" && cron == "" {
@@ -898,6 +915,12 @@ func runAutopilotTriggerAdd(cmd *cobra.Command, args []string) error {
 	}
 
 	body := map[string]any{"kind": kind}
+	if appEvent != nil {
+		body["app_event"] = appEvent
+		if cron != "" {
+			return fmt.Errorf("--cron is only valid with --kind schedule")
+		}
+	}
 	filters, err := autopilotEventFiltersInput(cmd)
 	if err != nil {
 		return err

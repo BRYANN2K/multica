@@ -28,6 +28,7 @@ import zhHansTaskchat from "./zh-Hans/taskchat.json";
 import zhHansPilot from "./zh-Hans/pilot.json";
 import zhHansReview from "./zh-Hans/review.json";
 import zhHansAutopilots from "./zh-Hans/autopilots.json";
+import zhHansAutomations from "./zh-Hans/automations.json";
 import zhHansSkills from "./zh-Hans/skills.json";
 import zhHansChat from "./zh-Hans/chat.json";
 import zhHansModals from "./zh-Hans/modals.json";
@@ -68,6 +69,7 @@ const resources: LocaleResources = {
   pilot: zhHansPilot,
   review: zhHansReview,
   autopilots: zhHansAutopilots,
+  automations: zhHansAutomations,
   skills: zhHansSkills,
   chat: zhHansChat,
   modals: zhHansModals,

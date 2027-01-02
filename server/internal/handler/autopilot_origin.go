@@ -20,6 +20,8 @@ type autopilotOriginResponse struct {
 	TriggerSource  string `json:"trigger_source,omitempty"`
 	TriggeredAt    string `json:"triggered_at,omitempty"`
 	WebhookEvent   string `json:"webhook_event,omitempty"`
+	// Severity is that of the finding the task was opened from.
+	Severity string `json:"severity,omitempty"`
 }
 
 func (h *Handler) issueAutopilotOriginDetail(
@@ -55,6 +57,13 @@ func (h *Handler) issueAutopilotOriginDetail(
 			AutopilotID: issue.OriginID,
 			WorkspaceID: issue.WorkspaceID,
 		})
+		if finding, ferr := h.Queries.GetIssueAutopilotFinding(ctx, db.GetIssueAutopilotFindingParams{
+			AutopilotID: issue.OriginID, IssueID: issue.ID,
+		}); ferr == nil {
+			origin.Severity = finding.Severity
+		} else if !errors.Is(ferr, pgx.ErrNoRows) {
+			slog.Warn("load issue finding failed", "issue_id", uuidToString(issue.ID), "error", ferr)
+		}
 		if err == nil {
 			origin.TriggerSource = run.Source
 			if run.TriggeredAt.Valid {

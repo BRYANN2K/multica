@@ -96,6 +96,8 @@
     "./window": "./window/index.ts",
     "./window/studio": "./window/studio/index.ts",
     "./window/studio-task": "./window/studio-task/index.ts",
+    "./window/automations": "./window/automations/index.ts",
+    "./window/automations/harness": "./window/automations/harness.tsx",
     "./window/task-frame": "./window/task-frame/index.ts",
     "./window/task-view": "./window/task-view/index.ts",
     "./window/task-view/harness": "./window/task-view/harness.tsx",

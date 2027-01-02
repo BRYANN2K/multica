@@ -104,7 +104,8 @@
     "open_app": "Abrir app",
     "archive": "Arquivar",
     "unarchive": "Desarquivar",
-    "open_doc": "Abrir documento"
+    "open_doc": "Abrir documento",
+    "open_automation": "Abrir automação"
   },
   "types": {
     "issue_assigned": "Atribuída",
@@ -145,7 +146,8 @@
     "doc_comment": "Novo comentário em um documento",
     "doc_mentioned": "Mencionado em um documento",
     "blockers_done": "Tarefas aguardadas concluídas",
-    "issue_snoozed": "Lembrete adiado"
+    "issue_snoozed": "Lembrete adiado",
+    "autopilot_finding": "Achado de uma automação"
   },
   "labels": {
     "set_status_to": "Definiu o status para",
@@ -165,7 +167,8 @@
     "children_done_stage": "Subtarefas da etapa {{stage}} concluídas",
     "children_delivered": "Subtarefas entregues",
     "children_stopped": "Subtarefas paradas, {{undelivered}} sem entregar",
-    "autopilot_quota_not_run": "{{title}} não foi executada"
+    "autopilot_quota_not_run": "{{title}} não foi executada",
+    "autopilot_finding_by": "Encontrado por {{title}}"
   },
   "toasts": {
     "source_context_retry_started": "Nova tentativa iniciada com o contexto original",

@@ -59,7 +59,7 @@ function AutopilotDescription({ autopilot }: { autopilot: Autopilot }) {
     <>
       {(autopilot.trigger_kinds ?? [])
         .map((kind) =>
-          kind === "schedule" || kind === "webhook" || kind === "api"
+          kind === "schedule" || kind === "webhook" || kind === "api" || kind === "event"
             ? t(($) => $.trigger_kind[kind])
             : kind,
         )

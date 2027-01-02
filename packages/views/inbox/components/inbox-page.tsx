@@ -1944,6 +1944,16 @@ export function InboxPage({ renderIssueDetail = (props) => <IssueDetail {...prop
             {t(($) => $.detail.open_project)}
           </Button>
         )}
+        {detailItem.type === "autopilot_finding" && detailItem.details?.autopilot_id && (
+          <Button
+            size="sm"
+            variant="outline"
+            render={<AppLink href={wsPaths.autopilotDetail(detailItem.details.autopilot_id)} />}
+            nativeButton={false}
+          >
+            {t(($) => $.detail.open_automation)}
+          </Button>
+        )}
         {detailItem.type === "quick_create_failed" &&
           detailItem.details?.source_context_id &&
           detailItem.details?.task_id && (

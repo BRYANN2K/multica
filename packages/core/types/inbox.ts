@@ -39,6 +39,9 @@ export type InboxItemType =
   // same Inbox model so read/archive/realtime behavior remains consistent.
   | "autopilot_paused"
   | "autopilot_quota_exceeded"
+  // A serious finding of an automation, for who asked to hear of one at once.
+  // Details carry autopilot_id, autopilot_title, severity, run_id and key.
+  | "autopilot_finding"
   // The workspace used its monthly app tool calls; sent to owners and admins.
   | "app_tool_calls_quota_exceeded"
   // An upload was refused at the storage limit; sent to owners and admins.

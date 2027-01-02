@@ -26,7 +26,8 @@
   },
   "execution_mode": {
     "create_issue": "Создавать задачу",
-    "run_only": "Только запуск"
+    "run_only": "Только запуск",
+    "findings": "Только находки"
   },
   "relative_date": {
     "today": "Сегодня",
@@ -99,7 +100,8 @@
     "summary": {
       "create_issue": "{{agent}} создаёт задачу при каждом запуске",
       "run_only": "{{agent}} выполняет запуск без создания задачи",
-      "with_trigger": "{{trigger}} · {{action}}"
+      "with_trigger": "{{trigger}} · {{action}}",
+      "findings": "{{agent}} создаёт задачи только для находок"
     },
     "add_trigger": "Добавить триггер",
     "no_triggers": "Триггеры не настроены. Добавьте расписание или вебхук для автоматического запуска.",
@@ -143,7 +145,8 @@
     "schedule": "Расписание",
     "manual": "Вручную",
     "webhook": "Вебхук",
-    "api": "API"
+    "api": "API",
+    "event": "Событие приложения"
   },
   "run": {
     "issue_linked": "Задача привязана",
@@ -169,7 +172,8 @@
   "trigger_kind": {
     "schedule": "Расписание",
     "webhook": "Вебхук",
-    "api": "API"
+    "api": "API",
+    "event": "Событие приложения"
   },
   "trigger_row": {
     "disabled_badge": "Отключён",
@@ -378,6 +382,10 @@
       "run_only": {
         "label": "Только запуск",
         "description": "Тихий запуск, задача не создаётся"
+      },
+      "findings": {
+        "label": "Только находки",
+        "description": "Запуск создаёт задачи только для находок"
       }
     },
     "event_filter_condition_remove_label": "Удалить условие",

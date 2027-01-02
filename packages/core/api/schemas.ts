@@ -2024,6 +2024,7 @@ const IssueAutopilotOriginSchema = z.object({
   trigger_source: z.string().optional(),
   triggered_at: z.string().optional(),
   webhook_event: z.string().optional(),
+  severity: z.string().optional().catch(undefined),
 }).loose();
 
 export const IssueRunOutcomeSchema = z.object({

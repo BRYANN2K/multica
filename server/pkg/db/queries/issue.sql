@@ -655,6 +655,9 @@ detached_arrivals AS (
 ),
 deleted_project_versions AS (
     DELETE FROM project_version WHERE issue_id IN (SELECT target.id FROM target)
+),
+deleted_automation_lineage AS (
+    DELETE FROM autopilot_lineage WHERE subject_id IN (SELECT target.id FROM target)
 )
 DELETE FROM comment WHERE comment.id IN (SELECT target_comments.id FROM target_comments);
 

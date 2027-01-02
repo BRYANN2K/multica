@@ -104,7 +104,8 @@
     "open_app": "Open app",
     "archive": "Archive",
     "unarchive": "Unarchive",
-    "open_doc": "Open doc"
+    "open_doc": "Open doc",
+    "open_automation": "Open automation"
   },
   "types": {
     "issue_assigned": "Assigned",
@@ -145,7 +146,8 @@
     "doc_comment": "New comment on a doc",
     "doc_mentioned": "Mentioned in a doc",
     "blockers_done": "Waiting tasks ended",
-    "issue_snoozed": "Snooze reminder"
+    "issue_snoozed": "Snooze reminder",
+    "autopilot_finding": "Automation finding"
   },
   "labels": {
     "set_status_to": "Set status to",
@@ -165,7 +167,8 @@
     "children_done_stage": "Stage {{stage}}'s sub-issues finished",
     "children_delivered": "Sub-issues delivered",
     "children_stopped": "Sub-issues stopped, {{undelivered}} without delivering",
-    "autopilot_quota_not_run": "{{title}} didn't run"
+    "autopilot_quota_not_run": "{{title}} didn't run",
+    "autopilot_finding_by": "Found by {{title}}"
   },
   "toasts": {
     "source_context_retry_started": "Retry started with the original context",

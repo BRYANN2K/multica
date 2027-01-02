@@ -28,6 +28,7 @@ import jaTaskchat from "./ja/taskchat.json";
 import jaPilot from "./ja/pilot.json";
 import jaReview from "./ja/review.json";
 import jaAutopilots from "./ja/autopilots.json";
+import jaAutomations from "./ja/automations.json";
 import jaSkills from "./ja/skills.json";
 import jaChat from "./ja/chat.json";
 import jaModals from "./ja/modals.json";
@@ -68,6 +69,7 @@ const resources: LocaleResources = {
   pilot: jaPilot,
   review: jaReview,
   autopilots: jaAutopilots,
+  automations: jaAutomations,
   skills: jaSkills,
   chat: jaChat,
   modals: jaModals,

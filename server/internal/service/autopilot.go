@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -188,6 +189,7 @@ func (s *AutopilotService) DispatchAutopilotManualWithKey(
 	actorUserID pgtype.UUID,
 	idempotencyKey string,
 	startedBy ManualRunStarter,
+	lineage ...pgtype.UUID,
 ) (*db.AutopilotRun, dispatch.ReasonCode, error) {
 	// The manual path is the one surface that shows a per-run outcome to a human,
 	// so it returns the typed reason code decided at the admission source. No
@@ -197,7 +199,10 @@ func (s *AutopilotService) DispatchAutopilotManualWithKey(
 	if startedBy == ManualRunStartedByMember {
 		metering = unmeteredRun
 	}
-	return s.dispatchAutopilot(ctx, autopilot, triggerID, "manual", payload, pgtype.Timestamptz{}, pgtype.UUID{}, actorUserID, key, metering)
+	if len(lineage) > 0 {
+		lineage = append(append([]pgtype.UUID{}, lineage...), autopilot.ID)
+	}
+	return s.dispatchAutopilot(ctx, autopilot, triggerID, "manual", payload, pgtype.Timestamptz{}, pgtype.UUID{}, actorUserID, key, metering, lineage...)
 }
 
 // AdmitAutopilotWebhookDelivery creates or reuses the idempotent run for a
@@ -268,7 +273,7 @@ func (s *AutopilotService) AdmitAutopilotWebhookDelivery(
 	}
 
 	initialStatus := "issue_created"
-	if autopilot.ExecutionMode == "run_only" || autopilot.ExecutionMode == "chat_turn" {
+	if taskBackedMode(autopilot.ExecutionMode) {
 		initialStatus = "running"
 	}
 	run, _, err := s.createAutopilotRunWithQuota(ctx, autopilot.WorkspaceID, "webhook", "webhook:"+util.UUIDToString(deliveryID), db.CreateAutopilotRunParams{
@@ -339,7 +344,7 @@ func (s *AutopilotService) DispatchAutopilotForWebhookDelivery(
 	// A run_only or chat_turn task may have committed immediately before the
 	// process died while linking task_id back to the run. Repair that linkage
 	// and wake the daemon; otherwise continue the same partial run below.
-	if (autopilot.ExecutionMode == "run_only" || autopilot.ExecutionMode == "chat_turn") && !run.TaskID.Valid {
+	if taskBackedMode(autopilot.ExecutionMode) && !run.TaskID.Valid {
 		repaired, found, repairErr := s.repairAutopilotRunTaskLink(ctx, *run)
 		if repairErr != nil {
 			return run, fmt.Errorf("dispatch for webhook delivery: %w", repairErr)
@@ -605,7 +610,7 @@ func (s *AutopilotService) DispatchAutopilotForPlan(
 		return &existing, nil
 
 	case err == nil:
-		if (autopilot.ExecutionMode == "run_only" || autopilot.ExecutionMode == "chat_turn") && !existing.TaskID.Valid {
+		if taskBackedMode(autopilot.ExecutionMode) && !existing.TaskID.Valid {
 			repaired, found, repairErr := s.repairAutopilotRunTaskLink(ctx, existing)
 			if repairErr != nil {
 				return nil, fmt.Errorf("dispatch for plan: %w", repairErr)
@@ -697,6 +702,7 @@ func (s *AutopilotService) dispatchAutopilot(
 	actorUserID pgtype.UUID,
 	idempotencyKey string,
 	metering autopilotRunMetering,
+	lineage ...pgtype.UUID,
 ) (*db.AutopilotRun, dispatch.ReasonCode, error) {
 	if reason, code, skip := s.shouldSkipDispatch(ctx, autopilot, actorUserID, triggerID); skip {
 		run, err := s.recordSkippedRun(ctx, autopilot, triggerID, source, payload, plannedAt, webhookDeliveryID, reason)
@@ -705,7 +711,7 @@ func (s *AutopilotService) dispatchAutopilot(
 
 	// Determine initial status based on execution mode.
 	initialStatus := "issue_created"
-	if autopilot.ExecutionMode == "run_only" || autopilot.ExecutionMode == "chat_turn" {
+	if taskBackedMode(autopilot.ExecutionMode) {
 		initialStatus = "running"
 	}
 
@@ -723,10 +729,13 @@ func (s *AutopilotService) dispatchAutopilot(
 		SquadID:           autopilotSquadAttribution(autopilot),
 		PlannedAt:         plannedAt,
 		WebhookDeliveryID: webhookDeliveryID,
+		Lineage:           lineage,
 	})
 	if err != nil {
 		var quotaErr *AutopilotQuotaExceededError
-		if errors.As(err, &quotaErr) && source == "schedule" {
+		// Nobody waits on a scheduled or event run: the history says why it did
+		// not happen.
+		if errors.As(err, &quotaErr) && (source == "schedule" || source == AutopilotSourceEvent) {
 			skipped, skipErr := s.recordSkippedRun(ctx, autopilot, triggerID, source, payload, plannedAt, webhookDeliveryID, quotaErr.Error(), dispatch.ReasonQuotaExceeded)
 			return skipped, dispatch.ReasonQuotaExceeded, skipErr
 		}
@@ -737,6 +746,40 @@ func (s *AutopilotService) dispatchAutopilot(
 	}
 	s.captureAutopilotRunStarted(autopilot, run, source)
 	return s.dispatchAutopilotRun(ctx, autopilot, triggerID, source, &run, actorUserID)
+}
+
+// DispatchAutopilotForEvent is the entry point of an event of the app. key names
+// the event for this trigger, so that a retry after a restart finds its run and
+// finishes it instead of making another. lineage is every automation that led
+// to the event, this one excluded.
+func (s *AutopilotService) DispatchAutopilotForEvent(
+	ctx context.Context,
+	autopilot db.Autopilot,
+	triggerID pgtype.UUID,
+	key string,
+	payload []byte,
+	lineage []pgtype.UUID,
+) (*db.AutopilotRun, error) {
+	chain := append(append([]pgtype.UUID{}, lineage...), autopilot.ID)
+	idempotencyKey := "event:" + util.UUIDToString(triggerID) + ":" + key
+	run, _, err := s.dispatchAutopilot(ctx, autopilot, triggerID, AutopilotSourceEvent, payload, pgtype.Timestamptz{}, pgtype.UUID{}, pgtype.UUID{}, idempotencyKey, meteredRun, chain...)
+	if err != nil || run == nil || isAutopilotRunComplete(*run) {
+		return run, err
+	}
+	// The run exists but what it was to start does not: an earlier attempt
+	// stopped in between.
+	if taskBackedMode(autopilot.ExecutionMode) {
+		if repaired, found, err := s.repairAutopilotRunTaskLink(ctx, *run); err != nil || found {
+			return repaired, err
+		}
+	}
+	run, _, err = s.dispatchAutopilotRun(ctx, autopilot, triggerID, AutopilotSourceEvent, run, pgtype.UUID{})
+	return run, err
+}
+
+// taskBackedMode: the run is its own agent task, with no issue.
+func taskBackedMode(mode string) bool {
+	return mode == "run_only" || mode == "chat_turn" || mode == ExecutionModeFindings
 }
 
 // dispatchAutopilotRun performs the downstream side effect for an already
@@ -785,7 +828,7 @@ func (s *AutopilotService) dispatchAutopilotRun(
 			s.captureAutopilotRunFailed(autopilot, *run, source, err.Error())
 			return run, dispatchFailReasonCode(err), fmt.Errorf("dispatch create_issue: %w", err)
 		}
-	case "run_only":
+	case "run_only", ExecutionModeFindings:
 		if err := s.dispatchRunOnly(ctx, autopilot, run, actorUserID); err != nil {
 			if skipped, code := s.handleDispatchSkip(ctx, autopilot, run, err); skipped != nil {
 				return skipped, code, nil
@@ -1865,6 +1908,9 @@ func (s *AutopilotService) shouldSkipDispatch(ctx context.Context, ap db.Autopil
 			return formatAdmissionReason(ap, verdict.Detail), verdict.Reason, true
 		}
 	}
+	if ap.ExecutionMode == ExecutionModeFindings && !s.runtimeReportsFindings(ctx, agent) {
+		return "the app on the agent's machine is too old to report findings; update it", dispatch.ReasonRuntimeUnusable, true
+	}
 	// Invocation gate at the autopilot layer (MUL-3963 / MUL-4525). The
 	// admission principal depends on how the dispatch was triggered: a MANUAL
 	// "run now" (actorUserID valid) is a direct human action gated by the human
@@ -1891,6 +1937,21 @@ func (s *AutopilotService) shouldSkipDispatch(ctx context.Context, ap db.Autopil
 		return "this trigger's owner lacks access to the private assignee agent, or the trigger records no owner", dispatch.ReasonInvocationNotAllowed, true
 	}
 	return "", "", false
+}
+
+// runtimeReportsFindings: an older CLI has no command to report one, and its
+// runs would all read as having found nothing.
+func (s *AutopilotService) runtimeReportsFindings(ctx context.Context, agent db.Agent) bool {
+	runtime, err := s.Queries.GetAgentRuntime(ctx, agent.RuntimeID)
+	if err != nil {
+		slog.Warn("autopilot admission: failed to load runtime", "runtime_id", util.UUIDToString(agent.RuntimeID), "error", err)
+		return false
+	}
+	var metadata struct {
+		Capabilities []string `json:"capabilities"`
+	}
+	_ = json.Unmarshal(runtime.Metadata, &metadata)
+	return slices.Contains(metadata.Capabilities, protocol.DaemonCapabilityAutomationFindingsV1)
 }
 
 // formatAdmissionReason rewrites the generic AgentReadiness reason into the
@@ -2279,7 +2340,7 @@ func (s *AutopilotService) buildIssueDescription(ap db.Autopilot, run db.Autopil
 		room -= n
 	}
 
-	if run.Source == "webhook" && len(run.TriggerPayload) > 0 {
+	if (run.Source == "webhook" || run.Source == AutopilotSourceEvent) && len(run.TriggerPayload) > 0 {
 		event := "webhook.received"
 		var payloadJSON []byte
 		var env struct {

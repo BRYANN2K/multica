@@ -231,7 +231,7 @@ INSERT INTO autopilot_trigger (
     autopilot_id, kind, enabled, cron_expression, timezone,
     next_run_at, webhook_token, label, provider, event_filters,
     published_by_type, published_by_id,
-    created_by_type, created_by_id
+    created_by_type, created_by_id, app_event
 )
 SELECT
     $1, $2, $3, sqlc.narg('cron_expression'), sqlc.narg('timezone'),
@@ -239,7 +239,7 @@ SELECT
     COALESCE(sqlc.narg('provider')::text, 'generic'),
     sqlc.narg('event_filters'),
     sqlc.narg('published_by_type'), sqlc.narg('published_by_id'),
-    sqlc.narg('created_by_type'), sqlc.narg('created_by_id')
+    sqlc.narg('created_by_type'), sqlc.narg('created_by_id'), sqlc.narg('app_event')::jsonb
 WHERE EXISTS (SELECT 1 FROM autopilot WHERE autopilot.id = $1 FOR KEY SHARE)
 RETURNING *;
 
@@ -473,14 +473,14 @@ RETURNING *;
 -- the triggers before it locks the autopilots.
 INSERT INTO autopilot_run (
     autopilot_id, trigger_id, source, status, trigger_payload, squad_id, planned_at,
-    webhook_delivery_id, quota_reservation_id, reason_code, idempotency_key, id
+    webhook_delivery_id, quota_reservation_id, reason_code, idempotency_key, id, lineage
 )
 SELECT
     $1, sqlc.narg('trigger_id'), $2, $3, sqlc.narg('trigger_payload'),
     sqlc.narg('squad_id'), sqlc.narg('planned_at'),
     sqlc.narg('webhook_delivery_id'), sqlc.narg('quota_reservation_id'),
     sqlc.narg('reason_code'), sqlc.narg('idempotency_key'),
-    COALESCE(sqlc.narg('id')::uuid, gen_random_uuid())
+    COALESCE(sqlc.narg('id')::uuid, gen_random_uuid()), sqlc.narg('lineage')::uuid[]
 WHERE EXISTS (
     SELECT 1 FROM autopilot
     WHERE autopilot.id = $1
@@ -890,9 +890,14 @@ LIMIT 1;
 
 -- name: GetLatestAutopilotRunForIssueAttribution :one
 -- Attribution survives run completion; lifecycle callers still use the active-run lookup.
+-- A run that opened the issue from a finding links to it through the finding.
 SELECT r.* FROM autopilot_run r
 JOIN autopilot a ON a.id = r.autopilot_id
-WHERE r.issue_id = sqlc.arg(issue_id) AND r.autopilot_id = sqlc.arg(autopilot_id)
+WHERE (r.issue_id = sqlc.arg(issue_id) OR r.id IN (
+    SELECT f.run_id FROM autopilot_finding f
+    WHERE f.autopilot_id = sqlc.arg(autopilot_id) AND f.issue_id = sqlc.arg(issue_id)
+  ))
+  AND r.autopilot_id = sqlc.arg(autopilot_id)
   AND a.workspace_id = sqlc.arg(workspace_id)
 ORDER BY r.created_at DESC, r.id DESC
 LIMIT 1;
@@ -1161,7 +1166,7 @@ WITH task_outcome AS MATERIALIZED (
 SELECT id, autopilot_id, trigger_id, source, status, issue_id, task_id,
        triggered_at, completed_at, failure_reason, trigger_payload,
        result, created_at, squad_id, planned_at, webhook_delivery_id,
-       quota_reservation_id, reason_code, idempotency_key
+       quota_reservation_id, reason_code, idempotency_key, lineage, findings_summary
 FROM updated_run;
 
 -- =====================
