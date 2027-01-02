@@ -86,6 +86,7 @@ files it **shares** with the original, because those are the ones a merge can br
 
 | File | Features |
 | --- | --- |
+| `.github/ci-paths.json` | dossier |
 | `CLI_AND_DAEMON.md` | runtime-truth, vibe, automations |
 | `README.ja.md` | history |
 | `README.md` | history |

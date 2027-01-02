@@ -53,6 +53,8 @@
   "backend": [
     "server/**",
     "packages/core/agents/mcp-support.ts",
+    "packages/core/dossier/format-cases.json",
+    "packages/core/dossier/objection-cases.json",
     "packages/core/runtimes/cli-version.ts",
     "packages/core/types/inbox.ts",
     ".multica/environments.toml",
