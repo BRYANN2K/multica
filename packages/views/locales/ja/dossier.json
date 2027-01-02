@@ -40,9 +40,10 @@
     "contract": "引き継ぐ内容",
     "contract_name": "項目の名前",
     "contract_add": "項目を追加",
+    "contract_new": "新しい項目",
     "contract_remove": "{{name}} を削除",
     "contract_key": "キーが「{{key}}」のセクションの内容が入ります。",
-    "contract_invalid": "各項目には名前が必要です。"
+    "contract_invalid": "各項目には名前と固有のキーが必要です。"
   },
   "kind": {
     "text": "テキスト",

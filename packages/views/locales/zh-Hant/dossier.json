@@ -40,9 +40,10 @@
     "contract": "隨任務帶走的內容",
     "contract_name": "欄位名稱",
     "contract_add": "新增欄位",
+    "contract_new": "新欄位",
     "contract_remove": "移除 {{name}}",
     "contract_key": "由鍵為「{{key}}」的部分填入。",
-    "contract_invalid": "每個欄位都需要名稱。"
+    "contract_invalid": "每個欄位都需要名稱和獨立的鍵。"
   },
   "kind": {
     "text": "文字",

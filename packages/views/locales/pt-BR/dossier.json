@@ -40,9 +40,10 @@
     "contract": "O que ela leva",
     "contract_name": "Nome do campo",
     "contract_add": "Adicionar um campo",
+    "contract_new": "Novo campo",
     "contract_remove": "Remover {{name}}",
     "contract_key": "Preenchido pela parte do dossiê com a chave “{{key}}”.",
-    "contract_invalid": "Cada campo precisa de um nome."
+    "contract_invalid": "Cada campo precisa de um nome e de uma chave própria."
   },
   "kind": {
     "text": "Texto",

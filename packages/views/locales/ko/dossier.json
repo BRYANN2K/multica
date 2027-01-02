@@ -40,9 +40,10 @@
     "contract": "함께 넘기는 내용",
     "contract_name": "항목 이름",
     "contract_add": "항목 추가",
+    "contract_new": "새 항목",
     "contract_remove": "{{name}} 제거",
     "contract_key": "키가 “{{key}}”인 섹션의 내용이 들어갑니다.",
-    "contract_invalid": "각 항목에는 이름이 필요합니다."
+    "contract_invalid": "각 항목에는 이름과 고유한 키가 필요합니다."
   },
   "kind": {
     "text": "텍스트",

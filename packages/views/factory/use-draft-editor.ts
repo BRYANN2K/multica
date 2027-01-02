@@ -57,7 +57,7 @@ export function useDraftEditor({
   const [start] = useState(() => {
     const local = useFactoryUiStore.getState().drafts[key];
     const saved = workflow?.draft;
-    const server = saved ? draftOf(saved) : null;
+    const server = saved ? draftOf(saved, published) : null;
     const mine = canEdit ? local : undefined;
     const present = mine ? (mine.draft as Draft) : (server ?? published);
     // Without a copy kept here, the server draft is the one being opened. With
@@ -119,7 +119,7 @@ export function useDraftEditor({
     (current: FactoryWorkflow): Conflict => {
       if (refused === "published" || (base && versionOf(current) !== base && dirty && (touched.current || own.current))) return { kind: "published" };
       const saved = current.draft;
-      const theirs = saved ? draftOf(saved) : published;
+      const theirs = saved ? draftOf(saved, published) : published;
       if (refused === "draft") return { kind: "draft", userId: saved?.updated_by ?? null, draft: theirs };
       // This person's own writes are not news; a second window of theirs is told by the server.
       if (saved?.updated_by && saved.updated_by !== me && newer(saved.updated_at, stamp.current) && changes(theirs, draft).length > 0)
@@ -197,7 +197,7 @@ export function useDraftEditor({
     const saved = workflow.draft;
     // After a publish, a draft made from the older version has nothing to offer.
     const current = !saved?.base_version || saved.base_version === versionOf(workflow);
-    const theirs = saved && (conflict?.kind === "draft" || current) ? draftOf(saved) : null;
+    const theirs = saved && (conflict?.kind === "draft" || current) ? draftOf(saved, published) : null;
     stamp.current = saved?.updated_at ?? "";
     touched.current = false;
     own.current = !!theirs;

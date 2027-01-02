@@ -40,9 +40,10 @@
     "contract": "What it takes along",
     "contract_name": "Name of the field",
     "contract_add": "Add a field",
+    "contract_new": "New field",
     "contract_remove": "Remove {{name}}",
     "contract_key": "A dossier section with the key “{{key}}” fills it.",
-    "contract_invalid": "Each field needs a name."
+    "contract_invalid": "Each field needs a name and a key of its own."
   },
   "kind": {
     "text": "Text",

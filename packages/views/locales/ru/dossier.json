@@ -40,9 +40,10 @@
     "contract": "Что она берёт с собой",
     "contract_name": "Название поля",
     "contract_add": "Добавить поле",
+    "contract_new": "Новое поле",
     "contract_remove": "Убрать {{name}}",
     "contract_key": "Его заполняет раздел досье с ключом «{{key}}».",
-    "contract_invalid": "У каждого поля должно быть название."
+    "contract_invalid": "У каждого поля должны быть название и свой ключ."
   },
   "kind": {
     "text": "Текст",

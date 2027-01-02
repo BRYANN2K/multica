@@ -14,6 +14,7 @@ import { useT } from "../i18n";
 import { AfterMergeFields } from "./after-merge-fields";
 import { addLane, addStep, blankStep, patchLane, patchZone, removeLane, removeStep, removeZone, type Draft } from "./draft";
 import { Section } from "./step-editor";
+import { PassingFields } from "./passing-fields";
 import { StartingPointsFields } from "./starting-points-fields";
 
 export function FactorySettings({
@@ -135,6 +136,8 @@ export function FactorySettings({
       </Section>
 
       <StartingPointsFields draft={draft} edit={edit} canEdit={canEdit} />
+
+      <PassingFields draft={draft} edit={edit} canEdit={canEdit} nameOf={nameOf} />
 
       {draft.zones.length > 0 && (
         <Section label={t(($) => $.edit.palette_zone)}>

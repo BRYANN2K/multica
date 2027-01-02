@@ -40,9 +40,10 @@
     "contract": "Ce qu’elle emporte",
     "contract_name": "Nom du champ",
     "contract_add": "Ajouter un champ",
+    "contract_new": "Nouveau champ",
     "contract_remove": "Retirer {{name}}",
     "contract_key": "Une partie du dossier de clé « {{key}} » le remplit.",
-    "contract_invalid": "Chaque champ doit avoir un nom."
+    "contract_invalid": "Chaque champ doit avoir un nom et sa propre clé."
   },
   "kind": {
     "text": "Texte",

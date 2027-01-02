@@ -40,9 +40,10 @@
     "contract": "随任务带走的内容",
     "contract_name": "字段名称",
     "contract_add": "添加字段",
+    "contract_new": "新字段",
     "contract_remove": "移除 {{name}}",
     "contract_key": "由键为\"{{key}}\"的部分填写。",
-    "contract_invalid": "每个字段都需要名称。"
+    "contract_invalid": "每个字段都需要名称和独立的键。"
   },
   "kind": {
     "text": "文本",
