@@ -19,7 +19,7 @@ import { IssueEnvironmentsSection } from "../../issues/components/issue-environm
 import { useIssueCode, type HostPageHandle } from "../../platform";
 import { FactorySelect } from "../../factory/select";
 import { hasPage, previewState, type PreviewState } from "./preview-state";
-import { PreviewVerdict } from "./preview-verdict";
+import { PreviewVerdict } from "./step-decision";
 import { ViewBox, ViewEmpty, ViewFailed, ViewLine, ViewLoading } from "./shell";
 import type { TaskViewProps } from "./types";
 

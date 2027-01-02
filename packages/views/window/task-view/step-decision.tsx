@@ -1,11 +1,12 @@
 "use client";
 
 /**
- * "Fine" or "redo", on the step the task is on, through the same writes as the
- * chat's decision card: the task moves on, or goes back with the words typed.
+ * The step's ways out, for the person it waits for, through the same writes as
+ * the chat's decision card: the task moves on, or goes back with the words
+ * typed. A view says how it calls them: "fine" and "redo" when trying a task.
  */
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuthStore } from "@multica/core/auth";
@@ -31,7 +32,31 @@ import { ViewBox } from "./shell";
 
 const NO_TIMELINE: TimelineEntry[] = [];
 
+export interface StepDecisionWords {
+  title: string;
+  /** The button that moves the task on, named after the step it goes to. */
+  on: (step: string) => string;
+  back: string;
+  /** What is said above the buttons. */
+  said: (step: string, agent: string | null) => ReactNode;
+}
+
 export function PreviewVerdict({ issue }: { issue: Issue }) {
+  const { t } = useT("delivery");
+  return (
+    <StepDecision
+      issue={issue}
+      words={{
+        title: t(($) => $.verdict.title),
+        on: () => t(($) => $.verdict.fine),
+        back: t(($) => $.verdict.redo),
+        said: (step, agent) => (agent ? t(($) => $.verdict.then_starts, { step, agent }) : t(($) => $.verdict.then, { step })),
+      }}
+    />
+  );
+}
+
+export function StepDecision({ issue, words }: { issue: Issue; words: StepDecisionWords }) {
   const wsId = useWorkspaceId();
   const userId = useAuthStore((s) => s.user?.id) ?? null;
   const { categoryOf } = useIssueStatuses(wsId);
@@ -39,10 +64,10 @@ export function PreviewVerdict({ issue }: { issue: Issue }) {
   const held = !!useTaskHold(wsId, issue.id);
   const closed = ["done", "closed"].includes(categoryOf(issue.status)) || issue.status === "backlog";
   if (held || closed || !waitsFor(issue, workflowStep(workflow, issue.status) ?? null, userId)) return null;
-  return <Verdict issue={issue} />;
+  return <Decision issue={issue} words={words} />;
 }
 
-function Verdict({ issue }: { issue: Issue }) {
+function Decision({ issue, words }: { issue: Issue; words: StepDecisionWords }) {
   const { t } = useT("delivery");
   const wsId = useWorkspaceId();
   const stepName = useStatusLabel(wsId);
@@ -60,27 +85,23 @@ function Verdict({ issue }: { issue: Issue }) {
     next && void update.mutateAsync({ id: issue.id, status: next as IssueStatus }).catch(() => toast.error(t(($) => $.verdict.failed)));
 
   return (
-    <ViewBox icon={Stamp} title={t(($) => $.verdict.title)} tone="warning">
+    <ViewBox icon={Stamp} title={words.title} tone="warning">
       {redoing ? (
         <Redo issue={issue} back={back as IssueStatus} onClose={() => setAsked(false)} />
       ) : (
         <>
-          {next && (
-            <p className="text-caption text-muted-foreground">
-              {starts ? t(($) => $.verdict.then_starts, { step: stepName(next), agent: starts }) : t(($) => $.verdict.then, { step: stepName(next) })}
-            </p>
-          )}
+          {next && <p className="text-caption text-muted-foreground">{words.said(stepName(next), starts)}</p>}
           <div className="flex flex-wrap items-center gap-1.5">
             {next && (
               <Button size="xs" disabled={update.isPending} onClick={fine}>
                 <Check />
-                {t(($) => $.verdict.fine)}
+                {words.on(stepName(next))}
               </Button>
             )}
             {back && (
               <Button size="xs" variant="outline" disabled={update.isPending} onClick={() => setAsked(true)}>
                 <Undo2 />
-                {t(($) => $.verdict.redo)}
+                {words.back}
               </Button>
             )}
           </div>
