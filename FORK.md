@@ -80,6 +80,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `pages` | Pipeline, Inbox and Issues pages | Three pages of the Studio frame. `PipelinePage` (`views/window/pipeline`) draws a project's open tasks as tracks or columns over its studios, inside `IssueSurface` so that saved views, filters and the plain list stay. `StudioInbox` (`views/window/inbox`) reads one decision at a time from the list the dock and the home count, in which one release or one pull request for several tasks is one decision. `StudioIssues` (`fork/tracker/studio-issues.tsx`) is the Issues page with the studio a task starts in. `apps/desktop/test/pages-harness` shows them on synthetic data. |
 | `dossier` | Starting points, dossiers and audits | A workflow says how its tasks begin (`starting_points`, kept with the other factory fields, edited in the factory editor and the CLI): name, questions, lane, sections, and areas for an audit. A start screen (`StudioStart`) makes one task of a message (`request_key`). The dossier is the task's description in sections with stable keys (`core/dossier`, `server/internal/dossier`), shown by the step view `dossier` (`views/dossier`) and written one section at a time over the version read (`/api/issues/{id}/dossier`, `multica issue dossier`); revisions name their author (migration 1131). Sections of files read (`code`) and of linked boxes (`diagram`) stay Markdown lists (`core/dossier/kinds.ts`, `views/dossier/diagram.tsx`). An objection to a section is a quoted line in it (`core/dossier/objections.ts`, `server/internal/dossier/objection.go`), and the open ones go into the contract of a passed task. An agent answers a person's objection (`> Answer **Name**: …`, mode `answer`) and cannot settle or drop it: who made it is read from the description's revisions, never from the line, and counts as a person when they cannot tell (`server/internal/handler/person_objections.go`, called where an agent's description is written: `issue_dossier.go`, `issue.go`, `issue_description_collab.go`). What passing a task does is edited beside the starting points (`views/factory/passing-fields.tsx`). The decision at its end and the tasks made of findings go through `core/delivery`, the one door to the engine. `apps/desktop/test/task-view-harness` shows it all on synthetic data. |
 | `canvas-live` | Live design canvas, actions and design documents | Adds the `canvas` step view kind, an isolated persistent webview pool (`persist:multica-design-canvas`, max 2 LRU, hidden not unmounted) with a single allow-listed main-process API client (`apps/desktop/src/main/fork/design-canvas-client.ts`), live selection context for task chat, frame notes and two-phase approval actions, and the design documents view: screens, design system, where it is written, proposed rules and what the next studio receives (`views/window/task-view/{canvas-*,design-blocks}.tsx`). In the Studio frame its actions stand in the header, and its host in `components/desktop-layout.tsx`. |
+| `step-names` | A step's own name and icon | A step carries a name and an icon that count inside its workflow only (`name`, `icon`, kept with the other factory fields, edited in the step editor and the CLI), and a lane its own letter (`letter`). One helper decides on each side: `Definition.StepName` in `server/internal/issueworkflow/factory.go`, `stepName`/`stepLook` in `core/factory/step-name.ts`, read by components through `views/issues/utils/step-label.ts`. Lists outside a workflow keep the name of the status. The start screen's message box has the model chip, whose choice is created with the task (`start.model_settings`). |
 
 ## Shared files
 
@@ -153,13 +154,13 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/docs/content/docs/cli.pt-BR.mdx` | handoffs |
 | `apps/docs/content/docs/cli.zh-Hant.mdx` | handoffs |
 | `apps/docs/content/docs/cli.zh.mdx` | handoffs |
-| `apps/docs/content/docs/workflows.fr.mdx` | person-steps |
-| `apps/docs/content/docs/workflows.ja.mdx` | person-steps |
-| `apps/docs/content/docs/workflows.ko.mdx` | person-steps |
-| `apps/docs/content/docs/workflows.mdx` | person-steps |
-| `apps/docs/content/docs/workflows.pt-BR.mdx` | person-steps |
-| `apps/docs/content/docs/workflows.zh-Hant.mdx` | person-steps |
-| `apps/docs/content/docs/workflows.zh.mdx` | person-steps |
+| `apps/docs/content/docs/workflows.fr.mdx` | person-steps, step-names |
+| `apps/docs/content/docs/workflows.ja.mdx` | person-steps, step-names |
+| `apps/docs/content/docs/workflows.ko.mdx` | person-steps, step-names |
+| `apps/docs/content/docs/workflows.mdx` | person-steps, step-names |
+| `apps/docs/content/docs/workflows.pt-BR.mdx` | person-steps, step-names |
+| `apps/docs/content/docs/workflows.zh-Hant.mdx` | person-steps, step-names |
+| `apps/docs/content/docs/workflows.zh.mdx` | person-steps, step-names |
 | `apps/mobile/components/chat/chat-message-list.tsx` | chat |
 | `apps/mobile/components/inbox/detail-label.tsx` | stalled, automations |
 | `apps/mobile/components/ui/status-icon.tsx` | factory |
@@ -183,7 +184,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/agents/use-workspace-agent-availability.ts` | ux |
 | `packages/core/api/client.test.ts` | diffs-pr, runfiles |
 | `packages/core/api/client.ts` | diffs-pr, annotate, runfiles, external, branch, pulls, window, factory, discussion, plan, pipeline, canvas, handoffs, automations, run-model, dossier |
-| `packages/core/api/schemas.ts` | diffs-pr, branch, pulls, runtime-truth, factory, window, discussion, plan, pipeline, canvas, task-view, handoffs, automations, run-model, person-steps, dossier |
+| `packages/core/api/schemas.ts` | diffs-pr, branch, pulls, runtime-truth, factory, window, discussion, plan, pipeline, canvas, task-view, handoffs, automations, run-model, person-steps, dossier, step-names |
 | `packages/core/appearance/built-in-themes.ts` | look |
 | `packages/core/appearance/index.test.ts` | look |
 | `packages/core/appearance/index.ts` | look |
@@ -208,7 +209,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/issues/stores/issue-sidebar-sections-persistence.test.ts` | window |
 | `packages/core/issues/stores/issue-sidebar-sections-store.ts` | window |
 | `packages/core/modals/store.ts` | window, delivery |
-| `packages/core/package.json` | runfiles, external, chat, plan, tabs, branch, pulls, window, first, factory, queue, discussion, canvas, task-frame, task-view, automations, run-model, pages, delivery, dossier, canvas-live |
+| `packages/core/package.json` | runfiles, external, chat, plan, tabs, branch, pulls, window, first, factory, queue, discussion, canvas, task-frame, task-view, automations, run-model, pages, delivery, dossier, canvas-live, step-names |
 | `packages/core/paths/paths.test.ts` | factory |
 | `packages/core/paths/paths.ts` | external, chat, factory, window |
 | `packages/core/paths/route-icons.ts` | annotate, workbench, external, plan, window |
@@ -231,7 +232,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/shortcuts/store.test.ts` | enter |
 | `packages/core/shortcuts/store.ts` | enter |
 | `packages/core/types/agent.ts` | runtime-truth, vibe, lights, run-model |
-| `packages/core/types/api.ts` | pipeline, dossier |
+| `packages/core/types/api.ts` | pipeline, dossier, step-names |
 | `packages/core/types/autopilot.ts` | automations |
 | `packages/core/types/chat.ts` | branch, chat, factory, window, discussion |
 | `packages/core/types/events.ts` | window, dossier |
@@ -239,9 +240,9 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/types/inbox.ts` | stalled, automations |
 | `packages/core/types/index.ts` | diffs-pr, branch, factory, lights, discussion, pipeline, canvas, handoffs, automations, run-model, dossier |
 | `packages/core/types/issue-status.ts` | factory |
-| `packages/core/types/issue-workflow.ts` | factory, pipeline, run-model, dossier |
+| `packages/core/types/issue-workflow.ts` | factory, pipeline, run-model, dossier, step-names |
 | `packages/core/types/issue.ts` | factory, automations |
-| `packages/core/types/project.ts` | factory, pipeline, canvas, handoffs, canvas-live |
+| `packages/core/types/project.ts` | factory, pipeline, canvas, handoffs, canvas-live, step-names |
 | `packages/ui/components/common/actor-avatar.tsx` | lights |
 | `packages/ui/components/common/reaction-bar.tsx` | ux |
 | `packages/ui/components/ui/context-menu.tsx` | factory |
@@ -395,7 +396,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/issues/components/issue-detail.inbox.test.tsx` | window |
 | `packages/views/issues/components/issue-detail.subscriptions.test.tsx` | runfiles |
 | `packages/views/issues/components/issue-detail.test.tsx` | history |
-| `packages/views/issues/components/issue-detail.tsx` | annotate, history, external, ux, window, queue, task-view |
+| `packages/views/issues/components/issue-detail.tsx` | annotate, history, external, ux, window, queue, task-view, step-names |
 | `packages/views/issues/components/issue-environments-section.test.tsx` | workbench |
 | `packages/views/issues/components/issue-environments-section.tsx` | workbench, window |
 | `packages/views/issues/components/issue-runs-cumulative-chart.tsx` | window |
@@ -405,7 +406,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/issues/components/issues-page.test.tsx` | window |
 | `packages/views/issues/components/list-row.tsx` | factory |
 | `packages/views/issues/components/metadata-section.tsx` | window |
-| `packages/views/issues/components/pickers/status-picker.tsx` | pipeline |
+| `packages/views/issues/components/pickers/status-picker.tsx` | pipeline, step-names |
 | `packages/views/issues/components/pull-request-list.test.tsx` | diffs-pr, workbench, external |
 | `packages/views/issues/components/pull-request-list.tsx` | diffs-pr, ux |
 | `packages/views/issues/components/pull-requests-section.tsx` | diffs-pr, window |
@@ -426,7 +427,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/issues/surface/issue-surface.test.tsx` | window |
 | `packages/views/issues/surface/issue-surface.tsx` | factory, window, pages |
 | `packages/views/issues/utils/scroll-to-timeline-comment.ts` | window |
-| `packages/views/issues/utils/status-options.ts` | pipeline |
+| `packages/views/issues/utils/status-options.ts` | pipeline, step-names |
 | `packages/views/layout-tour/layout-tour.test.tsx` | window |
 | `packages/views/layout/account-menu.tsx` | window |
 | `packages/views/layout/app-rail.test.tsx` | window |
@@ -450,6 +451,9 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/layout/v1-sidebar.tsx` | external, plan, tabs, window |
 | `packages/views/layout/workspace-presence-prefetch.tsx` | lights |
 | `packages/views/common/use-dialog-return-focus.ts` | window |
+| `packages/views/issues/components/comment-reply-actions.tsx` | step-names |
+| `packages/views/issues/components/inbox-issue-actions.tsx` | step-names |
+| `packages/views/issues/components/issue-standby-banner.tsx` | step-names |
 | `packages/views/locales/*/*.json` | diffs-pr, annotate, calls, history, runfiles, stalled, fallback, chat, plan, tabs, ux, runtime-truth, factory, queue, window, task-frame, task-view, automations, run-model, dossier, canvas-live |
 | `packages/views/locales/*/projects.json` | canvas |
 | `packages/views/locales/en.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery, dossier |
@@ -565,8 +569,15 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/settings/components/workspace-tab.tsx` | settings |
 | `packages/views/settings/index.ts` | workbench, external |
 | `packages/views/test/issue-detail-harness.tsx` | window |
+| `packages/views/workflows/column-handoff.tsx` | step-names |
+| `packages/views/workflows/handoff-confirm-dialog.tsx` | step-names |
+| `packages/views/workflows/handoff-form.tsx` | step-names |
+| `packages/views/workflows/issue-flow-card.tsx` | step-names |
+| `packages/views/workflows/project-workflow-sheet.tsx` | step-names |
+| `packages/views/workflows/step-instructions-editor.tsx` | step-names |
 | `packages/views/workflows/workflow-editor-page.test.tsx` | factory |
 | `packages/views/workflows/workflow-editor-page.tsx` | factory |
+| `packages/views/workflows/workflows-tab.tsx` | step-names |
 | `pnpm-lock.yaml` | annotate, runfiles, workbench |
 | `scripts/agent-cli-command-names.txt` | vibe |
 | `scripts/run-frontend-quality.mjs` | window |
@@ -584,7 +595,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/cmd/multica/cmd_project_test.go` | canvas-live |
 | `server/cmd/multica/cmd_repo_gh_proxy_sync.go` | pulls, factory, person-steps |
 | `server/cmd/multica/cmd_repo_gh_proxy_test.go` | person-steps |
-| `server/cmd/multica/cmd_workflow.go` | factory, task-view, handoffs, person-steps, dossier, canvas-live |
+| `server/cmd/multica/cmd_workflow.go` | factory, task-view, handoffs, person-steps, dossier, canvas-live, step-names |
 | `server/cmd/multica/main.go` | panel |
 | `server/cmd/server/listeners.go` | panel, automations |
 | `server/cmd/server/listeners_scope_test.go` | panel |
@@ -639,8 +650,8 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/handler/issue_status.go` | factory, person-steps |
 | `server/internal/handler/issue_table_rows.go` | factory |
 | `server/internal/handler/issue_wakeup_test.go` | factory |
-| `server/internal/handler/issue_workflow.go` | factory, pipeline, task-view, handoffs, run-model, person-steps, dossier |
-| `server/internal/handler/issue_workflow_entry.go` | factory, person-steps, dossier |
+| `server/internal/handler/issue_workflow.go` | factory, pipeline, task-view, handoffs, run-model, person-steps, dossier, step-names |
+| `server/internal/handler/issue_workflow_entry.go` | factory, person-steps, dossier, step-names |
 | `server/internal/handler/pr_auto_complete.go` | factory, handoffs, person-steps |
 | `server/internal/handler/project.go` | pipeline, handoffs, person-steps |
 | `server/internal/handler/project_member.go` | person-steps |
@@ -655,7 +666,8 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/handler/workspace_revoke.go` | panel, discussion |
 | `server/internal/inbox/registry.go` | stalled, automations |
 | `server/internal/inbox/snooze.go` | stalled |
-| `server/internal/issueworkflow/issueworkflow.go` | factory |
+| `server/internal/issuestatus/issuestatus.go` | step-names |
+| `server/internal/issueworkflow/issueworkflow.go` | factory, step-names |
 | `server/internal/issueworkflow/statusmap.go` | stalled, factory |
 | `server/internal/issueworkflow/steprefs.go` | factory |
 | `server/internal/metrics/labels.go` | vibe |

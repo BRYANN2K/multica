@@ -100,6 +100,8 @@ Pour supprimer un workflow, passez d’abord les projets qui l’utilisent à un
 ## Voies, contrôles et limites [#lanes-gates-limits]
 
 - Les **voies** permettent à certaines tâches de sauter des étapes. Chaque voie a un nom et une règle qui dit quand la choisir, et chaque étape liste les voies qui la traversent (aucune voie listée : toutes). L’étape suivante et l’étape précédente d’une tâche sautent celles que sa voie ne prend pas. Les agents reçoivent les voies et leurs règles dans leurs instructions.
+- **Des noms à elle** : une étape peut avoir un nom et une icône qui ne valent que dans son workflow. Deux workflows peuvent ainsi commencer par le même statut et l’appeler chacun à leur façon. Ils s’affichent partout où l’étape est nommée : sur la carte, la tâche, le pipeline, les décisions, et dans ce que lisent les agents. Le statut garde sa clé et son nom dans les listes hors du workflow. Sans nom, l’étape montre son statut.
+- **La lettre d’une voie** : une voie peut fixer un ou deux caractères qui la représentent sur la carte. Sans cela, ils viennent de son nom.
 - **Contrôle par les vérifications** : sur une étape ainsi réglée, la tâche passe à l’étape suivante quand les vérifications de sa pull request réussissent. Quand elles échouent, elle revient à l’étape de renvoi et un commentaire nomme les vérifications en échec. Rien n’est fusionné.
 - **Limite de renvois** : une étape peut fixer combien de fois les agents ou les vérifications peuvent lui renvoyer une tâche. À la limite, aucune exécution ne démarre : la tâche attend son créateur, ou sinon le responsable du projet, qui est prévenu.
 - **Workflow des sous-tâches** : les sous-tâches créées pendant que leur tâche parente est sur une étape qui en désigne un suivent ce workflow.
@@ -113,6 +115,7 @@ En ligne de commande, réglez-les avec `multica workflow create` ou `update`, av
 Un workflow peut dire comment ses tâches commencent. Chaque **point de départ** a un nom, quelques questions, une voie et les sections avec lesquelles sa tâche s’ouvre. Réglez-les en modifiant le workflow, ou partez d’un modèle et réécrivez-le.
 
 - **Commencer une tâche** : sur un workflow qui a des points de départ, **Nouvelle tâche** sur sa carte ouvre un écran de départ au lieu de la fenêtre de création. Choisissez-en un, ou écrivez simplement. Un message crée une tâche, et sa première étape commence.
+- **Modèle** : la zone de message de l’écran de départ montre le modèle du premier agent et permet d’en choisir un autre, pour cette tâche seulement.
 - **Dossier** : les sections sont dans la description de la tâche, donc les agents, la recherche et l’historique les voient. Réglez la vue d’une étape sur **Dossier** pour les lire et les écrire une par une. Si quelqu’un change une section pendant que vous y écrivez, vous voyez les deux textes et vous choisissez.
 - **Audit** : un point de départ peut regarder tout un domaine. Ses constats se gardent ou s’écartent un par un, et rien ne change tant que vous n’avez pas créé leurs tâches.
 - **Code lu** : une ligne par fichier, `` - `src/note.go` (change) ce qu’il fait ``. Le mot entre parenthèses est `exists`, `change` ou `create`.

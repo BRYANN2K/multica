@@ -100,6 +100,8 @@ Para excluir um fluxo de trabalho, primeiro mude os projetos que o usam para out
 ## Raias, verificações e limites [#lanes-gates-limits]
 
 - As **raias** permitem que algumas issues pulem etapas. Cada raia tem um nome e uma regra que diz quando escolhê-la, e cada etapa lista as raias que passam por ela (nenhuma listada significa todas). A próxima etapa e a anterior de uma issue pulam as que sua raia não percorre. Os agentes recebem as raias e as regras nas instruções.
+- **Nomes próprios**: uma etapa pode ter um nome e um ícone que só valem dentro do seu workflow. Assim, dois workflows podem começar no mesmo status e cada um chamá-lo do seu jeito. Eles aparecem onde a etapa é citada: no mapa, na issue, no pipeline, nas decisões e no que os agentes leem. O status mantém a chave e o nome nas listas fora do workflow. Sem nome, a etapa mostra o status.
+- **A letra de uma raia**: uma raia pode definir um ou dois caracteres que a representam no mapa. Sem isso, eles vêm do nome.
 - **Porta de verificações**: numa etapa com essa porta, a issue avança quando as verificações do seu pull request passam. Quando falham, ela volta à etapa de devolução e um comentário nomeia as verificações com falha. Nada é mesclado.
 - **Limite de devoluções**: uma etapa pode definir quantas vezes agentes ou verificações podem devolver uma issue a ela. No limite, nenhuma execução começa: a issue espera quem a criou, ou o líder do projeto, que é notificado.
 - **Workflow das subissues**: subissues criadas enquanto a issue principal está numa etapa que indica um workflow seguem esse workflow.
@@ -113,6 +115,7 @@ Pela CLI, configure com `multica workflow create` ou `update`, usando `--steps-f
 Um fluxo de trabalho pode dizer como suas issues começam. Cada **ponto de partida** tem um nome, algumas perguntas, uma raia e as seções com que a issue se abre. Configure-os ao editar o fluxo, ou parta de um modelo e reescreva-o.
 
 - **Começar uma issue**: em um fluxo com pontos de partida, o botão de nova tarefa no mapa abre uma tela de início em vez da janela de criação. Escolha um, ou apenas escreva. Uma mensagem cria uma issue, e a primeira etapa começa.
+- **Modelo**: a caixa de mensagem da tela inicial mostra o modelo que o primeiro agente vai usar e permite escolher outro só para esta issue.
 - **Dossiê**: as seções ficam na descrição da issue, então agentes, busca e histórico as veem. Defina a visão de uma etapa como **Dossiê** para ler e escrever uma por uma. Se alguém mudar uma seção enquanto você escreve nela, você vê os dois textos e escolhe.
 - **Auditoria**: um ponto de partida pode olhar uma área inteira. Os achados são mantidos ou descartados um a um, e nada muda até você criar as tarefas deles.
 - **Código lido**: uma linha por arquivo, `` - `src/note.go` (change) o que ele faz ``. A palavra entre parênteses é `exists`, `change` ou `create`.
