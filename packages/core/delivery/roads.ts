@@ -2,6 +2,7 @@
 // the repository say. Nothing is read from a branch name.
 
 import type { ProjectResource } from "../types";
+import type { VersionArrival } from "./types";
 import { repoOf } from "../projects/branches";
 
 export interface RoadBranch {
@@ -94,4 +95,53 @@ export function roadProblem(road: ReleaseRoad): RoadProblem | null {
   if (road.branches[0]!.step || road.branches[0]!.optional) return "first";
   if (road.branches.at(-1)!.optional) return "last_optional";
   return null;
+}
+
+export type StopState =
+  /** Where the work gathers. */
+  | "gathered"
+  | "arrived"
+  /** Arrived, then undone. */
+  | "reverted"
+  /** Passed over on the way further: nothing was asked of an optional one. */
+  | "skipped"
+  | "jumped"
+  | "next"
+  | "ahead";
+
+export interface RoadStop {
+  branch: string;
+  optional: boolean;
+  state: StopState;
+  /** The latest arrival on the branch, undone or not. */
+  arrival: VersionArrival | null;
+}
+
+/** Where a version is on its road, from the arrivals written for it. */
+export function versionStops(road: ReleaseRoad, arrivals: readonly VersionArrival[]): RoadStop[] {
+  const latest = (branch: string) => {
+    const on = arrivals.filter((a) => a.branch === branch);
+    const standing = on.filter((a) => a.reverted_by_number === null);
+    return (standing.length ? standing : on).toSorted((a, b) => b.merged_at.localeCompare(a.merged_at))[0] ?? null;
+  };
+  const reached = road.branches.map((b, i) => (i === 0 ? null : latest(b.branch)));
+  const furthest = reached.reduce((at, arrival, i) => (arrival && arrival.reverted_by_number === null ? i : at), 0);
+  return road.branches.map((b, i) => {
+    const arrival = reached[i] ?? null;
+    const state: StopState =
+      i === 0
+        ? "gathered"
+        : arrival
+          ? arrival.reverted_by_number === null
+            ? "arrived"
+            : "reverted"
+          : i < furthest
+            ? b.optional
+              ? "skipped"
+              : "jumped"
+            : i === furthest + 1
+              ? "next"
+              : "ahead";
+    return { branch: b.branch, optional: !!b.optional, state, arrival };
+  });
 }
