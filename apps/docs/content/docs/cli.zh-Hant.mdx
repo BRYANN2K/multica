@@ -275,7 +275,12 @@ multica issue lane MUL-123 short
 multica issue lane MUL-123 --clear
 multica issue verdict set MUL-123 --criterion "匯出保留重音符號" --result fail --note "é 被寫成 ?"
 multica issue verdict list MUL-123
+multica issue case set MUL-123 --case "同時匯出兩次" --result fail --blocking --note "第二個檔案是空的"
+multica issue case set MUL-123 --annoyance "清單載入時按鈕會移動"
+multica issue case list MUL-123
 ```
+
+`case set` 記錄標準之外試過的情況，`--annoyance` 記錄能用但讓人不舒服的地方。兩者都顯示在記錄它們的步驟裡。`--result running` 表示正在試的那一項，`--blocking` 表示讓 issue 無法繼續的失敗。
 
 ### 移交工作與準備版本
 

@@ -335,8 +335,17 @@ issue inside a workflow needs none of them.
   `multica project prepare-version <project-id>` makes the next one. Merges
   along a road move the version's issue: do not move it yourself.
 - Verdicts: `multica issue verdict set <issue-id> --criterion <text> --result
-  pass|fail|unknown --note <evidence>` records the check of one criterion, and
-  `multica issue verdict list <issue-id>` reads them back.
+  running|pass|fail|unknown --note <evidence>` records the check of one
+  criterion, and `multica issue verdict list <issue-id>` reads them back.
+- Cases: `multica issue case set <issue-id> --case <text> --result
+  todo|running|pass|fail [--blocking] --note <seen>` records what was tried
+  beyond the criteria, `--annoyance <text>` what works but bothers, and
+  `multica issue case list <issue-id>` reads both back.
+- What a review opens on: `multica issue metadata set <issue-id> --key
+  user_change --type string --value <one sentence>` says what changes for the
+  person who uses the product.
+- What customers will read of a version: `multica issue dossier set <issue-id>
+  customers --title <title> --content-file <file>`, a section of its own.
 - Status catalog: a step's `new_status` may carry `icon` (`dotted`, `circle`,
   `half`, `three_quarters`, `check`, `slash`, `cross`, or a symbol name listed by
   `multica issue-status --help`; empty keeps the category default), so a

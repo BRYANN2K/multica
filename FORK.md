@@ -72,6 +72,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `task-chat` | Chat of a task | A task read as one conversation (`views/task-chat`, exported as `TaskChat`): comments, runs, questions, steps and verdicts in the order they happened, a box that writes to the agent holding the step and carries the live context, and the step's decision. A past step is one line: its name, who held it and how long agents worked; a run that said nothing is left out. It is built from the task page's and the chat's own pieces, which it opens up: comment menu and forms, tool lines, run stop, quick actions. The Studio page mounts it. `apps/desktop/src/renderer/src/fork/task-chat-harness` shows it alone on synthetic data. |
 | `live-context` | Live context in the chat composer | A surface beside a chat passes what is selected there (`liveContext`); the composer shows it as a removable pill and puts one link line ahead of each message (`views/chat/components/chat-live-context.tsx`), in a chat and in the task's comment box. |
 | `task-view` | Step views and task sheet | A workflow step says what the centre of a studio shows (`view`: document, changes, criteria, preview, review or release, stored with the other factory fields and edited in the step editor). The views and the task sheet are components the desktop frame mounts (`views/window/task-view`, `TaskCentre`); `apps/desktop/test/task-view-harness` shows them on synthetic data. Linear and GitHub chips and the embedded page come from the desktop app through the issue code bridge. |
+| `cases` | What a run tried | Beside the criteria, a run records the cases it tried, those that block and what bothers (`multica issue case`, `kind` and `blocking` of `issue_verdict`, migration 1136); `running` names the criterion being checked. The steps with a criteria, preview or review view show them, and the agents' brief says how to write them. In the same places: the one sentence a review opens on (metadata `user_change`), the section customers will read (`customers`), and what a repository declares of an environment (`alone`, `data`). |
 | `run-model` | The model of a step, a lane and a task | One setting (tool, model, effort, ordered backups, what to do when none can run) on a task, a step in one lane or a step; the closest wins as a whole and the agent's own comes last (`server/internal/modelsetting`, migration 1113). The server resolves it at claim and copies it onto the run; the daemon tries it with its backup code (`run-model-v1`), and an older one keeps the agent's model and the run says so. A run can wait for its plan or hold the task for a person, and a workflow can have its checks run on another model than the one that wrote the code. Screens in `views/model-setting`; `apps/desktop/test/model-harness` shows them on synthetic data. |
 | `delivery` | Versions and passing a task on | One dialog passes a task to another studio of its project with the contract it leaves with, and another goes back with a question; the task menu, its sheet and the chat's decision open them. On the last step of a studio that another follows, the main button names that next studio, and finishing the task there is a choice of the dialog. A project's repositories name the roads a version can take (`release_roads`) and its settings the studio that holds versions. From there a version is prepared as one task, its step view says where it is on its road, and the map says how far the first branch is ahead. Screens are in `views/delivery`, state in `core/delivery`, and only `core/delivery/client.ts` calls the server; a server without these endpoints offers nothing. `apps/desktop/test/delivery-harness` shows them on synthetic data. |
 | `task-frame` | Step bar, task strip and trail | For any task, the steps of its workflow with its lane, returns and holder; the open tasks of one studio of one project; the project's studios beside a task's title (`core/factory/task-steps.ts`, `views/window/task-frame`). The frame of the desktop app mounts them; `apps/desktop/test/task-frame-harness` shows them on synthetic data. |
@@ -157,6 +158,13 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/docs/content/docs/cli.pt-BR.mdx` | handoffs |
 | `apps/docs/content/docs/cli.zh-Hant.mdx` | handoffs |
 | `apps/docs/content/docs/cli.zh.mdx` | handoffs |
+| `apps/docs/content/docs/environments.fr.mdx` | cases |
+| `apps/docs/content/docs/environments.ja.mdx` | cases |
+| `apps/docs/content/docs/environments.ko.mdx` | cases |
+| `apps/docs/content/docs/environments.mdx` | cases |
+| `apps/docs/content/docs/environments.pt-BR.mdx` | cases |
+| `apps/docs/content/docs/environments.zh-Hant.mdx` | cases |
+| `apps/docs/content/docs/environments.zh.mdx` | cases |
 | `apps/docs/content/docs/workflows.fr.mdx` | person-steps, step-names |
 | `apps/docs/content/docs/workflows.ja.mdx` | person-steps, step-names |
 | `apps/docs/content/docs/workflows.ko.mdx` | person-steps, step-names |
@@ -238,6 +246,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/types/api.ts` | pipeline, dossier, step-names |
 | `packages/core/types/autopilot.ts` | automations |
 | `packages/core/types/chat.ts` | branch, chat, factory, window, discussion |
+| `packages/core/types/environment.ts` | cases |
 | `packages/core/types/events.ts` | window, dossier |
 | `packages/core/types/github.ts` | diffs-pr |
 | `packages/core/types/inbox.ts` | stalled, automations |
@@ -456,6 +465,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/layout/v1-sidebar.tsx` | external, plan, tabs, window |
 | `packages/views/layout/workspace-presence-prefetch.tsx` | lights |
 | `packages/views/common/use-dialog-return-focus.ts` | window |
+| `packages/views/issues/components/autopilot-description-block.tsx` | automations |
 | `packages/views/issues/components/comment-reply-actions.tsx` | step-names |
 | `packages/views/issues/components/inbox-issue-actions.tsx` | step-names |
 | `packages/views/issues/components/issue-standby-banner.tsx` | step-names |
@@ -613,6 +623,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/daemon/client_test.go` | fallback, run-model |
 | `server/internal/daemon/config.go` | vibe |
 | `server/internal/daemon/daemon.go` | runfiles, fallback, branch, runtime-truth, vibe, pickup, factory |
+| `server/internal/daemon/environments.go` | cases |
 | `server/internal/daemon/execenv/context.go` | vibe |
 | `server/internal/daemon/execenv/execenv.go` | fallback |
 | `server/internal/daemon/execenv/runtime_config.go` | vibe, canvas |
@@ -624,6 +635,9 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/daemon/gh_pr_sync.go` | pulls, factory |
 | `server/internal/daemon/health.go` | runfiles |
 | `server/internal/daemon/local_skills.go` | vibe |
+| `server/internal/daemon/localenv/config.go` | cases |
+| `server/internal/daemon/localenv/config_test.go` | cases |
+| `server/internal/daemon/localenv/manager.go` | cases |
 | `server/internal/daemon/prompt.go` | fallback, branch |
 | `server/internal/daemon/rate_limits.go` | fallback, runtime-truth |
 | `server/internal/daemon/rate_limits_test.go` | fallback |
@@ -651,6 +665,8 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/handler/issue_batch.go` | person-steps |
 | `server/internal/handler/issue_blocker_plan_test.go` | factory |
 | `server/internal/handler/issue_description_collab.go` | dossier |
+| `server/internal/handler/issue_environment.go` | cases |
+| `server/internal/handler/issue_environment_test.go` | cases |
 | `server/internal/handler/issue_fields_projection_test.go` | factory, lights |
 | `server/internal/handler/issue_payload_shape_test.go` | factory |
 | `server/internal/handler/issue_status.go` | factory, person-steps |
@@ -676,6 +692,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/issuestatus/issuestatus.go` | step-names |
 | `server/internal/issueworkflow/issueworkflow.go` | factory, step-names |
 | `server/internal/issueworkflow/statusmap.go` | stalled, factory |
+| `server/internal/issueworkflow/statusmap_test.go` | cases |
 | `server/internal/issueworkflow/steprefs.go` | factory |
 | `server/internal/metrics/labels.go` | vibe |
 | `server/internal/middleware/guest.go` | panel, dossier |
@@ -692,6 +709,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/service/qoder_issue_lifecycle.go` | person-steps |
 | `server/internal/service/runtime_teardown.go` | branch, discussion |
 | `server/internal/service/task.go` | choices, factory, discussion, run-model |
+| `server/internal/util/pgx.go` | cases |
 | `server/pkg/agent/agent.go` | branch, vibe, factory |
 | `server/pkg/agent/antigravity.go` | runtime-truth |
 | `server/pkg/agent/antigravity_catalog_unix_test.go` | runtime-truth |
@@ -726,6 +744,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/pkg/db/generated/issue.sql.go` | factory, handoffs, automations |
 | `server/pkg/db/generated/issue_blocker.sql.go` | factory |
 | `server/pkg/db/generated/issue_description_collab.sql.go` | factory, dossier |
+| `server/pkg/db/generated/issue_environment.sql.go` | cases |
 | `server/pkg/db/generated/issue_property.sql.go` | factory |
 | `server/pkg/db/generated/issue_workflow.sql.go` | factory, pipeline, handoffs, automations, person-steps |
 | `server/pkg/db/generated/models.go` | runfiles, branch, panel, factory, lights, discussion, pipeline, handoffs, automations, run-model, dossier |
@@ -751,6 +770,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/pkg/db/queries/issue.sql` | factory, handoffs, automations |
 | `server/pkg/db/queries/issue_blocker.sql` | factory |
 | `server/pkg/db/queries/issue_description_collab.sql` | dossier |
+| `server/pkg/db/queries/issue_environment.sql` | cases |
 | `server/pkg/db/queries/issue_workflow.sql` | factory, pipeline, person-steps |
 | `server/pkg/db/queries/project.sql` | pipeline |
 | `server/pkg/db/queries/runtime.sql` | discussion |

@@ -284,7 +284,12 @@ multica issue lane MUL-123 short
 multica issue lane MUL-123 --clear
 multica issue verdict set MUL-123 --criterion "내보내기에서 악센트가 유지된다" --result fail --note "é가 ?로 출력됨"
 multica issue verdict list MUL-123
+multica issue case set MUL-123 --case "동시에 두 번 내보내기" --result fail --blocking --note "두 번째 파일이 비어 있음"
+multica issue case set MUL-123 --annoyance "목록을 불러올 때 버튼이 움직임"
+multica issue case list MUL-123
 ```
+
+`case set`은 기준 밖에서 시도한 것을, `--annoyance`는 동작하지만 거슬리는 점을 기록합니다. 둘 다 기록한 단계에 표시됩니다. `--result running`은 지금 시도 중인 것을, `--blocking`은 이슈를 더 진행할 수 없는 실패를 나타냅니다.
 
 ### 작업 넘기기와 버전 준비
 
