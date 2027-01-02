@@ -588,6 +588,8 @@
       "web_hint": "在网页端请通过浏览器打开实时画布。",
       "open_external": "打开画布",
       "forward": "前进",
+      "full_frame": "占满整个窗口",
+      "exit_full_frame": "返回分栏视图",
       "focus_canvas": "聚焦画布",
       "plain_canvas": "画布",
       "plain_frame": "画框",

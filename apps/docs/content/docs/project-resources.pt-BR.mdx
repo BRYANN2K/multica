@@ -213,6 +213,8 @@ Um projeto também pode indicar seu canvas de design ao vivo. Clique em **Adicio
 
 Pela CLI: `multica project resource add <project-id> --type design_canvas --ref '{"url":"https://example.com/c/<canvas_id>"}'`.
 
+As regras de design ficam em um arquivo do repositório do projeto, `DESIGN.md` por padrão. Para usar outro arquivo, clique em **Regras de design** sob o repositório em **Recursos** e digite o caminho, ou execute `multica project resource update <project-id> <resource-id> --design-file docs/design.md`. Um caminho vazio volta ao padrão. Os documentos de design da tarefa leem esse arquivo no pull request da tarefa e mostram as regras propostas.
+
 ## O que é gravado durante uma execução
 
 Além das alterações de código feitas pelo agente, o runtime também pode gravar no diretório os arquivos de instrução de que a ferramenta de código com IA atual precisa, além de `.multica/project/resources.json`. Adicione-os ao `.gitignore` se não quiser mantê-los sob controle de versão.

@@ -213,6 +213,8 @@ A project can also name its live design canvas. Click **Add** in **Resources**, 
 
 From the CLI: `multica project resource add <project-id> --type design_canvas --ref '{"url":"https://example.com/c/<canvas_id>"}'`.
 
+The design rules live in a file of the project's repository, `DESIGN.md` by default. To use another file, click **Design rules** under the repository in **Resources** and type its path, or run `multica project resource update <project-id> <resource-id> --design-file docs/design.md`. An empty path returns to the default. The task's design documents read that file in the task's pull request and show the rules it proposes.
+
 ## What gets written during a run
 
 Beyond the code changes the agent makes, the runtime may also write into the directory the instruction files the current AI coding tool needs, plus `.multica/project/resources.json`. Add them to `.gitignore` if you do not want them under version control.

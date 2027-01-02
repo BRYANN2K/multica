@@ -588,6 +588,8 @@
       "web_hint": "웹 앱에서는 브라우저에서 캔버스를 엽니다.",
       "open_external": "캔버스 열기",
       "forward": "앞으로",
+      "full_frame": "창 전체로 보기",
+      "exit_full_frame": "분할 보기로 돌아가기",
       "focus_canvas": "캔버스로 포커스 이동",
       "plain_canvas": "캔버스",
       "plain_frame": "프레임",

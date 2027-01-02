@@ -556,6 +556,29 @@ describe("CanvasDocumentsView (design documents) and non-hardcoded workspaces", 
     await waitFor(() => expect(screen.getByAltText("K1 · Order intake")).toBeDefined());
   });
 
+  it("keeps the frame of a long address, and offers the whole window only where the host can give it", async () => {
+    const data = fixtureData({ canvasUrl: CANVAS_URL });
+    const Surface = ({ onSurfaceStateChange }: DesignCanvasSurfaceProps) => {
+      useEffect(() => {
+        onSurfaceStateChange?.({ url: `${CANVAS_URL}?frame=fr_1`, loading: false, canGoBack: false, canGoForward: false, error: null });
+      }, [onSurfaceStateChange]);
+      return null;
+    };
+    const onFullFrameChange = vi.fn();
+    const view = (props: { fullFrame?: boolean; onFullFrameChange?: (v: boolean) => void }) => (
+      <FixtureWorkspace api={fixtureApi(data)} locale="en" resources={getTestResources("en")} designCanvasHost={{ Surface }}>
+        <CanvasView issue={data.issue as never} stepName="Any" readOnly={false} guest={false} onOpenSheet={() => {}} {...props} />
+      </FixtureWorkspace>
+    );
+    render(view({}));
+    expect((await screen.findByText("fr_1")).previousSibling?.textContent).toBe("canvas.example.com/c/demo_1?frame=");
+    expect(screen.queryByRole("button", { name: "Use the whole window" })).toBeNull();
+    cleanup();
+    render(view({ fullFrame: false, onFullFrameChange }));
+    fireEvent.click(await screen.findByRole("button", { name: "Use the whole window" }));
+    expect(onFullFrameChange).toHaveBeenCalledWith(true);
+  });
+
   const overviewOf = (patch: Partial<CanvasOverviewSummary> = {}) => ({
     ok: true as const,
     overview: { id: "demo_1", name: "Katalog", role: "edit", frames: [FRAME_A], frameStatuses: [], ...patch },

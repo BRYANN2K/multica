@@ -616,6 +616,8 @@
       "web_hint": "The live canvas opens in your browser from the web app.",
       "open_external": "Open canvas",
       "forward": "Forward",
+      "full_frame": "Use the whole window",
+      "exit_full_frame": "Back to the split view",
       "focus_canvas": "Focus canvas",
       "plain_canvas": "Canvas",
       "plain_frame": "Frame",

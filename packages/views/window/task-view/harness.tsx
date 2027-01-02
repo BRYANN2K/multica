@@ -168,7 +168,7 @@ const SYNTHETIC_CANVAS_HOST: DesignCanvasHost = {
       name: "Catalog V1",
       role: "edit",
       frames: [
-        ...SYNTHETIC_FRAMES,
+        ...SYNTHETIC_FRAMES.map((frame) => ({ ...frame, componentIds: ["cp_check", "cp_photo", "cp_table"] })),
         { id: "fr_s1_e", canvasId: "demo_v1", name: "S1 · Queue list Empty", width: 1440, height: 900, updatedAt: 1, approval: null },
         { id: "fr_s1_l", canvasId: "demo_v1", name: "S1 · Queue list Loading", width: 1440, height: 900, updatedAt: 1, approval: null },
         { id: "fr_s1_err", canvasId: "demo_v1", name: "S1 · Queue list Error", width: 1440, height: 900, updatedAt: 1, approval: null },
@@ -178,6 +178,15 @@ const SYNTHETIC_CANVAS_HOST: DesignCanvasHost = {
         { id: "fr_s3_z", canvasId: "demo_v1", name: "S3 · Photo review Zoomed", width: 1440, height: 900, updatedAt: 1, approval: null },
         { id: "fr_m1_o", canvasId: "demo_v1", name: "M1 · Field capture Offline", width: 390, height: 844, updatedAt: 1, approval: null },
         { id: "fr_m1_q", canvasId: "demo_v1", name: "M1 · Field capture Queued", width: 390, height: 844, updatedAt: 1, approval: null },
+      ],
+      components: [
+        { id: "cp_check", name: "CheckLine", createdAt: Date.now(), updatedAt: Date.now(), imported: false, codePath: "ui/CheckLine.tsx" },
+        { id: "cp_photo", name: "PhotoPanel", createdAt: 1, updatedAt: Date.now(), imported: false, codePath: "ui/PhotoPanel.tsx" },
+        { id: "cp_table", name: "DataTable", createdAt: 1, updatedAt: 1, imported: true, codePath: "ui/DataTable.tsx" },
+      ],
+      tokens: [
+        { name: "--surface", type: "color", updatedAt: 1 },
+        { name: "--warning", type: "color", updatedAt: 1 },
       ],
       frameStatuses: [
         { id: "draft", name: "Draft", category: "draft" },
@@ -269,8 +278,14 @@ const SCENES: Record<string, Scene> = {
       ],
       status: "docs",
       running: false,
-      verdicts: false,
-      pull: null,
+      verdicts: true,
+      designPatch: [
+        "@@ -40,3 +40,5 @@",
+        " ## Photos",
+        "+- A photo to read takes the whole column and opens full size in one click.",
+        "+- A character the reader cannot make out is named, never guessed.",
+        " ## Tables",
+      ].join("\n"),
       canvasUrl: SYNTHETIC_CANVAS_URL,
       description: CANVAS_DOCS_DESCRIPTION,
       title: "Order balance visible everywhere",
@@ -404,6 +419,7 @@ export function TaskViewHarness({
                 readOnly={false}
                 guest={false}
                 onOpenSheet={() => setSheet(true)}
+                onSendMessage={async () => true}
               />
             </div>
           </div>

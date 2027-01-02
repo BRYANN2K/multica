@@ -616,6 +616,8 @@
       "web_hint": "O canvas ao vivo abre no seu navegador a partir do app web.",
       "open_external": "Abrir canvas",
       "forward": "Avançar",
+      "full_frame": "Usar a janela inteira",
+      "exit_full_frame": "Voltar à visão dividida",
       "focus_canvas": "Focar canvas",
       "plain_canvas": "Canvas",
       "plain_frame": "Quadro",

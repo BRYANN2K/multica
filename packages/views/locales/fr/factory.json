@@ -616,6 +616,8 @@
       "web_hint": "Depuis l’app web, le canevas s’ouvre dans votre navigateur.",
       "open_external": "Ouvrir le canevas",
       "forward": "Avancer",
+      "full_frame": "Utiliser toute la fenêtre",
+      "exit_full_frame": "Revenir à la vue partagée",
       "focus_canvas": "Aller dans le canevas",
       "plain_canvas": "Canevas",
       "plain_frame": "Écran",

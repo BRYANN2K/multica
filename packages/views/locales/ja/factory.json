@@ -588,6 +588,8 @@
       "web_hint": "ウェブアプリからはブラウザでキャンバスを開きます。",
       "open_external": "キャンバスを開く",
       "forward": "進む",
+      "full_frame": "ウィンドウ全体に表示",
+      "exit_full_frame": "分割表示に戻る",
       "focus_canvas": "キャンバスにフォーカス",
       "plain_canvas": "キャンバス",
       "plain_frame": "フレーム",

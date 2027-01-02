@@ -616,6 +616,8 @@
       "web_hint": "El lienzo en vivo se abre en tu navegador desde la aplicación web.",
       "open_external": "Abrir lienzo",
       "forward": "Adelante",
+      "full_frame": "Usar toda la ventana",
+      "exit_full_frame": "Volver a la vista dividida",
       "focus_canvas": "Enfocar lienzo",
       "plain_canvas": "Lienzo",
       "plain_frame": "Marco",

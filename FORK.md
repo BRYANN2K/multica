@@ -66,12 +66,12 @@ files it **shares** with the original, because those are the ones a merge can br
 | `factory` | Factory | The live map of a workflow: watch its tasks move, follow one, edit the steps and draft a new one. In live mode, return and branch wires stay hidden at rest and reveal on step hover or focus, lanes filter steps dynamically, and desktop task chips open in a split pane tab. The server answers lanes, zones, checks, limits, drafts, live counts and verdicts. |
 | `discussion` | The model of a discussion | A model or effort chosen under the message box belongs to that discussion (migration 1109), is copied onto its runs and handed to the daemon at claim; a run can go to a runtime that is not the agent's. Chat opens on the last discussion, a message or the home's words become a task, and generic starters show only in an empty workspace. A project's own discussion opens in Chat by its link, without appearing in the side list., The model of a discussion | A model or effort chosen under the message box belongs to that discussion (migrations 1109 and 1110), and generic starters show only in an empty workspace. |
 | `pipeline` | Pipeline of studios | A project can name a workflow whose steps name other workflows (`project.pipeline_workflow_id`, migration 1112). `GET`/`PUT /api/projects/{id}/pipeline` reads the studios with their counts and sets it, a new task can name a studio, and the project's factory page opens any of them. |
-| `canvas` | Design canvas of a project | A project names its live design canvas, and a studio may have its own (`core/design-canvas`, `views/projects/components/design-canvas-dialog.tsx`). It is a `design_canvas` project resource, named in the agent brief. |
+| `canvas` | Design canvas of a project | A project names its live design canvas, and a studio may have its own (`core/design-canvas`, `views/projects/components/design-canvas-dialog.tsx`). It is a `design_canvas` project resource, named in the agent brief. A repository of the project names the file that holds its design rules (`design_file`, `DESIGN.md` by default). |
 | `task-chat` | Chat of a task | A task read as one conversation (`views/task-chat`, exported as `TaskChat`): comments, runs, questions, steps and verdicts in the order they happened, a box that writes to the agent holding the step and carries the live context, and the step's decision. It is built from the task page's and the chat's own pieces, which it opens up: comment menu and forms, tool lines, run stop, quick actions. Nothing mounts it yet. `apps/desktop/src/renderer/src/fork/task-chat-harness` shows it alone on synthetic data. |
 | `live-context` | Live context in the chat composer | A surface beside a chat passes what is selected there (`liveContext`); the composer shows it as a removable pill and puts one link line ahead of each message (`views/chat/components/chat-live-context.tsx`), in a chat and in the task's comment box. |
 | `task-view` | Step views and task sheet | A workflow step says what the centre of a studio shows (`view`: document, changes, criteria, preview, review or release, stored with the other factory fields and edited in the step editor). The views and the task sheet are components the desktop frame mounts (`views/window/task-view`, `TaskCentre`); `apps/desktop/test/task-view-harness` shows them on synthetic data. Linear and GitHub chips and the embedded page come from the desktop app through the issue code bridge. |
 | `task-frame` | Step bar, task strip and trail | For any task, the steps of its workflow with its lane, returns and holder; the open tasks of one studio of one project; the project's studios beside a task's title (`core/factory/task-steps.ts`, `views/window/task-frame`). The frame of the desktop app mounts them; `apps/desktop/test/task-frame-harness` shows them on synthetic data. |
-| `canvas-live` | Live design canvas, actions and design documents | Adds the `canvas` step view kind, an isolated persistent webview pool (`persist:multica-design-canvas`, max 2 LRU, hidden not unmounted) with a single allow-listed main-process API client (`apps/desktop/src/main/fork/design-canvas-client.ts`), live selection context for task chat, frame notes and two-phase approval actions, and the design documents frames view (`views/window/task-view/canvas-*.tsx`). |
+| `canvas-live` | Live design canvas, actions and design documents | Adds the `canvas` step view kind, an isolated persistent webview pool (`persist:multica-design-canvas`, max 2 LRU, hidden not unmounted) with a single allow-listed main-process API client (`apps/desktop/src/main/fork/design-canvas-client.ts`), live selection context for task chat, frame notes and two-phase approval actions, and the design documents view: screens, design system, where it is written, proposed rules and what the next studio receives (`views/window/task-view/{canvas-*,design-blocks}.tsx`). The step that follows comes from the lane of the task (`core/factory/lane-exits.ts`). |
 
 ## Shared files
 
@@ -184,7 +184,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/issues/stores/issue-sidebar-sections-persistence.test.ts` | window |
 | `packages/core/issues/stores/issue-sidebar-sections-store.ts` | window |
 | `packages/core/modals/store.ts` | window |
-| `packages/core/package.json` | runfiles, external, chat, plan, tabs, branch, pulls, window, first, factory, queue, discussion, canvas, task-frame, task-view |
+| `packages/core/package.json` | runfiles, external, chat, plan, tabs, branch, pulls, window, first, factory, queue, discussion, canvas, task-frame, task-view, canvas-live |
 | `packages/core/paths/paths.test.ts` | factory |
 | `packages/core/paths/paths.ts` | external, chat, factory, window |
 | `packages/core/paths/route-icons.ts` | annotate, workbench, external, plan, window |
@@ -215,7 +215,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/types/index.ts` | diffs-pr, branch, factory, lights, discussion, pipeline, canvas |
 | `packages/core/types/issue-status.ts` | factory |
 | `packages/core/types/issue.ts` | factory |
-| `packages/core/types/project.ts` | factory, pipeline, canvas |
+| `packages/core/types/project.ts` | factory, pipeline, canvas, canvas-live |
 | `packages/ui/components/common/actor-avatar.tsx` | lights |
 | `packages/ui/components/common/reaction-bar.tsx` | ux |
 | `packages/ui/components/ui/context-menu.tsx` | factory |
@@ -475,7 +475,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/projects/components/project-detail.tsx` | ux |
 | `packages/views/projects/components/project-lead-picker.tsx` | window |
 | `packages/views/projects/components/project-properties.tsx` | window, pipeline |
-| `packages/views/projects/components/project-resources-section.tsx` | factory, canvas |
+| `packages/views/projects/components/project-resources-section.tsx` | factory, canvas, canvas-live |
 | `packages/views/projects/components/project-row-actions.tsx` | window |
 | `packages/views/projects/components/project-running-agents-pill.tsx` | window |
 | `packages/views/projects/components/project-workbench-chat-r3.test.tsx` | chat |
@@ -545,7 +545,8 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/cmd/multica/cmd_environment.go` | envs |
 | `server/cmd/multica/cmd_issue.go` | factory |
 | `server/cmd/multica/cmd_issue_status.go` | factory |
-| `server/cmd/multica/cmd_project.go` | factory |
+| `server/cmd/multica/cmd_project.go` | factory, canvas-live |
+| `server/cmd/multica/cmd_project_test.go` | canvas-live |
 | `server/cmd/multica/cmd_repo_gh_proxy_sync.go` | pulls, factory |
 | `server/cmd/multica/cmd_workflow.go` | factory, task-view, canvas-live |
 | `server/cmd/multica/main.go` | panel |
@@ -601,7 +602,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/handler/issue_workflow_entry.go` | factory |
 | `server/internal/handler/pr_auto_complete.go` | factory |
 | `server/internal/handler/project.go` | pipeline |
-| `server/internal/handler/project_resource.go` | factory, canvas |
+| `server/internal/handler/project_resource.go` | factory, canvas, canvas-live |
 | `server/internal/handler/runtime.go` | discussion |
 | `server/internal/handler/runtime_rate_limit.go` | runtime-truth |
 | `server/internal/handler/runtime_rate_limit_test.go` | runtime-truth |

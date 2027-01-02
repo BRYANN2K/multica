@@ -588,6 +588,8 @@
       "web_hint": "在網頁版請透過瀏覽器開啟即時畫布。",
       "open_external": "開啟畫布",
       "forward": "前進",
+      "full_frame": "占滿整個視窗",
+      "exit_full_frame": "返回分割檢視",
       "focus_canvas": "聚焦畫布",
       "plain_canvas": "畫布",
       "plain_frame": "畫框",

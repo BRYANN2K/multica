@@ -33,6 +33,8 @@ import {
   ArrowRight,
   CircleAlert,
   ExternalLink,
+  Maximize2,
+  Minimize2,
   Palette,
   RotateCw,
   Scan,
@@ -52,12 +54,15 @@ import { ViewEmpty, ViewFailed, ViewLoading } from "./shell";
 import type { TaskViewProps } from "./types";
 import { designCanvasKeys } from "./use-design-docs";
 
-function shortCanvasAddress(url: string): string {
+/** The address in two parts, so a narrow bar cuts the canvas and never the frame. */
+function addressParts(url: string): { canvas: string; frame: string } {
   try {
     const parsed = new URL(url);
-    return `${parsed.host}${parsed.pathname}${parsed.search}`;
+    const canvas = `${parsed.host}${parsed.pathname}`;
+    const frame = parsed.searchParams.get("frame");
+    return frame ? { canvas: `${canvas}?frame=`, frame } : { canvas: `${canvas}${parsed.search}`, frame: "" };
   } catch {
-    return url;
+    return { canvas: url, frame: "" };
   }
 }
 
@@ -66,6 +71,10 @@ export interface CanvasViewProps extends TaskViewProps {
   hideActions?: boolean;
   /** Optional explicit URL on the canvas origin to jump to (e.g. a specific frame). */
   targetUrl?: string;
+  /** Whether the host gives the canvas its whole window. */
+  fullFrame?: boolean;
+  /** The button exists only where the host can do it. */
+  onFullFrameChange?: (fullFrame: boolean) => void;
 }
 
 export function CanvasView({
@@ -74,6 +83,8 @@ export function CanvasView({
   guest,
   hideActions = false,
   targetUrl,
+  fullFrame = false,
+  onFullFrameChange,
 }: CanvasViewProps) {
   const { t } = useT("factory");
   const wsId = useWorkspaceId();
@@ -218,6 +229,7 @@ export function CanvasView({
 
   const label = sanitizeCanvasText(resource.label, 120) || null;
   const displayUrl = surfaceState.url || targetUrl || validCanvasUrl;
+  const address = addressParts(displayUrl);
 
   // Web app fallback: embedded persistent webview is desktop-only.
   if (!host.Surface) {
@@ -275,9 +287,10 @@ export function CanvasView({
         <span
           dir="ltr"
           title={displayUrl}
-          className="min-w-0 flex-1 truncate rounded-md bg-muted px-2.5 py-1 text-caption font-medium text-muted-foreground"
+          className="flex min-w-0 flex-1 rounded-md bg-muted px-2.5 py-1 text-caption font-medium text-muted-foreground"
         >
-          {shortCanvasAddress(displayUrl)}
+          <span className="min-w-0 truncate">{address.canvas}</span>
+          {address.frame && <span className="max-w-1/2 shrink-0 truncate text-foreground">{address.frame}</span>}
         </span>
 
         <IconButton
@@ -295,6 +308,15 @@ export function CanvasView({
         >
           <ExternalLink />
         </IconButton>
+        {onFullFrameChange && (
+          <IconButton
+            size="icon-xs"
+            label={fullFrame ? t(($) => $.view.canvas.exit_full_frame) : t(($) => $.view.canvas.full_frame)}
+            onClick={() => onFullFrameChange(!fullFrame)}
+          >
+            {fullFrame ? <Minimize2 /> : <Maximize2 />}
+          </IconButton>
+        )}
 
         {!hideActions && (
           <CanvasTaskActions
