@@ -243,7 +243,7 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
         .sort((a, b) => distance(a) - distance(b));
       if (forward[0]) {
         add(forward[0]);
-      } else {
+      } else if (!plain) {
         const only = layout.routes.filter((r) => r.from === step.key && r.kind === "back");
         if (only.length === 1) add(only[0]!);
       }
@@ -256,7 +256,7 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
       if (incoming[0]) add(incoming[0]);
     }
     return ids;
-  }, [layout.routes, model.path, stepOrder]);
+  }, [layout.routes, model.path, stepOrder, plain]);
 
   const isSpine = useCallback((route: LayoutRoute) => primaryRouteIds.has(route.id), [primaryRouteIds]);
 
@@ -417,20 +417,20 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
 
   return (
     <div ref={setScroller} data-tab-scroll-root={editing ? undefined : "factory-map"} className={cn("min-h-0 flex-1 overflow-x-hidden overflow-y-auto", className)}>
+      {model.lanes.length > 0 && (
+        <div className={cn("flex justify-center", plain ? "px-5 pt-3.5 pb-4.5" : "px-4 pt-3 pb-1")}>
+          <LanesBand
+            plain={plain}
+            model={model}
+            counts={counts}
+            atWork={atWork}
+            active={follow?.lane}
+            selected={activeLane}
+            onSelect={follow ? undefined : (key) => setSelectedLane((prev) => (prev === key ? null : key))}
+          />
+        </div>
+      )}
       <div ref={measured} className={cn("w-full", plain && "mx-auto max-w-263")}>
-        {model.lanes.length > 0 && (
-          <div className={cn("flex justify-center", plain ? "pt-3.5 pb-4.5" : "px-4 pt-3 pb-1")}>
-            <LanesBand
-              plain={plain}
-              model={model}
-              counts={counts}
-              atWork={atWork}
-              active={follow?.lane}
-              selected={activeLane}
-              onSelect={follow ? undefined : (key) => setSelectedLane((prev) => (prev === key ? null : key))}
-            />
-          </div>
-        )}
         <div
           role="group"
           aria-label={t(($) => $.map.label, { name })}
@@ -452,7 +452,7 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
               <>
                 <span
                   aria-hidden
-                  className="absolute top-1 bottom-1 left-0 w-0.5 rounded-full"
+                  className={cn("absolute left-0 w-0.5 rounded-full", plain ? "inset-y-0" : "top-1 bottom-1")}
                   style={{ background: `linear-gradient(180deg, ${accent}, color-mix(in oklab, ${accent} 28%, transparent))` }}
                 />
                 <span
@@ -467,7 +467,8 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
                     writingMode: "vertical-rl",
                     transform: "rotate(180deg)",
                     color: accent,
-                    maxHeight: Math.max(40, railHeight - 20),
+                    // The plain map has room between its rows: a long name takes some.
+                    maxHeight: plain ? railHeight + 20 : Math.max(40, railHeight - 20),
                   }}
                 >
                   {definition?.name}

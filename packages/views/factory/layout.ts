@@ -564,6 +564,9 @@ export function layoutFactory(input: LayoutInput): Layout {
       const last = points[points.length - 1];
       if (!last || last[0] !== point[0] || last[1] !== point[1]) points.push(point);
     }
+    // The arrow stops just short of the card it points at.
+    const [end, before] = [points.at(-1), points.at(-2)];
+    if (plain && end && before) points[points.length - 1] = [end[0] - 4 * Math.sign(end[0] - before[0]), end[1] - 4 * Math.sign(end[1] - before[1])];
     const inside = blockOf.get(plan.from.id) === blockOf.get(plan.to.id) && plan.from.row === plan.to.row;
     return {
       id: `${plan.edge.kind}:${plan.from.id}>${plan.to.id}`,
