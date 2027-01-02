@@ -70,6 +70,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `live-context` | Live context in the chat composer | A surface beside a chat passes what is selected there (`liveContext`); the composer shows it as a removable pill and puts one link line ahead of each message (`views/chat/components/chat-live-context.tsx`). |
 | `task-view` | Step views and task sheet | A workflow step says what the centre of a studio shows (`view`: document, changes, criteria, preview, review or release, stored with the other factory fields and edited in the step editor). The views and the task sheet are components the desktop frame mounts (`views/window/task-view`, `TaskCentre`); `apps/desktop/test/task-view-harness` shows them on synthetic data. Linear and GitHub chips and the embedded page come from the desktop app through the issue code bridge. |
 | `task-frame` | Step bar, task strip and trail | For any task, the steps of its workflow with its lane, returns and holder; the open tasks of one studio of one project; the project's studios beside a task's title (`core/factory/task-steps.ts`, `views/window/task-frame`). The frame of the desktop app mounts them; `apps/desktop/test/task-frame-harness` shows them on synthetic data. |
+| `pages` | Pipeline, Inbox and Issues pages | Three pages of the Studio frame. `PipelinePage` (`views/window/pipeline`) draws a project's open tasks as tracks or columns over its studios, inside `IssueSurface` so that saved views, filters and the plain list stay. `StudioInbox` (`views/window/inbox`) reads one decision at a time from the list the dock and the home count, in which one release or one pull request for several tasks is one decision. `StudioIssues` (`fork/tracker/studio-issues.tsx`) is the Issues page with the studio a task starts in. `apps/desktop/test/pages-harness` shows them on synthetic data. |
 
 ## Shared files
 
@@ -182,7 +183,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/issues/stores/issue-sidebar-sections-persistence.test.ts` | window |
 | `packages/core/issues/stores/issue-sidebar-sections-store.ts` | window |
 | `packages/core/modals/store.ts` | window |
-| `packages/core/package.json` | runfiles, external, chat, plan, tabs, branch, pulls, window, first, factory, queue, discussion, canvas, task-frame, task-view |
+| `packages/core/package.json` | runfiles, external, chat, plan, tabs, branch, pulls, window, first, factory, queue, discussion, canvas, task-frame, task-view, pages |
 | `packages/core/paths/paths.test.ts` | factory |
 | `packages/core/paths/paths.ts` | external, chat, factory, window |
 | `packages/core/paths/route-icons.ts` | annotate, workbench, external, plan, window |
@@ -389,7 +390,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/issues/components/wakeups-section.tsx` | window |
 | `packages/views/issues/hooks/use-in-page-find.ts` | window |
 | `packages/views/issues/surface/issue-surface.test.tsx` | window |
-| `packages/views/issues/surface/issue-surface.tsx` | factory, window |
+| `packages/views/issues/surface/issue-surface.tsx` | factory, window, pages |
 | `packages/views/issues/utils/scroll-to-timeline-comment.ts` | window |
 | `packages/views/issues/utils/status-options.ts` | pipeline |
 | `packages/views/layout-tour/layout-tour.test.tsx` | window |
@@ -463,7 +464,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/modals/quick-assignee-bar.tsx` | window |
 | `packages/views/modals/registry.tsx` | window |
 | `packages/views/navigation/types.ts` | tabs |
-| `packages/views/package.json` | runfiles, workbench, external, chat, plan, pulls, window, factory, place, queue, task-frame, task-view |
+| `packages/views/package.json` | runfiles, workbench, external, chat, plan, pulls, window, factory, place, queue, task-frame, task-view, pages |
 | `packages/views/platform/index.ts` | diffs-pr, annotate, runfiles, workbench, external, task-view |
 | `packages/views/plugins/plugin-panel-section.tsx` | window |
 | `packages/views/projects/components/index.ts` | tabs, window |
