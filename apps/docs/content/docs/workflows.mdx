@@ -107,6 +107,16 @@ To delete a workflow, first switch the projects using it to another workflow. Is
 
 From the CLI, set these with `multica workflow create` or `update`, using `--steps-file` and `--factory-file`. An older app that saves a workflow keeps them.
 
+## Starting points and dossiers [#starting-points]
+
+A workflow can say how its issues begin. Each **starting point** has a name, a few questions, a lane and the sections its issue opens with. Set them while editing the workflow, or start from a template and rewrite it.
+
+- **Starting an issue**: on a workflow with starting points, **New task** on its map opens a start screen instead of the create dialog. Pick one, or just write. One message creates one issue, and its first step begins.
+- **Dossier**: the sections live in the issue's description, so agents, search and history see them. Set a step's view to **Dossier** to read and write them one by one. If someone changes a section while you write in it, you see both texts and choose.
+- **Audit**: a starting point can look at a whole area. Its findings are kept or dropped one by one, and nothing changes until you create their tasks.
+
+Agents and the CLI write one section at a time with `multica issue dossier`, and begin from a starting point with `multica issue create --start <key>`. An older app that saves a workflow keeps its starting points.
+
 ## Related guides
 
 - [Projects](/projects) — organize the issues that follow a workflow.
