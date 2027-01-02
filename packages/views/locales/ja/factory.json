@@ -64,6 +64,8 @@
     "status_gone": "削除されたステータス",
     "empty_title": "ステップはまだありません",
     "empty_description": "仕事が通るステップを追加してください。",
+    "draft_waits": "このワークフローの変更が公開を待っています。タスクは今も公開中の版に従います。",
+    "draft_review": "変更を確認",
     "error_title": "ファクトリーを読み込めませんでした",
     "error_description": "接続を確認して、もう一度お試しください。",
     "retry": "再試行",

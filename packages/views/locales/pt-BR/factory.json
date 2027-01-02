@@ -69,6 +69,8 @@
     "status_gone": "Status excluído",
     "empty_title": "Ainda não há etapas",
     "empty_description": "Adicione as etapas pelas quais seu trabalho passa.",
+    "draft_waits": "Há alterações deste fluxo à espera de publicação. As tarefas ainda seguem a versão em vigor.",
+    "draft_review": "Revisar as alterações",
     "error_title": "A fábrica não carregou",
     "error_description": "Verifique sua conexão e tente de novo.",
     "retry": "Tentar de novo",

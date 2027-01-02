@@ -253,6 +253,22 @@
     "leads": "通向：{{names}}",
     "go_to": "转到 {{name}}"
   },
+  "objection": {
+    "by": "{{name}} 提出异议：{{text}}",
+    "settle": "标为已解决",
+    "settled_other": "{{count}} 条异议已解决",
+    "object": "对{{name}}提出异议",
+    "why": "用一行说明原因",
+    "say": "提出异议",
+    "failed": "异议未保存",
+    "settle_this": "将 {{name}} 的异议标为已解决：{{text}}"
+  },
+  "source": {
+    "doc": "文档",
+    "official": "官方来源",
+    "code": "代码",
+    "issue": "Issue"
+  },
   "options": {
     "chosen": "已选",
     "choose": "选这个",
@@ -314,6 +330,8 @@
     "criteria_other": "{{count}} 条标准",
     "no_criteria": "还没有写。无法判断工作何时算好。",
     "unchecked": "未检查",
+    "contested": "仍有异议",
+    "contested_by": "{{section}}，{{name}}：{{text}}",
     "open": "仍待决定",
     "empty": "仍为空",
     "to": "移交给",

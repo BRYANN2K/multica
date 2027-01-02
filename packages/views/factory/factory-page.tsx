@@ -223,7 +223,7 @@ export function FactoryPage({ projectId, lead }: { projectId?: string; /** Stand
     goTo({ project: id, factory: target?.id ?? here, step: null, task: null });
   };
 
-  const { canCreateWorkflow } = useWorkflowPermissions(project, workflow);
+  const { canCreateWorkflow, canEditWorkflow } = useWorkflowPermissions(project, workflow);
   const [seed, setSeed] = useState<{ draft: Draft; round: number } | null>(null);
   const openNew = () => {
     setSeed(null);
@@ -391,6 +391,15 @@ export function FactoryPage({ projectId, lead }: { projectId?: string; /** Stand
       />
       <div ref={setChips} />
       {unused && workflow && <LinkProject workflow={workflow} projects={projectList} />}
+      {/* An agent may not loosen a person's step: it leaves a draft, which nobody sees from the map. */}
+      {workflow?.draft && !everything && canEditWorkflow && !starting && (
+        <div role="status" className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-surface-border bg-warning/10 px-5 py-1.5 text-caption">
+          <span className="min-w-0">{t(($) => $.map.draft_waits)}</span>
+          <Button size="xs" variant="outline" onClick={() => url.go({ edit: "1", step: null, task: null, measures: null })}>
+            {t(($) => $.map.draft_review)}
+          </Button>
+        </div>
+      )}
       {/* The surface draws the tools itself, with what its rows count. */}
       {!starting && (measuring || layout === "map" || waiting) && (
         <ViewStoreProvider store={surface.store}>

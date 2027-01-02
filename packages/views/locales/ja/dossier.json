@@ -253,6 +253,22 @@
     "leads": "次へ: {{names}}",
     "go_to": "{{name}} へ移動"
   },
+  "objection": {
+    "by": "{{name}} の異議: {{text}}",
+    "settle": "解決済みにする",
+    "settled_other": "解決済みの異議 {{count}} 件",
+    "object": "{{name}} に異議を出す",
+    "why": "理由を一行で",
+    "say": "異議を出す",
+    "failed": "異議を保存できませんでした",
+    "settle_this": "{{name}} の異議を解決済みにする: {{text}}"
+  },
+  "source": {
+    "doc": "ドキュメント",
+    "official": "公式の情報源",
+    "code": "コード",
+    "issue": "イシュー"
+  },
   "options": {
     "chosen": "採用",
     "choose": "これを選ぶ",
@@ -314,6 +330,8 @@
     "criteria_other": "基準 {{count}} 件",
     "no_criteria": "まだ書かれていません。何をもって完了とするかが分かりません。",
     "unchecked": "未確認",
+    "contested": "異議が残っているもの",
+    "contested_by": "{{section}}、{{name}}: {{text}}",
     "open": "まだ未決定",
     "empty": "まだ空",
     "to": "渡す先",

@@ -3,6 +3,7 @@
 import type { HandoffContractInput } from "../types";
 import type { DossierSection } from "./format";
 import { parseCriteria, parseItems, parseOptions, parseSources } from "./kinds";
+import { splitObjections } from "./objections";
 
 export interface Leaving {
   criteria: { number: string; text: string }[];
@@ -13,13 +14,17 @@ export interface Leaving {
   links: { label: string; url: string }[];
   /** The sections written as text or a list, whole. */
   texts: { key: string; title: string; body: string }[];
+  /** What somebody still objects to. */
+  contested: { section: string; by: string; text: string }[];
   /** Titles of what is still empty. */
   empty: string[];
 }
 
 export function dossierLeaving(sections: readonly DossierSection[]): Leaving {
-  const out: Leaving = { criteria: [], decided: [], open: [], unchecked: [], links: [], texts: [], empty: [] };
-  for (const { key, title, kind, body } of sections) {
+  const out: Leaving = { criteria: [], decided: [], open: [], unchecked: [], links: [], texts: [], contested: [], empty: [] };
+  for (const { key, title, kind, body: whole } of sections) {
+    const { objections, rest: body } = splitObjections(whole);
+    out.contested.push(...objections.filter((o) => !o.settled).map(({ by, text }) => ({ section: title, by, text })));
     if (!body.trim()) {
       out.empty.push(title);
       continue;

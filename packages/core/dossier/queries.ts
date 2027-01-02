@@ -64,6 +64,16 @@ export function useWriteDossierSection(issueId: string) {
   });
 }
 
+/** An objection to a section, or its settling. Neither needs the version read: nothing written is replaced. */
+export function useObjectToDossierSection(issueId: string) {
+  const qc = useQueryClient();
+  const wsId = useWorkspaceId();
+  return useMutation({
+    mutationFn: ({ key, ...data }: { key: string } & ({ text: string } | { settle: number })) => api.objectToDossierSection(issueId, key, data),
+    onSettled: () => reread(qc, wsId, issueId),
+  });
+}
+
 /** Lays the dossier out as another starting point does; nothing written is removed. */
 export function useSetDossierStart(issueId: string) {
   const qc = useQueryClient();

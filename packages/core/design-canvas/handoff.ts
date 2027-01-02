@@ -6,7 +6,7 @@ import type { CriterionState } from "../issues/proofs";
 import type { HandoffContract } from "../types/handoff";
 import type { CanvasFrameStatusCategory } from "./schemas";
 
-export type DesignHandoffContract = Omit<HandoffContract, "fields">;
+export type DesignHandoffContract = Omit<HandoffContract, "fields" | "contested">;
 
 export interface HandoffScreen {
   name: string;

@@ -14,7 +14,7 @@ import { getTestResources } from "../test/i18n";
 import { FixtureWorkspace } from "../window/task-view/fixture-workspace";
 import { fixtureApi, fixtureData, type FixtureOptions } from "../window/task-view/fixtures";
 import { TaskCentre } from "../window/task-view/task-view";
-import { DOSSIER_AUDIT, DOSSIER_BEGUN, DOSSIER_EMPTY, DOSSIER_READY, branchingDiagram, dossierOptions, dossierServer, longDossier } from "./fixtures";
+import { DOSSIER_AUDIT, DOSSIER_BEGUN, DOSSIER_CONTESTED, DOSSIER_EMPTY, DOSSIER_READY, branchingDiagram, dossierOptions, dossierServer, longDossier } from "./fixtures";
 
 const { failed, done } = vi.hoisted(() => ({ failed: vi.fn(), done: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { error: failed, success: done, info: vi.fn() } }));
@@ -463,5 +463,61 @@ describe("changing the start along the way", () => {
     fireEvent.click(await screen.findByRole("menuitemradio", { name: /A fault/ }));
     expect(await card("How it happens")).toBeTruthy();
     expect(section("criteria")).toBe("");
+  });
+});
+
+describe("what is contested", () => {
+  const more = { metadata: { dossier_start: "request" } };
+
+  it("shows open objections, folds settled ones, and makes the section to settle", async () => {
+    mount(DOSSIER_CONTESTED, { more });
+    const pitch = await card("Pitch");
+    expect(pitch.textContent).toContain("To settle");
+    expect(within(pitch).getByText("Contested by Ada: copying the same order again helps nobody")).toBeTruthy();
+    expect(pitch.textContent).not.toMatch(/two days|Objection 2/);
+    const fold = within(pitch).getByRole("button", { name: "1 objection settled" });
+    fireEvent.click(fold);
+    expect(fold.getAttribute("aria-expanded")).toBe("true");
+    expect(within(pitch).getByText("Contested by Ada: two days are not enough")).toBeTruthy();
+    expect((await card("Already there")).textContent).toContain("Documentation");
+  });
+
+  it("is settled and raised in place, and keeps the words", async () => {
+    const { section } = mount(DOSSIER_CONTESTED, { more });
+    fireEvent.click(within(await card("Pitch")).getByRole("button", { name: /^Settle the objection of Ada/ }));
+    await waitFor(() => expect(section("pitch")).toContain("> Objection 2 (settled) **Ada**"));
+    expect(section("pitch")).toContain("already filled in.");
+    const appetite = await card("Appetite");
+    fireEvent.click(within(appetite).getByRole("button", { name: "Object to Appetite" }));
+    const box = within(appetite).getByRole("textbox", { name: "Object to Appetite" });
+    fireEvent.change(box, { target: { value: "two is not enough" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(await within(appetite).findByText(/Contested by .*: two is not enough/)).toBeTruthy();
+  });
+
+  it("stops nobody, and is named before the task leaves", async () => {
+    const { server } = mount(DOSSIER_CONTESTED, { more });
+    const leaves = (await screen.findByText("Still contested")).closest("dl")!;
+    expect(leaves.textContent).toContain("Pitch, Ada: copying the same order again helps nobody");
+    expect(leaves.textContent!.startsWith("Still contested")).toBe(true);
+    expect(leaves.textContent).not.toContain("two days are not enough");
+    const go = await screen.findByRole("button", { name: /^Pass on to / });
+    await waitFor(() => expect((go as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(go);
+    await waitFor(() => expect(server.links).toHaveLength(1));
+  });
+
+  it("only shows to a reader, and a failure keeps what was typed", async () => {
+    mount(DOSSIER_CONTESTED, { more: { ...more, role: "guest" } });
+    expect(within(await card("Pitch")).queryByRole("button", { name: /Settle|Object to/ })).toBeNull();
+    cleanup();
+    mount(DOSSIER_CONTESTED, { more, overrides: { objectToDossierSection: () => { throw new Error("no"); } } });
+    const pitch = await card("Pitch");
+    fireEvent.click(within(pitch).getByRole("button", { name: "Object to Pitch" }));
+    const box = within(pitch).getByRole("textbox", { name: "Object to Pitch" }) as HTMLInputElement;
+    fireEvent.change(box, { target: { value: "kept" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(failed).toHaveBeenCalled());
+    expect(box.value).toBe("kept");
   });
 });

@@ -490,6 +490,7 @@ func (h *Handler) passIssue(r *http.Request, source db.Issue, studio pgtype.UUID
 	if err != nil {
 		return none, false, err
 	}
+	contract.Contested = contestedIn(source.Description.String)
 	rawContract, err := json.Marshal(contract)
 	if err != nil {
 		return none, false, err
