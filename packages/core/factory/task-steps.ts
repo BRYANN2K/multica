@@ -65,7 +65,7 @@ export interface TaskStepsInput {
 }
 
 /** The lane a task is on; an unsorted one, or one on a removed lane, takes the default. */
-function laneOf(input: Pick<TaskStepsInput, "lanes" | "defaultLaneKey" | "laneKey">): string | null {
+export function laneOf(input: Pick<TaskStepsInput, "lanes" | "defaultLaneKey" | "laneKey">): string | null {
   const lanes = input.lanes ?? [];
   const known = (key: string | null | undefined) => lanes.find((lane) => lane.key === key)?.key;
   return known(input.laneKey) ?? known(input.defaultLaneKey) ?? lanes[0]?.key ?? null;

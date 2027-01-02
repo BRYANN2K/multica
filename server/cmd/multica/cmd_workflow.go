@@ -61,7 +61,7 @@ Each step also takes "zone_key", "lane_keys" (the lanes that go through the
 step; empty means all), "gate" ("checks": the status follows the checks of the
 pull request), "max_returns", "child_workflow_id" (the workflow its
 sub-issues follow) and "view" (what a studio shows on this step: document,
-changes, criteria, preview, review, release or dossier; "" for the default).
+changes, criteria, preview, review, release, dossier or canvas; "" for the default).
 A step a person handles holds for agents: they bring an issue up to it, not
 past it. "optional": true lets them pass it by, for a step that only some
 issues are sent to. A field you leave out keeps its stored value.

@@ -32,7 +32,7 @@ const (
 
 // ViewKinds are the views a step can open with, named for what they show.
 // The clients hold the same list (packages/core/factory/step-view.ts).
-var ViewKinds = []string{"document", "changes", "criteria", "preview", "review", "release", "dossier"}
+var ViewKinds = []string{"document", "changes", "criteria", "preview", "review", "release", "dossier", "canvas"}
 
 const (
 	MaxLanes         = 12

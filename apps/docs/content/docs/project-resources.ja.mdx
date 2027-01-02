@@ -215,6 +215,8 @@ Multica はローカルで利用できる Git サブモジュールを、ワー�
 
 CLI の場合: `multica project resource add <project-id> --type design_canvas --ref '{"url":"https://example.com/c/<canvas_id>"}'`
 
+デザインルールはプロジェクトのリポジトリ内のファイルに置きます。既定は `DESIGN.md` です。別のファイルを使うには、**リソース**のリポジトリの下にある**デザインルール**をクリックしてパスを入力するか、`multica project resource update <project-id> <resource-id> --design-file docs/design.md` を実行します。パスを空にすると既定に戻ります。タスクのデザイン文書は、タスクのプルリクエストでこのファイルを読み取り、提案されたルールを表示します。
+
 ## 実行中に書き込まれるもの
 
 エージェントによるコードの変更のほかに、ランタイムは、現在の AI コーディングツールが必要とする指示ファイルと `.multica/project/resources.json` をディレクトリに書き込むことがあります。バージョン管理に含めたくない場合は `.gitignore` に追加してください。

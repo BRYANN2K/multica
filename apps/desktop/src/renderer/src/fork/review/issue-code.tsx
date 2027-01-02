@@ -7,6 +7,7 @@ import { GitBranch, SquarePen } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import type { GitHubPullRequest } from "@multica/core/types";
 import { IssueCodeProvider, type IssueCode } from "@multica/views/platform";
+import { DesignCanvasProvider } from "../design-canvas";
 import { useT } from "@multica/views/i18n";
 import type { ForkIssueWork } from "@shared/fork-workbench";
 import { ChangeMark, LineCounts } from "../shared/change-mark";
@@ -175,5 +176,9 @@ const ISSUE_CODE: IssueCode = {
 };
 
 export function IssueCodeHost({ children }: { children: ReactNode }) {
-  return <IssueCodeProvider value={ISSUE_CODE}>{children}</IssueCodeProvider>;
+  return (
+    <IssueCodeProvider value={ISSUE_CODE}>
+      <DesignCanvasProvider>{children}</DesignCanvasProvider>
+    </IssueCodeProvider>
+  );
 }

@@ -68,7 +68,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `pipeline` | Pipeline of studios | A project can name a workflow whose steps name other workflows (`project.pipeline_workflow_id`, migration 1112). `GET`/`PUT /api/projects/{id}/pipeline` reads the studios with their counts and sets it, a new task can name a studio, and the project's factory page opens any of them. |
 | `handoffs` | From one studio to the next, and versions | A task passes to another studio as a new linked task with a versioned contract (`issue_handoff`, migrations 1121 to 1124), a question goes back, findings become tasks, and factory lists carry each task's path. A repository names `release_roads`; a version is a task moved by the merges that reach their branches (`project_version`, `version_arrival`, migrations 1125 to 1128). A project that names no road keeps the one release branch. |
 | `person-steps` | A person's step holds | An agent cannot take a task past a step a person holds, nor off it but back or to cancelled (`issueworkflow/personstep.go`, `handler/person_steps.go`): status changes, batches, passing on, managed runs. Nor can it change the road instead: a new lane without a step still ahead, another project once work has begun, entering a project past one, or an issue it created past one and linked to a pull request. A merge made by an agent's run is recorded and leaves the task on that step, with a notice. `optional` on a step, stored with the other factory fields, restricts it to the tasks sent there. Workflows without a person's step behave as before. |
-| `canvas` | Design canvas of a project | A project names its live design canvas, and a studio may have its own (`core/design-canvas`, `views/projects/components/design-canvas-dialog.tsx`). It is a `design_canvas` project resource, named in the agent brief. |
+| `canvas` | Design canvas of a project | A project names its live design canvas, and a studio may have its own (`core/design-canvas`, `views/projects/components/design-canvas-dialog.tsx`). It is a `design_canvas` project resource, named in the agent brief. A repository of the project names the file that holds its design rules (`design_file`, `DESIGN.md` by default). |
 | `task-chat` | Chat of a task | A task read as one conversation (`views/task-chat`, exported as `TaskChat`): comments, runs, questions, steps and verdicts in the order they happened, a box that writes to the agent holding the step and carries the live context, and the step's decision. It is built from the task page's and the chat's own pieces, which it opens up: comment menu and forms, tool lines, run stop, quick actions. The Studio page mounts it. `apps/desktop/src/renderer/src/fork/task-chat-harness` shows it alone on synthetic data. |
 | `live-context` | Live context in the chat composer | A surface beside a chat passes what is selected there (`liveContext`); the composer shows it as a removable pill and puts one link line ahead of each message (`views/chat/components/chat-live-context.tsx`), in a chat and in the task's comment box. |
 | `task-view` | Step views and task sheet | A workflow step says what the centre of a studio shows (`view`: document, changes, criteria, preview, review or release, stored with the other factory fields and edited in the step editor). The views and the task sheet are components the desktop frame mounts (`views/window/task-view`, `TaskCentre`); `apps/desktop/test/task-view-harness` shows them on synthetic data. Linear and GitHub chips and the embedded page come from the desktop app through the issue code bridge. |
@@ -78,7 +78,8 @@ files it **shares** with the original, because those are the ones a merge can br
 | `studio-page` | A studio with a task in hand | In the Studio frame a task of a studio opens at its usual address inside that studio: its line, its steps, its chat, one viewer and the studio's other tasks (`desktop/src/renderer/src/fork/studio`, `views/window/studio-task`, `core/window/studio-store.ts`). A rail chooses what the viewer shows: the step's view, the task sheet, or the task's changes, folder, page and terminal. The chat can take the whole room, and a page is read large with the agent in a bar over it. A step whose pull request is open ends with its merge. `?page=task` is the task's page as elsewhere; a task in no studio, and the other frame, keep it too. |
 | `automations` | Automations that open tasks only from what they find | A third execution mode, `findings` (migrations 1116 to 1119): the agent reports findings with `multica autopilot finding add`, and the server opens, completes or escalates one task per key, up to a limit. Tasks are born in a chosen studio and lane, checked when saved and when used; events of the app can start a run; an agent can prepare a draft from words. The Studio frame shows it at `/autopilots` (`desktop/src/renderer/src/fork/studio/automations-route.tsx`); the page is a component (`views/window/automations`); `apps/desktop/test/automations-harness` shows it on synthetic data. |
 | `pages` | Pipeline, Inbox and Issues pages | Three pages of the Studio frame. `PipelinePage` (`views/window/pipeline`) draws a project's open tasks as tracks or columns over its studios, inside `IssueSurface` so that saved views, filters and the plain list stay. `StudioInbox` (`views/window/inbox`) reads one decision at a time from the list the dock and the home count, in which one release or one pull request for several tasks is one decision. `StudioIssues` (`fork/tracker/studio-issues.tsx`) is the Issues page with the studio a task starts in. `apps/desktop/test/pages-harness` shows them on synthetic data. |
-| `dossier` | Starting points, dossiers and audits | A workflow says how its tasks begin (`starting_points`, kept with the other factory fields, edited in the factory editor and the CLI): name, questions, lane, sections, and areas for an audit. A start screen (`StudioStart`) makes one task of a message (`request_key`). The dossier is the task's description in sections with stable keys (`core/dossier`, `server/internal/dossier`), shown by the step view `dossier` (`views/dossier`) and written one section at a time over the version read (`/api/issues/{id}/dossier`, `multica issue dossier`); revisions name their author (migration 1131). The decision at its end and the tasks made of findings go through `core/handoffs`, the one door to the engine. `apps/desktop/test/task-view-harness` shows it all on synthetic data. |
+| `dossier` | Starting points, dossiers and audits | A workflow says how its tasks begin (`starting_points`, kept with the other factory fields, edited in the factory editor and the CLI): name, questions, lane, sections, and areas for an audit. A start screen (`StudioStart`) makes one task of a message (`request_key`). The dossier is the task's description in sections with stable keys (`core/dossier`, `server/internal/dossier`), shown by the step view `dossier` (`views/dossier`) and written one section at a time over the version read (`/api/issues/{id}/dossier`, `multica issue dossier`); revisions name their author (migration 1131). The decision at its end and the tasks made of findings go through `core/delivery`, the one door to the engine. `apps/desktop/test/task-view-harness` shows it all on synthetic data. |
+| `canvas-live` | Live design canvas, actions and design documents | Adds the `canvas` step view kind, an isolated persistent webview pool (`persist:multica-design-canvas`, max 2 LRU, hidden not unmounted) with a single allow-listed main-process API client (`apps/desktop/src/main/fork/design-canvas-client.ts`), live selection context for task chat, frame notes and two-phase approval actions, and the design documents view: screens, design system, where it is written, proposed rules and what the next studio receives (`views/window/task-view/{canvas-*,design-blocks}.tsx`). In the Studio frame its actions stand in the header, and its host in `components/desktop-layout.tsx`. |
 
 ## Shared files
 
@@ -98,12 +99,12 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/desktop/scripts/package-cli.test.mjs` | workbench |
 | `apps/desktop/scripts/package.mjs` | workbench |
 | `apps/desktop/src/main/daemon-manager.ts` | promises |
-| `apps/desktop/src/main/main-app.ts` | annotate, runfiles, workbench, external, chat, pulls, window |
+| `apps/desktop/src/main/main-app.ts` | annotate, runfiles, workbench, external, chat, pulls, window, canvas-live |
 | `apps/desktop/src/main/renderer-web-preferences.ts` | annotate |
 | `apps/desktop/src/main/window-foreground.test.ts` | workbench |
 | `apps/desktop/src/main/window-foreground.ts` | workbench |
-| `apps/desktop/src/preload/index.d.ts` | annotate, runfiles, workbench, window |
-| `apps/desktop/src/preload/index.ts` | annotate, runfiles, workbench, window |
+| `apps/desktop/src/preload/index.d.ts` | annotate, runfiles, workbench, window, canvas-live |
+| `apps/desktop/src/preload/index.ts` | annotate, runfiles, workbench, window, canvas-live |
 | `apps/desktop/src/renderer/src/App.tsx` | tabs, window |
 | `apps/desktop/src/renderer/src/components/daemon-settings-tab.tsx` | settings |
 | `apps/desktop/src/renderer/src/components/desktop-layout-v1.test.tsx` | diffs-pr, workbench, plan, window |
@@ -207,7 +208,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/issues/stores/issue-sidebar-sections-persistence.test.ts` | window |
 | `packages/core/issues/stores/issue-sidebar-sections-store.ts` | window |
 | `packages/core/modals/store.ts` | window, delivery |
-| `packages/core/package.json` | runfiles, external, chat, plan, tabs, branch, pulls, window, first, factory, queue, discussion, canvas, task-frame, task-view, automations, run-model, pages, delivery, dossier |
+| `packages/core/package.json` | runfiles, external, chat, plan, tabs, branch, pulls, window, first, factory, queue, discussion, canvas, task-frame, task-view, automations, run-model, pages, delivery, dossier, canvas-live |
 | `packages/core/paths/paths.test.ts` | factory |
 | `packages/core/paths/paths.ts` | external, chat, factory, window |
 | `packages/core/paths/route-icons.ts` | annotate, workbench, external, plan, window |
@@ -240,7 +241,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/types/issue-status.ts` | factory |
 | `packages/core/types/issue-workflow.ts` | factory, pipeline, run-model, dossier |
 | `packages/core/types/issue.ts` | factory, automations |
-| `packages/core/types/project.ts` | factory, pipeline, canvas, handoffs |
+| `packages/core/types/project.ts` | factory, pipeline, canvas, handoffs, canvas-live |
 | `packages/ui/components/common/actor-avatar.tsx` | lights |
 | `packages/ui/components/common/reaction-bar.tsx` | ux |
 | `packages/ui/components/ui/context-menu.tsx` | factory |
@@ -449,7 +450,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/layout/v1-sidebar.tsx` | external, plan, tabs, window |
 | `packages/views/layout/workspace-presence-prefetch.tsx` | lights |
 | `packages/views/common/use-dialog-return-focus.ts` | window |
-| `packages/views/locales/*/*.json` | diffs-pr, annotate, calls, history, runfiles, stalled, fallback, chat, plan, tabs, ux, runtime-truth, factory, queue, window, task-frame, task-view, automations, run-model, dossier |
+| `packages/views/locales/*/*.json` | diffs-pr, annotate, calls, history, runfiles, stalled, fallback, chat, plan, tabs, ux, runtime-truth, factory, queue, window, task-frame, task-view, automations, run-model, dossier, canvas-live |
 | `packages/views/locales/*/projects.json` | canvas |
 | `packages/views/locales/en.ts` | workbench, plan, window, first, factory, queue, task-chat, automations, delivery, dossier |
 | `packages/views/locales/en/chat.json` | discussion, live-context |
@@ -499,7 +500,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/modals/registry.tsx` | window, delivery |
 | `packages/views/navigation/types.ts` | tabs |
 | `packages/views/package.json` | runfiles, workbench, external, chat, plan, pulls, window, factory, place, queue, task-chat, task-frame, task-view, studio-page, automations, run-model, pages, delivery, dossier |
-| `packages/views/platform/index.ts` | diffs-pr, annotate, runfiles, workbench, external, task-view |
+| `packages/views/platform/index.ts` | diffs-pr, annotate, runfiles, workbench, external, task-view, canvas-live |
 | `packages/views/plugins/plugin-panel-section.tsx` | window |
 | `packages/views/projects/components/index.ts` | tabs, window |
 | `packages/views/projects/components/plan/use-plan.ts` | pages |
@@ -507,7 +508,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/projects/components/project-detail.tsx` | ux |
 | `packages/views/projects/components/project-lead-picker.tsx` | window |
 | `packages/views/projects/components/project-properties.tsx` | window, pipeline |
-| `packages/views/projects/components/project-resources-section.tsx` | factory, canvas, delivery |
+| `packages/views/projects/components/project-resources-section.tsx` | factory, canvas, delivery, canvas-live |
 | `packages/views/projects/components/project-row-actions.tsx` | window |
 | `packages/views/projects/components/project-running-agents-pill.tsx` | window |
 | `packages/views/projects/components/project-workbench-chat-r3.test.tsx` | chat |
@@ -579,10 +580,11 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/cmd/multica/cmd_environment.go` | envs |
 | `server/cmd/multica/cmd_issue.go` | factory, dossier |
 | `server/cmd/multica/cmd_issue_status.go` | factory |
-| `server/cmd/multica/cmd_project.go` | factory, handoffs |
+| `server/cmd/multica/cmd_project.go` | factory, handoffs, canvas-live |
+| `server/cmd/multica/cmd_project_test.go` | canvas-live |
 | `server/cmd/multica/cmd_repo_gh_proxy_sync.go` | pulls, factory, person-steps |
 | `server/cmd/multica/cmd_repo_gh_proxy_test.go` | person-steps |
-| `server/cmd/multica/cmd_workflow.go` | factory, task-view, handoffs, person-steps, dossier |
+| `server/cmd/multica/cmd_workflow.go` | factory, task-view, handoffs, person-steps, dossier, canvas-live |
 | `server/cmd/multica/main.go` | panel |
 | `server/cmd/server/listeners.go` | panel, automations |
 | `server/cmd/server/listeners_scope_test.go` | panel |
@@ -641,7 +643,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/handler/issue_workflow_entry.go` | factory, person-steps |
 | `server/internal/handler/pr_auto_complete.go` | factory, handoffs, person-steps |
 | `server/internal/handler/project.go` | pipeline, handoffs |
-| `server/internal/handler/project_resource.go` | factory, canvas, handoffs |
+| `server/internal/handler/project_resource.go` | factory, canvas, handoffs, canvas-live |
 | `server/internal/handler/runtime.go` | discussion |
 | `server/internal/handler/runtime_rate_limit.go` | runtime-truth |
 | `server/internal/handler/runtime_rate_limit_test.go` | runtime-truth |

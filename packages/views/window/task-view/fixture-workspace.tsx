@@ -13,6 +13,7 @@ import { usePlanStore } from "@multica/core/projects/plan-store";
 import { WSProvider } from "@multica/core/realtime";
 import { workspaceKeys } from "@multica/core/workspace/queries";
 import { NavigationProvider, type NavigationAdapter } from "../../navigation";
+import { DesignCanvasHostProvider, type DesignCanvasHost } from "../../platform/design-canvas";
 import { IssueCodeProvider, type IssueCode } from "../../platform/issue-code";
 import { PlanHostProvider, type PlanHost } from "../../projects/components/plan/plan-host";
 import { WS, type fixtureApi } from "./fixtures";
@@ -45,6 +46,7 @@ export function FixtureWorkspace({
   resources,
   host = NO_CODE_HOST,
   planHost = {},
+  designCanvasHost = {},
   navigation = NAVIGATION,
   children,
 }: {
@@ -53,6 +55,7 @@ export function FixtureWorkspace({
   resources: Record<string, LocaleResources>;
   host?: IssueCode;
   planHost?: PlanHost;
+  designCanvasHost?: DesignCanvasHost;
   navigation?: NavigationAdapter;
   children: ReactNode;
 }) {
@@ -73,7 +76,9 @@ export function FixtureWorkspace({
           <WSProvider wsUrl="ws://127.0.0.1:9/ws" authStore={auth} storage={storage}>
             <NavigationProvider value={navigation}>
               <IssueCodeProvider value={host}>
-                <PlanHostProvider value={planHost}>{children}</PlanHostProvider>
+                <DesignCanvasHostProvider value={designCanvasHost}>
+                  <PlanHostProvider value={planHost}>{children}</PlanHostProvider>
+                </DesignCanvasHostProvider>
               </IssueCodeProvider>
             </NavigationProvider>
           </WSProvider>

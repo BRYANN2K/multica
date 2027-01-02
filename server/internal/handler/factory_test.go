@@ -146,6 +146,12 @@ func TestFactoryStepViewThroughEveryWrite(t *testing.T) {
 	if got := view(patch(map[string]any{"status_key": "in_progress"}, http.StatusOK)); got != "changes" {
 		t.Errorf("an older client's PATCH left view %q", got)
 	}
+	if got := view(patch(map[string]any{"status_key": "in_progress", "view": "canvas"}, http.StatusOK)); got != "canvas" {
+		t.Errorf("setting canvas view returned %q", got)
+	}
+	if got := view(patch(map[string]any{"status_key": "in_progress", "view": "changes"}, http.StatusOK)); got != "changes" {
+		t.Errorf("restoring changes view returned %q", got)
+	}
 	patch(map[string]any{"status_key": "in_progress", "view": "hologram"}, http.StatusBadRequest)
 
 	// A draft that does not name the view keeps it; one that names "" clears it.

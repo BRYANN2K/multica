@@ -79,7 +79,7 @@ import { selectLocalDaemonTrayTasks } from "./tray-active-tasks";
 import { TabBar } from "./tab-bar";
 import { TabContent } from "./tab-content";
 import { WindowOverlay } from "./window-overlay";
-import { BrowserHost, FilesPanel, IssueCodeHost, PlanBridge, WorkbenchControls, WorkbenchSync } from "@/fork/workbench";
+import { BrowserHost, DesignCanvasHost, FilesPanel, IssueCodeHost, PlanBridge, WorkbenchControls, WorkbenchSync } from "@/fork/workbench";
 import { KeptPages } from "@/fork/studio/kept-pages";
 import { PageRail } from "@/fork/studio/page-rail";
 import { useStudioPage } from "@/fork/studio/store";
@@ -867,6 +867,7 @@ export function DesktopShell() {
                             </div>
                             {framed && <BesidePane />}
                             {slug && <BrowserHost />}
+                            {slug && <DesignCanvasHost />}
                             {framed && studio && <KeptPages />}
                           </div>
                           {slug && !isV1Shell && <FloatingChat />}

@@ -29,7 +29,7 @@ import { useWindowHost } from "@multica/views/window";
 import { StudioRail, type RailItem } from "@multica/views/window/studio";
 import { AgentBar, StepActions, StudioTaskHeader, TaskMapSwitch, TaskSplit } from "@multica/views/window/studio-task";
 import { StepBar, StepMark, TaskStrip, Trail, useTaskStepBar } from "@multica/views/window/task-frame";
-import { AfterTheFact, shownPull, TaskCentre, useCentreKind } from "@multica/views/window/task-view";
+import { AfterTheFact, shownPull, TaskCentre, useCentreKind, useTaskCanvasLiveContext } from "@multica/views/window/task-view";
 import { issueWorkOptions } from "../shared/queries";
 import { useBesideTab } from "../window/frame";
 import { mapHref, startHref, studioHref, taskHref, taskPageHref } from "./addresses";
@@ -132,7 +132,8 @@ export function StudioPage({ issue, projectId, workflowId, highlightCommentId }:
   const host = useWindowHost();
   const { shown, side, onSide, open, toggleChat, openChat, width, onWidth } = useSides(issue, workflowId);
   const { lookedAt, onLook } = useLook(issue);
-  const liveContext = useDossierLiveContext(issue.id);
+  const dossierContext = useDossierLiveContext(issue.id);
+  const liveContext = useTaskCanvasLiveContext(issue.id) ?? dossierContext;
   const workflows = useQuery(issueWorkflowListOptions(wsId)).data as FactoryWorkflow[] | undefined;
   const begins = !guest && !!workflows?.find((workflow) => workflow.id === workflowId)?.starting_points?.length;
   const kind = useCentreKind(issue, lookedAt);
@@ -273,7 +274,7 @@ export function StudioPage({ issue, projectId, workflowId, highlightCommentId }:
                 {t(($) => $.task.new_task)}
               </Button>
             )}
-            {lookedAt ? null : <StepActions issue={issue} />}
+            {lookedAt ? null : <StepActions issue={issue} canvas={kind === "canvas"} />}
           </>
         }
       />
@@ -325,6 +326,8 @@ export function StudioPage({ issue, projectId, workflowId, highlightCommentId }:
                   onOpenChat={openChat}
                   // The header and the chat hold them.
                   actionsElsewhere
+                  fullFrame={side === "view"}
+                  onFullFrameChange={(full) => onSide(full ? "view" : "split")}
                 />
               </div>
               {!folded && tool === "changes" && <ChangesTool key={issue.id} issue={issue} branch={branch} pull={pulls.isPending ? "pending" : pull ? "open" : "none"} />}

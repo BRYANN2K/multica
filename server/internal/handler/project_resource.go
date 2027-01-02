@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
@@ -101,6 +102,29 @@ type githubRepoRef struct {
 	// ReleaseRoads are the ways a version can take. With them, arrivals move
 	// version tasks instead of the release branch creating its own.
 	ReleaseRoads []ReleaseRoad `json:"release_roads,omitempty"`
+	// DesignFile is where this project writes its design rules; empty for the
+	// plain default the apps know.
+	DesignFile string `json:"design_file,omitempty"`
+}
+
+const maxDesignFileLength = 255
+
+// cleanDesignFile accepts a path inside the repository and nothing else. Keep
+// in sync with designFileHasError in packages/core/design-canvas/design-file.ts.
+func cleanDesignFile(file string) (string, error) {
+	file = strings.TrimSpace(file)
+	if file == "" {
+		return "", nil
+	}
+	if len(file) > maxDesignFileLength || strings.ContainsFunc(file, func(r rune) bool { return r == '\\' || unicode.IsControl(r) }) {
+		return "", errors.New("design file is not a valid path")
+	}
+	for _, part := range strings.Split(file, "/") {
+		if part == "" || part == "." || part == ".." {
+			return "", errors.New("design file must be a path inside the repository")
+		}
+	}
+	return file, nil
 }
 
 func validateGithubRepoRef(ref json.RawMessage) (json.RawMessage, error) {
@@ -127,6 +151,11 @@ func validateGithubRepoRef(ref json.RawMessage) (json.RawMessage, error) {
 	if err := checkRoadSettings(&payload); err != nil {
 		return nil, fmt.Errorf("github_repo: %w", err)
 	}
+	designFile, err := cleanDesignFile(payload.DesignFile)
+	if err != nil {
+		return nil, fmt.Errorf("github_repo: %w", err)
+	}
+	payload.DesignFile = designFile
 	sparsePaths, err := util.NormalizeSparsePaths(payload.SparsePaths)
 	if err != nil {
 		return nil, fmt.Errorf("github_repo: %w", err)

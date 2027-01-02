@@ -39,6 +39,9 @@ export interface TaskCentreProps {
   onOpenChat?: () => void;
   /** The buttons that settle the task are shown above this, not in the view. */
   actionsElsewhere?: boolean;
+  /** Whether the view has the whole window, where the host can give it. */
+  fullFrame?: boolean;
+  onFullFrameChange?: (fullFrame: boolean) => void;
   className?: string;
 }
 
@@ -132,7 +135,7 @@ export function useCentreKind(issue: Issue, lookedAt: string | null): StepView |
   return loading || failed ? null : kind;
 }
 
-function StepCentre({ issue, guest, lookedAt, onLook, onSheetChange, actionsElsewhere }: TaskCentreProps & { issue: Issue; guest: boolean }) {
+function StepCentre({ issue, guest, lookedAt, onLook, onSheetChange, actionsElsewhere, fullFrame, onFullFrameChange }: TaskCentreProps & { issue: Issue; guest: boolean }) {
   const { t } = useT("factory");
   const wsId = useWorkspaceId();
   const stepName = useStatusLabel(wsId);
@@ -164,6 +167,8 @@ function StepCentre({ issue, guest, lookedAt, onLook, onSheetChange, actionsElse
           actionsElsewhere={actionsElsewhere}
           guest={guest}
           onOpenSheet={openSheet}
+          fullFrame={fullFrame}
+          onFullFrameChange={onFullFrameChange}
         />
       )}
     </div>

@@ -32,10 +32,18 @@ import { TaskMerge } from "../../review-queue/task-merge";
 import { chatStanding } from "../../task-chat/standing";
 import { useExitWords, useStepExits, useUnmergedPulls } from "../../task-chat/step-exits";
 import { useT } from "../../i18n";
+import { CanvasTaskActions } from "../task-view/canvas-actions";
 
 const ACTIVE = new Set(["running", "dispatched", "queued", "waiting_local_directory"]);
 
-export function StepActions({ issue }: { issue: Issue }) {
+export function StepActions({
+  issue,
+  canvas = false,
+}: {
+  issue: Issue;
+  /** The step shows the live design canvas: its notes and its approval take the place of the plain buttons. */
+  canvas?: boolean;
+}) {
   const { t } = useT("window");
   const wsId = useWorkspaceId();
   const userId = useAuthStore((s) => s.user?.id) ?? null;
@@ -96,7 +104,10 @@ export function StepActions({ issue }: { issue: Issue }) {
           <TaskMerge issue={issue} pull={left} compact />
         </>
       ) : standing.mine && !held ? (
-        <Exits issue={issue} workflow={workflow} timeline={timeline} tasks={tasks} />
+        <Exits issue={issue} workflow={workflow} timeline={timeline} tasks={tasks} canvas={canvas} />
+      ) : canvas && !idle && !held ? (
+        // A frame can be read and approved while its agent works on the next one.
+        <Exits issue={issue} workflow={workflow} timeline={timeline} tasks={tasks} canvas working />
       ) : !finished && isDossier(issue.description) ? (
         // What a dossier holds can be decided on at any time, also while its agent works.
         <PassTaskButton issue={issue} variant="default" />
@@ -110,8 +121,13 @@ function Exits({
   workflow,
   timeline,
   tasks,
+  canvas,
+  working = false,
 }: {
   issue: Issue;
+  canvas: boolean;
+  /** The step is not the person's yet: it is not sent back from here. */
+  working?: boolean;
   workflow: ReturnType<typeof useTaskWorkflow>;
   timeline: Parameters<typeof workflowHistory>[0]["timeline"];
   tasks: Parameters<typeof workflowHistory>[0]["tasks"];
@@ -141,7 +157,7 @@ function Exits({
 
   return (
     <>
-      {back && (
+      {back && !working && (
         <Button variant="ghost" size="sm" onClick={() => askSendBack(issue.id, back as IssueStatus)}>
           <Undo2 />
           {words.back}
@@ -149,6 +165,8 @@ function Exits({
       )}
       {merge ? (
         <TaskMerge issue={issue} pull={merge} label={words.merge} compact />
+      ) : canvas ? (
+        <CanvasTaskActions issue={issue} />
       ) : approvable ? (
         <Button size="sm" onClick={() => setApproving(true)}>
           <Check />
@@ -160,7 +178,7 @@ function Exits({
           {words.on}
         </Button>
       ) : null}
-      {(passes || isDossier(text)) && <PassTaskButton issue={issue} variant={passes ? "default" : "outline"} />}
+      {(passes || isDossier(text)) && <PassTaskButton issue={issue} variant={passes && !canvas ? "default" : "outline"} />}
       {approving && approvable && (
         <ApproveDialog
           issue={issue}

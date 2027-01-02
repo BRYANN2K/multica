@@ -76,7 +76,17 @@ describe("the step editor", () => {
     expect(select().textContent).toContain("Default");
     fireEvent.click(select());
     const options = await screen.findAllByRole("option");
-    expect(options.map((o) => o.textContent)).toEqual(["Default", "Document", "Changes", "Criteria", "Preview", "Review", "Release", "Dossier"]);
+    expect(options.map((o) => o.textContent)).toEqual([
+      "Default",
+      "Document",
+      "Changes",
+      "Criteria",
+      "Preview",
+      "Review",
+      "Release",
+      "Dossier",
+      "Design canvas",
+    ]);
     await userEvent.click(screen.getByRole("option", { name: "Criteria" }));
     const next = edit.mock.calls.at(-1)?.[0](draft);
     expect(next.steps.find((s: { status_key: string }) => s.status_key === "shape").view).toBe("criteria");

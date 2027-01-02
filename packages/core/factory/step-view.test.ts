@@ -9,6 +9,10 @@ describe("stepView", () => {
     expect(stepView(kind, { openPull: false, past: true })).toBe(kind);
   });
 
+  it("includes canvas in the known step views", () => {
+    expect(STEP_VIEWS).toContain("canvas");
+  });
+
   it("shows the document for a kind of a newer server, whatever the task holds", () => {
     expect(stepView("hologram", { openPull: true })).toBe("document");
   });

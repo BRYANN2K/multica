@@ -33,7 +33,7 @@ export interface FixtureLane {
   skip?: string[];
 }
 
-export interface AutomationFixtureOptions extends FixtureOptions {
+export interface AutomationFixtureOptions extends Omit<FixtureOptions, "lanes"> {
   /** One entry per studio of the pipeline; the tasks are born in the first. */
   lanes?: FixtureLane[];
   /** Who holds each step: an agent's number, or "person". Agents by default. */
@@ -65,7 +65,7 @@ export const run = (over: Partial<AutomationRun>): AutomationRun => ({
 });
 
 export function automationFixture(options: AutomationFixtureOptions = {}) {
-  const base = fixtureData(options);
+  const base = fixtureData({ ...options, lanes: undefined });
   const studios = base.studios;
   const lanes = options.lanes ?? [{ key: "usual", name: "Usual" }];
   const policy: FindingPolicy = {

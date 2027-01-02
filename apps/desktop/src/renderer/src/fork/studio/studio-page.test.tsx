@@ -52,6 +52,7 @@ vi.mock("@multica/views/window/task-frame", () => ({
 }));
 vi.mock("@multica/views/window/task-view", () => ({
   useCentreKind: () => at.kind,
+  useTaskCanvasLiveContext: () => null,
   shownPull: (pulls: object[]) => pulls[0] ?? null,
   AfterTheFact: ({ onBack }: { onBack: () => void }) => <button onClick={onBack}>back to now</button>,
   TaskCentre: ({ sheet, lookedAt }: { sheet: boolean; lookedAt: string | null }) => <div data-testid="centre">{sheet ? "sheet" : `view:${lookedAt ?? "now"}`}</div>,

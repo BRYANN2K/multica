@@ -285,7 +285,7 @@ export interface ListProjectsResponse {
 // validateAndNormalizeResourceRef on the server and a renderer in the UI.
 //
 // Known types (UI must default-case unknown server-side additions):
-//   - github_repo: cloud-side git checkout, ref = { url, ref?, default_branch_hint?, sparse_paths?, release_branch?, release_roads? }
+//   - github_repo: cloud-side git checkout, ref = { url, ref?, default_branch_hint?, sparse_paths?, release_branch?, release_roads?, design_file? }
 //   - local_directory: agent execution on a specific daemon,
 //     ref = { local_path, daemon_id, label?, execution_mode? }
 //   - design_canvas: the project's live design canvas,
@@ -312,6 +312,8 @@ export interface GithubRepoResourceRef {
    * empty list removes them.
    */
   release_roads?: ReleaseRoad[];
+  /** Path of the file that holds the project's design rules; the default one without it. */
+  design_file?: string;
 }
 
 /**

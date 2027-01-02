@@ -12,4 +12,7 @@ export interface TaskViewProps {
   /** The buttons that settle the task are shown above the view, not in it. */
   actionsElsewhere?: boolean;
   onOpenSheet: () => void;
+  /** Whether the host gives the view its whole window; the choice exists only where the host can do it. */
+  fullFrame?: boolean;
+  onFullFrameChange?: (fullFrame: boolean) => void;
 }

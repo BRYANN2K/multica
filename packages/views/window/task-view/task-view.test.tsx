@@ -169,6 +169,12 @@ const CASES: Record<StepView, States> = {
     },
     shows: { options: { description: "Ask\n\n## One part {#one}\n\nIts words." }, says: /Its words/ },
   },
+  canvas: {
+    loading: { overrides: { listProjectResources: never } },
+    empty: { options: {}, says: /No design canvas is linked/ },
+    failed: { overrides: { listProjectResources: refuse } },
+    shows: { options: { canvasUrl: "https://canvas.example.com/c/demo_1" }, says: /Open canvas/ },
+  },
 };
 
 describe.each(STEP_VIEWS)("the %s view", (kind) => {

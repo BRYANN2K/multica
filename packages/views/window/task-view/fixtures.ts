@@ -20,6 +20,10 @@ export interface FixtureStep {
   category?: string;
   /** Where the step returns work to. */
   back?: string;
+  /** The lanes that go through it; every one without it. */
+  lanes?: string[];
+  next?: string;
+  handler?: { type: string; id: string | null };
 }
 
 export interface FixtureOptions {
@@ -39,6 +43,8 @@ export interface FixtureOptions {
   pipeline?: boolean;
   agentNames?: string[];
   lane?: string;
+  /** The lanes of every studio, the first being the default. */
+  lanes?: string[];
   /** The automation that opened the task. */
   foundBy?: string;
   /** How serious it said the finding is. */
@@ -46,6 +52,12 @@ export interface FixtureOptions {
   /** The ways a task of this studio can begin. */
   startingPoints?: unknown[];
   metadata?: Record<string, string>;
+  /** Optional design canvas URL linked to the project. */
+  canvasUrl?: string | null;
+  /** The file of the repository that holds the design rules, and what the pull request adds to it. */
+  designFile?: string;
+  designPatch?: string;
+  repository?: boolean;
   studios?: { key: string; name: string; icon: string; color: string; steps: FixtureStep[] }[];
 }
 
@@ -115,7 +127,9 @@ const workflowOf = (id: string, name: string, steps: FixtureStep[], more: Record
   updated_at: AT,
   steps: steps.map((s) => ({
     status_key: s.key,
-    handler: s.mine ? { type: "member", id: "me" } : { type: "agent", id: "agent-1" },
+    handler: s.handler ?? (s.mine ? { type: "member", id: "me" } : { type: "agent", id: "agent-1" }),
+    ...(s.lanes ? { lane_keys: s.lanes } : {}),
+    ...(s.next ? { next_status_key: s.next } : {}),
     instructions: "",
     ...(s.view !== undefined ? { view: s.view } : {}),
     ...(s.back ? { back_status_key: s.back } : {}),
@@ -168,11 +182,16 @@ export function fixtureData(options: FixtureOptions = {}) {
   ];
   const current = studios.findIndex((s) => s.steps === steps);
   const workflows = [
-    ...studios.map((s) => workflowOf(`wf-${s.key}`, `${s.name} flow`, s.steps, {
-        lanes: [{ key: "usual", name: "Usual" }, ...(s.steps === steps && startingPoints.length > 0 ? [{ key: "short", name: "Short" }] : [])],
-        ...(s.steps === steps && startingPoints.length > 0 ? { starting_points: startingPoints } : {}),
-      }),
-    ),
+    ...studios.map((s) => {
+      const begins = s.steps === steps && startingPoints.length > 0;
+      return workflowOf(`wf-${s.key}`, `${s.name} flow`, s.steps, {
+        lanes: [
+          ...(options.lanes ?? ["usual"]).map((key) => ({ key, name: key === "usual" ? "Usual" : key })),
+          ...(begins ? [{ key: "short", name: "Short" }] : []),
+        ],
+        ...(begins ? { starting_points: startingPoints } : {}),
+      });
+    }),
     workflowOf("wf-pipeline", "Pipeline", studios.map((s) => ({ key: s.key, name: s.name }))),
   ];
   const statuses = [...studios.flatMap((s) => s.steps), ...studios].map((s, i) => statusOf(s as FixtureStep, i));
@@ -216,6 +235,7 @@ export function fixtureData(options: FixtureOptions = {}) {
     start_date: null,
     due_date: null,
     lane_key: lane ?? null,
+    revision: 3,
     metadata,
     ...(foundBy ? { autopilot_origin: { autopilot_id: "auto-1", autopilot_title: foundBy, trigger_source: "schedule", severity: foundSeverity } } : {}),
     labels: [],
@@ -325,7 +345,18 @@ export function fixtureData(options: FixtureOptions = {}) {
     task: runs ? task : null,
     messages,
     runFiles: FILES.map(runFile),
-    files: FILES,
+    files: options.designPatch
+      ? [
+          ...FILES,
+          {
+            filename: options.designFile ?? "DESIGN.md",
+            additions: options.designPatch.split("\n").filter((line) => line.startsWith("+")).length,
+            deletions: options.designPatch.split("\n").filter((line) => line.startsWith("-")).length,
+            status: "modified",
+            patch: options.designPatch,
+          },
+        ]
+      : FILES,
     timeline,
     verdicts: verdicts ? VERDICTS.map((v) => ({ ...v, note: "", author_type: "agent", author_id: "agent-2" })) : [],
     pr,
@@ -352,7 +383,22 @@ export function fixtureApi(data: Fixture, overrides: Record<string, (...args: ne
     listIssueStatuses: () => ({ statuses: data.statuses, categories: ["unstarted", "started", "done", "closed"], total: data.statuses.length }),
     listProjects: () => ({ projects: [data.project], total: 1 }),
     getProject: () => data.project,
-    listProjectResources: () => ({ resources: [{ id: "res-1", project_id: data.project.id, resource_type: "github_repo", resource_ref: { url: "https://github.com/example/shop" } }], total: 1 }),
+    listProjectResources: () => {
+      const resources: Record<string, unknown>[] = [
+        { id: "res-1", project_id: data.project.id, position: 0, resource_type: "github_repo", resource_ref: { url: "https://github.com/example/shop", ...(data.options.designFile ? { design_file: data.options.designFile } : {}) } },
+      ].slice(data.options.repository === false ? 1 : 0);
+      if (data.options.canvasUrl) {
+        resources.push({
+          id: "res-canvas-1",
+          project_id: data.project.id,
+          position: 1,
+          resource_type: "design_canvas",
+          label: "Studio Canvas",
+          resource_ref: { url: data.options.canvasUrl },
+        });
+      }
+      return { resources, total: resources.length };
+    },
     listMembers: () => data.members,
     listAgents: () => data.agents,
     listAgentNames: () => data.agents,

@@ -96,3 +96,82 @@ export function selectProjectCanvas(
     null
   );
 }
+
+export {
+  isLocalhostHost,
+  isAllowedCanvasOrigin,
+  canvasOriginOf,
+  isCanvasAllowlistedRoute,
+  validateCanvasRequestUrl,
+  type CanvasRequestValidation,
+} from "./origin";
+
+export { sanitizeCanvasText, extractElementLabelFromHtml } from "./sanitize";
+
+export {
+  parseCanvasMe,
+  parseCanvasMetaList,
+  parseCanvasFrame,
+  parseCanvasOverview,
+  parseCanvasConflict,
+  resolveFrameStatus,
+  type CanvasFrameStatusCategory,
+  type CanvasFrameStatusDef,
+  type CanvasFrameApproval,
+  type CanvasFrameSummary,
+  type CanvasMetaSummary,
+  type CanvasComponentSummary,
+  type CanvasTokenSummary,
+  type CanvasOverviewSummary,
+  type CanvasUserSummary,
+} from "./schemas";
+
+export {
+  MAX_LIVE_CANVASES,
+  createCanvasPoolState,
+  activateCanvas,
+  deactivateCanvas,
+  recordCanvasUrl,
+  canvasTarget,
+  evictCanvas,
+  type CanvasPoolEntry,
+  type CanvasPoolState,
+} from "./pool";
+
+export {
+  createSelectionTracker,
+  type CanvasLiveContextValue,
+  type CanvasSelectionSnapshot,
+  type CanvasPlainLabels,
+  type FrameLookupResult,
+  type CanvasNameLookupResult,
+  type SelectionTrackerOptions,
+  type SelectionTracker,
+} from "./selection";
+
+export {
+  extractTaskFrameRefs,
+  parseBriefExpectedStates,
+  matchBriefStatesForFrame,
+  type BriefScreenExpectation,
+  type FrameStateStatus,
+} from "./brief-states";
+
+export {
+  DEFAULT_DESIGN_FILE,
+  designFileHasError,
+  designFileOf,
+  githubFileUrl,
+  fileChange,
+  proposedRules,
+  type DesignFile,
+  type FileChange,
+} from "./design-file";
+
+export {
+  designHandoff,
+  designSystemUse,
+  studioAfter,
+  type DesignHandoffContract,
+  type HandoffScreen,
+} from "./handoff";

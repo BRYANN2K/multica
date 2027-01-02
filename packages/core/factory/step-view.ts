@@ -2,7 +2,7 @@
  * What the centre of a studio shows while a task is on a step: the step's
  * `view` setting. Kinds are named for what they show, never for a step.
  */
-export const STEP_VIEWS = ["document", "changes", "criteria", "preview", "review", "release", "dossier"] as const;
+export const STEP_VIEWS = ["document", "changes", "criteria", "preview", "review", "release", "dossier", "canvas"] as const;
 
 export type StepView = (typeof STEP_VIEWS)[number];
 
