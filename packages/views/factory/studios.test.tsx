@@ -74,7 +74,7 @@ const workflows = [
   { ...workflow("drafted", "Entwurf"), owner_id: "user-1", draft: { name: "Entwurf", description: "", steps: [], updated_at: "2", updated_by: "user-2" } },
   { ...workflow("theirs", "Чужой"), owner_id: "user-2", draft: { name: "Чужой", description: "", steps: [], updated_at: "2", updated_by: "user-2" } },
   workflow("asks", "その他", [], [{ key: "q1", name: "質問" }, { key: "q2", name: "点検", audit: {} }]),
-  workflow("pipeline", "The pipeline", ["studio", "asks"]),
+  workflow("pipeline", "The pipeline", ["studio", "asks", "drafted", "theirs"]),
 ];
 
 function render(factory: string, pipeline: string | null, more: Record<string, string> = {}) {
@@ -142,13 +142,13 @@ describe("a project's studios", () => {
   });
 
   it("says that a draft waits to be published, and leads to it", () => {
-    render("drafted", null);
+    render("drafted", "pipeline");
     fireEvent.click(screen.getByRole("button", { name: "Review the changes" }));
-    expect(address.go).toHaveBeenCalledWith(expect.objectContaining({ edit: "1" }));
+    expect(address.go.mock.calls[0]?.[0]).toMatchObject({ edit: "1" });
     // Nothing waits, or nothing this person may publish.
-    for (const id of ["own", "theirs"]) {
+    for (const id of ["studio", "theirs"]) {
       cleanup();
-      render(id, null);
+      render(id, "pipeline");
       expect(screen.queryByText(/wait to be published/)).toBeNull();
     }
   });
