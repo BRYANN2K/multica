@@ -107,6 +107,9 @@ type AppConfig struct {
 	// (PUT /api/chat/sessions/{id}/model). Without it the model button still
 	// writes the agent, and says so.
 	ChatModelSupported bool `json:"chat_model_supported"`
+	// ModelSettingsSupported tells clients a model can be set on a task, a step
+	// and a lane (PUT /api/issues/{id}/model-setting, workflow model_setting).
+	ModelSettingsSupported bool `json:"model_settings_supported"`
 	// Older builds acknowledge trigger writes while dropping conditions.
 	WebhookPayloadConditionsSupported bool `json:"webhook_payload_conditions_supported"`
 
@@ -160,6 +163,7 @@ func (h *Handler) GetConfig(w http.ResponseWriter, r *http.Request) {
 		LocalWorktreeSupported:             true,
 		AgentConversationStartersSupported: true,
 		ChatModelSupported:                 true,
+		ModelSettingsSupported:             true,
 		WebhookPayloadConditionsSupported:  true,
 		IssueCreatePropertiesSupported:     true,
 		IssueBlockersSupported:             true,

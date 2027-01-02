@@ -49,6 +49,8 @@ interface ConfigState {
   // Whether a discussion keeps its own model. Absent, the model button under
   // the message box still changes the agent, and says so.
   chatModelSupported: boolean;
+  /** The server keeps a model set on a task, a step or a lane. */
+  modelSettingsSupported: boolean;
   webhookPayloadConditionsSupported: boolean;
   // Whether POST /api/issues atomically persists custom-property values.
   // Older servers silently drop the field, so absent must fail closed.
@@ -94,6 +96,7 @@ interface ConfigState {
   setLocalWorktreeSupported: (supported?: boolean) => void;
   setAgentConversationStartersSupported: (supported?: boolean) => void;
   setChatModelSupported: (supported?: boolean) => void;
+  setModelSettingsSupported: (supported?: boolean) => void;
   setWebhookPayloadConditionsSupported: (supported?: boolean) => void;
   setIssueCreatePropertiesSupported: (supported?: boolean) => void;
   setIssueAutoTitleConfig: (config: { supported?: boolean; llmEnabled?: boolean }) => void;
@@ -121,6 +124,7 @@ export const configStore = createStore<ConfigState>((set) => ({
   localWorktreeSupported: false,
   agentConversationStartersSupported: false,
   chatModelSupported: false,
+  modelSettingsSupported: false,
   webhookPayloadConditionsSupported: false,
   issueCreatePropertiesSupported: false,
   issueAutoTitleSupported: false,
@@ -170,6 +174,8 @@ export const configStore = createStore<ConfigState>((set) => ({
     set({ agentConversationStartersSupported: supported === true }),
   setChatModelSupported: (supported = false) =>
     set({ chatModelSupported: supported === true }),
+  setModelSettingsSupported: (supported = false) =>
+    set({ modelSettingsSupported: supported === true }),
   setWebhookPayloadConditionsSupported: (supported = false) =>
     set({ webhookPayloadConditionsSupported: supported === true }),
   setIssueCreatePropertiesSupported: (supported = false) =>

@@ -18,5 +18,90 @@
   "count": "{{formatted}}자",
   "put_back": "본문에 다시 넣기",
   "put_back_failed": "텍스트를 다시 넣지 못했습니다",
-  "speed": "속도"
+  "speed": "속도",
+  "setting": {
+    "percent": "{{percent}}%",
+    "left": "{{percent}}% 남음",
+    "not_installed": "{{machine}}에 설치되지 않음",
+    "chip_title": "{{model}}, {{source}}",
+    "chip_label": "모델: {{model}}",
+    "source": {
+      "run": "자동화 설정",
+      "task": "이 작업에 선택",
+      "lane": "이 레인에 선택",
+      "step": "이 단계에 선택",
+      "agent": "에이전트 설정"
+    },
+    "set_here": "여기서 설정",
+    "follows": "따름: {{source}}",
+    "model": "모델",
+    "loading": "모델 불러오는 중",
+    "effort": "추론 강도",
+    "effort_default": "기본값",
+    "no_effort": "{{model}}에는 추론 강도 설정이 없습니다.",
+    "backups": "이 모델을 쓸 수 없을 때",
+    "backups_hint": "플랜 소진, 장애 또는 접근 권한 상실",
+    "add_backup": "예비 모델 추가",
+    "move_up": "위로",
+    "remove": "제거",
+    "new_conversation": "도구를 바꾸면 대화가 이어지지 않습니다. 새 모델은 기록을 다시 읽습니다.",
+    "none_left": "모두 쓸 수 없을 때",
+    "end": {
+      "wait": "플랜이 돌아올 때까지 대기",
+      "ask": "나에게 묻기",
+      "agent": "에이전트 모델 사용"
+    },
+    "cancel": "취소",
+    "apply": "적용",
+    "reset": "이전 설정으로",
+    "reset_step": "단계 설정으로",
+    "this_task": "이 작업만",
+    "lane_tasks": "{{lane}} 작업 전체",
+    "step_tasks": "이 단계의 모든 작업",
+    "all_lanes": "모든 레인",
+    "for_task_of": "{{agent}}, {{task}}용",
+    "for_task": "{{task}}에만, 다음 메시지부터",
+    "for_step": "{{step}}의 다음 실행부터",
+    "saved_effort": "{{model}}, 추론 강도 {{effort}}",
+    "removed": "설정을 제거했습니다",
+    "failed": "모델을 저장하지 못했습니다",
+    "no_rights": "워크플로 소유자와 워크스페이스 관리자만 변경할 수 있습니다.",
+    "backup_count_other": "예비 {{count}}개",
+    "table": {
+      "step": "단계",
+      "skipped": "건너뜀",
+      "verify": "코드를 작성한 모델과 다른 모델로 검증",
+      "verify_hint": "모델은 자신의 실수를 잘 보지 못합니다",
+      "writes": "코드를 작성하는 단계",
+      "checks": "코드를 검증하는 단계",
+      "pick": "코드를 작성하는 단계와 검증하는 단계를 선택하세요.",
+      "clash": "{{lane}}: {{steps}}",
+      "covered": "코드와 같은 모델입니다. 다른 첫 번째 예비 모델이 대신합니다.",
+      "uncovered": "코드와 같은 모델이며, 다른 예비 모델이 없는 단계가 있습니다. 하나를 추가하세요.",
+      "legend": "테두리: 이 레인에 설정됨. 흐리게: 단계 또는 에이전트를 따름.",
+      "empty": "이 워크플로에는 에이전트를 실행하는 단계가 없습니다."
+    },
+    "view": {
+      "steps": "단계",
+      "models": "모델"
+    },
+    "run": {
+      "waits": "{{time}}까지 플랜 대기",
+      "switched": "{{model}}: {{reason}}",
+      "other_model": "코드를 작성한 모델과 다른 모델로 검증했습니다",
+      "same_model": "코드와 같은 모델: 실행할 수 있는 다른 모델이 없었습니다",
+      "ignored_old": "이 머신의 Multica가 오래되어 에이전트 모델로 실행했습니다",
+      "reason": {
+        "quota": "할당량 소진",
+        "outage": "서비스 장애",
+        "access": "접근 불가 또는 미설치",
+        "refusal": "요청 거절",
+        "other": "실패"
+      }
+    },
+    "hold": {
+      "why": "이 단계를 실행할 수 있는 모델이 없었습니다.",
+      "limit": "다른 모델을 선택하거나, 플랜이 돌아오면 작업을 다시 진행하세요."
+    }
+  }
 }

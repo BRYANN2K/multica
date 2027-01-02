@@ -18,5 +18,91 @@
   "count": "{{formatted}} characters",
   "put_back": "Put back in the text",
   "put_back_failed": "Couldn't put the text back",
-  "speed": "Speed"
+  "speed": "Speed",
+  "setting": {
+    "percent": "{{percent}}%",
+    "left": "{{percent}}% left",
+    "not_installed": "Not installed on {{machine}}",
+    "chip_title": "{{model}}, {{source}}",
+    "chip_label": "Model: {{model}}",
+    "source": {
+      "run": "set by the automation",
+      "task": "chosen for this task",
+      "lane": "chosen for this lane",
+      "step": "chosen for the step",
+      "agent": "the agent’s setting"
+    },
+    "set_here": "Set here",
+    "follows": "Follows: {{source}}",
+    "model": "Model",
+    "loading": "Loading models",
+    "effort": "Effort",
+    "effort_default": "Default",
+    "no_effort": "{{model}} has no effort level.",
+    "backups": "If this model is not available",
+    "backups_hint": "Plan used up, outage or access lost",
+    "add_backup": "Add a backup",
+    "move_up": "Move up",
+    "remove": "Remove",
+    "new_conversation": "Changing tool starts a new conversation: the new model reads the history.",
+    "none_left": "And if none is available",
+    "end": {
+      "wait": "Wait for the plan",
+      "ask": "Ask me",
+      "agent": "Use the agent’s model"
+    },
+    "cancel": "Cancel",
+    "apply": "Apply",
+    "reset": "Back to the previous setting",
+    "reset_step": "Back to the step’s setting",
+    "this_task": "This task only",
+    "lane_tasks": "All {{lane}} tasks",
+    "step_tasks": "All tasks on this step",
+    "all_lanes": "All lanes",
+    "for_task_of": "{{agent}}, for {{task}}",
+    "for_task": "For {{task}} only, from its next message",
+    "for_step": "For the next runs of {{step}}",
+    "saved_effort": "{{model}}, effort {{effort}}",
+    "removed": "Setting removed",
+    "failed": "Couldn’t save the model",
+    "no_rights": "Only the workflow’s owner and workspace admins can change this.",
+    "backup_count_one": "{{count}} backup",
+    "backup_count_other": "{{count}} backups",
+    "table": {
+      "step": "Step",
+      "skipped": "Skipped",
+      "verify": "Check with another model than the one that wrote the code",
+      "verify_hint": "A model is poor at seeing its own mistakes",
+      "writes": "Steps that write the code",
+      "checks": "Steps that check it",
+      "pick": "Choose the steps that write the code and those that check it.",
+      "clash": "{{lane}}: {{steps}}",
+      "covered": "Same model as the code. The first different backup will take its place.",
+      "uncovered": "Same model as the code, and no different backup everywhere. Add one.",
+      "legend": "Boxed: set for this lane. Greyed: follows the step, or the agent.",
+      "empty": "No step of this workflow runs an agent."
+    },
+    "view": {
+      "steps": "Steps",
+      "models": "Models"
+    },
+    "run": {
+      "waits": "Waits for the plan until {{time}}",
+      "switched": "{{model}}: {{reason}}",
+      "other_model": "Checked with another model than the one that wrote the code",
+      "same_model": "Same model as the code: no other one could run",
+      "ignored_old": "This machine’s Multica is too old: the agent’s own model ran",
+      "reason": {
+        "quota": "no quota left",
+        "outage": "service unavailable",
+        "access": "no access or not installed",
+        "refusal": "declined the request",
+        "other": "failed"
+      }
+    },
+    "hold": {
+      "why": "No model could run this step.",
+      "limit": "Choose another model, or let the task go again once a plan is back."
+    }
+  }
 }

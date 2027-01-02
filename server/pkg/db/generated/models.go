@@ -1798,6 +1798,7 @@ type IssueWorkflowState struct {
 	HeldAt          pgtype.Timestamptz `json:"held_at"`
 	ReleasedAt      pgtype.Timestamptz `json:"released_at"`
 	GateFingerprint string             `json:"gate_fingerprint"`
+	ModelSettings   []byte             `json:"model_settings"`
 }
 
 type LarkAppConnection struct {

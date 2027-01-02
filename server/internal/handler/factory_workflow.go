@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/multica-ai/multica/server/internal/issueworkflow"
 	"github.com/multica-ai/multica/server/internal/logger"
+	"github.com/multica-ai/multica/server/internal/modelsetting"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 )
 
@@ -40,6 +41,9 @@ type FactoryDraftDocument struct {
 	// ones.
 	HandedStatusKey *string                        `json:"handed_status_key,omitempty"`
 	ContractFields  *[]issueworkflow.ContractField `json:"contract_fields,omitempty"`
+	// VerifyOtherModel is nil so that a draft which does not name it keeps the
+	// published choice.
+	VerifyOtherModel *bool `json:"verify_other_model,omitempty"`
 	// BaseVersion is the published version the draft was made from; publishing
 	// it over a later one is refused.
 	BaseVersion string  `json:"base_version,omitempty"`
@@ -56,6 +60,10 @@ type FactoryDraftStep struct {
 	// View stands over the embedded one so that a draft which does not name it,
 	// written by a client that does not know it, keeps the published view.
 	View *string `json:"view,omitempty"`
+	// The model settings stand over the embedded ones for the same reason.
+	ModelSetting *modelsetting.Setting            `json:"model_setting,omitempty"`
+	LaneModels   *map[string]modelsetting.Setting `json:"lane_models,omitempty"`
+	CodeRole     *string                          `json:"code_role,omitempty"`
 }
 
 // workflowVersion is the version of a workflow as clients send it back.
@@ -140,6 +148,9 @@ func (d FactoryDraftDocument) writeRequest() IssueWorkflowWriteRequest {
 			MaxReturns:          &returns,
 			ChildWorkflowID:     &child,
 			View:                s.View,
+			ModelSetting:        s.ModelSetting,
+			LaneModels:          s.LaneModels,
+			CodeRole:            s.CodeRole,
 		}
 		if s.NewStatus != nil {
 			status := *s.NewStatus
@@ -162,6 +173,7 @@ func (d FactoryDraftDocument) writeRequest() IssueWorkflowWriteRequest {
 		ReleasedStatusKey: &after.ReleasedStatusKey,
 		HandedStatusKey:   d.HandedStatusKey,
 		ContractFields:    d.ContractFields,
+		VerifyOtherModel:  d.VerifyOtherModel,
 
 		newKeys: newKeys,
 	}
@@ -236,6 +248,9 @@ func stepFactoryInputs(inputs []IssueWorkflowStepInput, steps []issueworkflow.St
 			MaxReturns:      in.MaxReturns,
 			ChildWorkflowID: in.ChildWorkflowID,
 			View:            in.View,
+			ModelSetting:    in.ModelSetting,
+			LaneModels:      in.LaneModels,
+			CodeRole:        in.CodeRole,
 		}
 	}
 	return out
@@ -254,8 +269,9 @@ func mergeWorkflowFactory(
 		return nil, err
 	}
 	in := issueworkflow.FactoryInput{Lanes: req.Lanes, Zones: req.Zones, DefaultLaneKey: req.DefaultLaneKey,
-		AfterMergeInput: issueworkflow.AfterMergeInput{MergedStatusKey: req.MergedStatusKey, ReleasedStatusKey: req.ReleasedStatusKey},
-		PassingInput:    issueworkflow.PassingInput{HandedStatusKey: req.HandedStatusKey, ContractFields: req.ContractFields}}
+		AfterMergeInput:  issueworkflow.AfterMergeInput{MergedStatusKey: req.MergedStatusKey, ReleasedStatusKey: req.ReleasedStatusKey},
+		PassingInput:     issueworkflow.PassingInput{HandedStatusKey: req.HandedStatusKey, ContractFields: req.ContractFields},
+		VerifyOtherModel: req.VerifyOtherModel}
 	if err := issueworkflow.MergeFactory(next, prev, in, stepInputs, issueworkflow.RefsOf(rows), selfID); err != nil {
 		return nil, err
 	}

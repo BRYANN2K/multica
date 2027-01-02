@@ -36,6 +36,11 @@ export interface FactoryMapProps {
   selected?: string | null;
   follow?: { info: Map<string, FollowInfo>; keys: readonly string[]; lane: string | null };
   editing?: MapEditing;
+  /** Marks each step with the model of its runs on the lane shown ("" for every lane). */
+  models?: {
+    of: (stepKey: string, laneKey: string) => { provider: string; label: string } | null;
+    open: (stepKey: string, laneKey: string) => void;
+  };
   /** Shown under the map, inside the scrolling area. */
   footer?: ReactNode;
   className?: string;
@@ -134,7 +139,7 @@ function useWidth(ref: React.RefObject<HTMLElement | null>) {
 
 const centre = (n: LayoutNode): Point => [n.x + n.w / 2, n.y + n.h / 2];
 
-export function FactoryMap({ name, model, live, context, selected, follow, editing, footer, className }: FactoryMapProps) {
+export function FactoryMap({ name, model, live, context, selected, follow, editing, models, footer, className }: FactoryMapProps) {
   const { t } = useT("factory");
   const scroller = useRef<HTMLDivElement>(null);
   const restore = useRestoredScrollRef("factory-map");
@@ -152,6 +157,7 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
   const [hoveredStep, setHoveredStep] = useState<string | null>(null);
   const [selectedLane, setSelectedLane] = useState<string | null>(null);
   const activeLane = !follow && selectedLane && model.lanes.some((lane) => lane.key === selectedLane) ? selectedLane : null;
+  const openModel = useCallback((key: string) => models?.open(key, activeLane ?? ""), [models, activeLane]);
 
   const steps = useMemo(() => new Map([...model.path, ...model.aside, ...(model.done ? [model.done] : [])].map((s) => [s.key, s])), [model]);
   const numbers = useMemo(() => new Map((live?.steps ?? []).map((s) => [s.status_key, s])), [live]);
@@ -519,8 +525,12 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
               content = <EndBlock count={live ? total(node.key) : null} context={cards} onOpen={() => context.onOpen(node.key)} />;
             } else if (step) {
               const laneDimmed = Boolean(activeLane && step.lanes.length > 0 && !step.lanes.includes(activeLane));
+              const mark = models?.of(step.key, activeLane ?? follow?.lane ?? "");
               content = (
                 <StepCard
+                  modelProvider={mark?.provider}
+                  modelLabel={mark?.label}
+                  onModel={models ? openModel : undefined}
                   node={node}
                   step={step}
                   letters={model.letters}

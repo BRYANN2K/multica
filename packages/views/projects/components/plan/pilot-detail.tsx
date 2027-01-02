@@ -525,14 +525,20 @@ function Held({ decision, card, onDone }: BodyProps & { card?: PlanCard }) {
   // The notice is from when the task was held: the hold as it stands wins.
   const held = useQuery(issueCardFactsOptions(wsId, decision.issueId ? [decision.issueId] : [])).data?.byId.get(decision.issueId ?? "")?.hold;
   const details: Record<string, unknown> = held
-    ? { returns: held.returns, max_returns: held.max_returns, step: held.status_key }
+    ? { reason: held.reason, returns: held.returns, max_returns: held.max_returns, step: held.status_key }
     : (decision.notice?.details ?? {});
+  const { t: model } = useT("model");
+  const noModel = details.reason === "no_model";
   return (
     <>
       <p className="text-body text-foreground">
-        {t(($) => $.hold.why, { count: Number(details.returns) || 0, step: statusLabel(String(details.step ?? "") as IssueStatus) })}
+        {noModel
+          ? model(($) => $.setting.hold.why)
+          : t(($) => $.hold.why, { count: Number(details.returns) || 0, step: statusLabel(String(details.step ?? "") as IssueStatus) })}
       </p>
-      <p className="text-body text-muted-foreground">{t(($) => $.hold.limit, { count: Number(details.max_returns) || 0 })}</p>
+      <p className="text-body text-muted-foreground">
+        {noModel ? model(($) => $.setting.hold.limit) : t(($) => $.hold.limit, { count: Number(details.max_returns) || 0 })}
+      </p>
       {issue && <LanePicker issue={issue} className="self-start text-caption text-muted-foreground" />}
       <Actions>
         <ReleaseButton issueId={decision.issueId!} onReleased={onDone} />

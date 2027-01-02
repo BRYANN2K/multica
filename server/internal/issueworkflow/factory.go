@@ -1,7 +1,7 @@
 // Factory fields of a workflow: lanes (which steps a kind of task takes),
 // zones (named groups of consecutive steps) and, per step, a gate on pull
-// request checks, a limit on returns, the workflow sub-tasks follow and what
-// the centre of a studio shows.
+// request checks, a limit on returns, the workflow sub-tasks follow, what the
+// centre of a studio shows and which models its runs use.
 //
 // They are stored beside the steps (issue_workflow.factory), so a client that
 // writes only steps leaves them alone.
@@ -19,6 +19,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/multica-ai/multica/server/internal/issuestatus"
+	"github.com/multica-ai/multica/server/internal/modelsetting"
+	"github.com/multica-ai/multica/server/pkg/agent"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 )
 
@@ -37,6 +39,13 @@ const (
 	MaxZones         = 20
 	MaxLaneRuleRunes = 500
 	MaxReturnsLimit  = 1000
+)
+
+// What a step does with the code, for checking it with another model than the
+// one that wrote it.
+const (
+	CodeWrites = "write"
+	CodeChecks = "check"
 )
 
 var factoryKeyPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`)
@@ -66,6 +75,9 @@ type Factory struct {
 	Lanes          []Lane
 	Zones          []Zone
 	DefaultLaneKey string
+	// VerifyOtherModel has the checking steps run on another model than the one
+	// that wrote the code.
+	VerifyOtherModel bool
 	AfterMerge
 	Passing
 }
@@ -79,16 +91,24 @@ type StepFactory struct {
 	ChildWorkflowID string   `json:"child_workflow_id,omitempty"`
 	// View is one of ViewKinds, or empty for the client's default.
 	View string `json:"view,omitempty"`
+	// ModelSetting is the model of the step's runs, and LaneModels the one of
+	// its runs on a lane, by lane key. The closest wins as a whole.
+	ModelSetting *modelsetting.Setting           `json:"model_setting,omitempty"`
+	LaneModels   map[string]modelsetting.Setting `json:"lane_models,omitempty"`
+	// CodeRole is CodeWrites, CodeChecks or empty.
+	CodeRole string `json:"code_role,omitempty"`
 }
 
 func (f StepFactory) empty() bool {
-	return f.ZoneKey == "" && len(f.LaneKeys) == 0 && f.Gate == "" && f.MaxReturns == 0 && f.ChildWorkflowID == "" && f.View == ""
+	return f.ZoneKey == "" && len(f.LaneKeys) == 0 && f.Gate == "" && f.MaxReturns == 0 && f.ChildWorkflowID == "" && f.View == "" &&
+		f.ModelSetting == nil && len(f.LaneModels) == 0 && f.CodeRole == ""
 }
 
 type factoryDocument struct {
-	Lanes          []Lane `json:"lanes,omitempty"`
-	Zones          []Zone `json:"zones,omitempty"`
-	DefaultLaneKey string `json:"default_lane_key,omitempty"`
+	Lanes            []Lane `json:"lanes,omitempty"`
+	Zones            []Zone `json:"zones,omitempty"`
+	DefaultLaneKey   string `json:"default_lane_key,omitempty"`
+	VerifyOtherModel bool   `json:"verify_other_model,omitempty"`
 	AfterMerge
 	Passing
 	Steps map[string]StepFactory `json:"steps,omitempty"`
@@ -106,6 +126,7 @@ func ApplyStoredFactory(def *Definition, raw []byte) {
 		return
 	}
 	def.Lanes, def.Zones, def.DefaultLaneKey, def.AfterMerge, def.Passing = doc.Lanes, doc.Zones, doc.DefaultLaneKey, doc.AfterMerge, doc.Passing
+	def.VerifyOtherModel = doc.VerifyOtherModel
 	for i := range def.Steps {
 		if f, ok := doc.Steps[def.Steps[i].StatusKey]; ok {
 			def.Steps[i].StepFactory = f
@@ -115,7 +136,8 @@ func ApplyStoredFactory(def *Definition, raw []byte) {
 
 // EncodeFactory serializes a definition's factory fields for storage.
 func EncodeFactory(def Definition) ([]byte, error) {
-	doc := factoryDocument{Lanes: def.Lanes, Zones: def.Zones, DefaultLaneKey: def.DefaultLaneKey, AfterMerge: def.AfterMerge, Passing: def.Passing}
+	doc := factoryDocument{Lanes: def.Lanes, Zones: def.Zones, DefaultLaneKey: def.DefaultLaneKey, AfterMerge: def.AfterMerge, Passing: def.Passing,
+		VerifyOtherModel: def.VerifyOtherModel}
 	for _, s := range def.Steps {
 		if s.StepFactory.empty() {
 			continue
@@ -131,9 +153,10 @@ func EncodeFactory(def Definition) ([]byte, error) {
 // FactoryInput is what a write asks of the workflow-wide factory fields. A nil
 // field keeps what is stored.
 type FactoryInput struct {
-	Lanes          *[]Lane
-	Zones          *[]Zone
-	DefaultLaneKey *string
+	Lanes            *[]Lane
+	Zones            *[]Zone
+	DefaultLaneKey   *string
+	VerifyOtherModel *bool
 	AfterMergeInput
 	PassingInput
 }
@@ -147,6 +170,10 @@ type StepFactoryInput struct {
 	MaxReturns      *int
 	ChildWorkflowID *string
 	View            *string
+	// ModelSetting without a provider clears, as does an empty LaneModels.
+	ModelSetting *modelsetting.Setting
+	LaneModels   *map[string]modelsetting.Setting
+	CodeRole     *string
 }
 
 // WorkflowRefs is every workflow of a workspace with the child workflows its
@@ -232,6 +259,10 @@ func MergeFactory(def *Definition, prev Definition, in FactoryInput, steps map[s
 	}
 	if def.Passing, err = mergePassing(*def, prev.Passing, in.PassingInput); err != nil {
 		return err
+	}
+	def.VerifyOtherModel = prev.VerifyOtherModel
+	if in.VerifyOtherModel != nil {
+		def.VerifyOtherModel = *in.VerifyOtherModel
 	}
 
 	zonesNamed := false
@@ -325,9 +356,70 @@ func MergeFactory(def *Definition, prev Definition, in FactoryInput, steps map[s
 			}
 			f.View = view
 		}
+		if err := mergeStepModels(&f, given, laneKeys, key); err != nil {
+			return err
+		}
 		step.StepFactory = f
 	}
 	return keepZonesTogether(def.Steps, zonesNamed)
+}
+
+// mergeStepModels carries a step's model settings over, or replaces those the
+// write names.
+func mergeStepModels(f *StepFactory, given StepFactoryInput, laneKeys map[string]bool, status string) error {
+	clean := func(s modelsetting.Setting) (modelsetting.Setting, error) {
+		out, err := modelsetting.Validate(s, agent.IsKnownThinkingValue)
+		if err != nil {
+			return out, invalid("the model of %q: %s", status, err.Error())
+		}
+		return out, nil
+	}
+	if given.ModelSetting != nil {
+		f.ModelSetting = nil
+		if !given.ModelSetting.IsZero() {
+			s, err := clean(*given.ModelSetting)
+			if err != nil {
+				return err
+			}
+			f.ModelSetting = &s
+		}
+	}
+	lanes := f.LaneModels
+	if given.LaneModels != nil {
+		lanes = *given.LaneModels
+	}
+	f.LaneModels = nil
+	for key, setting := range lanes {
+		if !laneKeys[key] {
+			if given.LaneModels != nil {
+				return invalid("status %q sets a model for %q, which is not a lane of this workflow", status, key)
+			}
+			continue
+		}
+		if setting.IsZero() {
+			continue
+		}
+		s := setting
+		if given.LaneModels != nil {
+			var err error
+			if s, err = clean(setting); err != nil {
+				return err
+			}
+		}
+		if f.LaneModels == nil {
+			f.LaneModels = map[string]modelsetting.Setting{}
+		}
+		f.LaneModels[key] = s
+	}
+	if given.CodeRole != nil {
+		switch role := strings.TrimSpace(*given.CodeRole); role {
+		case "", CodeWrites, CodeChecks:
+			f.CodeRole = role
+		default:
+			return invalid("unknown code role %q", role)
+		}
+	}
+	return nil
 }
 
 // keepZonesTogether holds that a zone's steps follow each other. A write that

@@ -746,6 +746,41 @@ const ISSUE_WORKFLOW_HANDLER_TYPES = new Set<string>([
   "none", "agent", "squad", "member", "project_lead", "creator",
 ]);
 
+const ModelRowSchema = z.object({
+  provider: z.string().default(""),
+  model: z.string().default(""),
+  thinking_level: z.string().default(""),
+}).loose();
+
+const ModelSettingSchema = ModelRowSchema.extend({
+  fallbacks: z.array(ModelRowSchema).optional().catch(undefined),
+  // An end from a newer server reads as waiting: nothing is run that was not asked for.
+  on_exhausted: z.enum(["wait", "ask", "agent"]).optional().catch("wait"),
+}).loose();
+
+const optionalModelSetting = ModelSettingSchema.optional().catch(undefined);
+
+export const IssueModelSettingsSchema = z.object({
+  issue_id: z.string().default(""),
+  status_key: z.string().default(""),
+  settings: z.record(z.string(), ModelSettingSchema).default({}),
+}).loose();
+
+const TaskRunModelSchema = z.object({
+  source: z.string().optional().catch(undefined),
+  chosen: ModelRowSchema.optional().catch(undefined),
+  ran: ModelRowSchema.optional().catch(undefined),
+  switches: z.array(z.object({
+    provider: z.string().default(""),
+    model: z.string().default(""),
+    reason: z.string().default(""),
+    until: z.string().optional().catch(undefined),
+  }).loose()).optional().catch(undefined),
+  check: z.string().optional().catch(undefined),
+  ignored: z.string().optional().catch(undefined),
+  wait_until: z.string().optional().catch(undefined),
+}).loose();
+
 const IssueWorkflowStepSchema = z.object({
   status_key: z.string(),
   handler: IssueWorkflowHandlerSchema.default({ type: "none" }),
@@ -760,6 +795,9 @@ const IssueWorkflowStepSchema = z.object({
   max_returns: z.number().int().nonnegative().optional().catch(undefined),
   child_workflow_id: z.string().optional().catch(undefined),
   view: z.string().optional().catch(undefined),
+  model_setting: optionalModelSetting,
+  lane_models: z.record(z.string(), ModelSettingSchema).optional().catch(undefined),
+  code_role: z.string().optional().catch(undefined),
 }).loose();
 
 const WorkflowLaneSchema = z.object({
@@ -779,6 +817,7 @@ const factoryFields = {
   lanes: z.array(WorkflowLaneSchema).optional().catch(undefined),
   zones: z.array(WorkflowZoneSchema).optional().catch(undefined),
   default_lane_key: z.string().optional().catch(undefined),
+  verify_other_model: z.boolean().optional().catch(undefined),
   merged_status_key: z.string().optional().catch(undefined),
   released_status_key: z.string().optional().catch(undefined),
   handed_status_key: z.string().optional().catch(undefined),
@@ -1227,6 +1266,7 @@ export interface AppConfigResponse {
   agent_conversation_starters_supported?: boolean;
   /** Whether a discussion keeps its own model. */
   chat_model_supported?: boolean;
+  model_settings_supported?: boolean;
   webhook_payload_conditions_supported?: boolean;
   /** Whether issue create atomically validates and persists `properties`.
    * Older servers silently ignore the field, so absent means unsupported. */
@@ -1660,6 +1700,7 @@ export const AppConfigSchema = z.object({
   local_worktree_supported: BooleanWithDefaultSchema(false),
   agent_conversation_starters_supported: BooleanWithDefaultSchema(false),
   chat_model_supported: BooleanWithDefaultSchema(false),
+  model_settings_supported: BooleanWithDefaultSchema(false),
   webhook_payload_conditions_supported: BooleanWithDefaultSchema(false),
   issue_create_properties_supported: BooleanWithDefaultSchema(false),
   issue_auto_title_supported: BooleanWithDefaultSchema(false),
@@ -1688,6 +1729,8 @@ export const EMPTY_APP_CONFIG: AppConfigResponse = {
   // Fail closed: old servers returned success while dropping the field.
   agent_conversation_starters_supported: false,
   chat_model_supported: false,
+  // Fail closed: old servers accept the fields and drop them.
+  model_settings_supported: false,
   webhook_payload_conditions_supported: false,
   // Fail closed: old servers returned success while dropping create properties.
   issue_create_properties_supported: false,
@@ -2986,6 +3029,7 @@ export const AgentTaskSchema = z.object({
   issue_title: z.string().optional().catch(undefined),
   status: z.string().default("cancelled"),
   needs_verification_from: z.string().optional().catch(undefined),
+  run_model: TaskRunModelSchema.optional().catch(undefined),
   priority: z.number().default(0),
   dispatched_at: z.string().nullable().default(null),
   started_at: z.string().nullable().default(null),

@@ -65,6 +65,9 @@ func TestClient_IdentityHeaders_PostJSON(t *testing.T) {
 			// The agent settings tell the owner their backup models have no
 			// effect on a machine that does not advertise it.
 			protocol.DaemonCapabilityModelFallbackV1,
+			// The server keeps a run on the agent's own model, and says so, on
+			// a machine that does not advertise it.
+			protocol.DaemonCapabilityRunModelV1,
 		} {
 			if !capabilities[want] {
 				t.Errorf("X-Client-Capabilities missing %q: %v", want, capabilities)

@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -19,6 +20,7 @@ import (
 	"github.com/multica-ai/multica/server/internal/issuestatus"
 	"github.com/multica-ai/multica/server/internal/issueworkflow"
 	"github.com/multica-ai/multica/server/internal/logger"
+	"github.com/multica-ai/multica/server/internal/modelsetting"
 	"github.com/multica-ai/multica/server/internal/projectaccess"
 	"github.com/multica-ai/multica/server/internal/service"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
@@ -95,6 +97,9 @@ type IssueWorkflowResponse struct {
 	Lanes          []issueworkflow.Lane `json:"lanes"`
 	Zones          []issueworkflow.Zone `json:"zones"`
 	DefaultLaneKey string               `json:"default_lane_key,omitempty"`
+	// VerifyOtherModel has checking steps run on another model than the one
+	// that wrote the code.
+	VerifyOtherModel bool `json:"verify_other_model"`
 	issueworkflow.AfterMerge
 	issueworkflow.Passing
 	// Draft holds saved edits that are not in use; null when there are none.
@@ -193,13 +198,14 @@ func issueWorkflowToResponse(row db.IssueWorkflow, def issueworkflow.Definition,
 		draft = nil
 	}
 	return IssueWorkflowResponse{
-		Lanes:          append([]issueworkflow.Lane{}, def.Lanes...),
-		Zones:          append([]issueworkflow.Zone{}, def.Zones...),
-		DefaultLaneKey: def.DefaultLaneKey,
-		AfterMerge:     def.AfterMerge,
-		Passing:        def.Passing,
-		Draft:          draft,
-		Version:        workflowVersion(row.UpdatedAt),
+		Lanes:            append([]issueworkflow.Lane{}, def.Lanes...),
+		Zones:            append([]issueworkflow.Zone{}, def.Zones...),
+		DefaultLaneKey:   def.DefaultLaneKey,
+		VerifyOtherModel: def.VerifyOtherModel,
+		AfterMerge:       def.AfterMerge,
+		Passing:          def.Passing,
+		Draft:            draft,
+		Version:          workflowVersion(row.UpdatedAt),
 
 		ID:          uuidToString(row.ID),
 		WorkspaceID: uuidToString(row.WorkspaceID),
@@ -408,6 +414,10 @@ type IssueWorkflowStepInput struct {
 	MaxReturns      *int      `json:"max_returns,omitempty"`
 	ChildWorkflowID *string   `json:"child_workflow_id,omitempty"`
 	View            *string   `json:"view,omitempty"`
+	// The model settings, kept like the fields above.
+	ModelSetting *modelsetting.Setting            `json:"model_setting,omitempty"`
+	LaneModels   *map[string]modelsetting.Setting `json:"lane_models,omitempty"`
+	CodeRole     *string                          `json:"code_role,omitempty"`
 }
 
 type IssueWorkflowWriteRequest struct {
@@ -427,6 +437,8 @@ type IssueWorkflowWriteRequest struct {
 	Lanes          *[]issueworkflow.Lane `json:"lanes,omitempty"`
 	Zones          *[]issueworkflow.Zone `json:"zones,omitempty"`
 	DefaultLaneKey *string               `json:"default_lane_key,omitempty"`
+	// VerifyOtherModel omitted keeps it.
+	VerifyOtherModel *bool `json:"verify_other_model,omitempty"`
 	// Where a merge, and a merge that publishes, move the task.
 	MergedStatusKey   *string `json:"merged_status_key,omitempty"`
 	ReleasedStatusKey *string `json:"released_status_key,omitempty"`
@@ -972,6 +984,10 @@ func (h *Handler) updateIssueWorkflow(
 	if err := tx.Commit(ctx); err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to save workflow")
 		return
+	}
+	if !bytes.Equal(current.Factory, factory) {
+		// A run waiting for a plan may have another model to start on now.
+		h.releaseModelWaits(ctx, wsUUID, pgtype.UUID{})
 	}
 	// Remapping is an administrative move: snapshots only, so it neither
 	// notifies subscribers per issue nor looks like a handoff.

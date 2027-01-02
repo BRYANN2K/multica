@@ -1,3 +1,4 @@
+import type { TaskRunModel } from "./model-setting";
 import type { ChatSession } from "./chat";
 import type { Label } from "./label";
 
@@ -360,6 +361,8 @@ export interface AgentTask {
     | "cancelled";
   /** Whose two-step verification a `deferred` run waits for; absent when it waits for none. */
   needs_verification_from?: string;
+  /** Which model was chosen for the run and which one worked. */
+  run_model?: TaskRunModel;
   priority: number;
   dispatched_at: string | null;
   started_at: string | null;

@@ -67,8 +67,9 @@ function failedRun(issueId: string, tasks: readonly AgentTask[] | undefined, fai
 /** A failure that waits for an account to have quota again. */
 const outOfQuota = (task: AgentTask) => failureClassOf(task.failure_reason ?? "") === "rate_limit";
 
-/** The notice of a task a step sent back once too often: it stands still. */
-export const isHoldNotice = (item: InboxItem) => item.type === "step_stalled" && item.details?.reason === "returns_limit";
+/** The notice of a task that stands still: sent back once too often, or no model could run it. */
+export const isHoldNotice = (item: InboxItem) =>
+  item.type === "step_stalled" && (item.details?.reason === "returns_limit" || item.details?.reason === "no_model");
 
 /** A question and a choice are what is asked, whatever else happened. */
 const ASKED = new Set<DecisionKind>(["answer", "decide"]);

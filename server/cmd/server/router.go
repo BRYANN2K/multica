@@ -1940,6 +1940,7 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 		r.Post("/tasks/{taskId}/complete", h.CompleteTask)
 		r.Post("/tasks/{taskId}/fail", h.FailTask)
 		r.Post("/tasks/{taskId}/usage", h.ReportTaskUsage)
+		r.Post("/tasks/{taskId}/run-model", h.ReportTaskRunModel)
 		r.Post("/tasks/{taskId}/environments", h.ReportTaskEnvironments)
 		r.Post("/tasks/{taskId}/environment-configs", h.ReportTaskEnvironmentConfigs)
 		r.Post("/tasks/{taskId}/context-receipt", h.ReportTaskContextReceipt)
@@ -2585,6 +2586,8 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 				r.Post("/batch-delete", h.BatchDeleteIssues)
 				r.Route("/{id}", func(r chi.Router) {
 					r.Put("/lane", h.SetIssueLane)
+					r.Get("/model-setting", h.GetIssueModelSetting)
+					r.Put("/model-setting", h.SetIssueModelSetting)
 					r.Get("/verdicts", h.ListIssueVerdicts)
 					r.Put("/verdicts", h.SetIssueVerdicts)
 					r.Post("/workflow-hold/release", h.ReleaseIssueWorkflowHold)

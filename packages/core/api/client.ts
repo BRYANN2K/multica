@@ -230,6 +230,8 @@ import type {
   CreateIssueStatusRequest,
   UpdateIssueStatusRequest,
   IssueWorkflow,
+  IssueModelSettings,
+  ModelSetting,
   IssueWorkflowWriteRequest,
   IssueWorkflowDryRunResponse,
   ListIssueWorkflowsResponse,
@@ -465,6 +467,7 @@ import type {
   WindowCounts,
 } from "../types/factory";
 import {
+  IssueModelSettingsSchema,
   RuntimeProfileSchema,
   RuntimeProfileListSchema,
   AgentTaskListSchema,
@@ -6953,6 +6956,28 @@ export class ApiClient {
     });
     return parseWithFallback(raw, IssueLaneSchema, { issue_id: issueId, lane_key: laneKey }, {
       endpoint: "PUT /api/issues/{id}/lane",
+    });
+  }
+
+  /** The models chosen for one task. */
+  async getIssueModelSettings(issueId: string, signal?: AbortSignal): Promise<IssueModelSettings> {
+    const raw = await this.fetch<unknown>(`/api/issues/${issueId}/model-setting`, { signal });
+    return parseWithFallback(raw, IssueModelSettingsSchema, { issue_id: issueId, status_key: "", settings: {} }, {
+      endpoint: "GET /api/issues/{id}/model-setting",
+    });
+  }
+
+  /**
+   * Chooses the task's model on the step it is on; null follows the workflow
+   * again. `statusKey` is the step chosen for: a task that moved answers 409.
+   */
+  async setIssueModelSetting(issueId: string, setting: ModelSetting | null, statusKey: string): Promise<IssueModelSettings> {
+    const raw = await this.fetch<unknown>(`/api/issues/${issueId}/model-setting`, {
+      method: "PUT",
+      body: JSON.stringify({ model_setting: setting, status_key: statusKey }),
+    });
+    return parseWithFallback(raw, IssueModelSettingsSchema, { issue_id: issueId, status_key: statusKey, settings: {} }, {
+      endpoint: "PUT /api/issues/{id}/model-setting",
     });
   }
 

@@ -33,6 +33,8 @@ export type {
   IssueWorkflowStepInput,
   SetWorkflowHandoffRequest,
 } from "./issue-workflow";
+export { MODEL_ENDS } from "./model-setting";
+export type { IssueModelSettings, ModelEnd, ModelRow, ModelSetting, ModelSwitch, TaskRunModel } from "./model-setting";
 export type {
   Agent,
   AgentDetail,

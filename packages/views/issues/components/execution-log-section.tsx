@@ -45,6 +45,7 @@ import { canRestartRun, RunTerminal } from "./run-actions";
 import { TaskStatusIcon } from "./task-status-icon";
 import { useFormatSpend, useStatusLabel, useTriggerText } from "./task-run-labels";
 import { WakeupRunLabel } from "./wakeup-source-chip";
+import { RunModelLine } from "../../model-setting/run-line";
 
 // Sidebar summary: total spend in the header, active runs and recent history.
 // Totals, charts and full history live in the Runs dialog.
@@ -362,8 +363,10 @@ export function ActiveTaskRow({
           <TaskCommentCoverage task={task} />
         </>
       )}
-      {held?.mine ? <HeldRunVerifyButton taskId={task.id} className="shrink-0" /> : <RowStatus title={label} wrap={!!held}>
-        {task.status === "running" ? (
+      {held?.mine ? <HeldRunVerifyButton taskId={task.id} className="shrink-0" /> : <RowStatus title={label} wrap={!!held || !!task.run_model?.wait_until}>
+        {task.status === "queued" && task.run_model?.wait_until ? (
+          <RunModelLine task={task} className="text-warning" />
+        ) : task.status === "running" ? (
           <>
             <span className="text-info tabular-nums">{elapsed}</span>
             <span className="sr-only">{label}</span>
@@ -527,9 +530,12 @@ function PastRow({ task, issueId, showIssue = false }: { task: AgentTask; issueI
       : null,
     usage?.models.join(", "),
   ].filter(Boolean).join(" · ");
+  // Only a run a model was chosen for says so on the row; the others keep it in
+  // the tooltip.
+  const model = task.run_model ? <RunModelLine task={task} className="text-micro" /> : null;
 
   return (
-    <RowShell task={task} title={rowTitle} multiline={Boolean(reason)} showIssue={showIssue}>
+    <RowShell task={task} title={rowTitle} multiline={Boolean(reason || model)} showIssue={showIssue}>
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-2">
           {task.wakeup_id ? (
@@ -563,6 +569,7 @@ function PastRow({ task, issueId, showIssue = false }: { task: AgentTask; issueI
             <span className={task.status === "failed" ? "text-destructive" : undefined}>{reason}</span>
           </p>
         )}
+        {model}
       </div>
     </RowShell>
   );

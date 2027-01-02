@@ -6183,6 +6183,28 @@ func (s *TaskService) failTaskWithTransition(ctx context.Context, taskID pgtype.
 		}
 	}
 
+	// A run no model could finish, whose setting waits for the plan: its retry
+	// is queued for the time the plan comes back.
+	var (
+		waitAt   time.Time
+		waitData []byte
+	)
+	if !wantRetry {
+		if parent, perr := s.Queries.GetAgentTask(ctx, taskID); perr == nil && parent.IssueID.Valid && !parent.AutopilotRunID.Valid {
+			if at, data, ok := planWait(parent.Context, nil); ok {
+				if agent, aerr := s.Queries.GetAgent(ctx, parent.AgentID); aerr == nil {
+					if overlay, oerr := s.retryRuntimeOverlay(ctx, parent, agent); oerr == nil {
+						wantRetry, waitAt, waitData, retryOverlay = true, at, data, overlay
+						retryMaxAttempts = pgtype.Int4{Int32: max(parent.MaxAttempts, parent.Attempt+1), Valid: true}
+					} else {
+						slog.Error("wait for plan: skipped, runtime overlay cannot be sealed",
+							"task_id", util.UUIDToString(taskID), "error", oerr)
+					}
+				}
+			}
+		}
+	}
+
 	var task db.AgentTaskQueue
 	var retried *db.AgentTaskQueue
 	var chatSupplements ChatSupplementSettlement
@@ -6394,6 +6416,15 @@ func (s *TaskService) failTaskWithTransition(ctx context.Context, taskID pgtype.
 					RuntimeMcpOverlay:    retryOverlay.Overlay,
 					RuntimeConnectedApps: retryOverlay.ConnectedApps,
 				})
+			}
+			if cerr == nil && waitData != nil {
+				deferred, derr := qtx.DeferQueuedTaskForModel(ctx, db.DeferQueuedTaskForModelParams{
+					ID: child.ID, Until: pgtype.Timestamptz{Time: waitAt, Valid: true}, ModelWait: waitData,
+				})
+				if derr != nil {
+					return fmt.Errorf("defer the retry until the plan returns: %w", derr)
+				}
+				child = deferred
 			}
 			switch {
 			case cerr == nil:
