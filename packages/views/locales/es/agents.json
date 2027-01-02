@@ -1292,5 +1292,16 @@
     "partial_toast": "Actualizados: {{updated}}; con error: {{failed}}. Tus datos se conservan para reintentar.",
     "unconfirmed_toast": "No se pudo confirmar el resultado. Revisa las variables de entorno de los agentes antes de reintentar.",
     "apply_failed_toast": "No se pudieron actualizar las variables de entorno"
+  },
+  "cards": {
+    "title": "Agentes",
+    "lead": "Quién trabaja y con qué modelo.",
+    "table": "Ver como tabla",
+    "plan_empty": "Cuando un plan se agota",
+    "backup": "Modelo de respaldo",
+    "backup_hint": "Cada agente pasa al siguiente de su lista",
+    "backup_count_one": "{{with}} de {{count}} agente",
+    "backup_count_many": "{{with}} de {{count}} agentes",
+    "backup_count_other": "{{with}} de {{count}} agentes"
   }
 }
