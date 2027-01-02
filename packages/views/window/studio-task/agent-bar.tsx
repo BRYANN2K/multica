@@ -16,8 +16,9 @@ import type { Issue } from "@multica/core/types";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { agentListOptions, squadListOptions } from "@multica/core/workspace/queries";
 import { IconButton } from "@multica/ui/components/common/icon-button";
+import { SubmitButton } from "@multica/ui/components/common/submit-button";
 import { Button } from "@multica/ui/components/ui/button";
-import { ArrowUp, MessageSquare, PanelLeftOpen, X } from "@multica/ui/icons";
+import { MessageSquare, PanelLeftOpen, X } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { ActorAvatar } from "../../common/actor-avatar";
 import { useT } from "../../i18n";
@@ -177,9 +178,7 @@ function Bar({
         <IconButton size="icon-sm" label={t(($) => $.task.bar_reopen)} onClick={onOpenChat}>
           <PanelLeftOpen />
         </IconButton>
-        <Button type="submit" size="icon-sm" className="rounded-full" aria-label={t(($) => $.task.bar_send)} disabled={!sendable}>
-          <ArrowUp />
-        </Button>
+        <SubmitButton onClick={() => void send()} disabled={!sendable} ariaLabel={t(($) => $.task.bar_send)} />
       </form>
     </div>
   );
