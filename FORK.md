@@ -640,7 +640,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/handler/issue_table_rows.go` | factory |
 | `server/internal/handler/issue_wakeup_test.go` | factory |
 | `server/internal/handler/issue_workflow.go` | factory, pipeline, task-view, handoffs, run-model, person-steps, dossier |
-| `server/internal/handler/issue_workflow_entry.go` | factory, person-steps |
+| `server/internal/handler/issue_workflow_entry.go` | factory, person-steps, dossier |
 | `server/internal/handler/pr_auto_complete.go` | factory, handoffs, person-steps |
 | `server/internal/handler/project.go` | pipeline, handoffs, person-steps |
 | `server/internal/handler/project_member.go` | person-steps |

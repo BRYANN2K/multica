@@ -325,6 +325,9 @@ func ResolveAutomationPlace(ctx context.Context, q *db.Queries, in AutomationPla
 		case issuestatus.Backlog, issuestatus.Blocked:
 			continue
 		}
+		if listedOnly(*def, step) {
+			continue
+		}
 		switch resolver.Effective(ctx, q, step.StatusKey) {
 		case issuestatus.Done, issuestatus.Cancelled:
 			continue
@@ -347,6 +350,14 @@ func ResolveAutomationPlace(ctx context.Context, q *db.Queries, in AutomationPla
 		out.Problem = PlaceNoPerson
 	}
 	return out, nil
+}
+
+// listedOnly reports whether the step is no more than a status of the workspace.
+// Default lists them all, the steps of the studios among them: one that hands
+// to nobody and that no step names as its next is not on the road of its tasks.
+func listedOnly(def issueworkflow.Definition, step issueworkflow.Step) bool {
+	return def.IsDefault && !issuestatus.IsBuiltIn(step.StatusKey) && !step.HandsOff() &&
+		!slices.ContainsFunc(def.Steps, func(s issueworkflow.Step) bool { return s.NextStatusKey == step.StatusKey })
 }
 
 // SecurityRule is said to every agent that reports or works on a finding.

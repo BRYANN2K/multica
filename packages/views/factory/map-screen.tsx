@@ -211,7 +211,7 @@ export function MapScreen({ workflow, projectId, plain = false, onTask }: MapScr
         </Notice>
       )}
       {modelsSupported && !taskId && (
-        <div className={cn("flex shrink-0 justify-center", plain ? "pt-3.5" : "py-3")}>
+        <div className={cn("flex shrink-0 justify-center", plain ? "pt-3" : "py-3")}>
           <SegmentedToggle
             value={showModels ? "models" : "steps"}
             options={[

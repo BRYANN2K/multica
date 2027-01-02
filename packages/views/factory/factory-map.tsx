@@ -418,7 +418,7 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
   return (
     <div ref={setScroller} data-tab-scroll-root={editing ? undefined : "factory-map"} className={cn("min-h-0 flex-1 overflow-x-hidden overflow-y-auto", className)}>
       {model.lanes.length > 0 && (
-        <div className={cn("flex justify-center", plain ? "px-5 pt-3.5 pb-4.5" : "px-4 pt-3 pb-1")}>
+        <div className={cn("flex justify-center", plain ? "px-5 pt-3 pb-4.5" : "px-4 pt-3 pb-1")}>
           <LanesBand
             plain={plain}
             model={model}
@@ -462,7 +462,7 @@ export function FactoryMap({ name, model, live, context, selected, follow, editi
                 />
                 <span
                   dir="auto"
-                  className="truncate text-micro font-semibold tracking-wider uppercase select-none"
+                  className={cn("truncate text-micro font-semibold tracking-wider uppercase select-none", plain && "shrink-0")}
                   style={{
                     writingMode: "vertical-rl",
                     transform: "rotate(180deg)",
