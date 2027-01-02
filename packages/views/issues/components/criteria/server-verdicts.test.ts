@@ -29,6 +29,17 @@ describe("withServerVerdicts", () => {
     expect(left).toEqual([unread[1]]);
   });
 
+  it("changes only the line a person judged while no agent recorded one", () => {
+    const own = (criterion: string, result: IssueVerdict["result"]) => ({ ...verdict(criterion, result), author_type: "member" as const });
+    const unread = [{ commentId: "c", what: "verdict" as const }];
+    const { rows, unread: left } = withServerVerdicts({ ...card, unread }, [own("AC-2", "pass")]);
+    expect(rows.map((row) => row.verdict)).toEqual([card.rows[0]!.verdict, expect.objectContaining({ value: "held", byType: "member" })]);
+    expect(left).toEqual(unread);
+    expect(withServerVerdicts(card, [own("AC-1", "fail")]).rows[0]!.verdict?.value).toBe("not_held");
+    // Taken back: the table's own verdict again.
+    expect(withServerVerdicts(card, [own("AC-1", "unknown")])).toBe(card);
+  });
+
   it("wins over the text, matched by sentence or by name", () => {
     const { rows } = withServerVerdicts(card, [verdict("the cart is kept 30 days", "fail"), verdict("AC-2", "pass", 2)]);
     expect(rows.map((row) => row.verdict?.value)).toEqual(["not_held", "held"]);

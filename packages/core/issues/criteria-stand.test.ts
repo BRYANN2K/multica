@@ -51,8 +51,34 @@ describe("readCriteriaStand", () => {
     expect(stand({ verdicts: [verdict("The cart is kept 30 days", "fail"), old, rest] }).result?.open).toEqual(["AC-1"]);
   });
 
-  it("counts an agent's pass only", () => {
-    expect(stand({ verdicts: [verdict("AC-1", "pass"), verdict("AC-2", "pass", { author_type: "member" })] }).result?.open).toEqual(["AC-2"]);
+  it("gives a person the last word, on either source", () => {
+    const own = (criterion: string, result: IssueVerdict["result"]) => verdict(criterion, result, { author_type: "member" });
+    // The agent's are the source: a person passes the line that was open.
+    expect(stand({ verdicts: [verdict("AC-1", "pass"), own("AC-2", "pass")] }).result?.open).toEqual([]);
+    expect(stand({ verdicts: [verdict("AC-1", "pass"), own("AC-2", "fail")] }).result?.open).toEqual(["AC-2"]);
+    // The tables are the source: only the person's line changes.
+    const half = [table([["AC-1", "Held"], ["AC-2", "Not held"]])];
+    expect(stand({ timeline: half, verdicts: [own("The date is shown", "pass")] }).result).toEqual({ met: 2, total: 2, open: [] });
+    expect(stand({ timeline: half, verdicts: [own("AC-1", "pass")] }).result?.open).toEqual(["AC-2"]);
+    expect(stand({ timeline: [ALL_HELD], verdicts: [own("AC-1", "fail")] }).result?.open).toEqual(["AC-1"]);
+    expect(stand({ timeline: [ALL_HELD], verdicts: [own("Tests pass", "fail")] }).result?.open).toEqual(["Tests pass"]);
+  });
+
+  it("leaves the table's verdict once a person takes theirs back", () => {
+    const back = (criterion: string) => verdict(criterion, "unknown", { author_type: "member" });
+    expect(stand({ timeline: [ALL_HELD], verdicts: [back("AC-1"), back("Tests pass")] }).result).toEqual({ met: 2, total: 2, open: [] });
+    expect(stand({ timeline: [table([["AC-1", "Held"], ["AC-2", "Not held"]])], verdicts: [back("AC-2")] }).result?.open).toEqual(["AC-2"]);
+    expect(stand({ verdicts: [back("AC-1")] }).result).toBeNull();
+  });
+
+  it("does not take a person's pass for the whole of a list it cannot read", () => {
+    const unclear = [table([["AC-1", "Perhaps"]])];
+    const own = verdict("AC-1", "pass", { author_type: "member" });
+    expect(stand({ spec: "", timeline: unclear, verdicts: [own] }).result).toBeNull();
+    expect(stand({ timeline: unclear, verdicts: [own] }).result?.open).toEqual(["AC-2"]);
+  });
+
+  it("reads the tables of agents only", () => {
     expect(stand({ timeline: [table([["AC-1", "Held"], ["AC-2", "Held"]], "member")] }).result).toBeNull();
   });
 

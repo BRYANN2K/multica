@@ -41,8 +41,18 @@ export function verdictsOf(rows: readonly { id: string; text: string | null }[],
 }
 
 /**
- * The server's verdicts when the task has any, the tables of its comments only
- * when it has none: the two are never mixed. Only an agent's pass counts.
+ * Whether the server's verdicts are the source of a task: as soon as an agent
+ * recorded one there. A person's own only correct the lines of the tables.
+ */
+export const isServerSource = (verdicts: readonly IssueVerdict[]): boolean => verdicts.some((v) => v.author_type === "agent");
+
+/** A pass or a fail. An unknown takes back what its author said. */
+export const isJudged = (verdict: IssueVerdict | undefined): verdict is IssueVerdict => verdict?.result === "pass" || verdict?.result === "fail";
+
+/**
+ * The server's verdicts once an agent gave one there, the tables of the
+ * comments before that: one never fills what the other lacks. A person has the
+ * last word on a line in both cases.
  */
 export function readCriteriaStand(
   spec: string,
@@ -51,23 +61,24 @@ export function readCriteriaStand(
   words: VerdictTableWords,
 ): CriteriaStand {
   const blocking = server.cases.filter((c) => c.kind === "case" && c.blocking && c.result === "fail").map((c) => c.criterion);
-  const stated = readSpecCriteria(spec, words);
-  const stand = (lines: readonly { name: string; held: boolean }[], unreadIn: string | null = null): CriteriaStand => {
-    const open = lines.filter((line) => !line.held).map((line) => line.name);
-    return { result: lines.length > 0 ? { met: lines.length - open.length, total: lines.length, open } : null, unreadIn, blocking };
-  };
+  const fromServer = isServerSource(server.verdicts);
+  const reading = fromServer ? null : readCriteria(timeline, words);
+  const unreadIn = reading && !reading.result ? reading.commentId : null;
+  const table = reading?.result?.verdicts;
 
-  if (server.verdicts.length > 0) {
-    const passes = (verdict: IssueVerdict | undefined) => verdict?.result === "pass" && verdict.author_type === "agent";
-    const { byRow, others } = verdictsOf(stated, server.verdicts);
-    return stand([
-      ...stated.map((row, at) => ({ name: row.id, held: passes(byRow.get(at)) })),
-      ...others.map((verdict) => ({ name: verdict.criterion, held: passes(verdict) })),
-    ]);
-  }
+  const rows: { id: string; text: string | null }[] = readSpecCriteria(spec, words);
+  // What a person says of a list nobody can read is not the whole of it.
+  const unlisted = unreadIn !== null && rows.length === 0;
+  for (const id of table?.keys() ?? []) if (!rows.some((row) => row.id === id)) rows.push({ id, text: null });
 
-  const reading = readCriteria(timeline, words);
-  if (!reading?.result) return stand([], reading?.commentId ?? null);
-  const { verdicts } = reading.result;
-  return stand([...new Set([...stated.map((row) => row.id), ...verdicts.keys()])].map((id) => ({ name: id, held: verdicts.get(id) === "held" })));
+  const { byRow, others } = verdictsOf(rows, server.verdicts);
+  const named = fromServer ? others : others.filter(isJudged);
+  if (unlisted || (!fromServer && !table && named.length === 0 && ![...byRow.values()].some(isJudged))) return { result: null, unreadIn, blocking };
+  const held = (own: IssueVerdict | undefined, id?: string) => (isJudged(own) ? own.result === "pass" : id !== undefined && table?.get(id) === "held");
+  const open = [
+    ...rows.flatMap((row, at) => (held(byRow.get(at), row.id) ? [] : [row.id])),
+    ...named.flatMap((verdict) => (held(verdict) ? [] : [verdict.criterion])),
+  ];
+  const total = rows.length + named.length;
+  return { result: total > 0 ? { met: total - open.length, total, open } : null, unreadIn, blocking };
 }

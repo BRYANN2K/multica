@@ -81,6 +81,7 @@ describe("the verdicts a merge waits for", () => {
   const TASK = { id: "t1", description: "- AC-1: The cart is kept\n- AC-2: The date is shown" };
   const passed = (criterion: string, more: object = {}) => ({ criterion, result: "pass", kind: "criterion", author_type: "agent", updated_at: "2026-01-01T00:00:00Z", position: 1, ...more });
   const table = { type: "comment", id: "c1", actor_type: "agent", actor_id: "a", created_at: "2026-01-01T00:00:00Z", content: "| AC | Verdict |\n| --- | --- |\n| AC-1 | Held |\n| AC-2 | Held |" };
+  const halfHeld = { ...table, content: table.content.replace("| AC-2 | Held |", "| AC-2 | Not held |") };
   const plan = vi.fn(async () => ({ repo: "example/shop", projectId: "p1", target: "dev", targetSha: "a", squash: false, checks: ["tests"], refusal: null, cars: [{ number: 7, issueId: "t1", reason: null }] }));
 
   function open(server: object | (() => Promise<object>), timeline: object[] = []) {
@@ -99,6 +100,9 @@ describe("the verdicts a merge waits for", () => {
   it.each([
     ["the server's", { verdicts: [passed("AC-1"), passed("The date is shown")] }, []],
     ["a comment's, when the server has none", {}, [table]],
+    ["the server's, one of them a person's", { verdicts: [passed("AC-1"), passed("AC-2", { author_type: "member" })] }, []],
+    ["a comment's, corrected by a person", { verdicts: [passed("AC-2", { author_type: "member" })] }, [halfHeld]],
+    ["a comment's, after a person took theirs back", { verdicts: [passed("AC-2", { author_type: "member", result: "unknown" })] }, [table]],
     ["a comment's, on a server that keeps none", { supported: false, unreadable: true }, [table]],
   ])("opens on %s", async (_, server, timeline) => {
     open(server, timeline);
@@ -108,6 +112,7 @@ describe("the verdicts a merge waits for", () => {
   it.each([
     ["a criterion nobody judged", { verdicts: [passed("AC-1")] }, "1 of 2 criteria held. Not yet: AC-2"],
     ["a criterion being checked", { verdicts: [passed("AC-1"), passed("AC-2", { result: "running" })] }, "1 of 2 criteria held. Not yet: AC-2"],
+    ["a person who says not held", { verdicts: [passed("AC-2", { author_type: "member", result: "fail" })] }, "1 of 2 criteria held. Not yet: AC-2"],
     ["a failed case that blocks", { verdicts: [passed("AC-1"), passed("AC-2")], cases: [{ ...passed("Turn the tablet"), kind: "case", result: "fail", blocking: true }] }, "A case failed and blocks: Turn the tablet"],
     ["an answer it does not understand", { unreadable: true }, "Its checks could not be read"],
     ["a server that fails", async () => Promise.reject(new ApiError("down", 403, "Forbidden")), "Its checks could not be read"],
