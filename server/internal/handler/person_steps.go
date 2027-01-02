@@ -77,11 +77,7 @@ func (h *Handler) setLane(ctx context.Context, issue db.Issue, lane pgtype.Text)
 		if err != nil {
 			return db.Issue{}, err
 		}
-		def, project, err := issueworkflow.ForIssue(ctx, qtx, current.WorkspaceID, current.ProjectID, current.WorkflowID)
-		if err != nil {
-			return db.Issue{}, err
-		}
-		if err := issueworkflow.CheckLane(ctx, qtx, def, project, current, lane.String); err != nil {
+		if err := checkLane(ctx, qtx, current, lane.String); err != nil {
 			return db.Issue{}, err
 		}
 	}
@@ -90,6 +86,19 @@ func (h *Handler) setLane(ctx context.Context, issue db.Issue, lane pgtype.Text)
 		return db.Issue{}, err
 	}
 	return updated, tx.Commit(ctx)
+}
+
+// checkLane refuses the lane an agent asks for when it drops a person's step
+// the locked issue still has ahead; an empty one takes it off its lane.
+func checkLane(ctx context.Context, q *db.Queries, locked db.Issue, lane string) error {
+	if !movedByAgent(ctx) {
+		return nil
+	}
+	def, project, err := issueworkflow.ForIssue(ctx, q, locked.WorkspaceID, locked.ProjectID, locked.WorkflowID)
+	if err != nil {
+		return err
+	}
+	return issueworkflow.CheckLane(ctx, q, def, project, locked, lane)
 }
 
 // checkPassingOn is checkPersonSteps for an agent that passes the issue to
