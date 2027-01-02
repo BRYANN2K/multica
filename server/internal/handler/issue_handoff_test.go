@@ -312,6 +312,13 @@ func TestPassTaskTwoAtOnceGiveOneTask(t *testing.T) {
 	}
 }
 
+func execDDL(t *testing.T, sql string) {
+	t.Helper()
+	if err := testutil.ExecDDL(t.Context(), testPool, sql); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // failHandoffInsert makes writing a link from source fail, after the task and
 // the move were written in the same transaction.
 func failHandoffInsert(t *testing.T, sourceID string) {
@@ -319,7 +326,7 @@ func failHandoffInsert(t *testing.T, sourceID string) {
 	name := "test_handoff_fault_" + strings.ReplaceAll(sourceID, "-", "")
 	dbfx.Exec(t, fmt.Sprintf(`CREATE FUNCTION %s() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected fault'; END $$`, name))
 	t.Cleanup(func() { testPool.Exec(context.Background(), "DROP FUNCTION IF EXISTS "+name+"() CASCADE") })
-	dbfx.Exec(t, fmt.Sprintf(`CREATE TRIGGER %s BEFORE INSERT ON issue_handoff FOR EACH ROW
+	execDDL(t, fmt.Sprintf(`CREATE TRIGGER %s BEFORE INSERT ON issue_handoff FOR EACH ROW
 		WHEN (NEW.source_issue_id = '%s'::uuid) EXECUTE FUNCTION %s()`, name, sourceID, name))
 }
 
