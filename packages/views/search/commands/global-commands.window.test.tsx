@@ -25,7 +25,7 @@ vi.mock("@multica/core/paths", () => ({
 }));
 vi.mock("@multica/core/permissions", () => ({ useIsGuest: () => false }));
 vi.mock("@multica/core/shortcuts", () => ({ useShortcut: () => null }));
-vi.mock("../../window/window-host", () => ({ useInWindow: () => true, useWindowHost: () => null }));
+vi.mock("../../window/window-host", () => ({ useInWindow: () => true, useInStudio: () => true, useWindowHost: () => null }));
 vi.mock("../../chat/floating-chat-visibility", () => ({
   canUseFloatingChatSurface: () => false,
   useCanUseFloatingChatSurface: () => false,

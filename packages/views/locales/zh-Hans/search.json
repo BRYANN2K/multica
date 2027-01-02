@@ -2,6 +2,7 @@
   "title": "命令栏",
   "description": "搜索、执行命令，或把工作交给智能体",
   "placeholder": "搜索，或输入要做的事...",
+  "studio_placeholder": "任务、Issue、设置、命令...",
   "page_placeholder": "筛选...",
   "breadcrumb_aria": "当前菜单",
   "groups": {

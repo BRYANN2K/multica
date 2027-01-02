@@ -2,6 +2,7 @@
   "title": "Command bar",
   "description": "Search, run commands, or hand work to an agent",
   "placeholder": "Search, or type what needs doing...",
+  "studio_placeholder": "A task, an issue, a setting, a command...",
   "page_placeholder": "Filter...",
   "breadcrumb_aria": "Current menu",
   "groups": {

@@ -27,6 +27,8 @@ import { HighlightText } from "./highlight-text";
 import { stripMentionMarkdown } from "../issues/utils/strip-mention-markdown";
 import { settingsHref } from "../settings/components/settings-navigation";
 import { useIssueTargetWriter } from "./issue-target";
+import { useInStudio } from "../window/window-host";
+import { ForYouGroup } from "./for-you";
 import { usePalette } from "./palette-context";
 import { CommandGroupView, CommandRow, PaletteGroup, ROW_CLASS, ROW_ICON_CLASS, RowHint } from "./rows";
 import { ActorRow, AgentPresenceText, IssueResultRow, ObjectRow, ProjectResultRow } from "./result-rows";
@@ -806,6 +808,8 @@ function EmptyState({ model }: { model: RootModel }) {
   const workbenchEnabled = useProjectWorkbenchEnabled();
   const p = useWorkspacePaths();
   const setActiveView = useActiveIssueViewStore((s) => s.setActive);
+  const studio = useInStudio();
+  const guest = useIsGuest(wsId);
 
   if (model.scope !== "all") {
     return (
@@ -824,6 +828,22 @@ function EmptyState({ model }: { model: RootModel }) {
           <div className="px-5 py-4 text-center text-caption text-muted-foreground">
             {model.scope === "issues" ? t(($) => $.empty.type_to_find_issue) : t(($) => $.empty.type_to_find_people)}
           </div>
+        )}
+      </>
+    );
+  }
+
+  // The rest of what the palette knows comes with the first letter, or with ">".
+  if (studio) {
+    return (
+      <>
+        {!guest && <ForYouGroup />}
+        {model.newCommands.length > 0 && (
+          <PaletteGroup heading={t(($) => $.groups.commands)}>
+            {model.newCommands.map((command) => (
+              <CommandRow key={command.id} command={command} query="" />
+            ))}
+          </PaletteGroup>
         )}
       </>
     );

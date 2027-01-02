@@ -13,7 +13,6 @@ import { paletteColor } from "@multica/core/appearance";
 import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
 import { useIsGuest } from "@multica/core/permissions";
 import { projectListOptions } from "@multica/core/projects/queries";
-import { withoutStart } from "@multica/core/projects/plan";
 import type { Project } from "@multica/core/types";
 import { agentListOptions } from "@multica/core/workspace/queries";
 import { CircleUser } from "@multica/ui/icons";
@@ -25,7 +24,8 @@ import { useStatusLabel } from "../../issues/utils/status-label";
 import { useStepLabels, useStepLooks } from "../../issues/utils/step-label";
 import { AppLink } from "../../navigation";
 import { useDecisions, type Decisions } from "../../projects/components/plan/use-decisions";
-import { decisionProject, PERSON_STEPS, type Decision } from "../../projects/components/plan/pilot-model";
+import { decisionProject, type Decision } from "../../projects/components/plan/pilot-model";
+import { decisionHref, decisionTitle, saidByStep } from "../inbox/decision-line";
 import { useProjectOrder } from "../side-projects";
 import { WaitingBadge } from "./project-menu";
 
@@ -69,15 +69,9 @@ function ForYouLine({ wsId, decision, projectTitle }: { wsId: string; decision: 
   const stepOf = useStepLooks(wsId);
   const statuses = useIssueStatuses(wsId);
   const issue = decision.card?.issue;
-  const title = issue ? withoutStart(issue.title, projectTitle) : (decision.session?.title ?? decision.notice?.title ?? "");
-  const said = issue && PERSON_STEPS.has(decision.kind) ? stepOf(issue, issue.status, null).name : t(($) => $.kind[decision.kind]);
-  const href = issue
-    ? paths.issueDetail(issueRouteRef(issue))
-    : decision.session
-      ? paths.chatSession(decision.session.id)
-      : decision.issueId
-        ? paths.issueDetail(issueRouteRef({ id: decision.issueId, identifier: null }))
-        : paths.inbox();
+  const title = decisionTitle(decision, projectTitle);
+  const said = issue && saidByStep(decision) ? stepOf(issue, issue.status, null).name : t(($) => $.kind[decision.kind]);
+  const href = decisionHref(paths, decision);
   const mark = issue ? (
     <StepGlyph
       statusKey={issue.status}
