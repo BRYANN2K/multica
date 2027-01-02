@@ -117,6 +117,8 @@ Um fluxo de trabalho pode dizer como suas issues começam. Cada **ponto de parti
 - **Auditoria**: um ponto de partida pode olhar uma área inteira. Os achados são mantidos ou descartados um a um, e nada muda até você criar as tarefas deles.
 - **Código lido**: uma linha por arquivo, `` - `src/note.go` (change) o que ele faz ``. A palavra entre parênteses é `exists`, `change` ou `create`.
 - **Diagrama**: uma linha por caixa, em ordem: `- **Título** (create) uma linha curta`. Uma caixa leva à seguinte. Termine a linha com `-> Título; Outro título` para levar a outro lugar, ou com `->` onde ela para.
+- **Fontes**: `(doc)`, `(official)`, `(code)` ou `(issue)` logo depois de um link diz que tipo de fonte é. Sem isso, a fonte é só um link.
+- **Objeção**: uma linha citada em uma seção, `> Objection 1 (open) **Nome**: por quê`, de uma pessoa ou de um agente. Aberta, ela deixa a seção **A decidir** e segue com a tarefa para o próximo estúdio; nunca impede ninguém. Escreva `settled` entre parênteses, ou clique em **Resolver**, para recolhê-la. Um agente que reescreve a seção a mantém.
 
 Os agentes e a CLI escrevem uma seção por vez com `multica issue dossier`, e começam de um ponto de partida com `multica issue create --start <key>`. Um app mais antigo que salva um fluxo mantém os pontos de partida.
 

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/multica-ai/multica/server/internal/dossier"
 	"github.com/multica-ai/multica/server/internal/issueworkflow"
 )
 
@@ -52,6 +53,30 @@ type Contract struct {
 	Links         []ContractLink       `json:"links"`
 	Fields        []ContractFieldValue `json:"fields"`
 	NotChecked    []string             `json:"not_checked"`
+	// Contested is what somebody still held against the dossier when the task
+	// left. The server reads it there; a caller cannot leave it out.
+	Contested []ContractObjection `json:"contested"`
+}
+
+// ContractObjection is an open objection to a section of the dossier.
+type ContractObjection struct {
+	Section string `json:"section"`
+	By      string `json:"by"`
+	Text    string `json:"text"`
+}
+
+// contestedIn lists the open objections of a description laid out as a dossier.
+func contestedIn(description string) []ContractObjection {
+	out := []ContractObjection{}
+	for _, section := range dossier.Parse(description).Sections {
+		objections, _ := dossier.Objections(section.Body)
+		for _, o := range objections {
+			if !o.Settled && len(out) < maxContractItems {
+				out = append(out, ContractObjection{Section: section.Title, By: o.By, Text: o.Text})
+			}
+		}
+	}
+	return out
 }
 
 // ContractInput is what a caller puts in a contract. Criteria left out are the
@@ -74,7 +99,7 @@ func invalidContract(message string) error {
 func buildContract(in *ContractInput, fields []issueworkflow.ContractField, received []ContractCriterion) (Contract, error) {
 	out := Contract{
 		SchemaVersion: contractSchemaVersion, Criteria: []ContractCriterion{}, Decided: []string{},
-		Links: []ContractLink{}, Fields: []ContractFieldValue{}, NotChecked: []string{},
+		Links: []ContractLink{}, Fields: []ContractFieldValue{}, NotChecked: []string{}, Contested: []ContractObjection{},
 	}
 	if in == nil {
 		in = &ContractInput{}
@@ -170,6 +195,9 @@ func decodeContract(raw []byte) *Contract {
 	var out Contract
 	if err := json.Unmarshal(raw, &out); err != nil {
 		return nil
+	}
+	if out.Contested == nil {
+		out.Contested = []ContractObjection{}
 	}
 	return &out
 }

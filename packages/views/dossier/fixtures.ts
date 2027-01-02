@@ -4,7 +4,7 @@
  */
 
 import { ApiError } from "@multica/core/api";
-import { composeDossier, parseDossier } from "@multica/core/dossier";
+import { composeDossier, parseDossier, splitObjections } from "@multica/core/dossier";
 import type { FindingInput, PassIssueInput, StartingPoint } from "@multica/core/types";
 import type { Fixture, FixtureOptions } from "../window/task-view/fixtures";
 
@@ -112,6 +112,16 @@ const dossier = (bodies: Record<string, string>, point = POINTS[0]!, preamble = 
 
 /** Begun: half of it is still empty or to settle. */
 export const DOSSIER_BEGUN = dossier(BODIES);
+/** Somebody objects, and its sources say what they are. */
+export const DOSSIER_CONTESTED = dossier(
+  {
+    ...BODIES,
+    pitch: "> Objection 1 (settled) **Ada**: two days are not enough\n\n> Objection 2 (open) **Ada**: copying the same order again helps nobody\n\nThe confirmed order offers to create the next request, already filled in.",
+    sources: BODIES.sources!.replace("order.go):", "order.go) (code):").replace("ABC-212):", "ABC-212) (issue):").replace("chained-visits)", "chained-visits) (doc) how it is usually done"),
+  },
+  POINTS[0],
+  "",
+);
 /** Ready to leave. */
 export const DOSSIER_READY = dossier({ ...BODIES, options: chosen, unchecked: "- The same move from a phone without network" });
 export const DOSSIER_EMPTY = dossier({}, POINTS[0], "The next visit should start from the order.");
@@ -233,6 +243,16 @@ export function dossierServer(data: Fixture, now = new Date(Date.now() - 2 * 60_
           throw new ApiError("section changed", 409, "Conflict", { code: "section_changed", content: section.content, version: section.version });
         }
         write(key, input.content);
+        const { content, ...saved } = read().find((s) => s.key === key)!;
+        return { updated_at: null, updated_by_type: null, updated_by_id: null, ...saved, body: content };
+      },
+      objectToDossierSection: (_id: string, key: string, input: { text: string } | { settle: number }) => {
+        const was = read().find((s) => s.key === key)!.content;
+        const { objections, rest } = splitObjections(was);
+        const next = "settle" in input
+          ? objections.map((o) => (o.number === input.settle ? { ...o, settled: true } : o))
+          : [...objections, { number: objections.length + 1, settled: false, by: "Ada", text: input.text }];
+        write(key, [...next.map((o) => `> Objection ${o.number} (${o.settled ? "settled" : "open"}) **${o.by}**: ${o.text}`), rest].filter(Boolean).join("\n\n"));
         const { content, ...saved } = read().find((s) => s.key === key)!;
         return { updated_at: null, updated_by_type: null, updated_by_id: null, ...saved, body: content };
       },

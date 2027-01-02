@@ -268,6 +268,25 @@
     "leads": "Ведёт к: {{names}}",
     "go_to": "Перейти: {{name}}"
   },
+  "objection": {
+    "by": "Возражение, {{name}}: {{text}}",
+    "settle": "Снять",
+    "settled_one": "Снято {{count}} возражение",
+    "settled_few": "Снято {{count}} возражения",
+    "settled_many": "Снято {{count}} возражений",
+    "settled_other": "Снято {{count}} возражения",
+    "object": "Возразить: {{name}}",
+    "why": "Почему, одной строкой",
+    "say": "Возразить",
+    "failed": "Возражение не сохранено",
+    "settle_this": "Снять возражение, {{name}}: {{text}}"
+  },
+  "source": {
+    "doc": "Документация",
+    "official": "Официальный источник",
+    "code": "Код",
+    "issue": "Задача"
+  },
   "options": {
     "chosen": "Выбрано",
     "choose": "Выбрать этот",
@@ -344,6 +363,8 @@
     "criteria_other": "{{count}} критерия",
     "no_criteria": "Ни одного. Ничто не скажет, когда работа готова.",
     "unchecked": "Не проверено",
+    "contested": "Ещё есть возражения",
+    "contested_by": "{{section}}, {{name}}: {{text}}",
     "open": "Ещё не решено",
     "empty": "Ещё пусто",
     "to": "Передать в",

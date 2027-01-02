@@ -3,13 +3,13 @@
 /** What a section looks like, by its kind. Each falls back to its text when it cannot be read as that kind. */
 
 import { useId, useState } from "react";
-import { parseCode, parseCriteria, parseDiagram, parseItems, parseOptions, parseSources, chooseOption, splitList, type CodeFile, type DossierOption } from "@multica/core/dossier";
+import { parseCode, parseCriteria, parseDiagram, parseItems, parseOptions, parseSources, chooseOption, splitList, splitObjections, type CodeFile, type DossierOption, type SourceType } from "@multica/core/dossier";
 import type { IssueDossierSection } from "@multica/core/dossier/schema";
 import type { Attachment } from "@multica/core/types";
 import { isImeComposing } from "@multica/core/utils";
 import { Button } from "@multica/ui/components/ui/button";
 import { Textarea } from "@multica/ui/components/ui/textarea";
-import { Check, CircleHelp, ExternalLink, Link2, ListChecks, Plus } from "@multica/ui/icons";
+import { BookOpen, Building2, Check, CircleDot, CircleHelp, ExternalLink, FileCode, Link2, ListChecks, Plus, type IconComponent } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { ReadonlyContent } from "../editor";
 import { useT } from "../i18n";
@@ -26,7 +26,9 @@ export interface SectionBodyProps {
 }
 
 export function SectionBody(props: SectionBodyProps) {
-  const { section, attachments } = props;
+  const { attachments } = props;
+  // Objections are shown by the card. A choice is written over the whole text, which keeps them.
+  const section = { ...props.section, body: splitObjections(props.section.body).rest };
   const text = <ReadonlyContent content={section.body} attachments={attachments} className="text-body break-words" />;
   if (section.kind === "options") return parseOptions(section.body).options.length > 0 ? <Options {...props} /> : text;
   if (section.kind === "sources") {
@@ -35,11 +37,11 @@ export function SectionBody(props: SectionBodyProps) {
   }
   if (section.kind === "code") {
     const files = parseCode(section.body);
-    return files.length > 0 ? <Around {...props}><Files files={files} /></Around> : text;
+    return files.length > 0 ? <Around {...props} section={section}><Files files={files} /></Around> : text;
   }
   if (section.kind === "diagram") {
     const boxes = parseDiagram(section.body);
-    return boxes.length > 0 ? <Around {...props}><Diagram boxes={boxes} title={section.title} /></Around> : text;
+    return boxes.length > 0 ? <Around {...props} section={section}><Diagram boxes={boxes} title={section.title} /></Around> : text;
   }
   if (section.kind === "criteria") {
     const criteria = parseCriteria(section.body);
@@ -71,6 +73,9 @@ export function SectionBody(props: SectionBodyProps) {
   return text;
 }
 
+/** Only a line that says what its source is gets another icon than a link's. */
+const SOURCE_ICONS: Record<SourceType, IconComponent> = { doc: BookOpen, official: Building2, code: FileCode, issue: CircleDot };
+
 /** Somebody else's words: plain text, with the site it opens written beside it. */
 function Sources({ sources }: { sources: ReturnType<typeof parseSources> }) {
   const { t } = useT("dossier");
@@ -79,7 +84,8 @@ function Sources({ sources }: { sources: ReturnType<typeof parseSources> }) {
       {sources.map((source, i) => {
         const host = source.url ? new URL(source.url).host : null;
         return (
-          <ViewLine key={i} icon={source.url ? Link2 : CircleHelp} note={source.note || undefined}>
+          <ViewLine key={i} icon={source.type ? SOURCE_ICONS[source.type] : source.url ? Link2 : CircleHelp} note={source.note || undefined}>
+            {source.type && <span className="sr-only">{t(($) => $.source[source.type!])} </span>}
             {source.url ? (
               <a
                 href={source.url}
@@ -140,7 +146,7 @@ function Files({ files }: { files: readonly CodeFile[] }) {
 function Options({ issueId, section, attachments, readOnly }: SectionBodyProps) {
   const { t } = useT("dossier");
   const { body, change } = useSectionWriter(issueId, section);
-  const { intro, options } = parseOptions(body);
+  const { intro, options } = parseOptions(splitObjections(body).rest);
   const [choosing, setChoosing] = useState<number | null>(null);
   const settled = options.some((o) => o.chosen);
   const choose = (index: number, reason: string) => {

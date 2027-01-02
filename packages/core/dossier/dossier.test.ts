@@ -85,10 +85,10 @@ describe("what a section holds", () => {
         "- [The **spec**](https://example.com/s) — final state\n- https://example.com/b\n- [run](javascript:alert(1)) no\n- a book",
       ),
     ).toEqual([
-      { label: "The **spec**", url: "https://example.com/s", note: "final state" },
-      { label: "https://example.com/b", url: "https://example.com/b", note: "" },
+      { label: "The **spec**", url: "https://example.com/s", note: "final state", type: null },
+      { label: "https://example.com/b", url: "https://example.com/b", note: "", type: null },
       expect.objectContaining({ label: "run", url: null }),
-      { label: "a book", url: null, note: "" },
+      { label: "a book", url: null, note: "", type: null },
     ]);
   });
 

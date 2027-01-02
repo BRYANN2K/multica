@@ -42,6 +42,23 @@ export function LeavingSummary({ leaving }: { leaving: Leaving }) {
   const { t } = useT("dossier");
   const line = (body: string) => body.replace(/(\*\*|__|`)(.+?)\1/g, "$2").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/^\s*[-*]\s+/gm, "").replace(/\s*\n+\s*/g, " · ");
   const rows: { key: string; label: string; value: React.ReactNode; warn?: boolean }[] = [
+    // First: the list scrolls, and this is what a person should not miss.
+    ...(leaving.contested.length > 0
+      ? [
+          {
+            key: "contested",
+            label: t(($) => $.pass.contested),
+            value: (
+              <ul className="flex flex-col gap-1">
+                {leaving.contested.map((c, i) => (
+                  <li key={i} dir="auto" className="break-words">{t(($) => $.pass.contested_by, { section: c.section, name: c.by, text: c.text })}</li>
+                ))}
+              </ul>
+            ),
+            warn: true,
+          },
+        ]
+      : []),
     ...(leaving.criteria.length > 0
       ? [
           {
