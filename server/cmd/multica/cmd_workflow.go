@@ -73,7 +73,7 @@ A field you leave out keeps its stored value.
     "default_lane_key": "full",
     "starting_points": [
       {"key": "fix", "name": "Fix", "help": "Something is broken", "icon": "bug",
-       "color": "#ef4444", "lane_key": "short",
+       "lane_key": "short",
        "fields": [{"key": "steps", "label": "How to see it", "long": true}],
        "sections": [{"key": "cause", "title": "Cause"},
                     {"key": "criteria", "title": "Criteria", "kind": "criteria"}]},
