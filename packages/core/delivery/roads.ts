@@ -2,25 +2,11 @@
 // the repository say. Nothing is read from a branch name.
 
 import type { ProjectResource } from "../types";
+import type { ReleaseRoad } from "../types/handoff";
 import type { VersionArrival } from "./types";
 import { repoOf } from "../projects/branches";
 
-export interface RoadBranch {
-  branch: string;
-  /** The status the version's task takes when it arrives. Empty moves nothing. */
-  step?: string;
-  optional?: boolean;
-}
-
-export interface ReleaseRoad {
-  key: string;
-  name?: string;
-  advised?: boolean;
-  /** The lane a version on this road takes in its workflow. */
-  lane_key?: string;
-  /** Where the work gathers first, then each place a version arrives. */
-  branches: RoadBranch[];
-}
+export type { ReleaseRoad, ReleaseRoadBranch as RoadBranch } from "../types/handoff";
 
 /** The server's limits. */
 export const MAX_ROADS = 8;

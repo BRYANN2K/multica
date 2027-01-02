@@ -1,6 +1,9 @@
 // The one door from these screens to the server's passing, links and versions.
 // Nothing else in the app calls those endpoints.
 
+import { api, ApiError } from "../api";
+import { PrepareVersionResultSchema } from "../api/handoff-schemas";
+import type { PassIssueInput } from "../types/handoff";
 import type {
   AskBackInput,
   AskBackResult,
@@ -51,16 +54,25 @@ export const NO_VERSIONS: ProjectVersions = {
 
 export const NO_ISSUE_VERSION: IssueVersion = { supported: false, version: null, included_in: [] };
 
-const notConnected = (): Promise<never> => Promise.reject(new Error("not connected"));
+/** Refused with the version that stands in the way, when the server names it. */
+function versionOpen(error: unknown): unknown {
+  const body = error instanceof ApiError && error.status === 409 ? (error.body as { code?: unknown; version?: unknown } | undefined) : undefined;
+  if (body?.code !== "version_open") return error;
+  const version = PrepareVersionResultSchema.shape.version.safeParse(body.version);
+  return version.success ? new VersionOpenError((error as ApiError).message, version.data as ProjectVersion) : error;
+}
 
 let client: DeliveryClient = {
-  readLinks: async () => NO_LINKS,
-  passIssue: notConnected,
-  askBack: notConnected,
-  readVersions: async () => NO_VERSIONS,
-  readIssueVersion: async () => NO_ISSUE_VERSION,
-  prepareVersion: notConnected,
-  saveDelivery: notConnected,
+  readLinks: (wsId, issueId, signal) => api.getIssueHandoffs(wsId, issueId, signal),
+  passIssue: (issueId, input) => api.passIssue(issueId, input as PassIssueInput),
+  askBack: (issueId, input) => api.askBack(issueId, input),
+  readVersions: (wsId, projectId, signal) => api.getProjectVersions(wsId, projectId, signal),
+  readIssueVersion: (wsId, issueId, signal) => api.getIssueVersion(wsId, issueId, signal),
+  prepareVersion: (projectId, input) =>
+    api.prepareVersion(projectId, input).catch((error: unknown) => {
+      throw versionOpen(error);
+    }),
+  saveDelivery: async (projectId, settings) => void (await api.setProjectDelivery(projectId, settings)),
 };
 
 export const deliveryClient = (): DeliveryClient => client;

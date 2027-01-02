@@ -106,6 +106,8 @@ export const versions = (more: Partial<ProjectVersions> = {}): ProjectVersions =
 export const link = (more: Partial<IssueLink> = {}): IssueLink => ({
   id: "link-1",
   kind: "passed",
+  source_issue_id: "linked-40",
+  target_issue_id: "issue-1",
   source: linkIssue(40, { title: "The idea behind it", workflow_id: "wf-st-a" }),
   target: linkIssue(74, { id: "issue-1", status: "in_progress" }),
   from_studio: { workflow_id: "wf-st-a", name: "Explore" },
