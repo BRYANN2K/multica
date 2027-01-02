@@ -54,6 +54,8 @@ const FRAME_TTL_MS = 30_000;
 const OVERVIEW_TTL_MS = 30_000;
 const LIST_TTL_MS = 60_000;
 const THUMB_TTL_MS = 60_000;
+/** A whole canvas can weigh several megabytes, hence not shorter. */
+const REQUEST_TIMEOUT_MS = 30_000;
 const MAX_FRAME_CACHE = 200;
 const MAX_OVERVIEW_CACHE = 4;
 const MAX_THUMB_CACHE = 60;
@@ -83,14 +85,16 @@ function getFresh<K, V>(map: Map<K, CacheEntry<V>>, key: K, now: number): V | nu
 export class DesignCanvasClient {
   private readonly fetchImpl: SessionFetch;
   private readonly now: () => number;
+  private readonly timeoutMs: number;
 
   private readonly canvasListCache = new Map<string, CacheEntry<CanvasMetaSummary[]>>();
   private readonly overviewCache = new Map<string, CacheEntry<CanvasOverviewSummary>>();
   private readonly frameCache = new Map<string, CacheEntry<CachedFrameEntry>>();
   private readonly thumbCache = new Map<string, CacheEntry<string>>();
 
-  constructor(fetchImpl: SessionFetch, now: () => number = () => Date.now()) {
+  constructor(fetchImpl: SessionFetch, now: () => number = () => Date.now(), timeoutMs = REQUEST_TIMEOUT_MS) {
     this.fetchImpl = fetchImpl;
+    this.timeoutMs = timeoutMs;
     this.now = now;
   }
 
@@ -127,6 +131,7 @@ export class DesignCanvasClient {
         headers,
         body: serialized,
         redirect: "manual",
+        signal: AbortSignal.timeout(this.timeoutMs),
       });
     } catch (err) {
       const msg = err instanceof Error ? sanitizeCanvasText(err.message, 200) : "";
@@ -149,7 +154,11 @@ export class DesignCanvasClient {
       return { ok: false, kind: "signed-out" };
     }
 
-    if (response.status === 401) return { ok: false, kind: "signed-out" };
+    if (response.status === 401) {
+      // The next person to sign in may not be allowed what this one read.
+      this.clearCaches();
+      return { ok: false, kind: "signed-out" };
+    }
     if (response.status === 403) return { ok: false, kind: "forbidden" };
     if (response.status === 404) return { ok: false, kind: "not-found" };
 
@@ -262,7 +271,7 @@ export class DesignCanvasClient {
   }
 
   /**
-   * Read the canvas's frame list and status definitions for the Design Docs
+   * Read the canvas's frames, status definitions, components and tokens for the Design Docs
    * view. Immediately strips all frame HTML before caching. Never called on
    * selection clicks.
    */
@@ -313,6 +322,7 @@ export class DesignCanvasClient {
         method: "GET",
         headers: { Accept: "image/jpeg,image/png" },
         redirect: "manual",
+        signal: AbortSignal.timeout(this.timeoutMs),
       });
     } catch (err) {
       const msg = err instanceof Error ? sanitizeCanvasText(err.message, 200) : "";
@@ -348,7 +358,8 @@ export class DesignCanvasClient {
    * HTTP 409 without approving anything.
    */
   async approveFrame(req: CanvasApproveRequest): Promise<CanvasApproveResult> {
-    if (!VALID_ID.test(req.frameId)) return { ok: false, kind: "route-not-allowed" };
+    if (typeof req?.canvasUrl !== "string") return { ok: false, kind: "invalid-canvas-url" };
+    if (typeof req.frameId !== "string" || !VALID_ID.test(req.frameId)) return { ok: false, kind: "route-not-allowed" };
     if (
       typeof req.expectedUpdatedAt !== "number" ||
       !Number.isInteger(req.expectedUpdatedAt) ||
@@ -371,7 +382,7 @@ export class DesignCanvasClient {
       payload,
     );
     if (!res.ok) {
-      if (res.kind === "conflict") return { ok: false, kind: "conflict", error: res.error ?? "", currentFrame: null };
+      if (res.kind === "conflict") return { ok: false, kind: "busy", error: res.error };
       return { ok: false, kind: res.kind, error: res.error };
     }
 
@@ -385,22 +396,22 @@ export class DesignCanvasClient {
         // Ignore unparseable 409 body.
       }
       const conflict = parseCanvasConflict(body);
-      if (conflict.frame) {
-        putBounded(
-          this.frameCache,
-          cacheKey,
-          { summary: conflict.frame, elementLabels: new Map() },
-          FRAME_TTL_MS,
-          MAX_FRAME_CACHE,
-          this.now(),
-        );
-      } else {
+      if (!conflict.frame) {
         this.frameCache.delete(cacheKey);
+        return { ok: false, kind: "busy", error: conflict.error || undefined };
       }
+      putBounded(
+        this.frameCache,
+        cacheKey,
+        { summary: conflict.frame, elementLabels: new Map() },
+        FRAME_TTL_MS,
+        MAX_FRAME_CACHE,
+        this.now(),
+      );
       return {
         ok: false,
         kind: "conflict",
-        error: conflict.error || "The frame changed since you viewed it.",
+        error: conflict.error,
         currentFrame: conflict.frame,
       };
     }
@@ -416,24 +427,29 @@ export class DesignCanvasClient {
       return { ok: false, kind: "server-error", error: error || undefined };
     }
 
-    try {
-      const parsed = parseCanvasFrame(await res.response.json());
-      if (!parsed) return { ok: false, kind: "server-error" };
-      putBounded(
-        this.frameCache,
-        cacheKey,
-        { summary: parsed.summary, elementLabels: new Map() },
-        FRAME_TTL_MS,
-        MAX_FRAME_CACHE,
-        this.now(),
-      );
-      // Invalidate cached canvas overview so Design Docs picks up the new status.
-      if (parsed.summary.canvasId) {
-        this.overviewCache.delete(`${res.origin}:${parsed.summary.canvasId}`);
-      }
-      return { ok: true, frame: parsed.summary };
-    } catch {
-      return { ok: false, kind: "server-error" };
+    const approved = await res.response
+      .json()
+      .then((body) => parseCanvasFrame(body)?.summary ?? null)
+      .catch(() => null);
+    // The canvas said yes but its answer cannot be read: ask the frame itself,
+    // so the person is not told that nothing was approved.
+    if (!approved) {
+      const read = await this.readFrame(req.canvasUrl, req.frameId, undefined, true);
+      const category = read.ok ? read.frame.approval?.category : undefined;
+      if (!read.ok || (category !== "approved" && category !== "done")) return { ok: false, kind: "server-error" };
+      this.overviewCache.clear();
+      return { ok: true, frame: read.frame };
     }
+    putBounded(
+      this.frameCache,
+      cacheKey,
+      { summary: approved, elementLabels: new Map() },
+      FRAME_TTL_MS,
+      MAX_FRAME_CACHE,
+      this.now(),
+    );
+    // So Design Docs picks up the new status.
+    if (approved.canvasId) this.overviewCache.delete(`${res.origin}:${approved.canvasId}`);
+    return { ok: true, frame: approved };
   }
 }

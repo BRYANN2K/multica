@@ -61,15 +61,23 @@ function LiveCanvasGuest({
     element: t(($) => $.view.canvas.plain_element),
   };
 
+  const fallbackNameRef = useRef(fallbackCanvasName);
+  useEffect(() => {
+    // A hidden canvas has no binding, so no name: it keeps the one it had.
+    if (fallbackCanvasName === undefined) return;
+    fallbackNameRef.current = fallbackCanvasName;
+    getCanvasTracker(canvasUrl)?.setFallbackCanvasName(fallbackCanvasName);
+  }, [canvasUrl, fallbackCanvasName]);
+
   useEffect(() => {
     const api = window.desktopAPI?.designCanvas;
     const tracker = createSelectionTracker({
       canvasUrl,
-      fallbackCanvasName,
+      fallbackCanvasName: fallbackNameRef.current,
       plainLabels: plainLabelsRef.current,
-      readFrame: async (frameId, elementId): Promise<FrameLookupResult> => {
+      readFrame: async (frameId, elementId, fresh): Promise<FrameLookupResult> => {
         if (!api) return { ok: false, kind: "other" };
-        const res = await api.readFrame(canvasUrl, frameId, elementId);
+        const res = await api.readFrame(canvasUrl, frameId, elementId, fresh);
         if (res.ok) return { ok: true, frame: res.frame, elementName: res.elementName };
         if (res.kind === "signed-out") return { ok: false, kind: "signed-out" };
         if (res.kind === "offline") return { ok: false, kind: "offline" };
@@ -96,11 +104,14 @@ function LiveCanvasGuest({
       tracker.dispose();
       registerCanvasTracker(canvasUrl, null);
     };
-  }, [canvasUrl, fallbackCanvasName, updateSelection, updateSurfaceState]);
+  }, [canvasUrl, updateSelection, updateSurfaceState]);
 
   useEffect(() => {
     registerCanvasWebview(canvasUrl, webview);
     if (!webview) return;
+
+    // Chromium shows a page of its own after a failed load, which also gets ready.
+    let failed = false;
 
     const handleUrl = (clearTransientError: boolean) => {
       let current = "";
@@ -138,7 +149,8 @@ function LiveCanvasGuest({
         } else if (res.ok) {
           const cur = useDesignCanvasPoolStore.getState().surfaceStates[canvasUrl];
           if (cur?.error === "signed-out") {
-            updateSurfaceState(canvasUrl, { error: null, errorDetail: undefined });
+            updateSurfaceState(canvasUrl, { error: null, errorDetail: undefined, blockedUrl: undefined });
+            getCanvasTracker(canvasUrl)?.refresh();
           }
         }
       });
@@ -146,10 +158,12 @@ function LiveCanvasGuest({
 
     const stop = listen(webview, {
       "dom-ready": () => {
+        if (failed) return;
         handleUrl(true);
         verifySession();
       },
       "did-start-loading": () => {
+        failed = false;
         updateSurfaceState(canvasUrl, { loading: true });
       },
       "did-stop-loading": () => {
@@ -169,9 +183,12 @@ function LiveCanvasGuest({
       },
       "did-navigate-in-page": () => {
         handleUrl(false);
+        // Signing in moves on without loading a page.
+        if (useDesignCanvasPoolStore.getState().surfaceStates[canvasUrl]?.error === "signed-out") verifySession();
       },
       "did-fail-load": (event) => {
         if (!event.isMainFrame || event.errorCode === ERR_ABORTED) return;
+        failed = true;
         updateSurfaceState(canvasUrl, {
           loading: false,
           error: "offline",
@@ -191,6 +208,11 @@ function LiveCanvasGuest({
 
   const blockedByOverlay = surfaceState?.error === "offline" || surfaceState?.error === "crashed";
   const visible = active && Boolean(slotRect) && !blockedByOverlay;
+
+  // A hidden page must not keep the keyboard.
+  useEffect(() => {
+    if (!visible && webview && document.activeElement === webview) webview.blur();
+  }, [visible, webview]);
 
   const style: CSSProperties = visible && slotRect
     ? {
@@ -256,9 +278,21 @@ export function DesignCanvasHost() {
       if (!active) return;
       getCanvasWebview(active)?.reload();
     });
+    const stopBlocked = api.onBlocked(({ guestId, url }) => {
+      const store = useDesignCanvasPoolStore.getState();
+      for (const { canvasUrl } of store.pool.entries) {
+        try {
+          if (getCanvasWebview(canvasUrl)?.getWebContentsId() !== guestId) continue;
+        } catch {
+          continue; // Not attached yet, so not the one.
+        }
+        store.updateSurfaceState(canvasUrl, { blockedUrl: url });
+      }
+    });
     return () => {
       stopFocus();
       stopReload();
+      stopBlocked();
     };
   }, []);
 

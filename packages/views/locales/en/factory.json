@@ -648,7 +648,11 @@
       "offline_hint": "Check your connection or the canvas server, then try again.",
       "crashed_title": "The design canvas stopped unexpectedly.",
       "crashed_hint": "Reload to return to where you left off.",
-      "reload_canvas": "Reload canvas"
+      "reload_canvas": "Reload canvas",
+      "blocked_sign_in": "Signing in with {{host}} cannot finish here. Use an email and a password instead.",
+      "blocked_link": "The canvas tried to open {{host}}, which stays outside this view.",
+      "open_in_browser": "Open in browser",
+      "dismiss": "Dismiss"
     },
     "canvas_docs": {
       "lead": "The frames of this task, any missing states from the request, and what was delivered.",

@@ -49,7 +49,8 @@ export interface SelectionTrackerOptions {
   /** Optional resource label from the project setting. */
   fallbackCanvasName?: string | null;
   plainLabels: CanvasPlainLabels;
-  readFrame: (frameId: string, elementId?: string) => Promise<FrameLookupResult>;
+  /** `fresh` asks past any cache. */
+  readFrame: (frameId: string, elementId?: string, fresh?: boolean) => Promise<FrameLookupResult>;
   readCanvasName: (canvasId: string) => Promise<CanvasNameLookupResult>;
   onChange: (snapshot: CanvasSelectionSnapshot) => void;
 }
@@ -106,6 +107,8 @@ export interface SelectionTracker {
   refresh: () => void;
   /** Update the current frame snapshot directly (e.g. from an approval or 409 response). */
   applyFrame: (frame: CanvasFrameSummary) => void;
+  /** The canvas's label in the project settings, which may change while it lives. */
+  setFallbackCanvasName: (name: string | null | undefined) => void;
   getSnapshot: () => CanvasSelectionSnapshot;
   dispose: () => void;
 }
@@ -114,6 +117,7 @@ export function createSelectionTracker(options: SelectionTrackerOptions): Select
   let seq = 0;
   let disposed = false;
   let lastUrl: string | null = null;
+  let fallbackCanvasName = options.fallbackCanvasName ?? null;
   let current: CanvasSelectionSnapshot = {
     location: null,
     href: null,
@@ -187,7 +191,7 @@ export function createSelectionTracker(options: SelectionTrackerOptions): Select
         cachedFrame,
         cachedElement,
         cachedCanvasName,
-        options.fallbackCanvasName ?? null,
+        fallbackCanvasName,
         options.plainLabels,
       ),
       signedOut: false,
@@ -196,13 +200,9 @@ export function createSelectionTracker(options: SelectionTrackerOptions): Select
     if (location.frameId) {
       const frameId = location.frameId;
       const elementId = location.elementId;
-      // If we already have fresh cached metadata and not forced, still skip duplicate fetch only when
-      // both frame and requested element (if any) are cached.
-      if (!force && cachedFrame && (!elementId || cachedElement !== null)) {
-        return;
-      }
-      void options
-        .readFrame(frameId, elementId)
+      // Always read again: a frame seen before may have been redrawn since, and
+      // an approval is given on the version read here.
+      void (force ? options.readFrame(frameId, elementId, true) : options.readFrame(frameId, elementId))
         .then((result) => {
           // Drop late responses belonging to an older selection.
           if (disposed || ticket !== seq) return;
@@ -212,6 +212,8 @@ export function createSelectionTracker(options: SelectionTrackerOptions): Select
             }
             return;
           }
+          // An address can pair this canvas with a frame of another one.
+          if (result.frame.canvasId && result.frame.canvasId !== location.canvasId) return;
           frameCache.set(frameId, result.frame);
           if (elementId && result.elementName) {
             elementCache.set(`${frameId}:${elementId}`, result.elementName);
@@ -228,7 +230,7 @@ export function createSelectionTracker(options: SelectionTrackerOptions): Select
               result.frame,
               result.elementName,
               cachedCanvasName,
-              options.fallbackCanvasName ?? null,
+              fallbackCanvasName,
               options.plainLabels,
             ),
             signedOut: false,
@@ -265,7 +267,7 @@ export function createSelectionTracker(options: SelectionTrackerOptions): Select
             null,
             null,
             result.name,
-            options.fallbackCanvasName ?? null,
+            fallbackCanvasName,
             options.plainLabels,
           ),
           signedOut: false,
@@ -293,12 +295,22 @@ export function createSelectionTracker(options: SelectionTrackerOptions): Select
             frame,
             current.elementName,
             current.canvasName,
-            options.fallbackCanvasName ?? null,
+            fallbackCanvasName,
             options.plainLabels,
           ),
           signedOut: false,
         });
       }
+    },
+    setFallbackCanvasName(name) {
+      if ((name ?? null) === fallbackCanvasName) return;
+      fallbackCanvasName = name ?? null;
+      const { location, href, frame, elementName, canvasName } = current;
+      if (!location || !href) return;
+      emit({
+        ...current,
+        liveContext: buildContext(location, href, frame, elementName, canvasName, fallbackCanvasName, options.plainLabels),
+      });
     },
     getSnapshot() {
       return current;

@@ -620,7 +620,11 @@
       "offline_hint": "연결 상태나 캔버스 서버를 확인한 뒤 다시 시도하세요.",
       "crashed_title": "캔버스가 예기치 않게 중지되었습니다.",
       "crashed_hint": "새로고침하면 이전 위치로 돌아갑니다.",
-      "reload_canvas": "캔버스 새로고침"
+      "reload_canvas": "캔버스 새로고침",
+      "blocked_sign_in": "{{host}} 로그인은 여기에서 완료할 수 없습니다. 이메일과 비밀번호를 사용하세요.",
+      "blocked_link": "캔버스가 {{host}}을(를) 열려고 했지만 이 화면에서는 열리지 않습니다.",
+      "open_in_browser": "브라우저에서 열기",
+      "dismiss": "닫기"
     },
     "canvas_docs": {
       "lead": "이 작업의 프레임, 요청에서 빠진 상태 및 산출물.",

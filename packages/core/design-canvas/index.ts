@@ -120,6 +120,8 @@ export {
   type CanvasFrameApproval,
   type CanvasFrameSummary,
   type CanvasMetaSummary,
+  type CanvasComponentSummary,
+  type CanvasTokenSummary,
   type CanvasOverviewSummary,
   type CanvasUserSummary,
 } from "./schemas";
@@ -130,6 +132,7 @@ export {
   activateCanvas,
   deactivateCanvas,
   recordCanvasUrl,
+  canvasTarget,
   evictCanvas,
   type CanvasPoolEntry,
   type CanvasPoolState,

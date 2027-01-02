@@ -648,7 +648,11 @@
       "offline_hint": "Vérifiez votre connexion ou le serveur du canevas, puis réessayez.",
       "crashed_title": "Le canevas s’est arrêté de façon inattendue.",
       "crashed_hint": "Rechargez-le pour reprendre là où vous en étiez.",
-      "reload_canvas": "Recharger le canevas"
+      "reload_canvas": "Recharger le canevas",
+      "blocked_sign_in": "La connexion avec {{host}} ne peut pas aboutir ici. Utilisez une adresse e-mail et un mot de passe.",
+      "blocked_link": "Le canvas a voulu ouvrir {{host}}, qui reste hors de cette vue.",
+      "open_in_browser": "Ouvrir dans le navigateur",
+      "dismiss": "Fermer"
     },
     "canvas_docs": {
       "lead": "Les écrans de cette tâche, les états manquants demandés par le brief et les livrables.",

@@ -648,7 +648,11 @@
       "offline_hint": "Comprueba tu conexión o el servidor del lienzo e inténtalo de nuevo.",
       "crashed_title": "El lienzo se detuvo inesperadamente.",
       "crashed_hint": "Recarga para volver donde lo dejaste.",
-      "reload_canvas": "Recargar lienzo"
+      "reload_canvas": "Recargar lienzo",
+      "blocked_sign_in": "El inicio de sesión con {{host}} no puede terminar aquí. Usa un correo y una contraseña.",
+      "blocked_link": "El lienzo intentó abrir {{host}}, que queda fuera de esta vista.",
+      "open_in_browser": "Abrir en el navegador",
+      "dismiss": "Cerrar"
     },
     "canvas_docs": {
       "lead": "Los marcos de esta tarea, los estados que faltan según la solicitud y los entregables.",

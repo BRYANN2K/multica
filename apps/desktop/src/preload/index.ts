@@ -2,6 +2,7 @@ import { WINDOW_GLASS_SET_CHANNEL } from "../shared/window-glass";
 import { STUDIO_TITLE_BAR_CHANNEL } from "../shared/studio-title-bar";
 import {
   DESIGN_CANVAS_APPROVE_FRAME,
+  DESIGN_CANVAS_BLOCKED_EVENT,
   DESIGN_CANVAS_CHECK_SESSION,
   DESIGN_CANVAS_FOCUS_OUT_EVENT,
   DESIGN_CANVAS_READ_CANVAS_FRAMES,
@@ -10,6 +11,7 @@ import {
   DESIGN_CANVAS_READ_THUMBNAIL,
   DESIGN_CANVAS_RELOAD_EVENT,
   type CanvasApproveRequest,
+  type CanvasBlockedNavigation,
   type ForkDesignCanvasApi,
 } from "../shared/design-canvas";
 import { contextBridge, ipcRenderer } from "electron";
@@ -644,6 +646,11 @@ const desktopAPI = {
       const handler = () => listener();
       ipcRenderer.on(DESIGN_CANVAS_RELOAD_EVENT, handler);
       return () => ipcRenderer.removeListener(DESIGN_CANVAS_RELOAD_EVENT, handler);
+    },
+    onBlocked: (listener: (blocked: CanvasBlockedNavigation) => void) => {
+      const handler = (_event: unknown, blocked: CanvasBlockedNavigation) => listener(blocked);
+      ipcRenderer.on(DESIGN_CANVAS_BLOCKED_EVENT, handler);
+      return () => ipcRenderer.removeListener(DESIGN_CANVAS_BLOCKED_EVENT, handler);
     },
   } satisfies ForkDesignCanvasApi,
 };

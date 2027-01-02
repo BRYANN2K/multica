@@ -64,13 +64,14 @@ export interface TaskStepsInput {
 }
 
 /** The lane a task is on; an unsorted one, or one on a removed lane, takes the default. */
-function laneOf(input: Pick<TaskStepsInput, "lanes" | "defaultLaneKey" | "laneKey">): string | null {
+export function laneOf(input: Pick<TaskStepsInput, "lanes" | "defaultLaneKey" | "laneKey">): string | null {
   const lanes = input.lanes ?? [];
   const known = (key: string | null | undefined) => lanes.find((lane) => lane.key === key)?.key;
   return known(input.laneKey) ?? known(input.defaultLaneKey) ?? lanes[0]?.key ?? null;
 }
 
-function takes(step: FactoryStep, lane: string | null, lanes: readonly WorkflowLane[]): boolean {
+/** Whether tasks on `lane` go through the step. */
+export function takes(step: FactoryStep, lane: string | null, lanes: readonly WorkflowLane[]): boolean {
   // Keys of removed lanes do not count.
   const own = (step.lane_keys ?? []).filter((key) => lanes.some((l) => l.key === key));
   return !lane || own.length === 0 || own.includes(lane);

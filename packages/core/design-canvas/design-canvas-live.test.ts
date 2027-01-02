@@ -176,7 +176,7 @@ describe("selection tracker (in-order and out-of-order)", () => {
     approval: null,
   });
 
-  it("updates live context in order, caches repeat reads, and clears off-origin", async () => {
+  it("updates live context in order, names a known frame at once while reading it again, and clears off-origin", async () => {
     const snapshots: CanvasSelectionSnapshot[] = [];
     const readFrame = vi.fn(async (frameId: string, elementId?: string): Promise<FrameLookupResult> => ({
       ok: true,
@@ -223,7 +223,7 @@ describe("selection tracker (in-order and out-of-order)", () => {
     const callsBefore = readFrame.mock.calls.length;
     tracker.onUrl(`${HTTPS_CANVAS}?frame=f1`);
     expect(tracker.getSnapshot().liveContext?.label).toBe("Screen f1");
-    expect(readFrame.mock.calls.length).toBe(callsBefore);
+    expect(readFrame.mock.calls.length).toBe(callsBefore + 1);
 
     // Off-origin URL clears live context.
     tracker.onUrl("https://other.example.com/c/alpha_1?frame=f1");

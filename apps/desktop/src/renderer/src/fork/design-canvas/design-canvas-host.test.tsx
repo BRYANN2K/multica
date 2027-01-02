@@ -18,6 +18,7 @@ const C = "https://canvas.example.com/c/gamma";
 
 let focusOutListener: (() => void) | null = null;
 let reloadListener: (() => void) | null = null;
+let blockedListener: Parameters<ForkDesignCanvasApi["onBlocked"]>[0] | null = null;
 let mockDesignCanvasApi: ForkDesignCanvasApi;
 
 function attachWebviewMethods(el: HTMLElement, initialUrl: string) {
@@ -39,6 +40,8 @@ function attachWebviewMethods(el: HTMLElement, initialUrl: string) {
     reload,
     loadURL,
     focus,
+    blur: vi.fn(),
+    getWebContentsId: () => 41,
   });
   return { focus, reload, loadURL };
 }
@@ -84,6 +87,12 @@ beforeEach(() => {
       focusOutListener = listener;
       return () => {
         focusOutListener = null;
+      };
+    },
+    onBlocked: (listener) => {
+      blockedListener = listener;
+      return () => {
+        blockedListener = null;
       };
     },
     onReload: (listener) => {
@@ -250,5 +259,98 @@ describe("DesignCanvasHost and DesignCanvasSurface", () => {
       reloadListener?.();
     });
     await waitFor(() => expect(methods.reload).toHaveBeenCalledTimes(1));
+  });
+
+  const mountA = (props: { targetUrl?: string; fallbackCanvasName?: string } = {}) => {
+    const onSelectionChange = vi.fn();
+    const tree = (shown: boolean, url = A, more = props) =>
+      wrap(
+        <>
+          <DesignCanvasHost />
+          {shown && <DesignCanvasSurface canvasUrl={url} issueId="i1" onSelectionChange={onSelectionChange} {...more} />}
+        </>,
+      );
+    const view = render(tree(true));
+    const webview = view.container.querySelector("webview") as HTMLElement & { setMockUrl: (u: string) => void };
+    const methods = attachWebviewMethods(webview, A);
+    const fire = (name: string, data: object = {}) =>
+      act(async () => {
+        webview.dispatchEvent(Object.assign(new Event(name), data));
+      });
+    return { ...view, tree, webview, methods, fire, onSelectionChange };
+  };
+
+  it("keeps the selection when the canvas is hidden and shown again under its setting's name", async () => {
+    const { rerender, tree, webview, fire } = mountA({ fallbackCanvasName: "Shop screens" });
+    webview.setMockUrl(`${A}?frame=f1`);
+    await fire("did-navigate-in-page");
+    rerender(tree(false));
+    rerender(tree(true));
+    const frame = { id: "f1", canvasId: "alpha", name: "Redrawn", width: 1, height: 1, updatedAt: 9, approval: null };
+    act(() => useDesignCanvasPoolStore.getState().applyFrameUpdate(A, frame));
+    expect(useDesignCanvasPoolStore.getState().selections[A]?.frame?.updatedAt).toBe(9);
+  });
+
+  it("stops asking for a sign-in once the person has signed in, and reads the selection again", async () => {
+    let signedIn = false;
+    mockDesignCanvasApi.checkSession = vi.fn(async () =>
+      signedIn ? { ok: true as const, user: { id: "u", name: "Sam" } } : { ok: false as const, kind: "signed-out" as const },
+    );
+    const read = mockDesignCanvasApi.readFrame;
+    mockDesignCanvasApi.readFrame = vi.fn(async (...args: Parameters<typeof read>) =>
+      signedIn ? read(...args) : { ok: false as const, kind: "signed-out" as const },
+    );
+    const { webview, fire } = mountA();
+    webview.setMockUrl(`${A}?frame=f1`);
+    await fire("dom-ready");
+    expect(screen.getByText(/Sign in inside the canvas/i)).toBeDefined();
+    signedIn = true;
+    await fire("did-navigate-in-page");
+    await waitFor(() => expect(screen.queryByText(/Sign in inside the canvas/i)).toBeNull());
+    expect(useDesignCanvasPoolStore.getState().selections[A]?.frame?.id).toBe("f1");
+  });
+
+  it("does not take the error page of a failed load for the canvas", async () => {
+    const { fire } = mountA();
+    await fire("did-start-loading");
+    await fire("did-fail-load", { errorCode: -105, errorDescription: "", validatedURL: A, isMainFrame: true });
+    await fire("dom-ready");
+    expect(screen.getByText("The design canvas could not be reached.")).toBeDefined();
+  });
+
+  it("never loads a target outside the canvas", () => {
+    const { rerender, tree, methods } = mountA();
+    rerender(tree(true, A, { targetUrl: "https://other.example.net/c/alpha" }));
+    rerender(tree(true, A, { targetUrl: "javascript:alert(1)" }));
+    expect(methods.loadURL).not.toHaveBeenCalled();
+    rerender(tree(true, A, { targetUrl: `${A}?frame=f3` }));
+    expect(methods.loadURL).toHaveBeenCalledWith(`${A}?frame=f3`);
+  });
+
+  it("says when the page tried another site, and offers the browser only to a signed-in person", async () => {
+    const { fire } = mountA();
+    act(() => blockedListener?.({ guestId: 99, url: "https://docs.example.net/a" }));
+    expect(screen.queryByText(/docs\.example\.net/)).toBeNull();
+    act(() => blockedListener?.({ guestId: 41, url: "https://docs.example.net/a" }));
+    expect(screen.getByText(/docs\.example\.net/)).toBeDefined();
+    expect(screen.getByRole("link", { name: "Open in browser" }).getAttribute("href")).toBe("https://docs.example.net/a");
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByText(/docs\.example\.net/)).toBeNull();
+
+    mockDesignCanvasApi.checkSession = vi.fn(async () => ({ ok: false as const, kind: "signed-out" as const }));
+    await fire("dom-ready");
+    act(() => blockedListener?.({ guestId: 41, url: "https://id.example.net/oauth" }));
+    expect(screen.getByText(/id\.example\.net/).textContent).toMatch(/email and a password/);
+    expect(screen.queryByRole("link", { name: "Open in browser" })).toBeNull();
+  });
+
+  it("keeps nothing of an evicted canvas but its address", async () => {
+    const { rerender, tree, fire } = mountA();
+    await fire("render-process-gone");
+    rerender(tree(true, B));
+    rerender(tree(true, C));
+    expect(Object.keys(useDesignCanvasPoolStore.getState().surfaceStates)).toEqual([B, C]);
+    rerender(tree(true, A));
+    expect(screen.queryByText("The design canvas stopped unexpectedly.")).toBeNull();
   });
 });

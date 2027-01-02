@@ -82,7 +82,7 @@ export function DesignCanvasSurface({
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, true);
     };
-  }, [setSlotRect, surfaceState?.error, selection?.signedOut]);
+  }, [setSlotRect, surfaceState?.error, selection?.signedOut, surfaceState?.blockedUrl]);
 
   const reloadCanvas = () => {
     const webview = getCanvasWebview(normalized);
@@ -140,8 +140,43 @@ export function DesignCanvasSurface({
   const isOffline = surfaceState?.error === "offline";
   const isCrashed = surfaceState?.error === "crashed";
 
+  const blockedUrl = surfaceState?.blockedUrl;
+  const blockedHost = blockedUrl ? (URL.parse(blockedUrl)?.host ?? "") : "";
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      {blockedUrl && !isOffline && !isCrashed && (
+        <div
+          role="status"
+          data-slot="canvas-blocked-notice"
+          className="flex shrink-0 flex-wrap items-center gap-2 border-b bg-muted px-3 py-1.5 text-caption text-foreground"
+        >
+          <span className="min-w-0 flex-1 wrap-anywhere">
+            {isSignedOut
+              ? t(($) => $.view.canvas.blocked_sign_in, { host: blockedHost })
+              : t(($) => $.view.canvas.blocked_link, { host: blockedHost })}
+          </span>
+          {!isSignedOut && (
+            <a
+              className={buttonVariants({ variant: "outline", size: "xs" })}
+              href={blockedUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+            >
+              {t(($) => $.view.canvas.open_in_browser)}
+              <ExternalLink aria-hidden className="size-3.5" />
+            </a>
+          )}
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            onClick={() => updateSurfaceState(normalized, { blockedUrl: undefined })}
+          >
+            {t(($) => $.view.canvas.dismiss)}
+          </Button>
+        </div>
+      )}
       {isSignedOut && !isOffline && !isCrashed && (
         <div
           role="status"

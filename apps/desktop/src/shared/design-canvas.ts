@@ -21,6 +21,8 @@ export const DESIGN_CANVAS_READ_THUMBNAIL = "fork-design-canvas:read-thumbnail";
 export const DESIGN_CANVAS_APPROVE_FRAME = "fork-design-canvas:approve-frame";
 
 export const DESIGN_CANVAS_FOCUS_OUT_EVENT = "fork-design-canvas:focus-out";
+/** The page tried to leave the canvas's site, and was stopped. */
+export const DESIGN_CANVAS_BLOCKED_EVENT = "fork-design-canvas:blocked";
 export const DESIGN_CANVAS_RELOAD_EVENT = "fork-design-canvas:reload";
 
 export type CanvasClientErrorKind =
@@ -32,6 +34,8 @@ export type CanvasClientErrorKind =
   | "forbidden"
   | "not-found"
   | "conflict"
+  /** The canvas refuses for now: the frame is still being drawn. */
+  | "busy"
   | "offline"
   | "server-error";
 
@@ -68,6 +72,12 @@ export interface CanvasApproveRequest {
   statusId?: string;
 }
 
+export interface CanvasBlockedNavigation {
+  /** `webContents` id of the canvas page. */
+  guestId: number;
+  url: string;
+}
+
 export interface ForkDesignCanvasApi {
   checkSession: (canvasUrl: string) => Promise<CanvasSessionResult>;
   readCanvasName: (canvasUrl: string, canvasId: string, force?: boolean) => Promise<CanvasNameResult>;
@@ -82,4 +92,5 @@ export interface ForkDesignCanvasApi {
   approveFrame: (request: CanvasApproveRequest) => Promise<CanvasApproveResult>;
   onFocusOut: (listener: () => void) => () => void;
   onReload: (listener: () => void) => () => void;
+  onBlocked: (listener: (blocked: CanvasBlockedNavigation) => void) => () => void;
 }

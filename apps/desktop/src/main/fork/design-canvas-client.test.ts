@@ -209,4 +209,93 @@ describe("DesignCanvasClient", () => {
     expect(second).toEqual(first);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
+
+  it("gives up on a canvas that never answers instead of leaving the person waiting", async () => {
+    const signals: (AbortSignal | null | undefined)[] = [];
+    const client = new DesignCanvasClient(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          signals.push(init?.signal);
+          init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+        }),
+      () => 0,
+      5,
+    );
+    expect(await client.approveFrame({ canvasUrl: CANVAS, frameId: "f1", expectedUpdatedAt: 1 })).toMatchObject({
+      ok: false,
+      kind: "offline",
+    });
+    expect(await client.readThumbnail(CANVAS, "f1")).toMatchObject({ ok: false, kind: "offline" });
+    expect(signals.every((signal) => signal?.aborted)).toBe(true);
+  });
+
+  it.each([null, undefined, {}, { canvasUrl: 4, frameId: "f1", expectedUpdatedAt: 1 }, { canvasUrl: CANVAS, frameId: {}, expectedUpdatedAt: 1 }])(
+    "answers a malformed approval request without asking the canvas: %j",
+    async (request) => {
+      const fetchSpy = vi.fn<SessionFetch>();
+      const result = await new DesignCanvasClient(fetchSpy).approveFrame(request as never);
+      expect(result.ok).toBe(false);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    },
+  );
+
+  it("does not call a refusal without a newer frame a changed version", async () => {
+    const client = new DesignCanvasClient(async () =>
+      jsonResponse({ error: "Wait for the design to finish before changing its status" }, 409),
+    );
+    expect(await client.approveFrame({ canvasUrl: CANVAS, frameId: "f1", expectedUpdatedAt: 1 })).toEqual({
+      ok: false,
+      kind: "busy",
+      error: "Wait for the design to finish before changing its status",
+    });
+  });
+
+  it("checks the frame when an accepted approval comes back unreadable", async () => {
+    const approved = { id: "f1", canvasId: "proj_1", updatedAt: 1, approval: { status: "ready_for_dev", category: "approved" } };
+    const client = new DesignCanvasClient(async (_url, init) =>
+      init?.method === "PUT" ? new Response("<html>", { status: 200 }) : jsonResponse(approved),
+    );
+    expect(await client.approveFrame({ canvasUrl: CANVAS, frameId: "f1", expectedUpdatedAt: 1 })).toMatchObject({
+      ok: true,
+      frame: { id: "f1" },
+    });
+  });
+
+  it("forgets what one person could read once they sign out of the canvas", async () => {
+    let signedIn = true;
+    const client = new DesignCanvasClient(async () =>
+      signedIn ? jsonResponse({ id: "f1", canvasId: "proj_1", name: "Private", updatedAt: 1 }) : jsonResponse({}, 401),
+    );
+    expect(await client.readFrame(CANVAS, "f1")).toMatchObject({ ok: true });
+    signedIn = false;
+    await client.checkSession(CANVAS);
+    expect(await client.readFrame(CANVAS, "f1")).toMatchObject({ ok: false, kind: "signed-out" });
+  });
+
+  it("keeps the components and tokens of a canvas, and which frames use them, without their code", async () => {
+    const client = new DesignCanvasClient(async () =>
+      jsonResponse({
+        id: "proj_1",
+        name: "Shop",
+        frames: [
+          { id: "f1", name: "Basket", html: '<div data-doop-instance="c_1"></div><b data-doop-component=\'c_2\'></b><i data-doop-component-css="c_9">' },
+        ],
+        components: [
+          { id: "c_1", name: "Tile\u202e", createdAt: 5, updatedAt: 9, template: "<b>", css: "x", source: { canvasId: "lib" } },
+          { name: "no id" },
+        ],
+        tokens: [{ name: "--ink", type: "color", value: "#123456", updatedAt: 7 }, 3],
+      }),
+    );
+    const result = await client.readCanvasFrames(CANVAS, "proj_1");
+    expect(result).toMatchObject({
+      ok: true,
+      overview: {
+        frames: [{ id: "f1", componentIds: ["c_1", "c_2"] }],
+        components: [{ id: "c_1", name: "Tile", createdAt: 5, updatedAt: 9, imported: true }],
+        tokens: [{ name: "--ink", type: "color", updatedAt: 7 }],
+      },
+    });
+    expect(JSON.stringify(result)).not.toMatch(/template|#123456/);
+  });
 });

@@ -648,7 +648,11 @@
       "offline_hint": "Verifique sua conexão ou o servidor do canvas e tente novamente.",
       "crashed_title": "O canvas parou inesperadamente.",
       "crashed_hint": "Recarregue para voltar de onde parou.",
-      "reload_canvas": "Recarregar canvas"
+      "reload_canvas": "Recarregar canvas",
+      "blocked_sign_in": "O login com {{host}} não pode ser concluído aqui. Use um e-mail e uma senha.",
+      "blocked_link": "O canvas tentou abrir {{host}}, que fica fora desta visualização.",
+      "open_in_browser": "Abrir no navegador",
+      "dismiss": "Fechar"
     },
     "canvas_docs": {
       "lead": "Os quadros desta tarefa, os estados faltantes do briefing e as entregas.",

@@ -4,6 +4,7 @@
 import { create } from "zustand";
 import {
   activateCanvas,
+  canvasTarget,
   deactivateCanvas,
   evictCanvas,
   normalizeCanvasUrl,
@@ -102,23 +103,27 @@ export const useDesignCanvasPoolStore = create<DesignCanvasPoolStoreState>((set,
     const wasLive = prevPool.entries.some((e) => e.canvasUrl === normalized);
     const nextPool = activateCanvas(prevPool, normalized, { targetUrl });
     const entry = nextPool.entries.find((e) => e.canvasUrl === normalized);
-    const existingState = get().surfaceStates[normalized];
+    // Nothing stays of an evicted canvas but its address: it loads afresh when it comes back.
+    const live = new Set(nextPool.entries.filter((e) => prevPool.entries.some((p) => p.canvasUrl === e.canvasUrl)).map((e) => e.canvasUrl));
+    const keepLive = <T,>(all: Record<string, T>): Record<string, T> =>
+      Object.fromEntries(Object.entries(all).filter(([url]) => live.has(url)));
+    const existingState = keepLive(get().surfaceStates)[normalized];
     const nextSurfaceState = existingState ?? DEFAULT_SURFACE_STATE(entry?.initialUrl ?? normalized);
 
     set((state) => ({
       pool: nextPool,
       binding: nextBinding,
-      surfaceStates: existingState
-        ? state.surfaceStates
-        : { ...state.surfaceStates, [normalized]: nextSurfaceState },
+      surfaceStates: { ...keepLive(state.surfaceStates), [normalized]: nextSurfaceState },
+      selections: keepLive(state.selections),
     }));
 
     // If an already-live canvas was asked to jump to a specific target URL (e.g. a frame), navigate in place.
-    if (wasLive && targetUrl) {
+    const target = canvasTarget(normalized, targetUrl);
+    if (wasLive && target) {
       const view = webviewMap.get(normalized);
       if (view) {
         try {
-          if (view.getURL() !== targetUrl) void view.loadURL(targetUrl).catch(() => {});
+          if (view.getURL() !== target) void view.loadURL(target).catch(() => {});
         } catch {
           // Webview not ready yet; initial load handles it.
         }

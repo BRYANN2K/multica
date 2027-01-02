@@ -28,7 +28,7 @@ vi.mock("../preview-capture", () => ({
   plainUserAgent: (ua: string) => ua,
 }));
 
-import { DESIGN_CANVAS_FOCUS_OUT_EVENT, DESIGN_CANVAS_RELOAD_EVENT } from "../../shared/design-canvas";
+import { DESIGN_CANVAS_BLOCKED_EVENT, DESIGN_CANVAS_FOCUS_OUT_EVENT, DESIGN_CANVAS_RELOAD_EVENT } from "../../shared/design-canvas";
 import {
   attachDesignCanvasGuest,
   canvasKeyboardAction,
@@ -84,80 +84,70 @@ describe("design canvas guest lockdown", () => {
     expect(preventLocal).not.toHaveBeenCalled();
   });
 
-  it("blocks off-origin navigation and opens it in the normal browser", () => {
+  const attach = (options?: { allowedOrigin?: string }, src = "https://canvas.example.com/c/abc") => {
     const winContents = Object.assign(new EventEmitter(), { focus: vi.fn(), send: vi.fn() });
-    const window = { webContents: winContents } as never;
     const guest = Object.assign(new EventEmitter(), {
-      getURL: () => "https://canvas.example.com/c/abc",
+      id: 7,
+      getURL: () => src,
       setWindowOpenHandler: vi.fn(),
     });
-    const appShortcut = vi.fn();
+    attachDesignCanvasGuest({ webContents: winContents } as never, guest as never, vi.fn(), options);
+    return { guest, winContents };
+  };
 
-    attachDesignCanvasGuest(window, guest as never, appShortcut, {
-      allowedOrigin: "https://canvas.example.com",
-      openExternal: electronState.openExternal,
+  it("stops a navigation that leaves the canvas and tells the person instead of opening a browser", () => {
+    const { guest, winContents } = attach({ allowedOrigin: "https://canvas.example.com" });
+    const go = (name: string, url: string, ...rest: unknown[]) => {
+      const event = { preventDefault: vi.fn() };
+      guest.emit(name, event, url, ...rest);
+      return event.preventDefault.mock.calls.length > 0;
+    };
+    expect(go("will-navigate", "https://canvas.example.com/login")).toBe(false);
+    expect(winContents.send).not.toHaveBeenCalled();
+
+    expect(go("will-navigate", "https://id.example.net/oauth?state=x")).toBe(true);
+    expect(winContents.send).toHaveBeenLastCalledWith(DESIGN_CANVAS_BLOCKED_EVENT, {
+      guestId: 7,
+      url: "https://id.example.net/oauth?state=x",
     });
+    // Look-alike hosts, another port, another scheme, a server redirect.
+    expect(go("will-navigate", "https://canvas.example.com.evil.example/c/abc")).toBe(true);
+    expect(go("will-navigate", "https://canvas.example.com:8443/c/abc")).toBe(true);
+    expect(go("will-navigate", "http://canvas.example.com/c/abc")).toBe(true);
+    expect(go("will-redirect", "https://id.example.net/", false, true)).toBe(true);
+    expect(go("will-redirect", "https://cdn.example.net/", false, false)).toBe(false);
 
-    // Same-origin navigation is allowed.
-    const sameNav = { preventDefault: vi.fn() };
-    guest.emit("will-navigate", sameNav, "https://canvas.example.com/login");
-    expect(sameNav.preventDefault).not.toHaveBeenCalled();
+    winContents.send.mockClear();
+    expect(go("will-navigate", "file:///etc/passwd")).toBe(true);
+    expect(winContents.send).not.toHaveBeenCalled();
     expect(electronState.openExternal).not.toHaveBeenCalled();
-
-    // Off-origin navigation is prevented and opened externally.
-    const externalNav = { preventDefault: vi.fn() };
-    guest.emit("will-navigate", externalNav, "https://other.example.com/docs");
-    expect(externalNav.preventDefault).toHaveBeenCalledTimes(1);
-    expect(electronState.openExternal).toHaveBeenCalledWith("https://other.example.com/docs");
-
-    // Non-http off-origin navigation is prevented and NOT opened externally.
-    const fileNav = { preventDefault: vi.fn() };
-    guest.emit("will-navigate", fileNav, "file:///etc/passwd");
-    expect(fileNav.preventDefault).toHaveBeenCalledTimes(1);
-    expect(electronState.openExternal).toHaveBeenCalledTimes(1);
   });
 
-  it("denies arbitrary new windows, opens external links in browser, and locks down sign-in popups", () => {
-    const guest = Object.assign(new EventEmitter(), { hostWebContents: new EventEmitter() });
+  it("lets a guest of unknown origin go nowhere", () => {
+    const { guest } = attach(undefined, "about:blank");
+    const event = { preventDefault: vi.fn() };
+    guest.emit("will-navigate", event, "https://anything.example.net/");
+    expect(event.preventDefault).toHaveBeenCalledTimes(1);
+  });
 
-    // Regular window.open / target=_blank -> denied and opened in normal browser.
-    expect(
-      handleCanvasWindowOpen(
-        guest as never,
-        { url: "https://other.example.com/help", disposition: "foreground-tab", features: "" },
-        electronState.openExternal,
-      ),
-    ).toEqual({ action: "deny" });
-    expect(electronState.openExternal).toHaveBeenCalledWith("https://other.example.com/help");
-
-    // Sign-in popup with explicit size while person is focused -> allowed, locked down.
-    const popup = handleCanvasWindowOpen(
-      guest as never,
+  it("never opens a window on the canvas session, whatever size the page asks for", () => {
+    for (const click of [
+      { url: "https://other.example.com/help", disposition: "foreground-tab", features: "" },
       { url: "https://auth.example.com/oauth", disposition: "new-window", features: "width=500,height=640" },
-      electronState.openExternal,
-    );
-    expect(popup).toMatchObject({
-      action: "allow",
-      overrideBrowserWindowOptions: {
-        webPreferences: {
-          preload: undefined,
-          nodeIntegration: false,
-          nodeIntegrationInSubFrames: false,
-          sandbox: true,
-          contextIsolation: true,
-        },
-      },
-    });
-
-    // Denied when person is in another app.
+    ] as const) {
+      expect(handleCanvasWindowOpen(click, electronState.openExternal)).toEqual({ action: "deny" });
+      expect(electronState.openExternal).toHaveBeenLastCalledWith(click.url);
+    }
+    electronState.openExternal.mockClear();
+    handleCanvasWindowOpen({ url: "about:blank" }, electronState.openExternal);
     electronState.focused = false;
-    expect(
-      handleCanvasWindowOpen(
-        guest as never,
-        { url: "https://auth.example.com/oauth", disposition: "new-window", features: "width=500,height=640" },
-        electronState.openExternal,
-      ),
-    ).toEqual({ action: "deny" });
+    handleCanvasWindowOpen({ url: "https://other.example.com/" }, electronState.openExternal);
+    expect(electronState.openExternal).not.toHaveBeenCalled();
+  });
+
+  it("holds a page's dialog until the person is back in the window", () => {
+    const { guest } = attach({ allowedOrigin: "https://canvas.example.com" });
+    expect(guest.listenerCount("-run-dialog")).toBe(1);
   });
 
   it("moves keyboard focus out of the webview on F6 / Alt+Escape and forwards app shortcuts", () => {

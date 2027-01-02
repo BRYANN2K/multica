@@ -620,7 +620,11 @@
       "offline_hint": "請檢查網路連線或畫布伺服器後再試。",
       "crashed_title": "畫布意外停止。",
       "crashed_hint": "重新載入即可回到上次位置。",
-      "reload_canvas": "重新載入畫布"
+      "reload_canvas": "重新載入畫布",
+      "blocked_sign_in": "無法在此完成透過 {{host}} 的登入。請改用電子郵件和密碼。",
+      "blocked_link": "畫布嘗試開啟 {{host}}，該網站不會在此檢視中開啟。",
+      "open_in_browser": "在瀏覽器中開啟",
+      "dismiss": "關閉"
     },
     "canvas_docs": {
       "lead": "此任務的畫框、需求中缺少的狀態以及交付項目。",

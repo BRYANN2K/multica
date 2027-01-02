@@ -11,12 +11,25 @@
 // spoof directionality or inject invisible formatting into UI labels or chat.
 const UNSAFE_CHARS = /[\u0000-\u001F\u007F-\u009F\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
 
+// Every other character that shows nothing, which could hide an instruction in
+// a name handed to an agent. Joiners and emoji selectors stay: some scripts and
+// emoji need them, though never several in a row.
+const INVISIBLE_CHARS = /(?![\u200C\u200D\uFE0E\uFE0F])[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
+const JOINER_RUNS = /[\u200C\u200D]{2,}/g;
+
 /** Clean a foreign string from the canvas into one safe single-line label. */
 export function sanitizeCanvasText(value: unknown, maxLength = 160): string {
   if (typeof value !== "string") return "";
-  const cleaned = value.replace(UNSAFE_CHARS, " ").replace(/\s+/g, " ").trim();
+  const cleaned = value
+    .replace(UNSAFE_CHARS, " ")
+    .replace(INVISIBLE_CHARS, "")
+    .replace(JOINER_RUNS, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toWellFormed();
   if (cleaned.length <= maxLength) return cleaned;
-  return `${cleaned.slice(0, Math.max(1, maxLength - 1)).trimEnd()}…`;
+  const cut = cleaned.slice(0, Math.max(1, maxLength - 1)).replace(/[\uD800-\uDBFF]$/, "");
+  return `${cut.trimEnd()}…`;
 }
 
 function decodeBasicEntities(text: string): string {

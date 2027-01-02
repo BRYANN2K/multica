@@ -107,10 +107,14 @@ function normalizeMatch(value: string): string {
   return value
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
+    .normalize("NFC")
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
     .trim();
 }
+
+/** Whether `name` holds `words` as whole words. */
+const holds = (name: string, words: string) => ` ${name} `.includes(` ${words} `);
 
 function frameMatchesScreen(frameName: string, screen: string): boolean {
   const f = normalizeMatch(frameName);
@@ -129,9 +133,8 @@ function frameMatchesScreen(frameName: string, screen: string): boolean {
 
 /**
  * Matches brief-declared expected states to one frame. A state counts as
- * present when the frame's own name or another frame of the same screen on the
- * canvas mentions that state, or for the first/base state when the frame itself
- * exists.
+ * present when a frame of the same screen names it. The first one, the base
+ * state, is also present when a frame of the screen names no state at all.
  */
 export function matchBriefStatesForFrame(
   frameName: string,
@@ -144,14 +147,12 @@ export function matchBriefStatesForFrame(
   const screenFrames = allFrameNames.filter((name) => frameMatchesScreen(name, expectation.screen));
   const haystack = screenFrames.map(normalizeMatch);
 
+  const needles = expectation.states.map(normalizeMatch).filter(Boolean);
+  const hasBase = haystack.some((name) => !needles.some((needle) => holds(name, needle)));
+
   return expectation.states.map((state, index) => {
     const needle = normalizeMatch(state);
     if (!needle) return { state, present: false };
-    // Exact state token present in any variant frame for this screen.
-    const explicit = haystack.some((name) => name.includes(needle));
-    // If only the base frame exists and the state is the first listed state (base state),
-    // treat it as covered by the frame itself when no sibling specifically contradicts it.
-    const baseCovered = index === 0 && screenFrames.length > 0;
-    return { state, present: explicit || baseCovered };
+    return { state, present: haystack.some((name) => holds(name, needle)) || (index === 0 && hasBase) };
   });
 }

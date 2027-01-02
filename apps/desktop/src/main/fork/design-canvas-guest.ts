@@ -7,20 +7,20 @@
  * - Identical guest lockdown: no Node, no preload from the page, sandboxed,
  *   context-isolated.
  * - Refuses non-HTTPS origins outside localhost at attach time.
- * - Keeps main-frame navigation on the canvas's own origin; anything leaving
- *   the origin opens in the normal system browser.
- * - Popups and downloads follow the same rules as other webviews (small
- *   sign-in popups allowed only while the person is here, locked down; normal
- *   new-window attempts denied and external links sent to the system browser).
+ * - Keeps main-frame navigation on the canvas's own origin. A page that tries
+ *   to leave is stopped and the person is told: a sign-in through another site
+ *   cannot finish in the system browser, where its state cookie is missing.
+ * - Opens no window on the canvas session. A new-window link goes to the system
+ *   browser while the person is here. Downloads ask where to save.
  * - Keyboard focus out (`F6`, `Alt+Escape`, `Cmd/Ctrl+Shift+Escape`) and
  *   app shortcuts are forwarded cleanly out of the webview.
  */
 import { join } from "node:path";
 import {
   app,
-  BrowserWindow,
   ipcMain,
   session,
+  type BrowserWindow,
   type Event as ElectronEvent,
   type HandlerDetails,
   type Input,
@@ -30,6 +30,7 @@ import {
 import { canvasOriginOf } from "@multica/core/design-canvas";
 import {
   DESIGN_CANVAS_APPROVE_FRAME,
+  DESIGN_CANVAS_BLOCKED_EVENT,
   DESIGN_CANVAS_CHECK_SESSION,
   DESIGN_CANVAS_FOCUS_OUT_EVENT,
   DESIGN_CANVAS_PARTITION,
@@ -43,19 +44,13 @@ import {
 import { isSafeExternalHttpUrl, openExternalSafely } from "../external-url";
 import { plainUserAgent } from "../preview-capture";
 import { DesignCanvasClient } from "./design-canvas-client";
-import { personIsHere } from "./page-front";
-
-const DENY = { action: "deny" } as const;
+import { holdDialogs, personIsHere } from "./page-front";
 
 /** Same foreground-only permission rules as preview webviews. */
 const IN_FRONT = ["openExternal", "fullscreen", "media", "display-capture", "geolocation"];
 
 /** Zoom keys belong to the canvas page, which has its own zoom controls. */
 const isZoom = (key: string) => ["=", "+", "-", "_", "0"].includes(key);
-
-/** A page that gives its window a size wants a small sign-in popup. */
-const wantsPopup = ({ disposition, features }: Pick<HandlerDetails, "disposition" | "features">) =>
-  disposition === "new-window" && /\b(width|height|popup)\b/.test(features);
 
 /** Tracks the allowed origin for each design canvas guest (set on will-attach / first load). */
 const guestOrigins = new WeakMap<WebContents, string>();
@@ -108,38 +103,13 @@ export function isSameCanvasOrigin(url: string, allowedOrigin: string): boolean 
   }
 }
 
-/** Decide how a design canvas guest's `window.open` / `target=_blank` is handled. */
+/** A new window never opens: a web link goes to the normal browser instead. */
 export function handleCanvasWindowOpen(
-  guest: WebContents,
-  click: Pick<HandlerDetails, "url" | "disposition" | "features">,
+  { url }: Pick<HandlerDetails, "url">,
   openExternal: (url: string) => unknown = openExternalSafely,
 ): WindowOpenHandlerResponse {
-  const { url } = click;
-  if (!personIsHere()) return DENY;
-
-  if (wantsPopup(click)) {
-    if (url !== "about:blank" && !isSafeExternalHttpUrl(url)) return DENY;
-    const parent = BrowserWindow.fromWebContents(guest.hostWebContents ?? guest) ?? undefined;
-    return {
-      action: "allow",
-      overrideBrowserWindowOptions: {
-        parent,
-        autoHideMenuBar: true,
-        fullscreenable: false,
-        webPreferences: {
-          preload: undefined,
-          nodeIntegration: false,
-          nodeIntegrationInSubFrames: false,
-          sandbox: true,
-          contextIsolation: true,
-        },
-      },
-    };
-  }
-
-  // Any non-popup window.open or target="_blank" is denied and, when safe, opened in the normal browser.
-  if (isSafeExternalHttpUrl(url)) void openExternal(url);
-  return DENY;
+  if (personIsHere() && isSafeExternalHttpUrl(url)) void openExternal(url);
+  return { action: "deny" };
 }
 
 export interface CanvasKeyInput {
@@ -187,9 +157,9 @@ export function attachDesignCanvasGuest(
 
   const guardNavigation = (event: { preventDefault: () => void }, url: string) => {
     const allowed = guestOrigins.get(guest);
-    if (!allowed || isSameCanvasOrigin(url, allowed)) return;
+    if (allowed && isSameCanvasOrigin(url, allowed)) return;
     event.preventDefault();
-    if (isSafeExternalHttpUrl(url)) void openExternal(url);
+    if (isSafeExternalHttpUrl(url)) window.webContents.send(DESIGN_CANVAS_BLOCKED_EVENT, { guestId: guest.id, url });
   };
 
   guest.on("will-navigate", (event, url) => guardNavigation(event, url));
@@ -197,21 +167,8 @@ export function attachDesignCanvasGuest(
     if (isMainFrame) guardNavigation(event, url);
   });
 
-  guest.setWindowOpenHandler((click) => handleCanvasWindowOpen(guest, click, openExternal));
-  guest.on("did-create-window", (popup) => {
-    const updateTitle = (title = popup.webContents.getTitle()) => {
-      const host = URL.parse(popup.webContents.getURL())?.host;
-      popup.setTitle([host, title].filter(Boolean).join(" · "));
-    };
-    popup.on("page-title-updated", (event, title) => {
-      event.preventDefault();
-      updateTitle(title);
-    });
-    popup.webContents.on("did-navigate", () => updateTitle());
-    popup.webContents.setWindowOpenHandler((click) =>
-      handleCanvasWindowOpen(popup.webContents, click, openExternal),
-    );
-  });
+  guest.setWindowOpenHandler((click) => handleCanvasWindowOpen(click, openExternal));
+  holdDialogs(guest);
 
   guest.on("before-input-event", (event, input) => {
     const action = canvasKeyboardAction(input);

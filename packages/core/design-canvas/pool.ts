@@ -9,7 +9,7 @@
  *   last visited address in `lastUrlByCanvas`, so returning to it opens right
  *   where the person left off.
  */
-import { normalizeCanvasUrl } from "./index";
+import { normalizeCanvasUrl, parseCanvasLocation } from "./index";
 import { canvasOriginOf } from "./origin";
 
 export const MAX_LIVE_CANVASES = 2;
@@ -19,7 +19,7 @@ export interface CanvasPoolEntry {
   canvasUrl: string;
   /** The initial address passed to the webview when this live entry mounted. */
   initialUrl: string;
-  /** Most recent address observed on this canvas (same origin). */
+  /** Most recent place seen on this canvas. */
   lastUrl: string;
   /** Monotonic counter for strict LRU ordering. */
   seq: number;
@@ -41,17 +41,12 @@ export function createCanvasPoolState(): CanvasPoolState {
   };
 }
 
-function sameOriginUrl(canvasUrl: string, candidate: string | undefined): string | null {
-  if (!candidate) return null;
-  const origin = canvasOriginOf(canvasUrl);
-  if (!origin) return null;
-  try {
-    const url = new URL(candidate);
-    if (url.origin !== origin) return null;
-    return url.toString();
-  } catch {
-    return null;
-  }
+/** `candidate` when it is a place on this very canvas, else null. */
+export function canvasTarget(canvasUrl: string, candidate: string | undefined): string | null {
+  if (!candidate || !canvasOriginOf(canvasUrl)) return null;
+  const place = parseCanvasLocation(candidate, canvasUrl);
+  if (!place || place.canvasId !== parseCanvasLocation(canvasUrl, canvasUrl)?.canvasId) return null;
+  return new URL(candidate).toString();
 }
 
 /**
@@ -70,7 +65,7 @@ export function activateCanvas(
   }
   const maxLive = Math.max(1, options?.maxLive ?? MAX_LIVE_CANVASES);
   const nextSeq = state.seq + 1;
-  const explicitTarget = sameOriginUrl(canvasUrl, options?.targetUrl);
+  const explicitTarget = canvasTarget(canvasUrl, options?.targetUrl);
   const existing = state.entries.find((e) => e.canvasUrl === canvasUrl);
 
   if (existing) {
@@ -86,7 +81,7 @@ export function activateCanvas(
     };
   }
 
-  const remembered = sameOriginUrl(canvasUrl, state.lastUrlByCanvas[canvasUrl]);
+  const remembered = canvasTarget(canvasUrl, state.lastUrlByCanvas[canvasUrl]);
   const openAt = explicitTarget ?? remembered ?? canvasUrl;
   let entries = [...state.entries];
   if (entries.length >= maxLive) {
@@ -126,7 +121,7 @@ export function recordCanvasUrl(
 ): CanvasPoolState {
   const canvasUrl = normalizeCanvasUrl(rawCanvasUrl);
   if (!canvasUrl) return state;
-  const valid = sameOriginUrl(canvasUrl, currentUrl);
+  const valid = canvasTarget(canvasUrl, currentUrl);
   if (!valid) return state;
   const prevSaved = state.lastUrlByCanvas[canvasUrl];
   const entry = state.entries.find((e) => e.canvasUrl === canvasUrl);

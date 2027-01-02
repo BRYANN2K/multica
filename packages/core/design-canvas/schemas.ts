@@ -39,6 +39,23 @@ export interface CanvasFrameSummary {
   approval: CanvasFrameApproval | null;
   /** Optional open-note count when the server provides one cheaply. */
   noteCount?: number;
+  /** Components it uses or defines; known only from a read of the whole canvas. */
+  componentIds?: string[];
+}
+
+export interface CanvasComponentSummary {
+  id: string;
+  name: string;
+  createdAt: number;
+  updatedAt: number;
+  /** Comes from another canvas's library. */
+  imported: boolean;
+}
+
+export interface CanvasTokenSummary {
+  name: string;
+  type: string;
+  updatedAt: number;
 }
 
 export interface CanvasMetaSummary {
@@ -54,6 +71,8 @@ export interface CanvasOverviewSummary {
   role: string;
   frames: CanvasFrameSummary[];
   frameStatuses: CanvasFrameStatusDef[];
+  components?: CanvasComponentSummary[];
+  tokens?: CanvasTokenSummary[];
 }
 
 export interface CanvasUserSummary {
@@ -119,7 +138,30 @@ const RawCanvasOverviewSchema = z.object({
   role: z.string().optional(),
   frames: z.array(z.unknown()).optional(),
   frameStatuses: z.array(z.unknown()).optional(),
+  components: z.array(z.unknown()).optional().catch(undefined),
+  tokens: z.array(z.unknown()).optional().catch(undefined),
 });
+
+const RawComponentSchema = z.object({
+  id: z.string(),
+  name: z.string().optional(),
+  createdAt: z.number().catch(0),
+  updatedAt: z.number().catch(0),
+  source: z.unknown().optional(),
+});
+
+const RawTokenSchema = z.object({
+  name: z.string(),
+  type: z.string().catch(""),
+  updatedAt: z.number().catch(0),
+});
+
+const COMPONENT_MARK = /\bdata-doop-(?:component|instance)\s*=\s*["']([A-Za-z0-9_-]{1,120})["']/g;
+
+/** The components marked in a frame's markup. */
+function componentsIn(html: string | undefined): string[] {
+  return [...new Set([...(html ?? "").matchAll(COMPONENT_MARK)].map((match) => match[1]!))];
+}
 
 const RawConflictSchema = z.object({
   error: z.string().optional(),
@@ -216,6 +258,7 @@ export function parseCanvasOverview(data: unknown): CanvasOverviewSummary | null
       canvasId: frame.data.canvasId ?? parsed.id,
       ...(frame.data.pageId ? { pageId: frame.data.pageId } : {}),
       name: sanitizeCanvasText(frame.data.name, 160),
+      componentIds: componentsIn(frame.data.html),
       width: frame.data.width ?? 0,
       height: frame.data.height ?? 0,
       updatedAt: frame.data.updatedAt ?? 0,
@@ -244,6 +287,18 @@ export function parseCanvasOverview(data: unknown): CanvasOverviewSummary | null
     role: parsed.role ?? "view",
     frames,
     frameStatuses,
+    components: (parsed.components ?? []).flatMap((item) => {
+      const component = RawComponentSchema.safeParse(item);
+      if (!component.success) return [];
+      const { id, name, createdAt, updatedAt, source } = component.data;
+      return [{ id, name: sanitizeCanvasText(name, 120), createdAt, updatedAt, imported: !!source }];
+    }),
+    tokens: (parsed.tokens ?? []).flatMap((item) => {
+      const token = RawTokenSchema.safeParse(item);
+      if (!token.success) return [];
+      const name = sanitizeCanvasText(token.data.name, 120);
+      return name ? [{ name, type: sanitizeCanvasText(token.data.type, 40), updatedAt: token.data.updatedAt }] : [];
+    }),
   };
 }
 

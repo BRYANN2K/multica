@@ -620,7 +620,11 @@
       "offline_hint": "请检查网络连接或画布服务后重试。",
       "crashed_title": "画布意外停止运行。",
       "crashed_hint": "重新加载可回到上次位置。",
-      "reload_canvas": "重新加载画布"
+      "reload_canvas": "重新加载画布",
+      "blocked_sign_in": "无法在此完成通过 {{host}} 的登录。请改用邮箱和密码。",
+      "blocked_link": "画布尝试打开 {{host}}，该网站不会在此视图中打开。",
+      "open_in_browser": "在浏览器中打开",
+      "dismiss": "关闭"
     },
     "canvas_docs": {
       "lead": "此任务的画框、需求中缺失的状态以及交付物。",

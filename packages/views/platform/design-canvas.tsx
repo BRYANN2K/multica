@@ -22,6 +22,7 @@ export type DesignCanvasErrorKind =
   | "forbidden"
   | "not-found"
   | "conflict"
+  | "busy"
   | "offline"
   | "server-error";
 
@@ -64,6 +65,8 @@ export interface DesignCanvasSurfaceState {
   canGoForward: boolean;
   error: "offline" | "crashed" | "signed-out" | null;
   errorDetail?: string;
+  /** An address of another site the page tried to go to, and was not let. */
+  blockedUrl?: string;
 }
 
 export interface DesignCanvasSurfaceHandle {
