@@ -143,13 +143,13 @@ function Exits({
   const exits = useStepExits(issue, workflow, been);
   const { next, back, starterOf, target, merge, pending, ends } = exits;
   const words = useExitWords(issue, exits);
-  const { canPass } = usePassing(issue);
+  const { goesOn } = usePassing(issue);
   const update = useUpdateIssue();
   const askSendBack = useSendBackStore((s) => s.ask);
   const [approving, setApproving] = useState(false);
   const text = issue.description ?? "";
   const approvable = !merge && !!target && !!text.trim() && !!workflowStep(workflow, target.status);
-  const passes = ends && !merge;
+  const passes = ends && !merge && goesOn;
   if (pending) return null;
   // Not a per-call callback: the header changes as soon as the task moves, and the failure must still be said.
   const move = (status: string) =>
@@ -157,7 +157,8 @@ function Exits({
 
   return (
     <>
-      {back && !working && (
+      {/* On the canvas the chat's card alone sends it back: the line has the canvas's own actions. */}
+      {back && !working && !canvas && (
         <Button variant="ghost" size="sm" onClick={() => askSendBack(issue.id, back as IssueStatus)}>
           <Undo2 />
           {words.back}
@@ -173,7 +174,7 @@ function Exits({
           {t(($) => $.decision.approve)}
         </Button>
       ) : next ? (
-        <Button size="sm" variant={ends && canPass ? "outline" : "default"} title={words.onHint} disabled={update.isPending} onClick={() => move(next)}>
+        <Button size="sm" variant={ends && goesOn ? "outline" : "default"} title={words.onHint} disabled={update.isPending} onClick={() => move(next)}>
           {words.onHint ? <Check /> : <ArrowRight />}
           {words.on}
         </Button>

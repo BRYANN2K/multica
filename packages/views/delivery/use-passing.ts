@@ -5,6 +5,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { paletteColor } from "@multica/core/appearance";
 import { issueLinksOptions } from "@multica/core/delivery/queries";
+import { studioAfter } from "@multica/core/design-canvas";
 import { projectPipelineOptions } from "@multica/core/factory/queries";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { defaultWorkflow, issueWorkflowListOptions } from "@multica/core/issue-workflows";
@@ -42,6 +43,9 @@ export function usePassing(issue: Issue | undefined) {
     ).values(),
   ];
   const others = studios.filter((s) => s.workflowId !== workflowId);
+  const next = studioAfter(pipeline.data?.studios, workflowId);
+  // Where the task is in the pipeline; outside it, every studio is still ahead.
+  const at = studios.findIndex((s) => s.workflowId === workflowId);
   const workflow: IssueWorkflow | null = workflows.data?.find((w) => w.id === workflowId) ?? null;
   const supported = !!links.data?.supported;
   const cameFrom = (links.data?.came_from ?? []).filter((l) => l.kind === "passed" || l.kind === "finding");
@@ -60,7 +64,11 @@ export function usePassing(issue: Issue | undefined) {
     workflow,
     workflows: workflows.data ?? [],
     studios: others,
+    /** Where the pipeline takes it from here. */
+    next: others.find((s) => s.workflowId === next?.workflow_id),
     canPass: able && !!projectId && others.length > 0,
+    /** A studio comes after this one: finishing here means passing the task on. */
+    goesOn: able && !!projectId && studios.length > at + 1,
     canAskBack: able && cameFrom.length > 0,
   };
 }

@@ -8,6 +8,7 @@ import { ApiError } from "@multica/core/api";
 import { parseDiagram, parseDossier, parseFindings, parseOptions } from "@multica/core/dossier";
 import { useDossierFocus } from "@multica/core/dossier/focus-store";
 import { useDossierSectionStore } from "@multica/core/dossier/section-store";
+import type { DesignCanvasHost } from "../platform";
 import type { SupportedLocale } from "@multica/core/i18n";
 import { useSendBackStore } from "@multica/core/panel";
 import { getTestResources } from "../test/i18n";
@@ -56,9 +57,10 @@ interface Mounted {
   overrides?: Record<string, (...args: never[]) => unknown>;
   locale?: SupportedLocale;
   look?: string;
+  canvas?: DesignCanvasHost;
 }
 
-function mount(description: string, { more, overrides = {}, locale = "en", look }: Mounted = {}) {
+function mount(description: string, { more, overrides = {}, locale = "en", look, canvas }: Mounted = {}) {
   const data = fixtureData(dossierOptions(description, more));
   const server = dossierServer(data);
   let reread = () => {};
@@ -68,7 +70,7 @@ function mount(description: string, { more, overrides = {}, locale = "en", look 
     return <TaskCentre issueId="issue-1" lookedAt={look ?? null} onLook={() => {}} sheet={false} onSheetChange={() => {}} />;
   }
   const view = render(
-    <FixtureWorkspace api={fixtureApi(data, { ...server.calls, ...overrides })} locale={locale} resources={getTestResources(locale)}>
+    <FixtureWorkspace api={fixtureApi(data, { ...server.calls, ...overrides })} locale={locale} resources={getTestResources(locale)} designCanvasHost={canvas}>
       <Live />
     </FixtureWorkspace>,
   );
@@ -260,6 +262,38 @@ describe("options side by side", () => {
 describe("the decision at the end", () => {
   const studio = (name: string) => screen.findByRole("checkbox", { name });
   const passOn = () => screen.getByRole("button", { name: /^Pass on/ }) as HTMLButtonElement;
+
+  it("takes the screens of the design canvas along", async () => {
+    const url = "https://canvas.example.com/c/demo_1";
+    const calls: unknown[] = [];
+    const frame = (id: string, name: string, category: "approved" | "review") => ({
+      id, canvasId: "demo_1", name, width: 10, height: 10, updatedAt: 1, approval: { status: "needs_review", statusId: category, category },
+    });
+    const overview = { id: "demo_1", name: "Katalog", role: "edit", frames: [frame("fr_1", "Eins", "approved"), frame("fr_2", "Zwei", "review")], frameStatuses: [] };
+    mount(`${DOSSIER_READY}\n\n${url}?frame=fr_1 ${url}?frame=fr_2`, {
+      more: { canvasUrl: url },
+      canvas: { readCanvasFrames: async () => ({ ok: true, overview }) } as unknown as DesignCanvasHost,
+      overrides: { passIssue: (async (_id: string, input: unknown) => (calls.push(input), Promise.reject(new Error("no")))) as never },
+    });
+    await studio("Deliver");
+    await waitFor(() => expect(screen.getByLabelText("What leaves").textContent).toContain("Zwei: not approved"));
+    expect(screen.getByLabelText("What leaves").textContent).toContain("Eins");
+    act(() => passOn().click());
+    await waitFor(() => expect(calls).toHaveLength(1));
+    const { contract } = calls[0] as { contract: { links: unknown[]; not_checked: string[] } };
+    expect(contract.links).toContainEqual({ label: "Eins", url: `${url}?frame=fr_1` });
+    expect(contract.not_checked).toContain("Zwei: not approved");
+  });
+
+  it("says so when the linked screens could not be read", async () => {
+    const url = "https://canvas.example.com/c/demo_1";
+    mount(`${DOSSIER_READY}\n\n${url}?frame=fr_1`, {
+      more: { canvasUrl: url },
+      canvas: { readCanvasFrames: async () => ({ ok: false, kind: "signed-out" }) } as unknown as DesignCanvasHost,
+    });
+    await studio("Deliver");
+    await waitFor(() => expect(screen.getByLabelText("What leaves").textContent).toContain("could not be read"));
+  });
 
   it("says what leaves, then makes one linked task of two clicks", async () => {
     const calls: unknown[] = [];

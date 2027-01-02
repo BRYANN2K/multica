@@ -68,17 +68,25 @@ export function ModelChip({
 
 type Scope = "task" | "lane";
 
+interface ChipProps {
+  issueId: string;
+  /** Who a message goes to while a person has the task: its model is the one shown. */
+  writesTo?: { type: string; id: string } | null;
+  className?: string;
+}
+
 /**
  * Shows which model a task's agent runs with on its current step and lets it be
  * changed, for this task only or for every task of its lane. Renders nothing
- * where no agent has the task or the server does not keep settings.
+ * where no agent has the task or reads the messages, or the
+ * server does not keep settings.
  */
-export function TaskModelChip({ issueId, className }: { issueId: string; className?: string }) {
+export function TaskModelChip({ issueId, ...rest }: ChipProps) {
   const supported = useConfigStore((s) => s.modelSettingsSupported);
-  return supported && issueId ? <Chip issueId={issueId} className={className} /> : null;
+  return supported && issueId ? <Chip issueId={issueId} {...rest} /> : null;
 }
 
-function Chip({ issueId, className }: { issueId: string; className?: string }) {
+function Chip({ issueId, writesTo, className }: ChipProps) {
   const { t } = useT("model");
   const wsId = useWorkspaceId();
   const issue = useQuery(issueDetailOptions(wsId, issueId)).data;
@@ -95,7 +103,8 @@ function Chip({ issueId, className }: { issueId: string; className?: string }) {
     lanes.find((l) => l.key === issue?.lane_key) ?? lanes.find((l) => l.key === workflow?.default_lane_key) ?? lanes[0];
   const statusLabel = useStatusLabel(wsId);
   const running = useRunningAgent();
-  const agentId = running(issue?.assignee_type, issue?.assignee_id);
+  const holder = running(issue?.assignee_type, issue?.assignee_id);
+  const agentId = holder ?? running(writesTo?.type, writesTo?.id);
   const catalog = useModelCatalogs([agentId])(agentId);
   const { canEditWorkflow } = useWorkflowPermissions(project, workflow);
   const setTask = useSetTaskModelSetting();
@@ -169,7 +178,7 @@ function Chip({ issueId, className }: { issueId: string; className?: string }) {
         agentId={agentId}
         catalog={catalog}
         scope={
-          step
+          step && holder
             ? {
                 value: scope,
                 variant: "segmented",

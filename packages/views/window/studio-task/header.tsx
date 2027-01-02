@@ -24,7 +24,7 @@ export function StudioTaskHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header data-slot="studio-task-header" className="flex h-11 min-w-0 shrink-0 items-center gap-3 border-b border-border px-3">
+    <header data-slot="studio-task-header" className="@container/header flex h-11 min-w-0 shrink-0 items-center gap-3 border-b border-border px-3">
       {switcher}
       {issue && (
         <div className="flex min-w-0 items-center gap-2">

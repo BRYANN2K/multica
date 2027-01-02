@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { IssueWorkflowSchema } from "../api/schemas";
-import { STEP_VIEWS, stepView } from "./step-view";
+import { followsCanvas, STEP_VIEWS, stepView } from "./step-view";
 
 describe("stepView", () => {
   it.each(STEP_VIEWS)("shows what the step is set to: %s", (kind) => {
@@ -55,5 +55,19 @@ describe("a workflow as the server answers it", () => {
     expect(read("", undefined)?.optional).toBeUndefined();
     expect(read("", "often")).toMatchObject({ status_key: "one" });
     expect(read("", "often")?.optional).toBeUndefined();
+  });
+});
+
+describe("followsCanvas", () => {
+  const steps = [{ status_key: "p" }, { status_key: "q", view: "canvas" }, { status_key: "r", view: "document" }, { status_key: "s" }];
+
+  it("is true for every step after the canvas, whatever its name or number", () => {
+    expect(steps.map((step) => followsCanvas(steps, step.status_key))).toEqual([false, false, true, true]);
+    expect(followsCanvas([{ status_key: "z", view: "canvas" }, { status_key: "a" }], "a")).toBe(true);
+  });
+
+  it("is false without a canvas step, or for a step the workflow does not have", () => {
+    expect(followsCanvas([{ status_key: "p" }, { status_key: "q", view: "preview" }], "q")).toBe(false);
+    expect(followsCanvas(steps, "gone")).toBe(false);
   });
 });

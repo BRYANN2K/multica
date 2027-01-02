@@ -263,9 +263,9 @@ export function CanvasTaskActions({
         title={noNotesKnown ? t(($) => $.view.canvas.no_notes) : t(($) => $.view.canvas.read_notes)}
       >
         <PencilLine aria-hidden className="size-3.5" />
-        <span className="hidden @3xl/canvas:inline">{t(($) => $.view.canvas.read_notes)}</span>
+        <span className="sr-only @3xl/canvas:not-sr-only @6xl/header:not-sr-only">{t(($) => $.view.canvas.read_notes)}</span>
         {typeof noteCount === "number" && noteCount > 0 && (
-          <span className="rounded-full bg-muted px-1.5 text-micro tabular-nums text-foreground">
+          <span className="rounded-full bg-warning/15 px-1.5 text-micro tabular-nums text-warning">
             {noteCount}
           </span>
         )}
@@ -341,6 +341,13 @@ function NextStepButton({ issue, next }: { issue: Issue; next: string }) {
     }
   };
 
+  const label = starts
+    ? t(($) => $.view.canvas.start_step, { step })
+    : t(($) => $.view.canvas.move_to_step, { step });
+  const agent = starts
+    ? t(($) => $.view.canvas.starts_agent, { agent: getActorName(starts.type, starts.id) })
+    : null;
+
   return (
     <Button
       type="button"
@@ -350,12 +357,12 @@ function NextStepButton({ issue, next }: { issue: Issue; next: string }) {
       className="min-w-0 max-w-56"
       disabled={moving}
       aria-busy={moving}
-      title={starts ? t(($) => $.view.canvas.starts_agent, { agent: getActorName(starts.type, starts.id) }) : undefined}
+      title={agent ? `${label} · ${agent}` : label}
       onClick={() => void go()}
     >
       <ArrowRight aria-hidden className="size-3.5" />
-      <span className="truncate">
-        {starts ? t(($) => $.view.canvas.start_step, { step }) : t(($) => $.view.canvas.move_to_step, { step })}
+      <span className="truncate @max-5xl/header:sr-only">
+        {label}
       </span>
     </Button>
   );

@@ -10,35 +10,30 @@ import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  designHandoff,
   designSystemUse,
   fileChange,
   githubFileUrl,
   proposedRules,
-  sanitizeCanvasText,
   studioAfter,
   type CanvasComponentSummary,
   type FileChange,
 } from "@multica/core/design-canvas";
 import { issueLinksOptions } from "@multica/core/delivery/queries";
+import { dossierLeaving, isDossier, parseDossier } from "@multica/core/dossier";
 import { projectPipelineOptions } from "@multica/core/factory/queries";
 import { useWorkspaceId } from "@multica/core/hooks";
-import { readChoices } from "@multica/core/issues/choices";
-import { issueTimelineOptions } from "@multica/core/issues/queries";
 import { useWorkspacePaths } from "@multica/core/paths";
-import { usePlanStore } from "@multica/core/projects/plan-store";
-import type { Issue, TimelineEntry } from "@multica/core/types";
+import type { Issue } from "@multica/core/types";
 import { Button } from "@multica/ui/components/ui/button";
 import { ArrowRight, BookOpen, Check, Component, FileText, Layers, ListChecks, TriangleAlert } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { useT } from "../../i18n";
-import { useCardCriteria } from "../../issues/components/criteria/criteria-section";
 import { PatchView } from "../../issues/components/pull-request-diff";
 import { useNavigation } from "../../navigation";
 import { ViewBox, ViewLine } from "./shell";
 import type { TaskDesignFile, TaskScreens } from "./use-design-docs";
+import { useDesignContract } from "./use-design-handoff";
 
-const NO_TIMELINE: TimelineEntry[] = [];
 const quiet = "text-label text-muted-foreground";
 
 function Mark({ tone, children }: { tone?: "success" | "warning"; children: ReactNode }) {
@@ -301,31 +296,18 @@ export function NextReceivesBox({
   design: TaskDesignFile;
 }) {
   const { t } = useT("factory");
+  const { t: dossier } = useT("dossier");
   const wsId = useWorkspaceId();
   const pipeline = useQuery({ ...projectPipelineOptions(wsId, issue.project_id ?? ""), enabled: !!issue.project_id });
-  const { data: timeline = NO_TIMELINE } = useQuery(issueTimelineOptions(issue.id));
-  const { rows } = useCardCriteria(issue, timeline);
-  const choiceWords = usePlanStore((s) => s.settings.choiceWords);
+  const asOfNow = useDesignContract(issue, screens);
   const { data: links } = useQuery(issueLinksOptions(wsId, issue.id));
   const studio = studioAfter(pipeline.data?.studios, workflowId);
   if (!studio) return null;
 
   // What was sent is what it received; before that, what it would.
   const sent = links?.came_out.findLast((link) => link.kind === "passed" && link.contract)?.contract;
-  const contract = sent ?? designHandoff({
-    screens: screens.screens.map(({ frame, link, status, missing }) => ({
-      name: sanitizeCanvasText(frame.name, 120) || t(($) => $.view.canvas.plain_frame),
-      url: link,
-      category: status.category,
-      missing,
-    })),
-    criteria: rows,
-    choices: readChoices(timeline, choiceWords)?.text ?? null,
-    words: {
-      notApproved: (screen) => t(($) => $.view.canvas_docs.next_not_approved, { screen }),
-      missing: (screen, state) => t(($) => $.view.canvas_docs.next_missing, { screen, state }),
-    },
-  });
+  const contract = sent ?? asOfNow;
+  const contested = sent ? sent.contested : isDossier(issue.description) ? dossierLeaving(parseDossier(issue.description).sections).contested : [];
   const passed = contract.criteria.filter((c) => c.result === "pass").length;
   const changed = design.change?.file && design.pull;
   return (
@@ -361,6 +343,15 @@ export function NextReceivesBox({
       {changed && (
         <ViewLine icon={Check} tone="success">
           {t(($) => $.view.canvas_docs.next_rules, { file: design.file!.path, number: changed.number })}
+        </ViewLine>
+      )}
+      {contested.length > 0 && (
+        <ViewLine
+          icon={TriangleAlert}
+          tone="warning"
+          note={<List items={contested.map((c) => dossier(($) => $.pass.contested_by, { section: c.section, name: c.by, text: c.text }))} />}
+        >
+          {dossier(($) => $.pass.contested)}
         </ViewLine>
       )}
       {contract.not_checked.length > 0 && (

@@ -447,21 +447,13 @@ export function CanvasDocumentsView({
         onSendMessage={onSendMessage}
       />
 
-      <ViewBox
-        icon={Package}
-        title={t(($) => $.view.document.delivered)}
-        aside={deliverables.files.length || undefined}
-      >
-        {deliverables.files.length === 0 ? (
-          <p className="text-label text-muted-foreground">
-            {deliverables.loading ? t(($) => $.view.loading) : t(($) => $.task_sheet.no_deliverables)}
-          </p>
-        ) : (
+      {deliverables.files.length > 0 && (
+        <ViewBox icon={Package} title={t(($) => $.view.document.delivered)} aside={deliverables.files.length}>
           <div className="-mx-2">
             <DeliverableFiles issue={issue} deliverables={deliverables} />
           </div>
-        )}
-      </ViewBox>
+        </ViewBox>
+      )}
     </ViewPage>
   );
 }

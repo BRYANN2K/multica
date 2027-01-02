@@ -732,13 +732,14 @@
       "next_lead": "Leído de la tarea tal como está ahora.",
       "next_screens": "Las pantallas aprobadas",
       "next_screens_none": "Aún no hay pantallas aprobadas",
-      "next_criteria": "{{passed}} de {{total}} criterios cumplidos",
+      "next_criteria": "Criterios cumplidos: {{passed}} de {{total}}",
       "next_criteria_none": "La tarea no indica criterios",
       "next_decided": "Decisiones tomadas",
       "next_rules": "Las reglas de {{file}}, en la pull request #{{number}}",
       "next_left": "Queda abierto",
       "next_not_approved": "{{screen}}: sin aprobar",
-      "next_missing": "{{screen}}: {{state}} sin dibujar"
+      "next_missing": "{{screen}}: {{state}} sin dibujar",
+      "next_unread": "No se pudieron leer las pantallas del lienzo de diseño"
     }
   },
   "task_sheet": {

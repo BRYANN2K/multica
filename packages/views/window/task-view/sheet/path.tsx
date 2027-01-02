@@ -94,7 +94,7 @@ function Studio({ issue, studio }: { issue: Issue; studio: TrailStudio }) {
               t(($) => $.task_sheet.path_no_link)
             )}
           </p>
-          <Segments done={studio.state === "passed" ? count : 0} total={count} />
+          <Segments done={studio.state === "passed" && studio.from ? count : 0} total={count} />
         </>
       )}
     </li>
