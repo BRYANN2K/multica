@@ -38,7 +38,7 @@ export function PrepareVersionDialog({ projectId, open, onOpenChange, onOpenChan
   const { t } = useT("delivery");
   return (
     <Dialog open={open} onOpenChange={onOpenChange} onOpenChangeComplete={onOpenChangeComplete}>
-      <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-lg">
+      <DialogContent className="flex max-h-[85%] flex-col sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t(($) => $.version.prepare)}</DialogTitle>
           <DialogDescription>{t(($) => $.version.prepare_lead)}</DialogDescription>

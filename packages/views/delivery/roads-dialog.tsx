@@ -54,7 +54,7 @@ export function RoadsDialog({ projectId, open, onOpenChange, onOpenChangeComplet
   const { t } = useT("delivery");
   return (
     <Dialog open={open} onOpenChange={onOpenChange} onOpenChangeComplete={onOpenChangeComplete}>
-      <DialogContent className="flex max-h-[88vh] flex-col sm:max-w-2xl">
+      <DialogContent className="flex max-h-[88%] flex-col sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{t(($) => $.roads.title)}</DialogTitle>
           <DialogDescription>{t(($) => $.roads.lead)}</DialogDescription>

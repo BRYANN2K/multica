@@ -60,7 +60,7 @@ export function PassTaskDialog({ issueId, open, onOpenChange, onOpenChangeComple
   const close = () => onOpenChange(false);
   return (
     <Dialog open={open} onOpenChange={onOpenChange} onOpenChangeComplete={onOpenChangeComplete}>
-      <DialogContent className={cn("flex max-h-[85vh] flex-col", dossier ? "overflow-y-auto sm:max-w-xl" : "sm:max-w-lg")}>
+      <DialogContent className={cn("flex max-h-[85%] flex-col", dossier ? "overflow-y-auto sm:max-w-xl" : "sm:max-w-lg")}>
         <DialogHeader>
           <DialogTitle>{dossier ? tDossier(($) => $.pass.title) : t(($) => $.pass.title)}</DialogTitle>
           <DialogDescription>{dossier ? tDossier(($) => $.pass.lead) : t(($) => $.pass.lead)}</DialogDescription>
