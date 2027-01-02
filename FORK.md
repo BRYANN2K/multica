@@ -174,7 +174,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/web/features/landing/i18n/zh.ts` | runtime-truth, vibe |
 | `apps/web/app/[workspaceSlug]/(dashboard)/usage/page.tsx` | factory |
 | `package.json` | window |
-| `knip.jsonc` | task-frame, task-view, automations, run-model, delivery |
+| `knip.jsonc` | task-frame, task-view, automations, run-model, delivery, pages, task-chat |
 | `e2e/perf/agent-recent-work.spec.ts` | window |
 | `packages/core/agents/draft.ts` | lights |
 | `packages/core/agents/index.ts` | fallback |
