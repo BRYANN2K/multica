@@ -341,6 +341,13 @@ function NextStepButton({ issue, next }: { issue: Issue; next: string }) {
     }
   };
 
+  const label = starts
+    ? t(($) => $.view.canvas.start_step, { step })
+    : t(($) => $.view.canvas.move_to_step, { step });
+  const agent = starts
+    ? t(($) => $.view.canvas.starts_agent, { agent: getActorName(starts.type, starts.id) })
+    : null;
+
   return (
     <Button
       type="button"
@@ -350,12 +357,12 @@ function NextStepButton({ issue, next }: { issue: Issue; next: string }) {
       className="min-w-0 max-w-56"
       disabled={moving}
       aria-busy={moving}
-      title={starts ? t(($) => $.view.canvas.starts_agent, { agent: getActorName(starts.type, starts.id) }) : undefined}
+      title={agent ? `${label} · ${agent}` : label}
       onClick={() => void go()}
     >
       <ArrowRight aria-hidden className="size-3.5" />
       <span className="truncate @max-5xl/header:sr-only">
-        {starts ? t(($) => $.view.canvas.start_step, { step }) : t(($) => $.view.canvas.move_to_step, { step })}
+        {label}
       </span>
     </Button>
   );
