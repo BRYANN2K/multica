@@ -1,12 +1,12 @@
 // The issues of Linear and GitHub, one line each. Only the lines in view are drawn.
 
-import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { useMemo, type MutableRefObject } from "react";
 import type { Project } from "@multica/core/types";
 import { Checkbox } from "@multica/ui/components/ui/checkbox";
 import { cn } from "@multica/ui/lib/utils";
 import { useT, useTimeAgo } from "@multica/views/i18n";
 import { ProjectIcon } from "@multica/views/projects/components/project-icon";
+import { useRowList } from "@multica/views/window/row-list";
 import { TicketLogo } from "../tickets/ticket-logo";
 import { PullChips, TaskChip } from "./tracker-list";
 import { shortId, type TrackerGroup, type TrackerRow } from "./tracker-model";
@@ -40,7 +40,6 @@ export function StudioIssueList({
   className?: string;
 }) {
   const { t } = useT("workbench");
-  const scroller = useRef<HTMLDivElement>(null);
   // One project needs no name over its issues; a person always does.
   const named = groups.length > 1 || by === "person";
   const lines = useMemo(
@@ -55,25 +54,8 @@ export function StudioIssueList({
     () => Math.ceil(groups.reduce((most, { rows }) => rows.reduce((n, { ticket }) => Math.max(n, shortId(ticket).length), most), 0) * 1.1),
     [groups],
   );
-  const list = useVirtualizer({
-    count: lines.length,
-    getScrollElement: () => scroller.current,
-    estimateSize: () => ROW,
-    getItemKey: (i) => lines[i]!.key,
-    overscan: 8,
-    initialRect: { width: 560, height: 700 },
-  });
-  const at = lines.findIndex(({ key }) => key === current);
-  useEffect(() => {
-    if (at >= 0) list.scrollToIndex(at, { align: "auto" });
-  }, [at, list]);
-  useEffect(() => {
-    if (!focus.current || !current) return;
-    const title = scroller.current?.querySelector<HTMLElement>(`[data-row-key="${CSS.escape(current)}"] [data-tracker-title]`);
-    if (!title) return;
-    focus.current = false;
-    title.focus({ preventScroll: true });
-  });
+  const keys = useMemo(() => lines.map(({ key }) => key), [lines]);
+  const { scroller, list } = useRowList({ keys, height: ROW, selected: current, focus, inside: "[data-tracker-title]" });
 
   const nameOf = (group: TrackerGroup) =>
     by === "person"

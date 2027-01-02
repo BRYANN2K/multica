@@ -7,7 +7,7 @@ import { getIssueSurfaceViewStore } from "@multica/core/issues/stores/surface-vi
 import { useModalStore } from "@multica/core/modals";
 import { usePipelineViewStore } from "@multica/core/projects/pipeline-view-store";
 import { PAGES_WS, spread, STUDIOS, type StudioSpec } from "../pages-fixture";
-import { layOut, mountPage } from "../pages-test";
+import { layOut, mountPage } from "../../test/window-pages";
 import { PipelinePage } from "./pipeline-page";
 
 vi.setConfig({ testTimeout: 60_000 });

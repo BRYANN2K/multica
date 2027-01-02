@@ -5,9 +5,10 @@ import { render, type RenderResult } from "@testing-library/react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { vi, type Mock } from "vitest";
 import type { SupportedLocale } from "@multica/core/i18n";
-import { getTestResources } from "../test/i18n";
-import { pagesApi, pagesData, type PagesOptions, type PagesState } from "./pages-fixture";
-import { FixtureWorkspace } from "./task-view/fixture-workspace";
+import { getTestResources } from "./i18n";
+import { pagesApi, pagesData, type PagesOptions, type PagesState } from "../window/pages-fixture";
+import type { PlanHost } from "../projects/components/plan/plan-host";
+import { FixtureWorkspace } from "../window/task-view/fixture-workspace";
 
 /** jsdom lays nothing out: give the scrolling boxes a size to virtualize in. */
 export function layOut() {
@@ -32,6 +33,7 @@ export function mountPage(
     state: initial,
     locale = "en",
     search = "",
+    planHost,
     ...options
   }: PagesOptions & {
     overrides?: Record<string, (...args: never[]) => unknown>;
@@ -39,6 +41,8 @@ export function mountPage(
     locale?: SupportedLocale;
     /** The query part of the address. */
     search?: string;
+    /** What the desktop app adds: merging, above all. */
+    planHost?: PlanHost;
   } = {},
 ): Mounted {
   const data = pagesData(options);
@@ -54,6 +58,7 @@ export function mountPage(
     <FixtureWorkspace
       api={api}
       locale={locale}
+      planHost={planHost}
       resources={getTestResources(locale)}
       navigation={{
         push,

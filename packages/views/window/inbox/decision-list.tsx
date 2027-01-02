@@ -2,8 +2,7 @@
 
 /** What waits, one line each: where it is, what it is, and what is asked. */
 
-import { useEffect, useRef, type MutableRefObject } from "react";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { useMemo, type MutableRefObject } from "react";
 import { useReducedMotion } from "@multica/core/appearance";
 import { withoutStart } from "@multica/core/projects/plan";
 import { ActorAvatar } from "../../common/actor-avatar";
@@ -15,6 +14,7 @@ import { PERSON_STEPS, type Decision } from "../../projects/components/plan/pilo
 import { useAgentName } from "../../projects/components/plan/plan-text";
 import type { Plan } from "../../projects/components/plan/use-plan";
 import { studioColor } from "../pipeline/look";
+import { useRowList } from "../row-list";
 import { Slide } from "../slide";
 import { StepMark } from "../task-frame/step-mark";
 import type { DecisionPlace } from "./use-decision-places";
@@ -37,31 +37,13 @@ export function DecisionList({
   focus: MutableRefObject<boolean>;
   onSelect: (key: string) => void;
 }) {
-  const scroller = useRef<HTMLDivElement>(null);
   const still = useReducedMotion();
-  const list = useVirtualizer({
-    count: decisions.length,
-    getScrollElement: () => scroller.current,
-    estimateSize: () => ROW,
-    getItemKey: (i) => decisions[i]!.key,
-    overscan: 6,
-    initialRect: { width: 320, height: 700 },
-  });
-  const at = decisions.findIndex((decision) => decision.key === selected);
-  useEffect(() => {
-    if (at >= 0) list.scrollToIndex(at, { align: "auto" });
-  }, [at, list]);
-  useEffect(() => {
-    if (!focus.current || !selected) return;
-    const row = scroller.current?.querySelector<HTMLElement>(`[data-row-key="${CSS.escape(selected)}"]`);
-    if (!row) return;
-    focus.current = false;
-    row.focus({ preventScroll: true });
-  });
+  const keys = useMemo(() => decisions.map(({ key }) => key), [decisions]);
+  const { scroller, list } = useRowList({ keys, height: ROW, selected, focus });
 
   return (
     <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
-      <Slide order={decisions.map((d) => d.key).join()} scroller={() => scroller.current} still={still}>
+      <Slide order={keys.join()} scroller={() => scroller.current} still={still}>
         <ul className="relative" style={{ height: list.getTotalSize() }}>
           {list.getVirtualItems().map((item) => {
             const decision = decisions[item.index]!;

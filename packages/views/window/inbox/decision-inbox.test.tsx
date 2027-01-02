@@ -6,7 +6,7 @@ import { issueKeys } from "@multica/core/issues/queries";
 import { usePilotPlaceStore } from "@multica/core/projects/plan-place-store";
 import { useDecisionCount, useDecisionsByProject } from "../../projects/components/plan/use-decisions";
 import { PAGES_WS, pagesData, pagesDecisions, pagesIssueId } from "../pages-fixture";
-import { layOut, mountPage } from "../pages-test";
+import { layOut, mountPage } from "../../test/window-pages";
 import { StudioInbox } from "./studio-inbox";
 
 vi.setConfig({ testTimeout: 60_000 });

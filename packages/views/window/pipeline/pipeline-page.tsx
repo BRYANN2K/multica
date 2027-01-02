@@ -11,6 +11,7 @@ import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { pipelineStudios } from "@multica/core/factory/tracks";
 import { useWorkspaceId } from "@multica/core/hooks";
+import { isImeComposing } from "@multica/core/utils";
 import { issueWorkflowListOptions } from "@multica/core/issue-workflows";
 import { useViewStore } from "@multica/core/issues/stores/view-store-context";
 import { useWorkspacePaths } from "@multica/core/paths";
@@ -140,7 +141,7 @@ function Header({
             value={search}
             onChange={(event) => setSearch(project.id, event.target.value)}
             onKeyDown={(event) => {
-              if (event.key !== "Escape") return;
+              if (isImeComposing(event) || event.key !== "Escape") return;
               event.stopPropagation();
               if (search) setSearch(project.id, "");
               else event.currentTarget.blur();
