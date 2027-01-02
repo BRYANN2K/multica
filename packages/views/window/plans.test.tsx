@@ -84,7 +84,7 @@ describe("PlanRings", () => {
     mount(ids.map((id) => runtime(id)), reports);
     expect(rings()).toHaveLength(7);
     expect(screen.getAllByRole("button")).toHaveLength(1);
-    for (const name of ["Agy 100%", "Claude 90%", "Mistral 40%", "Opencode 50%"]) {
+    for (const name of ["Antigravity 100%", "Claude 90%", "Mistral Vibe 40%", "Opencode 50%"]) {
       expect(screen.getByRole("button").getAttribute("aria-label")).toContain(name);
     }
   });
@@ -107,7 +107,7 @@ describe("PlanRings", () => {
     pools.windows[0]!.label = "Pool A";
     pools.windows[1]!.label = "Pool B";
     mount([runtime("antigravity")], { antigravity: pools });
-    expect(screen.getByRole("button")).toHaveAccessibleName("Plans: Agy Partial limit");
+    expect(screen.getByRole("button")).toHaveAccessibleName("Plans: Antigravity Partial limit");
     expect(number(rings()[0]!)).toBe("0");
   });
 
@@ -133,7 +133,7 @@ describe("PlanRings", () => {
     mount([runtime("codex"), runtime("vibe")], { codex: silent("signed_out") });
     const popup = await open();
     expect(within(popup).getByRole("region", { name: "Codex" })).toHaveTextContent("The CLI is signed out.");
-    expect(within(popup).getByRole("region", { name: "Mistral" })).toHaveTextContent("Recorded automatically");
+    expect(within(popup).getByRole("region", { name: "Mistral Vibe" })).toHaveTextContent("Recorded automatically");
     expect(popup).not.toHaveTextContent("%");
   });
 
@@ -163,9 +163,9 @@ describe("PlanRings", () => {
       { claude: report([75], { credits }) },
       {
         agents: [
-          { id: "a", name: "Ada", runtime_id: "claude", runtime_config: config },
-          { id: "b", name: "Bo", runtime_id: "claude", runtime_config: {} },
-          { id: "c", name: "Gone", runtime_id: "claude", runtime_config: config, archived_at: ago(1) },
+          { id: "a", name: "Ada", created_at: "2026-01-01", runtime_id: "claude", runtime_config: config },
+          { id: "b", name: "Bo", created_at: "2026-01-02", runtime_id: "claude", runtime_config: {} },
+          { id: "c", name: "Gone", created_at: "2026-01-03", runtime_id: "claude", runtime_config: config, archived_at: ago(1) },
         ],
       },
     );
@@ -179,8 +179,12 @@ describe("PlanRings", () => {
   it("lists the plans in one order, whatever is left of them, and says how long a session is", async () => {
     const claude = report([10]);
     claude.windows[0]!.window_minutes = 300;
-    mount(["antigravity", "vibe", "claude", "codex"].map((id) => runtime(id)), { claude });
+    const given = { vibe: "Mistral", antigravity: "Agy" } as Record<string, string>;
+    mount(["antigravity", "vibe", "codex", "claude"].map((id) => runtime(id, { custom_name: given[id] })), { claude }, {
+      agents: [["a2", "codex", "2026-01-02"], ["a1", "claude", "2026-01-01"], ["a3", "vibe", "2026-01-03"]].map(([id, runtime_id, created_at]) => ({ id, name: id, runtime_id, created_at, archived_at: null })),
+    });
     const popup = await open();
+    // The agents' order first, then the plan nobody uses, each by the name its owner gave it.
     expect(within(popup).getAllByRole("region").map((plan) => plan.getAttribute("aria-label"))).toEqual(["Claude", "Codex", "Mistral", "Agy"]);
     expect(popup).toHaveTextContent("5 hours90%");
   });

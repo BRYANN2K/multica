@@ -33,7 +33,7 @@ function Model({ agent, runtime }: { agent: Agent; runtime: AgentRuntime | undef
   if (!isAgentRuntimeBound(agent)) return <span className="truncate text-warning">{t(($) => $.row.needs_runtime)}</span>;
   if (!runtime) return null;
   // Without a model of its own it runs on its tool's.
-  const name = agent.model ? shortModelName(modelName(runtime.provider, agent.model) ?? agent.model) : planDisplayName(runtime.provider);
+  const name = agent.model ? shortModelName(modelName(runtime.provider, agent.model) ?? agent.model) : planDisplayName(runtime.provider, [runtime]);
   return (
     <>
       <ProviderLogo provider={runtime.provider} className="size-4 shrink-0" />

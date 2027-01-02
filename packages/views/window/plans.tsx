@@ -24,7 +24,7 @@ import {
   useMinuteTick,
   useRateLimitText,
 } from "../runtimes/components/rate-limit-section";
-import { buildPlans, isLow, tightestPlan, type Plan } from "./plan-model";
+import { buildPlans, isLow, orderPlans, tightestPlan, type Plan } from "./plan-model";
 import { SIDE_FOCUS } from "./side-styles";
 
 const NO_RUNTIMES: AgentRuntime[] = [];
@@ -110,6 +110,10 @@ function WindowLine({ view }: { view: RateLimitWindowView }) {
   );
 }
 
+/** What stands between two items of a plain list, in the person's language. */
+const comma = (language: string) =>
+  new Intl.ListFormat(language, { type: "unit", style: "short" }).formatToParts(["1", "2", "3"]).find((part) => part.type === "literal")?.value ?? ", ";
+
 /** When the tightest window comes back: the hour today, the day within a week, else the date. */
 function useReturn(now: number) {
   const { t, i18n } = useT("window");
@@ -134,8 +138,7 @@ function PlanDetails({ plan, agents, failed, now }: { plan: Plan; agents: readon
   const text = useRateLimitText();
   const ago = useTimeAgo();
   const back = useReturn(now);
-  const list = (names: string[]) =>
-    new Intl.ListFormat(i18n.resolvedLanguage ?? i18n.language, { type: "unit", style: "short" }).format(names);
+  const list = (names: string[]) => names.join(comma(i18n.resolvedLanguage ?? i18n.language));
   const drawing = plan.runtimes.flatMap((runtime) =>
     agents
       .filter((agent) => !agent.archived_at && agent.runtime_id === runtime.id)
@@ -238,7 +241,7 @@ export function PlanRings({ wsId, guest = false }: { wsId: string; guest?: boole
   const { t } = useT("window");
   const value = usePlanValue();
   const { userId, now, runtimes, agents, reports, pending, failed } = usePlanData(wsId, guest);
-  const plans = useMemo(() => buildPlans(runtimes, reports, userId, now), [runtimes, reports, userId, now]);
+  const plans = useMemo(() => orderPlans(buildPlans(runtimes, reports, userId, now), agents), [runtimes, reports, agents, userId, now]);
   const [open, setOpen] = useState(false);
   if (!plans.length || pending) return null;
   const tightest = tightestPlan(plans);

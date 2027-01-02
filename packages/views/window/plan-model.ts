@@ -2,7 +2,7 @@
 // carry no account identifier, so two machines of a provider cannot be told to
 // be the same account or two: the most recent reading stands for both.
 
-import { comparePlans, deriveRuntimeHealth, planDisplayName } from "@multica/core/runtimes";
+import { deriveRuntimeHealth, planDisplayName } from "@multica/core/runtimes";
 import {
   describeRateLimitWindow,
   hasActiveRateLimitCredits,
@@ -13,7 +13,7 @@ import {
   tightestRateLimitWindow,
   type RateLimitWindowView,
 } from "@multica/core/runtimes/rate-limits";
-import type { AgentRuntime, RuntimeRateLimits } from "@multica/core/types";
+import type { Agent, AgentRuntime, RuntimeRateLimits } from "@multica/core/types";
 import { runtimeMachineId } from "../runtimes/components/runtime-machines";
 
 export interface Plan {
@@ -83,7 +83,7 @@ export function buildPlans(
     const remaining = tightestRateLimitWindow(views.filter((v) => v.remaining !== undefined))?.remaining;
     plans.push({
       provider,
-      name: planDisplayName(provider),
+      name: planDisplayName(provider, group),
       report,
       views,
       credits: report && hasActiveRateLimitCredits(report.credits) ? report.credits : undefined,
@@ -95,7 +95,20 @@ export function buildPlans(
       runtimes: group,
     });
   }
-  return plans.sort((a, b) => comparePlans(a.provider, b.provider));
+  return plans.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** In the order the agents that draw on them came; the plans nobody uses come last, by name. */
+export function orderPlans(plans: readonly Plan[], agents: readonly Agent[]): Plan[] {
+  const seats = agents
+    .filter((agent) => !agent.archived_at)
+    .sort((a, b) => a.created_at.localeCompare(b.created_at))
+    .map((agent) => agent.runtime_id);
+  const place = (plan: Plan) => {
+    const at = seats.findIndex((id) => plan.runtimes.some((runtime) => runtime.id === id));
+    return at < 0 ? seats.length : at;
+  };
+  return [...plans].sort((a, b) => place(a) - place(b) || a.name.localeCompare(b.name));
 }
 
 /** The plan with the least left; plans without a number come last. */
