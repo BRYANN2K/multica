@@ -6,6 +6,7 @@
  * `apps/desktop/test/task-frame-harness`.
  */
 
+import { NO_LINKS } from "@multica/core/delivery/client";
 import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { setApiInstance } from "@multica/core/api";
@@ -160,7 +161,7 @@ function trail(studio: number): TrailStudio[] {
 
 function client(): QueryClient {
   // Nothing is asked of a server: what the lights read is seeded below.
-  const api = new Proxy({}, { get: () => async () => [] }) as never;
+  const api = new Proxy({}, { get: (_, method) => async () => (method === "getIssueHandoffs" ? NO_LINKS : []) }) as never;
   setApiInstance(api);
   registerAuthStore(createAuthStore({ api, storage: { getItem: () => null, setItem() {}, removeItem() {} } }));
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity, refetchOnMount: false } } });
