@@ -102,6 +102,9 @@ export function DossierView({ issue, readOnly, guest, actionsElsewhere, besideCh
 
   const half = halves(dossier.sections);
   const areas = point?.audit?.areas ?? [];
+  // The areas stand for the section that says what is looked at, until somebody writes in it.
+  const before = dossier.sections[dossier.sections.findIndex((s) => s.kind === "findings") - 1];
+  const scope = areas.length > 0 && before?.kind === "list" && !before.body.trim() ? before : undefined;
   return (
     <div className="@container/view min-h-0 flex-1 overflow-y-auto">
       <div className="flex w-full flex-col gap-4 px-5.5 pt-4.5 pb-10">
@@ -115,10 +118,10 @@ export function DossierView({ issue, readOnly, guest, actionsElsewhere, besideCh
           </p>
         </header>
         {dossier.preamble && <FirstWords text={dossier.preamble} attachments={attachments} brief={besideChat} />}
-        {areas.length > 0 && <Areas issueId={issue.id} point={point!} kept={dossier.areas} disabled={!canWrite} />}
+        {areas.length > 0 && <Areas issueId={issue.id} title={scope?.title} point={point!} kept={dossier.areas} disabled={!canWrite} />}
         {dossier.sections.length === 0 && <p className="text-label text-muted-foreground">{t(($) => $.view.pick_start)}</p>}
         <div className="grid min-w-0 items-start gap-4 @2xl/view:grid-cols-2">
-          {dossier.sections.map((section) => (
+          {dossier.sections.filter((s) => s !== scope).map((section) => (
             <SectionCard
               key={section.key}
               issueId={issue.id}
@@ -132,7 +135,7 @@ export function DossierView({ issue, readOnly, guest, actionsElsewhere, besideCh
               attachments={attachments}
               className={cn(!half.has(section.key) && "@2xl/view:col-span-2")}
             >
-              {section.kind === "findings" && supported ? <Findings issue={issue} section={section} readOnly={!canWrite} /> : undefined}
+              {section.kind === "findings" && supported ? <Findings issue={issue} section={section} readOnly={!canWrite} actionsElsewhere={actionsElsewhere} /> : undefined}
             </SectionCard>
           ))}
         </div>
@@ -215,13 +218,13 @@ function StartBadge({ issueId, points, point, disabled }: { issueId: string; poi
   );
 }
 
-function Areas({ issueId, point, kept, disabled }: { issueId: string; point: StartingPoint; kept: readonly string[]; disabled: boolean }) {
+function Areas({ issueId, title, point, kept, disabled }: { issueId: string; title?: string; point: StartingPoint; kept: readonly string[]; disabled: boolean }) {
   const { t } = useT("dossier");
   const start = useStart(issueId);
   const areas = point.audit?.areas ?? [];
   const on = areas.filter((a) => kept.length === 0 || kept.includes(a.key)).map((a) => a.key);
   return (
-    <ViewBox icon={ScanLine} title={t(($) => $.audit.areas)} aside={t(($) => $.audit.areas_of, { kept: on.length, count: areas.length })}>
+    <ViewBox icon={ScanLine} title={title ?? t(($) => $.audit.areas)} aside={t(($) => $.audit.areas_of, { kept: on.length, count: areas.length })}>
       <AreaTiles
         areas={areas}
         kept={on}

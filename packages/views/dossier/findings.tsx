@@ -6,11 +6,12 @@
  * nothing but this report has changed.
  */
 
-import { useRef, useState, type CSSProperties } from "react";
+import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, clientErrorMessage } from "@multica/core/api";
 import { bySeverity, parseDossier, parseFindings, splitObjections, writeFindings, type Finding, type Severity } from "@multica/core/dossier";
+import { issueDossierOptions } from "@multica/core/dossier/queries";
 import type { IssueDossierSection } from "@multica/core/dossier/schema";
 import { useCreateDoc } from "@multica/core/docs";
 import { FINDINGS_PER_CALL, useMakeFindingTasks } from "@multica/core/delivery/mutations";
@@ -59,16 +60,80 @@ export function studioNamed(studios: readonly Studio[], names: ReadonlyMap<strin
   return studios.find((s) => [s.label, s.key, names.get(s.workflowId) ?? ""].some((n) => n.toLowerCase() === name));
 }
 
-export function Findings({ issue, section, readOnly }: { issue: Issue; section: IssueDossierSection; readOnly: boolean }) {
-  const { t } = useT("dossier");
+/** What an audit found in `body`, which of it became a task, and which still can. */
+function useFindingTasks(issue: Issue, body: string) {
   const wsId = useWorkspaceId();
-  const { body, change } = useSectionWriter(issue.id, section);
   const { studios, raw } = usePipelineStudios(issue.project_id);
-  const names = new Map(raw.map((s) => [s.workflow_id, s.workflow_name]));
   const findings = bySeverity(parseFindings(body));
-  const made = useQuery(issueLinksOptions(wsId, issue.id)).data;
+  const made = useQuery({ ...issueLinksOptions(wsId, issue.id), enabled: findings.length > 0 }).data;
+  const names = new Map(raw.map((s) => [s.workflow_id, s.workflow_name]));
   // The link names the task, not the finding: its title says which one it was.
   const taskOf = (f: Finding) => made?.came_out.find((l) => l.kind === "finding" && l.target.title === f.title)?.target;
+  const studioOf = (f: Finding) => studioNamed(studios, names, f.studio);
+  const left = findings.filter((f) => f.kept && !taskOf(f));
+  return {
+    studios,
+    findings,
+    taskOf,
+    studioOf,
+    left,
+    homeless: left.filter((f) => !studioOf(f)),
+    known: !!made,
+    supported: made?.supported !== false,
+  };
+}
+
+/** The findings as the report beside shows them: a tick there counts here at once. */
+function useFindingsBody(issue: Issue): string {
+  const wsId = useWorkspaceId();
+  const written = useMemo(() => parseDossier(issue.description).sections.find((s) => s.kind === "findings"), [issue.description]);
+  const { data } = useQuery({ ...issueDossierOptions(wsId, issue), enabled: !!written });
+  return written ? (data?.sections.find((s) => s.key === written.key) ?? written).body : "";
+}
+
+/** How many findings of a task's audit wait to become tasks. */
+export function useFindingsLeft(issue: Issue): number {
+  const body = useFindingsBody(issue);
+  const { left, known, supported, studios } = useFindingTasks(issue, body);
+  return known && supported && studios.length > 0 ? left.length : 0;
+}
+
+/** Makes the tasks of an audit from outside its report: the header's decision while some are left. */
+export function MakeFindingTasksButton({ issue }: { issue: Issue }) {
+  const { t } = useT("dossier");
+  const body = useFindingsBody(issue);
+  const { left, homeless, studioOf } = useFindingTasks(issue, body);
+  const [asking, setAsking] = useState(false);
+  return (
+    <>
+      <Button
+        size="sm"
+        disabled={left.length === 0 || homeless.length > 0}
+        title={homeless.length > 0 ? t(($) => $.audit.homeless, { count: homeless.length }) : undefined}
+        onClick={() => setAsking(true)}
+      >
+        {t(($) => $.audit.create, { count: left.length })}
+      </Button>
+      {asking && <CreateTasks issue={issue} findings={left.map((finding) => ({ finding, studio: studioOf(finding)! }))} onClose={() => setAsking(false)} />}
+    </>
+  );
+}
+
+export function Findings({
+  issue,
+  section,
+  readOnly,
+  actionsElsewhere = false,
+}: {
+  issue: Issue;
+  section: IssueDossierSection;
+  readOnly: boolean;
+  /** The header makes the tasks. */
+  actionsElsewhere?: boolean;
+}) {
+  const { t } = useT("dossier");
+  const { body, change } = useSectionWriter(issue.id, section);
+  const { studios, findings, taskOf, studioOf, left, homeless, supported } = useFindingTasks(issue, body);
   const [asking, setAsking] = useState(false);
   const patch = (id: string, with_: Partial<Finding>) =>
     void change((text) => {
@@ -77,10 +142,6 @@ export function Findings({ issue, section, readOnly }: { issue: Issue; section: 
     });
 
   if (findings.length === 0) return <ReadonlyContent content={splitObjections(section.body).rest} className="text-body" />;
-  const kept = findings.filter((f) => f.kept);
-  const left = kept.filter((f) => !taskOf(f));
-  const homeless = left.filter((f) => !studioNamed(studios, names, f.studio));
-  const supported = made?.supported !== false;
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
@@ -114,7 +175,7 @@ export function Findings({ issue, section, readOnly }: { issue: Issue; section: 
                 ) : (
                   <StudioChoice
                     studios={studios}
-                    chosen={studioNamed(studios, names, f.studio)}
+                    chosen={studioOf(f)}
                     label={t(($) => $.audit.studio_of, { name: f.title })}
                     disabled={readOnly || !f.kept}
                     onChoose={(studio) => patch(f.id, { studio: studio.label })}
@@ -127,9 +188,11 @@ export function Findings({ issue, section, readOnly }: { issue: Issue; section: 
       </ul>
       {!readOnly && studios.length > 0 && supported && (
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 pt-1">
-          <Button size="sm" disabled={left.length === 0 || homeless.length > 0} onClick={() => setAsking(true)}>
-            {t(($) => $.audit.create, { count: left.length })}
-          </Button>
+          {!actionsElsewhere && (
+            <Button size="sm" disabled={left.length === 0 || homeless.length > 0} onClick={() => setAsking(true)}>
+              {t(($) => $.audit.create, { count: left.length })}
+            </Button>
+          )}
           <p className="text-caption text-muted-foreground">
             {homeless.length > 0 ? t(($) => $.audit.homeless, { count: homeless.length }) : left.length === 0 ? t(($) => $.audit.none_left) : t(($) => $.audit.nothing_changed)}
           </p>
@@ -145,7 +208,7 @@ export function Findings({ issue, section, readOnly }: { issue: Issue; section: 
       {asking && (
         <CreateTasks
           issue={issue}
-          findings={left.map((finding) => ({ finding, studio: studioNamed(studios, names, finding.studio)! }))}
+          findings={left.map((finding) => ({ finding, studio: studioOf(finding)! }))}
           onClose={() => setAsking(false)}
         />
       )}

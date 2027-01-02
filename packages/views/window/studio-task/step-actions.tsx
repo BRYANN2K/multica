@@ -24,6 +24,7 @@ import { Button } from "@multica/ui/components/ui/button";
 import { ArrowRight, Check, Square, TriangleAlert, Undo2 } from "@multica/ui/icons";
 import { AskBackButton, PassTaskButton } from "../../delivery/pass-buttons";
 import { usePassing } from "../../delivery/use-passing";
+import { MakeFindingTasksButton, useFindingsLeft } from "../../dossier/findings";
 import { useTaskHold, useTaskWorkflow } from "../../issues/components/task-flow";
 import { useStatusLabel } from "../../issues/utils/status-label";
 import { workflowHistory } from "../../issues/utils/workflow-history";
@@ -56,6 +57,8 @@ export function StepActions({
   const workflow = useTaskWorkflow(issue);
   const held = !!useTaskHold(wsId, issue.id);
   const cancel = useCancelIssueRun(issue.id);
+  // An audit's first decision: until its findings are tasks, the other ways out stand back.
+  const audited = useFindingsLeft(issue) > 0;
   const finished = ["done", "closed"].includes(categoryOf(issue.status));
   const idle = finished || issue.status === "backlog";
 
@@ -104,14 +107,15 @@ export function StepActions({
           <TaskMerge issue={issue} pull={left} compact />
         </>
       ) : standing.mine && !held ? (
-        <Exits issue={issue} workflow={workflow} timeline={timeline} tasks={tasks} canvas={canvas} />
+        <Exits issue={issue} workflow={workflow} timeline={timeline} tasks={tasks} canvas={canvas} quiet={audited} />
       ) : canvas && !idle && !held ? (
         // A frame can be read and approved while its agent works on the next one.
         <Exits issue={issue} workflow={workflow} timeline={timeline} tasks={tasks} canvas working />
       ) : !finished && isDossier(issue.description) ? (
         // What a dossier holds can be decided on at any time, also while its agent works.
-        <PassTaskButton issue={issue} variant="default" />
+        <PassTaskButton issue={issue} variant={audited ? "outline" : "default"} />
       ) : null}
+      {audited && <MakeFindingTasksButton issue={issue} />}
     </>
   );
 }
@@ -123,11 +127,14 @@ function Exits({
   tasks,
   canvas,
   working = false,
+  quiet = false,
 }: {
   issue: Issue;
   canvas: boolean;
   /** The step is not the person's yet: it is not sent back from here. */
   working?: boolean;
+  /** Another decision comes first. */
+  quiet?: boolean;
   workflow: ReturnType<typeof useTaskWorkflow>;
   timeline: Parameters<typeof workflowHistory>[0]["timeline"];
   tasks: Parameters<typeof workflowHistory>[0]["tasks"];
@@ -173,12 +180,12 @@ function Exits({
           {t(($) => $.decision.approve)}
         </Button>
       ) : next ? (
-        <Button size="sm" variant={ends && canPass ? "outline" : "default"} title={words.onHint} disabled={update.isPending} onClick={() => move(next)}>
+        <Button size="sm" variant={quiet || (ends && canPass) ? "outline" : "default"} title={words.onHint} disabled={update.isPending} onClick={() => move(next)}>
           {words.onHint ? <Check /> : <ArrowRight />}
           {words.on}
         </Button>
       ) : null}
-      {(passes || isDossier(text)) && <PassTaskButton issue={issue} variant={passes && !canvas ? "default" : "outline"} />}
+      {(passes || isDossier(text)) && <PassTaskButton issue={issue} variant={passes && !canvas && !quiet ? "default" : "outline"} />}
       {approving && approvable && (
         <ApproveDialog
           issue={issue}
