@@ -61,13 +61,41 @@ const HERE: ReadonlySet<Mark["state"]> = new Set(["current", "waiting", "held", 
 
 const BAR: Partial<Record<Mark["state"], string>> = {
   passed: "bg-(--studio)/55",
-  unknown: "border border-dashed border-border",
+};
+
+/** Pixels between two marks, as `gap-1`. */
+const GAP = 4;
+/** Where the round ends of a mark begin. */
+const END = 2.5;
+
+/**
+ * The dashed outlines of a studio nothing is known of, all in one element. A
+ * dashed round border is a path drawn for each mark on each frame, and a screen
+ * of tracks holds hundreds: three gradients, repeated, cost next to nothing.
+ */
+const unknownMarks = (count: number): CSSProperties => {
+  const wide = `calc((100% - ${GAP * (count - 1)}px) / ${count} - 0.02px)`;
+  const inner = `calc((100% - ${(GAP + 2 * END) * (count - 1)}px) / ${count} - 0.02px)`;
+  const dashes = "repeating-linear-gradient(90deg, var(--border) 0 3px, transparent 3px 5px)";
+  const ends = "linear-gradient(90deg, var(--border) 1px, transparent 1px calc(100% - 1px), var(--border) calc(100% - 1px))";
+  return {
+    minWidth: count * 4 + GAP * (count - 1),
+    paddingInline: END,
+    backgroundImage: `${dashes}, ${dashes}, ${ends}`,
+    backgroundSize: `${inner} 1px, ${inner} 1px, ${wide} 3px`,
+    backgroundPosition: "0 0, 0 100%, 0 50%",
+    backgroundRepeat: "space no-repeat",
+    backgroundOrigin: "content-box, content-box, border-box",
+  };
 };
 
 /** One small mark per step of a studio, the current one as its chip. */
 export function Marks({ marks, names, facts, current }: { marks: readonly Mark[]; names: (key: string) => string; facts: TaskFacts; current: boolean }) {
   // The current step is the one a task stands on, whatever stops it there.
   const at = current ? marks.findIndex((m) => HERE.has(m.state)) : -1;
+  // Nothing says the task was in this studio: then that holds for each of its steps.
+  const unknown = marks.length > 0 && marks.every((m) => m.state === "unknown");
+  if (unknown) return <i aria-hidden data-state="unknown" data-steps={marks.length} className="block h-1.75" style={unknownMarks(marks.length)} />;
   return (
     <span aria-hidden className="flex min-w-0 items-center gap-1">
       {marks.map((mark, i) =>

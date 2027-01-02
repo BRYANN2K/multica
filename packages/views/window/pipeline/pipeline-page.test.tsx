@@ -54,9 +54,9 @@ describe("tracks", () => {
     mount({ studios, tasks: spread(count * 2, studios) });
     await ready();
     expect(headings()).toEqual(studios.map((s) => `${s.name}2`));
-    // One mark per step of each studio, on every line.
-    const marks = rows()[0]!.querySelectorAll("[data-state]");
-    expect(marks.length).toBe(count * 2);
+    // One mark per step of each studio, on every line; a studio nothing is known of draws its own in one.
+    const marks = [...rows()[0]!.querySelectorAll<HTMLElement>("[data-state]")];
+    expect(marks.reduce((sum, mark) => sum + Number(mark.dataset.steps ?? 1), 0)).toBe(count * 2);
   });
 
   it("shows the one workflow of a project without a pipeline", async () => {
@@ -79,7 +79,8 @@ describe("tracks", () => {
     expect(continued.querySelectorAll('[title="Maquette: from ESS-41"] [data-state="passed"]')).toHaveLength(7);
     // Nothing links it to the first studio: nothing is said to be passed there.
     const first = within(continued).getByTitle("Esquisse: no linked task");
-    expect(first.querySelectorAll('[data-state="unknown"]')).toHaveLength(6);
+    const unknown = [...first.querySelectorAll<HTMLElement>('[data-state="unknown"]')];
+    expect(unknown.map((marks) => marks.dataset.steps)).toEqual(["6"]);
     expect(first.querySelector('[data-state="passed"]')).toBeNull();
   });
 
