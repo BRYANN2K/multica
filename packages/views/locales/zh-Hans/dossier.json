@@ -196,7 +196,7 @@
     "greeting_hint": "也可以粘贴链接、图片或收到的消息。",
     "other": "其他起点",
     "begin": "开始",
-    "begin_hint": "会创建一个任务，并开始它的第一步。",
+    "begin_hint": "会创建一个任务，并开始工作。",
     "placeholder": "是关于什么的？",
     "links": "已关联的 issue",
     "link": "关联其他工具中的 issue",

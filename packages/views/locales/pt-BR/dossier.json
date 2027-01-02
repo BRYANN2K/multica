@@ -196,7 +196,7 @@
     "greeting_hint": "Você também pode colar um link, uma imagem ou uma mensagem que recebeu.",
     "other": "Outros pontos de partida",
     "begin": "Começar",
-    "begin_hint": "Uma tarefa é criada e sua primeira etapa começa.",
+    "begin_hint": "Uma tarefa é criada e o trabalho começa.",
     "placeholder": "Do que se trata?",
     "links": "Issues vinculadas",
     "link": "Vincular uma issue de outra ferramenta",
