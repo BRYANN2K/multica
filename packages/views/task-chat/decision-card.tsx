@@ -8,6 +8,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { useWorkspaceId } from "@multica/core/hooks";
+import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import { workflowStep } from "@multica/core/issue-workflows";
 import { useUpdateIssue } from "@multica/core/issues/mutations";
 import { useSendBackStore } from "@multica/core/panel";
@@ -15,6 +16,7 @@ import type { Issue, IssueStatus, IssueWorkflow } from "@multica/core/types";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { Button } from "@multica/ui/components/ui/button";
 import { ArrowRight, Check, Undo2 } from "@multica/ui/icons";
+import { PassTaskButton } from "../delivery/pass-buttons";
 import { ReadonlyContent } from "../editor";
 import { useStatusLabel } from "../issues/utils/status-label";
 import { ApproveDialog } from "../projects/components/plan/approve-dialog";
@@ -34,6 +36,7 @@ export function DecisionCard({
   const { t } = useT("taskchat");
   const wsId = useWorkspaceId();
   const stepName = useStatusLabel(wsId);
+  const { categoryOf } = useIssueStatuses(wsId);
   const { getActorName } = useActorName();
   const { next, back, starterOf, target } = useExits(issue, workflow, been);
   const update = useUpdateIssue();
@@ -82,6 +85,8 @@ export function DecisionCard({
               : t(($) => $.decision.move, { step: stepName(next) })}
           </Button>
         ) : null}
+        {/* At the end of its studio a task is passed on rather than closed. */}
+        {(!next || ["done", "closed"].includes(categoryOf(next))) && <PassTaskButton issue={issue} />}
       </div>
       {approving && approvable && (
         <ApproveDialog

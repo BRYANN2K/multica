@@ -67,6 +67,7 @@ import type { UseIssueActionsResult } from "./use-issue-actions";
 import { InboxRestoreMenuItem } from "./inbox-restore";
 import { IssueFactoryMenuItems } from "./issue-actions-factory-items";
 import { IssueSnoozeMenuItem } from "./issue-snooze-menu";
+import { PassMenuItems } from "../../delivery/pass-buttons";
 import { PluginHookMenuItems, PluginModalMenuItems } from "../../plugins";
 import { useLocale, useT } from "../../i18n";
 
@@ -265,6 +266,7 @@ export function IssueActionsMenuItems({
             <Plus className="h-3.5 w-3.5" />
             {t(($) => $.actions.create_sub_issue)}
           </P.Item>
+          <PassMenuItems issue={issue} primitives={P} />
           <QuickActionsSub issueId={issue.id} primitives={P} />
 
           <P.Separator />

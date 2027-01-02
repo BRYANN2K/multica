@@ -96,6 +96,8 @@
     "./window": "./window/index.ts",
     "./window/studio": "./window/studio/index.ts",
     "./window/task-frame": "./window/task-frame/index.ts",
+    "./delivery": "./delivery/index.ts",
+    "./delivery/harness": "./delivery/harness.tsx",
     "./window/task-view": "./window/task-view/index.ts",
     "./window/task-view/harness": "./window/task-view/harness.tsx",
     "./window/task-frame/harness": "./window/task-frame/harness.tsx",
