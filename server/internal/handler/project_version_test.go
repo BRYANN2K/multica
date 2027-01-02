@@ -394,6 +394,24 @@ func TestVersionFailureHalfwayWritesNothing(t *testing.T) {
 	if after := fx.written(t); after != before {
 		t.Fatalf("written: %s -> %s", before, after)
 	}
+	// Heard of again, the version gets the stop it reached, once. A change that
+	// went straight online is not told twice.
+	testPool.Exec(context.Background(), "DROP FUNCTION "+name+"() CASCADE")
+	dbfx.Exec(t, `UPDATE project_version SET created_at = $1 WHERE project_id = $2`, minuteAt(1), fx.projectID)
+	again := []merge{
+		{number: 2, title: "Bogen", head: "becken", base: "trocken/halle", minute: 2},
+		{number: 3, title: "Riss geflickt", head: "fix/3", base: "schaufenster", minute: 3},
+	}
+	fx.merge(t, again...)
+	read := fx.read(t)
+	if len(read.Versions) != 1 || arrivalsOf(read.Versions[0].Arrivals) != "trocken/halle#2" {
+		t.Fatalf("versions = %+v", read.Versions)
+	}
+	once := fx.written(t)
+	fx.merge(t, again...)
+	if after := fx.written(t); after != once {
+		t.Errorf("written again: %s -> %s", once, after)
+	}
 }
 
 func TestVersionHotfixAndReverts(t *testing.T) {

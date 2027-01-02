@@ -33,6 +33,22 @@ const (
 
 // ViewKinds are the views a step can open with, named for what they show.
 // The clients hold the same list (packages/core/factory/step-view.ts).
+const (
+	viewChanges  = "changes"
+	viewCriteria = "criteria"
+	viewPreview  = "preview"
+	viewReview   = "review"
+	viewRelease  = "release"
+)
+
+// MetadataUserChange is the metadata key of an issue that holds, in one
+// sentence, what changes for the person who uses the product.
+const MetadataUserChange = "user_change"
+
+// SectionCustomers is the key of the description's section that holds what
+// customers will read of a version.
+const SectionCustomers = "customers"
+
 var ViewKinds = []string{"document", "changes", "criteria", "preview", "review", "release", "dossier", "canvas"}
 
 const (

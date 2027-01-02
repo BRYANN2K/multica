@@ -526,11 +526,12 @@
       "delivered": "Entregáveis"
     },
     "criteria": {
-      "title": "Critérios e suas provas",
+      "title": "Critérios, testados de verdade",
       "lead": "Cada critério do pedido, a prova dada e o veredito.",
       "box": "Critérios",
       "none": "Esta tarefa não traz critérios.",
-      "none_hint": "Os critérios são as linhas AC numeradas do pedido."
+      "none_hint": "Os critérios são as linhas AC numeradas do pedido.",
+      "lead_agent": "{{agent}} testa cada critério no aplicativo e guarda a prova."
     },
     "changes": {
       "list": "Arquivos alterados",
@@ -567,19 +568,19 @@
       "try": "O que testar",
       "try_none": "Nada diz o que testar: a tarefa não traz critérios.",
       "environment": "Este ambiente",
-      "declared": "Declarado pelo repositório",
-      "detected": "Encontrado rodando na pasta de uma execução",
       "expires": "Para sozinho em {{time}}",
-      "machine": "Em {{machine}}"
+      "sandbox": "Este sandbox",
+      "ready": "Pronto",
+      "alone": "Somente esta tarefa",
+      "alone_note": "Nada mais roda nele",
+      "shared": "Compartilhado com outras tarefas"
     },
     "review": {
-      "title": "O que revisar",
-      "lead": "O que muda, os critérios, o que o agente decidiu sozinho, os arquivos e as verificações.",
+      "title": "Para revisar em um minuto",
+      "lead": "O que mudou de lugar, o que isso altera e o que o agente decidiu sozinho.",
       "which": "Pull request",
       "what": "O que muda para o usuário",
-      "no_summary": "Nada registrado diz o que muda para o usuário.",
       "decided": "Decidido sem você",
-      "none_declared": "O agente não declarou nenhuma escolha própria.",
       "held": "{{held}} de {{total}}",
       "checks": "Verificações",
       "passing": "Passando",
@@ -601,7 +602,22 @@
       "found": "O que foi encontrado",
       "all_held": "Todos atendidos",
       "all_held_proved": "Todos atendidos, com provas",
-      "found_by": "Encontrado por {{name}}"
+      "found_by": "Encontrado por {{name}}.",
+      "lead_alone": "Criada, corrigida e verificada sem você, desde {{time}}.",
+      "pictures_one": "Ver a captura",
+      "pictures_other": "Ver as {{count}} capturas",
+      "decided_by": "Decidido por {{agent}}, sem você",
+      "files_one": "{{count}} arquivo",
+      "files_other": "{{count}} arquivos",
+      "changed": "O que mudou",
+      "verified": "Verificado",
+      "checks_ok": "As verificações passam",
+      "cases_one": "{{count}} caso surpresa testado",
+      "cases_other": "{{count}} casos surpresa testados",
+      "found_rule": "O detalhe fica aqui, nunca na pull request.",
+      "found_more": "Ler o detalhe",
+      "pull": "Pull request #{{number}}",
+      "pull_to": "Pull request #{{number}} para {{branch}}"
     },
     "release": {
       "title": "Onde está o código",
@@ -751,6 +767,18 @@
       "next_not_approved": "{{screen}}: não aprovada",
       "next_missing": "{{screen}}: {{state}} não desenhado",
       "next_unread": "Não foi possível ler as telas do canvas de design"
+    },
+    "cases": {
+      "title": "Casos surpresa",
+      "running": "Em andamento",
+      "todo": "A testar",
+      "blocks": "Bloqueia",
+      "broke_by": "O que {{agent}} quebrou",
+      "broke": "O que quebrou",
+      "tried_by": "O que {{agent}} tentou",
+      "tried": "O que foi tentado",
+      "to_see": "{{count}} para ver",
+      "annoys": "O que incomoda"
     }
   },
   "task_sheet": {

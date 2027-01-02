@@ -190,7 +190,8 @@
     "previous_gone": "{{branch}}의 이전 버전에는 더 이상 작업이 없습니다.",
     "no_previous": "{{branch}}에 알려진 이전 버전이 없습니다.",
     "undo": "{{branch}}: #{{number}} 되돌리기",
-    "written": "작업에 적힌 내용"
+    "written": "작업에 적힌 내용",
+    "customers": "고객이 읽을 내용"
   },
   "links": {
     "from": "출처",

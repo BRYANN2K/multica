@@ -479,6 +479,8 @@ func (h *Handler) syncOneDaemonLocalGitHubPR(
 	if state == "merged" && prevState != "merged" {
 		h.noteRelease(completeCtx, pr, ownerUUID)
 		h.noteAutomationMerge(completeCtx, pr.ID)
+	} else if state == "merged" {
+		h.noteLateArrival(completeCtx, pr, ownerUUID)
 	}
 	h.publish(protocol.EventPullRequestUpdated, uuidToString(ws.ID), "system", "", map[string]any{
 		"pull_request":     githubPullRequestToResponse(pr, true),

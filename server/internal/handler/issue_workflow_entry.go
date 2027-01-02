@@ -408,6 +408,7 @@ func (h *Handler) workflowBriefInput(ctx context.Context, issue db.Issue, def is
 		Workflow:        def.ForLane(issue.LaneKey.String, issue.Status),
 		ProjectName:     project.Title,
 		StatusKey:       issue.Status,
+		Rule:            h.findingRule(ctx, issue),
 		IssueIdentifier: h.getIssuePrefix(ctx, issue.WorkspaceID) + "-" + strconv.Itoa(int(issue.Number)),
 		StatusName: func(key string) string {
 			return resolver.Name(ctx, h.Queries, key)

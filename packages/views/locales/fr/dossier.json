@@ -43,7 +43,10 @@
     "contract_new": "Nouveau champ",
     "contract_remove": "Retirer {{name}}",
     "contract_key": "Une partie du dossier de clé « {{key}} » le remplit.",
-    "contract_invalid": "Chaque champ doit avoir un nom et sa propre clé."
+    "contract_invalid": "Chaque champ doit avoir un nom et sa propre clé.",
+    "contract_source": "Ce qui le remplit",
+    "contract_source_none": "La personne qui transmet",
+    "contract_source_screens": "Les écrans approuvés"
   },
   "kind": {
     "text": "Texte",

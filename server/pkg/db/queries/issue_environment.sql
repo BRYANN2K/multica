@@ -8,12 +8,12 @@ WHERE task_id = $1 AND ended_at IS NULL;
 INSERT INTO issue_environment (
     workspace_id, issue_id, task_id, runtime_id, agent_id, local_key, source,
     kind, repo, name, label, url, port, state, detail, started_at, expires_at, ended_at,
-    excerpt, controllable
+    excerpt, controllable, alone, data
 ) VALUES (
     @workspace_id, @issue_id, @task_id, @runtime_id, @agent_id, @local_key, @source,
     @kind, @repo, @name, @label, @url, @port, @state, @detail, @started_at, @expires_at,
     CASE WHEN @state::text IN ('exited', 'stopped') THEN now() END,
-    @excerpt, @controllable
+    @excerpt, @controllable, sqlc.narg('alone'), @data
 )
 ON CONFLICT (task_id, local_key) DO UPDATE SET
     source = EXCLUDED.source,
@@ -27,6 +27,8 @@ ON CONFLICT (task_id, local_key) DO UPDATE SET
     detail = EXCLUDED.detail,
     excerpt = EXCLUDED.excerpt,
     controllable = EXCLUDED.controllable,
+    alone = EXCLUDED.alone,
+    data = EXCLUDED.data,
     started_at = EXCLUDED.started_at,
     expires_at = EXCLUDED.expires_at,
     last_seen_at = now(),

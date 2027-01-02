@@ -54,6 +54,9 @@ type IssueEnvironmentReport struct {
 	ExpiresAt *time.Time `json:"expires_at"`
 	// Excerpt is the last lines a crashed environment printed.
 	Excerpt string `json:"excerpt,omitempty"`
+	// Alone and Data are what the repository declares of it.
+	Alone *bool  `json:"alone,omitempty"`
+	Data  string `json:"data,omitempty"`
 }
 
 type ReportTaskEnvironmentsRequest struct {
@@ -94,6 +97,8 @@ type IssueEnvironmentResponse struct {
 	ExpiresAt    *string `json:"expires_at"`
 	LastSeenAt   string  `json:"last_seen_at"`
 	EndedAt      *string `json:"ended_at"`
+	Alone        *bool   `json:"alone"`
+	Data         string  `json:"data"`
 	Controllable bool    `json:"controllable"`
 	// CanControl says whether the caller may stop or restart it.
 	CanControl bool `json:"can_control"`
@@ -124,8 +129,9 @@ func validateIssueEnvironmentReport(env *IssueEnvironmentReport, now time.Time) 
 	env.Label = strings.TrimSpace(env.Label)
 	env.URL = strings.TrimSpace(env.URL)
 	env.Repo = strings.TrimSpace(env.Repo)
+	env.Data = strings.TrimSpace(util.SanitizeTextForPostgres(env.Data))
 	if env.Source != "config" {
-		env.Repo = ""
+		env.Repo, env.Alone, env.Data = "", nil, ""
 	}
 	// A daemon older than kinds sends none, and one newer than this server may
 	// send a kind it does not know; both are shown as a server.
@@ -143,6 +149,8 @@ func validateIssueEnvironmentReport(env *IssueEnvironmentReport, now time.Time) 
 		return "name must be 1-64 characters"
 	case utf8.RuneCountInString(env.Label) > 120:
 		return "label must be at most 120 characters"
+	case utf8.RuneCountInString(env.Data) > 120:
+		return "data must be at most 120 characters"
 	case len(env.Repo) > maxDeclaredEnvironmentRepoLen:
 		return "repo too long"
 	case env.Port < 0 || env.Port > 65535:
@@ -259,6 +267,8 @@ func (h *Handler) ReportTaskEnvironments(w http.ResponseWriter, r *http.Request)
 			Detail:       env.Detail,
 			Excerpt:      env.Excerpt,
 			Controllable: req.Controllable,
+			Alone:        util.PtrToBool(env.Alone),
+			Data:         env.Data,
 			StartedAt:    pgtype.Timestamptz{Time: env.StartedAt, Valid: true},
 		}
 		if env.Port > 0 {
@@ -274,7 +284,7 @@ func (h *Handler) ReportTaskEnvironments(w http.ResponseWriter, r *http.Request)
 		}
 		prev, wasOpen := open[env.Key]
 		if !wasOpen || prev.State != env.State || prev.Kind != env.Kind || prev.Repo != env.Repo || prev.Url != env.URL || prev.Label != env.Label || prev.Detail != env.Detail ||
-			prev.Excerpt != env.Excerpt || prev.Controllable != req.Controllable {
+			prev.Excerpt != env.Excerpt || prev.Controllable != req.Controllable || prev.Alone != util.PtrToBool(env.Alone) || prev.Data != env.Data {
 			changed = true
 		}
 	}
@@ -318,7 +328,7 @@ func issueEnvironmentSnapshotStored(open map[string]db.IssueEnvironment, envs []
 		row, ok := open[env.Key]
 		if !ok || row.Source != env.Source || row.Kind != env.Kind || row.Repo != env.Repo || row.Name != env.Name ||
 			row.Label != env.Label || row.Url != env.URL || row.State != env.State || row.Detail != env.Detail ||
-			row.Excerpt != env.Excerpt || row.Controllable != controllable {
+			row.Excerpt != env.Excerpt || row.Controllable != controllable || row.Alone != util.PtrToBool(env.Alone) || row.Data != env.Data {
 			return false
 		}
 		if row.Port.Valid != (env.Port > 0) || (env.Port > 0 && row.Port.Int32 != int32(env.Port)) {
@@ -522,6 +532,8 @@ func issueEnvironmentToResponse(row db.IssueEnvironment, runtimes map[string]db.
 		Excerpt:      row.Excerpt,
 		StartedAt:    timestampToString(row.StartedAt),
 		ExpiresAt:    timestampToPtr(row.ExpiresAt),
+		Alone:        util.BoolToPtr(row.Alone),
+		Data:         row.Data,
 		LastSeenAt:   timestampToString(lastSeen),
 		EndedAt:      timestampToPtr(row.EndedAt),
 		Controllable: row.Controllable,

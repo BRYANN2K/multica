@@ -88,7 +88,7 @@ func newStudioLine(t *testing.T, n int) studioLineFixture {
 		}
 		patch := map[string]any{
 			"handed_status_key": studio.handed,
-			"contract_fields":   []map[string]any{{"key": "wette", "name": "Wette"}, {"key": "frist", "name": "締め切り"}},
+			"contract_fields":   []map[string]any{{"key": "wette", "name": "Wette", "source": "screens"}, {"key": "frist", "name": "締め切り"}},
 		}
 		testutil.Call(t, testHandler.UpdateIssueWorkflow, withURLParam(workflowRequest("PATCH", "/api/issue-workflows/"+created.ID, patch), "id", created.ID)).
 			Want(http.StatusOK).JSON(&studio.workflow)
@@ -497,7 +497,7 @@ func TestPassingFieldsSurviveAnOlderClient(t *testing.T) {
 	url := "/api/issue-workflows/" + studio.workflow.ID
 	check := func(wf IssueWorkflowResponse) {
 		t.Helper()
-		if wf.HandedStatusKey != studio.handed || len(wf.ContractFields) != 2 {
+		if wf.HandedStatusKey != studio.handed || len(wf.ContractFields) != 2 || wf.ContractFields[0].Source != "screens" {
 			t.Fatalf("handed = %q, fields = %+v", wf.HandedStatusKey, wf.ContractFields)
 		}
 	}

@@ -43,7 +43,10 @@
     "contract_new": "New field",
     "contract_remove": "Remove {{name}}",
     "contract_key": "A dossier section with the key “{{key}}” fills it.",
-    "contract_invalid": "Each field needs a name and a key of its own."
+    "contract_invalid": "Each field needs a name and a key of its own.",
+    "contract_source": "What fills it",
+    "contract_source_none": "Whoever passes the task",
+    "contract_source_screens": "The approved screens"
   },
   "kind": {
     "text": "Text",

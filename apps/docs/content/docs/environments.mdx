@@ -66,6 +66,8 @@ The command waits until the environment answers, then prints its URL. The enviro
 | `ready` | No | Same as `url` | Address checked until it answers with any status below 500 (a 404 counts). With no `ready` and no `url`, the environment counts as running as soon as `start` launches. |
 | `stop` | No | | Command run before the daemon signals the processes. Use it when `start` creates something its processes don't own, such as containers. |
 | `ttl` | No | `24h` | How long it runs before it is stopped, from `1m` to `168h`. Use `s`, `m`, or `h`; `7d` is not accepted. |
+| `alone` | No |  | Whether it runs only this issue's work (`true`) or is shared with others (`false`). Left out, nothing is said. |
+| `data` | No |  | What it is filled with, in the words your team reads, up to 120 characters. For example `Demo data`. |
 
 The environment's name is the part after `environments.`: lowercase letters, digits, `-`, and `_`, at most 40 characters, starting with a letter or digit.
 

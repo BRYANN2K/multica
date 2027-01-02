@@ -295,7 +295,11 @@
     "count_one": "{{count}} критерий",
     "count_other": "{{count}} критерия",
     "count_few": "{{count}} критерия",
-    "count_many": "{{count}} критериев"
+    "count_many": "{{count}} критериев",
+    "playing": "Проверяется",
+    "to_play": "Ещё не проверено",
+    "playing_now": "Идёт проверка",
+    "held_playing": "Выполнено: {{met}}, проверяется: {{count}}"
   },
   "train": {
     "open": "Собрать поезд",

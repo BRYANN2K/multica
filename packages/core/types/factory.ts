@@ -192,7 +192,8 @@ export interface FactorySummary {
   working: number;
 }
 
-export type VerdictResult = "pass" | "fail" | "unknown";
+/** `running`: somebody is checking it now. */
+export type VerdictResult = "pass" | "fail" | "unknown" | "running";
 
 /** A criterion checked on a task. `GET|PUT /api/issues/{id}/verdicts` */
 export interface IssueVerdict {
@@ -209,6 +210,16 @@ export interface IssueVerdict {
   /** Failures in a row on this criterion. */
   failures: number;
   updated_at: string;
+}
+
+/**
+ * Tried beyond the criteria, or what works and bothers whoever uses it. The
+ * same list as the verdicts, apart from them.
+ */
+export interface IssueCase extends IssueVerdict {
+  kind: "case" | "annoyance";
+  /** The task cannot go on with this failure. */
+  blocking: boolean;
 }
 
 /** Counts of the mode switch. `GET /api/window/counts` */

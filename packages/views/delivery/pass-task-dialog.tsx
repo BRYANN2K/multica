@@ -10,7 +10,7 @@
 import { useRef, type CSSProperties, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { contractCriteria, passingOf, receivedContract, toLines, uncheckedOf } from "@multica/core/delivery/contract";
+import { contractCriteria, passingOf, receivedContract, sourcedValue, toLines, uncheckedOf } from "@multica/core/delivery/contract";
 import { usePassDraftStore } from "@multica/core/delivery/drafts";
 import { usePassIssue } from "@multica/core/delivery/mutations";
 import type { ContractCriterion, ContractInput, PassResult } from "@multica/core/delivery/types";
@@ -20,7 +20,7 @@ import { useWorkspaceId } from "@multica/core/hooks";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import { issueDetailOptions, issueTimelineOptions } from "@multica/core/issues/queries";
 import { useWorkspacePaths, issueRouteRef } from "@multica/core/paths";
-import type { FactoryWorkflow, Issue, TimelineEntry } from "@multica/core/types";
+import type { ContractField, FactoryWorkflow, Issue, TimelineEntry } from "@multica/core/types";
 import { isImeComposing } from "@multica/core/utils";
 import { Button } from "@multica/ui/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@multica/ui/components/ui/dialog";
@@ -148,14 +148,15 @@ function PassForm({ issue, passing, pass, onClose }: { issue: Issue; passing: Pa
   const lane = lanes.some((l) => l.key === draft?.laneKey) ? draft!.laneKey! : "";
   const decided = draft?.decided ?? lines(received?.decided, design.contract?.decided);
   const notChecked = draft?.notChecked ?? lines(uncheckedOf(criteria), design.contract?.not_checked);
-  const fieldValue = (key: string) => draft?.fields?.[key] ?? received?.fields.find((f) => f.key === key)?.value ?? "";
+  const fieldValue = (field: ContractField) =>
+    draft?.fields?.[field.key] ?? (sourcedValue(field, design.contract?.links ?? []) || (received?.fields.find((f) => f.key === field.key)?.value ?? ""));
   // The text is the proof of what leaves: nothing goes before it was read.
   const loading = timeline.isPending || pulls.isLoading || design.loading;
 
   const submit = () => {
     if (!target || loading || sending.current || pass.isPending) return;
     sending.current = true;
-    const values = Object.fromEntries(fields.map((f) => [f.key, fieldValue(f.key).trim()]).filter(([, value]) => value));
+    const values = Object.fromEntries(fields.map((f) => [f.key, fieldValue(f).trim()]).filter(([, value]) => value));
     const contract: ContractInput = {
       // Without criteria of its own the task keeps those it received.
       ...(stated.length > 0 ? { criteria: stated } : {}),
@@ -228,7 +229,7 @@ function PassForm({ issue, passing, pass, onClose }: { issue: Issue; passing: Pa
                 <Words
                   key={field.key}
                   label={field.name}
-                  value={fieldValue(field.key)}
+                  value={fieldValue(field)}
                   disabled={pass.isPending}
                   onChange={(value) => change(issue.id, { fields: { ...draft?.fields, [field.key]: value } })}
                 />

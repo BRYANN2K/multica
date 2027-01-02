@@ -253,7 +253,11 @@
     "col_verdict": "Verdict",
     "not_yet": "Not yet",
     "count_one": "{{count}} criterion",
-    "count_other": "{{count}} criteria"
+    "count_other": "{{count}} criteria",
+    "playing": "In progress",
+    "to_play": "To play",
+    "playing_now": "Being tried",
+    "held_playing": "{{met}} met, {{count}} in progress"
   },
   "train": {
     "open": "Prepare a train",

@@ -121,14 +121,15 @@ ORDER BY position, created_at, id;
 -- failures counts the fails in a row on the criterion; unknown leaves it.
 INSERT INTO issue_verdict (
     workspace_id, issue_id, criterion, criterion_key, position, result, note,
-    status_key, author_type, author_id, failures
+    status_key, author_type, author_id, failures, kind, blocking
 )
 SELECT i.workspace_id, i.id, sqlc.arg('criterion')::text, sqlc.arg('criterion_key')::text,
        COALESCE(sqlc.narg('position')::integer,
                 (SELECT COALESCE(MAX(v.position) + 1, 0) FROM issue_verdict v WHERE v.issue_id = i.id)),
        sqlc.arg('result')::text, sqlc.arg('note')::text, i.status,
        sqlc.arg('author_type')::text, sqlc.arg('author_id')::uuid,
-       CASE WHEN sqlc.arg('result')::text = 'fail' THEN 1 ELSE 0 END
+       CASE WHEN sqlc.arg('result')::text = 'fail' THEN 1 ELSE 0 END,
+       sqlc.arg('kind')::text, sqlc.arg('blocking')::boolean
 FROM issue i
 WHERE i.id = sqlc.arg('issue_id')::uuid
   AND i.workspace_id = sqlc.arg('workspace_id')::uuid
@@ -141,6 +142,7 @@ ON CONFLICT (issue_id, criterion_key) DO UPDATE SET
     status_key = excluded.status_key,
     author_type = excluded.author_type,
     author_id = excluded.author_id,
+    blocking = excluded.blocking,
     failures = CASE excluded.result
         WHEN 'fail' THEN issue_verdict.failures + 1
         WHEN 'pass' THEN 0

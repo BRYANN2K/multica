@@ -43,7 +43,10 @@
     "contract_new": "Новое поле",
     "contract_remove": "Убрать {{name}}",
     "contract_key": "Его заполняет раздел досье с ключом «{{key}}».",
-    "contract_invalid": "У каждого поля должны быть название и свой ключ."
+    "contract_invalid": "У каждого поля должны быть название и свой ключ.",
+    "contract_source": "Чем заполняется",
+    "contract_source_none": "Тот, кто передаёт задачу",
+    "contract_source_screens": "Одобренные экраны"
   },
   "kind": {
     "text": "Текст",

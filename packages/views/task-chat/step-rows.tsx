@@ -123,7 +123,8 @@ export function VerdictRow({ authorType, authorId, verdicts }: { authorType: str
       </div>
       <ul className="flex flex-col gap-1">
         {verdicts.map((verdict) => {
-          const { icon: Icon, tone } = VERDICT[verdict.result] ?? VERDICT.unknown;
+          const result = verdict.result === "running" ? "unknown" : verdict.result;
+          const { icon: Icon, tone } = VERDICT[result] ?? VERDICT.unknown;
           return (
             <li key={verdict.id} className="flex min-w-0 items-start gap-2 text-caption">
               <Icon aria-hidden className={cn("mt-px size-3.5 shrink-0", tone)} />
@@ -131,7 +132,7 @@ export function VerdictRow({ authorType, authorId, verdicts }: { authorType: str
                 {verdict.criterion}
                 {verdict.note && <span className="block text-muted-foreground">{verdict.note}</span>}
               </span>
-              <span className={cn("shrink-0", tone)}>{t(($) => $.verdict[verdict.result])}</span>
+              <span className={cn("shrink-0", tone)}>{t(($) => $.verdict[result])}</span>
             </li>
           );
         })}

@@ -5,7 +5,7 @@ import { useSendBackStore } from "@multica/core/panel";
 import type { IssueEnvironment, IssueEnvironmentActionRecord } from "@multica/core/types";
 import { getTestResources } from "../../test/i18n";
 import { FixtureWorkspace } from "./fixture-workspace";
-import { fixtureApi, fixtureData, type Fixture, type FixtureStep } from "./fixtures";
+import { fixtureApi, fixtureData, type Fixture, type FixtureOptions, type FixtureStep } from "./fixtures";
 import { previewState } from "./preview-state";
 import { TaskCentre } from "./task-view";
 
@@ -45,13 +45,14 @@ const STEPS: FixtureStep[] = [
   { key: "regard", name: "Regard" },
 ];
 
-function mount({ steps = STEPS, status = "essai", role = "owner" as const, overrides = {} }: {
+function mount({ steps = STEPS, status = "essai", role = "owner" as const, overrides = {}, declared }: {
   steps?: FixtureStep[];
   status?: string;
   role?: "owner" | "member";
+  declared?: FixtureOptions["declared"];
   overrides?: Record<string, (...args: never[]) => unknown>;
 } = {}) {
-  const data: Fixture = fixtureData({ steps, status, role, running: false });
+  const data: Fixture = fixtureData({ steps, status, role, running: false, declared });
   const api = fixtureApi(data, overrides);
   const calls: [string, unknown[]][] = [];
   const spied = new Proxy(api, {
@@ -127,7 +128,7 @@ describe("the verdict", () => {
   });
 
   it("is not asked of someone the step does not wait for", async () => {
-    mount({ steps: STEPS.map((s) => ({ ...s, mine: false })) });
+    mount({ steps: STEPS.map((s) => ({ ...s, mine: false })), declared: { data: "Demo data" } });
     await screen.findByText("What to try");
     await waitFor(() => expect(screen.queryByText("This environment")).toBeTruthy());
     expect(screen.queryByRole("button", { name: "It's fine" })).toBeNull();

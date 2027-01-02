@@ -345,3 +345,29 @@ func TestValidateHandoffRejectsAReferenceOutsideTheWorkflow(t *testing.T) {
 		t.Fatalf("ValidateHandoff = %v, want a listed reference accepted", err)
 	}
 }
+
+// Each step says how to record what its own view shows, and no other.
+func TestBriefSaysHowToRecordWhatTheStepShows(t *testing.T) {
+	steps := stepsFor(ArrangeKeys([]string{"todo", "in_progress", "in_review", "blocked"}))
+	views := map[string]string{"todo": viewChanges, "in_progress": viewPreview, "in_review": viewReview}
+	for i := range steps {
+		steps[i].View = views[steps[i].StatusKey]
+	}
+	brief := func(key, rule string) string {
+		return Brief(BriefInput{Workflow: Definition{Name: "D", Steps: steps}, IssueIdentifier: "MUL-7", StatusKey: key, Rule: rule})
+	}
+	changes, preview := brief("todo", ""), brief("in_progress", "Keep it here.")
+	if !strings.Contains(changes, "metadata set MUL-7 --key user_change") || strings.Contains(changes, "issue case set") {
+		t.Errorf("changes = %s", changes)
+	}
+	if !strings.Contains(preview, "issue case set MUL-7 --case") || !strings.Contains(preview, "--annoyance") || strings.Contains(preview, "user_change") {
+		t.Errorf("preview = %s", preview)
+	}
+	if strings.Count(preview, "Keep it here.") != 1 || strings.Contains(changes, "Keep it here.") {
+		t.Errorf("rule = %s", preview)
+	}
+	steps[0].View = viewRelease
+	if got := brief("todo", ""); !strings.Contains(got, "dossier set MUL-7 customers") {
+		t.Errorf("release = %s", got)
+	}
+}

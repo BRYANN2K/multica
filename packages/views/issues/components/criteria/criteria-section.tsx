@@ -21,7 +21,8 @@ import { useFirstRows } from "../../../projects/components/plan/show-more";
 import { DeliverableThumbnail } from "../deliverables/deliverable-thumbnail";
 import { useOpenAttachment } from "../deliverables/use-open-attachment";
 import { CopyLine } from "./copy-line";
-import { withServerVerdicts, type ServerVerdict } from "./server-verdicts";
+import { useStillAtWork } from "./cases";
+import { rowOf, withServerVerdicts, type ServerVerdict } from "./server-verdicts";
 import { VerdictActions } from "./verdict-actions";
 
 /** Files shown on a closed line; the others are inside. */
@@ -79,6 +80,10 @@ export function CriteriaSection({ issue, timeline, onComment, plain = false, tab
     if (seen) useSpecSnapshotStore.getState().keep(issue.id, snapshotOf(provedAt!, rows));
   }, [seen, issue.id, provedAt, rows]);
 
+  const running = (server?.verdicts ?? []).filter((v) => v.result === "running");
+  const atWork = useStillAtWork(issue, !readOnly && running.length > 0);
+  const playing = new Set(running.filter(atWork).flatMap((v) => rows[rowOf(rows, v.criterion)]?.id ?? []));
+
   const empty = unread.length === 0 && !(plain || table ? rows.length > 0 : rows.some((r) => r.proof || r.verdict));
   if (empty) return null;
   return (
@@ -92,11 +97,12 @@ export function CriteriaSection({ issue, timeline, onComment, plain = false, tab
       plain={plain}
       table={table}
       writable={!!server?.supported && !readOnly}
+      playing={playing}
     />
   );
 }
 
-function Section({ issueId, rows, unread, change, onComment, title, plain, table: asTable, writable }: {
+function Section({ issueId, rows, unread, change, onComment, title, plain, table: asTable, writable, playing }: {
   issueId: string;
   rows: CriterionState[];
   unread: { commentId: string; what: "proof" | "verdict" }[];
@@ -106,6 +112,8 @@ function Section({ issueId, rows, unread, change, onComment, title, plain, table
   plain: boolean;
   table: boolean | "bare";
   writable: boolean;
+  /** The criteria an agent is checking now. */
+  playing: ReadonlySet<string>;
 }) {
   const { t } = useT("plan");
   const table = asTable !== false;
@@ -157,8 +165,9 @@ function Section({ issueId, rows, unread, change, onComment, title, plain, table
         )}
         <span className={cn("text-caption tabular-nums text-muted-foreground", boxed && "ml-auto")}>
           {[
-            checked && !unreadable("verdict") && t(($) => $.proof.held_of, { met: countHeld(rows), total: rows.length }),
-            unproved > 0 && !unreadable("proof") && t(($) => $.proof.without, { count: unproved }),
+            playing.size > 0 && t(($) => $.proof.held_playing, { met: countHeld(rows), count: playing.size }),
+            playing.size === 0 && checked && !unreadable("verdict") && t(($) => $.proof.held_of, { met: countHeld(rows), total: rows.length }),
+            playing.size === 0 && unproved > 0 && !unreadable("proof") && t(($) => $.proof.without, { count: unproved }),
           ]
             .filter(Boolean)
             .join(", ")}
@@ -210,6 +219,7 @@ function Section({ issueId, rows, unread, change, onComment, title, plain, table
                     }
                     older={older}
                     changed={changed}
+                    play={playing.has(row.id) ? "now" : playing.size > 0 && !row.verdict ? "next" : null}
                     unread={unreadable}
                     onFile={openFile}
                     onComment={onComment}
@@ -261,13 +271,14 @@ const ownVerdict = (verdict: ServerVerdict | null) => (verdict?.byType !== "memb
 
 const TABLE_COLUMNS = "grid grid-cols-[3.25rem_minmax(0,1fr)_auto] items-start gap-x-3 @lg:grid-cols-[3.25rem_minmax(0,1fr)_10rem_6rem]";
 
+const BADGE = "rounded-md px-1.5 text-micro leading-5 font-semibold";
 const BADGES: Record<Verdict, string> = {
-  held: "bg-success/15 text-success",
+  held: "bg-muted text-muted-foreground",
   not_held: "bg-destructive/10 text-destructive",
   not_proven: "bg-warning/15 text-warning",
 };
 
-function CriterionLine({ row, plain, table, actions, older, changed, unread, onFile, onComment }: {
+function CriterionLine({ row, plain, table, actions, older, changed, play, unread, onFile, onComment }: {
   row: CriterionState;
   plain: boolean;
   table: boolean;
@@ -275,6 +286,8 @@ function CriterionLine({ row, plain, table, actions, older, changed, unread, onF
   actions: ReactNode;
   older: boolean;
   changed: boolean;
+  /** While an agent goes through the criteria: the one it checks, and those it has not reached. */
+  play: "now" | "next" | null;
   /** Tables nobody could read: what they say of this one is not known. */
   unread: (what: "proof" | "verdict") => boolean;
   onFile: (file: Attachment) => void;
@@ -289,7 +302,7 @@ function CriterionLine({ row, plain, table, actions, older, changed, unread, onF
   const verdictBy = !verdict ? "" : verdict.byType === "member" ? getActorName("member", verdict.by) : getAgentName(verdict.by);
   const files = proof?.files ?? [];
   const mark = verdict && VERDICTS[verdict.value];
-  const notes = [changed && t(($) => $.proof.changed), older && t(($) => $.proof.older), !proof && !unread("proof") && t(($) => $.proof.none)].filter(Boolean);
+  const notes = [changed && t(($) => $.proof.changed), older && t(($) => $.proof.older), !play && !proof && !unread("proof") && t(($) => $.proof.none)].filter(Boolean);
   // Held without a proof: somebody checked it all the same.
   const quiet = !changed && !older && verdict?.value === "held";
 
@@ -324,13 +337,15 @@ function CriterionLine({ row, plain, table, actions, older, changed, unread, onF
             {notes.length > 0 ? <span className={cn("block text-caption", quiet ? "text-muted-foreground" : "text-warning")}>{notes.join(", ")}</span> : null}
           </span>
           <span className="hidden min-w-0 truncate text-label leading-5 text-muted-foreground @lg:block">
-            {proof ? proof.text.split("\n")[0] || files.map((f) => f.filename).join(", ") : unread("proof") ? "" : t(($) => $.proof.not_yet)}
+            {play === "now" ? t(($) => $.proof.playing_now) : proof ? proof.text.split("\n")[0] || files.map((f) => f.filename).join(", ") : unread("proof") ? "" : t(($) => $.proof.not_yet)}
           </span>
           <span className="flex justify-end">
-            {verdict ? (
-              <span className={cn("rounded-md px-1.5 text-micro leading-5 font-semibold", BADGES[verdict.value])}>{verdictName(verdict.value)}</span>
+            {play ? (
+              <span className={cn(BADGE, "bg-brand/15 text-brand")}>{play === "now" ? t(($) => $.proof.playing) : t(($) => $.proof.to_play)}</span>
+            ) : verdict ? (
+              <span className={cn(BADGE, BADGES[verdict.value])}>{verdictName(verdict.value)}</span>
             ) : unread("verdict") ? null : (
-              <span className="rounded-md bg-muted px-1.5 text-micro leading-5 font-semibold text-muted-foreground">{t(($) => $.proof.unchecked)}</span>
+              <span className="text-caption leading-5 text-muted-foreground">{t(($) => $.proof.unchecked)}</span>
             )}
           </span>
         </button>
@@ -405,6 +420,9 @@ function byKind(files: readonly Attachment[]): [Attachment[], Attachment[]] {
   const seen = (file: Attachment) => ["image", "video"].includes(getPreviewKind(file.content_type, file.filename) ?? "");
   return [files.filter(seen), files.filter((f) => !seen(f))];
 }
+
+/** Whether any criterion has a picture or a video to show. */
+export const picturesOf = (rows: readonly CriterionState[]): number => new Set(rows.flatMap((row) => byKind(row.proof?.files ?? [])[0].map((file) => file.id))).size;
 
 /** The pictures and videos of each criterion, large enough to judge without opening one. */
 export function ProofPictures({ rows }: { rows: readonly CriterionState[] }) {

@@ -866,7 +866,7 @@ const factoryFields = {
   merged_status_key: z.string().optional().catch(undefined),
   released_status_key: z.string().optional().catch(undefined),
   handed_status_key: z.string().optional().catch(undefined),
-  contract_fields: z.array(z.object({ key: z.string(), name: z.string().default("") }).loose()).optional().catch(undefined),
+  contract_fields: z.array(z.object({ key: z.string(), name: z.string().default(""), source: z.string().optional().catch(undefined) }).loose()).optional().catch(undefined),
 };
 
 const WorkflowDraftSchema = z.object({
@@ -2114,6 +2114,8 @@ const IssueAutopilotOriginSchema = z.object({
   triggered_at: z.string().optional(),
   webhook_event: z.string().optional(),
   severity: z.string().optional().catch(undefined),
+  key: z.string().optional().catch(undefined),
+  source: z.string().optional().catch(undefined),
 }).loose();
 
 export const IssueRunOutcomeSchema = z.object({

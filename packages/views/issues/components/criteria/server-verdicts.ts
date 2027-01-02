@@ -12,6 +12,12 @@ export type ServerVerdict = NonNullable<CriterionState["verdict"]> & {
 
 const same = (value: string | null) => (value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 
+/** The line a server verdict is about, known by its number or its words. */
+export const rowOf = (rows: readonly CriterionState[], criterion: string) => {
+  const name = same(criterion);
+  return name ? rows.findIndex((row) => same(row.id) === name || same(row.text) === name) : -1;
+};
+
 /**
  * The server's verdict wins over the one of the text. `unknown` says nothing,
  * so the text keeps the word. A criterion only the server knows gets its line.
@@ -21,8 +27,7 @@ export function withServerVerdicts(card: CardCriteria, verdicts: readonly IssueV
   if (known.length === 0) return card;
   const rows = [...card.rows];
   for (const found of known) {
-    const name = same(found.criterion);
-    if (!name) continue;
+    if (!same(found.criterion)) continue;
     const verdict: ServerVerdict = {
       value: found.result === "pass" ? "held" : "not_held",
       by: found.author_id,
@@ -30,7 +35,7 @@ export function withServerVerdicts(card: CardCriteria, verdicts: readonly IssueV
       note: found.note || undefined,
       commentId: "",
     };
-    const at = rows.findIndex((row) => same(row.id) === name || same(row.text) === name);
+    const at = rowOf(rows, found.criterion);
     if (at >= 0) rows[at] = { ...rows[at]!, verdict };
     else rows.push({ id: String(rows.length + 1), text: found.criterion, proof: null, verdict });
   }

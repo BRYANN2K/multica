@@ -77,14 +77,15 @@ export function ViewBox({
 }
 
 /** One line of a box: a mark, what it says and, under it, what more is known. */
-export function ViewLine({ icon: Icon, tone, note, children }: { icon: IconComponent; tone?: keyof typeof TONE; note?: ReactNode; children: ReactNode }) {
+export function ViewLine({ icon: Icon, tone, note, badge, children }: { icon: IconComponent; tone?: keyof typeof TONE; note?: ReactNode; badge?: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 items-start gap-2 text-label">
       <Icon aria-hidden className={cn("mt-0.75 size-3.5 shrink-0", TONE[tone ?? "muted"])} />
-      <div className="min-w-0 break-words">
+      <div className="min-w-0 flex-1 break-words">
         {children}
         {note && <div className="text-caption text-muted-foreground">{note}</div>}
       </div>
+      {badge && <span className="shrink-0 rounded-md bg-brand/15 px-1.5 text-micro leading-5 font-semibold text-brand">{badge}</span>}
     </div>
   );
 }

@@ -254,7 +254,11 @@
     "col_verdict": "Veredito",
     "not_yet": "Ainda não",
     "count_one": "{{count}} critério",
-    "count_other": "{{count}} critérios"
+    "count_other": "{{count}} critérios",
+    "playing": "Em andamento",
+    "to_play": "A testar",
+    "playing_now": "Em teste",
+    "held_playing": "{{met}} cumpridos, {{count}} em andamento"
   },
   "train": {
     "open": "Preparar um trem",

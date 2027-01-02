@@ -61,6 +61,10 @@ export interface IssueEnvironment {
   detail: string;
   /** The last lines a crashed environment printed, redacted by the server. */
   excerpt: string;
+  /** Declared by the repository: whether it runs this task's work and nothing else. */
+  alone?: boolean | null;
+  /** Declared by the repository: what it is filled with. */
+  data?: string;
   started_at: string;
   expires_at: string | null;
   last_seen_at: string;

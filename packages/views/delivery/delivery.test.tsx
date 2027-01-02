@@ -116,9 +116,12 @@ describe("passing a task on", () => {
         overview: { id: "demo_1", name: "Katalog", role: "edit", frames: [frame("fr_1", "Eins", "approved"), frame("fr_2", "Zwei", "review")], frameStatuses: [] },
       }),
     } as unknown as DesignCanvasHost;
-    show(dialog(PassTaskDialog), { passIssue }, { canvas, canvasUrl: url, pull: null, description: `${url}?frame=fr_1 ${url}?frame=fr_2` });
+    show(dialog(PassTaskDialog), { passIssue }, { canvas, canvasUrl: url, pull: null, description: `${url}?frame=fr_1 ${url}?frame=fr_2`, contractFields: [{ key: "k9", name: "Leinwand", source: "screens" }, { key: "free", name: "Frei" }] });
     const send = await screen.findByRole("button", { name: "Pass on to Deliver" }, TEXT);
     await waitFor(() => expect(screen.getByLabelText<HTMLTextAreaElement>(/What was not checked/).value).toContain("Zwei: not approved"), TEXT);
+    // The field the workflow fills from the canvas holds the approved screens alone.
+    expect(screen.getByLabelText<HTMLTextAreaElement>(/Leinwand/).value).toBe("Eins");
+    expect(screen.getByLabelText<HTMLTextAreaElement>(/Frei/).value).toBe("");
     expect(screen.getByRole("link", { name: "Eins" }).getAttribute("href")).toBe(`${url}?frame=fr_1`);
     expect(screen.queryByRole("link", { name: "Zwei" })).toBeNull();
     expect(screen.getByRole("note").textContent).toBe("Screens not approved yet: Zwei");
@@ -399,6 +402,14 @@ describe("the view of a version", () => {
   ])("draws %s", async (_, v, expected) => {
     show(centre, read(v), RELEASE);
     expect(await states()).toEqual(expected);
+  });
+
+  it("sets apart what customers will read, and lists no criterion twice", async () => {
+    const description = "## Criteria\n\n| AC | Criterion |\n| --- | --- |\n| AC-1 | The way back is ready. |\n\n## Für Kunden {#customers}\n\nA quote can ask for a deposit.";
+    show(centre, read(version()), { ...RELEASE, description });
+    expect((await screen.findByRole("region", { name: "What customers will read" }, TEXT)).textContent).toContain("A quote can ask for a deposit.");
+    expect(screen.getAllByText(/The way back is ready/)).toHaveLength(1);
+    expect(screen.queryByRole("region", { name: "Written in the task" })).toBeNull();
   });
 
   it("holds 60 tasks without showing them all at once", async () => {

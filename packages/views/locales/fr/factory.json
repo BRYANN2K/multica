@@ -526,11 +526,12 @@
       "delivered": "Livrables"
     },
     "criteria": {
-      "title": "Les critères et leurs preuves",
+      "title": "Critères, essayés pour de vrai",
       "lead": "Chaque critère de la demande, sa preuve et son verdict.",
       "box": "Critères",
       "none": "Cette tâche ne donne aucun critère.",
-      "none_hint": "Les critères sont les lignes AC numérotées de la demande."
+      "none_hint": "Les critères sont les lignes AC numérotées de la demande.",
+      "lead_agent": "{{agent}} joue chaque critère dans l’application, puis garde la preuve."
     },
     "changes": {
       "list": "Fichiers modifiés",
@@ -567,19 +568,19 @@
       "try": "À essayer",
       "try_none": "Rien ne dit quoi essayer : la tâche ne donne aucun critère.",
       "environment": "Cet environnement",
-      "declared": "Déclaré par le dépôt",
-      "detected": "Trouvé en marche dans le dossier d’une exécution",
-      "expires": "S’arrête seul à {{time}}",
-      "machine": "Sur {{machine}}"
+      "expires": "Arrêt automatique : {{time}}",
+      "sandbox": "Cette sandbox",
+      "ready": "Prête",
+      "alone": "Cette tâche seule",
+      "alone_note": "Rien d’autre n’y tourne",
+      "shared": "Partagé avec d’autres tâches"
     },
     "review": {
-      "title": "À relire",
-      "lead": "Ce qui change, les critères, ce que l’agent a décidé seul, les fichiers et les contrôles.",
+      "title": "À relire en une minute",
+      "lead": "Ce qui a bougé, ce que ça change, et ce que l’agent a décidé seul.",
       "which": "Pull request",
       "what": "Ce qui change pour l’utilisateur",
-      "no_summary": "Rien d’enregistré ne dit ce qui change pour l’utilisateur.",
       "decided": "Décidé sans vous",
-      "none_declared": "L’agent n’a déclaré aucun choix fait seul.",
       "held": "{{held}} sur {{total}}",
       "checks": "Contrôles",
       "passing": "Passent",
@@ -601,7 +602,22 @@
       "found": "Ce qui a été trouvé",
       "all_held": "Tous tenus",
       "all_held_proved": "Tous tenus, avec preuve",
-      "found_by": "Trouvé par {{name}}"
+      "found_by": "Trouvé par {{name}}.",
+      "lead_alone": "Créée, corrigée et vérifiée sans vous, depuis {{time}}.",
+      "pictures_one": "Voir la capture",
+      "pictures_other": "Voir les {{count}} captures",
+      "decided_by": "Décidé par {{agent}}, sans vous",
+      "files_one": "{{count}} fichier",
+      "files_other": "{{count}} fichiers",
+      "changed": "Ce qui a changé",
+      "verified": "Vérifié",
+      "checks_ok": "Les contrôles passent",
+      "cases_one": "{{count}} cas surprise joué",
+      "cases_other": "{{count}} cas surprises joués",
+      "found_rule": "Le détail reste ici, jamais dans la pull request.",
+      "found_more": "Lire le détail",
+      "pull": "Pull request #{{number}}",
+      "pull_to": "Pull request #{{number}} vers {{branch}}"
     },
     "release": {
       "title": "Où en est le code",
@@ -751,6 +767,18 @@
       "next_not_approved": "{{screen}} : pas approuvé",
       "next_missing": "{{screen}} : {{state}} pas dessiné",
       "next_unread": "Les écrans du canevas n’ont pas pu être lus"
+    },
+    "cases": {
+      "title": "Cas surprises",
+      "running": "En cours",
+      "todo": "À jouer",
+      "blocks": "Bloque",
+      "broke_by": "Ce que {{agent}} a cassé",
+      "broke": "Ce qui a cassé",
+      "tried_by": "Ce que {{agent}} a essayé",
+      "tried": "Ce qui a été essayé",
+      "to_see": "{{count}} à voir",
+      "annoys": "Ce qui agace"
     }
   },
   "task_sheet": {

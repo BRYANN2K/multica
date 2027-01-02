@@ -232,7 +232,11 @@
     "col_proof": "証拠",
     "col_verdict": "判定",
     "not_yet": "まだなし",
-    "count_other": "基準 {{count}} 件"
+    "count_other": "基準 {{count}} 件",
+    "playing": "実行中",
+    "to_play": "これから",
+    "playing_now": "試行中",
+    "held_playing": "達成 {{met}}、実行中 {{count}}"
   },
   "train": {
     "open": "トレインを準備",

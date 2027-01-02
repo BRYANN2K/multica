@@ -200,7 +200,8 @@
     "previous_gone": "The version before it on {{branch}} has no task any more.",
     "no_previous": "No earlier version is known on {{branch}}.",
     "undo": "On {{branch}}: undo #{{number}}",
-    "written": "Written in the task"
+    "written": "Written in the task",
+    "customers": "What customers will read"
   },
   "links": {
     "from": "Came from",

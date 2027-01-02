@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * The task's document: its request, its criteria and what it delivered. Once the
- * task went through the live design canvas, what it designed is the document.
+ * The task's document: its request, its criteria and what it delivered. Only a
+ * step that follows a step of the design canvas shows what was designed there.
  */
 
 import { useQuery } from "@tanstack/react-query";
@@ -17,7 +17,7 @@ import { CriteriaSection } from "../../issues/components/criteria/criteria-secti
 import { useNavigation } from "../../navigation";
 import { DeliverableFiles, useDeliverables } from "./sheet/deliverables";
 import { TaskDescription } from "./sheet/description";
-import { CanvasDocumentsView, CanvasFramesSection } from "./canvas-docs-view";
+import { CanvasDocumentsView } from "./canvas-docs-view";
 import { useProjectCanvas } from "./use-design-docs";
 import { ViewBox, ViewFailed, ViewLoading, ViewPage } from "./shell";
 import type { TaskViewProps } from "./types";
@@ -30,7 +30,7 @@ export function DocumentView(props: TaskViewProps) {
   return designed && canvasUrl ? <CanvasDocumentsView {...props} /> : <TaskDocument {...props} />;
 }
 
-function TaskDocument({ issue, stepName, readOnly, guest, onOpenSheet }: TaskViewProps) {
+function TaskDocument({ issue, stepName, readOnly, onOpenSheet }: TaskViewProps) {
   const { t } = useT("factory");
   const paths = useWorkspacePaths();
   const { push } = useNavigation();
@@ -53,7 +53,6 @@ function TaskDocument({ issue, stepName, readOnly, guest, onOpenSheet }: TaskVie
           onComment={(commentId) => push(`${paths.issueDetail(issueRouteRef(issue))}#comment-${commentId}`)}
         />
       </div>
-      <CanvasFramesSection issue={issue} readOnly={readOnly} guest={guest} hideWhenUnlinked />
       <ViewBox icon={Package} title={t(($) => $.view.document.delivered)} aside={deliverables.files.length || undefined}>
         {deliverables.failed ? (
           <p role="alert" className="flex items-center gap-2 text-label text-muted-foreground">

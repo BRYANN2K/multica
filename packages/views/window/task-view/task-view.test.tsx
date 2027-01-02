@@ -149,7 +149,7 @@ const CASES: Record<StepView, States> = {
     loading: { overrides: { listIssuePullRequests: never } },
     empty: { options: { pull: null }, says: /No pull request is linked/ },
     failed: { overrides: { listIssuePullRequests: refuse } },
-    shows: { says: /Decided without you/ },
+    shows: { says: /Decided by Ada, without you/ },
   },
   release: {
     loading: { overrides: { listProjectResources: never } },
@@ -252,7 +252,74 @@ it("opens the review of an automation's task with what it found", async () => {
   expect(await screen.findByText("What was found")).toBeDefined();
   expect(screen.getByText("High")).toBeDefined();
   expect(screen.getByText("A library has a known flaw.")).toBeDefined();
-  expect(screen.getByText("Found by Nightly watch")).toBeDefined();
+  expect(screen.getByText(/Found by Nightly watch\. The detail stays here/)).toBeDefined();
+});
+
+describe("what an agent tried beyond the criteria", () => {
+  const CASES_TRIED = [
+    { criterion: "An order cancelled in between", result: "pass", note: "The bill leaves it out" },
+    { criterion: "Two people bill at once" },
+    { criterion: "Turn the tablet while signing", result: "fail", note: "The signature is lost", blocking: true },
+    { criterion: "Written on another step", result: "pass", status_key: "elsewhere" },
+  ];
+
+  it("stands beside the criteria, with what is left to play", async () => {
+    mount(on("criteria", { cases: CASES_TRIED }));
+    const box = await screen.findByRole("region", { name: "Surprise cases" });
+    expect(box.textContent).toContain("2 of 3");
+    expect(box.textContent).toContain("Two people bill at onceTo play");
+    expect(box.textContent).not.toContain("another step");
+  });
+
+  it("is not shown when nothing was tried", async () => {
+    mount(on("criteria"));
+    await screen.findByText("Criteria, tried for real");
+    expect(screen.queryByRole("region", { name: "Surprise cases" })).toBeNull();
+  });
+
+  it.each([
+    ["while the agent works", true, ["Met", "In progress", "To play"]],
+    ["not once its run ended", false, ["Met", "Not checked", "Not checked"]],
+  ])("says which criterion is being played, %s", async (_, running, expected) => {
+    mount(on("criteria", { running, results: [{ criterion: "AC-1", result: "pass" }, { criterion: "AC-2", result: "running" }] }));
+    await screen.findByText("Criteria, tried for real");
+    const verdict = (id: string) => document.querySelector(`[data-criterion="${id}"] button > span:last-child`)?.textContent;
+    await waitFor(() => expect(["AC-1", "AC-2", "AC-3"].map(verdict)).toEqual(expected));
+  });
+
+  it("takes the place of what to try once something broke", async () => {
+    mount(on("preview", { cases: [...CASES_TRIED, { kind: "annoyance", criterion: "Clear is too close to Confirm" }] }));
+    const box = await screen.findByRole("region", { name: "What Blue broke" });
+    expect(box.textContent).toMatch(/1 to look at.*Turn the tablet while signing.*The signature is lost.*Blocks.*An order cancelled/);
+    expect(screen.getByRole("region", { name: "What annoys" }).textContent).toContain("Clear is too close");
+    expect(screen.queryByRole("region", { name: "What to try" })).toBeNull();
+  });
+});
+
+it("says of a sandbox only what its repository declares", async () => {
+  const first = mount(on("preview", { declared: { alone: true, data: "Demo data" } }));
+  const box = await screen.findByRole("region", { name: "This sandbox" });
+  expect(box.textContent).toMatch(/Ready.*This task alone.*Demo data/);
+  first.unmount();
+  mount(on("preview"));
+  await screen.findByRole("region", { name: "What to try" });
+  expect(screen.queryByRole("region", { name: /This (sandbox|environment)/ })).toBeNull();
+});
+
+describe("the review", () => {
+  it("opens on the one sentence the agent wrote, and counts the cases played", async () => {
+    mount(on("review", { metadata: { user_change: "The button stays with the person." }, cases: [{ criterion: "Twice", result: "pass" }, { criterion: "Later" }] }));
+    expect((await screen.findByRole("region", { name: "What changes for the user" })).textContent).toContain("The button stays with the person.");
+    await waitFor(() => expect(screen.getByRole("region", { name: "Criteria" }).textContent).toContain("1 surprise case played"));
+  });
+
+  it("names what changed and what was verified for a finding, in two boxes", async () => {
+    mount(on("review", { foundBy: "Nightly watch", foundSeverity: "high", description: "A library has a known flaw.\n\nThe whole story." }));
+    expect(await screen.findByRole("region", { name: "What changed" })).toBeDefined();
+    expect(screen.getByRole("region", { name: "Verified" })).toBeDefined();
+    expect(screen.queryByText("The whole story.")).toBeNull();
+    expect(screen.getByRole("button", { name: "Read the detail" })).toBeDefined();
+  });
 });
 
 describe("a step looked at after the fact", () => {
@@ -312,7 +379,7 @@ describe("a step looked at after the fact", () => {
 
   it("offers no merge or send back on a past review", async () => {
     mount({ steps, status: "last" }, { look: "read" });
-    expect(await screen.findByText("Decided without you")).toBeDefined();
+    expect(await screen.findByText("Decided by Ada, without you")).toBeDefined();
     expect(screen.queryByRole("button", { name: "Send back with a comment" })).toBeNull();
     expect(screen.queryByRole("link", { name: /Open the pull request/ })).toBeNull();
   });
@@ -401,7 +468,7 @@ describe("the task sheet", () => {
 describe("keys", () => {
   it("opens and closes the sheet with ⌘I, and leaves it then the past step with Escape", async () => {
     const { onSheet, onLook } = mount(on("criteria"), { look: "one" });
-    await screen.findByText("Criteria and their proofs");
+    await screen.findByText("Criteria, tried for real");
     act(() => void fireEvent.keyDown(window, { key: "i", metaKey: true }));
     expect(onSheet).toHaveBeenLastCalledWith(true);
     act(() => void fireEvent.keyDown(window, { key: "Escape" }));
@@ -459,5 +526,5 @@ describe.each(OTHER)("the studio $name, with $steps.length steps", (studio) => {
 
 it("speaks the reader's language", async () => {
   mount(on("criteria"), { locale: "fr" });
-  expect(await screen.findByText("Les critères et leurs preuves")).toBeDefined();
+  expect(await screen.findByText("Critères, essayés pour de vrai")).toBeDefined();
 });

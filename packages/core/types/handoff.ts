@@ -18,6 +18,8 @@ export interface StudioRef {
 export interface ContractField {
   key: string;
   name: string;
+  /** What fills it before anyone writes: `screens`, those approved on the design canvas. */
+  source?: string;
 }
 
 export interface ContractCriterion {

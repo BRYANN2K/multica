@@ -168,7 +168,8 @@ export function layoutThread(
   }
   let burst: (ThreadItem & { kind: "verdicts" }) | null = null;
   let burstAt = 0;
-  for (const verdict of [...verdicts].sort((a, b) => time(a.updated_at) - time(b.updated_at) || a.position - b.position)) {
+  // What is still being checked has no verdict to tell yet.
+  for (const verdict of verdicts.filter((v) => v.result !== "running").sort((a, b) => time(a.updated_at) - time(b.updated_at) || a.position - b.position)) {
     const at = time(verdict.updated_at);
     if (burst && burst.authorId === verdict.author_id && at - burstAt <= VERDICT_BURST_MS) {
       burst.verdicts.push(verdict);

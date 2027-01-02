@@ -284,7 +284,12 @@ multica issue lane MUL-123 short
 multica issue lane MUL-123 --clear
 multica issue verdict set MUL-123 --criterion "L’export conserve les accents" --result fail --note "é est écrit ?"
 multica issue verdict list MUL-123
+multica issue case set MUL-123 --case "Deux exports en même temps" --result fail --blocking --note "Le deuxième fichier est vide"
+multica issue case set MUL-123 --annoyance "Le bouton bouge quand la liste se charge"
+multica issue case list MUL-123
 ```
+
+`case set` enregistre ce qui a été essayé au-delà des critères, et `--annoyance` ce qui marche mais gêne. Les deux s’affichent à l’étape qui les a enregistrés. `--result running` désigne ce qui est essayé en ce moment, et `--blocking` un échec qui empêche la tâche d’avancer.
 
 ### Passer le travail et préparer les versions
 

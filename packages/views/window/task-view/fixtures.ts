@@ -39,6 +39,14 @@ export interface FixtureOptions {
   runs?: boolean;
   environments?: boolean;
   verdicts?: boolean;
+  /** Results of criteria other than the usual ones. */
+  results?: { criterion: string; result: string }[];
+  /** Tried beyond the criteria, on the step the task is on unless said otherwise. */
+  cases?: { criterion: string; kind?: string; result?: string; note?: string; blocking?: boolean; status_key?: string }[];
+  /** What its repository declares of the environment. */
+  declared?: { alone?: boolean; data?: string; expires_at?: string };
+  /** The free fields the workflow passes on. */
+  contractFields?: { key: string; name: string; source?: string }[];
   children?: boolean;
   pipeline?: boolean;
   agentNames?: string[];
@@ -190,6 +198,7 @@ export function fixtureData(options: FixtureOptions = {}) {
           ...(begins ? [{ key: "short", name: "Short" }] : []),
         ],
         ...(begins ? { starting_points: startingPoints } : {}),
+        ...(options.contractFields && s.steps === steps ? { contract_fields: options.contractFields } : {}),
       });
     }),
     workflowOf("wf-pipeline", "Pipeline", studios.map((s) => ({ key: s.key, name: s.name }))),
@@ -329,6 +338,7 @@ export function fixtureData(options: FixtureOptions = {}) {
     ended_at: null,
     last_seen_at: at(1),
     expires_at: null,
+    ...options.declared,
     origin: null,
     pending_action: null,
     last_action: null,
@@ -358,7 +368,10 @@ export function fixtureData(options: FixtureOptions = {}) {
         ]
       : FILES,
     timeline,
-    verdicts: verdicts ? VERDICTS.map((v) => ({ ...v, note: "", author_type: "agent", author_id: "agent-2" })) : [],
+    cases: (options.cases ?? []).map((c, i) => ({
+      id: `case-${i}`, kind: "case", result: "unknown", note: "", blocking: false, status_key: status, position: i, author_type: "agent", author_id: "agent-2", ...c,
+    })),
+    verdicts: verdicts ? (options.results ?? VERDICTS).map((v) => ({ ...v, note: "", author_type: "agent", author_id: "agent-2" })) : [],
     pr,
     env: environments ? env : null,
     agents: agentNames.map((name, i) => ({ id: `agent-${i + 1}`, name, workspace_id: WS, avatar_url: null, archived_at: null, runtime_id: "runtime-1" })),
@@ -437,7 +450,7 @@ export function fixtureApi(data: Fixture, overrides: Record<string, (...args: ne
     listIssuePullRequestSummaries: () => ({}),
     listIssuePullRequestFiles: () => ({ base_sha: "b".repeat(40), base_ref: "dev", head_ref: "abc-74", files: data.files }),
     listIssueEnvironments: () => ({ environments: data.env ? [data.env] : [], configs: [], pending_starts: [], failed_starts: [] }),
-    getIssueVerdicts: () => ({ supported: true, verdicts: data.verdicts }),
+    getIssueVerdicts: () => ({ supported: true, verdicts: data.verdicts, cases: data.cases }),
     getProjectPipeline: () => ({
       pipeline_workflow_id: data.project.pipeline_workflow_id,
       studios: data.project.pipeline_workflow_id
@@ -458,7 +471,7 @@ export function fixtureApi(data: Fixture, overrides: Record<string, (...args: ne
     listInbox: () => [],
     listArchivedInboxPage: () => ({ items: [], next_cursor: null }),
     listGitHubInstallations: () => ({ installations: [], configured: false }),
-    getAgentTaskSnapshot: () => [],
+    getAgentTaskSnapshot: () => (data.task?.status === "running" ? [{ ...data.task, agent_id: "agent-2" }] : []),
     listRuntimeRateLimits: () => ({ rate_limits: {} }),
     getIssueRunFailures: () => [],
     markIssueRead: () => ({}),

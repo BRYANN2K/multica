@@ -66,6 +66,8 @@ La commande attend que l'environnement réponde, puis affiche son URL. L'environ
 | `ready` | Non | Identique à `url` | Adresse interrogée jusqu'à ce qu'elle réponde avec un statut inférieur à 500 (un 404 compte). Sans `ready` ni `url`, l'environnement est en cours dès que `start` est lancé. |
 | `stop` | Non | | Commande exécutée avant que le daemon n'envoie un signal aux processus. Utile quand `start` crée quelque chose que ses processus ne possèdent pas, comme des conteneurs. |
 | `ttl` | Non | `24h` | Durée avant l'arrêt, de `1m` à `168h`. Utilisez `s`, `m` ou `h` ; `7d` n'est pas accepté. |
+| `alone` | Non |  | Dit s’il ne fait tourner que le travail de cette tâche (`true`) ou s’il est partagé avec d’autres (`false`). Sans cette ligne, rien n’est dit. |
+| `data` | Non |  | Ce qu’il contient, avec les mots que lit votre équipe, 120 caractères au plus. Par exemple `Données de démonstration`. |
 
 Le nom de l'environnement est la partie après `environments.` : lettres minuscules, chiffres, `-` et `_`, 40 caractères au plus, en commençant par une lettre ou un chiffre.
 

@@ -284,7 +284,12 @@ multica issue lane MUL-123 short
 multica issue lane MUL-123 --clear
 multica issue verdict set MUL-123 --criterion "A exportação mantém os acentos" --result fail --note "é sai como ?"
 multica issue verdict list MUL-123
+multica issue case set MUL-123 --case "Duas exportações ao mesmo tempo" --result fail --blocking --note "O segundo arquivo está vazio"
+multica issue case set MUL-123 --annoyance "O botão se move quando a lista carrega"
+multica issue case list MUL-123
 ```
+
+`case set` registra o que foi testado além dos critérios, e `--annoyance` o que funciona mas incomoda. Os dois aparecem na etapa que os registrou. `--result running` indica o que está sendo testado agora, e `--blocking` uma falha que impede a issue de seguir.
 
 ### Passar o trabalho adiante e preparar versões
 
