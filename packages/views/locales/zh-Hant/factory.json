@@ -255,7 +255,12 @@
     "view": "中間顯示的內容",
     "view_default": "預設",
     "view_default_note": "請求或其檔案；有開啟的 pull request 時顯示審查。",
-    "view_unknown": "未知檢視（{{kind}}）"
+    "view_unknown": "未知檢視（{{kind}}）",
+    "own_name": "在此工廠中的名稱",
+    "own_name_note": "工廠之外的清單仍顯示狀態的名稱和圖示。",
+    "own_icon_reset": "使用狀態的圖示",
+    "lane_letter": "{{name}} 的字母",
+    "lane_upkeep": "用於自動化發現的事項"
   },
   "changes": {
     "title": "變更內容",
@@ -282,7 +287,8 @@
     "after_merge": "合併後任務的去向",
     "passing": "移交後的任務如何處理",
     "view": "{{name}}：中間顯示的內容",
-    "starting_points": "起點已修改"
+    "starting_points": "起點已修改",
+    "own_name": "{{name}}：此處的名稱或圖示"
   },
   "problems": {
     "name": "請為工廠命名。",
@@ -408,7 +414,10 @@
     "terminal": "終端機",
     "puzzle": "拼圖",
     "layers": "圖層",
-    "repeat": "重複"
+    "repeat": "重複",
+    "scan": "取景框",
+    "inbox": "收件匣",
+    "file-text": "文件"
   },
   "link": {
     "none": "尚無專案使用此工廠，因此暫時不會收到任務。",

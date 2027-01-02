@@ -561,6 +561,13 @@ describe("the map of a studio", () => {
     expect(screen.queryByRole("button", { name: /Measures|Board|List|Filter|Display/ })).toBeNull();
   });
 
+  it("still begins a task where no studio says how, in the window for any task", async () => {
+    const { onStart } = open([]);
+    fireEvent.click(await screen.findByRole("button", { name: "New task" }, TEXT));
+    expect(onStart).not.toHaveBeenCalled();
+    expect(useModalStore.getState()).toMatchObject({ modal: expect.stringContaining("create"), data: { project_id: "project-1", workflow_id: "wf-st-c" } });
+  });
+
   it("prepares a version where versions are made, and begins no other task there", async () => {
     open([first], {}, { readVersions: async () => versions({ version_workflow_id: "wf-st-c" }) });
     expect(await screen.findByRole("button", { name: /Prepare a version/ }, TEXT)).toBeDefined();

@@ -783,6 +783,8 @@ const TaskRunModelSchema = z.object({
 
 const IssueWorkflowStepSchema = z.object({
   status_key: z.string(),
+  name: z.string().optional().catch(undefined),
+  icon: z.string().optional().catch(undefined),
   handler: IssueWorkflowHandlerSchema.default({ type: "none" }),
   instructions: z.string().default(""),
   next_status_key: z.string().optional(),
@@ -806,6 +808,8 @@ const WorkflowLaneSchema = z.object({
   name: z.string().default(""),
   color: z.string().optional().catch(undefined),
   rule: z.string().optional().catch(undefined),
+  letter: z.string().optional().catch(undefined),
+  upkeep: z.boolean().optional().catch(undefined),
 }).loose();
 
 const WorkflowZoneSchema = z.object({
@@ -944,6 +948,7 @@ const HANDOFF_HANDLER_TYPES = new Set(["agent", "squad", "member"]);
 
 export const WorkflowHandoffPreviewSchema = z.object({
   handoff: z.boolean().default(false),
+  workflow_id: z.string().optional(),
   workflow_name: z.string().default(""),
   from_status: z.string().default(""),
   to_status: z.string().default(""),
@@ -2320,6 +2325,8 @@ export const ProjectSchema = z.object({
 
 const ProjectStudioSchema = z.object({
   step_key: z.string(),
+  own_name: z.string().optional().catch(undefined),
+  own_icon: z.string().optional().catch(undefined),
   name: z.string().default("").catch(""),
   icon: z.string().default("").catch(""),
   color: z.string().default("").catch(""),

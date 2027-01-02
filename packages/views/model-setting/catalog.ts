@@ -61,6 +61,18 @@ export function useRunningAgent() {
   );
 }
 
+/** What is left of the plan that pays a turn on this machine, when a machine said. */
+export function usePlanLeft(runtime: AgentRuntime | null): { remaining?: number; low: boolean } {
+  const wsId = useWorkspaceId();
+  const now = useMinuteTick();
+  const runtimes = useQuery(runtimeListOptions(wsId)).data ?? NO_RUNTIMES;
+  const reports = useQuery({ ...workspaceRuntimeRateLimitsOptions(wsId), enabled: !!runtime }).data?.rate_limits;
+  return useMemo(() => {
+    const remaining = runtime ? buildPlans(runtimes, reports ?? {}, runtime.owner_id, now).find((plan) => plan.provider === runtime.provider)?.remaining : undefined;
+    return { remaining, low: isLow(remaining) };
+  }, [runtime, runtimes, reports, now]);
+}
+
 /** The catalog of each of these agents' machines. */
 export function useModelCatalogs(agentIds: readonly (string | undefined)[]): (agentId: string | undefined) => ModelCatalog {
   const wsId = useWorkspaceId();

@@ -17,7 +17,7 @@ import { cn } from "@multica/ui/lib/utils";
 import { toast } from "sonner";
 import { clientErrorMessage } from "@multica/core/api";
 import { ActorAvatar } from "../common/actor-avatar";
-import { useStatusLabel } from "../issues/utils/status-label";
+import { useStepLabel } from "../issues/utils/step-label";
 import { useT } from "../i18n";
 import { ProviderLogo } from "../runtimes/components/provider-logo";
 import type { ModelCatalog } from "./catalog";
@@ -111,7 +111,7 @@ function StepChips({
 export function ModelsTable({ workflow }: { workflow: FactoryWorkflow }) {
   const { t, i18n } = useT("model");
   const wsId = useWorkspaceId();
-  const statusLabel = useStatusLabel(wsId);
+  const statusLabel = useStepLabel(wsId, workflow);
   const { openFor, dialog, agentOf, catalogFor, save, canEdit } = useStepModelDialog(workflow, { all: true });
   const lanes = workflow.lanes ?? [];
   const rows = workflow.steps.filter((step) => !ASIDE.has(step.status_key) && agentOf(step));

@@ -128,6 +128,7 @@ export function automationFixture(options: AutomationFixtureOptions = {}) {
       project_id: "project-1",
       studios: studios.map((s) => ({ workflow_id: `wf-${s.key}`, status_key: s.key })),
       studio_workflow_id: studio ? studioId : "",
+      proposes: false,
       workflow_id: studio ? studioId : null,
       lanes: studio ? lanes.map(({ key, name, rule }) => ({ key, name, ...(rule ? { rule } : {}) })) : [],
       lane_key: laneKey,

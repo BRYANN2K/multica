@@ -16,6 +16,7 @@ import { Button } from "@multica/ui/components/ui/button";
 import { Check, Circle, TriangleAlert } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { useT } from "../../i18n";
+import { stepName as nameOf } from "@multica/core/factory/step-name";
 import { useStatusLabel } from "../../issues/utils/status-label";
 import { LabelChip } from "../../labels/label-chip";
 import { AppLink } from "../../navigation";
@@ -88,7 +89,7 @@ export function TaskRiskList({
                   </AppLink>
                   {lane && <Badge variant="neutral">{lane}</Badge>}
                   {labels?.get(task.id)?.map((label) => <LabelChip key={label.id} label={label} className="shrink-0" />)}
-                  <span className="ml-auto shrink-0 text-caption text-muted-foreground">{stepName(task.status)}</span>
+                  <span className="ml-auto shrink-0 text-caption text-muted-foreground">{nameOf(workflows?.find((w) => w.id === task.workflow_id), task.status, stepName(task.status))}</span>
                 </div>
                 {risks.length > 0 && <p className="text-caption text-warning">{risks.map(said).join(" · ")}</p>}
               </div>

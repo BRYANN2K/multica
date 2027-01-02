@@ -2,7 +2,7 @@
 
 /** The message box of the start screen: words, files, outside issues, the project and who takes it. */
 
-import { useImperativeHandle, useMemo, useRef, useState, type KeyboardEvent, type Ref } from "react";
+import { useImperativeHandle, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import type { DraftUpload } from "@multica/core/drafts";
 import { attachmentToDraftUpload } from "@multica/core/drafts";
 import { emptyStartDraft, useStartDraftStore, type StartDraft } from "@multica/core/dossier/start-store";
@@ -75,6 +75,7 @@ export function StartComposer({
   projects,
   project,
   by,
+  control,
   sending,
   onSend,
 }: {
@@ -86,6 +87,8 @@ export function StartComposer({
   project: Project | undefined;
   /** Who takes it when nobody is chosen. */
   by: string | null;
+  /** Stands beside the attach button, as in the other chats. */
+  control?: ReactNode;
   sending: boolean;
   onSend: (text: string) => void;
 }) {
@@ -187,6 +190,7 @@ export function StartComposer({
         {badLink && link !== null && <p role="alert" className="px-3 pt-1 text-caption text-destructive">{t(($) => $.start.link_bad)}</p>}
         <div className="flex min-w-0 items-center gap-1 p-2">
           <FileUploadButton multiple onSelect={(file) => editor.current?.uploadFile(file)} />
+          {control}
           <IconButton
             variant="ghost"
             size="icon-sm"

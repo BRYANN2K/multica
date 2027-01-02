@@ -57,7 +57,9 @@ API accepts, e.g.:
 
 Todo, done and cancelled are added when missing.
 
-Each step also takes "zone_key", "lane_keys" (the lanes that go through the
+Each step also takes "name" and "icon" (what it is called and drawn with inside
+this workflow; "" keeps the status's own, which lists outside the workflow
+always show), "zone_key", "lane_keys" (the lanes that go through the
 step; empty means all), "gate" ("checks": the status follows the checks of the
 pull request), "max_returns", "child_workflow_id" (the workflow its
 sub-issues follow) and "view" (what a studio shows on this step: document,
@@ -69,7 +71,7 @@ issues are sent to. A field you leave out keeps its stored value.
 --factory-file takes a JSON object with the lanes, zones and default lane:
 
   {
-    "lanes": [{"key": "full", "name": "Full"},
+    "lanes": [{"key": "full", "name": "Full", "letter": "F"},
               {"key": "short", "name": "Short", "rule": "Small fixes"}],
     "zones": [{"key": "build", "name": "Build"}],
     "default_lane_key": "full",
@@ -84,6 +86,10 @@ issues are sent to. A field you leave out keeps its stored value.
        "sections": [{"key": "findings", "title": "Findings", "kind": "findings"}]}
     ]
   }
+
+A lane's "letter" (one or two characters) stands for it where its name has no
+room; without one it is taken from the name. "upkeep": true marks the one lane
+that the tasks of automations take unless the automation names another.
 
 "starting_points" are how a task of the workflow can begin: what a person
 picks, the lane it opens, the fields asked at the start, and the sections of

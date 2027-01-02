@@ -43,6 +43,7 @@ func automationPlaceInput(ap db.Autopilot, policy service.FindingPolicy) service
 	return service.AutomationPlaceInput{
 		WorkspaceID: ap.WorkspaceID, ProjectID: ap.ProjectID,
 		StudioWorkflowID: policy.StudioWorkflowID, LaneKey: policy.LaneKey,
+		Propose:      ap.ExecutionMode == service.ExecutionModeFindings,
 		AssigneeType: ap.AssigneeType, AssigneeID: ap.AssigneeID,
 	}
 }
@@ -333,9 +334,11 @@ type roadStepResponse struct {
 }
 
 type roadResponse struct {
-	ProjectID              *string              `json:"project_id"`
-	Studios                []roadStudioResponse `json:"studios"`
-	StudioWorkflowID       string               `json:"studio_workflow_id"`
+	ProjectID        *string              `json:"project_id"`
+	Studios          []roadStudioResponse `json:"studios"`
+	StudioWorkflowID string               `json:"studio_workflow_id"`
+	// Proposes is set when an empty choice means one of the studios.
+	Proposes               bool                 `json:"proposes"`
 	WorkflowID             *string              `json:"workflow_id"`
 	Lanes                  []issueworkflow.Lane `json:"lanes"`
 	LaneKey                string               `json:"lane_key"`
@@ -399,6 +402,10 @@ func (h *Handler) GetAutopilotRoad(w http.ResponseWriter, r *http.Request) {
 		StudioWorkflowID: policy.StudioWorkflowID, MergesCode: place.MergesCode, Problem: place.Problem,
 		UnattendedMergeAllowed: place.Project.UnattendedMergeAllowed,
 	}
+	// What the app proposes reads as the choice it is; a studio that is gone keeps its name.
+	if place.StudioID.Valid && place.Problem != service.PlaceStudioGone {
+		resp.StudioWorkflowID = uuidToString(place.StudioID)
+	}
 	if place.Project.ID.Valid {
 		resp.ProjectID = uuidToPtr(place.Project.ID)
 		studios, err := service.ProjectStudios(ctx, h.Queries, place.Project)
@@ -407,6 +414,7 @@ func (h *Handler) GetAutopilotRoad(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		for _, s := range studios {
+			resp.Proposes = resp.Proposes || in.Propose && s.ChangesCode
 			resp.Studios = append(resp.Studios, roadStudioResponse{WorkflowID: s.WorkflowID, StatusKey: s.StatusKey})
 		}
 		if member, err := h.getWorkspaceMember(ctx, h.autopilotActingUserID(r, workspaceID), workspaceID); err == nil {

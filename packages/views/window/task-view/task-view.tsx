@@ -23,7 +23,7 @@ import { cn } from "@multica/ui/lib/utils";
 import { ReceivedContested } from "../../delivery/task-links";
 import { useT } from "../../i18n";
 import { useTaskWorkflow } from "../../issues/components/task-flow";
-import { useStatusLabel } from "../../issues/utils/status-label";
+import { useTaskStepLabel } from "../../issues/utils/step-label";
 import { AfterTheFact, ViewEmpty, ViewFailed, ViewLoading } from "./shell";
 import { TaskSheet } from "./sheet/task-sheet";
 import { TASK_VIEWS } from "./views";
@@ -138,8 +138,7 @@ export function useCentreKind(issue: Issue, lookedAt: string | null): StepView |
 
 function StepCentre({ issue, guest, lookedAt, onLook, onSheetChange, onOpenChat, actionsElsewhere, fullFrame, onFullFrameChange }: TaskCentreProps & { issue: Issue; guest: boolean }) {
   const { t } = useT("factory");
-  const wsId = useWorkspaceId();
-  const stepName = useStatusLabel(wsId);
+  const stepName = useTaskStepLabel(issue);
   const { kind, stepKey, past, loading, failed, retry } = useStepViewKind(issue, guest, lookedAt);
 
   if (loading) return <ViewLoading />;

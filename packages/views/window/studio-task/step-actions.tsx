@@ -26,7 +26,7 @@ import { AskBackButton, PassTaskButton } from "../../delivery/pass-buttons";
 import { usePassing } from "../../delivery/use-passing";
 import { MakeFindingTasksButton, useFindingsLeft } from "../../dossier/findings";
 import { useTaskHold, useTaskWorkflow } from "../../issues/components/task-flow";
-import { useStatusLabel } from "../../issues/utils/status-label";
+import { useTaskStepLabel } from "../../issues/utils/step-label";
 import { workflowHistory } from "../../issues/utils/workflow-history";
 import { ApproveDialog } from "../../projects/components/plan/approve-dialog";
 import { TaskMerge } from "../../review-queue/task-merge";
@@ -57,7 +57,7 @@ export function StepActions({
   const workflow = useTaskWorkflow(issue);
   const held = !!useTaskHold(wsId, issue.id);
   const cancel = useCancelIssueRun(issue.id);
-  // An audit's first decision: until its findings are tasks, the other ways out stand back.
+  // An audit's first decision: until its findings are tasks, the header offers nothing else.
   const audited = useFindingsLeft(issue) > 0;
   const finished = ["done", "closed"].includes(categoryOf(issue.status));
   const idle = finished || issue.status === "backlog";
@@ -108,16 +108,18 @@ export function StepActions({
           </p>
           <TaskMerge issue={issue} pull={left} compact />
         </>
+      ) : audited ? (
+        // One decision at a time: the others wait in the chat's own card.
+        <MakeFindingTasksButton issue={issue} />
       ) : (standing.mine || open) && !held ? (
-        <Exits issue={issue} workflow={workflow} timeline={timeline} tasks={tasks} canvas={canvas} quiet={audited} />
+        <Exits issue={issue} workflow={workflow} timeline={timeline} tasks={tasks} canvas={canvas} />
       ) : canvas && !idle && !held ? (
         // A frame can be read and approved while its agent works on the next one.
         <Exits issue={issue} workflow={workflow} timeline={timeline} tasks={tasks} canvas working />
       ) : !finished && isDossier(issue.description) ? (
         // What a dossier holds can be decided on at any time, also while its agent works.
-        <PassTaskButton issue={issue} variant={audited ? "outline" : "default"} />
+        <PassTaskButton issue={issue} />
       ) : null}
-      {audited && <MakeFindingTasksButton issue={issue} />}
     </>
   );
 }
@@ -129,21 +131,17 @@ function Exits({
   tasks,
   canvas,
   working = false,
-  quiet = false,
 }: {
   issue: Issue;
   canvas: boolean;
   /** The step is not the person's yet: it is not sent back from here. */
   working?: boolean;
-  /** Another decision comes first. */
-  quiet?: boolean;
   workflow: ReturnType<typeof useTaskWorkflow>;
   timeline: Parameters<typeof workflowHistory>[0]["timeline"];
   tasks: Parameters<typeof workflowHistory>[0]["tasks"];
 }) {
   const { t } = useT("taskchat");
-  const wsId = useWorkspaceId();
-  const stepName = useStatusLabel(wsId);
+  const stepName = useTaskStepLabel(issue);
   const { getActorName } = useActorName();
   const been = useMemo(
     () => workflowHistory({ issue, timeline, tasks }, Date.now()).visits.flatMap((visit) => visit.status ?? []),
@@ -177,7 +175,7 @@ function Exits({
       {merge ? (
         <TaskMerge issue={issue} pull={merge} label={words.merge} compact />
       ) : canvas ? (
-        <CanvasTaskActions issue={issue} quiet={quiet} />
+        <CanvasTaskActions issue={issue} />
       ) : approvable ? (
         <Button size="sm" onClick={() => setApproving(true)}>
           <Check />
@@ -185,13 +183,13 @@ function Exits({
         </Button>
       ) : next && !passes ? (
         // At the end of its studio a task is passed on; finishing it there is a choice of that dialog.
-        <Button size="sm" variant={quiet ? "outline" : "default"} title={words.onHint} disabled={update.isPending} onClick={() => move(next)}>
+        <Button size="sm" title={words.onHint} disabled={update.isPending} onClick={() => move(next)}>
           {words.onHint ? <Check /> : ends ? <Send /> : <ArrowRight />}
           {words.on}
         </Button>
       ) : null}
       {/* On the canvas its own actions pass the task on: which is the main one depends on the frame. */}
-      {(passes ? !canvas : isDossier(text)) && <PassTaskButton issue={issue} variant={passes && !quiet ? "default" : "outline"} />}
+      {(passes ? !canvas : isDossier(text)) && <PassTaskButton issue={issue} variant={passes ? "default" : "outline"} />}
       {approving && approvable && (
         <ApproveDialog
           issue={issue}

@@ -279,7 +279,7 @@ function Body({
   return (
     <>
       {count}
-      {layout === "columns" ? <Columns pipeline={pipeline} /> : <Tracks project={project} pipeline={pipeline} />}
+      {layout === "columns" ? <Columns pipeline={pipeline} projectId={project.id} /> : <Tracks project={project} pipeline={pipeline} />}
     </>
   );
 }

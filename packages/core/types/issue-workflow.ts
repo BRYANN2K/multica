@@ -162,6 +162,8 @@ export interface WorkflowHandoffRun {
  */
 export interface WorkflowHandoffPreview {
   handoff: boolean;
+  /** Absent from a server that does not say it. */
+  workflow_id?: string;
   workflow_name: string;
   from_status: string;
   to_status: string;

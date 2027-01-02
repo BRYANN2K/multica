@@ -66,6 +66,7 @@ func (h *Handler) noteCommentInvocationDenied(ctx context.Context, issue db.Issu
 // noteTriggerFailure extends the existing runtime refusal comments. Notices
 // are best-effort and bypass the comment-trigger pipeline to avoid new runs.
 func (h *Handler) noteTriggerFailure(ctx context.Context, issue db.Issue, content string, notice service.CommentNotice, parentID pgtype.UUID, logAttrs ...slog.Attr) {
+	h.nameNoticeSteps(ctx, issue, notice.Values)
 	params := db.CreateCommentParams{
 		ID: dbid.NewV7(), IssueID: issue.ID, WorkspaceID: issue.WorkspaceID,
 		AuthorType: "system", AuthorID: pgtype.UUID{Valid: true},

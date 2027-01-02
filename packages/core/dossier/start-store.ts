@@ -6,7 +6,7 @@ import { normalizeStoredUploads, type DraftUpload } from "../drafts";
 import { registerDraftCleanup } from "../drafts/cleanup-registry";
 import { createWorkspaceAwareStorage, registerForWorkspaceRehydration } from "../platform/workspace-storage";
 import { defaultStorage } from "../platform/storage";
-import type { IssueAssigneeType } from "../types";
+import type { IssueAssigneeType, ModelSetting } from "../types";
 import { generateUUID } from "../utils";
 
 export interface StartDraft {
@@ -22,6 +22,8 @@ export interface StartDraft {
   /** Undefined: the studio's own choice. */
   projectId?: string;
   assignee?: { type: IssueAssigneeType; id: string } | null;
+  /** The model chosen for it, and the step it is for; absent keeps the step's. */
+  model?: { stepKey: string; setting: ModelSetting };
   /** The same for every try of one task, so two clicks or a retry make one. */
   requestKey: string;
   /** It was sent: what is written from now on is another task's, or this one's corrected. */

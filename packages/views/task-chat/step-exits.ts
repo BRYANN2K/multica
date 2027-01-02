@@ -20,7 +20,7 @@ import { projectDetailOptions } from "@multica/core/projects/queries";
 import type { GitHubPullRequest, Issue, IssueWorkflow } from "@multica/core/types";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { useT } from "../i18n";
-import { useStatusLabel } from "../issues/utils/status-label";
+import { useTaskStepLabel } from "../issues/utils/step-label";
 
 /** The pull requests of a task that are not merged and not given up. */
 export function unmerged(pulls: readonly GitHubPullRequest[]): GitHubPullRequest[] {
@@ -80,7 +80,7 @@ export function useExitWords(issue: Issue, { next, back, merge, view }: Pick<Ret
   const { t: delivery } = useT("delivery");
   const { t: tw } = useT("window");
   const wsId = useWorkspaceId();
-  const stepName = useStatusLabel(wsId);
+  const stepName = useTaskStepLabel(issue);
   const { data } = useQuery({ ...issueVersionOptions(wsId, issue.id), enabled: view === "release" });
   const version = data?.version;
   const departure = version ? versionStops(version.road, version.arrivals).find((stop) => stop.state === "next")?.branch : undefined;

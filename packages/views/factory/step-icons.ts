@@ -5,8 +5,8 @@
 
 import {
   Anchor, BookOpenText, Bolt, Brain, Bug, Camera, ClipboardCheck, Cloud, Code, Compass, Crown, Database, DoorOpen, Ear, Eye,
-  Feather, Flag, Flame, FlaskConical, Gauge, Gem, Ghost, GitMerge, GraduationCap, Hammer, KeyRound, Layers, Leaf, Lightbulb,
-  ListFilter, Lock, Mail, Map, Megaphone, Moon, Package, Palette, Phone, Puzzle, RadioTower, Repeat, Rocket, Scale, ScanLine,
+  Feather, FileText, Flag, Flame, FlaskConical, Gauge, Gem, Ghost, GitMerge, GraduationCap, Hammer, Inbox, KeyRound, Layers, Leaf, Lightbulb,
+  ListFilter, Lock, Mail, Map, Megaphone, Moon, Package, Palette, Phone, Puzzle, RadioTower, Repeat, Rocket, Scale, Scan, ScanLine,
   Server, ShieldAlert, ShieldCheck, Skull, Sparkles, Stamp, Sun, Target, Terminal, Timer, Truck, Undo2, Wrench,
   type IconComponent,
 } from "@multica/ui/icons";
@@ -21,6 +21,9 @@ export const STEP_ICONS: Record<string, IconComponent> = {
   "shield-check": ShieldCheck,
   "shield-alert": ShieldAlert,
   "scan-line": ScanLine,
+  scan: Scan,
+  inbox: Inbox,
+  "file-text": FileText,
   "door-open": DoorOpen,
   "flask-conical": FlaskConical,
   bug: Bug,

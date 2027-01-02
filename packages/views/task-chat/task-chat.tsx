@@ -432,9 +432,9 @@ function Conversation({
   const renderRow = (row: ThreadRow) => {
     switch (row.kind) {
       case "step":
-        return <StepLine step={row.step} open={row.open} userId={userId} selected={(selectedStepId ?? lookedId) === row.step.id} onClick={() => selectStep(row.step)} />;
+        return <StepLine step={row.step} workflow={workflow} open={row.open} userId={userId} selected={(selectedStepId ?? lookedId) === row.step.id} onClick={() => selectStep(row.step)} />;
       case "now":
-        return <StepTitle step={row.step} selected={(selectedStepId ?? lookedId) === row.step.id} onClick={() => selectStep(row.step)} />;
+        return <StepTitle step={row.step} workflow={workflow} selected={(selectedStepId ?? lookedId) === row.step.id} onClick={() => selectStep(row.step)} />;
       case "empty":
         return <p className="px-1.5 text-caption text-muted-foreground">{t(($) => $.step.empty)}</p>;
       case "resolved":
@@ -460,7 +460,7 @@ function Conversation({
           <AgentQuestionBody issueId={issue.id} entry={asked} question={{ ...question, text: "" }} stackWhenRoomy />
         </div>
       )}
-      {!guest && <HoldNotice issueId={issue.id} />}
+      {!guest && <HoldNotice issue={issue} />}
       {settles && standing.mine && !held && <DecisionCard issue={issue} workflow={workflow} been={visits.flatMap((visit) => visit.status ?? [])} />}
       {settles && categoryOf(issue.status) === "done" && <UnmergedCard issue={issue} />}
       <IssueAppRequests issueId={issue.id} />

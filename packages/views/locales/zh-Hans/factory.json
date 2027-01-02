@@ -255,7 +255,12 @@
     "view": "中间显示的内容",
     "view_default": "默认",
     "view_default_note": "请求或其档案；有打开的 pull request 时显示评审。",
-    "view_unknown": "未知视图（{{kind}}）"
+    "view_unknown": "未知视图（{{kind}}）",
+    "own_name": "在此工厂中的名称",
+    "own_name_note": "工厂之外的列表仍显示状态的名称和图标。",
+    "own_icon_reset": "使用状态的图标",
+    "lane_letter": "{{name}} 的字母",
+    "lane_upkeep": "用于自动化发现的事项"
   },
   "changes": {
     "title": "更改内容",
@@ -282,7 +287,8 @@
     "after_merge": "合并后任务的去向",
     "passing": "移交后的任务如何处理",
     "view": "{{name}}：中间显示的内容",
-    "starting_points": "起点已修改"
+    "starting_points": "起点已修改",
+    "own_name": "{{name}}：此处的名称或图标"
   },
   "problems": {
     "name": "请给工厂命名。",
@@ -408,7 +414,10 @@
     "terminal": "终端",
     "puzzle": "拼图",
     "layers": "图层",
-    "repeat": "重复"
+    "repeat": "重复",
+    "scan": "取景框",
+    "inbox": "收件箱",
+    "file-text": "文档"
   },
   "link": {
     "none": "还没有项目使用此工厂，因此它暂时不会收到任务。",

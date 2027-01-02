@@ -50,7 +50,7 @@ import { PassTaskButton } from "../../delivery/pass-buttons";
 import { usePassing } from "../../delivery/use-passing";
 import { useLocale, useT } from "../../i18n";
 import { useTaskHold, useTaskWorkflow } from "../../issues/components/task-flow";
-import { useStatusLabel } from "../../issues/utils/status-label";
+import { useTaskStepLabel } from "../../issues/utils/step-label";
 import { useDesignCanvasHost } from "../../platform";
 import { agentMention } from "../../projects/components/plan/plan-actions";
 import { addressTo, chatStanding } from "../../task-chat/standing";
@@ -165,8 +165,6 @@ export interface CanvasTaskActionsProps {
   onSendMessage?: (content: string) => Promise<boolean>;
   /** Called when approval or a 409 conflict returns a newer frame revision. */
   onFrameUpdated?: (frame: CanvasFrameSummary) => void;
-  /** Another decision comes first: none of these is the main button. */
-  quiet?: boolean;
   className?: string;
 }
 
@@ -266,7 +264,6 @@ export function CanvasTaskActions({
   surfaceUnavailable: surfaceGone = false,
   onSendMessage,
   onFrameUpdated,
-  quiet = false,
   className,
 }: CanvasTaskActionsProps) {
   const { t } = useT("factory");
@@ -344,7 +341,7 @@ export function CanvasTaskActions({
         <Button
           type="button"
           // One main button: the passing, where there is no frame to approve first.
-          variant={quiet || (passes && !toApprove) ? "outline" : "default"}
+          variant={passes && !toApprove ? "outline" : "default"}
           size="xs"
           disabled={!canApprove}
           title={nextStatus || passes ? undefined : t(($) => $.view.canvas.no_next_step)}
@@ -355,7 +352,7 @@ export function CanvasTaskActions({
         </Button>
       )}
 
-      {passes && <PassTaskButton issue={issue} size="xs" variant={quiet || toApprove ? "outline" : "default"} />}
+      {passes && <PassTaskButton issue={issue} size="xs" variant={toApprove ? "outline" : "default"} />}
 
       {dialog}
     </div>
@@ -366,7 +363,7 @@ export function CanvasTaskActions({
 function NextStepButton({ issue, next, ends }: { issue: Issue; next: string; /** It finishes the task. */ ends: boolean }) {
   const { t } = useT("factory");
   const wsId = useWorkspaceId();
-  const stepName = useStatusLabel(wsId);
+  const stepName = useTaskStepLabel(issue);
   const { categoryOf, isParked } = useIssueStatuses(wsId);
   const { getActorName } = useActorName();
   const workflow = useTaskWorkflow(issue);
@@ -466,8 +463,7 @@ export function CanvasApproveDialog({
 }) {
   const { t } = useT("factory");
   const locale = useLocale();
-  const wsId = useWorkspaceId();
-  const stepName = useStatusLabel(wsId);
+  const stepName = useTaskStepLabel(issue);
   const host = useDesignCanvasHost();
   const queryClient = useQueryClient();
   const { read, move } = useGuardedMove(issue);

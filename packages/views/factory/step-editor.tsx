@@ -29,7 +29,7 @@ import {
   type DraftStep,
 } from "./draft";
 import { StepIconFold } from "./icon-picker";
-import type { FactoryStepModel } from "./model";
+import type { FactoryStepModel, StatusInfo } from "./model";
 import { FactorySelect } from "./select";
 import { StepGlyph } from "./step-glyph";
 
@@ -49,6 +49,8 @@ export interface StepEditorProps {
   draft: Draft;
   step: DraftStep;
   model: FactoryStepModel;
+  /** The step's status, without the name and icon the step has of its own. */
+  status: StatusInfo;
   edit: (next: (now: Draft) => Draft, tag?: string) => void;
   canEdit: boolean;
   /** The saved workflow, which the brief preview renders against. */
@@ -63,7 +65,7 @@ export interface StepEditorProps {
   onNudge: (by: -1 | 1) => void;
 }
 
-export function StepEditor({ draft, step, model, edit, canEdit, workflowId, workflows, others, nameOf, taskCount, onReplaced, onDelete, onNudge }: StepEditorProps) {
+export function StepEditor({ draft, step, model, status, edit, canEdit, workflowId, workflows, others, nameOf, taskCount, onReplaced, onDelete, onNudge }: StepEditorProps) {
   const { t } = useT("factory");
   const { t: issues } = useT("issues");
   const wsId = useWorkspaceId();
@@ -92,7 +94,7 @@ export function StepEditor({ draft, step, model, edit, canEdit, workflowId, work
         ? patchStep(now, key, { new_status: { ...step.new_status!, ...patch } })
         : { ...now, status_edits: { ...now.status_edits, [key]: { ...now.status_edits?.[key], ...patch } } },
     );
-  const color = look.color || model.status.color || COLOR_PICKER_PRESETS[6]!;
+  const color = look.color || status.color || COLOR_PICKER_PRESETS[6]!;
   const childOptions = workflows.filter((w) => w.id !== workflowId);
   const brief = savedHandoff(step as IssueWorkflowStep);
 
@@ -115,11 +117,42 @@ export function StepEditor({ draft, step, model, edit, canEdit, workflowId, work
               label={t(($) => $.editor.status)}
               value={key}
               disabled={!canEdit}
-              options={[{ value: key, label: model.status.name }, ...others.map((other) => ({ value: other, label: nameOf(other) }))]}
+              options={[{ value: key, label: status.name }, ...others.map((other) => ({ value: other, label: nameOf(other) }))]}
               onChange={(next) => {
                 edit((now) => replaceStatus(now, key, next));
                 onReplaced(next);
               }}
+            />
+          )}
+        </Section>
+      )}
+
+      {/* A status made for this factory is named above. */}
+      {!created && (
+        <Section label={t(($) => $.editor.own_name)} note={t(($) => $.editor.own_name_note)}>
+          <Input
+            value={step.name ?? ""}
+            maxLength={64}
+            disabled={!canEdit}
+            aria-label={t(($) => $.editor.own_name)}
+            placeholder={status.name}
+            onChange={(e) => change({ name: e.target.value }, `own-name:${key}`)}
+            className="h-8"
+          />
+          {canEdit && (
+            <StepIconFold
+              key={`own-${key}`}
+              current={<StepGlyph statusKey={key} status={{ ...status, icon: step.icon || status.icon }} />}
+              beside={
+                step.icon ? (
+                  <Button variant="ghost" size="xs" onClick={() => change({ icon: "" })}>
+                    {t(($) => $.editor.own_icon_reset)}
+                  </Button>
+                ) : undefined
+              }
+              value={step.icon ?? ""}
+              color={color}
+              onPick={(icon) => change({ icon })}
             />
           )}
         </Section>
@@ -251,7 +284,7 @@ export function StepEditor({ draft, step, model, edit, canEdit, workflowId, work
 
       <Section label={t(($) => $.editor.look)} note={created ? undefined : t(($) => $.editor.look_note)}>
         {(() => {
-          const glyph = <StepGlyph statusKey={key} status={{ ...model.status, icon: look.icon ?? model.status.icon, color }} />;
+          const glyph = <StepGlyph statusKey={key} status={{ ...status, icon: look.icon ?? status.icon, color }} />;
           const swatch = (
             <ColorPicker
               value={color}
@@ -262,7 +295,7 @@ export function StepEditor({ draft, step, model, edit, canEdit, workflowId, work
             />
           );
           return canEdit ? (
-            <StepIconFold key={key} current={glyph} beside={swatch} value={look.icon ?? model.status.icon ?? ""} color={color} onPick={(icon) => setLook({ icon })} />
+            <StepIconFold key={key} current={glyph} beside={swatch} value={look.icon ?? status.icon ?? ""} color={color} onPick={(icon) => setLook({ icon })} />
           ) : (
             <div className="flex items-center gap-2">
               {glyph}

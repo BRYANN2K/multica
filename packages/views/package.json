@@ -37,6 +37,7 @@
     "./issues/components/priority-icon": "./issues/components/priority-icon.tsx",
     "./issues/hooks": "./issues/hooks/index.ts",
     "./issues/utils/status-label": "./issues/utils/status-label.ts",
+    "./issues/utils/step-label": "./issues/utils/step-label.ts",
     "./issues/utils/filter": "./issues/utils/filter.ts",
     "./issues/utils/sort": "./issues/utils/sort.ts",
     "./common/split-diff": "./common/split-diff/index.ts",

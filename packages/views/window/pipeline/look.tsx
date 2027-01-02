@@ -1,6 +1,6 @@
 "use client";
 
-/** How a studio and a step are shown: named, drawn and coloured by the status catalog. */
+/** How a studio and a step are shown: named and drawn by the workflow that lists them, coloured by the status catalog. */
 
 import { useCallback, type CSSProperties } from "react";
 import { paletteColor } from "@multica/core/appearance";
@@ -8,6 +8,7 @@ import type { Mark } from "@multica/core/factory/tracks";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import { cn } from "@multica/ui/lib/utils";
 import { ActorAvatar } from "../../common/actor-avatar";
+import { stepLook, type NamedSteps } from "@multica/core/factory/step-name";
 import { useStatusLabel } from "../../issues/utils/status-label";
 import type { TaskFacts } from "./use-pipeline";
 
@@ -15,12 +16,10 @@ export function useStatusLook(wsId: string) {
   const catalog = useIssueStatuses(wsId);
   const label = useStatusLabel(wsId);
   return useCallback(
-    (key: string) => ({
-      label: label(key),
-      category: catalog.categoryOf(key),
-      icon: catalog.iconOf(key),
-      color: paletteColor(catalog.colorOf(key)) ?? undefined,
-    }),
+    (key: string, workflow?: NamedSteps) => {
+      const { name, icon } = stepLook(workflow, key, { name: label(key), icon: catalog.iconOf(key) });
+      return { label: name, icon, category: catalog.categoryOf(key), color: paletteColor(catalog.colorOf(key)) ?? undefined };
+    },
     [catalog, label],
   );
 }

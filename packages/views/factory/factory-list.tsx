@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Virtuoso } from "react-virtuoso";
 import { factorySummariesOptions } from "@multica/core/factory/queries";
+import { stepLook } from "@multica/core/factory/step-name";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useIssueWorkflows } from "@multica/core/issue-workflows";
 import { projectListOptions } from "@multica/core/projects/queries";
@@ -24,6 +25,7 @@ export function FactoryList({ onOpen, onNew }: { onOpen: (workflowId: string) =>
   const { t } = useT("factory");
   const wsId = useWorkspaceId();
   const names = useFactoryNames();
+  const look = (workflow: FactoryWorkflow, key: string) => stepLook(workflow, key, names.statusOf(key));
   const { workflows } = useIssueWorkflows(wsId);
   const { data: projects = [] } = useQuery(projectListOptions(wsId));
   const summaries = useQuery(factorySummariesOptions(wsId));
@@ -75,8 +77,8 @@ export function FactoryList({ onOpen, onNew }: { onOpen: (workflowId: string) =>
                   </span>
                   <span className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
                     {middle.slice(0, CHAIN).map((step) => (
-                      <span key={step.status_key} title={names.labelOf(step.status_key)}>
-                        <StepGlyph statusKey={step.status_key} status={names.statusOf(step.status_key)} size="sm" />
+                      <span key={step.status_key} title={look(workflow, step.status_key).name}>
+                        <StepGlyph statusKey={step.status_key} status={look(workflow, step.status_key)} size="sm" />
                       </span>
                     ))}
                     {middle.length > CHAIN && <span className="text-caption text-muted-foreground">{t(($) => $.map.more_tasks, { count: middle.length - CHAIN })}</span>}

@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"slices"
@@ -127,6 +128,49 @@ func TestAutomationRoadIsReadFromTheWorkflow(t *testing.T) {
 				t.Fatalf("policy = %+v", got)
 			}
 		})
+	}
+}
+
+// Without a choice the tasks go where the code is changed, on the lane kept for
+// upkeep when one is marked; a choice, even of another studio, stays as made.
+func TestAutomationRoadProposesTheStudioThatChangesTheCode(t *testing.T) {
+	worker, _ := findingsAgent(t, "Ouvrier")
+	first := createHandlerTestAgent(t, "Premier "+workflowTestSuffix(), nil)
+	projectID, studio, _ := studioProject(t, 3, first, testUserID)
+	ap := automation(t, worker, projectID, nil)
+	lanes := []map[string]any{{"key": "court", "name": "Court"}, {"key": "long", "name": "長い"}, {"key": "seul", "name": "Sans relecture"}}
+	shows := func(lanes []map[string]any) {
+		t.Helper()
+		steps := make([]map[string]any, len(studio.Steps))
+		for i, s := range studio.Steps {
+			raw, _ := json.Marshal(s)
+			_ = json.Unmarshal(raw, &steps[i])
+			if s.StatusKey == "todo" {
+				steps[i]["view"] = "changes"
+			}
+		}
+		testutil.Call(t, testHandler.UpdateIssueWorkflow, withURLParam(workflowRequest("PATCH", "/api/issue-workflows/"+studio.ID,
+			map[string]any{"steps": steps, "lanes": lanes}), "id", studio.ID)).Want(http.StatusOK)
+	}
+	shows(lanes)
+	if got := road(t, ap, ""); got.StudioWorkflowID != studio.ID || got.LaneKey != "long" || !got.Proposes {
+		t.Fatalf("no lane for upkeep = %+v", got)
+	}
+	shows(append(lanes, map[string]any{"key": "soin", "name": "Soin", "upkeep": true}))
+	if got := road(t, ap, ""); got.StudioWorkflowID != studio.ID || got.LaneKey != "soin" {
+		t.Fatalf("lane for upkeep = %+v", got)
+	}
+	if got := road(t, ap, "&lane_key=court&studio_workflow_id="+studio.ID); got.LaneKey != "court" {
+		t.Fatalf("chosen lane = %+v", got)
+	}
+	other := road(t, ap, "").Studios[0].WorkflowID
+	if got := road(t, ap, "&studio_workflow_id="+other); got.StudioWorkflowID != other {
+		t.Fatalf("chosen studio = %+v", got)
+	}
+	// Only a task born from a finding takes it.
+	dbfx.Exec(t, `UPDATE autopilot SET execution_mode = 'create_issue' WHERE id = $1`, ap)
+	if got := road(t, ap, ""); got.StudioWorkflowID != "" || got.Proposes {
+		t.Fatalf("a task each time = %+v", got)
 	}
 }
 

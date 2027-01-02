@@ -94,6 +94,8 @@ export interface AutomationRoad {
   project_id: string | null;
   studios: { workflow_id: string; status_key: string }[];
   studio_workflow_id: string;
+  /** Without a choice the tasks take one of the studios, not the project's own workflow. */
+  proposes: boolean;
   workflow_id: string | null;
   lanes: { key: string; name: string; rule?: string }[];
   lane_key: string;

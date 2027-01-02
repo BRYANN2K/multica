@@ -499,6 +499,9 @@ describe("an audit", () => {
     await waitFor(() => expect(parseFindings(section("findings")).find((f) => f.id === "F3")!.kept).toBe(false));
     const create = () => screen.queryByRole("button", { name: /^Create/ }) as HTMLButtonElement | null;
     await waitFor(() => expect(create()?.disabled).toBe(false));
+    // One decision in the header: the others wait in the chat.
+    const header = within(screen.getByRole("banner", { name: "Header" }));
+    expect(header.getAllByRole("button")).toEqual([create()]);
     fireEvent.click(create()!);
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: /^Create/ }));
     await waitFor(() => expect(server.docs).toHaveLength(1));

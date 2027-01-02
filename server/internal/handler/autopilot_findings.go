@@ -825,10 +825,9 @@ func (h *Handler) startFindingRun(ctx context.Context, issue db.Issue, f db.Auto
 	}
 	// The task stands and says why nothing works on it.
 	slog.Warn("finding: the run of its task did not start", "issue_id", uuidToString(issue.ID), "error", err)
-	resolver := issuestatus.NewResolver(issue.WorkspaceID)
 	h.noteTriggerFailure(ctx, issue, "An automation opened this task, but its run could not start.", service.CommentNotice{
 		Code:   service.NoticeRunNotStarted,
-		Values: map[string]any{"step": issue.Status, "step_name": resolver.Words(ctx, h.Queries, issue.Status)},
+		Values: map[string]any{"step": issue.Status, "step_name": h.stepWords(ctx, issue, issue.Status)},
 	}, pgtype.UUID{})
 	return nil
 }

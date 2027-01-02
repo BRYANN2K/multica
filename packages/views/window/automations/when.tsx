@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useCreateAutopilotTrigger } from "@multica/core/autopilots/mutations";
 import { useWorkspaceId } from "@multica/core/hooks";
+import { stepName } from "@multica/core/factory/step-name";
 import { issueWorkflowListOptions } from "@multica/core/issue-workflows";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import type { Autopilot, AutomationAppEvent, AutopilotTrigger } from "@multica/core/types";
@@ -160,7 +161,7 @@ function AppEventDialog({ autopilotId, onClose }: { autopilotId: string; onClose
               label={t(($) => $.when.event_which_step)}
               value={step}
               onChange={setStatusKey}
-              items={Object.fromEntries(keys.map((key) => [key, labelOf(key)]))}
+              items={Object.fromEntries(keys.map((key) => [key, stepName(workflow, key, labelOf(key))]))}
             />
           </>
         )}

@@ -11,7 +11,7 @@ import type { Issue, QuickAction, UpdateIssueRequest } from "@multica/core/types
 import { ActorAvatar } from "../../common/actor-avatar";
 import { ActionShortcutKeycaps } from "../../common/shortcut-keycaps";
 import { useT } from "../../i18n";
-import { useStatusLabel } from "../utils/status-label";
+import { useTaskStepLabel } from "../utils/step-label";
 import { AssigneePicker } from "./pickers/assignee-picker";
 import { StatusPicker } from "./pickers/status-picker";
 import { QuickActionsMenu } from "./quick-actions-section";
@@ -49,7 +49,7 @@ export function IssueBarActions({
   const { t } = useT("issues");
   const wsId = useWorkspaceId();
   const { categoryOf, colorOf, iconOf } = useIssueStatuses(wsId);
-  const statusLabelOf = useStatusLabel(wsId);
+  const statusLabelOf = useTaskStepLabel(issue);
   const { getActorName } = useActorName();
   const hideLabel = ISSUE_BAR_HIDE_LABEL[container];
   const chip = <Button variant="ghost" size="sm" className="min-w-0 max-w-48 shrink-0" />;

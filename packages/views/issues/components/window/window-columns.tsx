@@ -9,7 +9,7 @@ import { ActorAvatar } from "../../../common/actor-avatar";
 import { stepHandlerActor } from "../../../workflows/step-handler";
 import { useColumnWorkflow } from "../../utils/workflow-columns";
 import { statusGroupId } from "../../utils/drag-utils";
-import { useStatusLabel } from "../../utils/status-label";
+import { useStepLabel } from "../../utils/step-label";
 import type { BoardColumnGroup } from "../board-column";
 import { useWindowBoard } from "./board-context";
 import { runningTask } from "./facts";
@@ -41,8 +41,8 @@ export function WindowColumns({
 }) {
   const wsId = useWorkspaceId();
   const board = useWindowBoard();
-  const labelOf = useStatusLabel(wsId);
   const { workflow } = useColumnWorkflow(wsId, projectId, false);
+  const labelOf = useStepLabel(wsId, projectId ? workflow : null);
   const dragging = !!useDndContext().active;
   // The folded set as it was when a card was picked up: no column moves under a drag.
   const [held, setHeld] = useState<ReadonlySet<string> | null>(null);

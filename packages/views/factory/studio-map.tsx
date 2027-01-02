@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { issueWorkflowListOptions } from "@multica/core/issue-workflows";
+import { openCreateIssueWithPreference } from "@multica/core/issues/stores/create-mode-store";
 import { useIsGuest } from "@multica/core/permissions";
 import { projectListOptions } from "@multica/core/projects/queries";
 import type { FactoryWorkflow } from "@multica/core/types";
@@ -74,12 +75,13 @@ export function StudioMap({ projectId, workflowId, lead, onStart, onEdit, onTask
               )}
               {canPrepare ? (
                 <PrepareVersionButton projectId={projectId} workflowId={workflowId} />
-              ) : startIn ? (
-                <Button size="sm" onClick={() => onStart(startIn)}>
+              ) : (
+                // Where no studio says how work begins, the window that creates any task does.
+                <Button size="sm" onClick={() => (startIn ? onStart(startIn) : openCreateIssueWithPreference({ project_id: projectId, workflow_id: workflowId }))}>
                   <Plus aria-hidden />
                   {t(($) => $.header.new_task)}
                 </Button>
-              ) : null}
+              )}
             </>
           )
         }

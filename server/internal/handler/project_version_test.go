@@ -384,7 +384,7 @@ func TestVersionFailureHalfwayWritesNothing(t *testing.T) {
 	name := "test_arrival_fault_" + strings.ReplaceAll(fx.projectID, "-", "")
 	dbfx.Exec(t, fmt.Sprintf(`CREATE FUNCTION %s() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected fault'; END $$`, name))
 	t.Cleanup(func() { testPool.Exec(context.Background(), "DROP FUNCTION IF EXISTS "+name+"() CASCADE") })
-	dbfx.Exec(t, fmt.Sprintf(`CREATE TRIGGER %s BEFORE INSERT ON version_arrival FOR EACH ROW WHEN (NEW.project_id = '%s'::uuid) EXECUTE FUNCTION %s()`, name, fx.projectID, name))
+	execDDL(t, fmt.Sprintf(`CREATE TRIGGER %s BEFORE INSERT ON version_arrival FOR EACH ROW WHEN (NEW.project_id = '%s'::uuid) EXECUTE FUNCTION %s()`, name, fx.projectID, name))
 	before := fx.written(t)
 	// The open version's arrival, and a change that would make its own.
 	fx.merge(t,

@@ -20,15 +20,16 @@ import { useSetChatSessionModel } from "@multica/core/chat/mutations";
 import { refreshFeaturesOnLockedError } from "@multica/core/billing";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useAgentPermissions } from "@multica/core/permissions";
-import { isRuntimeUsableForUser, runtimeListOptions, runtimeModelsOptions } from "@multica/core/runtimes";
+import { isRuntimeUsableForUser, providerDisplayName, runtimeListOptions, runtimeModelsOptions } from "@multica/core/runtimes";
 import type { Agent, ChatModelOverride, UpdateAgentRequest } from "@multica/core/types";
 import { cacheAgentResponse, workspaceKeys } from "@multica/core/workspace/queries";
 import { findModelCapabilityEntry } from "../../agents/components/inspector/model-capability";
 import { pickModelEntry } from "../../agents/components/inspector/thinking-prop-row";
 import { useExecutionControls } from "../../agents/components/inspector/use-execution-controls";
 import { usePaidFeatureErrorMessage } from "../../billing";
-import { ConstructMark } from "../../common/construct-mark";
 import { useT } from "../../i18n";
+import { usePlanLeft } from "../../model-setting/catalog";
+import { ModelChipFace } from "../../model-setting/chip";
 import { ModelPanel, type ModelPanelHandle } from "./model-panel/model-panel";
 import { useModelPanelHost } from "./model-panel/panel-host";
 import { Unfold } from "./model-panel/unfold";
@@ -189,18 +190,16 @@ export function ChatModelButton({ agent, compact = false }: { agent: Agent; comp
     // A machine that is off serves no list: the name it gave before.
     modelName(provider, shown.model ?? "") ||
     shown.model ||
-    tAgents(($) => $.pickers.model_default);
+    // Nobody chose one: the tool picks its own, so it is the tool that is named.
+    (provider ? providerDisplayName(provider) : tAgents(($) => $.pickers.model_default));
   const levelLabel = levels.find((l) => l.value === level)?.label ?? level;
-  const rank = levels.findIndex((l) => l.value === level);
-  const awake = levels.length > 1 ? (rank < 0 ? 0 : (rank + 1) / levels.length) : 1;
+  const left = usePlanLeft(runtime);
 
   const scope = perDiscussion ? null : t(($) => $.model_menu.everywhere, { name: agent.name });
   const value = (
     <>
-      <ConstructMark model={entry?.id || shown.model || provider} awake={awake} className="hidden h-3 w-5 text-foreground @xs:block" />
       {override && <span aria-hidden data-slot="chat-model-own" className="size-1.5 shrink-0 rounded-full bg-brand" />}
-      <span className="min-w-0 truncate font-medium text-foreground">{modelLabel}</span>
-      {levelLabel && <span className="hidden shrink-0 @sm:inline">{levelLabel}</span>}
+      <ModelChipFace provider={provider} label={modelLabel} effort={levelLabel} remaining={left.remaining} low={left.low} />
       {scope && !compact && (
         <>
           <span className="hidden min-w-0 truncate border-l border-surface-border pl-1.5 @lg:inline">{scope}</span>

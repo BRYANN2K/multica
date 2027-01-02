@@ -189,6 +189,9 @@ export interface Project {
 
 /** A step of a project's pipeline that names a child workflow. */
 export interface ProjectStudio {
+  /** What the pipeline calls the step; absent when it keeps its status's name and icon. */
+  own_name?: string;
+  own_icon?: string;
   step_key: string;
   name: string;
   icon: string;

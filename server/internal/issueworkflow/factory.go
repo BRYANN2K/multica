@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
@@ -38,7 +39,9 @@ const (
 	MaxLanes         = 12
 	MaxZones         = 20
 	MaxLaneRuleRunes = 500
-	MaxReturnsLimit  = 1000
+	// Two, for a letter that needs a second one to be told apart.
+	MaxLaneLetterRunes = 2
+	MaxReturnsLimit    = 1000
 )
 
 // What a step does with the code, for checking it with another model than the
@@ -61,6 +64,12 @@ type Lane struct {
 	// Rule says in plain words when a task takes this lane; the agent that
 	// sorts tasks reads it.
 	Rule string `json:"rule,omitempty"`
+	// Upkeep marks the lane of what automations find, which their tasks take
+	// unless the automation names another.
+	Upkeep bool `json:"upkeep,omitempty"`
+	// Letter stands for the lane where its name has no room; empty lets the
+	// client take one from the name.
+	Letter string `json:"letter,omitempty"`
 }
 
 // Zone is a named group of consecutive steps.
@@ -85,6 +94,11 @@ type Factory struct {
 
 // StepFactory is the per-step part.
 type StepFactory struct {
+	// Name and Icon are what the step is called and drawn with inside its
+	// workflow; empty keeps the status's own. The status keeps both everywhere
+	// else. Read the name through Definition.StepName.
+	Name            string   `json:"name,omitempty"`
+	Icon            string   `json:"icon,omitempty"`
 	ZoneKey         string   `json:"zone_key,omitempty"`
 	LaneKeys        []string `json:"lane_keys,omitempty"`
 	Gate            string   `json:"gate,omitempty"`
@@ -104,7 +118,7 @@ type StepFactory struct {
 }
 
 func (f StepFactory) empty() bool {
-	return f.ZoneKey == "" && len(f.LaneKeys) == 0 && f.Gate == "" && f.MaxReturns == 0 && f.ChildWorkflowID == "" && f.View == "" &&
+	return f.Name == "" && f.Icon == "" && f.ZoneKey == "" && len(f.LaneKeys) == 0 && f.Gate == "" && f.MaxReturns == 0 && f.ChildWorkflowID == "" && f.View == "" &&
 		f.ModelSetting == nil && len(f.LaneModels) == 0 && f.CodeRole == "" && !f.Optional
 }
 
@@ -171,6 +185,8 @@ type FactoryInput struct {
 // StepFactoryInput is what a write asks of one step. A nil field keeps what
 // the step with the same status had; an empty value clears it.
 type StepFactoryInput struct {
+	Name            *string
+	Icon            *string
 	ZoneKey         *string
 	LaneKeys        *[]string
 	Gate            *string
@@ -284,6 +300,10 @@ func MergeFactory(def *Definition, prev Definition, in FactoryInput, steps map[s
 		f := old.StepFactory
 		given := steps[key]
 
+		if err := mergeStepLook(&f, given, key); err != nil {
+			return err
+		}
+
 		if given.ZoneKey != nil {
 			zonesNamed = true
 			f.ZoneKey = strings.TrimSpace(*given.ZoneKey)
@@ -378,6 +398,34 @@ func MergeFactory(def *Definition, prev Definition, in FactoryInput, steps map[s
 	return keepZonesTogether(def.Steps, zonesNamed)
 }
 
+// mergeStepLook puts the name and icon a write gives a step onto it.
+func mergeStepLook(f *StepFactory, given StepFactoryInput, status string) error {
+	if given.Name != nil {
+		name := strings.TrimSpace(*given.Name)
+		if utf8.RuneCountInString(name) > MaxNameRunes || strings.ContainsFunc(name, unicode.IsControl) {
+			return invalid("the step name of %q must be one line of at most %d characters", status, MaxNameRunes)
+		}
+		f.Name = name
+	}
+	if given.Icon != nil {
+		icon := strings.TrimSpace(*given.Icon)
+		if icon != "" && !factoryKeyPattern.MatchString(icon) {
+			return invalid("unknown icon %q", icon)
+		}
+		f.Icon = icon
+	}
+	return nil
+}
+
+// StepName is what a step of this workflow is called: its own name, else
+// status, the name of its status.
+func (d Definition) StepName(key, status string) string {
+	if step, ok := d.Step(key); ok && step.Name != "" {
+		return step.Name
+	}
+	return status
+}
+
 // mergeStepModels carries a step's model settings over, or replaces those the
 // write names.
 func mergeStepModels(f *StepFactory, given StepFactoryInput, laneKeys map[string]bool, status string) error {
@@ -470,6 +518,7 @@ func mergeLanes(prev []Lane, given *[]Lane) ([]Lane, error) {
 		return nil, invalid("a workflow can have at most %d lanes", MaxLanes)
 	}
 	seen := map[string]bool{}
+	upkeep := ""
 	lanes := make([]Lane, 0, len(*given))
 	for _, l := range *given {
 		l.Key, l.Name, l.Color, l.Rule = strings.TrimSpace(l.Key), strings.TrimSpace(l.Name), strings.TrimSpace(l.Color), strings.TrimSpace(l.Rule)
@@ -486,11 +535,21 @@ func mergeLanes(prev []Lane, given *[]Lane) ([]Lane, error) {
 		if utf8.RuneCountInString(l.Rule) > MaxLaneRuleRunes {
 			return nil, invalid("lane rule must be at most %d characters", MaxLaneRuleRunes)
 		}
+		l.Letter = strings.TrimSpace(l.Letter)
+		if utf8.RuneCountInString(l.Letter) > MaxLaneLetterRunes || strings.ContainsFunc(l.Letter, unicode.IsControl) {
+			return nil, invalid("lane letter must be at most %d characters", MaxLaneLetterRunes)
+		}
 		if l.Color != "" {
 			if !laneColorPattern.MatchString(l.Color) {
 				return nil, invalid("lane color must be a 6-digit hex value like #3b82f6")
 			}
 			l.Color = "#" + strings.ToLower(strings.TrimPrefix(l.Color, "#"))
+		}
+		if l.Upkeep {
+			if upkeep != "" {
+				return nil, invalid("lanes %q and %q cannot both be the one for upkeep", upkeep, l.Key)
+			}
+			upkeep = l.Key
 		}
 		lanes = append(lanes, l)
 	}
@@ -556,6 +615,16 @@ func (d Definition) LaneOf(issueLane string) (Lane, bool) {
 // statuses are on every path.
 func (s Step) Takes(laneKey string) bool {
 	return IsFixed(s.StatusKey) || len(s.LaneKeys) == 0 || slices.Contains(s.LaneKeys, laneKey)
+}
+
+// UpkeepLane is the key of the lane for what automations find, empty without one.
+func (d Definition) UpkeepLane() string {
+	for _, l := range d.Lanes {
+		if l.Upkeep {
+			return l.Key
+		}
+	}
+	return ""
 }
 
 // ForLane is the workflow as one task sees it: without the steps its lane does

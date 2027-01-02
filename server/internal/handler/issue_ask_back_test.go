@@ -172,7 +172,7 @@ func TestAskBackTwoAtOnceAndFailureHalfway(t *testing.T) {
 	if after := fx.counts(t); after != before || isWaiting(t, later) || countLinkRows(t, `SELECT count(*) FROM comment WHERE issue_id = $1`, source) != 0 {
 		t.Fatalf("something was written: %s -> %s", before, after)
 	}
-	dbfx.Exec(t, `DROP TRIGGER test_handoff_fault_`+strings.ReplaceAll(later, "-", "")+` ON issue_handoff`)
+	execDDL(t, `DROP TRIGGER test_handoff_fault_`+strings.ReplaceAll(later, "-", "")+` ON issue_handoff`)
 
 	const n = 6
 	var wg sync.WaitGroup

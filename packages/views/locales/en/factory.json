@@ -270,7 +270,12 @@
     "view": "What the centre shows",
     "view_default": "Default",
     "view_default_note": "The request or its dossier, or the review when a pull request is open.",
-    "view_unknown": "Unknown view ({{kind}})"
+    "view_unknown": "Unknown view ({{kind}})",
+    "own_name": "Name in this factory",
+    "own_name_note": "Lists outside the factory keep the status’s name and icon.",
+    "own_icon_reset": "Use the status’s icon",
+    "lane_letter": "Letter of {{name}}",
+    "lane_upkeep": "For what automations find"
   },
   "changes": {
     "title": "What changes",
@@ -297,7 +302,8 @@
     "after_merge": "Where tasks go after the merge",
     "passing": "What happens to a task passed on",
     "view": "{{name}}: what the centre shows",
-    "starting_points": "Starting points changed"
+    "starting_points": "Starting points changed",
+    "own_name": "{{name}}: name or icon here"
   },
   "problems": {
     "name": "Name the factory.",
@@ -432,7 +438,10 @@
     "terminal": "Terminal",
     "puzzle": "Piece",
     "layers": "Layers",
-    "repeat": "Again"
+    "repeat": "Again",
+    "scan": "Frame",
+    "inbox": "Inbox",
+    "file-text": "Document"
   },
   "link": {
     "none": "No project follows this factory, so it gets no task yet.",

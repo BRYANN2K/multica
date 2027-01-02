@@ -35,8 +35,10 @@ export function useLocalizedNotices(entries: TimelineEntry[]): TimelineEntry[] {
   return useMemo(() => {
     if (!entries.some((entry) => entry.notice)) return entries;
 
-    const step = (key: unknown, fallback: unknown) =>
-      isBuiltInIssueStatus(text(key)) || entryOf(text(key)) ? statusLabel(text(key)) : text(fallback) || text(key);
+    const step = (key: unknown, fallback: unknown, own?: unknown) =>
+      // What the task's workflow calls it comes before the name of its status.
+      text(own) ||
+      (isBuiltInIssueStatus(text(key)) || entryOf(text(key)) ? statusLabel(text(key)) : text(fallback) || text(key));
 
     const word = (notice: CommentNotice): string | null => {
       const v = notice.values ?? {};
@@ -45,16 +47,16 @@ export function useLocalizedNotices(entries: TimelineEntry[]): TimelineEntry[] {
       switch (notice.code) {
         case "returns_held":
           return t(($) => $.notice.returns_held, {
-            step: step(v.step, v.step_name),
+            step: step(v.step, v.step_name, v.step_own_name),
             count: num(v.returns),
             max: num(v.max_returns),
           });
         case "run_not_started":
-          return t(($) => $.notice.run_not_started, { step: step(v.step, v.step_name) });
+          return t(($) => $.notice.run_not_started, { step: step(v.step, v.step_name, v.step_own_name) });
         case "merged_before_person":
           return t(($) => $.notice.merged_before_person, {
             prs: text(v.pull_requests),
-            step: step(v.step, v.step_name),
+            step: step(v.step, v.step_name, v.step_own_name),
             person: escapeMarkdown(text(v.person_name)) || t(($) => $.notice.a_person),
           });
         case "checks_failed": {
@@ -65,8 +67,8 @@ export function useLocalizedNotices(entries: TimelineEntry[]): TimelineEntry[] {
             return `- [${text(pr.label)}](${text(pr.url)}): ${checks}`;
           });
           const outcome = text(v.target)
-            ? t(($) => $.notice.sent_back, { step: step(v.target, v.target_name) })
-            : t(($) => $.notice.stays, { step: step(v.step, v.step_name) });
+            ? t(($) => $.notice.sent_back, { step: step(v.target, v.target_name, v.target_own_name) })
+            : t(($) => $.notice.stays, { step: step(v.step, v.step_name, v.step_own_name) });
           return [t(($) => $.notice.checks_failed), requests.join("\n"), outcome].filter(Boolean).join("\n\n");
         }
         case "invocation_denied":
