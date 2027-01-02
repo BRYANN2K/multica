@@ -650,6 +650,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/handler/runtime.go` | discussion |
 | `server/internal/handler/runtime_rate_limit.go` | runtime-truth |
 | `server/internal/handler/runtime_rate_limit_test.go` | runtime-truth |
+| `server/internal/handler/storage_cleanup_unused_test.go` | automations |
 | `server/internal/handler/task_transcript_purge.go` | runfiles |
 | `server/internal/handler/wakeup_actor.go` | handoffs |
 | `server/internal/handler/workspace.go` | factory, pulls, handoffs, automations |
@@ -720,7 +721,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/pkg/db/generated/qoder_issue_lifecycle.sql.go` | factory |
 | `server/pkg/db/generated/runtime.sql.go` | lights, discussion |
 | `server/pkg/db/generated/search_index.sql.go` | factory, pipeline, handoffs, automations |
-| `server/pkg/db/generated/storage_cleanup.sql.go` | panel, handoffs |
+| `server/pkg/db/generated/storage_cleanup.sql.go` | panel, handoffs, automations |
 | `server/pkg/db/generated/system_wakeup.sql.go` | factory |
 | `server/pkg/db/generated/task_cleanup.sql.go` | discussion |
 | `server/pkg/db/generated/wakeup.sql.go` | stalled, factory |
@@ -736,7 +737,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/pkg/db/queries/issue_workflow.sql` | factory, pipeline, person-steps |
 | `server/pkg/db/queries/project.sql` | pipeline |
 | `server/pkg/db/queries/runtime.sql` | discussion |
-| `server/pkg/db/queries/storage_cleanup.sql` | panel, handoffs |
+| `server/pkg/db/queries/storage_cleanup.sql` | panel, handoffs, automations |
 | `server/pkg/db/queries/task_cleanup.sql` | discussion |
 | `server/pkg/db/queries/wakeup.sql` | stalled |
 | `server/pkg/db/queries/workspace.sql` | branch, panel |
