@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { defaultStorage } from "../platform";
-import { DEFAULT_CHOICE_WORDS } from "../issues/choices";
+import { DEFAULT_CHOICE_WORDS, FORMER_CHOICE_WORDS } from "../issues/choices";
 import { DEFAULT_VERDICT_TABLE, type VerdictTableWords } from "../issues/criteria";
 import { DEFAULT_PROOF_TABLE, type ProofTableWords } from "../issues/proofs";
 import { validateGitRef } from "../github/repo-ref";
@@ -168,7 +168,9 @@ export const usePlanStore = create<PlanState>()(
       // A setting added later takes its usual value.
       merge: (saved, now) => {
         const kept = (saved ?? {}) as Partial<PlanState>;
-        return { ...now, ...kept, settings: { ...now.settings, ...kept.settings } };
+        const settings = { ...now.settings, ...kept.settings };
+        if (settings.choiceWords === FORMER_CHOICE_WORDS) settings.choiceWords = DEFAULT_CHOICE_WORDS;
+        return { ...now, ...kept, settings };
       },
     },
   ),

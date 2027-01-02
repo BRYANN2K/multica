@@ -2,7 +2,10 @@ import type { TimelineEntry } from "../types";
 import { isDeletedComment } from "./comment-deletion";
 
 /** Titles of the section where an agent says what it decided alone, separated by commas. */
-export const DEFAULT_CHOICE_WORDS = "Choix, Choices";
+export const DEFAULT_CHOICE_WORDS =
+  "Choix, Choices, Décidé sans vous, Decided without you, Choix faits sans vous, Choices made without you";
+/** The default of earlier versions, which a saved setting may still hold. */
+export const FORMER_CHOICE_WORDS = "Choix, Choices";
 
 export interface Choices {
   commentId: string;

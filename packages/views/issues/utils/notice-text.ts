@@ -51,6 +51,12 @@ export function useLocalizedNotices(entries: TimelineEntry[]): TimelineEntry[] {
           });
         case "run_not_started":
           return t(($) => $.notice.run_not_started, { step: step(v.step, v.step_name) });
+        case "merged_before_person":
+          return t(($) => $.notice.merged_before_person, {
+            prs: text(v.pull_requests),
+            step: step(v.step, v.step_name),
+            person: escapeMarkdown(text(v.person_name)) || t(($) => $.notice.a_person),
+          });
         case "checks_failed": {
           const requests = list(v.pull_requests).map((raw) => {
             const pr = (raw ?? {}) as Record<string, unknown>;

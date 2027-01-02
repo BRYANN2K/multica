@@ -43,6 +43,19 @@ describe("useLocalizedNotices", () => {
     expect(out!.content).toBe("English text");
   });
 
+  it("says who a task merged too early waits for, in every language", () => {
+    const values = { step: "review", step_name: "Cross review", pull_requests: "#41", person_name: "Sam" };
+    for (const locale of ["en", "es", "fr", "ja", "ko", "pt-BR", "ru", "zh-Hans", "zh-Hant"] as const) {
+      const [named, unnamed] = read(
+        [entry({ code: "merged_before_person", values }), entry({ code: "merged_before_person", values: { ...values, person_name: "" } })],
+        locale,
+      );
+      for (const part of ["#41", "Cross review", "Sam"]) expect(named!.notice_text, locale).toContain(part);
+      expect(named!.notice_text, locale).not.toMatch(/\{\{|merged_before_person/);
+      expect(unnamed!.notice_text, locale).not.toMatch(/Sam|\{\{|a_person/);
+    }
+  });
+
   it("falls back to the stored names when the workspace has none", () => {
     const [out] = read([
       entry({

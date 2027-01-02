@@ -96,6 +96,8 @@
     "runtime_profile_missing": "{{name}} 無法啟動：該機器已安裝 DeepSeek Harness CLI，但缺少 `multica` 執行環境設定檔或需要遷移，因此這次觸發未排入佇列。\n\n依照 README 中的 DSH 版本需求，從 [multica-ai/dsh-multica-runtime](https://github.com/multica-ai/dsh-multica-runtime#local-development) 建置相容的 `@multica-ai/dsh-runtime` 套件。若缺少設定檔，請用 `dsh plugin --profile multica add` 安裝建置出的目錄或壓縮檔，或設定 `MULTICA_DSH_PROFILE_BUNDLE` 讓常駐程式安裝。\n\n若已有橋接設定，請先備份設定檔，再手動安裝相容套件。在 `dsh.profile.bundles` 中將 `dsh-profile-multica` 換成 `@multica-ai/dsh-runtime`；兩者並存時移除 `dsh-profile-multica`。若官方執行環境只在 `dependencies` 中，請加入 `dsh.profile.bundles`。`MULTICA_DSH_PROFILE_BUNDLE` 不會遷移既有的橋接設定。\n\n若應用程式升級後設定檔檢查指出 DSH 核心套件不相容，請備份設定檔清單並檢查其中的本機相依覆寫。使用與已安裝應用程式相容的核心套件，同時保留需要的獨立外掛。在常駐程式的設定檔診斷中查看版本與清單位置，然後重新執行 `dsh --profile multica --probe`。\n\n之後執行環境會在幾分鐘內自動註冊；屆時請重新觸發代理。",
     "runtime_reinstall": "{{name}} 無法啟動：CLI 已安裝，但無法在該機器上執行，因此這次觸發未排入佇列。請在該機器上啟用安裝腳本並重新安裝代理 CLI；執行環境會在幾分鐘內自動恢復。",
     "runtime_repair": "{{name}} 無法啟動：CLI 已安裝，但無法在該機器上執行，因此這次觸發未排入佇列。\n\n通常是套件的 postinstall 被阻擋（npm 12 allowScripts、pnpm 10 approve-builds、`--ignore-scripts`、`--omit=optional`），執行檔仍是佔位檔。請在該機器上執行：",
-    "runtime_repair_after": "執行環境會在幾分鐘內自動恢復；之後請重新觸發代理。"
+    "runtime_repair_after": "執行環境會在幾分鐘內自動恢復；之後請重新觸發代理。",
+    "merged_before_person": "在「{{step}}」完成之前，代理的執行就合併了 {{prs}}。合併保留，但任務停留在「{{step}}」，等待{{person}}處理。",
+    "a_person": "負責人"
   }
 }

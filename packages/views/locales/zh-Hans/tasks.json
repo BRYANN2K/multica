@@ -96,6 +96,8 @@
     "runtime_profile_missing": "{{name}} 无法启动：该机器已安装 DeepSeek Harness CLI，但缺少 `multica` 运行时配置档或需要迁移，因此本次触发未进入队列。\n\n按照 README 中的 DSH 版本要求，从 [multica-ai/dsh-multica-runtime](https://github.com/multica-ai/dsh-multica-runtime#local-development) 构建兼容的 `@multica-ai/dsh-runtime` 包。若缺少配置档，请用 `dsh plugin --profile multica add` 安装构建出的目录或压缩包，或设置 `MULTICA_DSH_PROFILE_BUNDLE` 让守护进程安装。\n\n若已有桥接配置，请先备份配置档，再手动安装兼容包。在 `dsh.profile.bundles` 中将 `dsh-profile-multica` 替换为 `@multica-ai/dsh-runtime`；两者并存时删除 `dsh-profile-multica`。若官方运行时只在 `dependencies` 中，请将其加入 `dsh.profile.bundles`。`MULTICA_DSH_PROFILE_BUNDLE` 不会迁移已有的桥接配置。\n\n若应用升级后配置档检测指出 DSH 核心包不兼容，请备份配置档清单并检查其中的本地依赖覆盖。使用与已安装应用兼容的核心包，同时保留需要的独立插件。在守护进程的配置档诊断中查看版本和清单位置，然后重新运行 `dsh --profile multica --probe`。\n\n之后运行时会在几分钟内自动注册；届时请重新触发智能体。",
     "runtime_reinstall": "{{name}} 无法启动：CLI 已安装，但无法在该机器上执行，因此本次触发未进入队列。请在该机器上启用安装脚本并重新安装智能体 CLI；运行时会在几分钟内自动恢复。",
     "runtime_repair": "{{name}} 无法启动：CLI 已安装，但无法在该机器上执行，因此本次触发未进入队列。\n\n通常是软件包的 postinstall 被阻止（npm 12 allowScripts、pnpm 10 approve-builds、`--ignore-scripts`、`--omit=optional`），可执行文件仍是占位符。请在该机器上运行：",
-    "runtime_repair_after": "运行时会在几分钟内自动恢复；之后请重新触发智能体。"
+    "runtime_repair_after": "运行时会在几分钟内自动恢复；之后请重新触发智能体。",
+    "merged_before_person": "在\"{{step}}\"完成之前，智能体的执行就合并了 {{prs}}。合并保留，但任务停留在\"{{step}}\"，等待{{person}}处理。",
+    "a_person": "负责人"
   }
 }
