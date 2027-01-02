@@ -26,7 +26,7 @@ import type {
 } from "@multica/core/types";
 import { ActorAvatar } from "../../common/actor-avatar";
 import { useT } from "../../i18n";
-import { useStatusLabel } from "../utils/status-label";
+import { useStepLabels } from "../utils/step-label";
 import { useIssueStatusOptions } from "../utils/status-options";
 import { StatusIcon } from "./status-icon";
 import { PriorityIcon } from "./priority-icon";
@@ -105,7 +105,7 @@ function CommentReplyActionsBar({
   });
 
   const { categoryOf, colorOf, iconOf } = useIssueStatuses(wsId);
-  const statusLabelOf = useStatusLabel(wsId);
+  const stepLabelOf = useStepLabels(wsId);
   const { options: statusOptions, workflow } = useIssueStatusOptions(
     wsId,
     issue?.project_id,
@@ -207,7 +207,7 @@ function CommentReplyActionsBar({
 
     switch (action.type) {
       case "set_status": {
-        const label = statusLabelOf(action.status);
+        const label = stepLabelOf(issue, action.status);
         if (issue.status === action.status) {
           return renderAppliedPill(
             `status-${action.status}`,

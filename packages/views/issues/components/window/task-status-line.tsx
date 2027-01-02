@@ -6,7 +6,7 @@ import { workflowStep } from "@multica/core/issue-workflows";
 import type { Issue, IssueStatus, UpdateIssueRequest } from "@multica/core/types";
 import { useT } from "../../../i18n";
 import { useStepHandlerLabel } from "../../../workflows/step-handler";
-import { useStatusLabel } from "../../utils/status-label";
+import { useStepLabel } from "../../utils/step-label";
 import { StatusPicker } from "../pickers/status-picker";
 import { StatusIcon } from "../status-icon";
 import { LanePicker, useTaskWorkflow } from "../task-flow";
@@ -25,9 +25,9 @@ export function TaskStatusLine({
 }) {
   const { t } = useT("tasks");
   const wsId = useWorkspaceId();
-  const labelOf = useStatusLabel(wsId);
-  const handlerLabel = useStepHandlerLabel(undefined);
   const workflow = useTaskWorkflow(issue);
+  const labelOf = useStepLabel(wsId, workflow);
+  const handlerLabel = useStepHandlerLabel(undefined);
   const { categoryOf, colorOf, iconOf } = useIssueStatuses(wsId);
   const current = workflow ? workflowStep(workflow, issue.status) : undefined;
   const next = current?.next_status_key;

@@ -22,7 +22,7 @@ import { cn } from "@multica/ui/lib/utils";
 import { ActionShortcutKeycaps } from "@multica/views/common/shortcut-keycaps";
 import { useDossierLiveContext } from "@multica/views/dossier";
 import { useT } from "@multica/views/i18n";
-import { useStatusLabel } from "@multica/views/issues/utils/status-label";
+import { useTaskStepLabel } from "@multica/views/issues/utils/step-label";
 import { useNavigation } from "@multica/views/navigation";
 import { TaskChat } from "@multica/views/task-chat";
 import { useWindowHost } from "@multica/views/window";
@@ -128,7 +128,7 @@ export function StudioPage({ issue, projectId, workflowId, highlightCommentId }:
   const guest = useIsGuest(wsId);
   const paths = useWorkspacePaths();
   const { push } = useNavigation();
-  const stepName = useStatusLabel(wsId);
+  const stepName = useTaskStepLabel(issue);
   const host = useWindowHost();
   const { shown, side, onSide, open, toggleChat, openChat, width, onWidth } = useSides(issue, workflowId);
   const { lookedAt, onLook } = useLook(issue);

@@ -1,7 +1,6 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useWorkspaceId } from "@multica/core/hooks";
 import { useWorkspacePaths, issueRouteRef } from "@multica/core/paths";
 import type { Issue } from "@multica/core/types";
 import { useActorName } from "@multica/core/workspace/hooks";
@@ -9,7 +8,7 @@ import { Button, buttonVariants } from "@multica/ui/components/ui/button";
 import { ArrowUpRight, Search } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { ActorAvatar } from "../common/actor-avatar";
-import { useStatusLabel } from "../issues/utils/status-label";
+import { useTaskStepLabel } from "../issues/utils/step-label";
 import { AppLink } from "../navigation";
 import { useT } from "../i18n";
 import type { ChatStanding } from "./standing";
@@ -30,7 +29,7 @@ export function ChatHeader({
   const { t } = useT("taskchat");
   const { getActorName } = useActorName();
   const paths = useWorkspacePaths();
-  const step = useStatusLabel(useWorkspaceId())(issue.status);
+  const step = useTaskStepLabel(issue)(issue.status);
   const { holder, target, state } = standing;
   // The one the box writes to; the person holding the step where there is none.
   const who = target ?? holder;

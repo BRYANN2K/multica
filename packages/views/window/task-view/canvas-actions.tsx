@@ -46,7 +46,7 @@ import { toast } from "sonner";
 import { titleLinkPayload } from "../../common/title-link";
 import { useLocale, useT } from "../../i18n";
 import { useTaskHold, useTaskWorkflow } from "../../issues/components/task-flow";
-import { useStatusLabel } from "../../issues/utils/status-label";
+import { useTaskStepLabel } from "../../issues/utils/step-label";
 import { useDesignCanvasHost } from "../../platform";
 import { agentMention } from "../../projects/components/plan/plan-actions";
 import { addressTo, chatStanding } from "../../task-chat/standing";
@@ -303,7 +303,7 @@ export function CanvasTaskActions({
 function NextStepButton({ issue, next }: { issue: Issue; next: string }) {
   const { t } = useT("factory");
   const wsId = useWorkspaceId();
-  const stepName = useStatusLabel(wsId);
+  const stepName = useTaskStepLabel(issue);
   const { categoryOf, isParked } = useIssueStatuses(wsId);
   const { getActorName } = useActorName();
   const workflow = useTaskWorkflow(issue);
@@ -391,8 +391,7 @@ export function CanvasApproveDialog({
 }) {
   const { t } = useT("factory");
   const locale = useLocale();
-  const wsId = useWorkspaceId();
-  const stepName = useStatusLabel(wsId);
+  const stepName = useTaskStepLabel(issue);
   const host = useDesignCanvasHost();
   const queryClient = useQueryClient();
   const { read, move } = useGuardedMove(issue);

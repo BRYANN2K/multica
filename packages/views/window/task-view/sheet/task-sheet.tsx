@@ -90,7 +90,7 @@ export function TaskSheet({ issue, guest, onOpenChat }: { issue: Issue; guest: b
               )}
               {!guest && (
                 <div className="empty:hidden">
-                  <HoldNotice issueId={issue.id} />
+                  <HoldNotice issue={issue} />
                 </div>
               )}
             </header>

@@ -27,7 +27,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { cn } from "@multica/ui/lib/utils";
 import { ActorAvatar } from "../common/actor-avatar";
 import { StatusIcon } from "../issues/components/status-icon";
-import { useStatusLabel } from "../issues/utils/status-label";
+import { useStepLabel } from "../issues/utils/step-label";
 import { useNavigation } from "../navigation";
 import { useT } from "../i18n";
 import { WorkflowHandoffForm } from "./handoff-form";
@@ -179,7 +179,7 @@ function FlowRow({
   const { t } = useT("issues");
   const wsId = useWorkspaceId();
   const catalog = useIssueStatuses(wsId);
-  const labelOf = useStatusLabel(wsId);
+  const labelOf = useStepLabel(wsId, workflow);
   const handlerLabel = useStepHandlerLabel(project);
   const step = workflow.steps.find((s) => s.status_key === statusKey);
   const label = handlerLabel(step);

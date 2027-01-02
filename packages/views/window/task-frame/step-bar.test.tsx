@@ -223,6 +223,16 @@ describe("StepBar", () => {
     );
   });
 
+  it("names a step as its workflow does, before the name of its status", async () => {
+    const steps = studio.steps as { status_key?: string }[];
+    const named = { ...studio, steps: steps.map((s) => (s.status_key === "make" ? { ...s, name: "First draft", icon: "scan" } : s)) };
+    server.listIssueWorkflows.mockResolvedValue({ workflows: [named], total: 1 });
+    renderInWorkspace(<StepBar issueId="issue-1" lookedAt={null} onLook={() => {}} />);
+    expect(await screen.findByRole("button", { name: /First draft, current step/ })).toBeDefined();
+    expect(screen.queryByRole("button", { name: /MAKE/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /CHECK, to come/ })).toBeDefined();
+  });
+
   it("says a held task waits for the person the hold names", async () => {
     server.getIssueCardFacts.mockResolvedValue({
       facts: [

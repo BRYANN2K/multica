@@ -26,9 +26,9 @@ export function useStudioStrip(projectId: string, workflowId: string) {
   const wsId = useWorkspaceId();
   const { t } = useT("factory");
   const me = useAuthStore((s) => s.user?.id) ?? null;
-  const names = useFactoryNames();
   const list = useQuery(issueWorkflowListOptions(wsId));
   const workflow = list.data?.find((w) => w.id === workflowId) as FactoryWorkflow | undefined;
+  const names = useFactoryNames(workflow);
   const pipeline = useQuery(projectPipelineOptions(wsId, projectId)).data;
   const live = useFactoryLive(workflow ?? NO_WORKFLOW, { projectId, perStep: PER_STEP });
 

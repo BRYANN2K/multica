@@ -17,7 +17,7 @@ import { Textarea } from "@multica/ui/components/ui/textarea";
 import { Undo2 } from "@multica/ui/icons";
 import { escapeMarkdownLabel } from "../../../editor/utils/escape-markdown-label";
 import { useT } from "../../../i18n";
-import { useStatusLabel } from "../../utils/status-label";
+import { useTaskStepLabel } from "../../utils/step-label";
 import { laneOf, useTaskWorkflow } from "../task-flow";
 
 /** The steps of the task's way that come before the one it is in, nearest first. */
@@ -34,7 +34,7 @@ function useEarlierSteps(issue: Issue): IssueStatus[] {
 /** "Send back to…" in the task's own menu. Nothing when there is no step to go back to. */
 export function SendBackItems({ issue }: { issue: Issue }) {
   const { t } = useT("tasks");
-  const labelOf = useStatusLabel(useWorkspaceId());
+  const labelOf = useTaskStepLabel(issue);
   const ask = useSendBackStore((s) => s.ask);
   const steps = useEarlierSteps(issue);
   if (steps.length === 0) return null;
@@ -151,7 +151,7 @@ export function useSendBack(issue: Issue, status: IssueStatus, onSent: () => voi
 function Ask({ issue, status, onClose }: { issue: Issue; status: IssueStatus; onClose: () => void }) {
   const { t } = useT("tasks");
   const { t: tCommon } = useT("common");
-  const labelOf = useStatusLabel(useWorkspaceId());
+  const labelOf = useTaskStepLabel(issue);
   const send = useSendBack(issue, status, onClose);
   const step = labelOf(status);
   return (

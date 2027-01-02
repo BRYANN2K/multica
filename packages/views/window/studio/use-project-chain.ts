@@ -5,6 +5,7 @@
 
 import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { stepName } from "@multica/core/factory/step-name";
 import { issueWorkflowListOptions } from "@multica/core/issue-workflows/queries";
 import type { FactoryStep, Project } from "@multica/core/types";
 import { useStatusLabel } from "../../issues/utils/status-label";
@@ -18,7 +19,7 @@ export function useProjectChain(wsId: string): (project: Pick<Project, "pipeline
       const known = new Set(workflows?.map((workflow) => workflow.id));
       const pipeline = workflows?.find((workflow) => workflow.id === project.pipeline_workflow_id);
       return (pipeline?.steps ?? []).flatMap((step: FactoryStep) =>
-        step.child_workflow_id && known.has(step.child_workflow_id) ? [label(step.status_key)] : [],
+        step.child_workflow_id && known.has(step.child_workflow_id) ? [stepName(pipeline, step.status_key, label(step.status_key))] : [],
       );
     },
     [workflows, label],

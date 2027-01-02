@@ -5,6 +5,7 @@ import { onlineManager, useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@multica/core/auth";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
+import type { NamedSteps } from "@multica/core/factory/step-name";
 import { defaultWorkflow, projectStudio, resolveProjectWorkflow, useIssueWorkflows, workflowAllowsStatus, workflowStep } from "@multica/core/issue-workflows";
 import { recentProjectIds, recordProjectUse } from "@multica/core/projects";
 import { projectListOptions } from "@multica/core/projects/queries";
@@ -27,7 +28,7 @@ import { ClearablePillButton, PillButton } from "../common/pill-button";
 import { useT } from "../i18n";
 import { StatusPicker } from "../issues/components";
 import { useIssueTriggerPreview } from "../issues/hooks/use-issue-trigger-preview";
-import { useStatusLabel } from "../issues/utils/status-label";
+import { useStepLabel } from "../issues/utils/step-label";
 import { ProjectPicker } from "../projects/components/project-picker";
 import { QuickAssigneeBar } from "./quick-assignee-bar";
 import { factoryProjects, handedTo, starter, type Origin, type Starter } from "./task-plan-model";
@@ -214,6 +215,7 @@ export function TaskPlan({
           </p>
         )}
         <WhoStarts
+          workflow={workflow}
           assigneeType={assigneeType}
           assigneeId={assigneeId}
           status={status}
@@ -308,6 +310,7 @@ function FactoryMenu({
 
 /** One sentence: who starts when the task is created, or why nobody does. */
 function WhoStarts({
+  workflow,
   assigneeType,
   assigneeId,
   status,
@@ -315,6 +318,8 @@ function WhoStarts({
   project,
   onStart,
 }: {
+  /** The workflow the task will follow. */
+  workflow: NamedSteps;
   assigneeType: IssueAssigneeType | undefined;
   assigneeId: string | undefined;
   status: IssueStatus;
@@ -326,7 +331,7 @@ function WhoStarts({
   const wsId = useWorkspaceId();
   const userId = useAuthStore((s) => s.user?.id);
   const { isParked } = useIssueStatuses(wsId);
-  const labelOf = useStatusLabel(wsId);
+  const labelOf = useStepLabel(wsId, workflow);
   const { getActorName } = useActorName();
   const who: Starter = starter({
     assigneeType,

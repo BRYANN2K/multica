@@ -41,7 +41,7 @@ import {
 import { ActorAvatar } from "../common/actor-avatar";
 import { matchesPinyin } from "../editor/extensions/pinyin-match";
 import { StatusIcon } from "../issues/components/status-icon";
-import { useStatusLabel } from "../issues/utils/status-label";
+import { useStepLabel } from "../issues/utils/step-label";
 import { AppLink, useNavigation } from "../navigation";
 import { ProjectIcon } from "../projects/components/project-icon";
 import { IssueStatusesTab } from "../settings/components/issue-statuses-tab";
@@ -383,7 +383,7 @@ function WorkflowUsage({ name, projects, isDefault }: { name: string; projects: 
 function StepChain({ steps }: { steps: IssueWorkflowStep[] }) {
   const wsId = useWorkspaceId();
   const catalog = useIssueStatuses(wsId);
-  const labelOf = useStatusLabel(wsId);
+  const labelOf = useStepLabel(wsId, { steps });
   const handlerLabel = useStepHandlerLabel(null);
   const path = steps.filter((s) => s.status_key !== "blocked" && catalog.categoryOf(s.status_key) !== "closed");
   return (

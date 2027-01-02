@@ -16,7 +16,7 @@ import { useT } from "../../../i18n";
 import { useCardCriteria } from "../../../issues/components/criteria/criteria-section";
 import { StatusIcon } from "../../../issues/components/status-icon";
 import { useIssuePeekActions } from "../../../issues/surface/peek-context";
-import { useStatusLabel } from "../../../issues/utils/status-label";
+import { useTaskStepLabel } from "../../../issues/utils/step-label";
 import { isIssueWaiting } from "../../../issues/utils/waiting";
 import { useNavigation } from "../../../navigation";
 
@@ -78,7 +78,7 @@ function TaskLine({ issue, wsId }: { issue: Issue; wsId: string }) {
   const paths = useWorkspacePaths();
   const { push } = useNavigation();
   const peek = useIssuePeekActions();
-  const statusLabel = useStatusLabel(wsId);
+  const statusLabel = useTaskStepLabel(issue);
   const { getActorName } = useActorName();
   const { data: timeline = [] } = useQuery(issueTimelineOptions(issue.id));
   const { rows } = useCardCriteria(issue, timeline);

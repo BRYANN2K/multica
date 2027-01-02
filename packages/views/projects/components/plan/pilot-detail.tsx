@@ -17,7 +17,7 @@ import { openBlockers } from "@multica/core/projects/owner";
 import { stepExits, withoutStart, type PlanCard } from "@multica/core/projects/plan";
 import type { ReadingNote } from "@multica/core/projects/reading-order";
 import { runtimeRateLimitsOptions } from "@multica/core/runtimes/queries";
-import type { InboxItem, Issue, IssueStatus } from "@multica/core/types";
+import type { InboxItem, Issue } from "@multica/core/types";
 import { Button } from "@multica/ui/components/ui/button";
 import { Skeleton } from "@multica/ui/components/ui/skeleton";
 import { ArrowRight, ArrowUpRight, FileText, GitPullRequest, RefreshCw, Undo2 } from "@multica/ui/icons";
@@ -30,6 +30,7 @@ import { LanePicker, ReleaseButton } from "../../../issues/components/task-flow"
 import { issueCardFactsOptions } from "@multica/core/factory/card-facts";
 import { LookedAt } from "./looked-at";
 import { useStatusLabel } from "../../../issues/utils/status-label";
+import { useStepLabels, useTaskStepLabel } from "../../../issues/utils/step-label";
 import { AppLink } from "../../../navigation";
 import { MergeButton } from "../../../review-queue/merge-button";
 import { checkState } from "../../../review-queue/queue-model";
@@ -94,8 +95,8 @@ export function PilotDetail({
     : decision.session
       ? decision.session.title.trim() || t(($) => $.kind.chat)
       : (decision.notice?.title ?? "");
-  const stepName = useStatusLabel(wsId);
-  const step = issue && PERSON_STEPS.has(decision.kind) ? stepName(issue.status) : null;
+  const stepName = useStepLabels(wsId);
+  const step = issue && PERSON_STEPS.has(decision.kind) ? stepName(issue, issue.status) : null;
   const who = decision.agentId ? agentName(decision.agentId) : null;
   // A question is headed by what is asked, the task named under it.
   const question = useQuestionTitle(decision);
@@ -248,7 +249,7 @@ const WRAPS = "h-auto min-h-7 max-w-full shrink py-1 text-left whitespace-normal
 function Exits({ card, plan, onDone, only }: { card: PlanCard; plan: Plan; onDone: () => void; only?: "back" }) {
   const { t } = useT("pilot");
   const wsId = useWorkspaceId();
-  const stepName = useStatusLabel(wsId);
+  const stepName = useTaskStepLabel(card.issue);
   const refresh = useRefreshPlan();
   const { next, back } = stepExits(plan.workflowOf(card.issue), card.issue.status, plan.isAside);
   const starter = useStarterName(plan);
@@ -498,7 +499,7 @@ function Approve({ card, plan, onDone }: CardProps) {
   const { t: tPlan } = useT("plan");
   const wsId = useWorkspaceId();
   const list = useListText();
-  const stepName = useStatusLabel(wsId);
+  const stepName = useTaskStepLabel(card.issue);
   const [asking, setAsking] = useState(false);
   const detail = useQuery(issueDetailOptions(wsId, card.issue.id));
   const approval = useApproval(plan)(card.issue);
@@ -610,6 +611,7 @@ function Held({ decision, card, onDone }: BodyProps & { card?: PlanCard }) {
   const { t } = useT("tasks");
   const wsId = useWorkspaceId();
   const statusLabel = useStatusLabel(wsId);
+  const stepLabels = useStepLabels(wsId);
   const issue = card?.issue ?? decision.card?.issue;
   // The notice is from when the task was held: the hold as it stands wins.
   const held = useQuery(issueCardFactsOptions(wsId, decision.issueId ? [decision.issueId] : [])).data?.byId.get(decision.issueId ?? "")?.hold;
@@ -623,7 +625,7 @@ function Held({ decision, card, onDone }: BodyProps & { card?: PlanCard }) {
       <p className="text-body text-foreground">
         {noModel
           ? model(($) => $.setting.hold.why)
-          : t(($) => $.hold.why, { count: Number(details.returns) || 0, step: statusLabel(String(details.step ?? "") as IssueStatus) })}
+          : t(($) => $.hold.why, { count: Number(details.returns) || 0, step: issue ? stepLabels(issue, String(details.step ?? "")) : statusLabel(String(details.step ?? "")) })}
       </p>
       <p className="text-body text-muted-foreground">
         {noModel ? model(($) => $.setting.hold.limit) : t(($) => $.hold.limit, { count: Number(details.max_returns) || 0 })}

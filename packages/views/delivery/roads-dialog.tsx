@@ -35,7 +35,7 @@ import { Input } from "@multica/ui/components/ui/input";
 import { Switch } from "@multica/ui/components/ui/switch";
 import { FactorySelect } from "../factory/select";
 import { useT } from "../i18n";
-import { useStatusLabel } from "../issues/utils/status-label";
+import { useStepLabel } from "../issues/utils/step-label";
 import { usePlanHost } from "../projects/components/plan/plan-host";
 import { useWorkflowPermissions } from "../workflows/permissions";
 import { Failure, Refused, useStillOpen, Waiting } from "./parts";
@@ -219,7 +219,7 @@ function RoadsForm({
             options={repos.map((r) => ({ value: r.resource.id, label: r.repo }))}
           />
         )}
-        <Repository repo={repo.repo} roads={mine} steps={steps} lanes={lanes} readOnly={readOnly || busy} onChange={setRoads} />
+        <Repository repo={repo.repo} roads={mine} steps={steps} workflow={versionWorkflow} lanes={lanes} readOnly={readOnly || busy} onChange={setRoads} />
         <fieldset disabled={readOnly || busy} className="flex flex-col gap-3 rounded-card border p-3">
           <legend className="px-1 text-label font-semibold">{t(($) => $.roads.project)}</legend>
           <label className="flex min-w-0 flex-wrap items-center justify-between gap-2 text-label">
@@ -277,6 +277,7 @@ function Repository({
   repo,
   roads,
   steps,
+  workflow,
   lanes,
   readOnly,
   onChange,
@@ -284,6 +285,8 @@ function Repository({
   repo: string;
   roads: ReleaseRoad[];
   steps: string[];
+  /** The workflow the steps are of. */
+  workflow: FactoryWorkflow | undefined;
   lanes: { key: string; name: string }[];
   readOnly: boolean;
   onChange: (roads: ReleaseRoad[]) => void;
@@ -319,6 +322,7 @@ function Repository({
           number={index + 1}
           advised={!!road.advised}
           steps={steps}
+          workflow={workflow}
           lanes={lanes}
           known={known}
           listId={known ? listId : undefined}
@@ -349,6 +353,7 @@ function Road({
   number,
   advised,
   steps,
+  workflow,
   lanes,
   known,
   listId,
@@ -361,6 +366,8 @@ function Road({
   number: number;
   advised: boolean;
   steps: string[];
+  /** The workflow the steps are of. */
+  workflow: FactoryWorkflow | undefined;
   lanes: { key: string; name: string }[];
   known: string[] | null;
   listId?: string;
@@ -370,7 +377,7 @@ function Road({
   onRemove: () => void;
 }) {
   const { t } = useT("delivery");
-  const stepName = useStatusLabel(useWorkspaceId());
+  const stepName = useStepLabel(useWorkspaceId(), workflow);
   const last = road.branches.length - 1;
   const title = t(($) => $.roads.road_number, { number });
   const branch = (i: number, patch: Partial<RoadBranch>) => {

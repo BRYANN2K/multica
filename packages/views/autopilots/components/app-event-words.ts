@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { issueWorkflowListOptions } from "@multica/core/issue-workflows";
 import type { AutomationAppEvent } from "@multica/core/types";
+import { stepName } from "@multica/core/factory/step-name";
 import { useStatusLabel } from "../../issues/utils/status-label";
 import { useT } from "../../i18n";
 
@@ -16,8 +17,9 @@ export function useAppEventWords(): (event: AutomationAppEvent | undefined) => s
   return (event) => {
     if (event?.type === "release_merged") return t(($) => $.event.release_merged);
     if (event?.type !== "step_reached" || !event.status_key) return t(($) => $.event.other);
-    const step = labelOf(event.status_key);
-    const workflow = event.workflow_id ? workflows?.find((w) => w.id === event.workflow_id)?.name : undefined;
+    const followed = event.workflow_id ? workflows?.find((w) => w.id === event.workflow_id) : undefined;
+    const step = stepName(followed, event.status_key, labelOf(event.status_key));
+    const workflow = followed?.name;
     return workflow
       ? t(($) => $.event.step_reached_in, { step, workflow })
       : t(($) => $.event.step_reached, { step });

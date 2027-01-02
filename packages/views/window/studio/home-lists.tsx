@@ -22,6 +22,7 @@ import { ActorAvatar } from "../../common/actor-avatar";
 import { StepGlyph } from "../../factory/step-glyph";
 import { useT, useTimeAgo } from "../../i18n";
 import { useStatusLabel } from "../../issues/utils/status-label";
+import { useStepLabels, useStepLooks } from "../../issues/utils/step-label";
 import { AppLink } from "../../navigation";
 import { useDecisions, type Decisions } from "../../projects/components/plan/use-decisions";
 import { decisionProject, PERSON_STEPS, type Decision } from "../../projects/components/plan/pilot-model";
@@ -65,11 +66,11 @@ function Line({ href, mark, title, said, end }: { href: string; mark: ReactNode;
 function ForYouLine({ wsId, decision, projectTitle }: { wsId: string; decision: Decision; projectTitle: string | undefined }) {
   const { t } = useT("pilot");
   const paths = useWorkspacePaths();
-  const statusLabel = useStatusLabel(wsId);
+  const stepOf = useStepLooks(wsId);
   const statuses = useIssueStatuses(wsId);
   const issue = decision.card?.issue;
   const title = issue ? withoutStart(issue.title, projectTitle) : (decision.session?.title ?? decision.notice?.title ?? "");
-  const said = issue && PERSON_STEPS.has(decision.kind) ? statusLabel(issue.status) : t(($) => $.kind[decision.kind]);
+  const said = issue && PERSON_STEPS.has(decision.kind) ? stepOf(issue, issue.status, null).name : t(($) => $.kind[decision.kind]);
   const href = issue
     ? paths.issueDetail(issueRouteRef(issue))
     : decision.session
@@ -84,7 +85,7 @@ function ForYouLine({ wsId, decision, projectTitle }: { wsId: string; decision: 
         name: said,
         category: statuses.categoryOf(issue.status),
         color: statuses.colorOf(issue.status),
-        icon: statuses.iconOf(issue.status),
+        icon: stepOf(issue, issue.status, statuses.iconOf(issue.status)).icon,
         missing: false,
       }}
     />
@@ -118,7 +119,7 @@ function AtWork({ wsId, plan }: { wsId: string; plan: Decisions["plan"] }) {
   const { t: tChat } = useT("chat");
   const paths = useWorkspacePaths();
   const ago = useTimeAgo();
-  const statusLabel = useStatusLabel(wsId);
+  const stepLabel = useStepLabels(wsId);
   const { data: tasks, isPending } = useQuery(agentTaskSnapshotOptions(wsId));
   const { data: agents } = useQuery(agentListOptions(wsId));
   const { data: sessions } = useQuery(chatSessionsOptions(wsId));
@@ -146,7 +147,7 @@ function AtWork({ wsId, plan }: { wsId: string; plan: Decisions["plan"] }) {
             href={href}
             mark={<ActorAvatar actorType="agent" actorId={task.agent_id} size="md" profileLink={false} />}
             title={title}
-            said={[agent, issue && statusLabel(issue.status)].filter(Boolean).join(", ")}
+            said={[agent, issue && stepLabel(issue, issue.status)].filter(Boolean).join(", ")}
             end={<span className="shrink-0 text-caption text-muted-foreground tabular-nums">{ago(task.started_at ?? task.created_at)}</span>}
           />
         );
@@ -180,7 +181,7 @@ function Projects({ wsId, projects, decisions }: { wsId: string; projects: reado
                 {studios.length > 0 && (
                   <span
                     role="img"
-                    aria-label={studios.map((studio) => `${statusLabel(studio.step_key)} ${studio.count}`).join(", ")}
+                    aria-label={studios.map((studio) => `${studio.own_name || statusLabel(studio.step_key)} ${studio.count}`).join(", ")}
                     className="mt-1 flex h-1 gap-0.5"
                   >
                     {studios.map((studio) => (

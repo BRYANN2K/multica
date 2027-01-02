@@ -19,6 +19,8 @@ export interface WorkflowLane {
   color?: string;
   /** Plain words that say when a task takes this lane; given to the agent that sorts. */
   rule?: string;
+  /** One or two characters that stand for it. Absent: taken from the name. */
+  letter?: string;
 }
 
 /** A named group of consecutive steps, drawn as one block. */
@@ -32,6 +34,13 @@ export interface WorkflowZone {
 export type WorkflowGate = "none" | "checks";
 
 export interface FactoryStepFields {
+  /**
+   * What the step is called and drawn with inside its workflow. Absent: the name
+   * and icon of its status, which lists outside the workflow always show. Read
+   * them through `core/factory/step-name`.
+   */
+  name?: string;
+  icon?: string;
   /** Zone the step belongs to. Absent: the step stands alone. */
   zone_key?: string;
   /** Lanes that go through the step. Absent or empty: all of them. */

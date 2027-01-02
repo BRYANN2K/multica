@@ -6,7 +6,7 @@ import { ArrowRight, ChevronDown, ChevronRight, TriangleAlert } from "@multica/u
 import { useWorkspaceId } from "@multica/core/hooks";
 import { isIssueStatusEntryParked } from "@multica/core/issue-statuses";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
-import { workflowHandoffPreviewOptions } from "@multica/core/issue-workflows";
+import { useIssueWorkflows, workflowHandoffPreviewOptions } from "@multica/core/issue-workflows";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { resolveStatusCategory } from "../issues/actions/run-confirm-gate";
 import { Button } from "@multica/ui/components/ui/button";
@@ -22,7 +22,7 @@ import {
 import { Spinner } from "@multica/ui/components/ui/spinner";
 import { ActorAvatar } from "../common/actor-avatar";
 import { StatusIcon } from "../issues/components/status-icon";
-import { useStatusLabel } from "../issues/utils/status-label";
+import { useStepLabel } from "../issues/utils/step-label";
 import { useT } from "../i18n";
 import { BriefBlock } from "./handoff-form";
 
@@ -100,7 +100,7 @@ export function WorkflowHandoffConfirmDialog({
   const { t: tModals } = useT("modals");
   const wsId = useWorkspaceId();
   const catalog = useIssueStatuses(wsId);
-  const labelOf = useStatusLabel(wsId);
+  const { workflows } = useIssueWorkflows(wsId);
   const { getActorName } = useActorName();
   const duration = useDuration();
   const [stop, setStop] = useState(true);
@@ -110,6 +110,7 @@ export function WorkflowHandoffConfirmDialog({
     ...workflowHandoffPreviewOptions(wsId, issue?.id ?? "", toProject ? "" : toStatus, toProject?.id),
     enabled: open,
   });
+  const labelOf = useStepLabel(wsId, workflows.find((w) => w.id === preview?.workflow_id));
   const target = toProject ? (preview?.to_status ?? "") : toStatus;
 
   useEffect(() => {

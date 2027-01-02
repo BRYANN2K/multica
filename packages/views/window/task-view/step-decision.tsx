@@ -24,7 +24,7 @@ import { Textarea } from "@multica/ui/components/ui/textarea";
 import { useT } from "../../i18n";
 import { useSendBack } from "../../issues/components/window/send-back";
 import { useTaskHold, useTaskWorkflow } from "../../issues/components/task-flow";
-import { useStatusLabel } from "../../issues/utils/status-label";
+import { useTaskStepLabel } from "../../issues/utils/step-label";
 import { workflowHistory } from "../../issues/utils/workflow-history";
 import { waitsFor } from "../../task-chat/standing";
 import { useStepExits } from "../../task-chat/step-exits";
@@ -69,8 +69,7 @@ export function StepDecision({ issue, words }: { issue: Issue; words: StepDecisi
 
 function Decision({ issue, words }: { issue: Issue; words: StepDecisionWords }) {
   const { t } = useT("delivery");
-  const wsId = useWorkspaceId();
-  const stepName = useStatusLabel(wsId);
+  const stepName = useTaskStepLabel(issue);
   const workflow = useTaskWorkflow(issue);
   const { data: timeline = NO_TIMELINE } = useQuery(issueTimelineOptions(issue.id));
   const been = workflowHistory({ issue, timeline, tasks: [] }, Date.now()).visits.flatMap((visit) => visit.status ?? []);
@@ -114,7 +113,7 @@ function Decision({ issue, words }: { issue: Issue; words: StepDecisionWords }) 
 function Redo({ issue, back, onClose }: { issue: Issue; back: IssueStatus; onClose: () => void }) {
   const { t } = useT("delivery");
   const { t: tasks } = useT("tasks");
-  const stepName = useStatusLabel(useWorkspaceId());
+  const stepName = useTaskStepLabel(issue);
   const send = useSendBack(issue, back, onClose);
   return (
     <form

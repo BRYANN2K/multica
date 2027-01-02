@@ -19,6 +19,7 @@ import { InboxDetailLabel } from "../../../inbox/components/inbox-detail-label";
 import { getInboxDisplayTitle } from "../../../inbox/components/inbox-display";
 import { commentQuestion, isOpenQuestion } from "../../../issues/components/agent-question-card";
 import { useStatusLabel } from "../../../issues/utils/status-label";
+import { useStepLabels } from "../../../issues/utils/step-label";
 import type { NewsRow, PilotRow } from "./pilot-groups";
 import { PERSON_STEPS, type Decision } from "./pilot-model";
 
@@ -327,12 +328,12 @@ function DecisionEntry({
   onSelect: () => void;
 }) {
   const { t } = useT("pilot");
-  const statusLabel = useStatusLabel(wsId);
+  const stepLabel = useStepLabels(wsId);
   const question = useQuestionTitle(decision);
   const issue = decision.card?.issue;
   const name = issue ? withoutStart(issue.title, projectTitle) : (decision.session?.title ?? decision.notice?.title ?? "");
   const what =
-    issue && PERSON_STEPS.has(decision.kind) ? statusLabel(issue.status) : t(($) => $.kind[decision.kind]);
+    issue && PERSON_STEPS.has(decision.kind) ? stepLabel(issue, issue.status) : t(($) => $.kind[decision.kind]);
   const from = projectTitle ?? issue?.identifier;
   const context = grouped ? [decision.kind === "decide" ? what : null, from] : [what, projectTitle];
   const detail = [question ? name : null, ...(question && !grouped ? [projectTitle] : context)].filter(Boolean).join(", ");

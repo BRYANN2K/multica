@@ -8,7 +8,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { isDossier } from "@multica/core/dossier";
-import { useWorkspaceId } from "@multica/core/hooks";
 import { workflowStep } from "@multica/core/issue-workflows";
 import { useUpdateIssue } from "@multica/core/issues/mutations";
 import { useSendBackStore } from "@multica/core/panel";
@@ -19,7 +18,7 @@ import { ArrowRight, Check, Undo2 } from "@multica/ui/icons";
 import { PassTaskButton } from "../delivery/pass-buttons";
 import { usePassing } from "../delivery/use-passing";
 import { ReadonlyContent } from "../editor";
-import { useStatusLabel } from "../issues/utils/status-label";
+import { useTaskStepLabel } from "../issues/utils/step-label";
 import { ApproveDialog } from "../projects/components/plan/approve-dialog";
 import { useT } from "../i18n";
 import { TaskMerge } from "../review-queue/task-merge";
@@ -36,8 +35,7 @@ export function DecisionCard({
   been: readonly string[];
 }) {
   const { t } = useT("taskchat");
-  const wsId = useWorkspaceId();
-  const stepName = useStatusLabel(wsId);
+  const stepName = useTaskStepLabel(issue);
   const { getActorName } = useActorName();
   const exits = useStepExits(issue, workflow, been);
   const { next, back, starterOf, target, merge, pending, ends } = exits;

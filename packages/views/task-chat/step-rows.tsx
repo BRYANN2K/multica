@@ -4,6 +4,7 @@
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import { isBuiltInIssueStatus } from "@multica/core/issue-statuses";
 import { STATUS_CONFIG } from "@multica/core/issues/config";
+import type { NamedSteps } from "@multica/core/factory/step-name";
 import { paletteColor } from "@multica/core/appearance";
 import { useWorkspaceId } from "@multica/core/hooks";
 import type { IssueVerdict } from "@multica/core/types";
@@ -12,14 +13,14 @@ import { Check, CircleHelp, X } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { useDurationText } from "../chat/components/run-view/run-text";
 import { ActorAvatar } from "../common/actor-avatar";
-import { useStatusLabel } from "../issues/utils/status-label";
+import { useStepLabel } from "../issues/utils/step-label";
 import { useT } from "../i18n";
 import type { TaskStep } from "./thread-model";
 
 /** How a step is named and coloured, from the workspace's own statuses. */
-export function useStepLook() {
+export function useStepLook(workflow: NamedSteps) {
   const wsId = useWorkspaceId();
-  const label = useStatusLabel(wsId);
+  const label = useStepLabel(wsId, workflow);
   const { categoryOf, colorOf } = useIssueStatuses(wsId);
   return (statusKey: string) => {
     const custom = isBuiltInIssueStatus(statusKey) ? undefined : paletteColor(colorOf(statusKey) ?? undefined);
@@ -43,19 +44,21 @@ const LINE =
 
 export function StepLine({
   step,
+  workflow,
   open,
   userId,
   selected,
   onClick,
 }: {
   step: TaskStep;
+  workflow: NamedSteps;
   open: boolean;
   userId: string | undefined;
   selected: boolean;
   onClick: () => void;
 }) {
   const { t } = useT("taskchat");
-  const look = useStepLook();
+  const look = useStepLook(workflow);
   const holder = useHolderName(userId);
   const duration = useDurationText();
   const name = look(step.statusKey).name;
@@ -83,8 +86,8 @@ export function StepLine({
   );
 }
 
-export function StepTitle({ step, selected, onClick }: { step: TaskStep; selected: boolean; onClick: () => void }) {
-  const look = useStepLook()(step.statusKey);
+export function StepTitle({ step, workflow, selected, onClick }: { step: TaskStep; workflow: NamedSteps; selected: boolean; onClick: () => void }) {
+  const look = useStepLook(workflow)(step.statusKey);
   return (
     <h3 className={cn("flex min-w-0 items-center gap-2 text-caption font-semibold", look.className)} style={look.style}>
       <button

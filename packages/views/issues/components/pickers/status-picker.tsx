@@ -11,7 +11,7 @@ import type { IssueWorkflowStep, Project } from "@multica/core/types";
 import { StatusIcon } from "../status-icon";
 import { PropertyPicker, PickerItem } from "./property-picker";
 import { useT } from "../../../i18n";
-import { useStatusLabel } from "../../utils/status-label";
+import { useStepLabel } from "../../utils/step-label";
 import { useIssueStatusOptions } from "../../utils/status-options";
 import { stepHandlerActor, useStepHandlerLabel } from "../../../workflows/step-handler";
 import { WorkflowHandoffConfirmDialog } from "../../../workflows/handoff-confirm-dialog";
@@ -96,7 +96,6 @@ export function StatusPicker({
   // is guaranteed here.
   const wsId = useWorkspaceId();
   const { categoryOf, colorOf, iconOf, isParked } = useIssueStatuses(wsId);
-  const labelOf = useStatusLabel(wsId);
 
   // The project workflow's steps, or the catalog in canonical category order
   // without archived statuses (MUL-6243).
@@ -106,6 +105,7 @@ export function StatusPicker({
     project,
     defaultScope,
   } = useIssueStatusOptions(wsId, projectId, status, studioId);
+  const labelOf = useStepLabel(wsId, workflow);
   const allOptions = useMemo(
     () => (allowedStatuses ? projectOptions.filter((o) => allowedStatuses.has(o.key)) : projectOptions),
     [projectOptions, allowedStatuses],

@@ -27,6 +27,7 @@ import { Skeleton } from "@multica/ui/components/ui/skeleton";
 import { cn } from "@multica/ui/lib/utils";
 import { ActorAvatar } from "../../common/actor-avatar";
 import { laneLetters } from "../../factory/model";
+import { usePipelineSteps, useStepLabel } from "../../issues/utils/step-label";
 import { useFactoryNames } from "../../factory/use-factory";
 import { useLocale, useT } from "../../i18n";
 import { StepMark } from "../task-frame/step-mark";
@@ -42,7 +43,6 @@ export function Road({ autopilot, canWrite }: { autopilot: Autopilot; canWrite: 
   const { t } = useT("automations");
   const wsId = useWorkspaceId();
   const qc = useQueryClient();
-  const names = useFactoryNames();
   const workflows = useQuery(issueWorkflowListOptions(wsId)).data;
   const save = useSetFindingPolicy(autopilot.id);
   const failed = useSaveFailed();
@@ -55,6 +55,10 @@ export function Road({ autopilot, canWrite }: { autopilot: Autopilot; canWrite: 
     enabled: !!tried,
   });
   const road = tried ? (trial.data ?? saved.data) : saved.data;
+
+  const names = useFactoryNames(workflows?.find((w) => w.id === road?.workflow_id));
+  const studioSteps = usePipelineSteps(wsId, road?.project_id);
+  const studioLabel = useStepLabel(wsId, studioSteps);
 
   const choose = async (choice: Choice) => {
     setBusy(true);
@@ -91,7 +95,7 @@ export function Road({ autopilot, canWrite }: { autopilot: Autopilot; canWrite: 
 
   const studioName = (id: string) => {
     const studio = road.studios.find((s) => s.workflow_id === id);
-    return studio ? names.statusOf(studio.status_key).name : undefined;
+    return studio ? studioLabel(studio.status_key) : undefined;
   };
   const workflowName = workflows?.find((w) => w.id === road.workflow_id)?.name;
   const place = studioName(road.studio_workflow_id) ?? workflowName;
@@ -124,7 +128,7 @@ export function Road({ autopilot, canWrite }: { autopilot: Autopilot; canWrite: 
                 <DropdownMenuRadioItem value="">{t(($) => $.road.project_workflow)}</DropdownMenuRadioItem>
                 {road.studios.map((studio) => (
                   <DropdownMenuRadioItem key={studio.workflow_id} value={studio.workflow_id}>
-                    {names.statusOf(studio.status_key).name}
+                    {studioLabel(studio.status_key)}
                   </DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>

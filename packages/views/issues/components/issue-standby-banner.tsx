@@ -22,7 +22,7 @@ import {
 } from "@multica/ui/components/ui/tooltip";
 import { cn } from "@multica/ui/lib/utils";
 import { useT } from "../../i18n";
-import { useStatusLabel } from "../utils/status-label";
+import { useTaskStepLabel } from "../utils/step-label";
 import { selectIssueTasks, type IssueTaskGroups } from "../surface/activity";
 import { WorkflowHandoffConfirmDialog } from "../../workflows/handoff-confirm-dialog";
 
@@ -60,7 +60,7 @@ function IssueStandbyBannerContent({
   wsId: string;
 }) {
   const { t } = useT("issues");
-  const labelOf = useStatusLabel(wsId);
+  const labelOf = useTaskStepLabel(issue);
   const { getActorName } = useActorName();
   const updateIssue = useUpdateIssue();
   const [handoffConfirmOpen, setHandoffConfirmOpen] = useState(false);
@@ -212,7 +212,7 @@ function IssueParkedMarkerContent({
   className?: string;
 }) {
   const { t } = useT("issues");
-  const labelOf = useStatusLabel(wsId);
+  const labelOf = useTaskStepLabel(issue);
   const { getActorName } = useActorName();
 
   const selectTasks = useCallback(

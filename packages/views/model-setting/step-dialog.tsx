@@ -9,7 +9,7 @@ import { useCallback, useState } from "react";
 import { useSaveWorkflowModels, laneTakesStep, stepChoice } from "@multica/core/model-settings";
 import type { FactoryStep, FactoryWorkflow, ModelSetting } from "@multica/core/types";
 import { useWorkspaceId } from "@multica/core/hooks";
-import { useStatusLabel } from "../issues/utils/status-label";
+import { useStepLabel } from "../issues/utils/step-label";
 import { useT } from "../i18n";
 import { useWorkflowPermissions } from "../workflows/permissions";
 import { useModelCatalogs, useRunningAgent } from "./catalog";
@@ -23,7 +23,7 @@ import { useApplied } from "./use-applied";
 export function useStepModelDialog(workflow: FactoryWorkflow, { all = false }: { all?: boolean } = {}) {
   const { t } = useT("model");
   const wsId = useWorkspaceId();
-  const statusLabel = useStatusLabel(wsId);
+  const statusLabel = useStepLabel(wsId, workflow);
   const running = useRunningAgent();
   const { canEditWorkflow } = useWorkflowPermissions(null, workflow);
   const save = useSaveWorkflowModels();
