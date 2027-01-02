@@ -453,16 +453,18 @@ function Conversation({
   };
 
   const question = asked ? commentQuestion(asked) : null;
+  // A passed step is only read: what settles the present one waits for the way back.
+  const settles = !guest && !lookedStepKey;
   const footer = (
     <div className={cn(COLUMN, "flex flex-col gap-3 px-4 pt-3 pb-3")} {...{ [LIVE_END_ROW_ATTR]: "" }}>
-      {asked && question && !guest && (
+      {asked && question && settles && (
         <div data-slot="task-chat-question" className="[&_[data-testid=agent-question-card]]:mt-0 [&_[data-testid=agent-question-card]]:border-warning/50">
           <AgentQuestionBody issueId={issue.id} entry={asked} question={{ ...question, text: "" }} stackWhenRoomy />
         </div>
       )}
       {!guest && <HoldNotice issueId={issue.id} />}
-      {standing.mine && !held && <DecisionCard issue={issue} workflow={workflow} been={visits.flatMap((visit) => visit.status ?? [])} />}
-      {!guest && categoryOf(issue.status) === "done" && <UnmergedCard issue={issue} />}
+      {settles && standing.mine && !held && <DecisionCard issue={issue} workflow={workflow} been={visits.flatMap((visit) => visit.status ?? [])} />}
+      {settles && categoryOf(issue.status) === "done" && <UnmergedCard issue={issue} />}
       <IssueAppRequests issueId={issue.id} />
     </div>
   );

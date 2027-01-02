@@ -308,6 +308,21 @@ describe("decisions", () => {
     await waitFor(() => expect(decision()).toBeNull());
   });
 
+  it("settles nothing while a passed step is read, and everything again after", async () => {
+    const view = show(review());
+    await waitFor(() => expect(decision()).not.toBeNull());
+    const at = (lookedStepKey: string | null) =>
+      view.rerender(
+        <view.Providers locale="en" resources={resources}>
+          <TaskChat issueId={view.scenario.issue.id} lookedStepKey={lookedStepKey} />
+        </view.Providers>,
+      );
+    at("in_progress");
+    expect(decision()).toBeNull();
+    at(null);
+    expect(decision()).not.toBeNull();
+  });
+
   it("moves the task through the usual write", async () => {
     const view = show(review());
     await waitFor(() => expect(decision()).not.toBeNull());
