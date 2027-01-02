@@ -72,6 +72,26 @@ JOIN issue i ON i.id = path.issue_id AND i.workspace_id = sqlc.arg('workspace_id
 LEFT JOIN project p ON p.id = i.project_id AND p.workspace_id = i.workspace_id
 ORDER BY path.root, path.depth, i.number;
 
+-- name: ListPassedIssues :many
+-- The tasks that are one piece of work passed from studio to studio, for many
+-- tasks at once, each with the one it was passed from.
+WITH RECURSIVE line AS (
+    SELECT r.id::uuid AS issue_id FROM unnest(sqlc.arg('issue_ids')::uuid[]) AS r(id)
+  UNION
+    SELECT CASE WHEN h.source_issue_id = line.issue_id THEN h.target_issue_id ELSE h.source_issue_id END
+    FROM line
+    JOIN issue_handoff h ON h.source_issue_id = line.issue_id OR h.target_issue_id = line.issue_id
+    WHERE h.workspace_id = sqlc.arg('workspace_id') AND h.kind = 'passed' AND h.source_issue_id IS NOT NULL
+)
+SELECT i.id, i.number, i.title, i.status, i.project_id, COALESCE(i.workflow_id, p.workflow_id)::uuid AS workflow_id,
+       (SELECT h.source_issue_id FROM issue_handoff h
+        WHERE h.workspace_id = i.workspace_id AND h.target_issue_id = i.id AND h.kind = 'passed'
+        ORDER BY h.created_at DESC, h.id DESC LIMIT 1)::uuid AS passed_from
+FROM line
+JOIN issue i ON i.id = line.issue_id AND i.workspace_id = sqlc.arg('workspace_id')
+LEFT JOIN project p ON p.id = i.project_id AND p.workspace_id = i.workspace_id
+ORDER BY i.number;
+
 -- name: ListHandoffIssues :many
 -- The ends of links, with the workflow each one follows.
 SELECT i.id, i.number, i.title, i.status, i.project_id, COALESCE(i.workflow_id, p.workflow_id)::uuid AS workflow_id

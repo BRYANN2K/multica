@@ -62,6 +62,7 @@
     "./delivery/contract": "./delivery/contract.ts",
     "./delivery/drafts": "./delivery/drafts.ts",
     "./delivery/mutations": "./delivery/mutations.ts",
+    "./delivery/passed": "./delivery/passed.ts",
     "./delivery/queries": "./delivery/queries.ts",
     "./delivery/roads": "./delivery/roads.ts",
     "./delivery/types": "./delivery/types.ts",

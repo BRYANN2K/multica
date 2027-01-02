@@ -319,6 +319,70 @@ func (q *Queries) ListIssueHandoffsOfIssue(ctx context.Context, arg ListIssueHan
 	return items, nil
 }
 
+const listPassedIssues = `-- name: ListPassedIssues :many
+WITH RECURSIVE line AS (
+    SELECT r.id::uuid AS issue_id FROM unnest($2::uuid[]) AS r(id)
+  UNION
+    SELECT CASE WHEN h.source_issue_id = line.issue_id THEN h.target_issue_id ELSE h.source_issue_id END
+    FROM line
+    JOIN issue_handoff h ON h.source_issue_id = line.issue_id OR h.target_issue_id = line.issue_id
+    WHERE h.workspace_id = $1 AND h.kind = 'passed' AND h.source_issue_id IS NOT NULL
+)
+SELECT i.id, i.number, i.title, i.status, i.project_id, COALESCE(i.workflow_id, p.workflow_id)::uuid AS workflow_id,
+       (SELECT h.source_issue_id FROM issue_handoff h
+        WHERE h.workspace_id = i.workspace_id AND h.target_issue_id = i.id AND h.kind = 'passed'
+        ORDER BY h.created_at DESC, h.id DESC LIMIT 1)::uuid AS passed_from
+FROM line
+JOIN issue i ON i.id = line.issue_id AND i.workspace_id = $1
+LEFT JOIN project p ON p.id = i.project_id AND p.workspace_id = i.workspace_id
+ORDER BY i.number
+`
+
+type ListPassedIssuesParams struct {
+	WorkspaceID pgtype.UUID   `json:"workspace_id"`
+	IssueIds    []pgtype.UUID `json:"issue_ids"`
+}
+
+type ListPassedIssuesRow struct {
+	ID         pgtype.UUID `json:"id"`
+	Number     int32       `json:"number"`
+	Title      string      `json:"title"`
+	Status     string      `json:"status"`
+	ProjectID  pgtype.UUID `json:"project_id"`
+	WorkflowID pgtype.UUID `json:"workflow_id"`
+	PassedFrom pgtype.UUID `json:"passed_from"`
+}
+
+// The tasks that are one piece of work passed from studio to studio, for many
+// tasks at once, each with the one it was passed from.
+func (q *Queries) ListPassedIssues(ctx context.Context, arg ListPassedIssuesParams) ([]ListPassedIssuesRow, error) {
+	rows, err := q.db.Query(ctx, listPassedIssues, arg.WorkspaceID, arg.IssueIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPassedIssuesRow{}
+	for rows.Next() {
+		var i ListPassedIssuesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Number,
+			&i.Title,
+			&i.Status,
+			&i.ProjectID,
+			&i.WorkflowID,
+			&i.PassedFrom,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockIssueHandoffKey = `-- name: LockIssueHandoffKey :exec
 
 SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))

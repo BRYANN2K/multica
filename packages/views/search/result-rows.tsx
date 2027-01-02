@@ -25,8 +25,9 @@ import { ArchivedProjectTag } from "../projects/components/project-archive";
 import { useProjectStatusLabels } from "../projects/components/labels";
 import { useT } from "../i18n";
 import { HighlightText } from "./highlight-text";
-import { stripMentionMarkdown } from "../issues/utils/strip-mention-markdown";
+import { plainExcerpt } from "./excerpt";
 import { ROW_CLASS, RowHint } from "./rows";
+import type { PassedLine, PassedPlace } from "./use-passed";
 
 function IssueAssigneeAvatar({
   assigneeType,
@@ -90,7 +91,7 @@ export function ProjectResultRow({
       {project.match_source === "description" && project.matched_snippet && (
         <div className={SNIPPET_CLASS}>
           <span className="truncate text-caption text-muted-foreground">
-            <HighlightText text={stripMentionMarkdown(project.matched_snippet)} query={query} />
+            <HighlightText text={plainExcerpt(project.matched_snippet)} query={query} />
           </span>
         </div>
       )}
@@ -149,7 +150,7 @@ export function IssueResultRow({
         <div className={SNIPPET_CLASS}>
           <FileText className="mt-0.5 size-3 shrink-0 text-muted-foreground" />
           <span className="truncate text-caption text-muted-foreground">
-            <HighlightText text={stripMentionMarkdown(descriptionSnippet)} query={query} />
+            <HighlightText text={plainExcerpt(descriptionSnippet)} query={query} />
           </span>
         </div>
       )}
@@ -157,11 +158,47 @@ export function IssueResultRow({
         <div className={SNIPPET_CLASS}>
           <MessageSquare className="mt-0.5 size-3 shrink-0 text-muted-foreground" />
           <span className="truncate text-caption text-muted-foreground">
-            <HighlightText text={stripMentionMarkdown(commentSnippet)} query={query} />
+            <HighlightText text={plainExcerpt(commentSnippet)} query={query} />
           </span>
         </div>
       )}
     </CommandPrimitive.Item>
+  );
+}
+
+/** The studios a task found went through before, or passed on to: each leads to its task there. */
+export function PassedRow({
+  line,
+  of,
+  disabled,
+  onSelect,
+}: {
+  line: PassedLine;
+  /** The id of the task the line is under. */
+  of: string;
+  disabled?: boolean;
+  onSelect: (task: PassedPlace) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-1 pb-1 pl-9">
+      {line.others.map((task) => (
+        <CommandPrimitive.Item
+          key={task.id}
+          data-mc="palette-item"
+          data-type="issue"
+          data-prefetch-issue-id={task.id}
+          data-prefetch-issue-identifier={task.identifier}
+          value={`passed:${of}:${task.id}`}
+          disabled={disabled}
+          onSelect={() => onSelect(task)}
+          title={task.title}
+          className="flex h-6 cursor-default items-center gap-1.5 rounded-md px-1.5 text-caption text-muted-foreground outline-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-selected:bg-menu-item-hover data-selected:text-menu-item-hover-foreground"
+        >
+          {task.studio && <span dir="auto">{task.studio}</span>}
+          <span className="tabular-nums">{task.identifier}</span>
+        </CommandPrimitive.Item>
+      ))}
+    </div>
   );
 }
 

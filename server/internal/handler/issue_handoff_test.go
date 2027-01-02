@@ -596,3 +596,47 @@ func TestStudioListsCarryThePathInOneRead(t *testing.T) {
 	}
 	check(shown)
 }
+
+func TestListPassedIssues(t *testing.T) {
+	fx := newStudioLine(t, 3)
+	first := fx.task(t, 0, "Ein Drachen", nil)
+	second := fx.pass(t, first, 1, map[string]any{"title": "Ein anderer Name"}).Issue.ID
+	third := fx.pass(t, second, 2, nil).Issue.ID
+	alone := fx.task(t, 0, "Ein Drachen", map[string]any{"allow_duplicate": true})
+
+	read := func(ids ...string) map[string]passedIssue {
+		t.Helper()
+		var out struct {
+			Issues []passedIssue `json:"issues"`
+		}
+		testutil.Call(t, testHandler.ListPassedIssues, newRequest("GET", "/api/issues/passed?workspace_id="+testWorkspaceID+"&ids="+strings.Join(ids, ","), nil)).
+			Want(http.StatusOK).JSON(&out)
+		byID := map[string]passedIssue{}
+		for _, issue := range out.Issues {
+			byID[issue.ID] = issue
+		}
+		return byID
+	}
+	for _, asked := range []string{first, second, third} {
+		got := read(asked, alone)
+		if len(got) != 4 {
+			t.Fatalf("asked %s: got %d issues, want the line of three and the one alone", asked, len(got))
+		}
+		if got[first].PassedFrom != nil || got[alone].PassedFrom != nil {
+			t.Fatal("a task nobody passed on names a source")
+		}
+		if from := got[second].PassedFrom; from == nil || *from != first {
+			t.Fatalf("second passed from %v, want %s", from, first)
+		}
+		if from := got[third].PassedFrom; from == nil || *from != second {
+			t.Fatalf("third passed from %v, want %s", from, second)
+		}
+		if wf := got[third].WorkflowID; wf == nil || *wf != fx.studios[2].workflow.ID {
+			t.Fatalf("third follows %v", wf)
+		}
+	}
+	if got := read(); len(got) != 0 {
+		t.Fatalf("asked for nothing, got %d", len(got))
+	}
+	testutil.Call(t, testHandler.ListPassedIssues, newRequest("GET", "/api/issues/passed?workspace_id="+testWorkspaceID+"&ids=x", nil)).Want(http.StatusBadRequest)
+}

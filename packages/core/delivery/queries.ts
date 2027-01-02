@@ -7,6 +7,7 @@ export const deliveryKeys = {
   all: (wsId: string) => ["delivery", wsId] as const,
   linkLists: (wsId: string) => [...deliveryKeys.all(wsId), "links"] as const,
   links: (wsId: string, issueId: string) => [...deliveryKeys.linkLists(wsId), issueId] as const,
+  passed: (wsId: string, ids: readonly string[]) => [...deliveryKeys.linkLists(wsId), "passed", ids] as const,
   projects: (wsId: string) => [...deliveryKeys.all(wsId), "versions"] as const,
   versions: (wsId: string, projectId: string) => [...deliveryKeys.projects(wsId), projectId] as const,
   labels: (wsId: string, ids: readonly string[]) => [...deliveryKeys.all(wsId), "labels", ids] as const,
@@ -22,6 +23,18 @@ export function issueLinksOptions(wsId: string, issueId: string) {
     enabled: !!issueId,
     staleTime: 30_000,
     retry: retryServerErrors,
+  });
+}
+
+/** The lines that tasks of a list belong to, each passed from studio to studio. */
+export function passedIssuesOptions(wsId: string, issueIds: readonly string[]) {
+  const ids = [...issueIds].sort();
+  return queryOptions({
+    queryKey: deliveryKeys.passed(wsId, ids),
+    queryFn: async ({ signal }) => (await api.listPassedIssues(wsId, ids, signal)).issues,
+    enabled: ids.length > 0,
+    staleTime: 30_000,
+    retry: false,
   });
 }
 
