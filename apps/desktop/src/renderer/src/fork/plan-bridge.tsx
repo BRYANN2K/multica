@@ -28,6 +28,7 @@ export function PlanBridge({ children }: { children: ReactNode }) {
     () => ({
       openReview: (issueId) => openReview(issueId),
       readBranches: window.desktopAPI.forkWorkbench.readBranches,
+      listBranches: window.desktopAPI.forkWorkbench.listBranches,
       readOpenPulls: window.desktopAPI.forkWorkbench.readOpenPulls,
       train: window.desktopAPI.forkWorkbench.train,
       promises: window.desktopAPI.forkWorkbench.promises,

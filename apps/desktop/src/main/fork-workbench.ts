@@ -16,6 +16,7 @@ import {
   FORK_WORKBENCH_DISK,
   FORK_WORKBENCH_LOCAL_SERVERS,
   FORK_WORKBENCH_BRANCHES,
+  FORK_WORKBENCH_BRANCH_NAMES,
   FORK_WORKBENCH_OPEN_PULLS,
   FORK_WORKBENCH_PULLS,
   FORK_WORKBENCH_READ_FILE,
@@ -29,7 +30,7 @@ import {
 } from "../shared/fork-workbench";
 import { listDirectory, readProjectFile, searchFiles } from "./fork/files";
 import { fetchRepo, grepFiles, listChanges, listGitRefs, readFileDiff, readStatus } from "./fork/git";
-import { readBranches } from "./fork/branches";
+import { listBranches, readBranches } from "./fork/branches";
 import { readDisk } from "./fork/disk";
 import { listLocalServers } from "./fork/local-servers";
 import { readOpenPulls } from "./fork/open-pulls";
@@ -86,6 +87,7 @@ export function setupForkWorkbench(getWindow: () => BrowserWindow | null): void 
       grepFiles(req.projectRoot, req.query, req.ref ?? null),
   );
   ipcMain.handle(FORK_WORKBENCH_BRANCHES, (_event, repo: string, names: string[]) => readBranches(repo, names));
+  ipcMain.handle(FORK_WORKBENCH_BRANCH_NAMES, (_event, repo: string) => listBranches(repo));
   ipcMain.handle(FORK_WORKBENCH_OPEN_PULLS, (_event, repo: string, numbers: number[]) => readOpenPulls(repo, numbers));
   ipcMain.handle(FORK_WORKBENCH_PULLS, (_event, req: { repo: string; pulls: ForkPullRequest[] }) =>
     readPulls(req.repo, req.pulls),

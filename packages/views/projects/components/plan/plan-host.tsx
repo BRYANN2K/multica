@@ -20,6 +20,8 @@ export interface PlanHost {
   disks?: readonly PlanDisk[];
   /** Where the code of a repository is, branch by branch. */
   readBranches?: ReadBranches;
+  /** Every branch name of a repository, for choosing one in its settings. */
+  listBranches?: (repo: string) => Promise<string[]>;
   /** The files of open pull requests of a repository. Those it cannot read are left out. */
   readOpenPulls?: (repo: string, numbers: number[]) => Promise<OpenPullFiles[]>;
   /** Merges several approved pull requests in order. */

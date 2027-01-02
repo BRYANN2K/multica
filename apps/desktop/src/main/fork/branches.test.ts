@@ -24,7 +24,7 @@ vi.mock("./sources", async (original) => ({
   listSources: async () => (spy.root ? [{ path: spy.root, isBare: true, remoteKey: "acme/shop" }] : []),
 }));
 
-import { readBranches } from "./branches";
+import { listBranches, readBranches } from "./branches";
 
 let root = "";
 let work = "";
@@ -93,6 +93,11 @@ it("counts what a release brought, not the release itself", async () => {
     { pulls: [], others: 0 },
     { pulls: [1, 2, 4, 5], others: 1 },
   ]);
+});
+
+it("names every branch of the repository, for its settings", async () => {
+  expect(await listBranches("acme/shop")).toEqual(["dev", "main", "staging", "trial"]);
+  expect(await listBranches("acme/other")).toEqual([]);
 });
 
 it("AC-P3-2: says that the remote does not answer, with the last known state", async () => {
