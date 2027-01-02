@@ -669,3 +669,225 @@ func TestPersonStepHoldsAManagedRun(t *testing.T) {
 	}
 	wantStatus(t, id, "todo")
 }
+
+// lanes gives the first studio three lanes: two with the person's step and one
+// without.
+func (fx *personFixture) lanes(t *testing.T) {
+	t.Helper()
+	fx.edit(t, map[string]any{"lanes": []map[string]any{{"key": "gala", "name": "Gala"}, {"key": "alltag", "name": "日常"}, {"key": "fest", "name": "Праздник"}}},
+		fx.look, map[string]any{"lane_keys": []string{"gala", "fest"}})
+}
+
+func laneRequest(id string, lane any) *http.Request {
+	return linkRequest(id, "/lane", "PUT", map[string]any{"lane_key": lane})
+}
+
+func wantLane(t *testing.T, id, want string) {
+	t.Helper()
+	var lane string
+	if err := testPool.QueryRow(context.Background(), `SELECT COALESCE(lane_key, '') FROM issue WHERE id = $1`, id).Scan(&lane); err != nil {
+		t.Fatal(err)
+	}
+	if lane != want {
+		t.Fatalf("lane = %q, want %q", lane, want)
+	}
+}
+
+func TestPersonStepHoldsATasksLane(t *testing.T) {
+	fx := newPersonFixture(t)
+	fx.lanes(t)
+	sorts := func(id string, lane any) *testutil.Response {
+		return testutil.Call(t, testHandler.SetIssueLane, fx.by(t, laneRequest(id, lane), id))
+	}
+	for _, status := range []string{"todo", fx.work, fx.look} {
+		id := fx.task(t, status, nil)
+		sorts(id, "gala").Want(http.StatusOK)
+		sorts(id, "fest").Want(http.StatusOK)
+		fx.wantRefused(t, sorts(id, "alltag"), fx.look)
+		fx.wantRefused(t, sorts(id, nil), fx.look)
+		wantLane(t, id, "fest")
+		sorts(id, "fest").Want(http.StatusOK)
+		sorts(id, "nirgends").Want(http.StatusBadRequest)
+
+		// A person sorts as they like, and the agent may add the step again.
+		testutil.Call(t, testHandler.SetIssueLane, laneRequest(id, "alltag")).Want(http.StatusOK)
+		sorts(id, "gala").Want(http.StatusOK)
+		testutil.Call(t, testHandler.SetIssueLane, laneRequest(id, nil)).Want(http.StatusOK)
+		sorts(id, "alltag").Want(http.StatusOK)
+	}
+	// Past the step nothing is left to drop.
+	past := fx.task(t, fx.ship, nil)
+	sorts(past, "gala").Want(http.StatusOK)
+	sorts(past, "alltag").Want(http.StatusOK)
+	// Blocking changes nothing of where it stands.
+	blocked := fx.task(t, fx.work, nil)
+	sorts(blocked, "gala").Want(http.StatusOK)
+	fx.agentMoves(t, blocked, map[string]any{"status": "blocked"}).Want(http.StatusOK)
+	fx.wantRefused(t, sorts(blocked, "alltag"), fx.look)
+	// A step only for tasks sent there is not ahead of the others.
+	fx.edit(t, map[string]any{}, fx.look, map[string]any{"optional": true})
+	sorts(blocked, "alltag").Want(http.StatusOK)
+}
+
+// What counts for a lane too is where the task stands when the write has it.
+func TestPersonStepLaneIsCheckedOnTheLockedRow(t *testing.T) {
+	fx := newPersonFixture(t)
+	fx.lanes(t)
+	ctx := context.WithValue(context.Background(), wakeupActorKey{}, wakeupActor{kind: "agent", id: fx.agentID})
+	id := fx.task(t, fx.ship, nil)
+	dbfx.Exec(t, `UPDATE issue SET lane_key = 'gala' WHERE id = $1`, id)
+	seen, err := testHandler.Queries.GetIssue(ctx, parseUUID(id))
+	if err != nil {
+		t.Fatal(err)
+	}
+	updateIssueForTest(t, id, map[string]any{"status": fx.work}).Want(http.StatusOK)
+	if _, err := testHandler.setLane(ctx, seen, pgtype.Text{String: "alltag", Valid: true}); err == nil || !strings.Contains(err.Error(), fx.look) {
+		t.Fatalf("the lane was written: %v", err)
+	}
+	wantLane(t, id, "gala")
+
+	// An agent's lane and its move at once: never both past the person.
+	for range 4 {
+		id := fx.task(t, fx.work, nil)
+		dbfx.Exec(t, `UPDATE issue SET lane_key = 'gala' WHERE id = $1`, id)
+		lane := fx.by(t, laneRequest(id, "alltag"), id)
+		move := fx.by(t, withURLParam(newRequest("PUT", "/api/issues/"+id, map[string]any{"status": fx.ship}), "id", id), id)
+		codes := race(func(w http.ResponseWriter, r *http.Request) {
+			if strings.HasSuffix(r.URL.Path, "/lane") {
+				testHandler.SetIssueLane(w, r)
+				return
+			}
+			testHandler.UpdateIssue(w, r)
+		}, lane, move)
+		if codes[0] != http.StatusConflict || codes[1] != http.StatusConflict {
+			t.Fatalf("codes = %v", codes)
+		}
+		wantStatus(t, id, fx.work)
+		wantLane(t, id, "gala")
+	}
+}
+
+// shop is a project that follows the first studio itself, so a task that comes
+// from elsewhere is under it.
+func (fx *personFixture) shop(t *testing.T) string {
+	t.Helper()
+	id := createWorkflowTestProject(t, "Werkstatt "+fx.repo)
+	dbfx.Exec(t, `UPDATE project SET workflow_id = $2 WHERE id = $1`, id, fx.flow.ID)
+	return id
+}
+
+// wantBatchRefuses has an agent change two tasks at once, dry and for good: the
+// one waits for the person, the other goes through.
+func (fx *personFixture) wantBatchRefuses(t *testing.T, updates map[string]any, held, free string) {
+	t.Helper()
+	for _, dry := range []bool{true, false} {
+		var out struct {
+			Results []struct {
+				IssueID string `json:"issue_id"`
+				Outcome string `json:"outcome"`
+				Code    string `json:"code"`
+			} `json:"results"`
+		}
+		testutil.Call(t, testHandler.BatchUpdateIssues, fx.by(t, workflowRequest("POST", "/api/issues/batch-update", map[string]any{
+			"issue_ids": []string{held, free}, "updates": updates, "dry_run": dry,
+		}), "")).Want(http.StatusOK).JSON(&out)
+		for _, r := range out.Results {
+			if (r.Code == "waits_for_person") != (r.IssueID == held) || (r.Outcome == "skipped") != (r.IssueID == held) {
+				t.Fatalf("batch (dry %v) = %+v", dry, out.Results)
+			}
+		}
+		if len(out.Results) != 2 {
+			t.Fatalf("batch (dry %v) = %+v", dry, out.Results)
+		}
+	}
+}
+
+func TestPersonStepHoldsATaskBeforeItInItsProject(t *testing.T) {
+	fx := newPersonFixture(t)
+	elsewhere := createWorkflowTestProject(t, "Lager "+fx.repo)
+	// Not begun, or on its first step: it may still be filed elsewhere.
+	for _, status := range []string{"backlog", "todo", fx.work} {
+		id := fx.task(t, status, nil)
+		fx.agentMoves(t, id, map[string]any{"project_id": elsewhere}).Want(http.StatusOK)
+	}
+	// Begun, and back: the step is ahead again.
+	back := fx.task(t, fx.ship, nil)
+	fx.agentMoves(t, back, map[string]any{"status": "todo"}).Want(http.StatusOK)
+	for _, to := range []any{elsewhere, nil} {
+		fx.wantRefused(t, fx.agentMoves(t, back, map[string]any{"project_id": to}), fx.look)
+		fx.wantRefused(t, fx.agentMoves(t, back, map[string]any{"project_id": to, "status": "done"}), fx.look)
+	}
+	free := fx.task(t, fx.ship, nil)
+	fx.wantBatchRefuses(t, map[string]any{"project_id": elsewhere}, back, free)
+	// The history of another project says nothing of this one.
+	updateIssueForTest(t, back, map[string]any{"project_id": elsewhere}).Want(http.StatusOK)
+	updateIssueForTest(t, back, map[string]any{"project_id": fx.shop(t)}).Want(http.StatusOK)
+	fx.wantRefused(t, fx.agentMoves(t, back, map[string]any{"project_id": elsewhere}), fx.look)
+	dbfx.Exec(t, `INSERT INTO activity_log (id, workspace_id, issue_id, actor_type, action) VALUES (gen_random_uuid(), $1, $2, 'member', 'project_changed')`, testWorkspaceID, back)
+	fx.agentMoves(t, back, map[string]any{"project_id": elsewhere}).Want(http.StatusOK)
+}
+
+func TestPersonStepHoldsATaskThatEntersAProject(t *testing.T) {
+	fx := newPersonFixture(t)
+	shop := fx.shop(t)
+	plain := createWorkflowTestProject(t, "Lager "+fx.repo)
+	outside := func(status string) string {
+		return createFactoryIssueForTest(t, plain, "Schal", status, nil)
+	}
+	done := outside("done")
+	fx.wantRefused(t, fx.agentMoves(t, done, map[string]any{"project_id": shop}), fx.look)
+	fx.wantRefused(t, fx.agentMoves(t, done, map[string]any{"project_id": shop, "title": "Schal, lang"}), fx.look)
+	todo := outside("todo")
+	fx.wantRefused(t, fx.agentMoves(t, todo, map[string]any{"project_id": shop, "status": fx.ship}), fx.look)
+	wantStatus(t, todo, "todo")
+	fx.agentMoves(t, todo, map[string]any{"project_id": shop, "status": fx.look}).Want(http.StatusOK)
+	fx.agentMoves(t, outside("todo"), map[string]any{"project_id": shop}).Want(http.StatusOK)
+	fx.wantBatchRefuses(t, map[string]any{"project_id": shop}, done, outside("todo"))
+
+	// A person files a finished task where they like.
+	updateIssueForTest(t, done, map[string]any{"project_id": shop}).Want(http.StatusOK)
+	wantStatus(t, done, "done")
+}
+
+// An agent may create a task on a later step. Once a pull request makes it
+// real work, that work goes through the person.
+func TestPersonStepHoldsWorkAnAgentCreatesPastIt(t *testing.T) {
+	fx := newPersonFixture(t)
+	creates := func() string {
+		t.Helper()
+		var issue IssueResponse
+		testutil.Call(t, testHandler.CreateIssue, fx.by(t, newRequest("POST", "/api/issues?workspace_id="+testWorkspaceID, map[string]any{
+			"title": "Futter " + uniqueSuffix(t), "status": fx.ship, "project_id": fx.projectID, "workflow_id": fx.flow.ID,
+		}), "")).Want(http.StatusCreated).JSON(&issue)
+		t.Cleanup(func() {
+			testPool.Exec(context.Background(), `DELETE FROM issue_step_passage WHERE issue_id = $1`, issue.ID)
+			testPool.Exec(context.Background(), testutil.DeleteIssueByID, issue.ID)
+		})
+		return issue.ID
+	}
+	link := func(id string, number int) {
+		t.Helper()
+		testutil.Call(t, testHandler.LinkIssuePullRequest, fx.by(t, linkRequest(id, "/pull-requests", "POST",
+			map[string]any{"url": fmt.Sprintf("https://github.com/atelier/%s/pull/%d", fx.repo, number)}), id)).Want(http.StatusOK)
+	}
+	fx.agentMoves(t, creates(), map[string]any{"status": "done"}).Want(http.StatusOK)
+
+	fx.merges(t, 1, "Futter", "becken", "", false)
+	merged := creates()
+	link(merged, 1)
+	wantStatus(t, merged, fx.look)
+	wantNotice(t, merged, "merged_before_person")
+
+	byHand := creates()
+	dbfx.Exec(t, `INSERT INTO issue_pull_request (issue_id, pull_request_id) SELECT $1, pull_request_id FROM issue_pull_request WHERE issue_id = $2`, byHand, merged)
+	fx.wantRefused(t, fx.agentMoves(t, byHand, map[string]any{"status": "done"}), fx.look)
+	fx.agentMoves(t, byHand, map[string]any{"status": fx.look}).Want(http.StatusOK)
+	updateIssueForTest(t, byHand, map[string]any{"status": fx.ship}).Want(http.StatusOK)
+	fx.agentMoves(t, byHand, map[string]any{"status": "done"}).Want(http.StatusOK)
+
+	// A person placed it further themselves.
+	placed := creates()
+	dbfx.Exec(t, `INSERT INTO issue_pull_request (issue_id, pull_request_id) SELECT $1, pull_request_id FROM issue_pull_request WHERE issue_id = $2`, placed, merged)
+	dbfx.Exec(t, `INSERT INTO activity_log (id, workspace_id, issue_id, actor_type, action) VALUES (gen_random_uuid(), $1, $2, 'member', 'status_changed')`, testWorkspaceID, placed)
+	fx.agentMoves(t, placed, map[string]any{"status": "done"}).Want(http.StatusOK)
+}

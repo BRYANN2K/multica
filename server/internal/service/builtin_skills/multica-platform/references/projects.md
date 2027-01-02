@@ -302,8 +302,10 @@ issue inside a workflow needs none of them.
   nor off it except back or to `cancelled`; `optional: true` on the step
   restricts that to issues sent there. A refusal has the code
   `waits_for_person` and names the step and the person: bring the issue to that
-  step if it is not there yet, then stop. Do not retry, change its lane or merge
-  around it.
+  step if it is not there yet, then stop. Do not retry or merge around it. The
+  same code refuses a new lane that leaves out such a step still ahead (sorting
+  an issue without a lane is free; clearing the lane is not), leaving the project
+  with one ahead once work has begun, and entering a project past one.
 - After a merge: the same file takes `merged_status_key`, the step an issue
   enters once all its pull requests are merged, and `released_status_key`, the
   step for a merge into the branch its project publishes from

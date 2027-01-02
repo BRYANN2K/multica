@@ -19,6 +19,18 @@ type personStepStore struct {
 	visited []string
 	people  map[pgtype.UUID]string
 	custom  []db.IssueStatus
+	// pullRequest and placed are what the database knows of an agent's task: it
+	// has a pull request, and a member moved it.
+	pullRequest, placed bool
+}
+
+func (s personStepStore) HasIssueBeenOnStep(_ context.Context, arg db.HasIssueBeenOnStepParams) (bool, error) {
+	return slices.ContainsFunc(s.visited, func(key string) bool { return slices.Contains(arg.StatusKeys, key) }), nil
+}
+
+func (s personStepStore) IsAgentPlacementWithPullRequest(_ context.Context, arg db.IsAgentPlacementWithPullRequestParams) (bool, error) {
+	been := slices.ContainsFunc(s.visited, func(key string) bool { return slices.Contains(arg.StatusKeys, key) })
+	return s.pullRequest && !s.placed && !been, nil
 }
 
 func (s personStepStore) GetLastIssueStepAmong(_ context.Context, arg db.GetLastIssueStepAmongParams) (string, error) {
@@ -259,5 +271,169 @@ func TestOptionalStepIsStoredAndKept(t *testing.T) {
 	}
 	if fmt.Sprint(def.Steps[3].Optional) != "false" {
 		t.Error("a person's step holds unless the workflow says otherwise")
+	}
+}
+
+// laneBoard is work, a first look, packing, a second look, sending; the lanes
+// differ in the looks they take.
+func laneBoard(words [5]string) Definition {
+	def := board(agentsStep(words[0]), personsStep(words[1]), agentsStep(words[2]), personsStep(words[3]), agentsStep(words[4]))
+	def.Lanes = []Lane{{Key: "both"}, {Key: "first"}, {Key: "second"}, {Key: "none"}, {Key: "too"}}
+	def.Steps[3].LaneKeys = []string{"both", "first", "too"}
+	def.Steps[5].LaneKeys = []string{"both", "second", "too"}
+	return def
+}
+
+func waitedStep(t *testing.T, err error) (string, string) {
+	t.Helper()
+	var waits *WaitsForPersonError
+	if errors.As(err, &waits) {
+		return waits.Step, waits.Error()
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return "", ""
+}
+
+func TestPersonStepHoldsTheLane(t *testing.T) {
+	for _, w := range [][5]string{
+		{"střih", "zkouška", "balení", "pokladna", "odeslání"},
+		{"裁断", "試着", "梱包", "会計", "発送"},
+		{"z9", "a1", "m5", "k2", "b3"},
+	} {
+		def := laneBoard(w)
+		closed := laneBoard(w)
+		closed.Lanes = []Lane{{Key: "both"}, {Key: "too"}}
+		optional := laneBoard(w)
+		optional.Steps[3].Optional = true
+		for name, tc := range map[string]struct {
+			def            Definition
+			at, have, want string
+			visited        []string
+			waits          string
+		}{
+			"first sorting":                          {def, w[0], "", "none", nil, ""},
+			"first sorting, far on":                  {def, w[2], "", "none", nil, ""},
+			"a lane the workflow no longer has":      {def, w[0], "gone", "none", nil, ""},
+			"to one that keeps them":                 {def, w[0], "both", "too", nil, ""},
+			"to one that adds":                       {def, w[0], "first", "both", nil, ""},
+			"to the same":                            {def, w[1], "both", "both", nil, ""},
+			"drops the first":                        {def, w[0], "both", "second", nil, w[1]},
+			"drops the second":                       {def, w[0], "both", "first", nil, w[3]},
+			"swaps one for the other":                {def, w[0], "first", "second", nil, w[1]},
+			"drops one that is behind":               {def, w[2], "both", "second", nil, ""},
+			"drops one ahead, past another":          {def, w[2], "both", "first", nil, w[3]},
+			"past both":                              {def, w[4], "both", "none", nil, ""},
+			"on it, dropped":                         {def, w[1], "both", "second", nil, w[1]},
+			"on it, kept":                            {def, w[1], "both", "too", nil, ""},
+			"on it, kept, a later one dropped":       {def, w[1], "both", "first", nil, w[3]},
+			"on one the present lane does not take":  {def, w[1], "second", "none", nil, w[3]},
+			"blocked before it":                      {def, "blocked", "both", "none", []string{w[0]}, w[1]},
+			"blocked after both":                     {def, "blocked", "both", "none", []string{w[4]}, ""},
+			"cleared":                                {def, w[0], "both", "", nil, w[1]},
+			"cleared with nothing ahead":             {def, w[4], "both", "", nil, ""},
+			"cleared where every lane keeps them":    {closed, w[0], "both", "", nil, ""},
+			"an optional step is not ahead":          {optional, w[0], "first", "none", nil, ""},
+			"an optional step it stands on":          {optional, w[1], "first", "none", nil, w[1]},
+			"nobody's step: the fixed ones are free": {board(agentsStep(w[0])), w[0], "both", "none", nil, ""},
+		} {
+			store := personStepStore{visited: tc.visited, people: map[pgtype.UUID]string{testPerson: "Ọlá"}}
+			issue := db.Issue{Status: tc.at, LaneKey: pgtype.Text{String: tc.have, Valid: tc.have != ""}, CreatorType: "member", CreatorID: testRobot}
+			got, text := waitedStep(t, CheckLane(context.Background(), store, &tc.def, db.Project{}, issue, tc.want))
+			if got != tc.waits {
+				t.Errorf("%s (%s): waits for %q, want %q", name, w[0], got, tc.waits)
+			}
+			if got != "" && (!strings.Contains(text, "lane") || !strings.Contains(text, "Ọlá") || (tc.want != "" && !strings.Contains(text, tc.want))) {
+				t.Errorf("%s: %q", name, text)
+			}
+		}
+	}
+}
+
+func TestPersonStepHoldsTheProject(t *testing.T) {
+	w := [5]string{"raccord", "essayage", "emballage", "caisse", "envoi"}
+	def := laneBoard(w)
+	handed := laneBoard(w)
+	handed.Steps[1].Handler = Handler{Type: HandlerAgent, ID: uuidText(testRobot)}
+	for name, tc := range map[string]struct {
+		def      Definition
+		at, lane string
+		visited  []string
+		waits    string
+	}{
+		"not begun":                           {def, "todo", "", []string{"todo"}, ""},
+		"on the first step":                   {def, w[0], "", []string{"todo", w[0]}, ""},
+		"back on the first step":              {def, w[0], "", []string{w[0], w[1], w[2], w[0]}, w[1]},
+		"back before it":                      {def, "backlog", "", []string{w[2], "backlog"}, w[1]},
+		"the first step is the one handed on": {handed, w[0], "", []string{"todo", w[0]}, w[1]},
+		"on a person's step":                  {def, w[1], "", []string{w[1]}, w[1]},
+		"one more ahead":                      {def, w[2], "", []string{w[2]}, w[3]},
+		"none ahead on its lane":              {def, w[2], "first", []string{w[2]}, ""},
+		"past all":                            {def, w[4], "", []string{w[4]}, ""},
+		"blocked on the first step":           {def, "blocked", "", []string{w[0], "blocked"}, ""},
+		"blocked further":                     {def, "blocked", "", []string{w[2], "blocked"}, w[3]},
+		"never in the workflow":               {def, "elsewhere", "", []string{"elsewhere"}, ""},
+	} {
+		store := personStepStore{visited: tc.visited, people: map[pgtype.UUID]string{testPerson: "Ọlá"}}
+		issue := db.Issue{Status: tc.at, LaneKey: pgtype.Text{String: tc.lane, Valid: tc.lane != ""}, CreatorType: "member", CreatorID: testRobot}
+		got, text := waitedStep(t, CheckLeaving(context.Background(), store, &tc.def, db.Project{}, issue))
+		if got != tc.waits {
+			t.Errorf("leaving, %s: waits for %q, want %q", name, got, tc.waits)
+		}
+		if got != "" && !strings.Contains(text, "taken out of its project") {
+			t.Errorf("leaving, %s: %q", name, text)
+		}
+	}
+	for name, tc := range map[string]struct {
+		at, lane string
+		visited  []string
+		waits    string
+	}{
+		"on the first step":                      {w[0], "", nil, ""},
+		"on the person's step":                   {w[1], "", nil, ""},
+		"past it, whatever it did elsewhere":     {w[2], "", []string{w[1], w[2]}, w[1]},
+		"past it, on a lane without it":          {w[2], "second", nil, ""},
+		"done":                                   {"done", "", []string{"done"}, w[1]},
+		"blocked, never on a step known here":    {"blocked", "", []string{"blocked"}, ""},
+		"blocked, a later move would be past it": {"blocked", "", []string{w[2], "blocked"}, w[1]},
+		"a status nobody lists":                  {"elsewhere", "", nil, ""},
+	} {
+		store := personStepStore{visited: tc.visited, people: map[pgtype.UUID]string{testPerson: "Ọlá"}}
+		issue := db.Issue{Status: tc.at, LaneKey: pgtype.Text{String: tc.lane, Valid: tc.lane != ""}, CreatorType: "member", CreatorID: testRobot}
+		got, text := waitedStep(t, CheckEntering(context.Background(), store, &def, db.Project{}, issue, tc.at))
+		if got != tc.waits {
+			t.Errorf("entering, %s: waits for %q, want %q", name, got, tc.waits)
+		}
+		if got != "" && (!strings.Contains(text, "in that project") || !strings.Contains(text, tc.at)) {
+			t.Errorf("entering, %s: %q", name, text)
+		}
+	}
+}
+
+// Work an agent starts past a person's step, with its pull request, has to go
+// through the step like any other.
+func TestPersonStepHoldsWorkAnAgentCreatedPastIt(t *testing.T) {
+	w := [5]string{"raccord", "essayage", "emballage", "caisse", "envoi"}
+	def := laneBoard(w)
+	for name, tc := range map[string]struct {
+		store   personStepStore
+		creator string
+		to      string
+		waits   string
+	}{
+		"with a pull request":     {personStepStore{pullRequest: true, visited: []string{w[2]}}, "agent", w[3], w[1]},
+		"without one":             {personStepStore{visited: []string{w[2]}}, "agent", w[3], ""},
+		"a member's task":         {personStepStore{pullRequest: true, visited: []string{w[2]}}, "member", w[3], ""},
+		"a member placed it":      {personStepStore{pullRequest: true, placed: true, visited: []string{w[2]}}, "agent", w[3], ""},
+		"it was on the step":      {personStepStore{pullRequest: true, visited: []string{w[1], w[2]}}, "agent", w[3], ""},
+		"started before the step": {personStepStore{pullRequest: true, visited: []string{w[0], w[2]}}, "agent", w[3], ""},
+		"to the step":             {personStepStore{pullRequest: true, visited: []string{w[2]}}, "agent", w[1], ""},
+		"cancelled":               {personStepStore{pullRequest: true, visited: []string{w[2]}}, "agent", "cancelled", ""},
+	} {
+		issue := db.Issue{Status: w[2], CreatorType: tc.creator, CreatorID: testRobot}
+		if got, _ := waitedStep(t, CheckPersonSteps(context.Background(), tc.store, &def, db.Project{}, issue, tc.to)); got != tc.waits {
+			t.Errorf("%s: waits for %q, want %q", name, got, tc.waits)
+		}
 	}
 }

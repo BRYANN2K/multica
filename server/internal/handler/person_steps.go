@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -52,13 +53,43 @@ func (h *Handler) checkPersonSteps(ctx context.Context, q *db.Queries, prev db.I
 	if !leaves {
 		return issueworkflow.CheckPersonSteps(ctx, q, def, project, prev, status)
 	}
-	if err := issueworkflow.CheckLeaving(ctx, q, def, project, prev); err != nil || !moves {
+	if err := issueworkflow.CheckLeaving(ctx, q, def, project, prev); err != nil {
 		return err
 	}
 	if def, project, err = issueworkflow.ForIssue(ctx, q, prev.WorkspaceID, projectID, pgtype.UUID{}); err != nil {
 		return err
 	}
-	return issueworkflow.CheckPersonSteps(ctx, q, def, project, prev, status)
+	return issueworkflow.CheckEntering(ctx, q, def, project, prev, cmp.Or(status, prev.Status))
+}
+
+// setLane puts the issue on a lane, or on none. What an agent asks is judged
+// on the locked row, where the task stands when the write has it. It returns
+// pgx.ErrNoRows when the issue already is there.
+func (h *Handler) setLane(ctx context.Context, issue db.Issue, lane pgtype.Text) (db.Issue, error) {
+	tx, err := h.beginWakeupWrite(ctx)
+	if err != nil {
+		return db.Issue{}, err
+	}
+	defer tx.Rollback(ctx)
+	qtx := h.Queries.WithTx(tx)
+	if movedByAgent(ctx) {
+		current, err := qtx.LockIssueForDescriptionUpdate(ctx, db.LockIssueForDescriptionUpdateParams{ID: issue.ID, WorkspaceID: issue.WorkspaceID})
+		if err != nil {
+			return db.Issue{}, err
+		}
+		def, project, err := issueworkflow.ForIssue(ctx, qtx, current.WorkspaceID, current.ProjectID, current.WorkflowID)
+		if err != nil {
+			return db.Issue{}, err
+		}
+		if err := issueworkflow.CheckLane(ctx, qtx, def, project, current, lane.String); err != nil {
+			return db.Issue{}, err
+		}
+	}
+	updated, err := qtx.SetIssueLane(ctx, db.SetIssueLaneParams{ID: issue.ID, WorkspaceID: issue.WorkspaceID, LaneKey: lane})
+	if err != nil {
+		return db.Issue{}, err
+	}
+	return updated, tx.Commit(ctx)
 }
 
 // checkPassingOn is checkPersonSteps for an agent that passes the issue to
@@ -72,7 +103,8 @@ func (h *Handler) checkPassingOn(ctx context.Context, q *db.Queries, issue db.Is
 		return err
 	}
 	if issue.Status == def.HandedStatusKey {
-		return issueworkflow.CheckLeaving(ctx, q, def, project, issue)
+		// It stays on its step, which only a person's one forbids.
+		return issueworkflow.CheckPersonSteps(ctx, q, def, project, issue, "")
 	}
 	return issueworkflow.CheckPassingOn(ctx, q, def, project, issue)
 }
