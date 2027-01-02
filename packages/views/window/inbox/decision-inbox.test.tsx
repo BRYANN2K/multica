@@ -92,6 +92,28 @@ describe("what waits", () => {
     expect(within(together).getByRole("link").textContent).toContain("ESS-72");
   });
 
+  it.each([
+    ["a pull request by its branch", null, "On fusionne dans essai ?", "Fusionner dans essai"],
+    ["a version by the name of its next place", "vitrine", "On met en vitrine ?", "Promouvoir en vitrine"],
+    ["a version by its next branch without one", "", "On passe cette version sur public ?", "Promouvoir vers public"],
+  ])("asks for %s, in the words of its button", async (_, name, asked, button) => {
+    const roads = [{ key: "r", branches: [{ branch: "essai" }, { branch: "public", ...(name ? { name } : {}) }] }];
+    mount({
+      locale: "fr",
+      planHost: { train: pagesTrain() },
+      overrides: {
+        listTimeline: pagesAllHeld,
+        listProjectResources: () => ({ resources: [{ id: "r", resource_type: "github_repo", resource_ref: { url: "https://github.com/example/atelier", release_roads: roads } }], total: 1 }),
+        getIssueVersion: () => ({ supported: true, included_in: [], version: name === null ? null : { id: "v", project_id: "project-1", road: roads[0], arrivals: [] } }),
+      },
+    });
+    await ready();
+    const row = () => rows().find((one) => one.dataset.rowKey === `${pagesIssueId(96)}:review`)!;
+    await waitFor(() => expect(row().textContent).toContain(asked), LONG);
+    fireEvent.click(row());
+    await waitFor(() => expect(within(header()).getByRole("button", { name: button })).toBeTruthy(), LONG);
+  });
+
   it("names each line by the studio and the step the workspace uses", async () => {
     mount();
     await ready();

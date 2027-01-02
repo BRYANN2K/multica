@@ -74,6 +74,7 @@
     "promote": "Promote to {{branch}}",
     "promote_named": "Promote to {{name}}",
     "promote_question": "Promote to {{branch}}?",
+    "promote_question_named": "Promote to {{name}}?",
     "prepare_lead": "One task is made for the whole version. Nothing leaves before you agree.",
     "unreadable": "The versions of this project could not be read.",
     "unsupported": "This server does not prepare versions yet.",

@@ -103,6 +103,45 @@ describe("the ways to begin", () => {
     expect(server.created[0]).toMatchObject({ start: { key: "fault", answers: { repro: "Every second time" } }, project_id: "project-1" });
   });
 
+  it("takes what the message box holds as the first answer it needs", async () => {
+    const points: StartingPoint[] = [{ key: "small", name: "Small", fields: [{ key: "why", label: "Why" }, { key: "what", label: "What", required: true }] }];
+    const { server, onCreated } = mount({ points, startKey: "small" });
+    await screen.findByRole("textbox", { name: /What/ });
+    await type("  Copy the number ");
+    fireEvent.click(send());
+    await waitFor(() => expect(onCreated).toHaveBeenCalledOnce());
+    expect(server.created[0]).toMatchObject({ description: "", start: { key: "small", answers: { what: "Copy the number" } } });
+    expect(failed).not.toHaveBeenCalled();
+  });
+
+  it("keeps the message beside an answer already given", async () => {
+    const points: StartingPoint[] = [{ key: "small", name: "Small", fields: [{ key: "what", label: "What", required: true }] }];
+    const { server, onCreated } = mount({ points, startKey: "small" });
+    fireEvent.change(await screen.findByRole("textbox", { name: /What/ }), { target: { value: "The number" } });
+    await type("And one more thing");
+    fireEvent.click(send());
+    await waitFor(() => expect(onCreated).toHaveBeenCalledOnce());
+    expect(server.created[0]).toMatchObject({ description: "And one more thing", start: { answers: { what: "The number" } } });
+  });
+
+  it("loses nothing typed when another answer is still needed", async () => {
+    const points: StartingPoint[] = [
+      { key: "two", name: "Two", fields: [{ key: "what", label: "What", required: true }, { key: "who", label: "Who", required: true }] },
+    ];
+    const { server, onCreated } = mount({ points, startKey: "two" });
+    const who = await screen.findByRole("textbox", { name: /Who/ });
+    await type("Typed once");
+    fireEvent.click(send());
+    expect(server.created).toHaveLength(0);
+    expect(who.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByRole("textbox", { name: /What/ }).getAttribute("aria-invalid")).toBeNull();
+    expect(((await message()) as HTMLTextAreaElement).value).toBe("Typed once");
+    fireEvent.change(who, { target: { value: "Ada" } });
+    fireEvent.click(send());
+    await waitFor(() => expect(onCreated).toHaveBeenCalledOnce());
+    expect(server.created[0]).toMatchObject({ start: { answers: { what: "Typed once", who: "Ada" } } });
+  });
+
   it("opens on the one asked for, and lets an audit leave areas out", async () => {
     const { server, onCreated } = mount({ startKey: "look-over" });
     const speed = await screen.findByRole("checkbox", { name: /Speed/ });

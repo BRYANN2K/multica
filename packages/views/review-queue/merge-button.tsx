@@ -7,12 +7,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@multica/ui/components/
 import { useT } from "../i18n";
 import type { TrainMerge } from "./use-train-merge";
 
-/** "Merge into dev", once the train has said where. */
-export function useMergeLabel(merge: TrainMerge): string | undefined {
-  const { t } = useT("window");
-  return merge.target ? t(($) => $.task.merge_into, { branch: merge.target }) : undefined;
-}
-
 interface Props {
   merge: TrainMerge;
   /** What it does, in its own words; that it is held is then said by its title. */

@@ -89,11 +89,14 @@ export function afterBeside(group: Pick<WorkspaceTabGroup, "tabs" | "recentTabId
 
 /**
  * The project a list of tasks is filtered on, null when it shows them all;
- * undefined on a page that is not such a list.
+ * undefined on a page that is not such a list. The measures and the editor of a
+ * workflow are drawn at the same address without listing tasks.
  */
 export function filterProjectOf(url: string): string | null | undefined {
   const { page, id, query } = parse(url);
-  return (page === "factory" || page === "issues") && !id ? query.get("project") || null : undefined;
+  if ((page !== "factory" && page !== "issues") || id) return undefined;
+  const list = query.get("measures") !== "1" && query.get("edit") !== "1";
+  return query.get("project") || (list ? null : undefined);
 }
 
 /** The issue a page is about, by the reference its address carries. */

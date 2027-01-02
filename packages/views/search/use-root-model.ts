@@ -32,6 +32,7 @@ import { useRecentItems, type RecentItem } from "./use-recent-items";
 import { useServerSearch, type ServerSearch } from "./use-server-search";
 import { useSettingsSearch, type PaletteSettingHit } from "./use-settings-search";
 import { useDocSearch } from "./use-doc-search";
+import { usePassed, type PassedLine } from "./use-passed";
 
 // The palette's Pages group is generated from WORKSPACE_PAGES, the same
 // registry the sidebar nav and the desktop tab bar read. It used to be a
@@ -106,6 +107,8 @@ export interface RootModel {
   settings: Scored<PaletteSettingHit>[];
   objects: ObjectHits;
   server: ServerSearch;
+  /** By the id of a task found: its studio, and the others it was in. */
+  passed: ReadonlyMap<string, PassedLine>;
   partitioned: ReturnType<typeof partitionAggregatedSearchResults>;
   liveIssueScore: number;
   liveProjectScore: number;
@@ -224,6 +227,7 @@ export function useRootModel(
   const wsId = useWorkspaceId();
   const searching = active && scope !== "commands" && scope !== "people" ? text : "";
   const server = useServerSearch(searching, { projects: scope === "all" });
+  const passed = usePassed(server.results.issues, server.results.query);
   // A guest (MUL-9420) has no docs; the server refuses doc search.
   const guest = useIsGuest(wsId);
   const docSearch = useDocSearch(searching, scope === "all" && !guest);
@@ -319,7 +323,7 @@ export function useRootModel(
     // The partition describes these rows, so it keys off the query they
     // answer — not what the user has typed since.
     const rawPartitioned = partitionAggregatedSearchResults({
-      issues: results.issues,
+      issues: passed.issues,
       projects: scope === "all" ? results.projects : [],
       query: results.query,
     });
@@ -442,6 +446,7 @@ export function useRootModel(
       settings,
       objects: visibleObjects,
       server,
+      passed: passed.lines,
       partitioned,
       liveIssueScore,
       liveProjectScore,
@@ -475,6 +480,7 @@ export function useRootModel(
     scope,
     searching,
     server,
+    passed,
     settings,
     singleGroup,
     singleTarget,

@@ -74,6 +74,7 @@
     "promote": "推進到 {{branch}}",
     "promote_named": "提升到 {{name}}",
     "promote_question": "將此版本推進到 {{branch}}？",
+    "promote_question_named": "發布到 {{name}}？",
     "prepare_lead": "整個版本只建立一個任務。在您同意之前不會發布任何內容。",
     "unreadable": "無法讀取此專案的版本。",
     "unsupported": "此伺服器尚不支援準備版本。",

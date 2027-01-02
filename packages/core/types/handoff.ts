@@ -93,6 +93,12 @@ export interface HandoffPathNode extends HandoffIssueRef {
   kind?: HandoffKind;
 }
 
+/** A task of a line passed from studio to studio. */
+export interface PassedIssue extends HandoffIssueRef {
+  /** Null for the first of its line. */
+  passed_from: string | null;
+}
+
 /** `GET /api/issues/{id}/handoffs` */
 export interface IssueHandoffs {
   issue_id: string;

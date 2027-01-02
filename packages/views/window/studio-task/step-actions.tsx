@@ -26,7 +26,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@multica/ui/components/ui/dropdown-menu";
-import { ArrowRight, Check, MoreHorizontal, Plus, Rocket, Send, Square, TriangleAlert, Undo2 } from "@multica/ui/icons";
+import { ArrowRight, Check, MoreHorizontal, Plus, Send, Square, TriangleAlert, Undo2 } from "@multica/ui/icons";
 import { dropdownPrimitives } from "../../common/menu-primitives";
 import { PassMenuItems, PassTaskButton, usePassOffer } from "../../delivery/pass-buttons";
 import { usePassing } from "../../delivery/use-passing";
@@ -223,7 +223,7 @@ function Exits({
         </Button>
       )}
       {merge ? (
-        <TaskMerge issue={issue} pull={merge} label={words.merge} icon={words.promotes ? <Rocket /> : undefined} compact />
+        <TaskMerge issue={issue} pull={merge} compact />
       ) : canvas ? (
         <CanvasTaskActions issue={issue} />
       ) : approvable ? (

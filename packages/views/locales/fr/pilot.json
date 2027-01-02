@@ -199,6 +199,7 @@
     "line": {
       "decide": "Votre décision ?",
       "review_pull": "On fusionne la #{{number}} ?",
+      "review_into": "On fusionne dans {{branch}} ?",
       "review": "Ça vous va ?",
       "approve": "On approuve ?",
       "unblock": "On débloque ?",

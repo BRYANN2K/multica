@@ -430,6 +430,7 @@ import {
   HandoffResultSchema,
   IssueHandoffsSchema,
   IssueVersionSchema,
+  PassedIssuesSchema,
   PrepareVersionResultSchema,
   ProjectVersionsSchema,
 } from "./handoff-schemas";
@@ -443,6 +444,7 @@ import type {
   IssueVersion,
   PassIssueInput,
   PrepareVersionInput,
+  PassedIssue,
   PrepareVersionResult,
   ProjectDeliveryInput,
   ProjectVersions,
@@ -6775,6 +6777,20 @@ export class ApiClient {
       EMPTY_ISSUE_HANDOFFS,
       "GET /api/issues/{id}/handoffs",
       { signal },
+    );
+  }
+
+  /** The tasks asked for, with those they were passed from and to. */
+  async listPassedIssues(wsId: string, ids: readonly string[], signal?: AbortSignal): Promise<{ issues: PassedIssue[] }> {
+    return this.fetchFactory(
+      `/api/issues/passed?ids=${ids.join(",")}`,
+      wsId,
+      PassedIssuesSchema,
+      { issues: [] as PassedIssue[] },
+      "GET /api/issues/passed",
+      { signal },
+      // An older server reads "passed" as the id of an issue.
+      (error) => error.status === 400 || error.status === 404,
     );
   }
 

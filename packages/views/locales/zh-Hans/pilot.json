@@ -188,6 +188,7 @@
     "line": {
       "decide": "您怎么决定？",
       "review_pull": "合并 #{{number}}？",
+      "review_into": "合并到 {{branch}}？",
       "review": "这样可以吗？",
       "approve": "批准吗？",
       "unblock": "解除阻塞？",

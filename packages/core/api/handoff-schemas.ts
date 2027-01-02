@@ -11,6 +11,7 @@ import type {
   HandoffPathNode,
   IssueHandoffs,
   IssueVersion,
+  PassedIssue,
   ProjectVersion,
   ProjectVersions,
   ReleaseRoad,
@@ -106,6 +107,10 @@ export const IssueHandoffsSchema = z.object({
   came_out: rows<HandoffLink>(LinkSchema),
   path: HandoffPathSchema,
 }).loose();
+
+export const PassedIssuesSchema = z
+  .object({ issues: rows<PassedIssue>(z.object({ ...issueRef, passed_from: nullableText }).loose()) })
+  .loose();
 
 export const EMPTY_ISSUE_HANDOFFS: IssueHandoffs = { issue_id: "", came_from: [], came_out: [], path: [] };
 

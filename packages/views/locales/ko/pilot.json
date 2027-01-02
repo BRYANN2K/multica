@@ -188,6 +188,7 @@
     "line": {
       "decide": "어떻게 할까요?",
       "review_pull": "#{{number}}을 병합할까요?",
+      "review_into": "{{branch}}에 병합할까요?",
       "review": "괜찮은가요?",
       "approve": "승인할까요?",
       "unblock": "차단을 해제할까요?",

@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -176,4 +177,65 @@ func (h *Handler) ListIssueHandoffs(w http.ResponseWriter, r *http.Request) {
 		path = []handoffPathNode{}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"issue_id": id, "came_from": from, "came_out": out, "path": path})
+}
+
+// maxPassedIssues bounds one call of ListPassedIssues.
+const maxPassedIssues = 100
+
+// passedIssue is a task of a line passed from studio to studio.
+type passedIssue struct {
+	handoffIssueRef
+	// PassedFrom is null for the first of its line.
+	PassedFrom *string `json:"passed_from"`
+}
+
+// ListPassedIssues is GET /api/issues/passed?ids=: the tasks asked for with
+// those they were passed from and to, so that a list shows a line once.
+func (h *Handler) ListPassedIssues(w http.ResponseWriter, r *http.Request) {
+	if _, ok := requireUserID(w, r); !ok {
+		return
+	}
+	var asked []string
+	if raw := r.URL.Query().Get("ids"); raw != "" {
+		asked = strings.Split(raw, ",")
+	}
+	if len(asked) > maxPassedIssues {
+		writeError(w, http.StatusBadRequest, "ask for at most 100 issues at once")
+		return
+	}
+	ids, ok := parseUUIDSliceOrBadRequest(w, asked, "ids")
+	if !ok {
+		return
+	}
+	workspaceID := h.resolveWorkspaceID(r)
+	wsUUID, ok := parseUUIDOrBadRequest(w, workspaceID, "workspace_id")
+	if !ok {
+		return
+	}
+	hidden, ok := h.requestHiddenProjects(w, r, workspaceID)
+	if !ok {
+		return
+	}
+	out := []passedIssue{}
+	if len(ids) > 0 {
+		rows, err := h.Queries.ListPassedIssues(r.Context(), db.ListPassedIssuesParams{WorkspaceID: wsUUID, IssueIds: ids})
+		if err != nil {
+			writeHandoffError(w, r, err)
+			return
+		}
+		prefix := h.getIssuePrefix(r.Context(), wsUUID)
+		for _, row := range rows {
+			if !hidden.CanSeeProject(row.ProjectID) {
+				continue
+			}
+			out = append(out, passedIssue{
+				handoffIssueRef: handoffIssueRef{
+					ID: uuidToString(row.ID), Identifier: prefix + "-" + strconv.Itoa(int(row.Number)), Title: row.Title,
+					Status: row.Status, ProjectID: uuidToPtr(row.ProjectID), WorkflowID: uuidToPtr(row.WorkflowID),
+				},
+				PassedFrom: uuidToPtr(row.PassedFrom),
+			})
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"issues": out})
 }

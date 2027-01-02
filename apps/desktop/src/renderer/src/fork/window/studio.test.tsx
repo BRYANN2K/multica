@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { setHomeLeads } from "@/stores/home-url";
 import { useTabStore } from "@/stores/tab-store";
 import { goHome } from "./home";
+import { useViewProject } from "./frame";
 import { useHomeProject, useSpaceUrl } from "./studio";
 
 const chat = vi.hoisted(() => ({ picked: null as string | null, listeners: new Set<() => void>() }));
@@ -29,6 +32,9 @@ vi.mock("@multica/core/chat", async () => {
 const who = vi.hoisted(() => ({ guest: false }));
 vi.mock("@multica/core/permissions", async (original) => ({ ...(await original<object>()), useIsGuest: () => who.guest }));
 vi.mock("@multica/core/paths", async (original) => ({ ...(await original<object>()), useCurrentWorkspace: () => ({ id: "ws" }) }));
+
+const client = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
+const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 
 const group = () => useTabStore.getState().byWorkspace.acme!;
 const pick = (projectId: string | null) =>
@@ -69,6 +75,22 @@ describe("studio home project", () => {
     act(() => useTabStore.getState().navigateActiveSession("/acme/issues"));
     pick("ops");
     expect(group().projectId).toBe("shop");
+  });
+
+  it("keeps the project in view through the measures and a workflow's editor", () => {
+    renderHook(() => useViewProject(), { wrapper });
+    const go = (url: string) => act(() => useTabStore.getState().navigateActiveSession(url));
+    go("/acme/factory?project=shop");
+    expect(group().projectId).toBe("shop");
+    for (const url of ["/acme/issues?measures=1", "/acme/factory?factory=w1&edit=1", "/acme/settings?tab=advanced"]) {
+      go(url);
+      expect(group().projectId, url).toBe("shop");
+    }
+    go("/acme/issues?measures=1&project=ops");
+    expect(group().projectId).toBe("ops");
+    // All the tasks is a choice of its own.
+    go("/acme/issues");
+    expect(group().projectId).toBeNull();
   });
 
   it("knows the pages of the space, and not a tool in front of one", () => {
