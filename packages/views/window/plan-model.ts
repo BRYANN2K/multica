@@ -2,7 +2,7 @@
 // carry no account identifier, so two machines of a provider cannot be told to
 // be the same account or two: the most recent reading stands for both.
 
-import { providerDisplayName } from "@multica/core/runtimes";
+import { comparePlans, deriveRuntimeHealth, planDisplayName } from "@multica/core/runtimes";
 import {
   describeRateLimitWindow,
   hasActiveRateLimitCredits,
@@ -13,7 +13,6 @@ import {
   tightestRateLimitWindow,
   type RateLimitWindowView,
 } from "@multica/core/runtimes/rate-limits";
-import { deriveRuntimeHealth } from "@multica/core/runtimes";
 import type { AgentRuntime, RuntimeRateLimits } from "@multica/core/types";
 import { runtimeMachineId } from "../runtimes/components/runtime-machines";
 
@@ -84,7 +83,7 @@ export function buildPlans(
     const remaining = tightestRateLimitWindow(views.filter((v) => v.remaining !== undefined))?.remaining;
     plans.push({
       provider,
-      name: providerDisplayName(provider),
+      name: planDisplayName(provider),
       report,
       views,
       credits: report && hasActiveRateLimitCredits(report.credits) ? report.credits : undefined,
@@ -96,7 +95,7 @@ export function buildPlans(
       runtimes: group,
     });
   }
-  return plans.sort((a, b) => a.name.localeCompare(b.name));
+  return plans.sort((a, b) => comparePlans(a.provider, b.provider));
 }
 
 /** The plan with the least left; plans without a number come last. */

@@ -121,7 +121,9 @@
     "nothing_waits": "沒有等你處理的事項",
     "nobody_works": "沒有代理在工作",
     "issues": "Issues",
-    "more_tools": "工具"
+    "more_tools": "工具",
+    "pause_all": "全部暫停",
+    "more_runs_other": "另有 {{count}} 次執行"
   },
   "ground": {
     "title": "視窗背後",
@@ -184,10 +186,13 @@
     "title": "方案剩餘額度",
     "button": "方案：{{list}}",
     "unknown": "未知",
-    "used_by": "使用者：{{names}}",
     "nobody": "目前沒有智能體",
-    "fallback": "{{agent}} 的備用模型：{{model}}",
-    "machines_other": "{{count}} 台機器"
+    "fallback": "{{plan}} 用盡後，{{agent}} 會改用 {{model}}。",
+    "machines_other": "{{count}} 台機器",
+    "hours_other": "{{count}} 小時",
+    "back_at": "{{time}} 恢復",
+    "back_on": "{{day}} 恢復",
+    "seen": "{{ago}}讀取"
   },
   "task": {
     "view_switch": "任務或地圖",

@@ -133,7 +133,11 @@
     "nothing_waits": "Nada te espera",
     "nobody_works": "Nadie está trabajando",
     "issues": "Issues",
-    "more_tools": "Herramientas"
+    "more_tools": "Herramientas",
+    "pause_all": "Pausar todo",
+    "more_runs_one": "y {{count}} ejecución más",
+    "more_runs_many": "y {{count}} ejecuciones más",
+    "more_runs_other": "y {{count}} ejecuciones más"
   },
   "ground": {
     "title": "Detrás de la ventana",
@@ -197,12 +201,17 @@
     "title": "Lo que queda de sus planes",
     "button": "Planes: {{list}}",
     "unknown": "desconocido",
-    "used_by": "Usado por {{names}}",
     "nobody": "Ningún agente ahora mismo",
-    "fallback": "{{agent}} pasa a {{model}} como respaldo",
+    "fallback": "{{agent}} pasará a {{model}} si {{plan}} se agota.",
     "machines_one": "En {{count}} equipo",
     "machines_many": "En {{count}} equipos",
-    "machines_other": "En {{count}} equipos"
+    "machines_other": "En {{count}} equipos",
+    "hours_one": "{{count}} hora",
+    "hours_many": "{{count}} horas",
+    "hours_other": "{{count}} horas",
+    "back_at": "Vuelve a las {{time}}",
+    "back_on": "Vuelve el {{day}}",
+    "seen": "leído {{ago}}"
   },
   "task": {
     "view_switch": "Tarea o mapa",

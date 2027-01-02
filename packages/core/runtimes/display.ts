@@ -67,3 +67,28 @@ export function providerDisplayName(provider: string): string {
   if (known) return known;
   return provider.charAt(0).toUpperCase() + provider.slice(1);
 }
+
+/**
+ * Plans as people name them, in the order they are listed: a plan belongs to an
+ * account, not to the program that reads it. The others keep the name of their
+ * program and come after, by name.
+ */
+const PLAN_NAMES: readonly (readonly [provider: string, name?: string])[] = [
+  ["claude"],
+  ["codex"],
+  ["vibe", "Mistral"],
+  ["antigravity", "Agy"],
+];
+
+export function planDisplayName(provider: string): string {
+  return PLAN_NAMES.find(([known]) => known === provider)?.[1] ?? providerDisplayName(provider);
+}
+
+/** Sorts providers by the place of their plan. */
+export function comparePlans(a: string, b: string): number {
+  const place = (provider: string) => {
+    const at = PLAN_NAMES.findIndex(([known]) => known === provider);
+    return at < 0 ? PLAN_NAMES.length : at;
+  };
+  return place(a) - place(b) || planDisplayName(a).localeCompare(planDisplayName(b));
+}

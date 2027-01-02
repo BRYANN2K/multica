@@ -84,7 +84,7 @@ describe("PlanRings", () => {
     mount(ids.map((id) => runtime(id)), reports);
     expect(rings()).toHaveLength(7);
     expect(screen.getAllByRole("button")).toHaveLength(1);
-    for (const name of ["Antigravity 100%", "Claude 90%", "Mistral Vibe 40%", "Opencode 50%"]) {
+    for (const name of ["Agy 100%", "Claude 90%", "Mistral 40%", "Opencode 50%"]) {
       expect(screen.getByRole("button").getAttribute("aria-label")).toContain(name);
     }
   });
@@ -107,7 +107,7 @@ describe("PlanRings", () => {
     pools.windows[0]!.label = "Pool A";
     pools.windows[1]!.label = "Pool B";
     mount([runtime("antigravity")], { antigravity: pools });
-    expect(screen.getByRole("button")).toHaveAccessibleName("Plans: Antigravity Partial limit");
+    expect(screen.getByRole("button")).toHaveAccessibleName("Plans: Agy Partial limit");
     expect(number(rings()[0]!)).toBe("0");
   });
 
@@ -118,7 +118,7 @@ describe("PlanRings", () => {
     expect(fill(rings()[0]!)).toBeNull();
     const popup = await open();
     expect(popup).toHaveTextContent("Quota unknown");
-    expect(popup).toHaveTextContent("Reset since last report");
+    expect(popup.querySelector("[data-slot=plan-window]")).toHaveAttribute("title", "Reset since last report");
     expect(popup).not.toHaveTextContent("%");
   });
 
@@ -133,7 +133,7 @@ describe("PlanRings", () => {
     mount([runtime("codex"), runtime("vibe")], { codex: silent("signed_out") });
     const popup = await open();
     expect(within(popup).getByRole("region", { name: "Codex" })).toHaveTextContent("The CLI is signed out.");
-    expect(within(popup).getByRole("region", { name: "Mistral Vibe" })).toHaveTextContent("Recorded automatically");
+    expect(within(popup).getByRole("region", { name: "Mistral" })).toHaveTextContent("Recorded automatically");
     expect(popup).not.toHaveTextContent("%");
   });
 
@@ -141,9 +141,8 @@ describe("PlanRings", () => {
     mount([runtime("claude", { status: "offline" })], { claude: report([40], { observed_at: ago(180) }) });
     const popup = await open();
     expect(popup).toHaveTextContent("Offline");
-    expect(popup).toHaveTextContent("60% left");
-    expect(popup).toHaveTextContent("Updated 3h ago");
-    expect(popup).toHaveTextContent(/Resets in 1h/);
+    expect(popup).toHaveTextContent("60%");
+    expect(popup).toHaveTextContent(/Back (at \d\d:\d\d|on \w+ \d\d:\d\d), read 3h ago/);
   });
 
   it("counts a provider once across two machines, with the most recent reading", async () => {
@@ -161,7 +160,7 @@ describe("PlanRings", () => {
     const config = { fallbacks: [{ provider: "codex", model: "backup-1" }] };
     mount(
       [runtime("claude", { metadata: { capabilities: ["model-fallback-v1"] } })],
-      { claude: report([40], { credits }) },
+      { claude: report([75], { credits }) },
       {
         agents: [
           { id: "a", name: "Ada", runtime_id: "claude", runtime_config: config },
@@ -171,10 +170,19 @@ describe("PlanRings", () => {
       },
     );
     const popup = await open();
-    expect(popup).toHaveTextContent("Used by Ada and Bo");
-    expect(popup).toHaveTextContent("Ada falls back to backup-1");
+    expect(popup).toHaveTextContent("Ada, Bo");
+    expect(popup).toHaveTextContent("Ada moves to backup-1 if Claude runs out.");
     expect(popup).toHaveTextContent("12.5 left");
     expect(popup).not.toHaveTextContent("Gone");
+  });
+
+  it("lists the plans in one order, whatever is left of them, and says how long a session is", async () => {
+    const claude = report([10]);
+    claude.windows[0]!.window_minutes = 300;
+    mount(["antigravity", "vibe", "claude", "codex"].map((id) => runtime(id)), { claude });
+    const popup = await open();
+    expect(within(popup).getAllByRole("region").map((plan) => plan.getAttribute("aria-label"))).toEqual(["Claude", "Codex", "Mistral", "Agy"]);
+    expect(popup).toHaveTextContent("5 hours90%");
   });
 
   it("opens and closes from the keyboard and gives focus back", async () => {

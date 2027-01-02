@@ -121,7 +121,9 @@
     "nothing_waits": "没有等你处理的事项",
     "nobody_works": "没有智能体在工作",
     "issues": "Issues",
-    "more_tools": "工具"
+    "more_tools": "工具",
+    "pause_all": "全部暂停",
+    "more_runs_other": "另有 {{count}} 次运行"
   },
   "ground": {
     "title": "窗口背后",
@@ -184,10 +186,13 @@
     "title": "套餐剩余额度",
     "button": "套餐：{{list}}",
     "unknown": "未知",
-    "used_by": "使用者：{{names}}",
     "nobody": "当前没有智能体",
-    "fallback": "{{agent}} 的备用模型：{{model}}",
-    "machines_other": "{{count}} 台机器"
+    "fallback": "{{plan}} 用尽后，{{agent}} 会改用 {{model}}。",
+    "machines_other": "{{count}} 台机器",
+    "hours_other": "{{count}} 小时",
+    "back_at": "{{time}} 恢复",
+    "back_on": "{{day}} 恢复",
+    "seen": "{{ago}}读取"
   },
   "task": {
     "view_switch": "任务或地图",
