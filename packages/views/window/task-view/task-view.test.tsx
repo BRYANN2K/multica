@@ -245,6 +245,8 @@ describe("a step looked at after the fact", () => {
     expect(screen.queryByRole("button", { name: /^(Met|Not met)$/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Back to Where it is" }));
     expect(onLook).toHaveBeenLastCalledWith(null);
+    // The button left with the line; the keyboard goes on from the view.
+    expect(document.activeElement).toBe(container.querySelector("[data-slot=task-centre]"));
     await waitFor(() => expect(container.querySelector("[data-view]")?.getAttribute("data-view")).toBe("review"));
   });
 

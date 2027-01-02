@@ -159,7 +159,7 @@ function Properties({
   return (
     <Group title={issues(($) => $.detail.section_properties)}>
       {/* Values sit at the right edge, and the rows at the side's own margin. */}
-      <div className="[&>div]:px-0 [&_.col-span-2>div]:justify-end">
+      <div className="[&>div]:px-0 [&_.col-span-2>div]:justify-end [&_.col-span-2>div>*]:min-w-0">
       <IssueSidebarPropertyGrid>
         {row(
           t(($) => $.task_sheet.step),

@@ -16,7 +16,16 @@ export function AfterTheFact({ looked, current, onBack }: { looked: string; curr
     <div role="status" className="flex shrink-0 items-center gap-2 border-b bg-muted/60 px-3 py-1.5 text-caption text-muted-foreground">
       <History aria-hidden className="size-3.5 shrink-0" />
       <span className="min-w-0 truncate">{t(($) => $.view.past, { step: looked })}</span>
-      <Button size="xs" variant="outline" className="ml-auto shrink-0" onClick={onBack}>
+      <Button
+        size="xs"
+        variant="outline"
+        className="ml-auto shrink-0"
+        onClick={(event) => {
+          // This line leaves with the step: the keyboard stays in the view.
+          event.currentTarget.closest<HTMLElement>("[data-slot=task-centre]")?.focus();
+          onBack();
+        }}
+      >
         {t(($) => $.view.back, { step: current })}
       </Button>
     </div>

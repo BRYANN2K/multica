@@ -75,7 +75,7 @@ export function TaskCentre(props: TaskCentreProps) {
   const issue = query.data;
 
   return (
-    <div data-slot="task-centre" className={cn("flex h-full min-h-0 min-w-0 flex-col", className)}>
+    <div data-slot="task-centre" tabIndex={-1} className={cn("flex h-full min-h-0 min-w-0 flex-col outline-none", className)}>
       {!issue || members.isPending ? (
         query.isPending || members.isPending ? (
           <ViewLoading />
