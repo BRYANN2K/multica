@@ -149,6 +149,8 @@ export function extraBlocks(state: SettingsState): BlockDef[] {
  */
 const STUDIO_HOMES: Record<string, SectionId | null> = {
   "default-agent": "you",
+  "new-task": "you",
+  reading: "you",
   "machine-doors": null,
   daemon: "tools",
 };
@@ -160,6 +162,23 @@ export function visibleBlocks(state: SettingsState): BlockDef[] {
     const home = STUDIO_HOMES[block.id];
     return home === undefined ? [block] : home ? [{ ...block, section: home }] : [];
   });
+}
+
+/** Blocks the Studio frame keeps behind a line of "Studios and steps": their page, by block. */
+const STUDIO_PAGES: Record<string, string> = {
+  taxonomy: "labels",
+  "step-library": "labels",
+  "quick-actions": "quick-actions",
+};
+
+/** The page of its own a block is on in the Studio frame, or null for its section's. */
+export const studioPageOf = (state: SettingsState, block: string | null): string | null =>
+  (state.studio && block && STUDIO_PAGES[block]) || null;
+
+/** What is drawn at a place: its section's blocks, those of the same page. */
+export function blocksAt(place: SettingsPlace, state: SettingsState): BlockDef[] {
+  const page = studioPageOf(state, place.block);
+  return visibleBlocks(state).filter((block) => block.section === place.section && studioPageOf(state, block.id) === page);
 }
 
 /** Lines of the Preferences page of before, by block. */

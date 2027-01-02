@@ -8,10 +8,11 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { QueryClientContext } from "@tanstack/react-query";
 import { prefersReducedMotion } from "@multica/core/appearance";
-import { ChevronRight } from "@multica/ui/icons";
+import { ChevronLeft, ChevronRight } from "@multica/ui/icons";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@multica/ui/components/ui/collapsible";
 import { cn } from "@multica/ui/lib/utils";
 import { useT } from "../../../i18n";
+import { AppLink } from "../../../navigation";
 import { SETTINGS_ANCHOR_ATTR } from "../settings-layout";
 import { SettingsBlockContext, type SettingsBlock } from "./block-context";
 import { BlockContent, blockShape, type DevicePage } from "./block-content";
@@ -118,6 +119,8 @@ export function SectionPage({
   pageLabel,
   arrival,
   anchor,
+  studioPage,
+  sectionHref,
 }: {
   section: SectionId;
   /** The section's blocks, those the person can see. */
@@ -129,6 +132,9 @@ export function SectionPage({
   /** The block the address points at. */
   arrival: string | null;
   anchor: string | null;
+  /** The Studio frame shows some blocks on a page of their own, which leads back to the section. */
+  studioPage?: string | null;
+  sectionHref?: string;
 }) {
   const { t } = useT("settings");
   const sectionTitle = useSectionTitle();
@@ -168,6 +174,8 @@ export function SectionPage({
       case "danger":
         return t(($) => $.sections.block.danger);
       default:
+        // A page of one block already has its name.
+        if (studioPage && studioPage === block.page) return null;
         return block.fold || TITLED_BY_PAGE.has(block.id) || block.id.startsWith("extra-")
           ? (pageLabel(block.page) ?? null)
           : null;
@@ -221,10 +229,31 @@ export function SectionPage({
 
   return (
     <div ref={root} data-settings-section={section}>
-      <h2 className="font-heading text-display-sm font-medium tracking-tight text-foreground">
-        {sectionTitle(section)}
-      </h2>
-      <div className={cn("mt-6 space-y-9", !plain.length && "hidden")}>
+      {state.studio ? (
+        <div>
+          {studioPage && sectionHref ? (
+            <AppLink href={sectionHref} className="mb-1 inline-flex items-center gap-1 rounded-md text-label text-muted-foreground outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring">
+              <ChevronLeft aria-hidden className="size-3.5" />
+              {sectionTitle(section)}
+            </AppLink>
+          ) : null}
+          <h2 className="text-title-lg font-semibold text-foreground">
+            {studioPage === "labels"
+              ? t(($) => $.sections.studio.labels)
+              : studioPage
+                ? pageLabel(studioPage)
+                : sectionTitle(section)}
+          </h2>
+          {section === "tasks" && !studioPage ? (
+            <p className="mt-0.5 text-body text-muted-foreground">{t(($) => $.sections.studio.subtitle)}</p>
+          ) : null}
+        </div>
+      ) : (
+        <h2 className="font-heading text-display-sm font-medium tracking-tight text-foreground">
+          {sectionTitle(section)}
+        </h2>
+      )}
+      <div className={cn(state.studio ? "mt-5.5 space-y-5.5" : "mt-6 space-y-9", !plain.length && "hidden")}>
         {draw(plain)}
         {section === "you" ? (
           <div ref={setAccountEnd} data-settings-block="account" className="empty:hidden" />

@@ -250,5 +250,13 @@
     "phone": "手機",
     "no_files": "此專案在這台電腦上沒有資料夾",
     "pick_file": "選擇一個檔案"
+  },
+  "look": {
+    "place": "場景",
+    "scene": "聖所與動態地面",
+    "scene_hint": "整個視窗的背後",
+    "window": "視窗",
+    "frame": "版面配置",
+    "frame_hint": "Studio，或先前的視窗"
   }
 }

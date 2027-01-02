@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { resolveSettingsLocation } from "../settings-navigation";
-import { BLOCKS, placeOf, SECTION_IDS, visibleBlocks, type SectionId, type SettingsState } from "./sections";
+import { BLOCKS, blocksAt, placeOf, SECTION_IDS, visibleBlocks, type SectionId, type SettingsState } from "./sections";
 
 const OWNER: SettingsState = {
   role: "owner",
@@ -150,6 +150,13 @@ describe("ten sections", () => {
     expect(ids).not.toContain("machine-doors");
     expect(place("tab=daemon", state)).toEqual({ section: "tools", block: "daemon" });
     expect(place("tab=preferences&section=default-agent", state)).toEqual({ section: "you", block: "default-agent" });
+    // Labels and quick actions are each behind a line; what a person prefers is under their name.
+    const drawn = (address: string) => blocksAt(place(address, state), state).map((block) => block.id);
+    expect(drawn("tab=tasks")).toEqual(["factory"]);
+    expect(drawn("tab=taxonomy")).toEqual(["taxonomy", "step-library"]);
+    expect(drawn("tab=quick-actions")).toEqual(["quick-actions"]);
+    expect(drawn("tab=you")).toEqual(expect.arrayContaining(["new-task", "reading"]));
+    expect(blocksAt(place("tab=taxonomy"), OWNER).map((block) => block.id)).toContain("factory");
     // The other frame is as it was.
     expect(place("tab=daemon")).toEqual({ section: "agents", block: "daemon" });
   });

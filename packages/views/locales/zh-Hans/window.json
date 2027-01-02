@@ -250,5 +250,13 @@
     "phone": "手机",
     "no_files": "此项目在这台电脑上没有文件夹",
     "pick_file": "选择一个文件"
+  },
+  "look": {
+    "place": "场景",
+    "scene": "圣所与动态地面",
+    "scene_hint": "整个窗口的背后",
+    "window": "窗口",
+    "frame": "布局",
+    "frame_hint": "Studio，或之前的窗口"
   }
 }

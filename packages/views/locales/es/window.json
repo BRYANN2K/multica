@@ -273,5 +273,13 @@
     "phone": "Teléfono",
     "no_files": "Ninguna carpeta de este proyecto está en este ordenador",
     "pick_file": "Elige un archivo"
+  },
+  "look": {
+    "place": "El lugar",
+    "scene": "Santuario y suelo animado",
+    "scene_hint": "Detrás de toda la ventana",
+    "window": "Ventana",
+    "frame": "Disposición",
+    "frame_hint": "Studio, o la ventana anterior"
   }
 }

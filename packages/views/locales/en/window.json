@@ -268,5 +268,13 @@
     "phone": "Phone",
     "no_files": "No folder of this project is on this computer",
     "pick_file": "Choose a file"
+  },
+  "look": {
+    "place": "The place",
+    "scene": "Sanctuary and living ground",
+    "scene_hint": "Behind the whole window",
+    "window": "Window",
+    "frame": "Layout",
+    "frame_hint": "Studio, or the window of before"
   }
 }

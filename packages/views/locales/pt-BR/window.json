@@ -273,5 +273,13 @@
     "phone": "Celular",
     "no_files": "Nenhuma pasta deste projeto está neste computador",
     "pick_file": "Escolha um arquivo"
+  },
+  "look": {
+    "place": "O lugar",
+    "scene": "Santuário e chão animado",
+    "scene_hint": "Atrás de toda a janela",
+    "window": "Janela",
+    "frame": "Disposição",
+    "frame_hint": "Studio, ou a janela anterior"
   }
 }

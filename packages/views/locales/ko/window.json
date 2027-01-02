@@ -250,5 +250,13 @@
     "phone": "휴대전화",
     "no_files": "이 프로젝트의 폴더가 이 컴퓨터에 없습니다",
     "pick_file": "파일을 선택하세요"
+  },
+  "look": {
+    "place": "장소",
+    "scene": "성소와 움직이는 바닥",
+    "scene_hint": "창 전체의 뒤",
+    "window": "창",
+    "frame": "레이아웃",
+    "frame_hint": "Studio 또는 이전 창"
   }
 }

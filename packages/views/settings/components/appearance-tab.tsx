@@ -11,10 +11,7 @@ import {
   FileArchive,
   FolderInput,
   FolderOpen,
-  Monitor,
-  Moon,
   RotateCcw,
-  Sun,
   TriangleAlert,
 } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
@@ -41,7 +38,6 @@ import { Input } from "@multica/ui/components/ui/input";
 import { Slider } from "@multica/ui/components/ui/slider";
 import { Switch } from "@multica/ui/components/ui/switch";
 import { useLocalFileOpeners, type LocalFileOpener } from "../../platform";
-import { useTheme } from "@multica/ui/components/common/theme-provider";
 import {
   BUILT_IN_THEMES,
   CJK_FONTS,
@@ -96,6 +92,9 @@ import { docsLocalePrefix } from "../../common/docs-locale";
 import { openExternal } from "../../platform/open-external";
 import { themeFolderAPI } from "../../platform/theme-folder";
 import { useThemeInstallDialog } from "../../common/theme-install-dialog";
+import { useInStudio } from "../../window/window-host";
+import { ModeToggle } from "./mode-toggle";
+import { StudioLook } from "./studio-look";
 import { FullWindowRow } from "./full-window-row";
 import { WindowFrameRow } from "./window-frame-row";
 import { nothingThatCannotWork } from "../../runtimes/components/offered";
@@ -103,7 +102,7 @@ import { WindowStartRow } from "./window-start-row";
 import { WindowGroundRow } from "./window-ground-row";
 import { ChatLookRows } from "./chat-look-rows";
 import { ThemesButton, useStoreThemeInstall } from "./themes-dialog";
-import { ThemeSwatch, useAppliedMode, useColorThemes, useThemeLabel, type PreviewMode } from "./theme-swatch";
+import { ThemeSwatch, useAppliedMode, useColorThemes, useThemeLabel } from "./theme-swatch";
 import {
   SETTINGS_SEGMENTED_GROUP_CLASS,
   SettingsCard,
@@ -112,7 +111,6 @@ import {
   SettingsTab,
 } from "./settings-layout";
 
-type ModeChoice = PreviewMode | "system";
 
 const UI_FONT_NAME: Record<UiFont, string> = {
   inter: "Inter",
@@ -156,30 +154,34 @@ export function AppearanceTab() {
   const { t } = useT("settings");
   const prefs = useAppearanceStore(useShallow(selectAppearance));
   const reset = useAppearanceStore((s) => s.reset);
+  const studio = useInStudio();
+  const toDefaults = (
+    <Button
+      variant="ghost"
+      size="sm"
+      disabled={isDefaultAppearance(prefs)}
+      onClick={reset}
+    >
+      <RotateCcw />
+      {t(($) => $.appearance.reset)}
+    </Button>
+  );
   return (
     <SettingsTab
       title={t(($) => $.page.tabs.appearance)}
       scope="device"
       showScopeBadge
-      actions={
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={isDefaultAppearance(prefs)}
-          onClick={reset}
-        >
-          <RotateCcw />
-          {t(($) => $.appearance.reset)}
-        </Button>
-      }
+      actions={studio ? undefined : toDefaults}
     >
       <div className="space-y-8">
+        {studio && <StudioLook />}
         <ColorSection />
         <ThemeOptionsSection />
         <InterfaceTextSection />
         <ContentTextSection />
         <LayoutSection />
         <OpenFileSection />
+        {studio && toDefaults}
       </div>
     </SettingsTab>
   );
@@ -301,7 +303,7 @@ function OpenFilePicker({
 
 function ColorSection() {
   const { t } = useT("settings");
-  const { theme: mode, setTheme: setMode } = useTheme();
+  const studio = useInStudio();
   const appliedMode = useAppliedMode();
   const theme = useAppearanceStore((s) => s.theme);
   const set = useAppearanceStore((s) => s.set);
@@ -312,8 +314,6 @@ function ColorSection() {
   const [storeOpen, setStoreOpen] = useState(false);
   const safeMode = useThemeSafeMode();
   const themeLabelFor = useThemeLabel();
-  const modeValue: ModeChoice = mode === "light" || mode === "dark" ? mode : "system";
-  const modeLabel = t(($) => $.appearance.mode.title);
   const themeLabel = t(($) => $.appearance.theme.title);
   const imported = installed.filter((manifest) => !(manifest.id in folders));
   const fromFolder = installed.filter((manifest) => manifest.id in folders);
@@ -339,20 +339,11 @@ function ColorSection() {
   return (
     <SettingsSection title={t(($) => $.appearance.color.title)} anchor="color">
       <SettingsCard>
-        <SettingsRow label={modeLabel} anchor="mode">
-          <div role="group" aria-label={modeLabel} className={SETTINGS_SEGMENTED_GROUP_CLASS}>
-            <SegmentedToggle<ModeChoice>
-              value={modeValue}
-              onChange={setMode}
-              buttonClassName="flex-auto min-w-0 flex items-center justify-center gap-1.5 px-2.5 py-1 text-label leading-tight"
-              options={[
-                ["light", <><Sun aria-hidden="true" className="size-3.5 shrink-0" />{t(($) => $.appearance.mode.light)}</>],
-                ["dark", <><Moon aria-hidden="true" className="size-3.5 shrink-0" />{t(($) => $.appearance.mode.dark)}</>],
-                ["system", <><Monitor aria-hidden="true" className="size-3.5 shrink-0" />{t(($) => $.appearance.mode.system)}</>],
-              ]}
-            />
-          </div>
-        </SettingsRow>
+        {!studio && (
+          <SettingsRow label={t(($) => $.appearance.mode.title)} anchor="mode">
+            <ModeToggle className={SETTINGS_SEGMENTED_GROUP_CLASS} />
+          </SettingsRow>
+        )}
         <SettingsRow label={themeLabel} description={t(($) => $.appearance.theme.description)} anchor="theme">
           <div className="flex flex-wrap items-center gap-2">
             <Select
@@ -1314,6 +1305,7 @@ function CjkFontSelect({
 
 function LayoutSection() {
   const { t } = useT("settings");
+  const studio = useInStudio();
   const { contentWidth, density, reduceMotion, highContrast, set } = useAppearanceStore(
     useShallow((s) => ({
       contentWidth: s.contentWidth,
@@ -1379,7 +1371,7 @@ function LayoutSection() {
           />
         </SettingsRow>
         <FullWindowRow />
-        <WindowFrameRow />
+        {!studio && <WindowFrameRow />}
         <WindowStartRow />
         <WindowGroundRow />
         <ChatLookRows />
