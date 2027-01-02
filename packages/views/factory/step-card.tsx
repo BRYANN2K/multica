@@ -12,7 +12,7 @@ import { ProviderLogo } from "../runtimes/components/provider-logo";
 import { countText } from "./format";
 import { HeapView } from "./heap-view";
 import type { LayoutNode } from "./layout";
-import type { FactoryModel, FactoryStepModel } from "./model";
+import { singleLetters, type FactoryModel, type FactoryStepModel } from "./model";
 import { StepGlyph } from "./step-glyph";
 
 /** What a card shows besides its step: live, edited or followed. */
@@ -155,6 +155,10 @@ export interface StepCardProps {
   /** Editing: extra controls laid over the card. */
   children?: ReactNode;
   buttonProps?: React.ButtonHTMLAttributes<HTMLButtonElement> & { ref?: React.Ref<HTMLButtonElement> };
+  /** On the plain map: no lane letters, the model's mark in the middle, an optional step dashed. */
+  plain?: boolean;
+  /** The color of its zone. */
+  tint?: string;
 }
 
 export const StepCard = memo(function StepCard({
@@ -173,6 +177,8 @@ export const StepCard = memo(function StepCard({
   onModel,
   children,
   buttonProps,
+  plain = false,
+  tint,
 }: StepCardProps) {
   const { t } = useT("factory");
   const who = useWho();
@@ -186,6 +192,18 @@ export const StepCard = memo(function StepCard({
     who: who(step, context.me),
     tasks: t(($) => $.map.tasks, { count: live?.total ?? 0 }),
   });
+  const mark = modelProvider && onModel && (
+    <button
+      type="button"
+      data-slot="step-model"
+      aria-label={modelLabel}
+      title={modelLabel}
+      onClick={() => onModel(step.key)}
+      className="pointer-events-auto -m-0.5 shrink-0 self-center rounded-xs p-0.5 hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+    >
+      <ProviderLogo provider={modelProvider} className="size-3" />
+    </button>
+  );
   return (
     <div
       data-step={step.key}
@@ -200,7 +218,8 @@ export const StepCard = memo(function StepCard({
         gone && "border-dashed border-destructive/60",
         changed && "border-dashed border-foreground/60",
         selected && "border-ring ring-1 ring-ring",
-        dimmed && "opacity-40",
+        dimmed && (plain ? "opacity-25" : "opacity-40"),
+        plain && step.step.optional && "border-dashed bg-card/60",
       )}
     >
       <button
@@ -217,14 +236,14 @@ export const StepCard = memo(function StepCard({
           {follow?.state === "now" && step.actor?.type === "agent" && !step.actor.missing ? (
             <ActorAvatar actorType="agent" actorId={step.actor.id} size={compact ? "sm" : "md"} profileLink={false} />
           ) : (
-            <StepGlyph statusKey={step.key} status={step.status} size={compact ? "sm" : "md"} />
+            <StepGlyph statusKey={step.key} status={step.status} size={compact ? "sm" : "md"} tint={tint} />
           )}
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-baseline gap-2">
               <span dir="auto" className="min-w-0 flex-1 truncate text-body leading-5 font-semibold" title={step.status.name}>
                 {step.status.name}
               </span>
-              {lanes && step.showsLanes && !compact && (
+              {lanes && step.showsLanes && !compact && !plain && (
                 <span aria-hidden className="shrink-0 font-mono text-[10px] leading-4 font-medium text-muted-foreground">
                   {laneKeys.map((key) => letters[key]).join(" ")}
                 </span>
@@ -232,18 +251,7 @@ export const StepCard = memo(function StepCard({
               {compact && !follow && live && live.total > 0 && (
                 <span className="shrink-0 text-micro font-semibold tabular-nums">{countText(live.total, context.locale)}</span>
               )}
-              {modelProvider && onModel && (
-                <button
-                  type="button"
-                  data-slot="step-model"
-                  aria-label={modelLabel}
-                  title={modelLabel}
-                  onClick={() => onModel(step.key)}
-                  className="pointer-events-auto -m-0.5 shrink-0 self-center rounded-xs p-0.5 hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
-                >
-                  <ProviderLogo provider={modelProvider} className="size-3" />
-                </button>
-              )}
+              {!plain && mark}
             </div>
             <div className="flex min-w-0 items-center gap-1.5 text-caption leading-4 text-muted-foreground">
               {follow ? (
@@ -262,6 +270,7 @@ export const StepCard = memo(function StepCard({
               {!compact && context.mode === "live" && <Lights ids={(live?.agent_ids ?? []).filter((id) => id !== step.actor?.id || (live?.agent_ids.length ?? 0) > 1)} />}
             </div>
           </div>
+          {plain && mark}
         </div>
         {!compact && (
           <div className="flex min-h-6 min-w-0 items-center">
@@ -340,6 +349,7 @@ export function LanesBand({
   active,
   selected,
   onSelect,
+  plain = false,
 }: {
   model: FactoryModel;
   /** Null when the loaded tasks are not all of them. */
@@ -350,13 +360,19 @@ export function LanesBand({
   active?: string | null;
   selected?: string | null;
   onSelect?: (key: string) => void;
+  /** Each lane in a box of its own, under one letter. */
+  plain?: boolean;
 }) {
   const { t } = useT("factory");
+  const letters = plain ? singleLetters(model.lanes) : model.letters;
   return (
     <div
       role="list"
       aria-label={t(($) => $.map.lanes)}
-      className="inline-flex max-w-full flex-wrap items-center justify-center gap-1 rounded-lg border border-surface-border bg-card/85 p-1 backdrop-blur-sm"
+      className={cn(
+        "inline-flex max-w-full flex-wrap items-center justify-center",
+        plain ? "gap-2" : "gap-1 rounded-lg border border-surface-border bg-card/85 p-1 backdrop-blur-sm",
+      )}
     >
       {model.lanes.map((lane) => {
         const isCurrent = active === lane.key || selected === lane.key;
@@ -373,28 +389,31 @@ export function LanesBand({
             title={ruleText ? `${lane.name} — ${ruleText}` : lane.name}
             className={cn(
               "flex h-7 items-center gap-1.5 rounded-md border border-transparent pr-2.5 pl-1.5 text-left text-caption font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground",
-              isDimmed && "opacity-45",
-              isCurrent && "border-surface-border bg-muted text-foreground",
+              !plain && isDimmed && "opacity-45",
+              !plain && isCurrent && "border-surface-border bg-muted text-foreground",
+              plain && "h-7.5 gap-2 rounded-lg border-surface-border bg-card pr-2.5 text-foreground",
+              plain && isCurrent && "border-brand/70 bg-brand/15 hover:bg-brand/20",
             )}
           >
             <span
               aria-hidden
               className={cn(
                 "flex size-4.5 shrink-0 items-center justify-center rounded-full bg-muted font-mono text-micro font-semibold text-foreground",
-                isCurrent && "bg-info text-card",
+                !plain && isCurrent && "bg-info text-card",
+                plain && "rounded-xs",
               )}
             >
-              {model.letters[lane.key]}
+              {letters[lane.key]}
             </span>
             <span dir="auto" className="truncate leading-4">{lane.name}</span>
-            {atWork?.[lane.key] && (
+            {!plain && atWork?.[lane.key] && (
               <span className="flex shrink-0 items-center gap-0.5">
                 {atWork[lane.key]!.slice(0, 2).map((id) => (
                   <ActorAvatar key={id} actorType="agent" actorId={id} size="xs" profileLink={false} activity="running" />
                 ))}
               </span>
             )}
-            {counts && <span className="shrink-0 text-micro text-muted-foreground tabular-nums">{counts[lane.key] ?? 0}</span>}
+            {counts && <span className={cn("shrink-0 text-muted-foreground tabular-nums", plain ? "text-caption" : "text-micro")}>{counts[lane.key] ?? 0}</span>}
           </button>
         );
       })}

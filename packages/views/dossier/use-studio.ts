@@ -23,7 +23,8 @@ export function projectsOf(workflows: readonly FactoryWorkflow[], projects: read
 /** The first step a new task takes on a lane, and who works it when that is somebody in particular. */
 export function firstStep(workflow: FactoryWorkflow, laneKey: string | undefined, isParked: (status: string) => boolean): FactoryStep | undefined {
   const lane = laneKey ?? workflow.default_lane_key ?? workflow.lanes?.[0]?.key;
-  return workflow.steps.find((s) => !isParked(s.status_key) && (!lane || !s.lane_keys?.length || s.lane_keys.includes(lane)));
+  // `backlog` takes no new task, whatever the workspace says of it: the server skips it too.
+  return workflow.steps.find((s) => s.status_key !== "backlog" && !isParked(s.status_key) && (!lane || !s.lane_keys?.length || s.lane_keys.includes(lane)));
 }
 
 export function useFirstHandler(workflow: FactoryWorkflow, point: StartingPoint | undefined): { type: IssueAssigneeType; id: string } | null {
@@ -31,6 +32,19 @@ export function useFirstHandler(workflow: FactoryWorkflow, point: StartingPoint 
   const handler = firstStep(workflow, point?.lane_key, isParked)?.handler;
   if (!handler?.id || (handler.type !== "agent" && handler.type !== "squad" && handler.type !== "member")) return null;
   return { type: handler.type, id: handler.id };
+}
+
+/** The first agent a new task meets on its lane: who reads what is written at the start. */
+export function useFirstAgent(workflow: FactoryWorkflow, point: StartingPoint | undefined): { type: IssueAssigneeType; id: string } | null {
+  const { isParked } = useIssueStatuses(useWorkspaceId());
+  const first = firstStep(workflow, point?.lane_key, isParked);
+  const lane = point?.lane_key ?? workflow.default_lane_key ?? workflow.lanes?.[0]?.key;
+  for (const step of workflow.steps.slice(first ? workflow.steps.indexOf(first) : 0)) {
+    const { type, id } = step.handler;
+    const here = !step.optional && (!lane || !step.lane_keys?.length || step.lane_keys.includes(lane));
+    if (here && id && (type === "agent" || type === "squad")) return { type, id };
+  }
+  return null;
 }
 
 export const startingPoint = (workflow: FactoryWorkflow | null | undefined, key: string | null | undefined): StartingPoint | undefined =>

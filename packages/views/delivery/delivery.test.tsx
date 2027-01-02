@@ -13,6 +13,7 @@ import type { FactoryWorkflow, Issue } from "@multica/core/types";
 import { getTestResources } from "../test/i18n";
 import { FixtureWorkspace } from "../window/task-view/fixture-workspace";
 import { fixtureApi, fixtureData, WS, type FixtureOptions } from "../window/task-view/fixtures";
+import { StudioMap } from "../factory/studio-map";
 import { TaskCentre } from "../window/task-view/task-view";
 import { AskBackDialog } from "./ask-back-dialog";
 import { arrival, fixtureClient, link, linkIssue, repository, ROADS, version, versions } from "./fixtures";
@@ -386,5 +387,60 @@ describe("the roads", () => {
     const ref = { url: "u", ref: "x", release_branch: "online" };
     expect(refWithRoads(ref, [ROADS[1]!])).toEqual({ url: "u", ref: "x", release_branch: "online", release_roads: [ROADS[1]] });
     expect(refWithRoads(ref, [ROADS[2]!])).toEqual({ url: "u", ref: "x", release_roads: [ROADS[2]] });
+  });
+});
+
+describe("what was still contested when the task arrived", () => {
+  const centre = <TaskCentre issueId="issue-1" lookedAt={null} onLook={noop} sheet={false} onSheetChange={noop} />;
+  const contested = [{ section: "Pitch", by: "Robin", text: "too wide" }];
+  const handed = link();
+
+  it("stands over the work, with the section and who said it", async () => {
+    show(centre, { readLinks: async () => links({ came_from: [link({ contract: { ...handed.contract!, contested } })] }) });
+    expect((await screen.findByText("Pitch, Robin: too wide", {}, TEXT)).closest('[role="status"]')).not.toBeNull();
+  });
+
+  it("says nothing when nothing was", async () => {
+    show(centre, { readLinks: async () => links({ came_from: [handed] }) });
+    await waitFor(() => expect(document.querySelector("[data-view]")).not.toBeNull(), TEXT);
+    expect(screen.queryByText("Still contested")).toBeNull();
+  });
+});
+
+describe("the map of a studio", () => {
+  const audit = { key: "look", name: "Look it over", icon: "scan", fields: [], sections: [], audit: { areas: [] } };
+  const first = { key: "first", name: "First", fields: [], sections: [] };
+  const open = (points: object[], options: FixtureOptions = {}, more: Partial<DeliveryClient> = {}) => {
+    const on = { onStart: vi.fn(), onEdit: vi.fn(), onTask: vi.fn() };
+    show(<StudioMap projectId="project-1" workflowId="wf-st-c" lead={<b>lead</b>} {...on} />, more, {
+      startingPoints: points as never,
+      ...options,
+      api: { getFactoryLive: async () => ({ steps: [], generated_at: "", lost: 0, supported: true }) },
+    });
+    return on;
+  };
+
+  it("offers what the studio does, and nothing of the factory page", async () => {
+    const { onStart, onEdit } = open([first, audit]);
+    expect(await screen.findByRole("heading", { level: 1, name: "Assemble flow" }, TEXT)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Look it over" }));
+    expect(onStart).toHaveBeenLastCalledWith("wf-st-c", "look");
+    fireEvent.click(await screen.findByRole("button", { name: "New task" }));
+    expect(onStart).toHaveBeenLastCalledWith("wf-st-c");
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    expect(onEdit).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: /Measures|Board|List|Filter|Display/ })).toBeNull();
+  });
+
+  it("prepares a version where versions are made, and begins no other task there", async () => {
+    open([first], {}, { readVersions: async () => versions({ version_workflow_id: "wf-st-c" }) });
+    expect(await screen.findByRole("button", { name: /Prepare a version/ }, TEXT)).toBeDefined();
+    expect(screen.queryByRole("button", { name: "New task" })).toBeNull();
+  });
+
+  it("offers a guest the map alone", async () => {
+    open([first, audit], { role: "guest" });
+    expect(await screen.findByRole("heading", { level: 1 }, TEXT)).toBeDefined();
+    expect(screen.queryByRole("button", { name: /Look it over|New task|Edit/ })).toBeNull();
   });
 });

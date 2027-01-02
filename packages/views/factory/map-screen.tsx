@@ -16,6 +16,7 @@ import { issueDetailOptions, issueTimelineOptions } from "@multica/core/issues/q
 import type { FactoryTask, FactoryTaskState, FactoryWorkflow } from "@multica/core/types";
 import { Button } from "@multica/ui/components/ui/button";
 import { Spinner } from "@multica/ui/components/ui/spinner";
+import { cn } from "@multica/ui/lib/utils";
 import { SegmentedToggle } from "../common/segmented-toggle";
 import { VersionFacts } from "../delivery/version/version-facts";
 import { useT } from "../i18n";
@@ -55,7 +56,16 @@ function Notice({ children, onRetry }: { children: React.ReactNode; onRetry?: ()
   );
 }
 
-export function MapScreen({ workflow, projectId }: { workflow: FactoryWorkflow; projectId?: string }) {
+interface MapScreenProps {
+  workflow: FactoryWorkflow;
+  projectId?: string;
+  /** The map alone, as a studio shows it: `FactoryMap` says what that leaves out. */
+  plain?: boolean;
+  /** Takes a task pressed on the map; without it the task is followed here. */
+  onTask?: (identifier: string) => void;
+}
+
+export function MapScreen({ workflow, projectId, plain = false, onTask }: MapScreenProps) {
   const { t, i18n } = useT("factory");
   const locale = i18n.language;
   const wsId = useWorkspaceId();
@@ -97,6 +107,7 @@ export function MapScreen({ workflow, projectId }: { workflow: FactoryWorkflow; 
   const open = useCallback((key: string) => url.go({ step: key, task: null }), [url]);
   const followTask = useCallback(
     (task: FactoryTask) => {
+      if (onTask) return onTask(task.identifier);
       // In the desktop full window, open the task in a right-pane tab beside the map instead of a floating overlay.
       if (windowHost) {
         windowHost.open({ kind: "issue", id: task.id }, { beside: true });
@@ -104,7 +115,7 @@ export function MapScreen({ workflow, projectId }: { workflow: FactoryWorkflow; 
       }
       url.go({ task: task.id, step: null });
     },
-    [url, windowHost],
+    [url, windowHost, onTask],
   );
   const context = useMemo<CardContext>(
     () => ({
@@ -200,7 +211,7 @@ export function MapScreen({ workflow, projectId }: { workflow: FactoryWorkflow; 
         </Notice>
       )}
       {modelsSupported && !taskId && (
-        <div className="flex shrink-0 justify-center py-3">
+        <div className={cn("flex shrink-0 justify-center", plain ? "pt-3.5" : "py-3")}>
           <SegmentedToggle
             value={showModels ? "models" : "steps"}
             options={[
@@ -225,6 +236,7 @@ export function MapScreen({ workflow, projectId }: { workflow: FactoryWorkflow; 
         <div className="relative flex min-h-0 flex-1">
           <FactoryMap
             name={workflow.name}
+            plain={plain}
             model={model}
             live={live.data}
             context={context}

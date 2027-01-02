@@ -80,11 +80,40 @@ function Group({
                 {link.question}
               </p>
             )}
+            {link.contract && <ContestedLines contested={link.contract.contested} />}
             {link.contract && <ContractLines contract={link.contract} />}
           </div>
         );
       })}
     </section>
+  );
+}
+
+/** What nobody had settled when the task left, in the words and under the names it had there. */
+function ContestedLines({ contested }: { contested: Contract["contested"] }) {
+  const { t } = useT("dossier");
+  if (contested.length === 0) return null;
+  return (
+    <div data-slot="contested" className="flex min-w-0 flex-col gap-0.5 text-caption text-warning">
+      <p className="font-medium">{t(($) => $.pass.contested)}</p>
+      <ul className="flex min-w-0 flex-col gap-0.5">
+        {contested.map((c, i) => (
+          <li key={i} dir="auto" className="break-words">{t(($) => $.pass.contested_by, { section: c.section, name: c.by, text: c.text })}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Over the work of the studio that received the task: what it was handed while still contested. */
+export function ReceivedContested({ issue }: { issue: Issue }) {
+  const { data: links } = useQuery(issueLinksOptions(useWorkspaceId(), issue.id));
+  const contested = (links?.came_from ?? []).flatMap((link) => (link.kind === "passed" ? (link.contract?.contested ?? []) : []));
+  if (contested.length === 0) return null;
+  return (
+    <div role="status" className="max-h-28 shrink-0 overflow-y-auto border-b border-warning/30 bg-warning/5 px-5.5 py-2">
+      <ContestedLines contested={contested} />
+    </div>
   );
 }
 

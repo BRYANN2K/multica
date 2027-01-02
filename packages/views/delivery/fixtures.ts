@@ -122,6 +122,7 @@ export const link = (more: Partial<IssueLink> = {}): IssueLink => ({
     links: [],
     fields: [{ key: "audience", name: "For whom", value: "The workshop" }],
     not_checked: ["On a small screen"],
+    contested: [],
   },
   ...more,
 });

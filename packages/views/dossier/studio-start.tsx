@@ -31,7 +31,7 @@ import { useStatusLabel } from "../issues/utils/status-label";
 import { ViewEmpty, ViewFailed, ViewLoading } from "../window/task-view/shell";
 import { StartCards, StartFields } from "./start-cards";
 import { StartComposer, type StartComposerRef } from "./start-composer";
-import { firstStep, projectsOf, startingPoint, useFirstHandler } from "./use-studio";
+import { firstStep, projectsOf, startingPoint, useFirstAgent, useFirstHandler } from "./use-studio";
 
 export interface StudioStartProps {
   /** The studio's workflow. */
@@ -89,6 +89,7 @@ function Start({ workflow, projects, projectId, startKey, onCreated, className }
   const points = workflow.starting_points ?? [];
   const point = startingPoint(workflow, asked ?? draft.startKey);
   const handler = useFirstHandler(workflow, point);
+  const reader = useFirstAgent(workflow, point);
   const project =
     projects.find((p) => p.id === (draft.projectId ?? projectId)) ?? (projects.length === 1 ? projects[0] : undefined);
   const pick = (key: string | null) => {
@@ -142,7 +143,7 @@ function Start({ workflow, projects, projectId, startKey, onCreated, className }
     }
   };
 
-  const who = draft.assignee ?? handler;
+  const who = draft.assignee ?? reader ?? handler;
   const name = who ? getActorName(who.type, who.id) : workflow.name;
   const first = firstStep(workflow, point?.lane_key, isParked)?.status_key;
   const heading = (

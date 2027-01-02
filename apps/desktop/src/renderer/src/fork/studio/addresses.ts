@@ -37,4 +37,7 @@ export const asksTaskPage = (params: URLSearchParams): boolean => params.get(PAG
 /** The project whose pipeline an address of the factory asks for, when it asks for nothing else of it. */
 export const pipelineOf = (params: URLSearchParams): string | null =>
   asksFactory(params) || params.has("factory") ? null : params.get("project");
+/** The studio's own map, and nothing else of the factory: what the map itself opens stays on it. */
+export const asksOwnMap = (params: URLSearchParams): boolean =>
+  params.get("studio") === "map" && !["view", "layout", "task", "measures", "edit", "new"].some((param) => params.has(param));
 export const asksFactory = (params: URLSearchParams): boolean => FACTORY_PARAMS.some((param) => params.has(param));

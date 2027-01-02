@@ -19,7 +19,7 @@ export function PageRail() {
   const onHome = useOnHome();
   const inSpace = useSpaceUrl() !== null;
   // The Studio page draws its own, about its task.
-  const taken = useStudioPage((state) => state.page !== null);
+  const taken = useStudioPage((state) => state.page !== null || state.bare);
   const workspace = useCurrentWorkspace();
   if (!workspace || !group || onHome || inSpace || taken) return null;
   const front = group.tabs.find((tab) => tab.id === group.activeTabId);
