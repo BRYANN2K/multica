@@ -62,6 +62,7 @@ describe("any name", () => {
     expect(laneLetters([{ key: "a", name: "急ぎ" }, { key: "b", name: "مراجعة" }])).toEqual({ a: "急", b: "م" });
     const alike = laneLetters([{ key: "a", name: "Urgent" }, { key: "b", name: "Urgence" }, { key: "c", name: "Urgence" }]);
     expect(new Set(Object.values(alike)).size).toBe(3);
+    expect(laneLetters([{ key: "a", name: "Repair", letter: "M" }, { key: "b", name: "Audit" }])).toEqual({ a: "M", b: "A" });
     expect(laneLetters([{ key: "a", name: "" }])).toEqual({ a: "A" });
     expect(laneLetters([{ key: "a", name: "Lane 1" }, { key: "b", name: "Lane 2" }])).toEqual({ a: "L1", b: "L2" });
   });
@@ -168,6 +169,18 @@ describe("editing", () => {
     const history = undo(push(startHistory(start), moved));
     expect(history.present).toBe(start);
     expect(redo(history).present).toBe(moved);
+  });
+
+  it("names a step in its workflow only, keeps the name when nothing else changed, and clears it", () => {
+    const saved = fixtureWorkflow({ steps: 3 });
+    saved.steps.find((s) => s.status_key === "s1")!.name = "First look";
+    const start = draftOf(saved);
+    expect(changes(start, draftOf(saved))).toEqual([]);
+    expect(writeOf(start).steps).toContainEqual(expect.objectContaining({ status_key: "s1", name: "First look" }));
+    const cleared = { ...start, steps: start.steps.map((s) => (s.status_key === "s1" ? { ...s, name: "" } : s)) };
+    expect(changes(start, cleared)).toEqual([{ kind: "own_name", key: "s1" }]);
+    // Said as empty: left out, the server would keep the old one.
+    expect(writeOf(cleared).steps).toContainEqual(expect.objectContaining({ status_key: "s1", name: "" }));
   });
 
   it("never moves a step before the first one, or a fixed status at all", () => {

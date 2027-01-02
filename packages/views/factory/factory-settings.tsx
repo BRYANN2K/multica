@@ -14,6 +14,7 @@ import { useT } from "../i18n";
 import { AfterMergeFields } from "./after-merge-fields";
 import { addLane, addStep, blankStep, patchLane, patchZone, removeLane, removeStep, removeZone, type Draft } from "./draft";
 import { Section } from "./step-editor";
+import { laneLetters } from "./model";
 import { PassingFields } from "./passing-fields";
 import { StartingPointsFields } from "./starting-points-fields";
 
@@ -104,6 +105,16 @@ export function FactorySettings({
                   aria-label={t(($) => $.editor.lane_name)}
                   onChange={(e) => edit((now) => patchLane(now, lane.key, { name: e.target.value }), `lane:${lane.key}`)}
                   className="h-8 min-w-0 flex-1"
+                />
+                <Input
+                  value={lane.letter ?? ""}
+                  maxLength={2}
+                  readOnly={!canEdit}
+                  aria-label={t(($) => $.editor.lane_letter, { name: lane.name })}
+                  title={t(($) => $.editor.lane_letter, { name: lane.name })}
+                  placeholder={laneLetters(draft.lanes)[lane.key]}
+                  onChange={(e) => edit((now) => patchLane(now, lane.key, { letter: e.target.value }), `letter:${lane.key}`)}
+                  className="h-8 w-11 shrink-0 px-1 text-center"
                 />
                 {canEdit && (
                   <IconButton variant="ghost" size="icon-sm" label={t(($) => $.editor.lane_remove, { name: lane.name })} onClick={() => edit((now) => removeLane(now, lane.key))}>

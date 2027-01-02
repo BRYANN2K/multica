@@ -270,7 +270,11 @@
     "view": "Ce qu’affiche le centre",
     "view_default": "Par défaut",
     "view_default_note": "La demande ou son dossier, ou la relecture quand une pull request est ouverte.",
-    "view_unknown": "Vue inconnue ({{kind}})"
+    "view_unknown": "Vue inconnue ({{kind}})",
+    "own_name": "Nom dans cette usine",
+    "own_name_note": "Les listes hors de l’usine gardent le nom et l’icône du statut.",
+    "own_icon_reset": "Reprendre l’icône du statut",
+    "lane_letter": "Lettre de {{name}}"
   },
   "changes": {
     "title": "Ce qui change",
@@ -297,7 +301,8 @@
     "after_merge": "Où vont les tâches après la fusion",
     "passing": "Ce que devient une tâche transmise",
     "view": "{{name}} : ce qu’affiche le centre",
-    "starting_points": "Points de départ modifiés"
+    "starting_points": "Points de départ modifiés",
+    "own_name": "{{name}} : nom ou icône ici"
   },
   "problems": {
     "name": "Donnez un nom à l’usine.",
@@ -432,7 +437,10 @@
     "terminal": "terminal",
     "puzzle": "pièce de puzzle",
     "layers": "couches",
-    "repeat": "répétition"
+    "repeat": "répétition",
+    "scan": "cadre",
+    "inbox": "casier",
+    "file-text": "document"
   },
   "link": {
     "none": "Aucun projet ne suit cette usine : elle ne reçoit encore aucune tâche.",

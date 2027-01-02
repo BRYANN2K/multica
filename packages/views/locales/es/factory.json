@@ -270,7 +270,11 @@
     "view": "Lo que muestra el centro",
     "view_default": "Predeterminado",
     "view_default_note": "La solicitud o su expediente, o la revisión si hay una pull request abierta.",
-    "view_unknown": "Vista desconocida ({{kind}})"
+    "view_unknown": "Vista desconocida ({{kind}})",
+    "own_name": "Nombre en esta fábrica",
+    "own_name_note": "Las listas fuera de la fábrica conservan el nombre y el icono del estado.",
+    "own_icon_reset": "Usar el icono del estado",
+    "lane_letter": "Letra de {{name}}"
   },
   "changes": {
     "title": "Qué cambia",
@@ -297,7 +301,8 @@
     "after_merge": "Adónde van las tareas tras la fusión",
     "passing": "Qué pasa con una tarea ya pasada",
     "view": "{{name}}: lo que muestra el centro",
-    "starting_points": "Puntos de partida modificados"
+    "starting_points": "Puntos de partida modificados",
+    "own_name": "{{name}}: nombre o icono aquí"
   },
   "problems": {
     "name": "Pon nombre a la fábrica.",
@@ -432,7 +437,10 @@
     "terminal": "terminal",
     "puzzle": "pieza de puzle",
     "layers": "capas",
-    "repeat": "repetir"
+    "repeat": "repetir",
+    "scan": "encuadre",
+    "inbox": "bandeja",
+    "file-text": "documento"
   },
   "link": {
     "none": "Ningún proyecto sigue esta fábrica, así que aún no recibe tareas.",

@@ -95,7 +95,7 @@ function About({ step, live, model, locale, me }: { step: FactoryStepModel; live
   const { t } = useT("factory");
   const names = useFactoryNames();
   const who = useWho();
-  const text = step.step.instructions.replace(/\{\{status:([^}]+)\}\}/g, (_, key) => names.statusOf(key).name);
+  const text = step.step.instructions.replace(/\{\{status:([^}]+)\}\}/g, (_, key) => (model.path.find((s) => s.key === key)?.status ?? names.statusOf(key)).name);
   const row = (label: string, value: string) => (
     <div className="flex justify-between gap-3 py-1">
       <dt className="text-muted-foreground">{label}</dt>
