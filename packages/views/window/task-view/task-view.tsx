@@ -7,7 +7,7 @@
 
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { stepView } from "@multica/core/factory/step-view";
+import { stepView, type StepView } from "@multica/core/factory/step-view";
 import { issuePullRequestsOptions } from "@multica/core/github";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { issueWorkflowListOptions } from "@multica/core/issue-workflows";
@@ -91,10 +91,9 @@ export function TaskCentre(props: TaskCentreProps) {
   );
 }
 
-function StepCentre({ issue, guest, lookedAt, onLook, onSheetChange }: TaskCentreProps & { issue: Issue; guest: boolean }) {
-  const { t } = useT("factory");
+/** Which view the step asks for, and whether that is known yet. Cached reads: the frame asks it too. */
+function useStepKind(issue: Issue, guest: boolean, lookedAt: string | null) {
   const wsId = useWorkspaceId();
-  const stepName = useStatusLabel(wsId);
   const workflows = useQuery(issueWorkflowListOptions(wsId));
   // The project says which workflow the task follows: without it there is
   // no telling what its step is set to.
@@ -107,22 +106,35 @@ function StepCentre({ issue, guest, lookedAt, onLook, onSheetChange }: TaskCentr
   // Read only when a step without a setting asks the task's data.
   const ask = !setting && !past && !guest && !unknown;
   const pulls = useQuery({ ...issuePullRequestsOptions(issue.id), enabled: ask });
-
-  if (unknown || (ask && pulls.isPending)) return <ViewLoading />;
-  if ((workflows.isError && !workflows.data) || (projects.isError && !projects.data)) {
-    return (
-      <ViewFailed
-        onRetry={() => {
-          void workflows.refetch();
-          void projects.refetch();
-        }}
-      />
-    );
-  }
-
   // `ask` again: a query that is off still hands back what another read cached.
   const openPull = ask && !!pulls.data?.pull_requests.some((pr) => pr.state === "open");
-  const kind = stepView(setting, { openPull, past });
+  return {
+    stepKey,
+    past,
+    kind: stepView(setting, { openPull, past }),
+    loading: unknown || (ask && pulls.isPending),
+    failed: (workflows.isError && !workflows.data) || (projects.isError && !projects.data),
+    retry: () => {
+      void workflows.refetch();
+      void projects.refetch();
+    },
+  };
+}
+
+/** The kind of view `TaskCentre` shows for this task, or null while it is not known. */
+export function useCentreKind(issue: Issue, lookedAt: string | null): StepView | null {
+  const guest = useIsGuest(useWorkspaceId());
+  const { kind, loading, failed } = useStepKind(issue, guest, lookedAt);
+  return loading || failed ? null : kind;
+}
+
+function StepCentre({ issue, guest, lookedAt, onLook, onSheetChange }: TaskCentreProps & { issue: Issue; guest: boolean }) {
+  const { t } = useT("factory");
+  const wsId = useWorkspaceId();
+  const stepName = useStatusLabel(wsId);
+  const { stepKey, past, kind, loading, failed, retry } = useStepKind(issue, guest, lookedAt);
+  if (loading) return <ViewLoading />;
+  if (failed) return <ViewFailed onRetry={retry} />;
   const { View, guests } = TASK_VIEWS[kind];
   const openSheet = () => onSheetChange(true);
   return (

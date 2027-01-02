@@ -6,19 +6,19 @@ import { useT } from "../i18n";
 import type { TrainMerge } from "./use-train-merge";
 
 /** "Merge", held when the person asked for that. Off until the train takes it. */
-export function MergeButton({ merge }: { merge: TrainMerge }) {
+export function MergeButton({ merge, label }: { merge: TrainMerge; label?: string }) {
   const { t } = useT("review");
   if (!merge.offered) return null;
   if (!merge.ready) {
     return (
       <Button size="sm" disabled>
-        {t(($) => $.merge.merge)}
+        {label ?? t(($) => $.merge.merge)}
       </Button>
     );
   }
   return (
     <HoldButton size="sm" hold={merge.hold} disabled={merge.busy} onConfirm={merge.merge}>
-      {t(($) => (merge.hold ? $.merge.hold : $.merge.merge))}
+      {merge.hold ? t(($) => $.merge.hold) : (label ?? t(($) => $.merge.merge))}
     </HoldButton>
   );
 }

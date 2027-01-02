@@ -21,6 +21,8 @@ export interface TrainMerge {
   hold: boolean;
   /** What a ready merge does, or why it cannot be done. */
   note: ReactNode;
+  /** The branch it merges into, once the train has planned it. */
+  target?: string;
   merge: () => void;
 }
 
@@ -99,6 +101,7 @@ export function useTrainMerge({
     busy: start.isPending,
     hold,
     note,
+    target: data?.target,
     merge: () => {
       if (data) start.mutate(data);
     },

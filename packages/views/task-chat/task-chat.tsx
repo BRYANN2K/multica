@@ -60,7 +60,7 @@ import { LoadError } from "../layout/load-error";
 import { useT } from "../i18n";
 import { ChatComment, type CommentActions } from "./chat-comment";
 import { ChatHeader } from "./chat-header";
-import { DecisionCard } from "./decision-card";
+import { DecisionCard, UnmergedCard } from "./decision-card";
 import { QuietRuns, RunTurn } from "./run-turn";
 import { chatStanding } from "./standing";
 import { StepLine, StepTitle, VerdictRow } from "./step-rows";
@@ -82,6 +82,12 @@ export interface TaskChatProps {
   highlightRequestToken?: number;
   /** More header controls, such as the frame's full-width toggle. */
   headerActions?: ReactNode;
+  /** The step the view beside looks back at: the thread opens it and comes to it. */
+  lookedStepKey?: string | null;
+  /** Said over the thread, such as the way back from a step looked at. */
+  banner?: ReactNode;
+  /** Where the task's own page is, when the surface around the chat has taken its address. */
+  taskHref?: string;
   className?: string;
 }
 
@@ -122,6 +128,9 @@ function Conversation({
   highlightCommentId,
   highlightRequestToken,
   headerActions,
+  lookedStepKey,
+  banner,
+  taskHref,
   className,
 }: TaskChatProps & { issue: Issue }) {
   const { t } = useT("taskchat");
@@ -374,6 +383,29 @@ function Conversation({
   const pinned = useMemo(() => selectPinnedComments(index.normalizedTimeline), [index]);
   const answered = useMemo(() => new Set(comments.flatMap((entry) => entry.parent_id ?? [])), [comments]);
 
+  // --- A step looked at from beside: open it and bring its line into view ---
+  const looked = lookedStepKey ? layout.steps.findLast(({ step }) => !step.current && step.statusKey === lookedStepKey)?.step : undefined;
+  const lookedId = looked?.id;
+  const [seek, setSeek] = useState<string | null>(null);
+  const soughtFor = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (soughtFor.current === lookedId) return;
+    const before = soughtFor.current;
+    soughtFor.current = lookedId;
+    if (lookedId) {
+      setOpenSteps((open) => new Map(open).set(lookedId, true));
+      setSeek(lookedId);
+    } else if (before) goToEnd();
+  }, [lookedId, goToEnd]);
+  useEffect(() => {
+    if (!seek || !scroller) return;
+    const at = data.findIndex((item) => item.row.kind === "step" && item.row.step.id === seek);
+    if (at < 0) return;
+    setSeek(null);
+    stick.disengage();
+    stick.runExplicitScroll(() => listRef.current?.scrollToIndex({ index: at, align: "start" }));
+  }, [seek, data, scroller, stick]);
+
   const selectStep = (step: TaskStep) => {
     if (!step.current) setOpenSteps((open) => new Map(open).set(step.id, !(open.get(step.id) ?? false)));
     onStepSelect?.(step);
@@ -400,9 +432,9 @@ function Conversation({
   const renderRow = (row: ThreadRow) => {
     switch (row.kind) {
       case "step":
-        return <StepLine step={row.step} open={row.open} userId={userId} selected={selectedStepId === row.step.id} onClick={() => selectStep(row.step)} />;
+        return <StepLine step={row.step} open={row.open} userId={userId} selected={(selectedStepId ?? lookedId) === row.step.id} onClick={() => selectStep(row.step)} />;
       case "now":
-        return <StepTitle step={row.step} selected={selectedStepId === row.step.id} onClick={() => selectStep(row.step)} />;
+        return <StepTitle step={row.step} selected={(selectedStepId ?? lookedId) === row.step.id} onClick={() => selectStep(row.step)} />;
       case "empty":
         return <p className="px-1.5 text-caption text-muted-foreground">{t(($) => $.step.empty)}</p>;
       case "resolved":
@@ -425,11 +457,12 @@ function Conversation({
     <div className={cn(COLUMN, "flex flex-col gap-3 px-4 pt-3 pb-3")} {...{ [LIVE_END_ROW_ATTR]: "" }}>
       {asked && question && !guest && (
         <div data-slot="task-chat-question" className="[&_[data-testid=agent-question-card]]:mt-0 [&_[data-testid=agent-question-card]]:border-warning/50">
-          <AgentQuestionBody issueId={issue.id} entry={asked} question={{ ...question, text: "" }} />
+          <AgentQuestionBody issueId={issue.id} entry={asked} question={{ ...question, text: "" }} stackWhenRoomy />
         </div>
       )}
       {!guest && <HoldNotice issueId={issue.id} />}
       {standing.mine && !held && <DecisionCard issue={issue} workflow={workflow} been={visits.flatMap((visit) => visit.status ?? [])} />}
+      {!guest && categoryOf(issue.status) === "done" && <UnmergedCard issue={issue} />}
       <IssueAppRequests issueId={issue.id} />
     </div>
   );
@@ -445,7 +478,8 @@ function Conversation({
           data-comment-images={imageLayout}
           className={cn("@container relative flex h-full min-h-0 min-w-0 flex-col", className)}
         >
-          <ChatHeader issue={issue} standing={standing} onFind={find.openFind} actions={headerActions} />
+          <ChatHeader issue={issue} standing={standing} onFind={find.openFind} actions={headerActions} taskHref={taskHref} />
+          {banner}
           {find.open && <FindBar find={find} className="absolute top-12 right-3 z-20" placeholder={t(($) => $.header.search)} />}
           <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
             <div

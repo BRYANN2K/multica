@@ -19,11 +19,13 @@ export function ChatHeader({
   standing,
   onFind,
   actions,
+  taskHref,
 }: {
   issue: Issue;
   standing: ChatStanding;
   onFind: () => void;
   actions?: ReactNode;
+  taskHref?: string;
 }) {
   const { t } = useT("taskchat");
   const { getActorName } = useActorName();
@@ -58,7 +60,7 @@ export function ChatHeader({
         <Search />
       </Button>
       <AppLink
-        href={paths.issueDetail(issueRouteRef(issue))}
+        href={taskHref ?? paths.issueDetail(issueRouteRef(issue))}
         aria-label={t(($) => $.header.open_task)}
         title={t(($) => $.header.open_task)}
         className={buttonVariants({ variant: "ghost", size: "icon-sm", className: "text-muted-foreground" })}

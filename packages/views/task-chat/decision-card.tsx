@@ -6,55 +6,21 @@
  * a decision taken elsewhere removes it.
  */
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useWorkspaceId } from "@multica/core/hooks";
-import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import { workflowStep } from "@multica/core/issue-workflows";
 import { useUpdateIssue } from "@multica/core/issues/mutations";
 import { useSendBackStore } from "@multica/core/panel";
-import { approvalTarget, startedByMove, stepAsk, stepExits } from "@multica/core/projects/plan";
-import { projectDetailOptions } from "@multica/core/projects/queries";
 import type { Issue, IssueStatus, IssueWorkflow } from "@multica/core/types";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { Button } from "@multica/ui/components/ui/button";
 import { ArrowRight, Check, Undo2 } from "@multica/ui/icons";
 import { ReadonlyContent } from "../editor";
-import { laneOf } from "../issues/components/task-flow";
 import { useStatusLabel } from "../issues/utils/status-label";
 import { ApproveDialog } from "../projects/components/plan/approve-dialog";
 import { useT } from "../i18n";
-
-/** Where the task can go from its step, and who that would start. */
-function useExits(issue: Issue, workflow: IssueWorkflow | null, been: readonly string[]) {
-  const wsId = useWorkspaceId();
-  const { categoryOf, isParked } = useIssueStatuses(wsId);
-  const { getActorName } = useActorName();
-  const { data: project } = useQuery({ ...projectDetailOptions(wsId, issue.project_id ?? ""), enabled: !!issue.project_id });
-  const isAside = (status: string) => categoryOf(status) === "closed";
-  const { next, back: declared } = stepExits(workflow, issue.status, isAside);
-  // A step that declares no way back still returns to the last step before it the task went through.
-  const lane = laneOf(workflow as Parameters<typeof laneOf>[0], issue)?.key;
-  const path = (workflow?.steps ?? []).filter((step) => {
-    const lanes = (step as { lane_keys?: string[] }).lane_keys;
-    return !lane || !lanes?.length || lanes.includes(lane) || step.status_key === issue.status;
-  });
-  const earlier = new Set(path.slice(0, Math.max(0, path.findIndex((step) => step.status_key === issue.status))).map((step) => step.status_key));
-  const back = declared ?? been.findLast((status) => earlier.has(status)) ?? null;
-  const starterOf = (status: string) => {
-    const who = startedByMove({
-      workflow,
-      issue,
-      status,
-      lead: project ? { type: project.lead_type, id: project.lead_id } : null,
-      isParked,
-      closes: (key) => ["done", "closed"].includes(categoryOf(key)),
-    });
-    return who ? getActorName(who.type, who.id) : null;
-  };
-  const target = next && stepAsk(workflow, issue.status, isAside) === "approve" ? approvalTarget(workflow, issue.status, isAside) : null;
-  return { next, back, starterOf, target };
-}
+import { TaskMerge } from "../review-queue/task-merge";
+import { useStepExits, useUnmergedPulls } from "./step-exits";
 
 export function DecisionCard({
   issue,
@@ -67,17 +33,19 @@ export function DecisionCard({
   been: readonly string[];
 }) {
   const { t } = useT("taskchat");
+  const { t: tw } = useT("window");
   const wsId = useWorkspaceId();
   const stepName = useStatusLabel(wsId);
   const { getActorName } = useActorName();
-  const { next, back, starterOf, target } = useExits(issue, workflow, been);
+  const { next, back, starterOf, target, merge, pending } = useStepExits(issue, workflow, been);
   const update = useUpdateIssue();
   const askSendBack = useSendBackStore((s) => s.ask);
   const [approving, setApproving] = useState(false);
   const text = issue.description ?? "";
   // Nothing is approved unread, and nothing without a text.
-  const approvable = !!target && !!text.trim() && !!workflowStep(workflow, target.status);
-  if (!next && !back) return null;
+  const approvable = !merge && !!target && !!text.trim() && !!workflowStep(workflow, target.status);
+  // Nothing is offered until the pull requests are known: "move on" could finish a task whose code is not in.
+  if (pending || (!next && !back && !merge)) return null;
   // Not a per-call callback: the card leaves as soon as the task moves, and the failure must still be said.
   const move = (status: string) =>
     void update.mutateAsync({ id: issue.id, status: status as IssueStatus }).catch(() => toast.error(t(($) => $.decision.failed)));
@@ -90,7 +58,11 @@ export function DecisionCard({
       className="flex min-w-0 flex-col gap-2 rounded-card border border-warning/50 bg-warning/5 p-3"
     >
       <p className="text-label text-foreground">
-        {next ? t(($) => $.decision.question, { step: stepName(next) }) : t(($) => $.decision.question_back)}
+        {merge
+          ? tw(($) => $.task.merge_first, { number: merge.number })
+          : next
+            ? t(($) => $.decision.question, { step: stepName(next) })
+            : t(($) => $.decision.question_back)}
       </p>
       {approvable && (
         <div tabIndex={0} className="max-h-40 overflow-y-auto rounded-md border bg-muted/40 px-3 py-2 text-caption">
@@ -104,7 +76,9 @@ export function DecisionCard({
             {t(($) => $.decision.back, { step: stepName(back) })}
           </Button>
         )}
-        {approvable ? (
+        {merge ? (
+          <TaskMerge issue={issue} pull={merge} />
+        ) : approvable ? (
           <Button size="sm" onClick={() => setApproving(true)}>
             <Check />
             {t(($) => $.decision.approve)}
@@ -131,6 +105,26 @@ export function DecisionCard({
           onClose={() => setApproving(false)}
         />
       )}
+    </section>
+  );
+}
+
+/** A task set as done whose code is not in: said in the thread, with the merge. */
+export function UnmergedCard({ issue }: { issue: Issue }) {
+  const { t } = useT("window");
+  const { pulls } = useUnmergedPulls(issue.id);
+  const pull = pulls[0];
+  if (!pull) return null;
+  return (
+    <section
+      aria-label={t(($) => $.task.pr_not_merged, { number: pull.number })}
+      data-slot="task-chat-unmerged"
+      className="flex min-w-0 flex-col gap-2 rounded-card border border-warning/50 bg-warning/5 p-3"
+    >
+      <p className="text-label text-foreground">{t(($) => $.task.pr_not_merged, { number: pull.number })}</p>
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <TaskMerge issue={issue} pull={pull} />
+      </div>
     </section>
   );
 }

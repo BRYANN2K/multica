@@ -14,8 +14,8 @@ import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
 import { usePlanStore } from "@multica/core/projects/plan-store";
 import type { GitHubPullRequest, Issue, TimelineEntry } from "@multica/core/types";
 import { useActorName } from "@multica/core/workspace/hooks";
-import { ArrowRight, Check, CircleHelp, ExternalLink, FileCode, GitPullRequest, Lightbulb, ListChecks, ShieldCheck, TriangleAlert, X } from "@multica/ui/icons";
-import { Button, buttonVariants } from "@multica/ui/components/ui/button";
+import { ArrowRight, Check, CircleHelp, FileCode, GitPullRequest, Lightbulb, ListChecks, ShieldCheck, TriangleAlert, X } from "@multica/ui/icons";
+import { Button } from "@multica/ui/components/ui/button";
 import { ReadonlyContent } from "../../editor";
 import { FactorySelect } from "../../factory/select";
 import { useT } from "../../i18n";
@@ -23,10 +23,8 @@ import { ProofPictures, useCardCriteria } from "../../issues/components/criteria
 import { AppLink, useNavigation } from "../../navigation";
 import { useIssueCode } from "../../platform";
 import { usePlanHost } from "../../projects/components/plan/plan-host";
-import { usePlan } from "../../projects/components/plan/use-plan";
 import { checkState, hasConflicts } from "../../review-queue/queue-model";
-import { MergeButton } from "../../review-queue/merge-button";
-import { useTrainMerge } from "../../review-queue/use-train-merge";
+import { TaskMerge } from "../../review-queue/task-merge";
 import { shownPull } from "./changes-view";
 import { ViewBox, ViewEmpty, ViewFailed, ViewLine, ViewLoading, ViewPage } from "./shell";
 import type { TaskViewProps } from "./types";
@@ -283,7 +281,6 @@ function Checks({ issue, pull, readOnly, onComments }: { issue: Issue; pull: Git
   const conflicts = hasConflicts(pull);
   const mergeable = String(pull.mergeable ?? "").toLowerCase() === "mergeable";
   const open = pull.state === "open" || pull.state === "draft";
-  const { train } = usePlanHost();
   const aside = state === "passed" ? t(($) => $.view.review.passing) : state === "failed" ? t(($) => $.view.review.failing) : undefined;
 
   return (
@@ -311,42 +308,12 @@ function Checks({ issue, pull, readOnly, onComments }: { issue: Issue; pull: Git
       )}
       {open && !readOnly && (
         <div className="flex flex-wrap items-center gap-2 border-t pt-2">
-          {train && (pull.provider ?? "github") === "github" ? (
-            <Merge issue={issue} pull={pull} />
-          ) : (
-            <>
-              <p className="min-w-0 flex-1 text-caption text-muted-foreground">{t(($) => $.view.review.merge_outside)}</p>
-              <a className={buttonVariants({ variant: "outline", size: "xs" })} href={pull.html_url} target="_blank" rel="noreferrer noopener">
-                {t(($) => $.view.review.open_pull)}
-                <ExternalLink />
-              </a>
-            </>
-          )}
+          <TaskMerge issue={issue} pull={pull} />
           <Button variant="ghost" size="xs" onClick={onComments}>
             {t(($) => $.view.review.send_back)}
           </Button>
         </div>
       )}
     </ViewBox>
-  );
-}
-
-/** The merge of the review queue, which only the desktop app can run. */
-function Merge({ issue, pull }: { issue: Issue; pull: GitHubPullRequest }) {
-  const plan = usePlan(useWorkspaceId());
-  const { train } = usePlanHost();
-  const merge = useTrainMerge({
-    plan,
-    train,
-    repo: `${pull.repo_owner}/${pull.repo_name}`,
-    number: pull.number,
-    projectId: issue.project_id,
-    onMerged: () => {},
-  });
-  return (
-    <>
-      {merge.note && <span className="min-w-0 flex-1 text-caption text-muted-foreground">{merge.note}</span>}
-      <MergeButton merge={merge} />
-    </>
   );
 }
