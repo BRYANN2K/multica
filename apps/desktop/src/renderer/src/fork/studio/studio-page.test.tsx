@@ -85,7 +85,7 @@ beforeEach(() => {
   Object.assign(at, { guest: false, kind: "document", pulls: [], terminals: [], beside: null });
   at.push.mockClear();
   useStudioStore.setState({ layouts: {}, browserChat: {} });
-  useStudioPage.setState({ shown: "view", look: null, slot: null, page: null, files: {} });
+  useStudioPage.setState({ shown: "view", at: null, look: null, slot: null, page: null, files: {} });
 });
 
 describe("studio page", () => {
@@ -101,6 +101,19 @@ describe("studio page", () => {
     fireEvent.click(rail("sheet"));
     expect(tool()).toBeNull();
     expect(screen.getByTestId("centre")).toHaveTextContent("sheet");
+  });
+
+  it("keeps a tool for the studio's next task, and gives way to the step's view in another studio", () => {
+    const view = render(page());
+    fireEvent.click(rail("terminal"));
+    view.rerender(page({ id: "i-2" }));
+    expect(tool()).toBe("terminal");
+    view.rerender(page({ id: "i-9" }, "wf-2"));
+    expect([tool(), lit()]).toEqual([null, ["view"]]);
+    // A sheet is of one task.
+    fireEvent.click(rail("sheet"));
+    view.rerender(page({ id: "i-10" }, "wf-2"));
+    expect(lit()).toEqual(["view"]);
   });
 
   it("folds the viewer from its lit button, and brings it back from any", () => {

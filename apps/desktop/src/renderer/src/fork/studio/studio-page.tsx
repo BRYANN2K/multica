@@ -33,7 +33,7 @@ import { AfterTheFact, shownPull, TaskCentre, useCentreKind, useTaskCanvasLiveCo
 import { issueWorkOptions } from "../shared/queries";
 import { useBesideTab } from "../window/frame";
 import { mapHref, startHref, studioHref, taskHref, taskPageHref } from "./addresses";
-import { taskToolId, useStudioPage, type Shown } from "./store";
+import { shownIn, taskToolId, useStudioPage, type Shown } from "./store";
 import { BrowserTool, ChangesTool, FilesTool, TerminalTool } from "./tools";
 
 /** Where typing, an open menu or a dialog keep Escape for themselves. */
@@ -53,7 +53,10 @@ interface StudioPageProps {
 
 /** What is beside the chat, whether the strip stands, and every way to change them. */
 function useSides(issue: Issue, workflowId: string) {
-  const shown = useStudioPage((state) => state.shown);
+  // Worked out before it is written down: no tool starts for a task it gives way to.
+  const shown = useStudioPage((state) => shownIn(state, issue.id, workflowId));
+  const enter = useStudioPage((state) => state.enter);
+  useLayoutEffect(() => enter(issue.id, workflowId), [enter, issue.id, workflowId]);
   const show = useStudioPage((state) => state.show);
   const layout = useStudioStore((state) => state.layouts[workflowId]);
   const setSide = useStudioStore((state) => state.setSide);
