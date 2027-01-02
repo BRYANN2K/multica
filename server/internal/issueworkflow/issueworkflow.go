@@ -1069,9 +1069,13 @@ func writeStepInstructions(b *strings.Builder, in BriefInput, step Step) {
 	}
 }
 
-// statusName is a status's display name, or its key when it has none —
-// built-in statuses have no stored name, and their key reads on its own.
+// statusName is what the workflow calls the step, else the status's display
+// name, or its key when it has none — built-in statuses have no stored name,
+// and their key reads on its own.
 func (in BriefInput) statusName(key string) string {
+	if n := briefLine(in.Workflow.StepName(key, "")); n != "" {
+		return n
+	}
 	if in.StatusName == nil {
 		return key
 	}

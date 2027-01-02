@@ -20,7 +20,9 @@ import (
 	"github.com/multica-ai/multica/server/internal/issuestatus"
 	"github.com/multica-ai/multica/server/internal/issueworkflow"
 	"github.com/multica-ai/multica/server/internal/logger"
+	"github.com/multica-ai/multica/server/internal/modelsetting"
 	"github.com/multica-ai/multica/server/internal/projectaccess"
+	"github.com/multica-ai/multica/server/pkg/agent"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 )
 
@@ -39,6 +41,9 @@ type IssueStartRequest struct {
 	Answers map[string]string `json:"answers,omitempty"`
 	// Areas are the keys of what an audit looks at; none means all of them.
 	Areas []string `json:"areas,omitempty"`
+	// ModelSettings is the model of the issue's runs by step, written with it
+	// so that the first run already has it.
+	ModelSettings map[string]modelsetting.Setting `json:"model_settings,omitempty"`
 }
 
 type startError struct{ code, message string }
@@ -50,6 +55,8 @@ type issueStart struct {
 	point *issueworkflow.StartingPoint
 	areas []string
 	lane  string
+	// models is the validated ModelSettings, encoded.
+	models map[string][]byte
 }
 
 // startStep is where a task enters the workflow on a lane: the first step the
@@ -113,6 +120,28 @@ func planIssueStart(def *issueworkflow.Definition, req *IssueStartRequest, lane 
 			}
 		}
 	}
+	if req != nil {
+		for key, setting := range req.ModelSettings {
+			if def == nil || !def.Has(key) {
+				return out, &startError{"invalid_model_setting", "the workflow has no step " + key}
+			}
+			if setting.IsZero() {
+				continue
+			}
+			set, err := modelsetting.Validate(setting, agent.IsKnownThinkingValue)
+			if err != nil {
+				return out, &startError{"invalid_model_setting", err.Error()}
+			}
+			raw, err := json.Marshal(set)
+			if err != nil {
+				return out, err
+			}
+			if out.models == nil {
+				out.models = map[string][]byte{}
+			}
+			out.models[key] = raw
+		}
+	}
 	if out.lane != "" && !hasLane(def, out.lane) {
 		return out, &startError{"unknown_lane", "the workflow has no lane " + out.lane}
 	}
@@ -160,6 +189,13 @@ func (s issueStart) stamp(ctx context.Context, qtx *db.Queries, issue *db.Issue)
 		if err == nil {
 			*issue = updated
 		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+	}
+	for key, raw := range s.models {
+		if err := qtx.SetIssueModelSetting(ctx, db.SetIssueModelSettingParams{
+			IssueID: issue.ID, WorkspaceID: issue.WorkspaceID, StatusKey: key, Setting: raw,
+		}); err != nil {
 			return err
 		}
 	}

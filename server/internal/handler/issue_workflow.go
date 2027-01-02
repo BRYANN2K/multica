@@ -411,6 +411,8 @@ type IssueWorkflowStepInput struct {
 	RouteByInstructions *bool `json:"route_by_instructions,omitempty"`
 	// The factory fields. Omitted keeps what the status had; "", [], 0 and
 	// "none" clear.
+	Name            *string   `json:"name,omitempty"`
+	Icon            *string   `json:"icon,omitempty"`
 	ZoneKey         *string   `json:"zone_key,omitempty"`
 	LaneKeys        *[]string `json:"lane_keys,omitempty"`
 	Gate            *string   `json:"gate,omitempty"`
@@ -1595,6 +1597,7 @@ func (h *Handler) PreviewIssueWorkflowBrief(w http.ResponseWriter, r *http.Reque
 	}
 	for i, s := range def.Steps {
 		if s.StatusKey == step.StatusKey {
+			step.StepFactory = s.StepFactory
 			def.Steps[i] = step
 		}
 	}
@@ -1646,6 +1649,7 @@ type WorkflowHandoffRun struct {
 
 type WorkflowHandoffPreviewResponse struct {
 	Handoff              bool                 `json:"handoff"`
+	WorkflowID           string               `json:"workflow_id,omitempty"`
 	WorkflowName         string               `json:"workflow_name,omitempty"`
 	FromStatus           string               `json:"from_status"`
 	ToStatus             string               `json:"to_status"`
@@ -1722,6 +1726,7 @@ func (h *Handler) PreviewWorkflowHandoff(w http.ResponseWriter, r *http.Request)
 		writeJSON(w, http.StatusOK, resp)
 		return
 	}
+	resp.WorkflowID = uuidToString(hand.def.ID)
 	resp.WorkflowName = hand.def.Name
 	resp.Handoff = true
 	resp.HandlerType = params.AssigneeType.String

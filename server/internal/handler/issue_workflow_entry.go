@@ -333,16 +333,31 @@ func (h *Handler) advanceRunStep(ctx context.Context, run *db.AgentTaskQueue, pr
 // stepMovedError explains a refused status change: where the run's step was,
 // where the issue is now, and who moved it.
 func (h *Handler) stepMovedError(ctx context.Context, issue db.Issue, step string) error {
-	resolver := issuestatus.NewResolver(issue.WorkspaceID)
 	out := &issueworkflow.StepMovedError{
 		IssueIdentifier: h.getIssuePrefix(ctx, issue.WorkspaceID) + "-" + strconv.Itoa(int(issue.Number)),
 		Step:            step,
-		StepName:        resolver.Name(ctx, h.Queries, step),
+		StepName:        h.stepName(ctx, issue, step),
 		Current:         issue.Status,
-		CurrentName:     resolver.Name(ctx, h.Queries, issue.Status),
+		CurrentName:     h.stepName(ctx, issue, issue.Status),
 		MovedBy:         h.lastIssueStatusMover(ctx, issue),
 	}
 	return out
+}
+
+// stepName is what the workflow an issue follows calls a step; "" for a
+// built-in status the workflow gives no name of its own, as Resolver.Name.
+func (h *Handler) stepName(ctx context.Context, issue db.Issue, key string) string {
+	status := issuestatus.NewResolver(issue.WorkspaceID).Name(ctx, h.Queries, key)
+	def, _, err := h.workflowDefinition(ctx, issue)
+	if err != nil || def == nil {
+		return status
+	}
+	return def.StepName(key, status)
+}
+
+// stepWords is stepName inside a sentence, where a step always has a name.
+func (h *Handler) stepWords(ctx context.Context, issue db.Issue, key string) string {
+	return cmp.Or(h.stepName(ctx, issue, key), issuestatus.KeyWords(key))
 }
 
 func (h *Handler) lastIssueStatusMover(ctx context.Context, issue db.Issue) string {
