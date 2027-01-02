@@ -37,6 +37,7 @@ export function DecisionCard({
   been: readonly string[];
 }) {
   const { t } = useT("taskchat");
+  const { t: tDelivery } = useT("delivery");
   const { t: tFactory } = useT("factory");
   const wsId = useWorkspaceId();
   const stepName = useStatusLabel(wsId);
@@ -44,7 +45,7 @@ export function DecisionCard({
   const exits = useStepExits(issue, workflow, been);
   const { next, back, starterOf, target, merge, pending, ends, view } = exits;
   const words = useExitWords(issue, exits);
-  const { goesOn, pending: reading } = usePassing(issue);
+  const { goesOn, next: studio, pending: reading } = usePassing(issue);
   const canvas = useCanvasApproval(issue);
   const update = useUpdateIssue();
   const askSendBack = useSendBackStore((s) => s.ask);
@@ -69,7 +70,7 @@ export function DecisionCard({
       className="flex min-w-0 flex-col gap-2 rounded-card border border-warning/50 bg-warning/5 p-3"
     >
       <p className="text-label text-foreground">
-        {words.question}
+        {passes && studio ? tDelivery(($) => $.pass.question, { studio: studio.name }) : words.question}
       </p>
       {approvable && (
         <div tabIndex={0} className="max-h-40 overflow-y-auto rounded-md border bg-muted/40 px-3 py-2 text-caption">

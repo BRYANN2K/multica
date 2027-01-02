@@ -41,6 +41,7 @@
     "choose": "選擇工作室",
     "send": "移交到 {{studio}}",
     "finish": "不移交，直接完成",
+    "question": "移交到 {{studio}}？",
     "failed": "未移交任何內容。",
     "done": "已移交到 {{studio}}。相關任務：",
     "done_before": "此任務先前已移交到 {{studio}}：",

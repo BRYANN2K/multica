@@ -140,13 +140,14 @@ describe("passing a task on", () => {
 
     it.each([
       ["the header", (issue: Issue) => <StepActions issue={issue} canvas={false} />],
-      ["the chat's card", (issue: Issue) => <Card issue={issue} />],
-    ])("names the next studio on the one main button of %s", async (_name, ui) => {
+      ["the chat's card", (issue: Issue) => <Card issue={issue} />, "Pass on to Übergabe?"],
+    ])("names the next studio on the one main button of %s", async (_name, ui, question?: string) => {
       show(ui(issueOf()), {}, options);
       fireEvent.click(await screen.findByRole("button", { name: "Pass on to Übergabe" }, TEXT));
       expect(useModalStore.getState()).toMatchObject({ modal: "issue-pass", data: { issueId: "issue-1" } });
       expect(screen.queryByRole("button", { name: /Erledigt/ })).toBeNull();
       expect(screen.getByRole("button", { name: /Entwurf/ })).toBeDefined();
+      if (question) expect(screen.getByText(question)).toBeDefined();
     });
 
     it("finishes the task without passing it on, from the dialog", async () => {
