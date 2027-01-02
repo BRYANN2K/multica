@@ -68,7 +68,7 @@ func TestReportTaskEnvironments_SnapshotLifecycle(t *testing.T) {
 	if envs["web"].Label != "Web app" || envs["web"].URL != "http://localhost:41000" || envs["web"].Port == nil || *envs["web"].Port != 41000 {
 		t.Fatalf("web environment = %+v", envs["web"])
 	}
-	if !envs["web"].Alone || envs["web"].Data != "Demo data" || envs["node"].Alone || envs["node"].Data != "" {
+	if envs["web"].Alone == nil || !*envs["web"].Alone || envs["web"].Data != "Demo data" || envs["node"].Alone != nil || envs["node"].Data != "" {
 		t.Fatalf("declared = %+v", envs)
 	}
 	if envs["web"].ExpiresAt == nil || envs["web"].EndedAt != nil {

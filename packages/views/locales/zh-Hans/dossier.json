@@ -43,7 +43,10 @@
     "contract_new": "新字段",
     "contract_remove": "移除 {{name}}",
     "contract_key": "由键为\"{{key}}\"的部分填写。",
-    "contract_invalid": "每个字段都需要名称和独立的键。"
+    "contract_invalid": "每个字段都需要名称和独立的键。",
+    "contract_source": "由什么填写",
+    "contract_source_none": "交接任务的人",
+    "contract_source_screens": "已批准的画面"
   },
   "kind": {
     "text": "文本",

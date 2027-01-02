@@ -499,11 +499,12 @@
       "delivered": "產物"
     },
     "criteria": {
-      "title": "標準與證據",
+      "title": "真正試過的驗收標準",
       "lead": "請求中的每條標準、提供的證據和結論。",
       "box": "標準",
       "none": "此任務沒有列出標準。",
-      "none_hint": "標準是請求中帶編號的 AC 行。"
+      "none_hint": "標準是請求中帶編號的 AC 行。",
+      "lead_agent": "{{agent}} 在應用程式中逐條試驗驗收標準，並留下證據。"
     },
     "changes": {
       "list": "變更的檔案",
@@ -539,19 +540,19 @@
       "try": "可以試試",
       "try_none": "沒有可試的內容：任務未列出標準。",
       "environment": "此環境",
-      "declared": "由儲存庫宣告",
-      "detected": "在執行目錄中發現",
       "expires": "將於 {{time}} 自動停止",
-      "machine": "位於 {{machine}}"
+      "sandbox": "這個沙盒",
+      "ready": "就緒",
+      "alone": "只有這個任務",
+      "alone_note": "裡面沒有執行其他內容",
+      "shared": "與其他任務共用"
     },
     "review": {
-      "title": "待審查內容",
-      "lead": "改了什麼、標準、代理自行決定的事項、檔案和檢查。",
+      "title": "一分鐘看完",
+      "lead": "動了什麼、帶來什麼變化，以及代理自行決定了什麼。",
       "which": "Pull Request",
       "what": "對使用者有什麼變化",
-      "no_summary": "沒有記錄說明對使用者的變化。",
       "decided": "未經你決定的事項",
-      "none_declared": "代理未宣告任何自行決定。",
       "held": "{{held}}/{{total}}",
       "checks": "檢查",
       "passing": "通過",
@@ -573,7 +574,19 @@
       "found": "發現的問題",
       "all_held": "全部滿足",
       "all_held_proved": "全部滿足，附證據",
-      "found_by": "由 {{name}} 發現"
+      "found_by": "由 {{name}} 發現。",
+      "lead_alone": "自 {{time}} 起，在沒有你參與的情況下建立、修正並驗證。",
+      "pictures_other": "查看 {{count}} 張截圖",
+      "decided_by": "{{agent}} 自行決定",
+      "files_other": "{{count}} 個檔案",
+      "changed": "改了什麼",
+      "verified": "已驗證",
+      "checks_ok": "檢查通過",
+      "cases_other": "已試 {{count}} 個意外情況",
+      "found_rule": "細節只留在這裡，絕不寫進拉取請求。",
+      "found_more": "閱讀細節",
+      "pull": "拉取請求 #{{number}}",
+      "pull_to": "合入 {{branch}} 的拉取請求 #{{number}}"
     },
     "release": {
       "title": "程式碼現況",
@@ -720,6 +733,18 @@
       "next_not_approved": "{{screen}}：未核准",
       "next_missing": "{{screen}}：未繪製{{state}}",
       "next_unread": "無法讀取設計畫布上的畫面"
+    },
+    "cases": {
+      "title": "意外情況",
+      "running": "進行中",
+      "todo": "待試",
+      "blocks": "阻擋",
+      "broke_by": "{{agent}} 弄壞的地方",
+      "broke": "壞掉的地方",
+      "tried_by": "{{agent}} 試過的情況",
+      "tried": "試過的情況",
+      "to_see": "{{count}} 項待看",
+      "annoys": "讓人不舒服的地方"
     }
   },
   "task_sheet": {

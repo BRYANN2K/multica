@@ -826,7 +826,7 @@ type TaskEnvironmentReport struct {
 	StartedAt time.Time  `json:"started_at"`
 	ExpiresAt *time.Time `json:"expires_at"`
 	Excerpt   string     `json:"excerpt,omitempty"`
-	Alone     bool       `json:"alone,omitempty"`
+	Alone     *bool      `json:"alone,omitempty"`
 	Data      string     `json:"data,omitempty"`
 }
 

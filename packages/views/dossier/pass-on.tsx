@@ -157,7 +157,7 @@ export function PassOn({ issue, onDone }: { issue: Issue; onDone?: () => void })
     sending.current = true;
     setBusy(true);
     setFailed({});
-    const contract = dossierContract({ ...leaving, links: [...screens, ...leaving.links] }, workflow?.contract_fields);
+    const contract = dossierContract({ ...leaving, links: [...screens, ...leaving.links] }, workflow?.contract_fields, screens);
     // One after the other: a refusal by one studio stops none of the others, and what was made stays made.
     for (const studio of chosen) {
       try {

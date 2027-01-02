@@ -43,7 +43,10 @@
     "contract_new": "新しい項目",
     "contract_remove": "{{name}} を削除",
     "contract_key": "キーが「{{key}}」のセクションの内容が入ります。",
-    "contract_invalid": "各項目には名前と固有のキーが必要です。"
+    "contract_invalid": "各項目には名前と固有のキーが必要です。",
+    "contract_source": "入力するもの",
+    "contract_source_none": "タスクを渡す人",
+    "contract_source_screens": "承認済みの画面"
   },
   "kind": {
     "text": "テキスト",

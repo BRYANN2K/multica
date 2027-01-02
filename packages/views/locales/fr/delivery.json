@@ -200,7 +200,8 @@
     "previous_gone": "La version d’avant sur {{branch}} n’a plus de tâche.",
     "no_previous": "Aucune version d’avant n’est connue sur {{branch}}.",
     "undo": "Sur {{branch}} : annuler #{{number}}",
-    "written": "Écrit dans la tâche"
+    "written": "Écrit dans la tâche",
+    "customers": "Ce que les clients liront"
   },
   "links": {
     "from": "Vient de",

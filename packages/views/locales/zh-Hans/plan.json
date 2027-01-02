@@ -232,7 +232,11 @@
     "col_proof": "证据",
     "col_verdict": "结论",
     "not_yet": "暂无",
-    "count_other": "{{count}} 条标准"
+    "count_other": "{{count}} 条标准",
+    "playing": "进行中",
+    "to_play": "待试",
+    "playing_now": "正在试验",
+    "held_playing": "{{met}} 项达成，{{count}} 项进行中"
   },
   "train": {
     "open": "准备合并列车",

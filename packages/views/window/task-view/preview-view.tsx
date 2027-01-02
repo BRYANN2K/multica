@@ -6,18 +6,19 @@ import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { issueEnvironmentsOptions, issueTimelineOptions } from "@multica/core/issues/queries";
-import { runtimeListOptions } from "@multica/core/runtimes/queries";
 import type { IssueEnvironment, TimelineEntry } from "@multica/core/types";
 import { ArrowLeft, ArrowRight, Box, Check, CircleAlert, Clock, ExternalLink, Globe, Info, RotateCw, ShieldCheck, type IconComponent } from "@multica/ui/icons";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { Button, buttonVariants } from "@multica/ui/components/ui/button";
 import { Spinner } from "@multica/ui/components/ui/spinner";
-import { useLocale, useT, useTimeAgo } from "../../i18n";
+import { useLocale, useT } from "../../i18n";
 import { useCardCriteria } from "../../issues/components/criteria/criteria-section";
+import { useIssueCases } from "../../issues/components/criteria/cases";
 import { environmentTitle } from "../../issues/components/environment-model";
 import { IssueEnvironmentsSection } from "../../issues/components/issue-environments-section";
 import { useIssueCode, type HostPageHandle } from "../../platform";
 import { FactorySelect } from "../../factory/select";
+import { BrokenBoxes } from "./case-boxes";
 import { hasPage, previewState, type PreviewState } from "./preview-state";
 import { PreviewVerdict } from "./step-decision";
 import { ViewBox, ViewEmpty, ViewFailed, ViewLine, ViewLoading } from "./shell";
@@ -25,11 +26,14 @@ import type { TaskViewProps } from "./types";
 
 const NO_TIMELINE: TimelineEntry[] = [];
 
-export function PreviewView({ issue, readOnly, actionsElsewhere, onOpenSheet }: TaskViewProps) {
+export function PreviewView({ issue, stepKey = issue.status, readOnly, actionsElsewhere, onOpenSheet }: TaskViewProps) {
   const { t } = useT("factory");
   const wsId = useWorkspaceId();
   const query = useQuery(issueEnvironmentsOptions(wsId, issue.id));
   const [chosen, setChosen] = useState<string | null>(null);
+  // Once something was tried on this step, what came of it replaces what to try.
+  const found = useIssueCases(issue, stepKey);
+  const tried = found.cases.length + found.annoyances.length > 0;
 
   if (query.isPending) return <ViewLoading />;
   if (query.isError) return <ViewFailed onRetry={() => void query.refetch()} />;
@@ -53,9 +57,9 @@ export function PreviewView({ issue, readOnly, actionsElsewhere, onOpenSheet }: 
               options={ranked.map((e) => ({ value: e.id, label: environmentTitle(e) }))}
             />
           )}
-          <WhatToTry issue={issue} onOpenSheet={onOpenSheet} />
+          {tried ? <BrokenBoxes found={found} /> : <WhatToTry issue={issue} onOpenSheet={onOpenSheet} />}
           {!readOnly && !actionsElsewhere && <PreviewVerdict key={issue.id} issue={issue} />}
-          {env && <ThisEnvironment env={env} />}
+          {env && !tried && <ThisEnvironment env={env} />}
           {env && !readOnly && (
             // Stopping, restarting and logs stay where the task page has them.
             <div className="-mx-2">
@@ -224,31 +228,39 @@ function WhatToTry({ issue, onOpenSheet }: { issue: TaskViewProps["issue"]; onOp
   );
 }
 
+/** What its repository declares of it. Nothing declared, nothing said. */
 function ThisEnvironment({ env }: { env: IssueEnvironment }) {
   const { t } = useT("factory");
   const { t: issues } = useT("issues");
-  const timeAgo = useTimeAgo();
   const locale = useLocale();
-  const wsId = useWorkspaceId();
-  const { data: runtimes } = useQuery(runtimeListOptions(wsId));
-  const machine = runtimes?.find((r) => r.id === env.runtime_id)?.name;
+  const live = env.state === "running" || env.state === "starting";
+  const known = typeof env.alone === "boolean" || !!env.data || (live && !!env.expires_at);
+  if (!known) return null;
   return (
     <ViewBox
       icon={ShieldCheck}
-      title={t(($) => $.view.preview.environment)}
-      aside={issues(($) => $.environments.state[env.state])}
+      title={env.alone ? t(($) => $.view.preview.sandbox) : t(($) => $.view.preview.environment)}
+      aside={env.alone && env.state === "running" ? t(($) => $.view.preview.ready) : issues(($) => $.environments.state[env.state])}
       tone={env.state === "running" ? "success" : "warning"}
     >
-      <ViewLine icon={Info}>{env.source === "config" ? t(($) => $.view.preview.declared) : t(($) => $.view.preview.detected)}</ViewLine>
-      <ViewLine icon={Info}>{issues(($) => $.environments.started_ago, { time: timeAgo(env.started_at) })}</ViewLine>
-      {env.expires_at && (
-        <ViewLine icon={Info}>
+      {typeof env.alone === "boolean" &&
+        (env.alone ? (
+          <ViewLine icon={Check} note={t(($) => $.view.preview.alone_note)}>{t(($) => $.view.preview.alone)}</ViewLine>
+        ) : (
+          <ViewLine icon={Info}>{t(($) => $.view.preview.shared)}</ViewLine>
+        ))}
+      {env.data && (
+        <ViewLine icon={Check}>
+          <span dir="auto">{env.data}</span>
+        </ViewLine>
+      )}
+      {live && env.expires_at && (
+        <ViewLine icon={Check}>
           {t(($) => $.view.preview.expires, {
             time: new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(env.expires_at)),
           })}
         </ViewLine>
       )}
-      {machine && <ViewLine icon={Info}>{t(($) => $.view.preview.machine, { machine })}</ViewLine>}
     </ViewBox>
   );
 }

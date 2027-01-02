@@ -11,6 +11,7 @@ import type {
   FactoryTask,
   FactoryTaskPage,
   FactoryTaskState,
+  IssueCase,
   IssueVerdict,
   VerdictResult,
   WindowCounts,
@@ -115,7 +116,7 @@ const VerdictSchema = z.object({
   issue_id: text,
   criterion: z.string(),
   position: count,
-  result: z.enum(["pass", "fail", "unknown"]).catch("unknown" as VerdictResult),
+  result: z.enum(["pass", "fail", "unknown", "running"]).catch("unknown" as VerdictResult),
   note: text,
   status_key: text,
   author_type: z.enum(["agent", "member"]).catch("agent"),
@@ -124,11 +125,15 @@ const VerdictSchema = z.object({
   updated_at: text,
 }).loose();
 
+// Another kind, from a newer server, is dropped: this app cannot say what it is.
+const CaseSchema = VerdictSchema.extend({ kind: z.enum(["case", "annoyance"]), blocking: z.boolean().catch(false) });
+
 export const IssueVerdictsSchema = z.object({
   verdicts: rows<IssueVerdict>(VerdictSchema),
+  cases: rows<IssueCase>(CaseSchema),
 }).loose();
 
-export const EMPTY_ISSUE_VERDICTS: { verdicts: IssueVerdict[] } = { verdicts: [] };
+export const EMPTY_ISSUE_VERDICTS: { verdicts: IssueVerdict[]; cases: IssueCase[] } = { verdicts: [], cases: [] };
 
 export const WindowCountsSchema = z.object({
   waiting: count,

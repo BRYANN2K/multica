@@ -13,13 +13,16 @@ import type { LinkIssue, ProjectVersion } from "@multica/core/delivery/types";
 import { issuePullRequestsOptions } from "@multica/core/github";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { issueTimelineOptions } from "@multica/core/issues/queries";
+import { sectionBody, withoutSection } from "@multica/core/dossier";
 import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
+import { usePlanStore } from "@multica/core/projects/plan-store";
 import type { GitHubPullRequest, Issue, TimelineEntry } from "@multica/core/types";
-import { Check, Circle, ExternalLink, FileText, GitPullRequest, Package, ShieldCheck, TriangleAlert, Undo2 } from "@multica/ui/icons";
+import { Check, Circle, ExternalLink, FileText, GitPullRequest, Megaphone, Package, ShieldCheck, TriangleAlert, Undo2 } from "@multica/ui/icons";
 import { buttonVariants } from "@multica/ui/components/ui/button";
 import { ReadonlyContent } from "../../editor";
 import { useT, useTimeAgo } from "../../i18n";
 import { useCardCriteria } from "../../issues/components/criteria/criteria-section";
+import { withoutCriteriaBlock } from "../../issues/components/criteria/criteria-block";
 import { AppLink } from "../../navigation";
 import { usePlanHost } from "../../projects/components/plan/plan-host";
 import { usePlan } from "../../projects/components/plan/use-plan";
@@ -32,12 +35,20 @@ import { risksOf, TaskRiskList, useTaskFacts } from "./task-risks";
 
 const NO_TIMELINE: TimelineEntry[] = [];
 
+/** The section of a version's task that holds what customers will read. The server asks agents for it. */
+const CUSTOMERS = "customers";
+
 /** More than this many tasks are shown when asked for. */
 const FIRST_TASKS = 12;
 
 export function VersionView({ issue, version, readOnly }: { issue: Issue; version: ProjectVersion; /** Nothing is settled from here: looked at only, or the buttons stand around the view. */ readOnly: boolean }) {
   const { t } = useT("delivery");
   const timeAgo = useTimeAgo();
+  const table = usePlanStore((s) => s.settings.verdictTable);
+  const customers = sectionBody(issue.description, CUSTOMERS);
+  // The criteria are above, in what was checked: they are not written twice.
+  const others = withoutSection(issue.description, CUSTOMERS);
+  const rest = (withoutCriteriaBlock(others, table) ?? others).trim();
   const stops = versionStops(version.road, version.arrivals);
   const tasks = version.tasks.map((task) => task.issue);
   const said = (stop: RoadStop, index: number) => {
@@ -80,10 +91,17 @@ export function VersionView({ issue, version, readOnly }: { issue: Issue; versio
           <WayBack version={version} stops={stops} />
         </div>
       </div>
-      {issue.description?.trim() && (
+      {customers && (
+        <ViewBox icon={Megaphone} title={t(($) => $.view.customers)}>
+          <div className="text-label">
+            <ReadonlyContent content={customers} />
+          </div>
+        </ViewBox>
+      )}
+      {rest && (
         <ViewBox icon={FileText} title={t(($) => $.view.written)}>
           <div className="text-label">
-            <ReadonlyContent content={issue.description} />
+            <ReadonlyContent content={rest} />
           </div>
         </ViewBox>
       )}

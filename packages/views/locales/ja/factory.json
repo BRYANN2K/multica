@@ -499,11 +499,12 @@
       "delivered": "成果物"
     },
     "criteria": {
-      "title": "基準とその証拠",
+      "title": "実際に試した基準",
       "lead": "依頼の各基準と、示された証拠と判定。",
       "box": "基準",
       "none": "このタスクには基準がありません。",
-      "none_hint": "基準は依頼内の番号付き AC 行です。"
+      "none_hint": "基準は依頼内の番号付き AC 行です。",
+      "lead_agent": "{{agent}}がアプリで基準を一つずつ試し、証拠を残します。"
     },
     "changes": {
       "list": "変更されたファイル",
@@ -539,19 +540,19 @@
       "try": "試すこと",
       "try_none": "試すことは未定です。このタスクには基準がありません。",
       "environment": "この環境",
-      "declared": "リポジトリで宣言",
-      "detected": "実行のフォルダで稼働を検出",
       "expires": "{{time}} に自動停止",
-      "machine": "{{machine}} 上"
+      "sandbox": "このサンドボックス",
+      "ready": "準備完了",
+      "alone": "このタスクだけ",
+      "alone_note": "ほかには何も動いていません",
+      "shared": "ほかのタスクと共有"
     },
     "review": {
-      "title": "レビューする内容",
-      "lead": "変更点、基準、エージェントが独断で決めたこと、ファイル、チェック。",
+      "title": "1分で確認",
+      "lead": "動いた箇所、変わること、エージェントが単独で決めたこと。",
       "which": "プルリクエスト",
       "what": "ユーザーにとっての変化",
-      "no_summary": "ユーザーへの影響は記録されていません。",
       "decided": "あなた抜きで決まったこと",
-      "none_declared": "エージェントが独断で決めたことは申告されていません。",
       "held": "{{total}} 件中 {{held}} 件",
       "checks": "チェック",
       "passing": "成功",
@@ -573,7 +574,19 @@
       "found": "見つかったこと",
       "all_held": "すべて満たしています",
       "all_held_proved": "すべて証拠付きで満たしています",
-      "found_by": "{{name}} が検出"
+      "found_by": "{{name}}が見つけました。",
+      "lead_alone": "{{time}}から、あなたの手を借りずに作成、修正、検証されました。",
+      "pictures_other": "画像 {{count}} 枚を見る",
+      "decided_by": "{{agent}}が単独で決めたこと",
+      "files_other": "{{count}} ファイル",
+      "changed": "変わったこと",
+      "verified": "検証済み",
+      "checks_ok": "チェックは通っています",
+      "cases_other": "想定外のケース {{count}} 件を実行",
+      "found_rule": "詳細はここに残り、プルリクエストには載りません。",
+      "found_more": "詳細を読む",
+      "pull": "プルリクエスト #{{number}}",
+      "pull_to": "{{branch}} へのプルリクエスト #{{number}}"
     },
     "release": {
       "title": "コードの現在地",
@@ -720,6 +733,18 @@
       "next_not_approved": "{{screen}}: 未承認",
       "next_missing": "{{screen}}: {{state}} が未作成",
       "next_unread": "デザインキャンバスの画面を読み込めませんでした"
+    },
+    "cases": {
+      "title": "想定外のケース",
+      "running": "実行中",
+      "todo": "これから",
+      "blocks": "ブロック",
+      "broke_by": "{{agent}}が壊したもの",
+      "broke": "壊れたもの",
+      "tried_by": "{{agent}}が試したこと",
+      "tried": "試したこと",
+      "to_see": "要確認 {{count}} 件",
+      "annoys": "気になる点"
     }
   },
   "task_sheet": {

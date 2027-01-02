@@ -195,7 +195,7 @@ export function TaskFollow({
                 return (
                   <li key={verdict.id} className={cn("rounded-md", verdict.result === "fail" && "border border-destructive/40 p-2")}>
                     <p className="flex items-start gap-2">
-                      <Mark aria-label={t(($) => $.follow.verdict[verdict.result])} className={cn("mt-0.5 size-3.5 shrink-0", verdict.result === "pass" ? "text-success" : verdict.result === "fail" ? "text-destructive" : "text-muted-foreground")} />
+                      <Mark aria-label={t(($) => $.follow.verdict[verdict.result === "running" ? "unknown" : verdict.result])} className={cn("mt-0.5 size-3.5 shrink-0", verdict.result === "pass" ? "text-success" : verdict.result === "fail" ? "text-destructive" : "text-muted-foreground")} />
                       <span className="min-w-0 break-words">{verdict.criterion}</span>
                     </p>
                     {verdict.note && <p className="pl-5.5 text-caption break-words whitespace-pre-wrap text-muted-foreground">{verdict.note}</p>}

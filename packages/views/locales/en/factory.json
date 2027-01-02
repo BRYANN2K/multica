@@ -526,11 +526,12 @@
       "delivered": "Deliverables"
     },
     "criteria": {
-      "title": "Criteria and their proofs",
+      "title": "Criteria, tried for real",
       "lead": "Each criterion of the request, the proof given for it and its verdict.",
       "box": "Criteria",
       "none": "This task states no criteria.",
-      "none_hint": "Criteria are the numbered AC lines of the request."
+      "none_hint": "Criteria are the numbered AC lines of the request.",
+      "lead_agent": "{{agent}} plays each criterion in the app, then keeps the proof."
     },
     "changes": {
       "list": "Changed files",
@@ -567,19 +568,19 @@
       "try": "What to try",
       "try_none": "Nothing says what to try: the task states no criteria.",
       "environment": "This environment",
-      "declared": "Declared by the repository",
-      "detected": "Found running in a run’s folder",
       "expires": "Stops on its own at {{time}}",
-      "machine": "On {{machine}}"
+      "sandbox": "This sandbox",
+      "ready": "Ready",
+      "alone": "This task alone",
+      "alone_note": "Nothing else runs in it",
+      "shared": "Shared with other tasks"
     },
     "review": {
-      "title": "What to review",
-      "lead": "What changes, the criteria, what the agent decided alone, the files and the checks.",
+      "title": "Read it in one minute",
+      "lead": "What moved, what it changes, and what the agent decided alone.",
       "which": "Pull request",
       "what": "What changes for the user",
-      "no_summary": "Nothing recorded says what changes for the user.",
       "decided": "Decided without you",
-      "none_declared": "The agent declared no choice made alone.",
       "held": "{{held}} of {{total}}",
       "checks": "Checks",
       "passing": "Passing",
@@ -601,7 +602,22 @@
       "found": "What was found",
       "all_held": "All held",
       "all_held_proved": "All held, with proof",
-      "found_by": "Found by {{name}}"
+      "found_by": "Found by {{name}}.",
+      "lead_alone": "Created, fixed and verified without you, since {{time}}.",
+      "pictures_one": "See the picture",
+      "pictures_other": "See the {{count}} pictures",
+      "decided_by": "Decided by {{agent}}, without you",
+      "files_one": "{{count}} file",
+      "files_other": "{{count}} files",
+      "changed": "What changed",
+      "verified": "Verified",
+      "checks_ok": "The checks pass",
+      "cases_one": "{{count}} surprise case played",
+      "cases_other": "{{count}} surprise cases played",
+      "found_rule": "The detail stays here, never in the pull request.",
+      "found_more": "Read the detail",
+      "pull": "Pull request #{{number}}",
+      "pull_to": "Pull request #{{number}} to {{branch}}"
     },
     "release": {
       "title": "Where the code is",
@@ -751,6 +767,18 @@
       "next_not_approved": "{{screen}}: not approved",
       "next_missing": "{{screen}}: {{state}} not drawn",
       "next_unread": "The screens of the design canvas could not be read"
+    },
+    "cases": {
+      "title": "Surprise cases",
+      "running": "In progress",
+      "todo": "To play",
+      "blocks": "Blocks",
+      "broke_by": "What {{agent}} broke",
+      "broke": "What broke",
+      "tried_by": "What {{agent}} tried",
+      "tried": "What was tried",
+      "to_see": "{{count}} to look at",
+      "annoys": "What annoys"
     }
   },
   "task_sheet": {

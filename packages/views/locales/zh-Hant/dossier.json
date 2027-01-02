@@ -43,7 +43,10 @@
     "contract_new": "新欄位",
     "contract_remove": "移除 {{name}}",
     "contract_key": "由鍵為「{{key}}」的部分填入。",
-    "contract_invalid": "每個欄位都需要名稱和獨立的鍵。"
+    "contract_invalid": "每個欄位都需要名稱和獨立的鍵。",
+    "contract_source": "由什麼填寫",
+    "contract_source_none": "交接任務的人",
+    "contract_source_screens": "已核准的畫面"
   },
   "kind": {
     "text": "文字",

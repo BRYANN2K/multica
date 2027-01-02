@@ -4,7 +4,8 @@ import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { ArrowUpRight, ChevronRight, Zap } from "@multica/ui/icons";
 import { useReducedMotion } from "@multica/core/appearance";
 import { useWorkspacePaths } from "@multica/core/paths";
-import type { IssueAutopilotOrigin } from "@multica/core/types";
+import { FINDING_SEVERITIES } from "@multica/core/autopilots/watch";
+import type { FindingSeverity, IssueAutopilotOrigin } from "@multica/core/types";
 import { cn } from "@multica/ui/lib/utils";
 import { AppLink } from "../../navigation";
 import { useLocale, useT } from "../../i18n";
@@ -93,6 +94,8 @@ export function formatAutopilotTriggeredAt(
   }).format(date);
 }
 
+const isSeverity = (value: string): value is FindingSeverity => (FINDING_SEVERITIES as readonly string[]).includes(value);
+
 export interface AutopilotDescriptionBlockProps {
   origin: IssueAutopilotOrigin;
   description: string | null;
@@ -117,6 +120,7 @@ export function AutopilotDescriptionBlock({
   children,
 }: AutopilotDescriptionBlockProps) {
   const { t } = useT("issues");
+  const { t: automations } = useT("automations");
   const locale = useLocale();
   const paths = useWorkspacePaths();
   const bodyId = useId();
@@ -193,6 +197,11 @@ export function AutopilotDescriptionBlock({
       </span>
     );
   }, [origin.autopilot_title, t]);
+
+  // What the finding was reported with. An app older than its severities shows the word as it came.
+  const { severity } = origin;
+  const severityName = severity && isSeverity(severity) ? automations(($) => $.severity[severity]) : severity;
+  const facts = [severityName, origin.source, origin.key].filter(Boolean);
 
   return (
     <div
@@ -326,7 +335,10 @@ export function AutopilotDescriptionBlock({
             overflowVisible && expanded ? "overflow-visible" : "overflow-hidden",
           )}
         >
-          <div className="px-4 py-3">{children}</div>
+          <div className="px-4 py-3">
+            {children}
+            {facts.length > 0 && <p data-slot="finding-facts" className="mt-2 text-caption break-words text-muted-foreground">{facts.join(" · ")}</p>}
+          </div>
         </div>
       </div>
     </div>

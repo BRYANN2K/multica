@@ -199,6 +199,9 @@ export interface IssueAutopilotOrigin {
   webhook_event?: string;
   /** Severity of the finding the task was opened from. */
   severity?: string;
+  /** What the finding was reported with. */
+  key?: string;
+  source?: string;
 }
 
 export interface IssueRunOutcome {

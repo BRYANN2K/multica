@@ -76,6 +76,17 @@ export function parseDossier(markdown: string | null | undefined): Dossier {
   };
 }
 
+/** What one section says, empty when the text has none of that key. */
+export const sectionBody = (markdown: string | null | undefined, key: string): string =>
+  parseDossier(markdown).sections.find((section) => section.key === key)?.body ?? "";
+
+/** The text without one of its sections. */
+export function withoutSection(markdown: string | null | undefined, key: string): string {
+  const { preamble, sections } = parseDossier(markdown);
+  if (!sections.some((section) => section.key === key)) return markdown ?? "";
+  return composeDossier(preamble, sections.filter((section) => section.key !== key));
+}
+
 /** The key and kind a heading carries, or the mark of a chosen option: for machines, not for readers. */
 export const HEADING_MARK = /[ \t]*\\?\{\\?(?:#[a-z0-9](?:[a-z0-9-]|\\?_){0,31}(?:[ \t]+\\?\.[a-z][a-z0-9-]*)*|\.chosen)[ \t]*\\?\}[ \t]*$/;
 const MARKED = /^ {0,3}#{2,3}[ \t]/;

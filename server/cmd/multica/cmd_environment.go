@@ -31,7 +31,7 @@ var environmentCmd = &cobra.Command{
 		"  # ready = \"http://localhost:$MULTICA_PORT/health\"\n" +
 		"  # stop = \"docker compose down\"\n" +
 		"  ttl = \"24h\"\n" +
-		"  # alone = true          # runs this task's work and nothing else of the branch\n" +
+		"  # alone = true          # this task's work and nothing else; false when others share it\n" +
 		"  # data = \"Demo data\"   # what it is filled with, in the words your team reads\n\n" +
 		"alone, data and the TTL are shown beside the page to whoever tries it. Declare only what is true.\n\n" +
 		"These commands run inside a daemon task; they use the task's credential.",

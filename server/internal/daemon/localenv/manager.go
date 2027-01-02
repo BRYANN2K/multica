@@ -94,7 +94,7 @@ type Environment struct {
 	// sidebar can say why it crashed; the server redacts it before storing.
 	Excerpt string `json:"excerpt,omitempty"`
 	// Alone and Data are what the repository declares of it.
-	Alone bool   `json:"alone,omitempty"`
+	Alone *bool  `json:"alone,omitempty"`
 	Data  string `json:"data,omitempty"`
 	// Dir is the directory the environment runs from, kept local so GC can
 	// leave it in place; it is never reported.
@@ -126,7 +126,7 @@ type record struct {
 	Excerpt     string     `json:"excerpt,omitempty"`
 	StartedAt   time.Time  `json:"started_at"`
 	ExpiresAt   time.Time  `json:"expires_at"`
-	Alone       bool       `json:"alone,omitempty"`
+	Alone       *bool      `json:"alone,omitempty"`
 	Data        string     `json:"data,omitempty"`
 	EndedAt     *time.Time `json:"ended_at,omitempty"`
 	// Adopted lists the sessions of environments of the same checkout that

@@ -51,9 +51,9 @@ type Definition struct {
 	// group. The group is still signalled afterwards if anything is left.
 	Stop string
 	TTL  time.Duration
-	// Alone says it runs the task's own work and nothing else of the branch;
-	// Data names what it is filled with. Both are the repository's word.
-	Alone bool
+	// Alone says whether it runs the task's own work and nothing else, nil
+	// when the repository does not say; Data names what it is filled with. Both are the repository's word.
+	Alone *bool
 	Data  string
 }
 
@@ -65,7 +65,7 @@ type configFile struct {
 		Ready string  `toml:"ready"`
 		Stop  string  `toml:"stop"`
 		TTL   string  `toml:"ttl"`
-		Alone bool    `toml:"alone"`
+		Alone *bool   `toml:"alone"`
 		Data  string  `toml:"data"`
 	} `toml:"environments"`
 }

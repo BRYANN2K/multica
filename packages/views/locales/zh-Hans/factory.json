@@ -499,11 +499,12 @@
       "delivered": "产物"
     },
     "criteria": {
-      "title": "标准与证据",
+      "title": "真正试过的验收标准",
       "lead": "请求中的每条标准、给出的证据和结论。",
       "box": "标准",
       "none": "此任务没有列出标准。",
-      "none_hint": "标准是请求中带编号的 AC 行。"
+      "none_hint": "标准是请求中带编号的 AC 行。",
+      "lead_agent": "{{agent}} 在应用中逐条试验验收标准，并留下证据。"
     },
     "changes": {
       "list": "改动的文件",
@@ -539,19 +540,19 @@
       "try": "可以试试",
       "try_none": "没有可试的内容：任务未列出标准。",
       "environment": "此环境",
-      "declared": "由仓库声明",
-      "detected": "在运行目录中发现",
       "expires": "将于 {{time}} 自动停止",
-      "machine": "位于 {{machine}}"
+      "sandbox": "这个沙盒",
+      "ready": "就绪",
+      "alone": "只有这个任务",
+      "alone_note": "里面没有运行其他内容",
+      "shared": "与其他任务共用"
     },
     "review": {
-      "title": "待评审内容",
-      "lead": "改了什么、标准、智能体自行决定的事项、文件和检查。",
+      "title": "一分钟看完",
+      "lead": "动了什么、带来什么变化，以及智能体自行决定了什么。",
       "which": "Pull Request",
       "what": "对用户有什么变化",
-      "no_summary": "没有记录说明对用户的变化。",
       "decided": "未经你决定的事项",
-      "none_declared": "智能体未声明任何自行决定。",
       "held": "{{held}}/{{total}}",
       "checks": "检查",
       "passing": "通过",
@@ -573,7 +574,19 @@
       "found": "发现的问题",
       "all_held": "全部满足",
       "all_held_proved": "全部满足，附证据",
-      "found_by": "由 {{name}} 发现"
+      "found_by": "由 {{name}} 发现。",
+      "lead_alone": "自 {{time}} 起，在没有你参与的情况下创建、修复并验证。",
+      "pictures_other": "查看 {{count}} 张截图",
+      "decided_by": "{{agent}} 自行决定",
+      "files_other": "{{count}} 个文件",
+      "changed": "改了什么",
+      "verified": "已验证",
+      "checks_ok": "检查通过",
+      "cases_other": "已试 {{count}} 个意外情况",
+      "found_rule": "细节只留在这里，绝不写进拉取请求。",
+      "found_more": "阅读细节",
+      "pull": "拉取请求 #{{number}}",
+      "pull_to": "合入 {{branch}} 的拉取请求 #{{number}}"
     },
     "release": {
       "title": "代码现状",
@@ -720,6 +733,18 @@
       "next_not_approved": "{{screen}}：未批准",
       "next_missing": "{{screen}}：未绘制{{state}}",
       "next_unread": "无法读取设计画布上的画面"
+    },
+    "cases": {
+      "title": "意外情况",
+      "running": "进行中",
+      "todo": "待试",
+      "blocks": "阻塞",
+      "broke_by": "{{agent}} 弄坏的地方",
+      "broke": "坏掉的地方",
+      "tried_by": "{{agent}} 试过的情况",
+      "tried": "试过的情况",
+      "to_see": "{{count}} 项待看",
+      "annoys": "让人不舒服的地方"
     }
   },
   "task_sheet": {

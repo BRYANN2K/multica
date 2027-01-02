@@ -73,6 +73,13 @@ func BoolToPtr(b pgtype.Bool) *bool {
 	return &b.Bool
 }
 
+func PtrToBool(b *bool) pgtype.Bool {
+	if b == nil {
+		return pgtype.Bool{}
+	}
+	return pgtype.Bool{Bool: *b, Valid: true}
+}
+
 func PtrToText(s *string) pgtype.Text {
 	if s == nil {
 		return pgtype.Text{}

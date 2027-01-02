@@ -473,6 +473,7 @@ import type {
   FactoryTaskPage,
   FactoryTaskState,
   FactoryWorkflow,
+  IssueCase,
   IssueVerdict,
   WindowCounts,
 } from "../types/factory";
@@ -6885,7 +6886,7 @@ export class ApiClient {
     wsId: string,
     issueId: string,
     signal?: AbortSignal,
-  ): Promise<{ verdicts: IssueVerdict[]; supported: boolean }> {
+  ): Promise<{ verdicts: IssueVerdict[]; cases: IssueCase[]; supported: boolean }> {
     return this.fetchFactory(
       `/api/issues/${issueId}/verdicts`,
       wsId,

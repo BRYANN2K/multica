@@ -43,7 +43,10 @@
     "contract_new": "Nuevo campo",
     "contract_remove": "Quitar {{name}}",
     "contract_key": "Lo rellena la parte del dosier con la clave «{{key}}».",
-    "contract_invalid": "Cada campo necesita un nombre y una clave propia."
+    "contract_invalid": "Cada campo necesita un nombre y una clave propia.",
+    "contract_source": "Qué lo rellena",
+    "contract_source_none": "Quien pasa la tarea",
+    "contract_source_screens": "Las pantallas aprobadas"
   },
   "kind": {
     "text": "Texto",

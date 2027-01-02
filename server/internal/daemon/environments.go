@@ -13,7 +13,6 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
-	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -500,7 +499,7 @@ func environmentFingerprint(envs []localenv.Environment) string {
 		if env.ExpiresAt != nil {
 			expires = env.ExpiresAt.UTC().Format(time.RFC3339)
 		}
-		parts = append(parts, strings.Join([]string{env.Key, env.Kind, env.Repo, env.State, env.URL, env.Label, env.Detail, expires, env.Excerpt, strconv.FormatBool(env.Alone), env.Data}, "\x1f"))
+		parts = append(parts, strings.Join([]string{env.Key, env.Kind, env.Repo, env.State, env.URL, env.Label, env.Detail, expires, env.Excerpt, fmt.Sprint(env.Alone != nil, env.Alone != nil && *env.Alone), env.Data}, "\x1f"))
 	}
 	sort.Strings(parts)
 	return strings.Join(parts, "\x1e")

@@ -1,5 +1,6 @@
 /** What a dossier hands to the next studio, read from its sections by their kind. No section is known by its name. */
 
+import { sourcedValue } from "../delivery/contract";
 import type { HandoffContractInput } from "../types";
 import type { DossierSection } from "./format";
 import { parseCriteria, parseItems, parseOptions, parseSources } from "./kinds";
@@ -46,16 +47,19 @@ export function dossierLeaving(sections: readonly DossierSection[]): Leaving {
 const MOST = { criteria: 100, items: 50, text: 1000, item: 2000, label: 200 };
 const cut = (text: string, most: number) => (text.length > most ? `${text.slice(0, most - 1)}…` : text);
 
-/** `fields` are the keys the workflow names; a section of the same key fills one. */
-export function dossierContract(leaving: Leaving, fields: readonly { key: string }[] = []): HandoffContractInput {
+/**
+ * `fields` are those the workflow names: a section of the same key fills one,
+ * else what its source gives.
+ */
+export function dossierContract(leaving: Leaving, fields: readonly { key: string; source?: string }[] = [], screens: readonly { label: string }[] = []): HandoffContractInput {
   const seen = new Set<string>();
   const criteria = leaving.criteria
     .filter((c) => !seen.has(c.number.toLowerCase()) && !!seen.add(c.number.toLowerCase()))
     .slice(0, MOST.criteria)
     .map((c) => ({ number: c.number, text: cut(c.text, MOST.text) }));
-  const named = fields.flatMap(({ key }) => {
-    const text = leaving.texts.find((t) => t.key === key);
-    return text ? [[key, cut(text.body, MOST.item)] as const] : [];
+  const named = fields.flatMap((field) => {
+    const text = leaving.texts.find((t) => t.key === field.key)?.body ?? sourcedValue(field, screens);
+    return text ? [[field.key, cut(text, MOST.item)] as const] : [];
   });
   return {
     // Without any, the next studio receives the ones this task was given.

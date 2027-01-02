@@ -700,9 +700,10 @@ describe("CanvasDocumentsView (design documents) and non-hardcoded workspaces", 
       </FixtureWorkspace>,
     );
     expect(await screen.findByRole("heading", { name: "Dos" })).toBeDefined();
-    expect(await screen.findByRole("region", { name: "Design system" })).toBeDefined();
-    // What was designed is the document: the request stays on the task's sheet.
+    expect(await screen.findByRole("region", { name: designed ? "Design system" : "Request" })).toBeDefined();
+    // What was designed is the document after a canvas step, and is on no other.
     expect(!!screen.queryByRole("region", { name: "Request" })).toBe(!designed);
+    expect(!!screen.queryByRole("region", { name: "Design system" })).toBe(designed);
   });
 
   it("takes the keyboard back from the page even with no history to go back to", async () => {

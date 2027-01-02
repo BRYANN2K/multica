@@ -117,8 +117,6 @@ export interface CanvasFramesSectionProps {
   onOpenFrame?: (frameUrl: string) => void;
   /** Optional override for sending a missing-state request to the task chat. */
   onSendMessage?: (content: string) => Promise<boolean>;
-  /** When true, renders nothing if no design canvas is linked (for embedding in `DocumentView`). */
-  hideWhenUnlinked?: boolean;
 }
 
 export function CanvasFramesSection({
@@ -127,7 +125,6 @@ export function CanvasFramesSection({
   guest = false,
   onOpenFrame,
   onSendMessage,
-  hideWhenUnlinked = false,
 }: CanvasFramesSectionProps) {
   const { t } = useT("factory");
   const paths = useWorkspacePaths();
@@ -142,15 +139,12 @@ export function CanvasFramesSection({
   const mute = asking || sendingDefault;
 
   if (!issue.project_id) {
-    return hideWhenUnlinked ? null : (
-      <ViewEmpty icon={Palette} title={t(($) => $.view.canvas.no_project)} />
-    );
+    return <ViewEmpty icon={Palette} title={t(($) => $.view.canvas.no_project)} />;
   }
   if (resources.isPending) {
-    return hideWhenUnlinked ? null : <ViewLoading />;
+    return <ViewLoading />;
   }
   if (!validCanvasUrl) {
-    if (hideWhenUnlinked) return null;
     return (
       <ViewBox icon={Layers} title={t(($) => $.view.canvas_docs.frames_title)}>
         <p className="text-label text-muted-foreground">{t(($) => $.view.canvas.none)}</p>

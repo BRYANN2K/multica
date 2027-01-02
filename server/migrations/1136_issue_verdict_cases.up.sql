@@ -10,7 +10,7 @@ ALTER TABLE issue_verdict DROP CONSTRAINT IF EXISTS issue_verdict_result_check;
 ALTER TABLE issue_verdict ADD CONSTRAINT issue_verdict_result_check CHECK (result IN ('pass', 'fail', 'unknown', 'running'));
 
 -- What a repository declares of an environment: whether it runs this task's
--- work alone, and what data it holds.
+-- work alone (NULL: it does not say), and what data it holds.
 ALTER TABLE issue_environment
-    ADD COLUMN IF NOT EXISTS alone BOOLEAN NOT NULL DEFAULT false,
+    ADD COLUMN IF NOT EXISTS alone BOOLEAN,
     ADD COLUMN IF NOT EXISTS data TEXT NOT NULL DEFAULT '';

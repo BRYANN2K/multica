@@ -13,7 +13,7 @@ INSERT INTO issue_environment (
     @workspace_id, @issue_id, @task_id, @runtime_id, @agent_id, @local_key, @source,
     @kind, @repo, @name, @label, @url, @port, @state, @detail, @started_at, @expires_at,
     CASE WHEN @state::text IN ('exited', 'stopped') THEN now() END,
-    @excerpt, @controllable, @alone, @data
+    @excerpt, @controllable, sqlc.narg('alone'), @data
 )
 ON CONFLICT (task_id, local_key) DO UPDATE SET
     source = EXCLUDED.source,

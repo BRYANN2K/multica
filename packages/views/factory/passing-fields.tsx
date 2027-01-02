@@ -78,6 +78,19 @@ export function PassingFields({
               onChange={(e) => patch(index, { key: toKey(e.target.value) }, "key")}
               className="h-8 font-mono text-caption"
             />
+            <FactorySelect
+              label={t(($) => $.editor.contract_source)}
+              value={field.source ?? ""}
+              disabled={!canEdit}
+              onChange={(source) => patch(index, { source: source || undefined }, "source")}
+              options={[
+                { value: "", label: t(($) => $.editor.contract_source_none) },
+                { value: "screens", label: t(($) => $.editor.contract_source_screens) },
+                // One a newer app knows stays as it is.
+                ...(field.source && field.source !== "screens" ? [{ value: field.source, label: field.source }] : []),
+              ]}
+              className="w-full"
+            />
             {field.key && <p className="text-caption break-words text-muted-foreground">{t(($) => $.editor.contract_key, { key: field.key })}</p>}
           </div>
         ))}

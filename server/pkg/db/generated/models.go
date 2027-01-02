@@ -1447,7 +1447,7 @@ type IssueEnvironment struct {
 	Repo         string             `json:"repo"`
 	Excerpt      string             `json:"excerpt"`
 	Controllable bool               `json:"controllable"`
-	Alone        bool               `json:"alone"`
+	Alone        pgtype.Bool        `json:"alone"`
 	Data         string             `json:"data"`
 }
 

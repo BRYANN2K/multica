@@ -190,7 +190,8 @@
     "previous_gone": "{{branch}} 上的前一版本已没有任务。",
     "no_previous": "{{branch}} 上没有已知的更早版本。",
     "undo": "{{branch}}：撤销 #{{number}}",
-    "written": "任务中的说明"
+    "written": "任务中的说明",
+    "customers": "客户将读到的内容"
   },
   "links": {
     "from": "来自",

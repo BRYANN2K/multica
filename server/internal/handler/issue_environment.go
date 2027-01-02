@@ -55,7 +55,7 @@ type IssueEnvironmentReport struct {
 	// Excerpt is the last lines a crashed environment printed.
 	Excerpt string `json:"excerpt,omitempty"`
 	// Alone and Data are what the repository declares of it.
-	Alone bool   `json:"alone,omitempty"`
+	Alone *bool  `json:"alone,omitempty"`
 	Data  string `json:"data,omitempty"`
 }
 
@@ -97,7 +97,7 @@ type IssueEnvironmentResponse struct {
 	ExpiresAt    *string `json:"expires_at"`
 	LastSeenAt   string  `json:"last_seen_at"`
 	EndedAt      *string `json:"ended_at"`
-	Alone        bool    `json:"alone"`
+	Alone        *bool   `json:"alone"`
 	Data         string  `json:"data"`
 	Controllable bool    `json:"controllable"`
 	// CanControl says whether the caller may stop or restart it.
@@ -131,7 +131,7 @@ func validateIssueEnvironmentReport(env *IssueEnvironmentReport, now time.Time) 
 	env.Repo = strings.TrimSpace(env.Repo)
 	env.Data = strings.TrimSpace(util.SanitizeTextForPostgres(env.Data))
 	if env.Source != "config" {
-		env.Repo, env.Alone, env.Data = "", false, ""
+		env.Repo, env.Alone, env.Data = "", nil, ""
 	}
 	// A daemon older than kinds sends none, and one newer than this server may
 	// send a kind it does not know; both are shown as a server.
@@ -267,7 +267,7 @@ func (h *Handler) ReportTaskEnvironments(w http.ResponseWriter, r *http.Request)
 			Detail:       env.Detail,
 			Excerpt:      env.Excerpt,
 			Controllable: req.Controllable,
-			Alone:        env.Alone,
+			Alone:        util.PtrToBool(env.Alone),
 			Data:         env.Data,
 			StartedAt:    pgtype.Timestamptz{Time: env.StartedAt, Valid: true},
 		}
@@ -284,7 +284,7 @@ func (h *Handler) ReportTaskEnvironments(w http.ResponseWriter, r *http.Request)
 		}
 		prev, wasOpen := open[env.Key]
 		if !wasOpen || prev.State != env.State || prev.Kind != env.Kind || prev.Repo != env.Repo || prev.Url != env.URL || prev.Label != env.Label || prev.Detail != env.Detail ||
-			prev.Excerpt != env.Excerpt || prev.Controllable != req.Controllable || prev.Alone != env.Alone || prev.Data != env.Data {
+			prev.Excerpt != env.Excerpt || prev.Controllable != req.Controllable || prev.Alone != util.PtrToBool(env.Alone) || prev.Data != env.Data {
 			changed = true
 		}
 	}
@@ -328,7 +328,7 @@ func issueEnvironmentSnapshotStored(open map[string]db.IssueEnvironment, envs []
 		row, ok := open[env.Key]
 		if !ok || row.Source != env.Source || row.Kind != env.Kind || row.Repo != env.Repo || row.Name != env.Name ||
 			row.Label != env.Label || row.Url != env.URL || row.State != env.State || row.Detail != env.Detail ||
-			row.Excerpt != env.Excerpt || row.Controllable != controllable || row.Alone != env.Alone || row.Data != env.Data {
+			row.Excerpt != env.Excerpt || row.Controllable != controllable || row.Alone != util.PtrToBool(env.Alone) || row.Data != env.Data {
 			return false
 		}
 		if row.Port.Valid != (env.Port > 0) || (env.Port > 0 && row.Port.Int32 != int32(env.Port)) {
@@ -532,7 +532,7 @@ func issueEnvironmentToResponse(row db.IssueEnvironment, runtimes map[string]db.
 		Excerpt:      row.Excerpt,
 		StartedAt:    timestampToString(row.StartedAt),
 		ExpiresAt:    timestampToPtr(row.ExpiresAt),
-		Alone:        row.Alone,
+		Alone:        util.BoolToPtr(row.Alone),
 		Data:         row.Data,
 		LastSeenAt:   timestampToString(lastSeen),
 		EndedAt:      timestampToPtr(row.EndedAt),

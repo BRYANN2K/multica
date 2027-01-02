@@ -30,7 +30,7 @@ data = " Demo   data "
 		t.Fatalf("web = %+v", web)
 	}
 	worker := cfg.Environments["worker"]
-	if worker.URL != "" || worker.Ready != "" || worker.TTL != 2*time.Hour || !worker.Alone || worker.Data != "Demo data" || web.Alone || web.Data != "" {
+	if worker.URL != "" || worker.Ready != "" || worker.TTL != 2*time.Hour || worker.Alone == nil || !*worker.Alone || worker.Data != "Demo data" || web.Alone != nil || web.Data != "" {
 		t.Fatalf("worker = %+v, want no URL and a 2h TTL", worker)
 	}
 	if got := strings.Join(cfg.Names(), ","); got != "web,worker" {

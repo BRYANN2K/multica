@@ -190,7 +190,8 @@
     "previous_gone": "{{branch}} の前のバージョンのタスクはもうありません。",
     "no_previous": "{{branch}} に以前のバージョンはありません。",
     "undo": "{{branch}}：#{{number}} を取り消す",
-    "written": "タスクの記載"
+    "written": "タスクの記載",
+    "customers": "お客様が読む内容"
   },
   "links": {
     "from": "元のタスク",

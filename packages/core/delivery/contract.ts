@@ -1,6 +1,7 @@
 // What a task leaves its studio with, read from the task's own data.
 
 import type { CriterionState } from "../issues/proofs";
+import type { ContractField } from "../types/handoff";
 import type { Contract, ContractCriterion, IssueLink } from "./types";
 
 const RESULT = { held: "pass", not_held: "fail", not_proven: "unknown" } as const;
@@ -27,14 +28,20 @@ export function receivedContract(cameFrom: readonly IssueLink[]): Contract | nul
 }
 
 /** What a workflow says of its tasks that are passed on. */
-export function passingOf(workflow: object | null | undefined): { handedStatusKey: string; fields: { key: string; name: string }[] } {
+export function passingOf(workflow: object | null | undefined): { handedStatusKey: string; fields: ContractField[] } {
   const w = (workflow ?? {}) as { handed_status_key?: unknown; contract_fields?: unknown };
   const fields = Array.isArray(w.contract_fields) ? w.contract_fields : [];
   return {
     handedStatusKey: typeof w.handed_status_key === "string" ? w.handed_status_key : "",
     fields: fields.flatMap((f: unknown) => {
-      const field = f as { key?: unknown; name?: unknown } | null;
-      return field && typeof field.key === "string" && typeof field.name === "string" ? [{ key: field.key, name: field.name }] : [];
+      const field = f as { key?: unknown; name?: unknown; source?: unknown } | null;
+      return field && typeof field.key === "string" && typeof field.name === "string" 
+        ? [{ key: field.key, name: field.name, ...(typeof field.source === "string" ? { source: field.source } : {}) }]
+        : [];
     }),
   };
 }
+
+/** What fills a field of the contract by itself: the approved screens, by name. Their addresses leave as links. */
+export const sourcedValue = (field: { source?: string }, screens: readonly { label: string }[]): string =>
+  field.source === "screens" ? screens.map((s) => s.label).join("\n") : "";

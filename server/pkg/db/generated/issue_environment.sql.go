@@ -657,7 +657,7 @@ type UpsertIssueEnvironmentParams struct {
 	ExpiresAt    pgtype.Timestamptz `json:"expires_at"`
 	Excerpt      string             `json:"excerpt"`
 	Controllable bool               `json:"controllable"`
-	Alone        bool               `json:"alone"`
+	Alone        pgtype.Bool        `json:"alone"`
 	Data         string             `json:"data"`
 }
 
