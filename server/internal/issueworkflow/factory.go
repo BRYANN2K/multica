@@ -42,6 +42,8 @@ const (
 	// Two, for a letter that needs a second one to be told apart.
 	MaxLaneLetterRunes = 2
 	MaxReturnsLimit    = 1000
+	MaxStepReplies     = 6
+	MaxStepReplyRunes  = 80
 )
 
 // What a step does with the code, for checking it with another model than the
@@ -115,11 +117,14 @@ type StepFactory struct {
 	// Optional marks a person's step that only tasks sent there stop at: an
 	// agent may go past it. Off, a person's step is on every task's way.
 	Optional bool `json:"optional,omitempty"`
+	// Replies are ready-made messages to the step's agent, shown above the
+	// message box; a click sends one.
+	Replies []string `json:"replies,omitempty"`
 }
 
 func (f StepFactory) empty() bool {
 	return f.Name == "" && f.Icon == "" && f.ZoneKey == "" && len(f.LaneKeys) == 0 && f.Gate == "" && f.MaxReturns == 0 && f.ChildWorkflowID == "" && f.View == "" &&
-		f.ModelSetting == nil && len(f.LaneModels) == 0 && f.CodeRole == "" && !f.Optional
+		f.ModelSetting == nil && len(f.LaneModels) == 0 && f.CodeRole == "" && !f.Optional && len(f.Replies) == 0
 }
 
 type factoryDocument struct {
@@ -198,6 +203,7 @@ type StepFactoryInput struct {
 	LaneModels   *map[string]modelsetting.Setting
 	CodeRole     *string
 	Optional     *bool
+	Replies      *[]string
 }
 
 // WorkflowRefs is every workflow of a workspace with the child workflows its
@@ -393,6 +399,11 @@ func MergeFactory(def *Definition, prev Definition, in FactoryInput, steps map[s
 		if given.Optional != nil {
 			f.Optional = *given.Optional
 		}
+		if given.Replies != nil {
+			if f.Replies, err = stepReplies(*given.Replies, key); err != nil {
+				return err
+			}
+		}
 		step.StepFactory = f
 	}
 	return keepZonesTogether(def.Steps, zonesNamed)
@@ -415,6 +426,25 @@ func mergeStepLook(f *StepFactory, given StepFactoryInput, status string) error 
 		f.Icon = icon
 	}
 	return nil
+}
+
+// stepReplies is the replies a write gives a step: one line each, once each.
+func stepReplies(given []string, status string) ([]string, error) {
+	var out []string
+	for _, raw := range given {
+		reply := strings.TrimSpace(raw)
+		if reply == "" || slices.Contains(out, reply) {
+			continue
+		}
+		if utf8.RuneCountInString(reply) > MaxStepReplyRunes || strings.ContainsFunc(reply, unicode.IsControl) {
+			return nil, invalid("a reply of %q must be one line of at most %d characters", status, MaxStepReplyRunes)
+		}
+		out = append(out, reply)
+	}
+	if len(out) > MaxStepReplies {
+		return nil, invalid("%q can have at most %d replies", status, MaxStepReplies)
+	}
+	return out, nil
 }
 
 // StepName is what a step of this workflow is called: its own name, else

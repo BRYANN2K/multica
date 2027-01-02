@@ -288,7 +288,7 @@ func init() {
 	projectResourceAddCmd.Flags().String("design-file", "", "Shortcut: path of the file that holds the design rules in this repository (only used when --type github_repo)")
 	projectResourceUpdateCmd.Flags().String("design-file", "", "Shortcut: new path of the design rules file, empty for the default (github_repo)")
 	projectResourceUpdateCmd.Flags().String("release-branch", "", "Shortcut: new branch this project publishes from, empty to clear (github_repo)")
-	projectResourceAddCmd.Flags().String("release-roads-file", "", "JSON array of the roads a version can take: {key, name, advised, lane_key, branches: [{branch, step, optional}]}, - for stdin (only used when --type github_repo)")
+	projectResourceAddCmd.Flags().String("release-roads-file", "", "JSON array of the roads a version can take: {key, name, advised, lane_key, branches: [{branch, name, step, optional}]}, - for stdin (only used when --type github_repo)")
 	projectResourceUpdateCmd.Flags().String("release-roads-file", "", "JSON array of the roads a version can take, [] to remove them, - for stdin (github_repo)")
 	projectResourceUpdateCmd.Flags().String("default-branch-hint", "", "Shortcut: new default branch hint (github_repo)")
 	projectResourceUpdateCmd.Flags().StringSlice("sparse-paths", nil, "Shortcut: new cone-mode sparse-checkout directories, comma-separated or repeated (github_repo)")

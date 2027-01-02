@@ -38,6 +38,9 @@ type StartingPoint struct {
 	Icon    string `json:"icon,omitempty"`
 	Color   string `json:"color,omitempty"`
 	LaneKey string `json:"lane_key,omitempty"`
+	// FirstStepDone says that writing the task is the whole of its first step:
+	// one a person starts with its answers goes straight on to the next.
+	FirstStepDone bool `json:"first_step_done,omitempty"`
 	// Fields are asked for on the start screen.
 	Fields []StartField `json:"fields,omitempty"`
 	// Sections are the template of the dossier, in order.

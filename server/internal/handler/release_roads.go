@@ -32,6 +32,9 @@ const (
 // gathers; each one after it is a place a version arrives.
 type ReleaseRoadBranch struct {
 	Branch string `json:"branch"`
+	// Name is what people call arriving there, such as "prod". Empty shows the
+	// branch.
+	Name string `json:"name,omitempty"`
 	// Step is the status the version's task takes when it arrives. Empty moves
 	// nothing.
 	Step     string `json:"step,omitempty"`
@@ -168,7 +171,10 @@ func normalizeReleaseRoads(roads []ReleaseRoad) ([]ReleaseRoad, error) {
 		branches := make([]ReleaseRoadBranch, len(road.Branches))
 		seen := map[string]bool{}
 		for i, b := range road.Branches {
-			b.Branch, b.Step = strings.TrimSpace(b.Branch), strings.TrimSpace(b.Step)
+			b.Branch, b.Name, b.Step = strings.TrimSpace(b.Branch), strings.TrimSpace(b.Name), strings.TrimSpace(b.Step)
+			if utf8.RuneCountInString(b.Name) > issueworkflow.MaxNameRunes {
+				return nil, fmt.Errorf("road %q: a branch's name must be at most %d characters", road.Key, issueworkflow.MaxNameRunes)
+			}
 			if b.Branch == "" || seen[b.Branch] {
 				return nil, fmt.Errorf("road %q: every branch needs a name, once", road.Key)
 			}
