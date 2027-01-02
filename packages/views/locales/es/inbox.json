@@ -104,7 +104,8 @@
     "open_app": "Abrir app",
     "archive": "Archivar",
     "unarchive": "Desarchivar",
-    "open_doc": "Abrir documento"
+    "open_doc": "Abrir documento",
+    "open_automation": "Abrir automatización"
   },
   "types": {
     "issue_assigned": "Asignada",
@@ -145,7 +146,8 @@
     "doc_comment": "Nuevo comentario en un documento",
     "doc_mentioned": "Te mencionaron en un documento",
     "blockers_done": "Las tareas en espera terminaron",
-    "issue_snoozed": "Recordatorio pospuesto"
+    "issue_snoozed": "Recordatorio pospuesto",
+    "autopilot_finding": "Hallazgo de una automatización"
   },
   "labels": {
     "set_status_to": "Establecer estado en",
@@ -165,7 +167,8 @@
     "children_done_stage": "Sub-tareas de la etapa {{stage}} finalizadas",
     "children_delivered": "Subtareas entregadas",
     "children_stopped": "Subtareas detenidas; sin entregar: {{undelivered}}",
-    "autopilot_quota_not_run": "{{title}} no se ejecutó"
+    "autopilot_quota_not_run": "{{title}} no se ejecutó",
+    "autopilot_finding_by": "Encontrado por {{title}}"
   },
   "toasts": {
     "source_context_retry_started": "Reintento iniciado con el contexto original",

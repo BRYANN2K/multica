@@ -101,7 +101,8 @@
     "open_app": "アプリを開く",
     "archive": "アーカイブ",
     "unarchive": "アーカイブ解除",
-    "open_doc": "ドキュメントを開く"
+    "open_doc": "ドキュメントを開く",
+    "open_automation": "自動化を開く"
   },
   "types": {
     "issue_assigned": "割り当て済み",
@@ -142,7 +143,8 @@
     "doc_comment": "ドキュメントへの新しいコメント",
     "doc_mentioned": "ドキュメントでメンションされました",
     "blockers_done": "待機中のタスクが終了しました",
-    "issue_snoozed": "スヌーズリマインダー"
+    "issue_snoozed": "スヌーズリマインダー",
+    "autopilot_finding": "自動化の検出結果"
   },
   "labels": {
     "set_status_to": "ステータスを変更:",
@@ -162,7 +164,8 @@
     "children_done_stage": "ステージ {{stage}} のサブタスクがすべて終わりました",
     "children_delivered": "サブタスクがすべて提出されました",
     "children_stopped": "サブタスクが止まり、うち {{undelivered}} 件は未提出です",
-    "autopilot_quota_not_run": "{{title}} は実行されませんでした"
+    "autopilot_quota_not_run": "{{title}} は実行されませんでした",
+    "autopilot_finding_by": "{{title}} が検出"
   },
   "toasts": {
     "source_context_retry_started": "元のコンテキストで再試行を開始しました",

@@ -31,6 +31,7 @@ import type tasks from "../locales/en/tasks.json";
 import type pilot from "../locales/en/pilot.json";
 import type review from "../locales/en/review.json";
 import type autopilots from "../locales/en/autopilots.json";
+import type automations from "../locales/en/automations.json";
 import type skills from "../locales/en/skills.json";
 import type chat from "../locales/en/chat.json";
 import type modals from "../locales/en/modals.json";
@@ -84,6 +85,7 @@ declare global {
     pilot: typeof pilot;
     review: typeof review;
     autopilots: typeof autopilots;
+    automations: typeof automations;
     skills: typeof skills;
     chat: typeof chat;
     modals: typeof modals;

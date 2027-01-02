@@ -326,6 +326,7 @@ function AutopilotRoutine({
         schedule,
         kinds.includes("webhook") && t(($) => $.automation.routines.webhook),
         kinds.includes("api") && t(($) => $.automation.routines.api),
+        kinds.includes("event") && t(($) => $.trigger_kind.event),
         kinds.length === 0 && t(($) => $.automation.routines.no_trigger),
         !skipped && deferral,
         runningNow && <span className="text-info">{t(($) => $.run_status.running)}</span>,

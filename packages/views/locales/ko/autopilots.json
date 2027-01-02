@@ -26,7 +26,8 @@
   },
   "execution_mode": {
     "create_issue": "태스크 생성",
-    "run_only": "실행만"
+    "run_only": "실행만",
+    "findings": "발견한 것만"
   },
   "relative_date": {
     "today": "오늘",
@@ -101,7 +102,8 @@
     "summary": {
       "create_issue": "{{agent}}이(가) 실행할 때마다 태스크 생성",
       "run_only": "{{agent}}이(가) 태스크 없이 실행",
-      "with_trigger": "{{trigger}} · {{action}}"
+      "with_trigger": "{{trigger}} · {{action}}",
+      "findings": "{{agent}}이(가) 발견한 것만 태스크 생성"
     },
     "add_trigger": "트리거 추가",
     "no_triggers": "설정된 트리거가 없습니다. 자동으로 실행하려면 일정이나 Webhook을 추가하세요.",
@@ -143,7 +145,8 @@
     "schedule": "일정",
     "manual": "수동",
     "webhook": "Webhook",
-    "api": "API"
+    "api": "API",
+    "event": "앱 이벤트"
   },
   "run": {
     "issue_linked": "태스크 연결됨",
@@ -169,7 +172,8 @@
   "trigger_kind": {
     "schedule": "일정",
     "webhook": "Webhook",
-    "api": "API"
+    "api": "API",
+    "event": "앱 이벤트"
   },
   "trigger_row": {
     "disabled_badge": "비활성",
@@ -391,6 +395,10 @@
       "run_only": {
         "label": "실행만",
         "description": "태스크를 만들지 않고 조용히 실행합니다"
+      },
+      "findings": {
+        "label": "발견한 것만",
+        "description": "발견한 것에 대해서만 태스크를 만듭니다"
       }
     },
     "event_filter_condition_all": "본문이 모든 조건을 충족해야 함"

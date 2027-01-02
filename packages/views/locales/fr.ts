@@ -27,6 +27,7 @@ import frTasks from "./fr/tasks.json";
 import frPilot from "./fr/pilot.json";
 import frReview from "./fr/review.json";
 import frAutopilots from "./fr/autopilots.json";
+import frAutomations from "./fr/automations.json";
 import frSkills from "./fr/skills.json";
 import frChat from "./fr/chat.json";
 import frModals from "./fr/modals.json";
@@ -66,6 +67,7 @@ const resources: LocaleResources = {
   pilot: frPilot,
   review: frReview,
   autopilots: frAutopilots,
+  automations: frAutomations,
   skills: frSkills,
   chat: frChat,
   modals: frModals,

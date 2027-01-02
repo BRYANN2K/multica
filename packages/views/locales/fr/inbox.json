@@ -104,7 +104,8 @@
     "open_app": "Ouvrir l'app",
     "archive": "Archiver",
     "unarchive": "Désarchiver",
-    "open_doc": "Ouvrir le document"
+    "open_doc": "Ouvrir le document",
+    "open_automation": "Ouvrir l’automatisation"
   },
   "types": {
     "issue_assigned": "Assigné",
@@ -145,7 +146,8 @@
     "doc_comment": "Nouveau commentaire sur un document",
     "doc_mentioned": "Mentionné dans un document",
     "blockers_done": "Les tâches attendues sont terminées",
-    "issue_snoozed": "Rappel reporté"
+    "issue_snoozed": "Rappel reporté",
+    "autopilot_finding": "Constat d’une automatisation"
   },
   "labels": {
     "set_status_to": "Statut défini sur",
@@ -165,7 +167,8 @@
     "children_done_stage": "Sous-tâches de l’étape {{stage}} terminées",
     "children_delivered": "Sous-tâches livrées",
     "children_stopped": "Sous-tâches arrêtées, {{undelivered}} sans livraison",
-    "autopilot_quota_not_run": "{{title}} ne s'est pas exécutée"
+    "autopilot_quota_not_run": "{{title}} ne s'est pas exécutée",
+    "autopilot_finding_by": "Trouvé par {{title}}"
   },
   "toasts": {
     "source_context_retry_started": "Nouvelle tentative démarrée avec le contexte d'origine",

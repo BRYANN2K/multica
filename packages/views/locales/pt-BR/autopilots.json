@@ -26,7 +26,8 @@
   },
   "execution_mode": {
     "create_issue": "Criar tarefa",
-    "run_only": "Apenas executar"
+    "run_only": "Apenas executar",
+    "findings": "Só o que encontrar"
   },
   "relative_date": {
     "today": "Hoje",
@@ -101,7 +102,8 @@
     "summary": {
       "create_issue": "{{agent}} cria uma tarefa a cada execução",
       "run_only": "{{agent}} executa sem criar uma tarefa",
-      "with_trigger": "{{trigger}} · {{action}}"
+      "with_trigger": "{{trigger}} · {{action}}",
+      "findings": "{{agent}} só cria tarefas para o que encontrar"
     },
     "add_trigger": "Adicionar acionador",
     "no_triggers": "Nenhum acionador configurado. Adicione um agendamento ou webhook para executar automaticamente.",
@@ -143,7 +145,8 @@
     "schedule": "Agendamento",
     "manual": "Manual",
     "webhook": "Webhook",
-    "api": "API"
+    "api": "API",
+    "event": "Evento do app"
   },
   "run": {
     "issue_linked": "Tarefa vinculada",
@@ -169,7 +172,8 @@
   "trigger_kind": {
     "schedule": "Agendamento",
     "webhook": "Webhook",
-    "api": "API"
+    "api": "API",
+    "event": "Evento do app"
   },
   "trigger_row": {
     "disabled_badge": "Desativado",
@@ -392,6 +396,10 @@
       "run_only": {
         "label": "Apenas executar",
         "description": "Execução silenciosa, sem criar tarefa"
+      },
+      "findings": {
+        "label": "Só o que encontrar",
+        "description": "A execução só abre tarefa para o que encontrar"
       }
     },
     "event_filter_condition_all": "E o payload atende a todas as condições"

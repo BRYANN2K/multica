@@ -27,6 +27,7 @@ import zhHantTasks from "./zh-Hant/tasks.json";
 import zhHantPilot from "./zh-Hant/pilot.json";
 import zhHantReview from "./zh-Hant/review.json";
 import zhHantAutopilots from "./zh-Hant/autopilots.json";
+import zhHantAutomations from "./zh-Hant/automations.json";
 import zhHantSkills from "./zh-Hant/skills.json";
 import zhHantChat from "./zh-Hant/chat.json";
 import zhHantModals from "./zh-Hant/modals.json";
@@ -66,6 +67,7 @@ const resources: LocaleResources = {
   pilot: zhHantPilot,
   review: zhHantReview,
   autopilots: zhHantAutopilots,
+  automations: zhHantAutomations,
   skills: zhHantSkills,
   chat: zhHantChat,
   modals: zhHantModals,

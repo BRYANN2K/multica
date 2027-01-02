@@ -27,6 +27,7 @@ import ptBRTasks from "./pt-BR/tasks.json";
 import ptBRPilot from "./pt-BR/pilot.json";
 import ptBRReview from "./pt-BR/review.json";
 import ptBRAutopilots from "./pt-BR/autopilots.json";
+import ptBRAutomations from "./pt-BR/automations.json";
 import ptBRSkills from "./pt-BR/skills.json";
 import ptBRChat from "./pt-BR/chat.json";
 import ptBRModals from "./pt-BR/modals.json";
@@ -66,6 +67,7 @@ const resources: LocaleResources = {
   pilot: ptBRPilot,
   review: ptBRReview,
   autopilots: ptBRAutopilots,
+  automations: ptBRAutomations,
   skills: ptBRSkills,
   chat: ptBRChat,
   modals: ptBRModals,

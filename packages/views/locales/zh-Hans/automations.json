@@ -1,0 +1,143 @@
+{
+  "title": "自动化",
+  "load_failed": "无法加载。",
+  "retry": "重试",
+  "empty": "还没有自动化。用文字描述一个，或从模板开始。",
+  "paused": "已暂停",
+  "older_server": "此服务器版本过旧，无法显示发现、路线和每次运行的结果。更新后即可显示。",
+  "save_failed": "更改未保存",
+  "new": {
+    "title": "新建自动化",
+    "lead": "用自己的话说出你想要什么。{{name}} 会准备好自动化，在你接受之前它保持关闭。",
+    "lead_nobody": "说出你想要什么，并选择负责准备的智能体。在你接受之前它保持关闭。",
+    "words": "自动化要做什么",
+    "placeholder": "每周五晚上检查文档是否仍与代码一致，并为过时的内容创建任务。",
+    "send": "准备自动化",
+    "templates": "或从模板开始",
+    "by_hand": "自己填写",
+    "not_started": "草稿已创建，但智能体无法开始准备"
+  },
+  "draft": {
+    "label": "草稿",
+    "off": "草稿。在你接受之前不会运行。",
+    "preparing": "智能体正在准备此自动化",
+    "ready": "已就绪，请检查",
+    "not_prepared": "智能体未能完成准备",
+    "note": "检查运行时间、内容和路线，然后开启。",
+    "accept": "接受并开启"
+  },
+  "detail": {
+    "run_now": "立即运行",
+    "on": "{{title}} 已开启",
+    "off": "已关闭。不会自动运行。",
+    "no_next": "未设置下次运行时间",
+    "next": "下次运行：{{time}}",
+    "when": "何时",
+    "who": "谁，用哪个模型",
+    "what": "做什么",
+    "quiet": "免打扰时段 {{start}} 至 {{end}}",
+    "agent_model": "智能体自己的模型",
+    "nothing_asked": "还没有指示",
+    "edit": "编辑",
+    "everything": "访问权限、订阅者、Webhook 和历史记录",
+    "delete": "删除"
+  },
+  "problem": {
+    "project_gone": "此自动化的项目已不存在。请选择其他项目。",
+    "project_archived": "此自动化的项目已归档。",
+    "studio_gone": "为任务选择的工作室已不存在。请选择其他工作室。",
+    "lane_gone": "为任务选择的泳道已不存在。请选择其他泳道。",
+    "no_person": "这条泳道没有人参与，且以合并结束。请选择有人参与的泳道，或在此项目中允许。",
+    "other": "任务无法走这条路线。"
+  },
+  "outcome": {
+    "nothing": "未发现问题",
+    "over": "超出上限",
+    "running": "运行中",
+    "failed": "失败",
+    "skipped": "已跳过",
+    "done": "已完成",
+    "prepared": "草稿已准备",
+    "never": "从未运行",
+    "unknown": "结果未知",
+    "tasks_other": "{{count}} 个任务",
+    "updated_other": "补充了 {{count}} 个任务"
+  },
+  "event": {
+    "release_merged": "拉取请求合并到发布分支后",
+    "step_reached": "任务到达 {{step}} 时",
+    "step_reached_in": "任务在 {{workflow}} 中到达 {{step}} 时",
+    "other": "应用事件发生时"
+  },
+  "when": {
+    "by_hand": "仅在有人运行时",
+    "title": "何时运行",
+    "none": "还没有任何触发方式。",
+    "add_time": "时间或 Webhook",
+    "add_event": "应用事件",
+    "event_step": "任务到达某个步骤",
+    "event_release": "拉取请求合并到发布分支",
+    "event_what": "发生什么",
+    "event_workflow": "在哪个工作流中",
+    "event_any_workflow": "任意工作流",
+    "event_which_step": "哪个步骤",
+    "event_note": "自动化所做的事不会再次触发它自己。",
+    "add": "添加"
+  },
+  "found": {
+    "title": "如果有发现",
+    "only": "仅在有事要做时创建任务",
+    "only_note": "没有发现的运行只在历史中留下一行。",
+    "never_note": "目前每次运行都不创建任务。",
+    "always_note": "目前无论结果如何，每次运行都创建任务。",
+    "complete": "补充已打开的任务，而不是新建",
+    "complete_note": "同一问题不会产生两个打开的任务。",
+    "cap_note": "最严重的优先，其余列在该次运行中。",
+    "tell": "情况严重时立即通知我",
+    "tell_note": "即使在免打扰时段。不严重的留在你的通知中。",
+    "tell_from": "从哪个严重程度起",
+    "cap_other": "每次运行最多 {{count}} 个任务"
+  },
+  "severity": {
+    "critical": "严重",
+    "high": "高",
+    "medium": "中",
+    "low": "低"
+  },
+  "severity_from": {
+    "critical": "仅严重",
+    "high": "高及以上",
+    "medium": "中及以上",
+    "low": "任意程度"
+  },
+  "road": {
+    "title": "任务的路线",
+    "in": "在 {{place}}",
+    "choose_studio": "选择工作室",
+    "project_workflow": "项目默认起点",
+    "lanes": "泳道",
+    "steps": "路线的步骤",
+    "no_workflow": "这里没有工作流：任务的开始方式与手动创建的一样。",
+    "person_step": "{{name}} 在此处理",
+    "held_by": "由 {{name}} 负责",
+    "you_at": "你只需在 {{steps}} 处理。",
+    "one_at": "{{name}} 只需在 {{steps}} 处理。",
+    "people_at": "需要人处理：{{steps}}。",
+    "rest": "其余步骤无需你参与。",
+    "nobody": "这条路线没有人参与。",
+    "nobody_rest": "它不会合并代码。",
+    "allowed": "此项目允许在无人参与时合并代码。",
+    "allow": "在此项目中允许",
+    "disallow": "不再允许",
+    "keep": "保留当前路线"
+  },
+  "runs": {
+    "title": "最近的运行",
+    "none": "还没有运行。",
+    "over_title": "本次未建任务的发现",
+    "added": "已补充此发现",
+    "escalated": "本次运行中恶化",
+    "over_other": "另有 {{count}} 项发现"
+  },
+  "active_other": "{{count}} 个已开启"
+}

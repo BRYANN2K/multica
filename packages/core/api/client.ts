@@ -409,6 +409,25 @@ import {
   WindowCountsSchema,
   type IssueCardFacts,
 } from "./factory-schemas";
+import {
+  AutomationDraftSchema,
+  AutomationRoadSchema,
+  AutomationWatchListSchema,
+  AutomationWatchSchema,
+  DEFAULT_FINDING_POLICY,
+  EMPTY_AUTOMATION_ROAD,
+  EMPTY_AUTOMATION_WATCH,
+  EMPTY_AUTOMATION_WATCH_LIST,
+  FindingPolicyResponseSchema,
+} from "./automation-schemas";
+import type {
+  AutomationRoad,
+  AutomationWatch,
+  AutomationWatchList,
+  CreateAutomationDraftRequest,
+  FindingPolicy,
+  FindingPolicyPatch,
+} from "../types/automation";
 import type { FactoryDraftInput, IssueVerdictInput } from "../factory/types";
 import type {
   FactoryLive,
@@ -7488,6 +7507,86 @@ export class ApiClient {
       duration: `${Date.now() - start}ms`,
     });
     return { blob, filename };
+  }
+
+  // Automations: what an autopilot finds and where its tasks go. An older
+  // server answers the reads with `supported: false`; it takes "watch" for the
+  // id of an autopilot, hence the 400.
+  async listAutomationWatch(wsId: string): Promise<AutomationWatchList & { supported: boolean }> {
+    return this.fetchFactory(
+      "/api/autopilots/watch",
+      wsId,
+      AutomationWatchListSchema,
+      EMPTY_AUTOMATION_WATCH_LIST,
+      "GET /api/autopilots/watch",
+      undefined,
+      (error) => error.status === 400 || (error.status === 404 && errorCode(error) === undefined),
+    );
+  }
+
+  async getAutomationWatch(wsId: string, id: string): Promise<AutomationWatch & { supported: boolean }> {
+    return this.fetchFactory(
+      `/api/autopilots/${id}/watch`,
+      wsId,
+      AutomationWatchSchema,
+      EMPTY_AUTOMATION_WATCH,
+      "GET /api/autopilots/{id}/watch",
+    );
+  }
+
+  async getAutomationRoad(
+    wsId: string,
+    id: string,
+    choice: { studio?: string; lane?: string } = {},
+  ): Promise<AutomationRoad & { supported: boolean }> {
+    const query = new URLSearchParams();
+    if (choice.studio !== undefined) query.set("studio_workflow_id", choice.studio);
+    if (choice.lane !== undefined) query.set("lane_key", choice.lane);
+    return this.fetchFactory(
+      `/api/autopilots/${id}/road${query.size ? `?${query}` : ""}`,
+      wsId,
+      AutomationRoadSchema,
+      EMPTY_AUTOMATION_ROAD,
+      "GET /api/autopilots/{id}/road",
+    );
+  }
+
+  async setFindingPolicy(wsId: string, id: string, patch: FindingPolicyPatch): Promise<FindingPolicy> {
+    const raw = await this.fetch<unknown>(`/api/autopilots/${id}/findings-policy`, {
+      method: "PUT",
+      headers: workspaceHeader({ workspaceId: wsId }),
+      body: JSON.stringify(patch),
+    });
+    return parseWithFallback(raw, FindingPolicyResponseSchema, { policy: DEFAULT_FINDING_POLICY }, {
+      endpoint: "PUT /api/autopilots/{id}/findings-policy",
+    }).policy;
+  }
+
+  async setUnattendedMerge(wsId: string, projectId: string, allowed: boolean): Promise<void> {
+    await this.fetch(`/api/projects/${projectId}/unattended-merge`, {
+      method: "PUT",
+      headers: workspaceHeader({ workspaceId: wsId }),
+      body: JSON.stringify({ allowed }),
+    });
+  }
+
+  /** The id of the draft, empty when the answer could not be read. */
+  async createAutomationDraft(
+    wsId: string,
+    data: CreateAutomationDraftRequest,
+  ): Promise<{ id: string; started: boolean }> {
+    const raw = await this.fetch<unknown>("/api/autopilots/drafts", {
+      method: "POST",
+      headers: workspaceHeader({ workspaceId: wsId }),
+      body: JSON.stringify(data),
+    });
+    const parsed = parseWithFallback<{ autopilot: { id: string }; run?: { status: string } | null }>(
+      raw,
+      AutomationDraftSchema,
+      { autopilot: { id: "" } },
+      { endpoint: "POST /api/autopilots/drafts" },
+    );
+    return { id: parsed.autopilot.id, started: parsed.run?.status === "running" };
   }
 
   // Autopilots
