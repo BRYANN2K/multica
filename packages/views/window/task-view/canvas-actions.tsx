@@ -263,9 +263,9 @@ export function CanvasTaskActions({
         title={noNotesKnown ? t(($) => $.view.canvas.no_notes) : t(($) => $.view.canvas.read_notes)}
       >
         <PencilLine aria-hidden className="size-3.5" />
-        <span className="hidden @3xl/canvas:inline">{t(($) => $.view.canvas.read_notes)}</span>
+        <span className="sr-only @3xl/canvas:not-sr-only @6xl/header:not-sr-only">{t(($) => $.view.canvas.read_notes)}</span>
         {typeof noteCount === "number" && noteCount > 0 && (
-          <span className="rounded-full bg-muted px-1.5 text-micro tabular-nums text-foreground">
+          <span className="rounded-full bg-warning/15 px-1.5 text-micro tabular-nums text-warning">
             {noteCount}
           </span>
         )}
@@ -354,7 +354,7 @@ function NextStepButton({ issue, next }: { issue: Issue; next: string }) {
       onClick={() => void go()}
     >
       <ArrowRight aria-hidden className="size-3.5" />
-      <span className="truncate">
+      <span className="truncate @max-5xl/header:sr-only">
         {starts ? t(($) => $.view.canvas.start_step, { step }) : t(($) => $.view.canvas.move_to_step, { step })}
       </span>
     </Button>
