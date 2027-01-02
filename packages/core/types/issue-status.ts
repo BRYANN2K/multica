@@ -25,7 +25,7 @@ export const ISSUE_STATUS_SYMBOLS = [
   "map", "compass", "feather", "palette", "camera", "megaphone", "mail", "phone", "truck",
   "package", "wrench", "key-round", "lock", "gauge", "timer", "target", "flag", "crown", "gem",
   "ghost", "skull", "zap", "sparkles", "anchor", "leaf", "sun", "moon", "cloud", "database",
-  "server", "terminal", "puzzle", "layers", "repeat",
+  "server", "terminal", "puzzle", "layers", "repeat", "folder-git", "list-checks", "plus",
 ] as const;
 export type IssueStatusSymbol = (typeof ISSUE_STATUS_SYMBOLS)[number];
 export const ISSUE_STATUS_ICONS = [...ISSUE_STATUS_SHAPES, ...ISSUE_STATUS_SYMBOLS] as const;
