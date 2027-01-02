@@ -1371,6 +1371,8 @@ type IssueDescriptionRevision struct {
 	Revision    int64              `json:"revision"`
 	Content     string             `json:"content"`
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	AuthorType  pgtype.Text        `json:"author_type"`
+	AuthorID    pgtype.UUID        `json:"author_id"`
 }
 
 type IssueEnvironment struct {

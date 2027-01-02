@@ -245,7 +245,7 @@ func startLook(icon, color string) (string, string, error) {
 	}
 	if color != "" {
 		if !laneColorPattern.MatchString(color) {
-			return "", "", invalid("a color must be a 6-digit hex value like #3b82f6")
+			return "", "", invalid("a color must be a 6-digit hex value, with its #")
 		}
 		color = "#" + strings.ToLower(strings.TrimPrefix(color, "#"))
 	}

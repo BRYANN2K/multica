@@ -19,13 +19,28 @@ ON CONFLICT (issue_id) DO UPDATE SET
     updated_at = now();
 
 -- name: InsertIssueDescriptionRevision :exec
-INSERT INTO issue_description_revision (issue_id, workspace_id, revision, content)
-VALUES (@issue_id, @workspace_id, @revision, @content)
-ON CONFLICT (issue_id, revision) DO UPDATE SET content = EXCLUDED.content;
+INSERT INTO issue_description_revision (issue_id, workspace_id, revision, content, author_type, author_id)
+VALUES (@issue_id, @workspace_id, @revision, @content, sqlc.narg('author_type')::text, sqlc.narg('author_id')::uuid)
+ON CONFLICT (issue_id, revision) DO UPDATE SET content = EXCLUDED.content,
+    author_type = COALESCE(EXCLUDED.author_type, issue_description_revision.author_type),
+    author_id = COALESCE(EXCLUDED.author_id, issue_description_revision.author_id);
 
 -- name: PruneIssueDescriptionRevisions :exec
-DELETE FROM issue_description_revision
-WHERE issue_id = @issue_id AND revision < @keep_from;
+-- A dossier keeps, besides the recent revisions, the last one of each writer's
+-- turn: its earlier versions stay readable however long someone types.
+DELETE FROM issue_description_revision r
+WHERE r.issue_id = @issue_id AND r.revision < @keep_from
+  AND NOT (@keep_turns::boolean AND r.author_id IS DISTINCT FROM (
+      SELECT n.author_id FROM issue_description_revision n
+      WHERE n.issue_id = r.issue_id AND n.revision > r.revision
+      ORDER BY n.revision LIMIT 1
+  ));
+
+-- name: ListIssueDescriptionRevisions :many
+SELECT revision, content, author_type, author_id, created_at
+FROM issue_description_revision
+WHERE issue_id = @issue_id
+ORDER BY revision;
 
 -- name: GetIssueDescriptionRevisionContent :one
 SELECT content FROM issue_description_revision

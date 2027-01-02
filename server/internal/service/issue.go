@@ -60,6 +60,9 @@ func NewIssueService(q *db.Queries, tx TxStarter, bus *events.Bus, ac analytics.
 // to IssueService.Create. The handler owns the parsing step that turns its
 // request payload into this struct; the service stays transport-agnostic.
 type IssueCreateParams struct {
+	// ID, if set, is the new issue's id: a create sent twice with the same one
+	// fails on issue_pkey instead of making a second issue.
+	ID            pgtype.UUID
 	BlockedBy     []pgtype.UUID
 	WorkspaceID   pgtype.UUID
 	Title         string
@@ -146,6 +149,12 @@ type IssueCreateOpts struct {
 	// SuppressRun creates the issue and records its assignee without enqueuing
 	// an agent or squad run (MUL-11419).
 	SuppressRun bool
+
+	// InTx, if set, runs in the create transaction once the issue and its
+	// labels are written, for rows that must commit with it. It may replace
+	// the issue with the row as it now is. An error rolls the whole create
+	// back and is returned as is.
+	InTx func(ctx context.Context, tx pgx.Tx, qtx *db.Queries, issue *db.Issue) error
 }
 
 // ErrActiveDuplicate signals that the duplicate guard found an active
@@ -450,6 +459,10 @@ func (s *IssueService) createOnce(ctx context.Context, p IssueCreateParams, opts
 
 	var issue db.Issue
 	var assignedTask db.AgentTaskQueue
+	id := p.ID
+	if !id.Valid {
+		id = dbid.NewV7()
+	}
 	if p.OriginType.Valid {
 		var requester pgtype.UUID
 		if p.CreatorType == "agent" && p.OriginID.Valid && (p.OriginType.String == "quick_create" || p.OriginType.String == "agent_create") {
@@ -461,7 +474,7 @@ func (s *IssueService) createOnce(ctx context.Context, p IssueCreateParams, opts
 			}
 		}
 		issue, err = qtx.CreateIssueWithOrigin(ctx, db.CreateIssueWithOriginParams{
-			ID:              dbid.NewV7(),
+			ID:              id,
 			WorkspaceID:     p.WorkspaceID,
 			Title:           p.Title,
 			Description:     p.Description,
@@ -485,7 +498,7 @@ func (s *IssueService) createOnce(ctx context.Context, p IssueCreateParams, opts
 		})
 	} else {
 		issue, err = qtx.CreateIssue(ctx, db.CreateIssueParams{
-			ID:            dbid.NewV7(),
+			ID:            id,
 			WorkspaceID:   p.WorkspaceID,
 			Title:         p.Title,
 			Description:   p.Description,
@@ -636,6 +649,11 @@ func (s *IssueService) createOnce(ctx context.Context, p IssueCreateParams, opts
 		}
 	}
 
+	if opts.InTx != nil {
+		if err := opts.InTx(ctx, tx, qtx, &issue); err != nil {
+			return IssueCreateResult{}, err
+		}
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return IssueCreateResult{}, fmt.Errorf("commit: %w", err)
 	}
