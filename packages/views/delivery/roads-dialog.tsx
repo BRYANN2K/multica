@@ -442,6 +442,16 @@ function Road({
                 className="h-8 min-w-32 flex-1 font-mono"
               />
               {i > 0 && (
+                <Input
+                  aria-label={`${title}: ${t(($) => $.roads.branch_name, { branch: b.branch || label })}`}
+                  placeholder={t(($) => $.roads.branch_name_placeholder)}
+                  maxLength={80}
+                  value={b.name ?? ""}
+                  onChange={(event) => branch(i, { name: event.target.value || undefined })}
+                  className="h-8 w-28"
+                />
+              )}
+              {i > 0 && (
                 <FactorySelect
                   label={`${title}: ${t(($) => $.roads.step_at, { branch: b.branch || label })}`}
                   value={b.step ?? ""}

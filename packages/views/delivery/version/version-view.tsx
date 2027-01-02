@@ -15,7 +15,7 @@ import { useWorkspaceId } from "@multica/core/hooks";
 import { issueTimelineOptions } from "@multica/core/issues/queries";
 import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
 import type { GitHubPullRequest, Issue, TimelineEntry } from "@multica/core/types";
-import { Check, Circle, ExternalLink, FileText, GitPullRequest, Package, ShieldCheck, TriangleAlert, Undo2 } from "@multica/ui/icons";
+import { Check, Circle, ExternalLink, FileText, GitMerge, GitPullRequest, Package, Rocket, ShieldCheck, TriangleAlert, Undo2 } from "@multica/ui/icons";
 import { buttonVariants } from "@multica/ui/components/ui/button";
 import { ReadonlyContent } from "../../editor";
 import { useT, useTimeAgo } from "../../i18n";
@@ -23,8 +23,9 @@ import { useCardCriteria } from "../../issues/components/criteria/criteria-secti
 import { AppLink } from "../../navigation";
 import { usePlanHost } from "../../projects/components/plan/plan-host";
 import { usePlan } from "../../projects/components/plan/use-plan";
-import { MergeButton } from "../../review-queue/merge-button";
+import { MergeButton, useMergeLabel } from "../../review-queue/merge-button";
 import { useTrainMerge } from "../../review-queue/use-train-merge";
+import { useDeparture } from "../../task-chat/step-exits";
 import { ViewBox, ViewLine, ViewPage } from "../../window/task-view/shell";
 import { StepDecision } from "../../window/task-view/step-decision";
 import { RoadLine } from "./road-line";
@@ -216,10 +217,12 @@ function Merge({ issue, pull }: { issue: Issue; pull: GitHubPullRequest }) {
     projectId: issue.project_id,
     onMerged: () => {},
   });
+  const into = useMergeLabel(merge);
+  const departure = useDeparture(issue);
   return (
     <>
       {merge.note && <span className="min-w-0 flex-1 text-caption text-muted-foreground">{merge.note}</span>}
-      <MergeButton merge={merge} />
+      <MergeButton merge={merge} label={departure?.label ?? into} icon={departure ? <Rocket /> : <GitMerge />} />
     </>
   );
 }

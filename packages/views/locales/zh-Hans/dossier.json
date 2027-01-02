@@ -43,7 +43,9 @@
     "contract_new": "新字段",
     "contract_remove": "移除 {{name}}",
     "contract_key": "由键为\"{{key}}\"的部分填写。",
-    "contract_invalid": "每个字段都需要名称和独立的键。"
+    "contract_invalid": "每个字段都需要名称和独立的键。",
+    "first_step_done": "写下它即完成第一步",
+    "first_step_done_note": "填写完各项后，任务从下一步开始。"
   },
   "kind": {
     "text": "文本",
@@ -203,7 +205,11 @@
     "link_remove": "移除 {{url}}",
     "project": "项目",
     "project_choose": "选择项目",
-    "send": "创建任务"
+    "send": "创建任务",
+    "attach": "附加",
+    "file": "添加文件",
+    "person": "由谁接手：{{name}}",
+    "person_choose": "选择由谁接手"
   },
   "view": {
     "none": "此任务没有档案",

@@ -5,7 +5,7 @@
  * mentions, files, steering and failed sends behave as there; it adds the name
  * of who reads the message and the context of the view beside.
  */
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { CommentDraftKey } from "@multica/core/issues/stores";
 import { useWorkspaceId } from "@multica/core/hooks";
@@ -33,7 +33,44 @@ type Submit = (
 ) => Promise<string | boolean>;
 
 /** A message written while the reader talks with an agent goes into its running turn. */
+const NO_RUNS: readonly AgentTask[] = [];
 const steerAnyRun = (_task: AgentTask) => true;
+
+/** What the step's workflow suggests saying; a click sends the words as they are. */
+function StepReplies({ issueId, replies, onSay }: { issueId: string; replies: readonly string[]; onSay: (words: string) => Promise<unknown> }) {
+  const { t } = useT("taskchat");
+  const [saying, setSaying] = useState(false);
+  const sending = useRef(false);
+  const say = async (words: string) => {
+    if (sending.current) return;
+    sending.current = true;
+    setSaying(true);
+    try {
+      await onSay(words);
+    } finally {
+      sending.current = false;
+      setSaying(false);
+    }
+  };
+  return (
+    <div role="group" aria-label={t(($) => $.composer.replies)} className="flex min-w-0 flex-wrap items-center gap-1.5">
+      {replies.map((words) => (
+        <Button
+          key={words}
+          variant="outline"
+          size="sm"
+          // eslint-disable-next-line no-restricted-syntax -- a suggested reply is a pill, apart from the buttons that settle the task
+          className="h-auto min-h-7 max-w-full min-w-0 rounded-full py-1 whitespace-normal"
+          disabled={saying}
+          onClick={() => void say(words)}
+        >
+          {words}
+        </Button>
+      ))}
+      <QuickActionsMenu issueId={issueId} side="top" />
+    </div>
+  );
+}
 
 function QuickReplies({ issueId }: { issueId: string }) {
   const { t } = useT("taskchat");
@@ -78,6 +115,8 @@ export function TaskComposer({
   liveContext,
   annotationComposer,
   onEditAnnotation,
+  replies = [],
+  runs = NO_RUNS,
 }: {
   issueId: string;
   guest: boolean;
@@ -93,6 +132,10 @@ export function TaskComposer({
   liveContext?: ChatLiveContext | null;
   annotationComposer?: AnnotationComposerSlot;
   onEditAnnotation?: (id: string) => boolean;
+  /** What the step suggests saying to its agent. */
+  replies?: readonly string[];
+  /** The task's runs: a suggested reply enters the one in course, as a typed message does. */
+  runs?: readonly AgentTask[];
 }) {
   const { t } = useT("taskchat");
   const { getActorName } = useActorName();
@@ -108,6 +151,10 @@ export function TaskComposer({
     : target?.usable
       ? t(($) => (asking ? $.composer.answer : $.composer.write_to), { name })
       : t(($) => $.composer.comment);
+  const say = async (words: string) => {
+    const running = runs.filter((run) => run.status === "running").map((run) => run.id);
+    if (await onSubmit(address ? address(words) : words, undefined, undefined, running.length > 0 ? running : undefined)) onSent();
+  };
   const draftKey: CommentDraftKey = replyRootId ? `reply:${issueId}:${replyRootId}` : `new:${issueId}`;
   return (
     <div
@@ -117,7 +164,14 @@ export function TaskComposer({
         if (event.key === "Escape" && !event.defaultPrevented && replyTo) onCancelReply();
       }}
     >
-      {!guest && !replyTo && <QuickReplies issueId={issueId} />}
+      {!guest &&
+        !replyTo &&
+        // A question waits for its own answer, and words need someone to read them.
+        (replies.length > 0 && target?.usable && !asking ? (
+          <StepReplies issueId={issueId} replies={replies} onSay={say} />
+        ) : (
+          <QuickReplies issueId={issueId} />
+        ))}
       {target && !target.usable && !replyTo && !guest && (
         <p role="status" className="px-1 text-caption text-muted-foreground">
           {t(($) => $.composer.gone, { name })}
@@ -145,7 +199,7 @@ export function TaskComposer({
         onSubmit={onSubmit}
         annotationComposer={annotationComposer}
         onEditAnnotation={onEditAnnotation}
-        control={replyTo ? undefined : <TaskModelChip issueId={issueId} writesTo={target?.usable ? target : null} className="max-w-44" />}
+        control={replyTo ? undefined : <TaskModelChip issueId={issueId} writesTo={target?.usable ? target : null} />}
       />
     </div>
   );

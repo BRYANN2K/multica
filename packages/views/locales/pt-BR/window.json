@@ -229,7 +229,8 @@
     "bar_notes_other": "{{count}} notas na página",
     "empty_title": "Nenhuma tarefa aberta neste estúdio",
     "empty_hint": "Uma nova tarefa começa aqui, ou abra o mapa para ver o fluxo de trabalho.",
-    "new_task": "Nova tarefa"
+    "new_task": "Nova tarefa",
+    "more": "Mais ações"
   },
   "rail": {
     "label": "Ferramentas",

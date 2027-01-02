@@ -14,7 +14,7 @@ import { useSendBackStore } from "@multica/core/panel";
 import type { Issue, IssueStatus, IssueWorkflow } from "@multica/core/types";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { Button } from "@multica/ui/components/ui/button";
-import { ArrowRight, Check, Send, Stamp, Undo2 } from "@multica/ui/icons";
+import { ArrowRight, Check, Rocket, Send, Stamp, Undo2 } from "@multica/ui/icons";
 import { PassTaskButton } from "../delivery/pass-buttons";
 import { usePassing } from "../delivery/use-passing";
 import { ReadonlyContent } from "../editor";
@@ -83,7 +83,7 @@ export function DecisionCard({
           </Button>
         )}
         {merge ? (
-          <TaskMerge issue={issue} pull={merge} label={words.merge} />
+          <TaskMerge issue={issue} pull={merge} label={words.merge} icon={words.promotes ? <Rocket /> : undefined} />
         ) : approvable ? (
           <Button size="sm" onClick={() => setApproving(true)}>
             <Check />

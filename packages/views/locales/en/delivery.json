@@ -72,6 +72,7 @@
   "version": {
     "prepare": "Prepare a version",
     "promote": "Promote to {{branch}}",
+    "promote_named": "Promote to {{name}}",
     "promote_question": "Promote to {{branch}}?",
     "prepare_lead": "One task is made for the whole version. Nothing leaves before you agree.",
     "unreadable": "The versions of this project could not be read.",
@@ -144,6 +145,8 @@
     "gathers": "Work gathers in",
     "arrives": "Then, stop {{number}}",
     "step_at": "Step when it arrives on {{branch}}",
+    "branch_name": "What arriving on {{branch}} is called, such as prod",
+    "branch_name_placeholder": "Name",
     "no_step": "Stays on its step",
     "optional_of": "{{branch}} is optional",
     "optional": "Optional",

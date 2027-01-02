@@ -23,7 +23,7 @@ import { selectPinnedComments } from "@multica/core/issues/pinned-comments";
 import { isDeletedComment } from "@multica/core/issues/comment-deletion";
 import { useModalStore } from "@multica/core/modals";
 import { useIsGuest } from "@multica/core/permissions";
-import type { Issue } from "@multica/core/types";
+import type { FactoryStep, Issue } from "@multica/core/types";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { agentListOptions, memberListOptions, squadListOptions } from "@multica/core/workspace/queries";
 import { Skeleton } from "@multica/ui/components/ui/skeleton";
@@ -541,6 +541,8 @@ function Conversation({
                 liveContext={liveContext}
                 annotationComposer={annotation.composer}
                 onEditAnnotation={(id) => annotation.editAnnotation(id, true)}
+                replies={closed ? undefined : (step as FactoryStep | null)?.replies}
+                runs={tasks}
               />
             </ReplyComposer>
           </div>

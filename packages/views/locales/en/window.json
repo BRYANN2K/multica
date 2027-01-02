@@ -227,7 +227,8 @@
     "bar_notes_other": "{{count}} page notes",
     "empty_title": "No open task in this studio",
     "empty_hint": "A new task starts here, or open the map to see the workflow.",
-    "new_task": "New task"
+    "new_task": "New task",
+    "more": "More actions"
   },
   "rail": {
     "label": "Tools",

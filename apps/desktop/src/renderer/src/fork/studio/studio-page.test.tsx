@@ -8,7 +8,7 @@ import { RESOURCES } from "@multica/views/locales";
 import { StudioPage } from "./studio-page";
 import { useStudioPage } from "./store";
 
-const at = vi.hoisted(() => ({ guest: false, kind: "document", push: vi.fn(), pulls: [] as object[], terminals: [] as object[], beside: null as { url: string } | null }));
+const at = vi.hoisted(() => ({ guest: false, waits: false, kind: "document", push: vi.fn(), pulls: [] as object[], terminals: [] as object[], beside: null as { url: string } | null }));
 vi.mock("../window/frame", async (original) => ({ ...(await original<object>()), useBesideTab: () => at.beside }));
 vi.mock("@tanstack/react-query", async (original) => ({
   ...(await original<object>()),
@@ -28,6 +28,7 @@ vi.mock("@multica/views/issues/utils/status-label", () => ({ useStatusLabel: () 
 vi.mock("@multica/views/common/shortcut-keycaps", () => ({ ActionShortcutKeycaps: () => null }));
 vi.mock("@multica/views/window", () => ({ useWindowHost: () => ({ terminals: at.terminals }) }));
 vi.mock("@multica/views/task-chat", () => ({
+  useWaitsForMe: () => at.waits,
   TaskChat: ({ banner, headerActions, lookedStepKey }: { banner: React.ReactNode; headerActions: React.ReactNode; lookedStepKey: string | null }) => (
     <section aria-label="chat" data-looked={lookedStepKey ?? ""}>
       {headerActions}
@@ -60,7 +61,7 @@ vi.mock("@multica/views/window/task-view", () => ({
 vi.mock("@multica/views/window/studio-task", async (original) => ({
   ...(await original<object>()),
   AgentBar: () => <div data-testid="agent-bar" />,
-  StepActions: () => <button>end the step</button>,
+  StepActions: ({ looking }: { looking: boolean }) => (looking ? null : <button>end the step</button>),
 }));
 vi.mock("./tools", () => ({
   ChangesTool: () => <div data-testid="tool">changes</div>,
@@ -82,7 +83,7 @@ const lit = () => [...document.querySelectorAll("[data-rail][aria-pressed=true]"
 const tool = () => screen.queryByTestId("tool")?.textContent ?? null;
 
 beforeEach(() => {
-  Object.assign(at, { guest: false, kind: "document", pulls: [], terminals: [], beside: null });
+  Object.assign(at, { guest: false, waits: false, kind: "document", pulls: [], terminals: [], beside: null });
   at.push.mockClear();
   useStudioStore.setState({ layouts: {}, browserChat: {} });
   useStudioPage.setState({ shown: "view", at: null, look: null, slot: null, page: null, files: {} });
@@ -114,6 +115,23 @@ describe("studio page", () => {
     fireEvent.click(rail("sheet"));
     view.rerender(page({ id: "i-10" }, "wf-2"));
     expect(lit()).toEqual(["view"]);
+  });
+
+  it("opens a task that waits for the person on its step, whatever was shown before", () => {
+    const first = render(page());
+    fireEvent.click(rail("sheet"));
+    first.unmount();
+    const again = render(page());
+    expect(lit()).toEqual(["sheet"]);
+    again.unmount();
+    at.waits = true;
+    const view = render(page());
+    expect(lit()).toEqual(["view"]);
+    // What is asked for while it is open stays.
+    fireEvent.click(rail("terminal"));
+    expect(tool()).toBe("terminal");
+    view.rerender(page({ id: "i-2" }));
+    expect([tool(), lit()]).toEqual([null, ["view"]]);
   });
 
   it("folds the viewer from its lit button, and brings it back from any", () => {

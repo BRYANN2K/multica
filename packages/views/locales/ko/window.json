@@ -212,7 +212,8 @@
     "bar_notes_other": "페이지 메모 {{count}}개",
     "empty_title": "이 스튜디오에는 열린 작업이 없습니다",
     "empty_hint": "새 작업은 여기에서 시작합니다. 지도를 열어 워크플로를 볼 수도 있습니다.",
-    "new_task": "새 작업"
+    "new_task": "새 작업",
+    "more": "추가 작업"
   },
   "rail": {
     "label": "도구",

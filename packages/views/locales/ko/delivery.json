@@ -72,6 +72,7 @@
   "version": {
     "prepare": "버전 준비",
     "promote": "{{branch}}(으)로 승격",
+    "promote_named": "{{name}}(으)로 승격",
     "promote_question": "이 버전을 {{branch}}(으)로 올릴까요?",
     "prepare_lead": "버전 전체에 작업 하나가 만들어집니다. 동의하기 전에는 아무것도 나가지 않습니다.",
     "unreadable": "이 프로젝트의 버전을 읽을 수 없습니다.",
@@ -139,6 +140,8 @@
     "gathers": "작업이 모이는 곳",
     "arrives": "다음, {{number}}번째",
     "step_at": "{{branch}}에 도착할 때의 단계",
+    "branch_name": "{{branch}}을(를) 부르는 이름, 예: prod",
+    "branch_name_placeholder": "이름",
     "no_step": "단계 유지",
     "optional_of": "{{branch}}은(는) 선택",
     "optional": "선택",

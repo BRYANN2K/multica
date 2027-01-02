@@ -223,6 +223,16 @@ function PointFields({ draft, point, index, edit, canEdit }: { draft: Draft; poi
         )}
       />
 
+      {fields.length > 0 && (
+        <div className="space-y-1">
+          <label className="flex items-center justify-between gap-3 text-body">
+            {t(($) => $.editor.first_step_done)}
+            <Switch size="sm" checked={!!point.first_step_done} disabled={!canEdit} onCheckedChange={(on) => patch({ first_step_done: on || undefined }, "first-step")} />
+          </label>
+          <p className="text-caption text-muted-foreground">{t(($) => $.editor.first_step_done_note)}</p>
+        </div>
+      )}
+
       <label className="flex items-center justify-between gap-3 text-body">
         {t(($) => $.editor.audit)}
         <Switch size="sm" checked={!!point.audit} disabled={!canEdit} onCheckedChange={(on) => patch({ audit: on ? { areas: [] } : undefined }, "audit")} />

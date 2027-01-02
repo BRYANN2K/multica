@@ -72,6 +72,7 @@
   "version": {
     "prepare": "Preparar una versión",
     "promote": "Promover a {{branch}}",
+    "promote_named": "Promover a {{name}}",
     "promote_question": "¿Pasamos esta versión a {{branch}}?",
     "prepare_lead": "Se crea una sola tarea para toda la versión. Nada sale sin su acuerdo.",
     "unreadable": "No se pudieron leer las versiones de este proyecto.",
@@ -144,6 +145,8 @@
     "gathers": "El trabajo llega a",
     "arrives": "Luego, parada {{number}}",
     "step_at": "Paso al llegar a {{branch}}",
+    "branch_name": "Cómo se llama {{branch}}, por ejemplo prod",
+    "branch_name_placeholder": "Nombre",
     "no_step": "Conserva su paso",
     "optional_of": "{{branch}} es opcional",
     "optional": "Opcional",

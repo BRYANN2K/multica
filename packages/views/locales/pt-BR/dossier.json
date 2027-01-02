@@ -43,7 +43,9 @@
     "contract_new": "Novo campo",
     "contract_remove": "Remover {{name}}",
     "contract_key": "Preenchido pela parte do dossiê com a chave “{{key}}”.",
-    "contract_invalid": "Cada campo precisa de um nome e de uma chave própria."
+    "contract_invalid": "Cada campo precisa de um nome e de uma chave própria.",
+    "first_step_done": "Escrevê-la conclui a primeira etapa",
+    "first_step_done_note": "Com os campos respondidos, a tarefa começa na etapa seguinte."
   },
   "kind": {
     "text": "Texto",
@@ -203,7 +205,11 @@
     "link_remove": "Remover {{url}}",
     "project": "Projeto",
     "project_choose": "Escolher um projeto",
-    "send": "Criar a tarefa"
+    "send": "Criar a tarefa",
+    "attach": "Anexar",
+    "file": "Adicionar arquivos",
+    "person": "Quem assume: {{name}}",
+    "person_choose": "Escolher quem assume"
   },
   "view": {
     "none": "Esta tarefa não tem dossiê",

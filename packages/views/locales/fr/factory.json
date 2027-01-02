@@ -275,7 +275,9 @@
     "own_name_note": "Les listes hors de l’usine gardent le nom et l’icône du statut.",
     "own_icon_reset": "Reprendre l’icône du statut",
     "lane_letter": "Lettre de {{name}}",
-    "lane_upkeep": "Pour ce que trouvent les automatisations"
+    "lane_upkeep": "Pour ce que trouvent les automatisations",
+    "replies": "Réponses rapides",
+    "replies_note": "Une par ligne, six au plus. Affichées au-dessus de la zone de message à cette étape ; un clic envoie les mots."
   },
   "changes": {
     "title": "Ce qui change",
@@ -303,7 +305,8 @@
     "passing": "Ce que devient une tâche transmise",
     "view": "{{name}} : ce qu’affiche le centre",
     "starting_points": "Points de départ modifiés",
-    "own_name": "{{name}} : nom ou icône ici"
+    "own_name": "{{name}} : nom ou icône ici",
+    "replies": "{{name}} : réponses rapides"
   },
   "problems": {
     "name": "Donnez un nom à l’usine.",

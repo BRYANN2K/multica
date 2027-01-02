@@ -5,17 +5,17 @@
  * and permissions. Where it cannot be done from here, it says so and leads to
  * the pull request.
  */
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useIssueWorkflows } from "@multica/core/issue-workflows";
 import type { GitHubPullRequest, Issue } from "@multica/core/types";
 import { buttonVariants } from "@multica/ui/components/ui/button";
-import { ExternalLink } from "@multica/ui/icons";
+import { ExternalLink, GitMerge } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { useT } from "../i18n";
 import { usePlanHost } from "../projects/components/plan/plan-host";
 import { usePlan } from "../projects/components/plan/use-plan";
-import { MergeButton } from "./merge-button";
+import { MergeButton, useMergeLabel } from "./merge-button";
 import { useTrainMerge } from "./use-train-merge";
 
 function Outside({ pull, said, className }: { pull: GitHubPullRequest; said: string; className?: string }) {
@@ -34,13 +34,14 @@ function Outside({ pull, said, className }: { pull: GitHubPullRequest; said: str
 interface Props {
   issue: Issue;
   pull: GitHubPullRequest;
-  /** In a header there is room for the button only: the reason is its tooltip. */
+  /** In a header there is room for the button only: the reason is read on it. */
   compact?: boolean;
   /** What the merge does, where it is more than a merge. */
   label?: string;
+  icon?: ReactNode;
 }
 
-function Train({ issue, pull, compact, label: says }: Props) {
+function Train({ issue, pull, compact, label: says, icon }: Props) {
   const { t } = useT("window");
   const wsId = useWorkspaceId();
   const base = usePlan(wsId);
@@ -61,7 +62,8 @@ function Train({ issue, pull, compact, label: says }: Props) {
     projectId: issue.project_id,
     onMerged: () => {},
   });
-  const label = says ? says : merge.target ? t(($) => $.task.merge_into, { branch: merge.target }) : undefined;
+  const into = useMergeLabel(merge);
+  const label = says ?? into;
   if (!merge.offered) {
     return (
       <Outside
@@ -71,17 +73,14 @@ function Train({ issue, pull, compact, label: says }: Props) {
       />
     );
   }
+  // Why it cannot be merged is never cut: whole where there is room or something failed, else on the button.
+  const aside = compact && !merge.failed;
   return (
     <>
       {merge.note && (
-        <span
-          title={compact && typeof merge.note === "string" ? merge.note : undefined}
-          className={cn("min-w-0 text-caption text-muted-foreground", compact ? "max-w-64 truncate" : "order-last basis-full")}
-        >
-          {merge.note}
-        </span>
+        <span className={cn("text-caption text-muted-foreground", aside ? "sr-only" : compact ? "shrink-0" : "order-last min-w-0 basis-full")}>{merge.note}</span>
       )}
-      <MergeButton merge={merge} label={label} />
+      <MergeButton merge={merge} label={label} icon={icon ?? <GitMerge />} compact={compact} />
     </>
   );
 }

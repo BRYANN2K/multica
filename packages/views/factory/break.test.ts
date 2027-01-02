@@ -171,6 +171,17 @@ describe("editing", () => {
     expect(redo(history).present).toBe(moved);
   });
 
+  it("keeps a step's quick replies, one a line, and clears them by saying none", () => {
+    const saved = fixtureWorkflow({ steps: 3 });
+    saved.steps.find((s) => s.status_key === "s1")!.replies = ["Show me"];
+    const start = draftOf(saved);
+    const typed = (replies: string[]) => ({ ...start, steps: start.steps.map((s) => (s.status_key === "s1" ? { ...s, replies } : s)) });
+    expect(changes(start, typed(["Show me ", ""]))).toEqual([]);
+    expect(changes(start, typed(["Show me", "Stop"]))).toEqual([{ kind: "replies", key: "s1" }]);
+    expect(writeOf(typed([" Show me", "Show me", "Stop", ""])).steps).toContainEqual(expect.objectContaining({ status_key: "s1", replies: ["Show me", "Stop"] }));
+    expect(writeOf(typed([])).steps).toContainEqual(expect.objectContaining({ status_key: "s1", replies: [] }));
+  });
+
   it("names a step in its workflow only, keeps the name when nothing else changed, and clears it", () => {
     const saved = fixtureWorkflow({ steps: 3 });
     saved.steps.find((s) => s.status_key === "s1")!.name = "First look";

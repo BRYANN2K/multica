@@ -228,7 +228,8 @@
     "bar_notes_other": "{{count}} notes sur la page",
     "empty_title": "Aucune tâche ouverte dans ce studio",
     "empty_hint": "Une nouvelle tâche commence ici, ou ouvrez la carte de l’usine.",
-    "new_task": "Nouvelle tâche"
+    "new_task": "Nouvelle tâche",
+    "more": "Plus d’actions"
   },
   "rail": {
     "label": "Outils",

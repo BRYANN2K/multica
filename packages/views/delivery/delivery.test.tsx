@@ -153,6 +153,24 @@ describe("passing a task on", () => {
       if (question) expect(screen.getByText(question)).toBeDefined();
     });
 
+    it("keeps the main action and the way back in the header, and the rest in one menu", async () => {
+      const onNewTask = vi.fn();
+      const came = { readLinks: async () => ({ ...NO_LINKS, supported: true, came_from: [link({ source: linkIssue(7), target: linkIssue(1) })] }) };
+      show(<StepActions issue={issueOf()} onNewTask={onNewTask} />, came, options);
+      await screen.findByRole("button", { name: "Pass on to Übergabe" }, TEXT);
+      expect(screen.getAllByRole("button").map((button) => button.textContent || button.getAttribute("aria-label"))).toEqual(["More actions", "Send back to Entwurf", "Pass on to Übergabe"]);
+      fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+      expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual(["Stop", "Go back with a question...", "New task"]);
+      fireEvent.click(screen.getByRole("menuitem", { name: "New task" }));
+      expect(onNewTask).toHaveBeenCalledOnce();
+      cleanup();
+      // Where tasks are born the new one has its own button, and nothing is left for a menu.
+      show(<StepActions issue={issueOf()} onNewTask={onNewTask} birthplace />, {}, { ...options, runs: false });
+      await screen.findByRole("button", { name: "Pass on to Übergabe" }, TEXT);
+      expect(screen.getByRole("button", { name: "New task" })).toBeDefined();
+      expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
+    });
+
     it("sends on a task nobody holds, and only that one", async () => {
       const updateIssue = vi.fn(async (_id: string, patch: object) => ({ ...issueOf(), ...patch }));
       const steps = [{ key: "a0", name: "Anfang", handler: { type: "none", id: null } }, ...options.steps!];
@@ -497,6 +515,16 @@ describe("the roads", () => {
     expect(first.value).toBe("mine");
     fireEvent.click(screen.getByRole("button", { name: "Take theirs" }));
     expect(screen.getByLabelText<HTMLInputElement>("Road 1: Name").value).toBe("Renamed");
+  });
+
+  it("says what people call arriving on a branch", async () => {
+    const update = vi.fn(async (_p: string, _r: string, data: object) => ({ ...resource(), ...data }));
+    show(roads, {}, { role: "owner", api: { listProjectResources: () => ({ resources: [resource()], total: 1 }), updateProjectResource: update as never } });
+    const name = await screen.findByLabelText<HTMLInputElement>("Road 1: What arriving on online is called, such as prod", {}, TEXT);
+    fireEvent.change(name, { target: { value: "prod" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(update).toHaveBeenCalled());
+    expect(update.mock.calls[0]![2]).toMatchObject({ resource_ref: { release_roads: [{ branches: [{ branch: "work" }, { branch: "online", name: "prod" }] }] } });
   });
 
   it("is read only for whoever does not manage the project", async () => {

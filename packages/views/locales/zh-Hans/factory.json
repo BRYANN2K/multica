@@ -260,7 +260,9 @@
     "own_name_note": "工厂之外的列表仍显示状态的名称和图标。",
     "own_icon_reset": "使用状态的图标",
     "lane_letter": "{{name}} 的字母",
-    "lane_upkeep": "用于自动化发现的事项"
+    "lane_upkeep": "用于自动化发现的事项",
+    "replies": "快捷回复",
+    "replies_note": "每行一条，最多六条。显示在此步骤的消息框上方，点击即发送。"
   },
   "changes": {
     "title": "更改内容",
@@ -288,7 +290,8 @@
     "passing": "移交后的任务如何处理",
     "view": "{{name}}：中间显示的内容",
     "starting_points": "起点已修改",
-    "own_name": "{{name}}：此处的名称或图标"
+    "own_name": "{{name}}：此处的名称或图标",
+    "replies": "{{name}}：快捷回复"
   },
   "problems": {
     "name": "请给工厂命名。",

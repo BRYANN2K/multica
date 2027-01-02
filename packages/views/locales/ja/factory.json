@@ -260,7 +260,9 @@
     "own_name_note": "ファクトリーの外の一覧では、ステータスの名前とアイコンのままです。",
     "own_icon_reset": "ステータスのアイコンを使う",
     "lane_letter": "{{name}}の文字",
-    "lane_upkeep": "自動化が見つけたもの向け"
+    "lane_upkeep": "自動化が見つけたもの向け",
+    "replies": "クイック返信",
+    "replies_note": "1行に1つ、最大6つ。このステップのメッセージ欄の上に表示され、クリックで送信されます。"
   },
   "changes": {
     "title": "変更内容",
@@ -288,7 +290,8 @@
     "passing": "引き継いだタスクの扱い",
     "view": "{{name}}：中央の表示",
     "starting_points": "開始のしかたを変更",
-    "own_name": "{{name}}: ここでの名前またはアイコン"
+    "own_name": "{{name}}: ここでの名前またはアイコン",
+    "replies": "{{name}}：クイック返信"
   },
   "problems": {
     "name": "ファクトリーに名前を付けてください。",

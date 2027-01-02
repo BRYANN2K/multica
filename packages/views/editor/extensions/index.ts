@@ -82,6 +82,7 @@ import {
   ToggleSummaryExtension,
 } from "./toggle";
 import { MoveBlockExtension } from "./move-block";
+import type { LineMark } from "@multica/core/dossier";
 import { HeadingMarkExtension } from "./heading-mark";
 import { TaskPrefixChipExtension } from "./task-prefix-chip";
 import { createIssueHashMentionExtension } from "./issue-mention-suggestion";
@@ -187,6 +188,8 @@ export interface EditorExtensionsOptions {
    * history comes from Yjs so undo only reverts this user's changes.
    */
   collaboration?: EditorCollaboration;
+  /** The reader's words for the marks a dossier's lines carry. */
+  sayDossierMark?: (mark: LineMark) => string;
   /** Draw attachments as marks, for a host that lists them in a row outside the text. */
   attachmentRow?: boolean;
 }
@@ -260,7 +263,7 @@ export function createEditorExtensions(
     ToggleContentExtension,
     MoveBlockExtension,
     TaskPrefixChipExtension,
-    HeadingMarkExtension,
+    HeadingMarkExtension.configure({ say: options.sayDossierMark }),
     Markdown.configure({ ...MARKDOWN_OPTIONS, marked: createMarkedInstance() }),
     // Make Cmd+C / Cmd+X / drag write Markdown source to clipboard text/plain
     // so users can copy rich content out as the original Markdown.

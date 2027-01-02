@@ -66,6 +66,11 @@ function mount({ points = POINTS, locale = "en", role = "member", startKey, over
 
 const message = () => screen.findByRole("textbox", { name: "editor: First message" });
 const type = async (text: string) => fireEvent.change(await message(), { target: { value: text } });
+/** The box itself holds words, a model and the send: the rest is in its menu. */
+const attach = async (name: string | RegExp) => {
+  fireEvent.click(screen.getByRole("button", { name: "Attach" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name }));
+};
 const send = () => screen.getByRole("button", { name: "Create the task" });
 
 describe("the ways to begin", () => {
@@ -183,7 +188,7 @@ describe("sending", () => {
   it("carries the outside issues, and refuses what is no web address", async () => {
     const { server, onCreated } = mount();
     await type("See these");
-    fireEvent.click(screen.getByRole("button", { name: "Link an issue from another tool" }));
+    await attach("Link an issue from another tool");
     const link = screen.getByRole("textbox", { name: "Link an issue from another tool" });
     fireEvent.change(link, { target: { value: "javascript:alert(1)" } });
     fireEvent.keyDown(link, { key: "Enter" });
@@ -194,6 +199,27 @@ describe("sending", () => {
     fireEvent.click(send());
     await waitFor(() => expect(onCreated).toHaveBeenCalledOnce());
     expect(server.created[0]!.description).toBe("See these\n\n- https://example.com/ABC-212");
+  });
+
+  it("says who takes it only once somebody is chosen", async () => {
+    mount();
+    await message();
+    expect(screen.getByRole("button", { name: "Attach" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Link an issue from another tool" })).toBeNull();
+    await attach(/Who takes it|Choose who takes it/);
+    expect(await screen.findByRole("button", { name: /Unassigned|No assignee/ })).toBeTruthy();
+  });
+
+  it("names the model of the next step where writing the task is the whole first one", async () => {
+    const setting = { provider: "claude", model: "atlas", thinking_level: "" };
+    const { server, onCreated } = mount({ points: [{ key: "quick", name: "Quick", fields: [{ key: "what", label: "What" }], first_step_done: true }], startKey: "quick" });
+    fireEvent.change(await screen.findByRole("textbox", { name: /What/ }), { target: { value: "A word" } });
+    const [draftKey] = Object.keys(useStartDraftStore.getState().drafts);
+    act(() => useStartDraftStore.getState().edit(draftKey!, { model: { stepKey: "talk", setting } }));
+    fireEvent.click(send());
+    await waitFor(() => expect(onCreated).toHaveBeenCalledOnce());
+    // Chosen for a step this task does not run.
+    expect((server.created[0] as { start: object }).start).not.toHaveProperty("model_settings");
   });
 
   it("is done from the keyboard", async () => {

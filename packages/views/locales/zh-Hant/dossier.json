@@ -43,7 +43,9 @@
     "contract_new": "新欄位",
     "contract_remove": "移除 {{name}}",
     "contract_key": "由鍵為「{{key}}」的部分填入。",
-    "contract_invalid": "每個欄位都需要名稱和獨立的鍵。"
+    "contract_invalid": "每個欄位都需要名稱和獨立的鍵。",
+    "first_step_done": "寫下它即完成第一步",
+    "first_step_done_note": "填寫完各項後，任務從下一步開始。"
   },
   "kind": {
     "text": "文字",
@@ -203,7 +205,11 @@
     "link_remove": "移除 {{url}}",
     "project": "專案",
     "project_choose": "選擇專案",
-    "send": "建立任務"
+    "send": "建立任務",
+    "attach": "附加",
+    "file": "新增檔案",
+    "person": "由誰接手：{{name}}",
+    "person_choose": "選擇由誰接手"
   },
   "view": {
     "none": "此任務沒有檔案",

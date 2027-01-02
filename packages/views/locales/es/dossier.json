@@ -43,7 +43,9 @@
     "contract_new": "Nuevo campo",
     "contract_remove": "Quitar {{name}}",
     "contract_key": "Lo rellena la parte del dosier con la clave «{{key}}».",
-    "contract_invalid": "Cada campo necesita un nombre y una clave propia."
+    "contract_invalid": "Cada campo necesita un nombre y una clave propia.",
+    "first_step_done": "Escribirla completa el primer paso",
+    "first_step_done_note": "Con sus campos respondidos, la tarea empieza en el paso siguiente."
   },
   "kind": {
     "text": "Texto",
@@ -203,7 +205,11 @@
     "link_remove": "Quitar {{url}}",
     "project": "Proyecto",
     "project_choose": "Elegir un proyecto",
-    "send": "Crear la tarea"
+    "send": "Crear la tarea",
+    "attach": "Adjuntar",
+    "file": "Añadir archivos",
+    "person": "Quién la toma: {{name}}",
+    "person_choose": "Elegir quién la toma"
   },
   "view": {
     "none": "Esta tarea no tiene dosier",

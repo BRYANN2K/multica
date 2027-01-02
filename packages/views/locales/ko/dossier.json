@@ -43,7 +43,9 @@
     "contract_new": "새 항목",
     "contract_remove": "{{name}} 제거",
     "contract_key": "키가 “{{key}}”인 섹션의 내용이 들어갑니다.",
-    "contract_invalid": "각 항목에는 이름과 고유한 키가 필요합니다."
+    "contract_invalid": "각 항목에는 이름과 고유한 키가 필요합니다.",
+    "first_step_done": "작성하면 첫 단계가 끝남",
+    "first_step_done_note": "항목에 답하면 작업은 다음 단계에서 시작합니다."
   },
   "kind": {
     "text": "텍스트",
@@ -203,7 +205,11 @@
     "link_remove": "{{url}} 제거",
     "project": "프로젝트",
     "project_choose": "프로젝트 고르기",
-    "send": "작업 만들기"
+    "send": "작업 만들기",
+    "attach": "첨부",
+    "file": "파일 추가",
+    "person": "담당: {{name}}",
+    "person_choose": "담당자 선택"
   },
   "view": {
     "none": "이 작업에는 문서가 없습니다",

@@ -12,6 +12,7 @@ import { IconButton } from "@multica/ui/components/common/icon-button";
 import { Button } from "@multica/ui/components/ui/button";
 import { Checkbox } from "@multica/ui/components/ui/checkbox";
 import { Input } from "@multica/ui/components/ui/input";
+import { Textarea } from "@multica/ui/components/ui/textarea";
 import { ArrowLeft, ArrowRight, Trash2 } from "@multica/ui/icons";
 import { ColorPicker, COLOR_PICKER_PRESETS } from "../common/color-picker";
 import { useT } from "../i18n";
@@ -32,6 +33,10 @@ import { StepIconFold } from "./icon-picker";
 import type { FactoryStepModel, StatusInfo } from "./model";
 import { FactorySelect } from "./select";
 import { StepGlyph } from "./step-glyph";
+
+/** The server's limits. */
+const MAX_STEP_REPLIES = 6;
+const MAX_STEP_REPLY_LENGTH = 80;
 
 const RETURN_LIMITS = [1, 2, 3, 5, 10];
 
@@ -247,6 +252,18 @@ export function StepEditor({ draft, step, model, status, edit, canEdit, workflow
           ]}
         />
       </Section>
+
+      {handoffStep && (
+        <Section label={t(($) => $.editor.replies)} note={t(($) => $.editor.replies_note)}>
+          <Textarea
+            value={(step.replies ?? []).join("\n")}
+            rows={3}
+            disabled={!canEdit}
+            aria-label={t(($) => $.editor.replies)}
+            onChange={(e) => change({ replies: e.target.value.split("\n").slice(0, MAX_STEP_REPLIES).map((line) => line.slice(0, MAX_STEP_REPLY_LENGTH)) }, `replies:${key}`)}
+          />
+        </Section>
+      )}
 
       {place >= 0 && (
         <>

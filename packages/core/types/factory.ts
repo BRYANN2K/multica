@@ -70,6 +70,8 @@ export interface FactoryStepFields {
    * false: an agent cannot take a task past the step (`waits_for_person`).
    */
   optional?: boolean;
+  /** Ready-made messages to the step's agent, offered above the chat box. */
+  replies?: string[];
 }
 
 export type FactoryStep = IssueWorkflowStep & FactoryStepFields;

@@ -6,7 +6,8 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { projectPipelineOptions } from "@multica/core/factory/queries";
 import { useWorkspaceId } from "@multica/core/hooks";
-import { projectStudio, resolveProjectWorkflow } from "@multica/core/issue-workflows";
+import { workflowForLane } from "@multica/core/factory/task-steps";
+import { projectStudio, resolveProjectWorkflow, workflowNextStatus } from "@multica/core/issue-workflows";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import type { FactoryStep, FactoryWorkflow, IssueAssigneeType, Project, ProjectStudio, StartingPoint } from "@multica/core/types";
 import { useStudioList, type Studio } from "../window/studio/use-studios";
@@ -27,17 +28,25 @@ export function firstStep(workflow: FactoryWorkflow, laneKey: string | undefined
   return workflow.steps.find((s) => s.status_key !== "backlog" && !isParked(s.status_key) && (!lane || !s.lane_keys?.length || s.lane_keys.includes(lane)));
 }
 
+/** The step a task made from this starting point begins on: the next one where writing it is the whole first step. */
+export function beginsOn(workflow: FactoryWorkflow, point: StartingPoint | undefined, { isParked, categoryOf }: Pick<ReturnType<typeof useIssueStatuses>, "isParked" | "categoryOf">): FactoryStep | undefined {
+  const first = firstStep(workflow, point?.lane_key, isParked);
+  if (!first || !point?.first_step_done) return first;
+  const next = workflowNextStatus(workflowForLane(workflow, point.lane_key, first.status_key), first.status_key, categoryOf);
+  return workflow.steps.find((s) => s.status_key === next) ?? first;
+}
+
 export function useFirstHandler(workflow: FactoryWorkflow, point: StartingPoint | undefined): { type: IssueAssigneeType; id: string } | null {
-  const { isParked } = useIssueStatuses(useWorkspaceId());
-  const handler = firstStep(workflow, point?.lane_key, isParked)?.handler;
+  const statuses = useIssueStatuses(useWorkspaceId());
+  const handler = beginsOn(workflow, point, statuses)?.handler;
   if (!handler?.id || (handler.type !== "agent" && handler.type !== "squad" && handler.type !== "member")) return null;
   return { type: handler.type, id: handler.id };
 }
 
 /** The first agent a new task meets on its lane: who reads what is written at the start. */
 export function useFirstAgent(workflow: FactoryWorkflow, point: StartingPoint | undefined): { type: IssueAssigneeType; id: string; stepKey: string } | null {
-  const { isParked } = useIssueStatuses(useWorkspaceId());
-  const first = firstStep(workflow, point?.lane_key, isParked);
+  const statuses = useIssueStatuses(useWorkspaceId());
+  const first = beginsOn(workflow, point, statuses);
   const lane = point?.lane_key ?? workflow.default_lane_key ?? workflow.lanes?.[0]?.key;
   for (const step of workflow.steps.slice(first ? workflow.steps.indexOf(first) : 0)) {
     const { type, id } = step.handler;

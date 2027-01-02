@@ -53,7 +53,7 @@ import { useDocCollab, type DocCollaborator } from "../../docs/components/use-do
 import { composerFocusFor } from "./composer-focus";
 import { ImageReplyContext, ReplyComposer, useImageReply } from "../../editor/image-reply";
 import { PreviewBack, usePreviewDock } from "../../editor/preview-dock";
-import { ContentEditor, ReadonlyContent, type ContentEditorRef, useFileDropZone, FileDropOverlay, useEditorUpload, PreviewSequenceProvider, collectPreviewSequence, ImageThumbnailsProvider } from "../../editor";
+import { ContentEditor, type ContentEditorRef, useFileDropZone, FileDropOverlay, useEditorUpload, PreviewSequenceProvider, collectPreviewSequence, ImageThumbnailsProvider } from "../../editor";
 import type { ImageSequenceBlock } from "@multica/core/attachments/image-sequence";
 import { FileUploadButton } from "@multica/ui/components/common/file-upload-button";
 import {
@@ -175,7 +175,7 @@ import { useFeatureEnabled } from "@multica/core/config";
 import { PLUGINS_V1_FLAG } from "@multica/core/feature-flags";
 import { DeliverablesSection } from "./deliverables/deliverables-section";
 import { CriteriaSection } from "./criteria/criteria-section";
-import { DescriptionReading, useDescriptionReading } from "./criteria/description-reading";
+import { DescriptionReading, ReadonlyDescription, useDescriptionReading } from "./criteria/description-reading";
 import { IssueAppsSection } from "./issue-apps-section";
 import { DeliverablesOverview } from "./deliverables/deliverables-overview";
 import { IssueTreeDialog } from "./issue-tree-dialog";
@@ -5131,7 +5131,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
                     />
                   )}
                   {guest ? !descAsRead && (
-                    <ReadonlyContent
+                    <ReadonlyDescription
                       content={issue.description ?? ""}
                       attachments={descEditorAttachments}
                       attachmentsLoading={issueAttachmentsLoading}

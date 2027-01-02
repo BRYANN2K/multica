@@ -49,6 +49,7 @@
   "merge": {
     "merge": "Merge",
     "hold": "Hold to merge",
+    "hold_hint": "Press and hold.",
     "failed": "The merge did not start. Try again.",
     "busy": "A merge is already running on this repository.",
     "plan_failed": "The merge could not be prepared.",

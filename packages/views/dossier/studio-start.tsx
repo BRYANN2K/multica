@@ -32,7 +32,7 @@ import { StartModelChip } from "../model-setting";
 import { ViewEmpty, ViewFailed, ViewLoading } from "../window/task-view/shell";
 import { StartCards, StartFields } from "./start-cards";
 import { StartComposer, type StartComposerRef } from "./start-composer";
-import { firstStep, projectsOf, startingPoint, useFirstAgent, useFirstHandler } from "./use-studio";
+import { beginsOn, firstStep, projectsOf, startingPoint, useFirstAgent, useFirstHandler } from "./use-studio";
 
 export interface StudioStartProps {
   /** The studio's workflow. */
@@ -75,7 +75,8 @@ function Start({ workflow, projects, projectId, startKey, onCreated, className }
   const { t } = useT("dossier");
   const wsId = useWorkspaceId();
   const stepName = useStepLabel(wsId, workflow);
-  const { isParked } = useIssueStatuses(wsId);
+  const statuses = useIssueStatuses(wsId);
+  const { isParked } = statuses;
   const { getActorName } = useActorName();
   const draft = useStartDraftStore((s) => s.drafts[workflow.id]) ?? BLANK;
   const edit = useStartDraftStore((s) => s.edit);
@@ -100,7 +101,7 @@ function Start({ workflow, projects, projectId, startKey, onCreated, className }
   };
   const write = (patch: Parameters<typeof edit>[1]) => edit(workflow.id, asked ? { startKey: asked, ...patch } : patch);
 
-  const first = firstStep(workflow, point?.lane_key, isParked)?.status_key;
+  const first = beginsOn(workflow, point, statuses)?.status_key;
   // Whoever is chosen takes the first step; else the first agent its own.
   const worker = draft.assignee ?? reader;
   const worksOn = (draft.assignee ? first : reader?.stepKey) ?? "";
@@ -197,7 +198,6 @@ function Start({ workflow, projects, projectId, startKey, onCreated, className }
                 who={worker}
                 value={model?.setting}
                 onChange={(setting) => write({ model: setting && { stepKey: worksOn, setting } })}
-                className="max-w-36"
               />
             }
             sending={starting.pending}

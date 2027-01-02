@@ -49,6 +49,7 @@
   "merge": {
     "merge": "Fusionar",
     "hold": "Mantén para fusionar",
+    "hold_hint": "Mantén pulsado el botón.",
     "failed": "La fusión no se inició. Vuelve a intentarlo.",
     "busy": "Ya hay una fusión en curso en este repositorio.",
     "plan_failed": "No se pudo preparar la fusión.",

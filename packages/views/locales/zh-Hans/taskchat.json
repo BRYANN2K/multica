@@ -48,7 +48,8 @@
     "gone": "{{name}} 已无法运行。你的消息会保留在任务中，不会唤醒任何人。",
     "replying": "回复 {{name}}",
     "cancel_reply": "取消回复",
-    "quick_actions": "快捷操作"
+    "quick_actions": "快捷操作",
+    "replies": "快捷回复"
   },
   "decision": {
     "label": "你的决定",

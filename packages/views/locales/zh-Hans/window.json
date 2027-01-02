@@ -212,7 +212,8 @@
     "bar_notes_other": "{{count}} 条页面批注",
     "empty_title": "此工作室没有未完成的任务",
     "empty_hint": "新任务从这里开始，也可以打开地图查看工作流。",
-    "new_task": "新建任务"
+    "new_task": "新建任务",
+    "more": "更多操作"
   },
   "rail": {
     "label": "工具",

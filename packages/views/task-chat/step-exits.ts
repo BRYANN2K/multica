@@ -74,21 +74,32 @@ export function useStepExits(
   return { next, back, starterOf, target, merge, unmergedCount: pulls.length, pending, view, ends };
 }
 
+/** The branch a version's next promotion arrives on, and what it says: null while the task carries no version. */
+export function useDeparture(issue: Issue, enabled = true) {
+  const { t } = useT("delivery");
+  const wsId = useWorkspaceId();
+  const { data } = useQuery({ ...issueVersionOptions(wsId, issue.id), enabled });
+  const version = enabled ? data?.version : undefined;
+  const stop = version ? versionStops(version.road, version.arrivals).find((one) => one.state === "next") : undefined;
+  if (!stop) return null;
+  return {
+    label: stop.name ? t(($) => $.version.promote_named, { name: stop.name }) : t(($) => $.version.promote, { branch: stop.branch }),
+    question: t(($) => $.version.promote_question, { branch: stop.name ?? stop.branch }),
+  };
+}
+
 /** What the buttons of a step say: what it does, where the step's view or the version on its road tells. */
 export function useExitWords(issue: Issue, { next, back, merge, view }: Pick<ReturnType<typeof useStepExits>, "next" | "back" | "merge" | "view">) {
   const { t } = useT("taskchat");
   const { t: delivery } = useT("delivery");
   const { t: tw } = useT("window");
-  const wsId = useWorkspaceId();
   const stepName = useTaskStepLabel(issue);
-  const { data } = useQuery({ ...issueVersionOptions(wsId, issue.id), enabled: view === "release" });
-  const version = data?.version;
-  const departure = version ? versionStops(version.road, version.arrivals).find((stop) => stop.state === "next")?.branch : undefined;
+  const departure = useDeparture(issue, view === "release");
   const trying = view === "preview";
   return {
     question: merge
       ? departure
-        ? delivery(($) => $.version.promote_question, { branch: departure })
+        ? departure.question
         : tw(($) => $.task.merge_first, { number: merge.number })
       : trying
         ? delivery(($) => $.verdict.question)
@@ -96,7 +107,9 @@ export function useExitWords(issue: Issue, { next, back, merge, view }: Pick<Ret
           ? t(($) => $.decision.question, { step: stepName(next) })
           : t(($) => $.decision.question_back),
     /** Of the merge; its own words when absent. */
-    merge: departure && delivery(($) => $.version.promote, { branch: departure }),
+    merge: departure?.label,
+    /** The merge sends a version on its road. */
+    promotes: !!departure,
     on: !next ? "" : trying ? delivery(($) => $.verdict.fine) : t(($) => $.decision.move, { step: stepName(next) }),
     /** Said beside a button that names no step. */
     onHint: next && trying ? t(($) => $.decision.move, { step: stepName(next) }) : undefined,

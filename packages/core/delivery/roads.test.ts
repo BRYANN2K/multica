@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { advisedRoad, freeRoadKey, roadName, roadProblem, roadRepos, versionStops, type ReleaseRoad } from "./roads";
+import { advisedRoad, freeRoadKey, gatheringBranch, roadName, roadProblem, roadRepos, versionStops, type ReleaseRoad } from "./roads";
+import type { ProjectResource } from "../types";
 import type { VersionArrival } from "./types";
 
 const road = (...branches: ReleaseRoad["branches"]): ReleaseRoad => ({ key: "r", branches });
@@ -16,7 +17,23 @@ const arrival = (branch: string, more: Partial<VersionArrival> = {}): VersionArr
 });
 const states = (r: ReleaseRoad, arrivals: VersionArrival[]) => versionStops(r, arrivals).map((s) => s.state);
 
+describe("gatheringBranch", () => {
+  const resource = (url: string, ...release_roads: ReleaseRoad[]) => ({ resource_type: "github_repo", resource_ref: { url, release_roads } }) as unknown as ProjectResource;
+  const url = "https://github.com/example/Shop";
+
+  it("is the one every road of the repository starts from, and none when they differ", () => {
+    expect(gatheringBranch([resource(url, three, road({ branch: "travail" }, { branch: "en-ligne" }))], "example/shop")).toBe("travail");
+    expect(gatheringBranch([resource(url, three, road({ branch: "autre" }, { branch: "en-ligne" }))], "example/shop")).toBeUndefined();
+    expect(gatheringBranch([resource("https://github.com/example/other", three)], "example/shop")).toBeUndefined();
+  });
+});
+
 describe("versionStops", () => {
+  it("keeps the name people give a stop", () => {
+    const named = roadRepos([{ resource_type: "github_repo", resource_ref: { url: "https://github.com/example/shop", release_roads: [road({ branch: "a" }, { branch: "b", name: "prod" })] } } as unknown as ProjectResource])[0]!.roads[0]!;
+    expect(versionStops(named, [])[1]).toMatchObject({ branch: "b", name: "prod" });
+  });
+
   it("waits for the first stop of a version that has not left", () => {
     expect(states(three, [])).toEqual(["gathered", "next", "ahead"]);
     expect(states(road({ branch: "a" }, { branch: "b" }), [])).toEqual(["gathered", "next"]);
