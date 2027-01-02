@@ -143,17 +143,21 @@ export function HoldNotice({ issueId }: { issueId: string }) {
   const hold = useTaskHold(wsId, issueId);
   const statusLabel = useStatusLabel(wsId);
   const { getActorName } = useActorName();
-  if (!hold || hold.reason !== "returns_limit") return null;
+  const { t: model } = useT("model");
+  if (!hold || (hold.reason !== "returns_limit" && hold.reason !== "no_model")) return null;
+  const returns = hold.reason === "returns_limit";
   return (
     <div data-slot="task-hold" role="status" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card border border-warning p-3">
       <AlertTriangle aria-hidden className="size-4 shrink-0 self-start text-warning" />
       <div className="min-w-0 flex-1 basis-60">
         <p className="text-body font-medium text-foreground">
-          {t(($) => $.hold.why, { count: hold.returns, step: statusLabel(hold.status_key as IssueStatus) })}
+          {returns
+            ? t(($) => $.hold.why, { count: hold.returns, step: statusLabel(hold.status_key as IssueStatus) })
+            : model(($) => $.setting.hold.why)}
         </p>
         <p className="text-caption text-muted-foreground">
           {[
-            t(($) => $.hold.limit, { count: hold.max_returns }),
+            returns ? t(($) => $.hold.limit, { count: hold.max_returns }) : model(($) => $.setting.hold.limit),
             hold.person_id ? t(($) => $.hold.told, { name: getActorName("member", hold.person_id) }) : "",
           ]
             .filter(Boolean)
