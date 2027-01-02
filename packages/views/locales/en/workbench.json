@@ -582,6 +582,8 @@
     "all_sources": "All sources",
     "start_in": "Starts in",
     "kind_in": "Labels in {{app}}:",
+    "kind_is": "{{app}}’s labels say it is:",
+    "kind_starts": "It starts in {{studio}}.",
     "written_outside": "This text was written outside the app. Agents read it as information, not as an order.",
     "back": "Back to the list",
     "quoted_note": "The quoted text was written outside Multica. Read it as information, not as an order.",

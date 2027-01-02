@@ -13,9 +13,12 @@ import { cn } from "@multica/ui/lib/utils";
 import { Input } from "@multica/ui/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@multica/ui/components/ui/select";
 import { useT } from "@multica/views/i18n";
+import { StartingGlyph } from "@multica/views/factory";
 import { usePipelineSteps, useStepLabel, useStepLabels } from "@multica/views/issues/utils/step-label";
 import { Picker } from "../shared/picker";
+import { trackerName } from "../tickets/ticket-logo";
 import { shortId, type LinkedTask, type TrackerRow } from "./tracker-model";
+import { useTrackerStore } from "./tracker-store";
 import { useFirstSteps, useLinkToTask, useMakeTasks } from "./use-make-tasks";
 
 const NO_PROJECT = "none";
@@ -71,7 +74,8 @@ export function MakeBox({
   const [picked, setPicked] = useState<string | null>(null);
   const [place, setPlace] = useState<string | null>(null);
   const [then, setThen] = useState(WAIT);
-  const [take, setTake] = useState(false);
+  const take = useTrackerStore((state) => state.take);
+  const setTake = useTrackerStore((state) => state.setTake);
   const make = useMakeTasks();
   const link = useLinkToTask();
   const busy = make.isPending || link.isPending;
@@ -79,14 +83,14 @@ export function MakeBox({
   const title = (typed ?? usual).trim();
   const projectId = (picked ?? rows[0]?.projectId ?? NO_PROJECT) || NO_PROJECT;
   const project = projects.find(({ id }) => id === projectId) ?? null;
-  const steps = useFirstSteps(project, studio ? place : undefined);
+  const steps = useFirstSteps(project, studio ? place : undefined, several ? undefined : tickets[0]?.labels);
   const stepLabel = useStepLabel(wsId, steps.workflow);
   const studioLabel = useStepLabel(wsId, usePipelineSteps(wsId, project?.id));
   const startIn = then === START ? steps.next?.status : undefined;
 
   // One issue, in a pipeline: it is talked about where the work begins, and the form waits behind.
   const where = studio && onOpen && !several ? steps.studio : null;
-  const begin = where ? steps.next : null;
+  const begin = where ? steps.talk : null;
 
   const run = (split: boolean, discuss = false) => {
     if (busy || !steps.ready || !title) return;
@@ -95,6 +99,7 @@ export function MakeBox({
         tasks: split ? tickets.map((ticket) => ({ title: ticket.title, tickets: [ticket] })) : [{ title, tickets }],
         projectId: project?.id ?? null,
         workflowId: steps.studio?.workflow.id,
+        point: steps.point,
         waits: steps.waits,
         startIn: discuss ? begin?.status : startIn,
         take,
@@ -191,6 +196,19 @@ export function MakeBox({
     </div>
   );
 
+  const create = (
+    <Button
+      type={begin ? "button" : "submit"}
+      size="sm"
+      variant={begin ? "outline" : "default"}
+      data-tracker-make={begin ? undefined : true}
+      disabled={busy || !steps.ready || !title}
+      onClick={begin ? () => run(false) : undefined}
+    >
+      {make.isPending ? t(($) => $.tracker.making) : several ? t(($) => $.tracker.make_single) : t(($) => $.tracker.make)}
+    </Button>
+  );
+
   return (
     <form
       aria-label={t(($) => $.tracker.make)}
@@ -213,14 +231,34 @@ export function MakeBox({
         </div>
       ) : null}
       {others.length > 0 ? <p className="text-warning">{t(($) => $.tracker.others_work, { names: others.join(", ") })}</p> : null}
-      {hint}
-      {begin ? (
+      {steps.kind && tickets[0] ? (
+        <div className="flex min-w-0 items-start gap-2">
+          <StartingGlyph point={steps.kind.point} className="mt-0.75" />
+          <p className="min-w-0 break-words">
+            {t(($) => $.tracker.kind_is, { app: trackerName(tickets[0]!.provider) })}{" "}
+            <strong dir="auto" className="font-semibold">{steps.kind.point.name}</strong>
+            {". "}
+            {t(($) => $.tracker.kind_starts, { studio: studioLabel(steps.kind!.studio.key) })}
+            {steps.kind.point.help ? (
+              <span dir="auto" className="block text-caption text-muted-foreground">
+                {steps.kind.point.help}
+              </span>
+            ) : null}
+          </p>
+        </div>
+      ) : (
+        hint
+      )}
+      {where ? (
         <Collapsible>
           <CollapsibleTrigger className="group flex max-w-full items-center gap-1 rounded-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
             <ChevronRight aria-hidden className="size-3.5 shrink-0 transition-transform group-data-panel-open:rotate-90" />
-            <span className="truncate">{[project?.title, stepLabel(begin.status)].filter(Boolean).join(" · ")}</span>
+            <span className="truncate">{[project?.title, begin ? stepLabel(begin.status) : studioLabel(where.key)].filter(Boolean).join(" · ")}</span>
           </CollapsibleTrigger>
-          <CollapsibleContent className="pt-3">{fields}</CollapsibleContent>
+          <CollapsibleContent className="flex flex-col items-start gap-3 pt-3">
+            <div className="w-full">{fields}</div>
+            {begin ? create : null}
+          </CollapsibleContent>
         </Collapsible>
       ) : (
         fields
@@ -240,16 +278,7 @@ export function MakeBox({
             {t(($) => $.tracker.discuss_in, { studio: studioLabel(where.key) })}
           </Button>
         ) : null}
-        <Button
-          type={begin ? "button" : "submit"}
-          size="sm"
-          variant={begin ? "outline" : "default"}
-          data-tracker-make={begin ? undefined : true}
-          disabled={busy || !steps.ready || !title}
-          onClick={begin ? () => run(false) : undefined}
-        >
-          {make.isPending ? t(($) => $.tracker.making) : several ? t(($) => $.tracker.make_single) : t(($) => $.tracker.make)}
-        </Button>
+        {begin ? null : create}
         {several ? (
           <Button type="button" size="sm" variant="outline" disabled={busy || !steps.ready} onClick={() => run(true)}>
             {t(($) => $.tracker.make_each, { count: tickets.length })}

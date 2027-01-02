@@ -116,19 +116,20 @@ describe("agents menu", () => {
   it("says what each agent does, and leads to each of its places", async () => {
     const { menu } = await open();
     const kit = menu.querySelector<HTMLElement>('[data-studio-agent="kit"]')!;
-    expect(kit).toHaveTextContent("Cart, lot 2");
+    expect(kit).toHaveTextContent("KitMaking, EX-13+2");
     expect(within(kit).getByRole("link", { name: "All discussions: Kit" })).toBeInTheDocument();
     expect(within(kit).getByRole("link", { name: "Agent settings: Kit" })).toHaveAttribute("href", "/acme/agents/kit");
     expect(menu.querySelector('[data-studio-agent="quinn"]')).toHaveTextContent("Idle");
     expect(within(menu).getByRole("link", { name: /^All agents/ })).toHaveAttribute("href", "/acme/agents");
-    expect(within(menu).getByRole("link", { name: "New agent" })).toHaveAttribute("href", "/acme/agents/new");
+    // One line each: no run gets a line of its own.
+    expect(kit.querySelectorAll("[data-menu-line]")).toHaveLength(1);
   });
 
   it("stops one run, and asks before stopping them all", async () => {
     const { menu } = await open();
     fireEvent.click(within(menu).getAllByRole("button", { name: /^Stop EX-13/ })[0]!);
     await waitFor(() => expect(api.cancelTaskById).toHaveBeenCalledWith("r1"));
-    fireEvent.click(within(menu).getByRole("button", { name: "Stop all" }));
+    fireEvent.click(within(menu).getByRole("button", { name: "Pause everything" }));
     expect(await screen.findByRole("alertdialog")).toHaveTextContent("Stop everything?");
   });
 

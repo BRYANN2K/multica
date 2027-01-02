@@ -219,6 +219,11 @@ func (h *Handler) subscribeAutomations() {
 		if aerr != nil || rerr != nil {
 			return
 		}
+		if status, _ := payload["status"].(string); status == "completed" {
+			if err := h.noteSilentRun(context.Background(), autopilotID, runID); err != nil {
+				slog.Warn("automation: run not queued to be summed up", "run_id", runRaw, "error", err)
+			}
+		}
 		if err := h.Queries.ScheduleAutopilotJob(context.Background(), db.ScheduleAutopilotJobParams{
 			ScopeID: autopilotID, SubjectID: runID, DueAt: pgtype.Timestamptz{Time: time.Now(), Valid: true},
 		}); err != nil {
@@ -226,6 +231,31 @@ func (h *Handler) subscribeAutomations() {
 		}
 		h.kickAutomations()
 	})
+}
+
+// noteSilentRun has a run that was asked for findings and reported none summed
+// up like the others, so that its history says it found nothing. One that
+// reported already has its job, which stays as it is.
+func (h *Handler) noteSilentRun(ctx context.Context, autopilotID, runID pgtype.UUID) error {
+	ap, err := h.Queries.GetAutopilot(ctx, autopilotID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil || ap.ExecutionMode != service.ExecutionModeFindings {
+		return err
+	}
+	run, err := h.Queries.GetAutopilotRun(ctx, runID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil || service.DraftOf(run) != nil {
+		return err
+	}
+	_, err = h.Queries.InsertAutopilotJob(ctx, db.InsertAutopilotJobParams{
+		ScopeID: ap.ID, SubjectID: run.ID, Kind: automationJobSettle, WorkspaceID: ap.WorkspaceID, AutopilotID: ap.ID,
+		DueAt: pgtype.Timestamptz{Time: time.Now(), Valid: true},
+	})
+	return err
 }
 
 // stepSubject names one stay of a task on a step, so that it starts a trigger

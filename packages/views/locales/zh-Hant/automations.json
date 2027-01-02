@@ -14,6 +14,7 @@
     "placeholder": "每週五晚上檢查文件是否仍與程式碼一致，並為過時的內容建立任務。",
     "send": "準備自動化",
     "templates": "或從範本開始",
+    "all_templates": "全部範本",
     "by_hand": "自己填寫",
     "not_started": "草稿已建立，但 AI 代理無法開始準備"
   },
@@ -51,7 +52,7 @@
     "other": "任務無法走這條路線。"
   },
   "outcome": {
-    "nothing": "未發現問題",
+    "nothing": "無",
     "over": "超出上限",
     "running": "執行中",
     "failed": "失敗",

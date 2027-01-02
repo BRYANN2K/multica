@@ -8,6 +8,7 @@
     "name": "Name",
     "help": "One line of help",
     "example": "An example",
+    "labels": "Labels in Linear or GitHub that mean it, separated by commas",
     "color": "Color",
     "lane": "Lane it opens",
     "lane_default": "The default lane",

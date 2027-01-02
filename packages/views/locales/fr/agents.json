@@ -1292,5 +1292,16 @@
     "partial_toast": "Mis à jour : {{updated}} ; en échec : {{failed}}. Votre saisie est conservée pour réessayer.",
     "unconfirmed_toast": "Impossible de confirmer le résultat. Vérifiez les variables d'environnement des agents avant de réessayer.",
     "apply_failed_toast": "Échec de la mise à jour des variables d'environnement"
+  },
+  "cards": {
+    "title": "Agents",
+    "lead": "Qui travaille, et avec quel modèle.",
+    "table": "Voir en tableau",
+    "plan_empty": "Quand un plan s’épuise",
+    "backup": "Modèle de secours",
+    "backup_hint": "Chaque agent passe au suivant de sa liste",
+    "backup_count_one": "{{with}} agent sur {{count}}",
+    "backup_count_many": "{{with}} agents sur {{count}}",
+    "backup_count_other": "{{with}} agents sur {{count}}"
   }
 }

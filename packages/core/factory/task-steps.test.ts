@@ -80,6 +80,13 @@ describe("taskSteps", () => {
     expect(states(taskSteps({ steps, status: "a" }))).toEqual(["a:current", "b:optional", "c:upcoming"]);
   });
 
+  it("marks a step its workflow calls optional, ahead and behind", () => {
+    const steps = [step("a"), step("b", { optional: true }), step("c")];
+    expect(states(taskSteps({ steps, status: "a" }))).toEqual(["a:current", "b:optional", "c:upcoming"]);
+    const history = { visited: new Set(["a", "c"]), returns: new Map<string, number>() };
+    expect(states(taskSteps({ steps, status: "c", history }))).toEqual(["a:passed", "b:optional", "c:current"]);
+  });
+
   describe("lanes", () => {
     const lanes = [{ key: "full", name: "Full" }, { key: "short", name: "Short" }];
     const steps = [step("a"), step("b", { lane_keys: ["full"] }), step("c"), step("d", { lane_keys: ["full"] })];

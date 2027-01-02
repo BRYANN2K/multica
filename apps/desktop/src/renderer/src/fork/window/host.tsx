@@ -125,6 +125,7 @@ function useHost(framed: boolean): WindowHost {
   const client = useQueryClient();
   const url = useActiveTabUrl() ?? "/";
   const group = useActiveGroup();
+  const projectId = group?.projectId ?? null;
   const looseTools = group ? toolSessionsOf(group).filter((tab) => !tab.projectId).length : 0;
   const { canonicalId, issue } = useCanonicalIssue(wsId, issueRefOf(url) ?? "");
   const { data: agents = NO_AGENTS } = useQuery({ ...agentListOptions(wsId), enabled: !!wsId });
@@ -158,13 +159,14 @@ function useHost(framed: boolean): WindowHost {
   return useMemo<WindowHost>(
     () => ({
       place,
+      projectId,
       open: (target, how) => openTarget(target, how, { wsId, client, framed }),
       terminals,
       stopTerminal,
       looseTools,
       tools,
     }),
-    [place, terminals, wsId, client, framed, looseTools, tools],
+    [place, projectId, terminals, wsId, client, framed, looseTools, tools],
   );
 }
 

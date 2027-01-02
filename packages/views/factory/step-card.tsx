@@ -189,7 +189,7 @@ export const StepCard = memo(function StepCard({
   const laneKeys = step.lanes.length ? step.lanes : Object.keys(letters);
   const label = t(($) => $.map.step_summary, {
     name: step.status.name,
-    who: who(step, context.me),
+    who: [who(step, context.me), step.step.optional && step.step.condition].filter(Boolean).join(", "),
     tasks: t(($) => $.map.tasks, { count: live?.total ?? 0 }),
   });
   const mark = modelProvider && onModel && (
@@ -209,7 +209,7 @@ export const StepCard = memo(function StepCard({
       data-step={step.key}
       className={cn(
         "group/step relative h-full w-full rounded-lg border bg-card text-left transition-[border-color,opacity] duration-150 ease-ui-out motion-reduce:transition-none",
-        "border-surface-border",
+        plain && step.step.optional ? "border-foreground/25" : "border-surface-border",
         follow?.state === "now" && "border-info ring-1 ring-info",
         follow && (follow.state === "later" || follow.state === "skipped") && "opacity-50",
         follow?.alert && "border-destructive",
@@ -259,7 +259,18 @@ export const StepCard = memo(function StepCard({
               ) : step.status.missing ? (
                 <span className="truncate text-destructive">{t(($) => $.map.status_gone)}</span>
               ) : (
-                <Who step={step} live={live} context={context} />
+                // One line of text, cut once: who, then when an optional step is taken.
+                <span className="min-w-0 truncate">
+                  <Who step={step} live={live} context={context} />
+                  {step.step.optional && step.step.condition && (
+                    <>
+                      {", "}
+                      <span dir="auto" data-slot="step-condition" title={step.step.condition}>
+                        {step.step.condition}
+                      </span>
+                    </>
+                  )}
+                </span>
               )}
               {compact && !follow && live && (live.by_state.failed > 0 || live.by_state.waits > 0) && (
                 <span aria-hidden className="flex shrink-0 gap-0.5">
@@ -377,7 +388,7 @@ export function LanesBand({
       {model.lanes.map((lane) => {
         const isCurrent = active === lane.key || selected === lane.key;
         const isDimmed = Boolean((active && active !== lane.key) || (selected && selected !== lane.key));
-        const ruleText = lane.rule ?? (lane.key === model.defaultLane ? t(($) => $.map.lanes_default) : "");
+        const ruleText = (lane.note || lane.rule) ?? (lane.key === model.defaultLane ? t(($) => $.map.lanes_default) : "");
         return (
           <button
             role="listitem"

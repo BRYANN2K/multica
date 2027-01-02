@@ -19,6 +19,8 @@ export interface WorkflowLane {
   color?: string;
   /** Plain words that say when a task takes this lane; given to the agent that sorts. */
   rule?: string;
+  /** The same said to people, in their language. Absent: they read the rule. */
+  note?: string;
   /** One or two characters that stand for it. Absent: taken from the name. */
   letter?: string;
   /** The lane of what automations find; at most one a workflow. */
@@ -66,10 +68,12 @@ export interface FactoryStepFields {
   /** "write" or "check": what the step does with the code. */
   code_role?: string;
   /**
-   * For a step a person handles: only tasks sent there stop at it. Absent or
-   * false: an agent cannot take a task past the step (`waits_for_person`).
+   * Only tasks sent there stop at the step. Absent or false on a step a person
+   * handles: an agent cannot take a task past it (`waits_for_person`).
    */
   optional?: boolean;
+  /** When a task stops at an optional step, in a few words for people. */
+  condition?: string;
 }
 
 export type FactoryStep = IssueWorkflowStep & FactoryStepFields;

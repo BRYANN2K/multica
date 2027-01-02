@@ -133,7 +133,9 @@
     "nothing_waits": "Nothing waits for you",
     "nobody_works": "Nobody is at work",
     "issues": "Issues",
-    "more_tools": "Tools"
+    "more_tools": "Tools",
+    "more_runs_one": "and {{count}} more run",
+    "more_runs_other": "and {{count}} more runs"
   },
   "ground": {
     "title": "Behind the window",
@@ -197,11 +199,15 @@
     "title": "What is left of your plans",
     "button": "Plans: {{list}}",
     "unknown": "unknown",
-    "used_by": "Used by {{names}}",
     "nobody": "No agent right now",
-    "fallback": "{{agent}} falls back to {{model}}",
+    "fallback": "{{agent}} moves to {{model}} if {{plan}} runs out.",
     "machines_one": "On {{count}} machine",
-    "machines_other": "On {{count}} machines"
+    "machines_other": "On {{count}} machines",
+    "hours_one": "{{count}} hour",
+    "hours_other": "{{count}} hours",
+    "back_at": "Back at {{time}}",
+    "back_on": "Back on {{day}}",
+    "seen": "read {{ago}}"
   },
   "task": {
     "view_switch": "Task or map",
@@ -261,5 +267,13 @@
     "phone": "Phone",
     "no_files": "No folder of this project is on this computer",
     "pick_file": "Choose a file"
+  },
+  "look": {
+    "place": "The place",
+    "scene": "Sanctuary and living ground",
+    "scene_hint": "Behind the whole window",
+    "window": "Window",
+    "frame": "Layout",
+    "frame_hint": "Studio, or the window of before"
   }
 }

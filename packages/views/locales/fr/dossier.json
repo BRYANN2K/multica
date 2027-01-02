@@ -8,6 +8,7 @@
     "name": "Nom",
     "help": "Une ligne d’aide",
     "example": "Un exemple",
+    "labels": "Étiquettes de Linear ou GitHub qui le disent, séparées par des virgules",
     "color": "Couleur",
     "lane": "Voie ouverte",
     "lane_default": "La voie par défaut",

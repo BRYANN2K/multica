@@ -35,7 +35,7 @@ export function passingOf(workflow: object | null | undefined): { handedStatusKe
     handedStatusKey: typeof w.handed_status_key === "string" ? w.handed_status_key : "",
     fields: fields.flatMap((f: unknown) => {
       const field = f as { key?: unknown; name?: unknown; source?: unknown } | null;
-      return field && typeof field.key === "string" && typeof field.name === "string" 
+      return field && typeof field.key === "string" && typeof field.name === "string"
         ? [{ key: field.key, name: field.name, ...(typeof field.source === "string" ? { source: field.source } : {}) }]
         : [];
     }),

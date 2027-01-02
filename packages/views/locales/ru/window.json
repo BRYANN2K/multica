@@ -157,7 +157,11 @@
     "nothing_waits": "Вас ничего не ждёт",
     "nobody_works": "Никто не работает",
     "issues": "Issues",
-    "more_tools": "Инструменты"
+    "more_tools": "Инструменты",
+    "more_runs_one": "и ещё {{count}} запуск",
+    "more_runs_few": "и ещё {{count}} запуска",
+    "more_runs_many": "и ещё {{count}} запусков",
+    "more_runs_other": "и ещё {{count}} запуска"
   },
   "ground": {
     "title": "За окном",
@@ -223,13 +227,19 @@
     "title": "Что осталось по вашим тарифам",
     "button": "Тарифы: {{list}}",
     "unknown": "неизвестно",
-    "used_by": "Используют: {{names}}",
     "nobody": "Сейчас без агентов",
-    "fallback": "{{agent}}: резервная модель {{model}}",
+    "fallback": "{{agent}} перейдёт на {{model}}, если {{plan}} закончится.",
     "machines_one": "На {{count}} компьютере",
     "machines_few": "На {{count}} компьютерах",
     "machines_many": "На {{count}} компьютерах",
-    "machines_other": "На {{count}} компьютерах"
+    "machines_other": "На {{count}} компьютерах",
+    "hours_one": "{{count}} час",
+    "hours_few": "{{count}} часа",
+    "hours_many": "{{count}} часов",
+    "hours_other": "{{count}} часа",
+    "back_at": "Вернётся в {{time}}",
+    "back_on": "Вернётся: {{day}}",
+    "seen": "данные {{ago}}"
   },
   "task": {
     "view_switch": "Задача или карта",
@@ -293,5 +303,13 @@
     "phone": "Телефон",
     "no_files": "На этом компьютере нет папок этого проекта",
     "pick_file": "Выберите файл"
+  },
+  "look": {
+    "place": "Место",
+    "scene": "Святилище и живая земля",
+    "scene_hint": "За всем окном",
+    "window": "Окно",
+    "frame": "Расположение",
+    "frame_hint": "Studio или прежнее окно"
   }
 }

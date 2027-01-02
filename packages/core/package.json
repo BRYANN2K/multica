@@ -46,6 +46,7 @@
     "./factory/realtime": "./factory/realtime.ts",
     "./factory/task-steps": "./factory/task-steps.ts",
     "./factory/tracks": "./factory/tracks.ts",
+    "./factory/ticket-kind": "./factory/ticket-kind.ts",
     "./factory/step-name": "./factory/step-name.ts",
     "./factory/step-view": "./factory/step-view.ts",
     "./factory/types": "./factory/types.ts",

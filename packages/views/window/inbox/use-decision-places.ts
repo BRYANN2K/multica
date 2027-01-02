@@ -3,7 +3,7 @@
 /** Where each decision's task stands: its studio and step, as the workspace names them. */
 
 import { useQuery } from "@tanstack/react-query";
-import { stepLook, stepName } from "@multica/core/factory/step-name";
+import { stepLook } from "@multica/core/factory/step-name";
 import { pipelineStudios, taskWorkflow } from "@multica/core/factory/tracks";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import { issueWorkflowListOptions } from "@multica/core/issue-workflows";
@@ -14,7 +14,7 @@ import { decisionProject, type Decision } from "../../projects/components/plan/p
 import type { Plan } from "../../projects/components/plan/use-plan";
 
 export interface DecisionPlace {
-  studio: { name: string; color: string | undefined } | null;
+  studio: { key: string; name: string; color: string | undefined; category: IssueStatusCategory; icon: string | null } | null;
   step: { key: string; name: string; category: IssueStatusCategory; icon: string | null } | null;
   project: string | null;
 }
@@ -33,16 +33,11 @@ export function useDecisionPlaces(wsId: string, decisions: readonly Decision[], 
     const workflow = issue ? taskWorkflow(workflows, project, issue) : null;
     const studio = workflow ? pipelineStudios(workflows, project).find((s) => s.workflow.id === workflow.id) : undefined;
     const pipeline = studio && workflows?.find((w) => w.id === project?.pipeline_workflow_id);
+    const look = (flow: typeof workflow | undefined, key: string) =>
+      stepLook(flow, key, { key, name: label(key), category: catalog.categoryOf(key), icon: catalog.iconOf(key) });
     return {
-      studio: studio ? { name: stepName(pipeline, studio.key, label(studio.key)), color: paletteColor(catalog.colorOf(studio.key)) ?? undefined } : null,
-      step: issue
-        ? stepLook(workflow, issue.status, {
-            key: issue.status,
-            name: label(issue.status),
-            category: catalog.categoryOf(issue.status),
-            icon: catalog.iconOf(issue.status),
-          })
-        : null,
+      studio: studio ? { ...look(pipeline, studio.key), color: paletteColor(catalog.colorOf(studio.key)) ?? undefined } : null,
+      step: issue ? look(workflow, issue.status) : null,
       project: several || !studio ? (project?.title ?? null) : null,
     };
   };

@@ -133,7 +133,10 @@
     "nothing_waits": "Rien ne vous attend",
     "nobody_works": "Personne ne travaille",
     "issues": "Issues",
-    "more_tools": "Outils"
+    "more_tools": "Outils",
+    "more_runs_one": "et {{count}} autre exécution",
+    "more_runs_many": "et {{count}} autres exécutions",
+    "more_runs_other": "et {{count}} autres exécutions"
   },
   "ground": {
     "title": "Derrière la fenêtre",
@@ -194,15 +197,20 @@
     "show": "Afficher {{name}}"
   },
   "plans": {
-    "title": "Ce qui reste de vos forfaits",
-    "button": "Forfaits : {{list}}",
+    "title": "Ce qui reste de vos plans",
+    "button": "Plans : {{list}}",
     "unknown": "inconnu",
-    "used_by": "Utilisé par {{names}}",
-    "nobody": "Aucun agent en ce moment",
-    "fallback": "{{agent}} passe sur {{model}} en secours",
+    "nobody": "Personne en ce moment",
+    "fallback": "{{agent}} passera sur {{model}} si {{plan}} s’épuise.",
     "machines_one": "Sur {{count}} machine",
     "machines_many": "Sur {{count}} machines",
-    "machines_other": "Sur {{count}} machines"
+    "machines_other": "Sur {{count}} machines",
+    "hours_one": "{{count}} heure",
+    "hours_many": "{{count}} heures",
+    "hours_other": "{{count}} heures",
+    "back_at": "Revient à {{time}}",
+    "back_on": "Revient le {{day}}",
+    "seen": "relevé {{ago}}"
   },
   "task": {
     "view_switch": "Affichage du studio",
@@ -262,5 +270,13 @@
     "phone": "Téléphone",
     "no_files": "Aucun dossier de ce projet n’est sur cet ordinateur",
     "pick_file": "Choisissez un fichier"
+  },
+  "look": {
+    "place": "Le lieu",
+    "scene": "Sanctuaire et sol animé",
+    "scene_hint": "Derrière toute la fenêtre",
+    "window": "Fenêtre",
+    "frame": "Disposition",
+    "frame_hint": "Studio, ou l’ancienne fenêtre"
   }
 }

@@ -2971,6 +2971,15 @@
       "storage": "Espaço usado neste computador e o que excluir",
       "updates": "A versão do app e como ele se atualiza"
     },
-    "github_off": "O GitHub não está configurado neste servidor."
+    "github_off": "O GitHub não está configurado neste servidor.",
+    "studio": {
+      "chain": "Cadeia de {{project}}",
+      "subtitle": "A cadeia de cada projeto, suas etapas e quem cuida delas.",
+      "starts_hint": "O dossiê e as etapas de cada um",
+      "starts_count_one": "{{count}} tipo",
+      "starts_count_many": "{{count}} tipos",
+      "starts_count_other": "{{count}} tipos",
+      "labels": "Etiquetas, campos e status"
+    }
   }
 }

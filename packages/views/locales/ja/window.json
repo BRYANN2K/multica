@@ -121,7 +121,8 @@
     "nothing_waits": "対応待ちはありません",
     "nobody_works": "作業中のエージェントはいません",
     "issues": "Issue",
-    "more_tools": "ツール"
+    "more_tools": "ツール",
+    "more_runs_other": "ほか {{count}} 件の実行"
   },
   "ground": {
     "title": "ウィンドウの背景",
@@ -184,10 +185,13 @@
     "title": "プランの残量",
     "button": "プラン: {{list}}",
     "unknown": "不明",
-    "used_by": "利用中: {{names}}",
     "nobody": "現在利用しているエージェントはいません",
-    "fallback": "{{agent}} の予備モデル: {{model}}",
-    "machines_other": "{{count}} 台のマシン"
+    "fallback": "{{plan}} を使い切ると {{agent}} は {{model}} に切り替わります。",
+    "machines_other": "{{count}} 台のマシン",
+    "hours_other": "{{count}}時間",
+    "back_at": "{{time}} に回復",
+    "back_on": "{{day}} に回復",
+    "seen": "{{ago}}に取得"
   },
   "task": {
     "view_switch": "タスクかマップ",
@@ -245,5 +249,13 @@
     "phone": "スマートフォン",
     "no_files": "このプロジェクトのフォルダはこのコンピュータにありません",
     "pick_file": "ファイルを選択"
+  },
+  "look": {
+    "place": "場所",
+    "scene": "聖域と動く地面",
+    "scene_hint": "ウィンドウ全体の背後",
+    "window": "ウィンドウ",
+    "frame": "レイアウト",
+    "frame_hint": "Studio、または以前のウィンドウ"
   }
 }

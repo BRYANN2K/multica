@@ -2,6 +2,7 @@
   "title": "Barre de commandes",
   "description": "Rechercher, lancer une commande ou confier du travail à un agent",
   "placeholder": "Rechercher, ou décrire ce qu'il faut faire...",
+  "studio_placeholder": "Une tâche, une issue, un réglage, une commande...",
   "page_placeholder": "Filtrer...",
   "breadcrumb_aria": "Menu actuel",
   "groups": {

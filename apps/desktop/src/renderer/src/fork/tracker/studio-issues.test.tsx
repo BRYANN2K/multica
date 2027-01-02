@@ -67,9 +67,14 @@ const step = (key: string, agent?: string, child?: string) => ({
   ...(child ? { child_workflow_id: child } : {}),
 });
 const workflow = (id: string, steps: unknown[], is_default = false) => ({ id, name: id, is_default, project_ids: [], steps, lanes: [], zones: [] });
+/** The ways a task of a studio begins, by studio. */
+let starts: Record<string, unknown[]> = {};
 const workflows = (studios: typeof STUDIOS) => [
   workflow("usual", [step("espera"), step("hacer", "a0")], true),
-  ...studios.map((studio) => workflow(`wf-${studio.key}`, studio.steps.map(({ key }, i) => step(key, studio.steps[i]!.parks ? undefined : `a-${key}`)))),
+  ...studios.map((studio) => ({
+    ...workflow(`wf-${studio.key}`, studio.steps.map(({ key }, i) => step(key, studio.steps[i]!.parks ? undefined : `a-${key}`))),
+    starting_points: starts[studio.key] ?? [],
+  })),
   workflow("cadena", studios.map(({ key }) => step(key, undefined, `wf-${key}`))),
 ];
 const status = (key: string, name: string, parks = false, position = 0) => ({
@@ -157,7 +162,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   guest.value = false;
   studios = STUDIOS;
-  useTrackerStore.setState({ current: {}, checked: {} });
+  starts = {};
+  useTrackerStore.setState({ current: {}, checked: {}, take: false });
   setApiInstance(api as never);
   window.desktopAPI = { forkWorkbench: { tickets } } as never;
   tickets.accounts.mockResolvedValue({ linear: { id: "u1", name: "kim", teams: ["ABC"] }, linearError: null, github: { name: "kim" } });
@@ -281,6 +287,38 @@ describe("making a task", () => {
     fireEvent.click(screen.getByRole("button", { name: "Title 2" }));
     await waitFor(() => expect(reading().getAttribute("aria-label")).toBe("ABC-2"));
     expect(reading().textContent).not.toContain("Labels in");
+  });
+
+  it("says what its labels mean in the project's studios, and begins it that way", async () => {
+    starts = { horno: [{ key: "fix", name: "Reparación", help: "Primero se reproduce", labels: ["avería"] }] };
+    show();
+    await ready();
+    await waitFor(() => expect(reading().textContent).toContain("Linear’s labels say it is: Reparación. It starts in Horno."), LONG);
+    expect(reading().textContent).toContain("Primero se reproduce");
+    await press("Discuss in Horno");
+    await waitFor(() => expect(createIssue).toHaveBeenCalledTimes(1), LONG);
+    expect(createIssue).toHaveBeenCalledWith(expect.objectContaining({ workflow_id: "wf-horno", start: { key: "fix" } }));
+  });
+
+  it("gives only the lane of a start that asks for something first", async () => {
+    starts = { taller: [{ key: "fix", name: "Avería", lane_key: "short", fields: [{ key: "how", label: "How", required: true }] }] };
+    show();
+    await ready();
+    await press("Discuss in Taller");
+    await waitFor(() => expect(createIssue).toHaveBeenCalledTimes(1), LONG);
+    expect(createIssue.mock.calls[0]![0]).toMatchObject({ lane_key: "short" });
+    expect(createIssue.mock.calls[0]![0]).not.toHaveProperty("start");
+  });
+
+  it("keeps the last choice of taking the issue", async () => {
+    show();
+    await ready();
+    const name = "Assign it to me and move it to in progress in Linear";
+    fireEvent.click(await screen.findByRole("switch", { name }, LONG));
+    fireEvent.click(screen.getByRole("button", { name: "Title 2" }));
+    await waitFor(() => expect(reading().getAttribute("aria-label")).toBe("ABC-2"));
+    expect(screen.getByRole("switch", { name }).getAttribute("aria-checked")).toBe("true");
+    expect(JSON.parse(localStorage.getItem("multica_fork_tracker")!).state).toEqual({ take: true });
   });
 
   it("makes one task of several and takes them, or assigns them without a task", async () => {

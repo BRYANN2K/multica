@@ -118,7 +118,7 @@ describe("PlanRings", () => {
     expect(fill(rings()[0]!)).toBeNull();
     const popup = await open();
     expect(popup).toHaveTextContent("Quota unknown");
-    expect(popup).toHaveTextContent("Reset since last report");
+    expect(popup.querySelector("[data-slot=plan-window]")).toHaveAttribute("title", "Reset since last report");
     expect(popup).not.toHaveTextContent("%");
   });
 
@@ -141,9 +141,8 @@ describe("PlanRings", () => {
     mount([runtime("claude", { status: "offline" })], { claude: report([40], { observed_at: ago(180) }) });
     const popup = await open();
     expect(popup).toHaveTextContent("Offline");
-    expect(popup).toHaveTextContent("60% left");
-    expect(popup).toHaveTextContent("Updated 3h ago");
-    expect(popup).toHaveTextContent(/Resets in 1h/);
+    expect(popup).toHaveTextContent("60%");
+    expect(popup).toHaveTextContent(/Back (at \d\d:\d\d|on \w+ \d\d:\d\d), read 3h ago/);
   });
 
   it("counts a provider once across two machines, with the most recent reading", async () => {
@@ -161,20 +160,32 @@ describe("PlanRings", () => {
     const config = { fallbacks: [{ provider: "codex", model: "backup-1" }] };
     mount(
       [runtime("claude", { metadata: { capabilities: ["model-fallback-v1"] } })],
-      { claude: report([40], { credits }) },
+      { claude: report([75], { credits }) },
       {
         agents: [
-          { id: "a", name: "Ada", runtime_id: "claude", runtime_config: config },
-          { id: "b", name: "Bo", runtime_id: "claude", runtime_config: {} },
-          { id: "c", name: "Gone", runtime_id: "claude", runtime_config: config, archived_at: ago(1) },
+          { id: "a", name: "Ada", created_at: "2026-01-01", runtime_id: "claude", runtime_config: config },
+          { id: "b", name: "Bo", created_at: "2026-01-02", runtime_id: "claude", runtime_config: {} },
+          { id: "c", name: "Gone", created_at: "2026-01-03", runtime_id: "claude", runtime_config: config, archived_at: ago(1) },
         ],
       },
     );
     const popup = await open();
-    expect(popup).toHaveTextContent("Used by Ada and Bo");
-    expect(popup).toHaveTextContent("Ada falls back to backup-1");
+    expect(popup).toHaveTextContent("Ada, Bo");
+    expect(popup).toHaveTextContent("Ada moves to backup-1 if Claude runs out.");
     expect(popup).toHaveTextContent("12.5 left");
     expect(popup).not.toHaveTextContent("Gone");
+  });
+
+  it("lists the plans in one order, whatever is left of them, and says how long a session is", async () => {
+    const claude = report([10]);
+    claude.windows[0]!.window_minutes = 300;
+    mount(["antigravity", "vibe", "codex", "claude"].map((id) => runtime(id, { custom_name: "Desk" })), { claude }, {
+      agents: [["a2", "codex", "2026-01-02"], ["a1", "claude", "2026-01-01"], ["a3", "vibe", "2026-01-03"]].map(([id, runtime_id, created_at]) => ({ id, name: id, runtime_id, created_at, archived_at: null })),
+    });
+    const popup = await open();
+    // The agents' order first, then the plan nobody uses. A given name is the machine's, never the plan's.
+    expect(within(popup).getAllByRole("region").map((plan) => plan.getAttribute("aria-label"))).toEqual(["Claude", "Codex", "Mistral Vibe", "Antigravity"]);
+    expect(popup).toHaveTextContent("5 hours90%");
   });
 
   it("opens and closes from the keyboard and gives focus back", async () => {

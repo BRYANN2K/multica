@@ -132,6 +132,15 @@ export function FactorySettings({
                 onChange={(e) => edit((now) => patchLane(now, lane.key, { rule: e.target.value }), `rule:${lane.key}`)}
                 className="h-8"
               />
+              <Input
+                value={lane.note ?? ""}
+                maxLength={256}
+                readOnly={!canEdit}
+                aria-label={t(($) => $.editor.lane_note)}
+                placeholder={t(($) => $.editor.lane_note)}
+                onChange={(e) => edit((now) => patchLane(now, lane.key, { note: e.target.value }), `note:${lane.key}`)}
+                className="h-8"
+              />
               <label className="flex items-center gap-2 text-caption text-muted-foreground">
                 <input type="radio" name="default-lane" checked={draft.default_lane_key === lane.key} disabled={!canEdit} onChange={() => edit((now) => ({ ...now, default_lane_key: lane.key }))} />
                 {t(($) => $.editor.lane_default)}

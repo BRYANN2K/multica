@@ -2,9 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import type { Autopilot, CheckinQuietHours } from "@multica/core/types";
 import { renderWithI18n } from "../../test/i18n";
+import { sameClock } from "./automation-time";
 import { quietHoursException, useScheduleSummary } from "./routine-summary";
 
 vi.mock("../../common/use-viewing-timezone", () => ({ useViewingTimezone: () => "Asia/Shanghai" }));
+
+vi.mock("../../common/timezone-select", () => ({ browserTimezone: () => "Europe/Brussels" }));
 
 const quiet = (start: string, end: string, enabled = true): CheckinQuietHours => ({
   enabled,
@@ -50,6 +53,15 @@ function summary(autopilot: Partial<Autopilot>, workspace: CheckinQuietHours | n
 }
 
 describe("useScheduleSummary", () => {
+  it("names a timezone only when neither the viewer nor this computer has its clock", () => {
+    const at = (timezone: string) => summary({ schedules: [{ cron_expression: "0 6 * * *", timezone }] });
+    expect(at("Asia/Shanghai")).toBe("Every day at 06:00 | null");
+    expect(at("Europe/Paris")).toBe("Every day at 06:00 | null");
+    expect(at("Europe/London")).toBe("Every day at 06:00 · Europe/London | null");
+    expect(sameClock("Europe/Paris", "Africa/Lagos")).toBe(false);
+    expect(sameClock("Europe/Paris", "Nowhere/Town")).toBe(false);
+  });
+
   const at2 = [{ cron_expression: "0 2 * * *", timezone: "Asia/Shanghai" }];
 
   it("says when quiet hours moved the next run, and whose they are", () => {

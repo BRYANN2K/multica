@@ -8,6 +8,7 @@
     "name": "名前",
     "help": "1行の説明",
     "example": "例",
+    "labels": "これを示す Linear や GitHub のラベル（カンマ区切り）",
     "color": "色",
     "lane": "開くレーン",
     "lane_default": "既定のレーン",

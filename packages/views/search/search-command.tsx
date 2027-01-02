@@ -41,6 +41,7 @@ import { PaletteHostDialogs } from "./host-dialogs";
 import { IssueShortcuts } from "./issue-shortcuts";
 import { clearPendingPalettePage, usePendingPalettePage } from "./palette-launch";
 import { PageView } from "./pages/page-view";
+import { useInStudio } from "../window/window-host";
 import { RootView } from "./root-view";
 import { useRootModel } from "./use-root-model";
 import type { PaletteHostDialog, PaletteStackEntry } from "./types";
@@ -55,6 +56,7 @@ const ESCAPE = createShortcutChord("Escape");
 export function SearchCommand() {
   const { t } = useT("search");
   const workspaceSlug = useWorkspaceSlug();
+  const studio = useInStudio();
   const open = useSearchStore((s) => s.open);
   const setOpen = useSearchStore((s) => s.setOpen);
   const launchPage = usePendingPalettePage();
@@ -95,7 +97,7 @@ export function SearchCommand() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           finalFocus={finalFocus}
-          className="top-[20%] translate-y-0 overflow-hidden p-0 sm:max-w-[640px]!"
+          className={cn("translate-y-0 overflow-hidden p-0 sm:max-w-[640px]!", studio ? "top-[12%]" : "top-[20%]")}
           showCloseButton={false}
         >
           <DialogHeader className="sr-only">
@@ -272,6 +274,7 @@ function PaletteFrame({
 }) {
   const { t } = useT("search");
   const { t: tInbox } = useT("inbox");
+  const studio = useInStudio();
   const reduceMotion = useReducedMotion();
   const queryClient = useQueryClient();
   const wsId = useWorkspaceId();
@@ -284,7 +287,7 @@ function PaletteFrame({
   const current = stack[stack.length - 1] ?? null;
   const placeholder = current?.page.type === "issue-snooze"
     ? tInbox(($) => $.snooze.input_placeholder)
-    : current ? t(($) => $.page_placeholder) : t(($) => $.placeholder);
+    : current ? t(($) => $.page_placeholder) : studio ? t(($) => $.studio_placeholder) : t(($) => $.placeholder);
   const inputValue = current ? pageQuery : rawQuery;
 
   // The selected row's value. cmdk picks the first row only when it is empty.
@@ -460,7 +463,7 @@ function PaletteFrame({
         className="flex size-full flex-col overflow-hidden rounded-dialog bg-transparent text-popover-foreground"
       >
         <div className="flex min-h-12 items-center gap-2 border-b border-border/80 px-4 py-3">
-          <SearchIcon className="size-4 shrink-0 text-faint-foreground" aria-hidden="true" />
+          {!studio && <SearchIcon className="size-4 shrink-0 text-faint-foreground" aria-hidden="true" />}
           {current && (
             <motion.nav
               key={pageKey}
@@ -496,7 +499,7 @@ function PaletteFrame({
             }}
             className="min-w-0 flex-1 bg-transparent text-body-lg outline-none placeholder:text-muted-foreground"
           />
-          <ShortcutKeycaps shortcut={ESCAPE} className="hidden shrink-0 sm:inline-flex" />
+          {!studio && <ShortcutKeycaps shortcut={ESCAPE} className="hidden shrink-0 sm:inline-flex" />}
         </div>
 
         <CommandPrimitive.List
@@ -530,7 +533,7 @@ function PaletteFrame({
           </div>
         </CommandPrimitive.List>
 
-        <PaletteFooter mode={current ? "page" : "root"} />
+        {(!studio || current) && <PaletteFooter mode={current ? "page" : "root"} />}
       </CommandPrimitive>
     </>
   );

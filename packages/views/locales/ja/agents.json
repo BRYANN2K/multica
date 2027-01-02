@@ -1246,5 +1246,14 @@
     "partial_toast": "{{updated}} 件を更新、{{failed}} 件は失敗しました。入力は残っているので再試行できます。",
     "unconfirmed_toast": "結果を確認できませんでした。再試行する前に agent の環境変数を確認してください。",
     "apply_failed_toast": "環境変数を更新できませんでした"
+  },
+  "cards": {
+    "title": "エージェント",
+    "lead": "誰が、どのモデルで働くか。",
+    "table": "表で表示",
+    "plan_empty": "プランを使い切ったとき",
+    "backup": "予備モデル",
+    "backup_hint": "各エージェントは自分のリストの次のモデルに移ります",
+    "backup_count_other": "{{count}} 中 {{with}} エージェント"
   }
 }

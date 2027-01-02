@@ -2,6 +2,7 @@
   "title": "Barra de comandos",
   "description": "Busque, execute comandos ou delegue trabalho a um agente",
   "placeholder": "Busque ou digite o que precisa ser feito...",
+  "studio_placeholder": "Uma tarefa, uma issue, uma configuração, um comando...",
   "page_placeholder": "Filtrar...",
   "breadcrumb_aria": "Menu atual",
   "groups": {

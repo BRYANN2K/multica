@@ -2971,6 +2971,14 @@
       "storage": "Space used on this computer, and what to delete",
       "updates": "The app version and how it updates"
     },
-    "github_off": "GitHub is not set up on this server."
+    "github_off": "GitHub is not set up on this server.",
+    "studio": {
+      "chain": "Chain of {{project}}",
+      "subtitle": "The chain of each project, its steps and who takes them.",
+      "starts_hint": "The dossier and the steps of each",
+      "starts_count_one": "{{count}} type",
+      "starts_count_other": "{{count}} types",
+      "labels": "Labels, fields and statuses"
+    }
   }
 }

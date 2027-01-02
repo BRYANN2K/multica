@@ -133,7 +133,10 @@
     "nothing_waits": "Nada espera por você",
     "nobody_works": "Ninguém está trabalhando",
     "issues": "Issues",
-    "more_tools": "Ferramentas"
+    "more_tools": "Ferramentas",
+    "more_runs_one": "e mais {{count}} execução",
+    "more_runs_many": "e mais {{count}} execuções",
+    "more_runs_other": "e mais {{count}} execuções"
   },
   "ground": {
     "title": "Atrás da janela",
@@ -197,12 +200,17 @@
     "title": "O que resta dos seus planos",
     "button": "Planos: {{list}}",
     "unknown": "desconhecido",
-    "used_by": "Usado por {{names}}",
     "nobody": "Nenhum agente no momento",
-    "fallback": "{{agent}} passa para {{model}} como reserva",
+    "fallback": "{{agent}} passará para {{model}} se {{plan}} acabar.",
     "machines_one": "Em {{count}} máquina",
     "machines_many": "Em {{count}} máquinas",
-    "machines_other": "Em {{count}} máquinas"
+    "machines_other": "Em {{count}} máquinas",
+    "hours_one": "{{count}} hora",
+    "hours_many": "{{count}} horas",
+    "hours_other": "{{count}} horas",
+    "back_at": "Volta às {{time}}",
+    "back_on": "Volta em {{day}}",
+    "seen": "lido {{ago}}"
   },
   "task": {
     "view_switch": "Tarefa ou mapa",
@@ -264,5 +272,13 @@
     "phone": "Celular",
     "no_files": "Nenhuma pasta deste projeto está neste computador",
     "pick_file": "Escolha um arquivo"
+  },
+  "look": {
+    "place": "O lugar",
+    "scene": "Santuário e chão animado",
+    "scene_hint": "Atrás de toda a janela",
+    "window": "Janela",
+    "frame": "Disposição",
+    "frame_hint": "Studio, ou a janela anterior"
   }
 }

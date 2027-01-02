@@ -102,6 +102,7 @@ func TestStartingPointsValidation(t *testing.T) {
 		"unknown kind":      {Key: "a", Name: "x", Sections: []DossierSection{{Key: "s", Title: "S", Kind: "table"}}},
 		"title with braces": {Key: "a", Name: "x", Sections: []DossierSection{{Key: "s", Title: "S {#t}"}}},
 		"twice a section":   {Key: "a", Name: "x", Sections: []DossierSection{{Key: "s", Title: "S"}, {Key: "s", Title: "T"}}},
+		"long label":        {Key: "a", Name: "x", Labels: []string{strings.Repeat("l", MaxNameRunes+1)}},
 		"field no label":    {Key: "a", Name: "x", Fields: []StartField{{Key: "f"}}},
 		"area no name":      {Key: "a", Name: "x", Audit: &StartAudit{Areas: []AuditArea{{Key: "z"}}}},
 	}
@@ -116,7 +117,7 @@ func TestStartingPointsValidation(t *testing.T) {
 		t.Error("two starting points with one key: accepted")
 	}
 	// Any language and any name.
-	points := []StartingPoint{{Key: "k1", Name: "監査", Color: "3B82F6", Icon: "scan-line",
+	points := []StartingPoint{{Key: "k1", Name: "監査", Color: "3B82F6", Icon: "scan-line", Labels: []string{" Bug ", "", "bug", "障害"},
 		Audit: &StartAudit{Areas: []AuditArea{{Key: "a1", Name: "コード"}}}}}
 	def, err := mergePoints(t, Definition{}, FactoryInput{StartingPoints: &points})
 	if err != nil {
@@ -124,6 +125,9 @@ func TestStartingPointsValidation(t *testing.T) {
 	}
 	if def.StartingPoints[0].Color != "#3b82f6" {
 		t.Fatalf("color not normalized: %q", def.StartingPoints[0].Color)
+	}
+	if got := strings.Join(def.StartingPoints[0].Labels, ","); got != "Bug,障害" {
+		t.Fatalf("labels = %q", got)
 	}
 	if raw, _ := json.Marshal(def.StartingPoints); !strings.Contains(string(raw), "監査") {
 		t.Fatalf("name lost: %s", raw)

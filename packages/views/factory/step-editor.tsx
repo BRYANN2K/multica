@@ -248,6 +248,31 @@ export function StepEditor({ draft, step, model, status, edit, canEdit, workflow
         />
       </Section>
 
+      {middle && !fixed && (
+        <Section label={t(($) => $.editor.optional)} note={step.optional && step.handler.type === "member" ? t(($) => $.editor.optional_person) : undefined}>
+          <label className="flex items-center gap-2 py-0.5 text-body">
+            <Checkbox
+              checked={!!step.optional}
+              disabled={!canEdit}
+              // The condition goes with it: a step every task takes has none.
+              onCheckedChange={(on) => change(on ? { optional: true } : { optional: false, condition: "" })}
+            />
+            <span className="min-w-0">{t(($) => $.editor.optional_on)}</span>
+          </label>
+          {step.optional && (
+            <Input
+              value={step.condition ?? ""}
+              maxLength={120}
+              disabled={!canEdit}
+              aria-label={t(($) => $.editor.condition)}
+              placeholder={t(($) => $.editor.condition)}
+              onChange={(e) => change({ condition: e.target.value }, `condition:${key}`)}
+              className="h-8"
+            />
+          )}
+        </Section>
+      )}
+
       {place >= 0 && (
         <>
           <Section label={t(($) => $.editor.lanes)} note={draft.lanes.length === 0 ? t(($) => $.editor.lanes_none) : undefined}>

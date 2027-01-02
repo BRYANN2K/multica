@@ -55,6 +55,8 @@ const (
 	MaxLanes         = 12
 	MaxZones         = 20
 	MaxLaneRuleRunes = 500
+	// MaxConditionRunes bounds what stands under the name of an optional step.
+	MaxConditionRunes = 120
 	// Two, for a letter that needs a second one to be told apart.
 	MaxLaneLetterRunes = 2
 	MaxReturnsLimit    = 1000
@@ -80,6 +82,8 @@ type Lane struct {
 	// Rule says in plain words when a task takes this lane; the agent that
 	// sorts tasks reads it.
 	Rule string `json:"rule,omitempty"`
+	// Note says the same to people, in their language; empty shows them the rule.
+	Note string `json:"note,omitempty"`
 	// Upkeep marks the lane of what automations find, which their tasks take
 	// unless the automation names another.
 	Upkeep bool `json:"upkeep,omitempty"`
@@ -128,14 +132,17 @@ type StepFactory struct {
 	LaneModels   map[string]modelsetting.Setting `json:"lane_models,omitempty"`
 	// CodeRole is CodeWrites, CodeChecks or empty.
 	CodeRole string `json:"code_role,omitempty"`
-	// Optional marks a person's step that only tasks sent there stop at: an
-	// agent may go past it. Off, a person's step is on every task's way.
+	// Optional marks a step that only tasks sent there stop at. On a person's
+	// step it lets agents go past it: off, that step is on every task's way.
 	Optional bool `json:"optional,omitempty"`
+	// Condition tells people in a few words when a task stops at an optional
+	// step. Nothing reads it to decide.
+	Condition string `json:"condition,omitempty"`
 }
 
 func (f StepFactory) empty() bool {
 	return f.Name == "" && f.Icon == "" && f.ZoneKey == "" && len(f.LaneKeys) == 0 && f.Gate == "" && f.MaxReturns == 0 && f.ChildWorkflowID == "" && f.View == "" &&
-		f.ModelSetting == nil && len(f.LaneModels) == 0 && f.CodeRole == "" && !f.Optional
+		f.ModelSetting == nil && len(f.LaneModels) == 0 && f.CodeRole == "" && !f.Optional && f.Condition == ""
 }
 
 type factoryDocument struct {
@@ -214,6 +221,7 @@ type StepFactoryInput struct {
 	LaneModels   *map[string]modelsetting.Setting
 	CodeRole     *string
 	Optional     *bool
+	Condition    *string
 }
 
 // WorkflowRefs is every workflow of a workspace with the child workflows its
@@ -409,6 +417,13 @@ func MergeFactory(def *Definition, prev Definition, in FactoryInput, steps map[s
 		if given.Optional != nil {
 			f.Optional = *given.Optional
 		}
+		if given.Condition != nil {
+			condition := strings.TrimSpace(*given.Condition)
+			if utf8.RuneCountInString(condition) > MaxConditionRunes || strings.ContainsFunc(condition, unicode.IsControl) {
+				return invalid("the condition of %q must be one line of at most %d characters", key, MaxConditionRunes)
+			}
+			f.Condition = condition
+		}
 		step.StepFactory = f
 	}
 	return keepZonesTogether(def.Steps, zonesNamed)
@@ -537,7 +552,7 @@ func mergeLanes(prev []Lane, given *[]Lane) ([]Lane, error) {
 	upkeep := ""
 	lanes := make([]Lane, 0, len(*given))
 	for _, l := range *given {
-		l.Key, l.Name, l.Color, l.Rule = strings.TrimSpace(l.Key), strings.TrimSpace(l.Name), strings.TrimSpace(l.Color), strings.TrimSpace(l.Rule)
+		l.Key, l.Name, l.Color, l.Rule, l.Note = strings.TrimSpace(l.Key), strings.TrimSpace(l.Name), strings.TrimSpace(l.Color), strings.TrimSpace(l.Rule), strings.TrimSpace(l.Note)
 		if !factoryKeyPattern.MatchString(l.Key) {
 			return nil, invalid("lane key %q must be 1-32 lowercase letters, digits, - or _", l.Key)
 		}
@@ -550,6 +565,9 @@ func mergeLanes(prev []Lane, given *[]Lane) ([]Lane, error) {
 		}
 		if utf8.RuneCountInString(l.Rule) > MaxLaneRuleRunes {
 			return nil, invalid("lane rule must be at most %d characters", MaxLaneRuleRunes)
+		}
+		if utf8.RuneCountInString(l.Note) > MaxLaneRuleRunes {
+			return nil, invalid("lane note must be at most %d characters", MaxLaneRuleRunes)
 		}
 		l.Letter = strings.TrimSpace(l.Letter)
 		if utf8.RuneCountInString(l.Letter) > MaxLaneLetterRunes || strings.ContainsFunc(l.Letter, unicode.IsControl) {

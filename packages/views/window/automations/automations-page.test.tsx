@@ -69,9 +69,9 @@ describe("the list", () => {
     });
     const rows = within(await list());
     await waitFor(() => expect(rows.getByRole("button", { name: /One/ })).toHaveTextContent("2 tasks"));
-    expect(rows.getByRole("button", { name: /Two/ })).toHaveTextContent("Nothing found");
+    expect(rows.getByRole("button", { name: /Two/ })).toHaveTextContent(/Nothing$/);
     expect(rows.getByRole("button", { name: /Three/ })).toHaveTextContent("Failed");
-    expect(rows.getByRole("button", { name: /Three/ })).not.toHaveTextContent("Nothing found");
+    expect(rows.getByRole("button", { name: /Three/ })).not.toHaveTextContent("Nothing");
     expect(rows.getByRole("button", { name: /Four/ })).toHaveTextContent("Never run");
     expect(rows.getByRole("button", { name: /Off/ })).toHaveTextContent("Paused");
     expect(screen.getByText("4 on")).toBeInTheDocument();
@@ -299,10 +299,24 @@ describe("a new automation", () => {
   });
 
   it("guesses no agent among several", async () => {
-    mount({ agentNames: ["Ada", "Blue"] });
+    mount({ agentNames: ["Ada", "Blue"], automations: [{ created_by_id: "someone" }] });
     await open();
     fireEvent.change(await screen.findByRole("textbox", { name: "What the automation should do" }), { target: { value: "Watch" } });
     expect(screen.getByRole("button", { name: "Prepare the automation" })).toBeDisabled();
+  });
+
+  it("proposes the agent of the person's last automation", async () => {
+    mount({
+      agentNames: ["Ada", "Blue"],
+      automations: [
+        { assignee_id: "agent-1", created_at: "2026-12-01T09:00:00Z" },
+        { assignee_id: "agent-2", created_at: "2026-12-02T09:00:00Z" },
+      ],
+    });
+    await open();
+    fireEvent.change(await screen.findByRole("textbox", { name: "What the automation should do" }), { target: { value: "Watch" } });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Prepare the automation" })).toBeEnabled());
+    expect(screen.getByText(/Blue prepares the automation/)).toBeInTheDocument();
   });
 
   it("starts from a template in the form that exists", async () => {

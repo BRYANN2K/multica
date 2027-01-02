@@ -66,18 +66,20 @@ sub-issues follow) and "view" (what a studio shows on this step: document,
 changes, criteria, preview, review, release, dossier or canvas; "" for the default).
 A step a person handles holds for agents: they bring an issue up to it, not
 past it. "optional": true lets them pass it by, for a step that only some
-issues are sent to. A field you leave out keeps its stored value.
+issues are sent to; "condition" says in a few words when, for people. A field
+you leave out keeps its stored value.
 
 --factory-file takes a JSON object with the lanes, zones and default lane:
 
   {
     "lanes": [{"key": "full", "name": "Full", "letter": "F"},
-              {"key": "short", "name": "Short", "rule": "Small fixes"}],
+              {"key": "short", "name": "Short", "rule": "Small fixes",
+               "note": "What people read instead of the rule"}],
     "zones": [{"key": "build", "name": "Build"}],
     "default_lane_key": "full",
     "starting_points": [
       {"key": "fix", "name": "Fix", "help": "Something is broken", "icon": "bug",
-       "lane_key": "short",
+       "lane_key": "short", "labels": ["bug"],
        "fields": [{"key": "steps", "label": "How to see it", "long": true}],
        "sections": [{"key": "cause", "title": "Cause"},
                     {"key": "criteria", "title": "Criteria", "kind": "criteria"}]},
@@ -92,7 +94,8 @@ room; without one it is taken from the name. "upkeep": true marks the one lane
 that the tasks of automations take unless the automation names another.
 
 "starting_points" are how a task of the workflow can begin: what a person
-picks, the lane it opens, the fields asked at the start, and the sections of
+picks, the lane it opens, the tracker labels that mean it (its own name when
+it has none), the fields asked at the start, and the sections of
 the task's dossier (kind: text, list, options, criteria, sources, findings or
 unchecked). One with "audit" looks at what exists and changes nothing.`,
 	RunE: runWorkflowCreate,

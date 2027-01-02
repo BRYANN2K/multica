@@ -173,7 +173,7 @@ function Lanes({ road, disabled, onPick }: { road: AutomationRoad; disabled: boo
         type="button"
         aria-pressed={on}
         disabled={disabled}
-        title={lane.rule || undefined}
+        title={lane.note || lane.rule || undefined}
         onClick={() => !on && onPick(lane.key)}
         className={cn(
           "flex h-7.5 max-w-full items-center gap-2 rounded-md border bg-card pr-2.5 pl-1.25 text-caption font-medium outline-none transition-colors enabled:hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
@@ -314,9 +314,9 @@ function Verdict({
             : t(($) => $.road.rest)}
         </span>
       </p>
-      {lane?.rule && (
+      {(lane?.note || lane?.rule) && (
         <p dir="auto" className="text-caption text-muted-foreground">
-          {lane.rule}
+          {lane.note || lane.rule}
         </p>
       )}
       {nobody && road.merges_code && road.unattended_merge_allowed && road.can_allow && (

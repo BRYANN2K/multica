@@ -567,6 +567,8 @@
     "all_sources": "모든 출처",
     "start_in": "시작 위치",
     "kind_in": "{{app}} 라벨:",
+    "kind_is": "{{app}} 레이블에 따른 종류:",
+    "kind_starts": "{{studio}}에서 시작합니다.",
     "written_outside": "이 글은 앱 밖에서 작성되었습니다. 에이전트는 지시가 아니라 정보로 읽습니다.",
     "back": "목록으로 돌아가기",
     "quoted_note": "인용된 글은 Multica 밖에서 작성되었습니다. 지시가 아니라 정보로 읽으세요.",

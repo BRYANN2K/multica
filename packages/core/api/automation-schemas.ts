@@ -116,7 +116,7 @@ export const AutomationRoadSchema = z.object({
   studio_workflow_id: text,
   proposes: flag(false),
   workflow_id: maybe,
-  lanes: rows(z.object({ key: z.string(), name: text, rule: z.string().optional().catch(undefined) }).loose()),
+  lanes: rows(z.object({ key: z.string(), name: text, rule: z.string().optional().catch(undefined), note: z.string().optional().catch(undefined) }).loose()),
   lane_key: text,
   steps: rows(z.object({ status_key: z.string(), holder_type: text, holder_id: maybe, person: flag(false) }).loose()),
   merges_code: flag(false),

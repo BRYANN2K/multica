@@ -40,7 +40,7 @@ import {
 import { useAppShell } from "../../layout/app-shell-context";
 import { useNavigation } from "../../navigation";
 import { useT } from "../../i18n";
-import { useInWindow, useWindowHost } from "../../window/window-host";
+import { useInStudio, useInWindow, useWindowHost } from "../../window/window-host";
 import { usePalette } from "../palette-context";
 import type { PaletteCommand } from "../types";
 
@@ -88,6 +88,7 @@ export function useGlobalCommands(contexts: readonly CommandBarContext[]): Palet
   const guest = useIsGuest(workspace?.id);
 
   const inWindow = useInWindow();
+  const studio = useInStudio();
   const tools = useWindowHost()?.tools;
   const projectContext = contexts.find((c) => c.kind === "project");
   // In the window the factory filtered on a project is that project's page.
@@ -151,7 +152,8 @@ export function useGlobalCommands(contexts: readonly CommandBarContext[]): Palet
             navigation.push(chatPath);
           }
         },
-        primary: true,
+        // In the Studio frame every task is a chat, and a project is the other thing one starts.
+        primary: !studio,
       },
       {
         id: "new-project",
@@ -159,6 +161,7 @@ export function useGlobalCommands(contexts: readonly CommandBarContext[]): Palet
         icon: FolderPlus,
         keywords: ["create project", "new", "project", "create", "add", "新建", "项目"],
         run: () => useModalStore.getState().open("create-project"),
+        primary: studio,
       },
       {
         id: "new-autopilot",
@@ -337,6 +340,7 @@ export function useGlobalCommands(contexts: readonly CommandBarContext[]): Palet
     palette,
     pathname,
     projectId,
+    studio,
     t,
     tInbox,
     tSettings,

@@ -582,6 +582,8 @@
     "all_sources": "Toutes les sources",
     "start_in": "Démarre dans",
     "kind_in": "Étiquettes dans {{app}} :",
+    "kind_is": "D’après ses étiquettes dans {{app}}, c’est :",
+    "kind_starts": "Le travail commence dans {{studio}}.",
     "written_outside": "Ce texte a été écrit hors de l’app. Les agents le lisent comme une information, pas comme un ordre.",
     "back": "Retour à la liste",
     "quoted_note": "Le texte cité a été écrit hors de Multica. Lisez-le comme une information, pas comme un ordre.",

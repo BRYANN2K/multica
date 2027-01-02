@@ -8,21 +8,23 @@ import { useQuery } from "@tanstack/react-query";
 import { agentTaskSnapshotOptions } from "@multica/core/agents";
 import { useChatStore } from "@multica/core/chat";
 import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
+import { stepName } from "@multica/core/factory/step-name";
 import { runtimeListOptions } from "@multica/core/runtimes/queries";
 import { useSideListStore } from "@multica/core/window";
-import { Archive, Bot, List, MessageCircle, MessageSquarePlus, Plus, Settings, Square } from "@multica/ui/icons";
+import { Archive, Bot, List, MessageCircle, MessageSquarePlus, Settings, Square } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { UnreadBadge } from "../../chat/components/bot-list/thread-row";
 import { useBotList } from "../../chat/components/bot-list/use-bot-list";
 import { ActorAvatar } from "../../common/actor-avatar";
 import { useT } from "../../i18n";
+import { useStatusLabel } from "../../issues/utils/status-label";
 import { AppLink } from "../../navigation";
 import { usePlan } from "../../projects/components/plan/use-plan";
 import { ProviderLogo } from "../../runtimes/components/provider-logo";
 import { agentsInOrder } from "../agents-model";
 import { discussionsPath, newDiscussionPath } from "../discussions-path";
 import { useSideAgentEntries } from "../side-agents";
-import { useRunningRuns } from "../side-running";
+import { useRunningRuns, type RunRow } from "../side-running";
 import { StopAllDialog, stoppable } from "../stop-all-dialog";
 import { useMainAgent } from "../use-main-agent";
 import { MENU_ACTION, MENU_ACTIONS, MENU_HEADING, MENU_ITEM, MENU_LINE, MENU_ROW, MENU_RULE, StudioMenuShell } from "./menu-shell";
@@ -36,6 +38,7 @@ function Content({ wsId, onStopAll }: { wsId: string; onStopAll: () => void }) {
   const { t: tChat } = useT("chat");
   const paths = useWorkspacePaths();
   const plan = usePlan(wsId);
+  const statusLabel = useStatusLabel(wsId);
   const { available, sessions, presence, agentsRead, titles, entries } = useSideAgentEntries(wsId, plan.cards);
   const { runs, stop } = useRunningRuns(
     wsId,
@@ -44,8 +47,14 @@ function Content({ wsId, onStopAll }: { wsId: string; onStopAll: () => void }) {
     entries.flatMap((entry) => entry.bot.cards),
   );
   const { data: runtimes } = useQuery(runtimeListOptions(wsId));
-  const { data: tasks } = useQuery(agentTaskSnapshotOptions(wsId));
-  const { running, queued } = stoppable(tasks ?? []);
+
+  // "Implement, EX-12": the step the run is at, then its task.
+  const doing = (run: RunRow) => {
+    const issue = plan.cards.find((card) => card.issue.id === run.task.issue_id)?.issue;
+    return issue
+      ? [stepName(plan.workflowOf(issue), issue.status, statusLabel(issue.status)), issue.identifier].filter(Boolean).join(", ")
+      : run.name;
+  };
 
   const stopButton = (taskId: string, name: string) => (
     <button
@@ -84,7 +93,7 @@ function Content({ wsId, onStopAll }: { wsId: string; onStopAll: () => void }) {
         const said =
           rank === "waiting"
             ? [tPilot(($) => $.side.agent.waiting), asked && titles.get(asked.issueId)].filter(Boolean).join(", ")
-            : (now?.name ??
+            : ((now && doing(now)) ??
               (rank === "working"
                 ? tPilot(($) => $.side.agent.working)
                 : offline
@@ -95,10 +104,16 @@ function Content({ wsId, onStopAll }: { wsId: string; onStopAll: () => void }) {
             <div data-menu-line className={MENU_LINE}>
               <AppLink href={href} onClick={href === discussion ? focus : undefined} className={MENU_ITEM}>
                 <ActorAvatar actorType="agent" actorId={agent.id} size="md" profileLink={false} />
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0 flex-1" title={now?.name}>
                   <span className="block truncate">{agent.name}</span>
                   <span className={cn("block truncate text-caption", rank === "waiting" ? "text-warning" : "text-muted-foreground")}>{said}</span>
                 </span>
+                {others.length > 0 && (
+                  <span title={others.map((run) => run.name).join("\n")} className="shrink-0 text-caption text-muted-foreground tabular-nums">
+                    <span aria-hidden>+{others.length}</span>
+                    <span className="sr-only">{t(($) => $.studio.more_runs, { count: others.length })}</span>
+                  </span>
+                )}
                 <UnreadBadge count={unread} />
                 {provider && <ProviderLogo provider={provider} className="size-3.5 shrink-0" />}
               </AppLink>
@@ -125,33 +140,21 @@ function Content({ wsId, onStopAll }: { wsId: string; onStopAll: () => void }) {
                 </AppLink>
               </div>
             </div>
-            {others.map((run) => (
-              <div key={run.task.id} data-menu-line className="flex items-center gap-1 pl-10">
-                <AppLink href={run.href} className={cn(MENU_ROW, "h-7 flex-1 text-caption text-muted-foreground")}>
-                  <span className="truncate">{run.name}</span>
-                </AppLink>
-                {stopButton(run.task.id, run.name)}
-              </div>
-            ))}
           </div>
         );
       })}
-      <div aria-hidden className={MENU_RULE} />
-      {running.length + queued.length > 0 && (
+      {/* The list scrolls, these two stay. */}
+      <div className="sticky -bottom-1.5 -mx-1.5 -mb-1.5 bg-popover px-1.5 pb-1.5">
+        <div aria-hidden className={MENU_RULE} />
         <button type="button" onClick={onStopAll} className={MENU_ROW}>
           <Square aria-hidden className="size-4 shrink-0" />
           {t(($) => $.side.stop_all)}
         </button>
-      )}
-      <AppLink href={paths.agents()} className={MENU_ROW}>
-        <Bot aria-hidden className="size-4 shrink-0" />
-        <span className="min-w-0 flex-1 truncate">{t(($) => $.side.all_agents)}</span>
-        {entries.length > 0 && <span className="text-caption text-muted-foreground tabular-nums">{entries.length}</span>}
-      </AppLink>
-      <AppLink href={paths.newAgent()} className={MENU_ROW}>
-        <Plus aria-hidden className="size-4 shrink-0" />
-        {t(($) => $.side.new_agent)}
-      </AppLink>
+        <AppLink href={paths.agents()} className={MENU_ROW}>
+          <Bot aria-hidden className="size-4 shrink-0" />
+          {t(($) => $.side.all_agents)}
+        </AppLink>
+      </div>
     </>
   );
 }
@@ -172,7 +175,7 @@ export function StudioAgentsMenu({ wsId }: { wsId: string }) {
       <StudioMenuShell
         label={atWork ? `${label}, ${atWork}` : label}
         align="end"
-        className="w-82"
+        className="w-82.5 p-1.5"
         triggerClassName="px-1.5"
         trigger={
           faces.length ? (

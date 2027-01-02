@@ -2942,6 +2942,13 @@
       "storage": "이 컴퓨터에서 사용 중인 공간과 삭제할 항목",
       "updates": "앱 버전과 업데이트 방식"
     },
-    "github_off": "이 서버에는 GitHub가 설정되어 있지 않습니다."
+    "github_off": "이 서버에는 GitHub가 설정되어 있지 않습니다.",
+    "studio": {
+      "chain": "{{project}}의 흐름",
+      "subtitle": "각 프로젝트의 흐름과 단계, 그리고 담당자.",
+      "starts_hint": "각각의 문서와 단계",
+      "starts_count_other": "{{count}}가지",
+      "labels": "라벨, 필드, 상태"
+    }
   }
 }
