@@ -298,6 +298,12 @@ issue inside a workflow needs none of them.
   stored value. `multica issue lane <issue-id> <lane>` puts an issue on a lane,
   and steps its lane does not take are skipped. An issue that reached a step's
   returns limit waits for a person; do not move it around the limit.
+- A person's step: an agent cannot move an issue past a step a member handles,
+  nor off it except back or to `cancelled`; `optional: true` on the step
+  restricts that to issues sent there. A refusal has the code
+  `waits_for_person` and names the step and the person: bring the issue to that
+  step if it is not there yet, then stop. Do not retry, change its lane or merge
+  around it.
 - After a merge: the same file takes `merged_status_key`, the step an issue
   enters once all its pull requests are merged, and `released_status_key`, the
   step for a merge into the branch its project publishes from
