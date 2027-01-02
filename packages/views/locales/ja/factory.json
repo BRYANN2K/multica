@@ -603,5 +603,29 @@
     "copy_link": "リンクをコピー",
     "subscribers_other": "購読者 {{count}} 人",
     "stage": "ステージ"
+  },
+  "pipeline": {
+    "layout": {
+      "tracks": "トラック",
+      "columns": "カラム",
+      "list": "リスト"
+    },
+    "count_other": "タスク {{count}} 件",
+    "count_of_other": "タスク {{count}} 件中 {{shown}} 件",
+    "furthest": "進んでいる順",
+    "edit": "チェーンを編集",
+    "edit_workflow": "ワークフローを編集",
+    "new_task": "新しいタスク",
+    "search": "タスクを検索",
+    "clear_search": "検索をクリア",
+    "outside": "スタジオ外",
+    "empty": "未完了のタスクはありません",
+    "none_matching": "一致するタスクはありません",
+    "clear": "フィルターをクリア",
+    "failed": "タスクを読み込めませんでした。",
+    "not_found": "このプロジェクトは見つかりません。",
+    "label": "{{project}} のパイプライン",
+    "from": "{{studio}}：{{id}} から",
+    "unknown": "{{studio}}：関連タスクなし"
   }
 }

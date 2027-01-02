@@ -373,6 +373,9 @@ type cardFacts struct {
 	PullRequests *cardPullRequests `json:"pull_requests"`
 	Verdicts     *cardVerdicts     `json:"verdicts"`
 	Run          *cardRun          `json:"run"`
+	// SourceIssueID is the task this one was continued from, when the caller
+	// can see it. Lists do not carry the source context.
+	SourceIssueID *string `json:"source_issue_id"`
 }
 
 // GetIssueCardFacts is POST /api/issues/card-facts: what the cards of many
@@ -457,6 +460,23 @@ func (h *Handler) readCardFacts(ctx context.Context, fc factoryContext, ids []pg
 		byID[id.Bytes].LaneKey = textToPtr(lane)
 		return nil
 	}, fc.workspaceID, visible)
+	if err != nil {
+		return nil, err
+	}
+
+	err = each(`
+SELECT c.issue_id, s.id
+FROM issue_source_context c
+JOIN issue s ON s.id = c.source_issue_id AND s.workspace_id = c.workspace_id
+WHERE c.workspace_id = $1 AND c.issue_id = ANY($2::uuid[]) AND c.state = 'attached'
+  AND `+hiddenProjectPredicate("s.project_id", "$3"), func(rows pgx.Rows) error {
+		var id, source pgtype.UUID
+		if err := rows.Scan(&id, &source); err != nil {
+			return err
+		}
+		byID[id.Bytes].SourceIssueID = uuidToPtr(source)
+		return nil
+	}, fc.workspaceID, visible, fc.hidden.IDs())
 	if err != nil {
 		return nil, err
 	}

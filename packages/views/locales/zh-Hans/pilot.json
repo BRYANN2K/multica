@@ -176,5 +176,26 @@
     "empty": "这里还没有任何变更。",
     "failed": "部分变更无法读取。"
   },
-  "local_changes": "本地更改"
+  "local_changes": "本地更改",
+  "desk": {
+    "count_other": "{{count}} 项待决定，最早的在前",
+    "label": "待决定事项，最早的在前",
+    "open_in": "在 {{studio}} 中打开",
+    "notifications": "通知",
+    "unread_other": "{{count}} 条未读",
+    "batch_other": "{{count}} 个任务",
+    "batch_title": "一并解决",
+    "line": {
+      "decide": "您怎么决定？",
+      "review_pull": "合并 #{{number}}？",
+      "review": "这样可以吗？",
+      "approve": "批准吗？",
+      "unblock": "解除阻塞？",
+      "work": "需要您来完成",
+      "failed": "运行失败。要重新运行吗？",
+      "quota": "额度已用完。要重新运行吗？",
+      "checks": "检查未通过。要让其修复吗？",
+      "held": "让它继续吗？"
+    }
+  }
 }

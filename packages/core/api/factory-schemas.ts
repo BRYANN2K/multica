@@ -162,6 +162,8 @@ const CardFactsSchema = z.object({
   hold: IssueHoldSchema.nullable().default(null).catch(null),
   /** When a person last let the task go; the returns limit counts from there. */
   returns_since: z.string().nullable().default(null).catch(null),
+  /** The task this one was continued from; absent against an older server. */
+  source_issue_id: z.string().nullable().default(null).catch(null),
   question: z
     .object({
       comment_id: z.string(),

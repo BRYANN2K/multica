@@ -181,5 +181,32 @@
     "empty": "Aquí aún no ha cambiado nada.",
     "failed": "No se pudieron leer algunos cambios."
   },
-  "local_changes": "Cambios locales"
+  "local_changes": "Cambios locales",
+  "desk": {
+    "count_one": "{{count}} decisión, la más antigua primero",
+    "count_many": "{{count}} de decisiones, la más antigua primero",
+    "count_other": "{{count}} decisiones, la más antigua primero",
+    "label": "Decisiones, la más antigua primero",
+    "open_in": "Abrir en {{studio}}",
+    "notifications": "Notificaciones",
+    "unread_one": "{{count}} sin leer",
+    "unread_many": "{{count}} sin leer",
+    "unread_other": "{{count}} sin leer",
+    "batch_one": "{{count}} tarea",
+    "batch_many": "{{count}} de tareas",
+    "batch_other": "{{count}} tareas",
+    "batch_title": "Se resuelven juntas",
+    "line": {
+      "decide": "¿Su decisión?",
+      "review_pull": "¿Fusionar la #{{number}}?",
+      "review": "¿Le parece bien?",
+      "approve": "¿Aprobar?",
+      "unblock": "¿Desbloquear?",
+      "work": "Le toca a usted",
+      "failed": "La ejecución falló. ¿Relanzar?",
+      "quota": "Sin cuota. ¿Relanzar?",
+      "checks": "Las comprobaciones fallan. ¿Pedir que se corrijan?",
+      "held": "¿Dejar que siga?"
+    }
+  }
 }

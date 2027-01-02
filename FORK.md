@@ -75,6 +75,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `task-frame` | Step bar, task strip and trail | For any task, the steps of its workflow with its lane, returns and holder; the open tasks of one studio of one project; the project's studios beside a task's title (`core/factory/task-steps.ts`, `views/window/task-frame`). The frame of the desktop app mounts them; `apps/desktop/test/task-frame-harness` shows them on synthetic data. |
 | `studio-page` | A studio with a task in hand | In the Studio frame a task of a studio opens at its usual address inside that studio: its line, its steps, its chat, one viewer and the studio's other tasks (`desktop/src/renderer/src/fork/studio`, `views/window/studio-task`, `core/window/studio-store.ts`). A rail chooses what the viewer shows: the step's view, the task sheet, or the task's changes, folder, page and terminal. The chat can take the whole room, and a page is read large with the agent in a bar over it. A step whose pull request is open ends with its merge. `?page=task` is the task's page as elsewhere; a task in no studio, and the other frame, keep it too. |
 | `automations` | Automations that open tasks only from what they find | A third execution mode, `findings` (migrations 1116 to 1119): the agent reports findings with `multica autopilot finding add`, and the server opens, completes or escalates one task per key, up to a limit. Tasks are born in a chosen studio and lane, checked when saved and when used; events of the app can start a run; an agent can prepare a draft from words. The Studio frame shows it at `/autopilots` (`desktop/src/renderer/src/fork/studio/automations-route.tsx`); the page is a component (`views/window/automations`); `apps/desktop/test/automations-harness` shows it on synthetic data. |
+| `pages` | Pipeline, Inbox and Issues pages | Three pages of the Studio frame. `PipelinePage` (`views/window/pipeline`) draws a project's open tasks as tracks or columns over its studios, inside `IssueSurface` so that saved views, filters and the plain list stay. `StudioInbox` (`views/window/inbox`) reads one decision at a time from the list the dock and the home count, in which one release or one pull request for several tasks is one decision. `StudioIssues` (`fork/tracker/studio-issues.tsx`) is the Issues page with the studio a task starts in. `apps/desktop/test/pages-harness` shows them on synthetic data. |
 
 ## Shared files
 
@@ -195,7 +196,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/issues/stores/issue-sidebar-sections-persistence.test.ts` | window |
 | `packages/core/issues/stores/issue-sidebar-sections-store.ts` | window |
 | `packages/core/modals/store.ts` | window |
-| `packages/core/package.json` | runfiles, external, chat, plan, tabs, branch, pulls, window, first, factory, queue, discussion, canvas, task-frame, task-view, automations, run-model |
+| `packages/core/package.json` | runfiles, external, chat, plan, tabs, branch, pulls, window, first, factory, queue, discussion, canvas, task-frame, task-view, automations, run-model, pages |
 | `packages/core/paths/paths.test.ts` | factory |
 | `packages/core/paths/paths.ts` | external, chat, factory, window |
 | `packages/core/paths/route-icons.ts` | annotate, workbench, external, plan, window |
@@ -411,7 +412,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/issues/components/wakeups-section.tsx` | window |
 | `packages/views/issues/hooks/use-in-page-find.ts` | window |
 | `packages/views/issues/surface/issue-surface.test.tsx` | window |
-| `packages/views/issues/surface/issue-surface.tsx` | factory, window |
+| `packages/views/issues/surface/issue-surface.tsx` | factory, window, pages |
 | `packages/views/issues/utils/scroll-to-timeline-comment.ts` | window |
 | `packages/views/issues/utils/status-options.ts` | pipeline |
 | `packages/views/layout-tour/layout-tour.test.tsx` | window |
@@ -486,7 +487,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/views/modals/quick-assignee-bar.tsx` | window |
 | `packages/views/modals/registry.tsx` | window |
 | `packages/views/navigation/types.ts` | tabs |
-| `packages/views/package.json` | runfiles, workbench, external, chat, plan, pulls, window, factory, place, queue, task-chat, task-frame, task-view, studio-page, automations, run-model |
+| `packages/views/package.json` | runfiles, workbench, external, chat, plan, pulls, window, factory, place, queue, task-chat, task-frame, task-view, studio-page, automations, run-model, pages |
 | `packages/views/platform/index.ts` | diffs-pr, annotate, runfiles, workbench, external, task-view |
 | `packages/views/plugins/plugin-panel-section.tsx` | window |
 | `packages/views/projects/components/index.ts` | tabs, window |

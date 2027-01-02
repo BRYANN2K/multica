@@ -138,10 +138,12 @@ export function usePlan(wsId: string, enabled = true): Plan {
 
   const workflowOf = useMemo(() => {
     const byId = new Map((projects.data ?? EMPTY_PROJECTS).map((p) => [p.id, p]));
+    // A task in a studio follows that studio's workflow, as the server moves it.
     return (issue: Issue) =>
-      issue.project_id
+      workflows.data?.find((w) => w.id === issue.workflow_id) ??
+      (issue.project_id
         ? resolveProjectWorkflow(workflows.data, byId.get(issue.project_id))
-        : defaultWorkflow(workflows.data);
+        : defaultWorkflow(workflows.data));
   }, [projects.data, workflows.data]);
 
   const { isParked, categoryOf } = statuses;

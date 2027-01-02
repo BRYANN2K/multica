@@ -633,5 +633,31 @@
     "subscribers_one": "{{count}} subscriber",
     "subscribers_other": "{{count}} subscribers",
     "stage": "Stage"
+  },
+  "pipeline": {
+    "layout": {
+      "tracks": "Tracks",
+      "columns": "Columns",
+      "list": "List"
+    },
+    "count_one": "{{count}} task",
+    "count_other": "{{count}} tasks",
+    "count_of_one": "{{shown}} of {{count}} task",
+    "count_of_other": "{{shown}} of {{count}} tasks",
+    "furthest": "Most advanced first",
+    "edit": "Edit the chain",
+    "edit_workflow": "Edit the workflow",
+    "new_task": "New task",
+    "search": "Search tasks",
+    "clear_search": "Clear the search",
+    "outside": "Outside the studios",
+    "empty": "No open task",
+    "none_matching": "No task matches",
+    "clear": "Clear the filters",
+    "failed": "The tasks could not be loaded.",
+    "not_found": "This project was not found.",
+    "label": "Pipeline of {{project}}",
+    "from": "{{studio}}: from {{id}}",
+    "unknown": "{{studio}}: no linked task"
   }
 }

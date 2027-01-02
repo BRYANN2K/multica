@@ -267,6 +267,43 @@ func TestFactoryReturnsLimitHoldsAndReleases(t *testing.T) {
 	}
 }
 
+func TestCardFactsNameTheTaskATaskWasContinuedFrom(t *testing.T) {
+	if testHandler == nil {
+		t.Skip("handler test fixture not initialized (no DB?)")
+	}
+	_, projectID := createFactoryWorkflowForTest(t, "Factory: sources", factoryStepsForTest())
+	_, otherID := createFactoryWorkflowForTest(t, "Factory: other sources", factoryStepsForTest())
+	source := createFactoryIssueForTest(t, otherID, "where it came from", "in_progress", nil)
+	next := createFactoryIssueForTest(t, projectID, "continued", "in_progress", nil)
+	dbfx.Exec(t, `INSERT INTO issue_source_context
+		(id, workspace_id, issue_id, source_issue_id, anchor_comment_id, captured_by_user_id, snapshot_version, snapshot, capture_digest, state, attached_at)
+		VALUES (gen_random_uuid(), $1, $2, $3, gen_random_uuid(), $4, 1, '{}', 'digest', 'attached', now())`,
+		testWorkspaceID, next, source, testUserID)
+	t.Cleanup(func() { dbfx.Exec(t, `DELETE FROM issue_source_context WHERE issue_id = $1`, next) })
+
+	sourceOf := func() *string {
+		var facts struct {
+			Facts []cardFacts `json:"facts"`
+		}
+		testutil.Call(t, testHandler.GetIssueCardFacts, newRequest("POST", "/api/issues/card-facts?workspace_id="+testWorkspaceID,
+			map[string]any{"issue_ids": []string{next}})).Want(http.StatusOK).JSON(&facts)
+		if len(facts.Facts) != 1 {
+			t.Fatalf("facts = %+v", facts.Facts)
+		}
+		return facts.Facts[0].SourceIssueID
+	}
+	if got := sourceOf(); got == nil || *got != source {
+		t.Fatalf("source_issue_id = %v, want %s", got, source)
+	}
+	// A source in a project the caller cannot see is not named.
+	dbfx.Exec(t, "UPDATE project SET visibility='private' WHERE id=$1", otherID)
+	t.Cleanup(func() { dbfx.Exec(t, "UPDATE project SET visibility='workspace' WHERE id=$1", otherID) })
+	dbfx.Exec(t, `DELETE FROM project_member WHERE project_id = $1`, otherID)
+	if got := sourceOf(); got != nil {
+		t.Fatalf("source_issue_id = %s, want none from a hidden project", *got)
+	}
+}
+
 // wantNotice fails unless a system comment on the issue carries the code, both
 // in the table and on the comment list the app reads.
 func wantNotice(t *testing.T, issueID, code string) {

@@ -633,5 +633,33 @@
     "subscribers_one": "{{count}} inscrito",
     "subscribers_other": "{{count}} inscritos",
     "stage": "Fase"
+  },
+  "pipeline": {
+    "layout": {
+      "tracks": "Trilhas",
+      "columns": "Colunas",
+      "list": "Lista"
+    },
+    "count_one": "{{count}} tarefa",
+    "count_many": "{{count}} de tarefas",
+    "count_other": "{{count}} tarefas",
+    "count_of_one": "{{shown}} de {{count}} tarefa",
+    "count_of_many": "{{shown}} de {{count}} de tarefas",
+    "count_of_other": "{{shown}} de {{count}} tarefas",
+    "furthest": "A mais avançada primeiro",
+    "edit": "Editar a cadeia",
+    "edit_workflow": "Editar o fluxo",
+    "new_task": "Nova tarefa",
+    "search": "Buscar tarefas",
+    "clear_search": "Limpar a busca",
+    "outside": "Fora dos estúdios",
+    "empty": "Nenhuma tarefa aberta",
+    "none_matching": "Nenhuma tarefa corresponde",
+    "clear": "Limpar os filtros",
+    "failed": "Não foi possível carregar as tarefas.",
+    "not_found": "Este projeto não foi encontrado.",
+    "label": "Pipeline de {{project}}",
+    "from": "{{studio}}: de {{id}}",
+    "unknown": "{{studio}}: sem tarefa vinculada"
   }
 }

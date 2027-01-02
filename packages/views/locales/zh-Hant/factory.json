@@ -603,5 +603,29 @@
     "copy_link": "複製連結",
     "subscribers_other": "{{count}} 位訂閱者",
     "stage": "階段"
+  },
+  "pipeline": {
+    "layout": {
+      "tracks": "軌道",
+      "columns": "分欄",
+      "list": "清單"
+    },
+    "count_other": "{{count}} 個任務",
+    "count_of_other": "{{count}} 個任務中的 {{shown}} 個",
+    "furthest": "進度最前的在上",
+    "edit": "編輯鏈路",
+    "edit_workflow": "編輯工作流程",
+    "new_task": "新增任務",
+    "search": "搜尋任務",
+    "clear_search": "清除搜尋",
+    "outside": "工作室之外",
+    "empty": "沒有未完成的任務",
+    "none_matching": "沒有符合的任務",
+    "clear": "清除篩選",
+    "failed": "無法載入任務。",
+    "not_found": "找不到此專案。",
+    "label": "{{project}} 的流水線",
+    "from": "{{studio}}：來自 {{id}}",
+    "unknown": "{{studio}}：沒有相關任務"
   }
 }

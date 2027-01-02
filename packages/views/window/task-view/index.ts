@@ -1,4 +1,4 @@
-export { TaskCentre, useCentreKind, type TaskCentreProps } from "./task-view";
+export { TaskCentre, useCentreKind, useStepViewKind, type TaskCentreProps } from "./task-view";
 export { ChangesView, shownPull } from "./changes-view";
 export { RunOutput } from "./run-output";
 export { useCardRun as useTaskRun } from "../../chat/components/run-view/use-card-run";
