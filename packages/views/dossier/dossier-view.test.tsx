@@ -285,6 +285,16 @@ describe("the decision at the end", () => {
     expect(contract.not_checked).toContain("Zwei: not approved");
   });
 
+  it("says so when the linked screens could not be read", async () => {
+    const url = "https://canvas.example.com/c/demo_1";
+    mount(`${DOSSIER_READY}\n\n${url}?frame=fr_1`, {
+      more: { canvasUrl: url },
+      canvas: { readCanvasFrames: async () => ({ ok: false, kind: "signed-out" }) } as unknown as DesignCanvasHost,
+    });
+    await studio("Deliver");
+    await waitFor(() => expect(screen.getByLabelText("What leaves").textContent).toContain("could not be read"));
+  });
+
   it("says what leaves, then makes one linked task of two clicks", async () => {
     const calls: unknown[] = [];
     const { server } = mount(DOSSIER_READY, {

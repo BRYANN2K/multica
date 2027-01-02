@@ -737,7 +737,8 @@
       "next_rules": "Les règles de {{file}}, dans la pull request #{{number}}",
       "next_left": "Reste ouvert",
       "next_not_approved": "{{screen}} : pas approuvé",
-      "next_missing": "{{screen}} : {{state}} pas dessiné"
+      "next_missing": "{{screen}} : {{state}} pas dessiné",
+      "next_unread": "Les écrans du canevas n’ont pas pu être lus"
     }
   },
   "task_sheet": {

@@ -737,7 +737,8 @@
       "next_rules": "Las reglas de {{file}}, en la pull request #{{number}}",
       "next_left": "Queda abierto",
       "next_not_approved": "{{screen}}: sin aprobar",
-      "next_missing": "{{screen}}: {{state}} sin dibujar"
+      "next_missing": "{{screen}}: {{state}} sin dibujar",
+      "next_unread": "No se pudieron leer las pantallas del lienzo de diseño"
     }
   },
   "task_sheet": {

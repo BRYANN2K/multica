@@ -737,7 +737,8 @@
       "next_rules": "As regras de {{file}}, no pull request #{{number}}",
       "next_left": "Em aberto",
       "next_not_approved": "{{screen}}: não aprovada",
-      "next_missing": "{{screen}}: {{state}} não desenhado"
+      "next_missing": "{{screen}}: {{state}} não desenhado",
+      "next_unread": "Não foi possível ler as telas do canvas de design"
     }
   },
   "task_sheet": {

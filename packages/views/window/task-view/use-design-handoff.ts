@@ -36,11 +36,18 @@ export function useDesignContract(issue: Issue, screens: Pick<TaskScreens, "scre
 
 /** The same, read from the task alone; null where its project has no canvas. */
 export function useDesignHandoff(issue: Issue) {
+  const { t } = useT("factory");
   const canvas = useProjectCanvas(issue);
   const screens = useTaskScreens(issue, canvas);
   const contract = useDesignContract(issue, screens);
+  // Linked but unread: said, or the next studio would take their absence for a fact.
+  const unread = screens.linked.length > 0 && (!screens.readable || !!screens.error);
   return {
-    contract: canvas.canvasUrl ? contract : null,
+    contract: !canvas.canvasUrl
+      ? null
+      : unread
+        ? { ...contract, not_checked: [t(($) => $.view.canvas_docs.next_unread), ...contract.not_checked] }
+        : contract,
     loading: (!!issue.project_id && canvas.resources.isPending) || (!!canvas.canvasUrl && screens.loading),
   };
 }
