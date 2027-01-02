@@ -76,6 +76,20 @@ export function parseDossier(markdown: string | null | undefined): Dossier {
   };
 }
 
+/** The key and kind a heading carries, or the mark of a chosen option: for machines, not for readers. */
+export const HEADING_MARK = /[ \t]*\\?\{\\?(?:#[a-z0-9](?:[a-z0-9-]|\\?_){0,31}(?:[ \t]+\\?\.[a-z][a-z0-9-]*)*|\.chosen)[ \t]*\\?\}[ \t]*$/;
+const MARKED = /^ {0,3}#{2,3}[ \t]/;
+
+/** The text as it is read, line for line, without the marks of its headings. */
+export function withoutHeadingMarks(markdown: string): string {
+  if (!markdown.includes("{")) return markdown;
+  const lines = markdown.split("\n");
+  scanLines(markdown, (line, at, fenced) => {
+    if (!fenced && MARKED.test(line)) lines[at] = line.replace(HEADING_MARK, "");
+  });
+  return lines.join("\n");
+}
+
 export const isDossier = (markdown: string | null | undefined): boolean =>
   !!markdown && markdown.includes("{") && parseDossier(markdown).sections.length > 0;
 

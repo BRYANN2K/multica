@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import cases from "./format-cases.json";
-import { composeDossier, isDossier, parseDossier } from "./format";
+import { composeDossier, isDossier, parseDossier, withoutHeadingMarks } from "./format";
 import {
   bySeverity,
   chooseOption,
@@ -33,6 +33,13 @@ describe("a dossier in a description", () => {
       ["sources", "ソース", "sources"],
     ]);
     expect(parseDossier(written).preamble).toBe("Une demande.");
+  });
+
+  it("is read without the marks of its headings, line for line", () => {
+    const text = "Say {#this}\n\n## One {#one .list}\r\n- {#a}\n\n### B {.chosen}\n\n```\n## Two {#two}\n```\n\n## A {set}";
+    expect(withoutHeadingMarks(text.replace("\r", ""))).toBe(
+      "Say {#this}\n\n## One\n- {#a}\n\n### B\n\n```\n## Two {#two}\n```\n\n## A {set}",
+    );
   });
 
   it("stays fast and whole on a very long dossier", () => {
