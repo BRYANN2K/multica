@@ -14,6 +14,7 @@
     "placeholder": "Cada viernes por la tarde, comprueba que la documentación coincide con el código y abre una tarea para lo desfasado.",
     "send": "Preparar la automatización",
     "templates": "O parte de una plantilla",
+    "all_templates": "Todas las plantillas",
     "by_hand": "Rellenarla yo",
     "not_started": "El borrador existe, pero el agente no pudo empezar a prepararlo"
   },
@@ -51,7 +52,7 @@
     "other": "Sus tareas no pueden seguir este recorrido."
   },
   "outcome": {
-    "nothing": "Nada encontrado",
+    "nothing": "Nada",
     "over": "Supera el límite",
     "running": "En curso",
     "failed": "Falló",

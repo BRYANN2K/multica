@@ -14,6 +14,7 @@
     "placeholder": "每周五晚上检查文档是否仍与代码一致，并为过时的内容创建任务。",
     "send": "准备自动化",
     "templates": "或从模板开始",
+    "all_templates": "全部模板",
     "by_hand": "自己填写",
     "not_started": "草稿已创建，但智能体无法开始准备"
   },
@@ -51,7 +52,7 @@
     "other": "任务无法走这条路线。"
   },
   "outcome": {
-    "nothing": "未发现问题",
+    "nothing": "无",
     "over": "超出上限",
     "running": "运行中",
     "failed": "失败",

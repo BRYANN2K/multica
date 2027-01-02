@@ -14,6 +14,7 @@
     "placeholder": "Chaque vendredi soir, vérifie que la documentation correspond encore au code, et ouvre une tâche pour ce qui n’est plus à jour.",
     "send": "Préparer l’automatisation",
     "templates": "Ou partir d’un modèle",
+    "all_templates": "Tous les modèles",
     "by_hand": "La remplir moi-même",
     "not_started": "Le brouillon est créé, mais l’agent n’a pas pu commencer à le préparer"
   },
@@ -51,7 +52,7 @@
     "other": "Ses tâches ne peuvent pas prendre ce chemin."
   },
   "outcome": {
-    "nothing": "Rien trouvé",
+    "nothing": "Rien",
     "over": "Au-delà du plafond",
     "running": "En cours",
     "failed": "Échec",

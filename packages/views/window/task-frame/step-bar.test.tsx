@@ -67,7 +67,7 @@ describe("StepBarView", () => {
     view([
       item(1, "passed", { holder: { name: "Agent A", actor: { type: "agent", id: "a" } } }),
       item(2, "skipped"),
-      item(3, "optional"),
+      item(3, "optional", { condition: "when a screen changes" }),
       item(4, "current", { current: true, holder: { name: "Agent B", actor: { type: "agent", id: "b" } } }),
       item(5, "upcoming", { holder: { name: "you", you: true } }),
     ]);
@@ -76,7 +76,7 @@ describe("StepBarView", () => {
     // Icon only: the name is in the tooltip.
     expect(skipped.textContent).toBe("");
     expect(skipped.title).toContain("Step 2");
-    expect(button(/Step 3, optional, not taken/)).toBeDefined();
+    expect(button(/Step 3, optional, when a screen changes/)).toBeDefined();
     const current = button(/Step 4, current step, held by Agent B/);
     expect(within(current).getByTestId("light").textContent).toBe("b");
     expect(button(/Step 5, to come, held by you/)).toBeDefined();

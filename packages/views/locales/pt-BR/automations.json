@@ -14,6 +14,7 @@
     "placeholder": "Toda sexta à noite, confira se a documentação ainda corresponde ao código e abra uma tarefa para o que estiver desatualizado.",
     "send": "Preparar a automação",
     "templates": "Ou comece por um modelo",
+    "all_templates": "Todos os modelos",
     "by_hand": "Preencher eu mesmo",
     "not_started": "O rascunho foi criado, mas o agente não conseguiu começar a prepará-lo"
   },
@@ -51,7 +52,7 @@
     "other": "As tarefas não podem seguir este caminho."
   },
   "outcome": {
-    "nothing": "Nada encontrado",
+    "nothing": "Nada",
     "over": "Acima do limite",
     "running": "Em execução",
     "failed": "Falhou",

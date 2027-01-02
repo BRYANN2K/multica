@@ -41,6 +41,8 @@ export interface StepBarStep {
   missing: boolean;
   /** Who has the task on the current step, and who the step hands to elsewhere. */
   holder: FrameHolder | null;
+  /** When a task stops at an optional step, in the workflow's own words. */
+  condition?: string;
 }
 
 /** The steps a person can look back at. */
@@ -135,6 +137,7 @@ export function StepBarView({ identifier, steps, lookedAt, onLook, color, classN
           here ? t(($) => $.bar.state.current) : t(($) => $.bar.state[step.state]),
           // "waiting" is said by who it waits for.
           here && step.state !== "current" && step.state !== "waiting" ? t(($) => $.bar.state[step.state]) : "",
+          step.condition,
           holderWords(step),
           step.returns > 0 ? t(($) => $.bar.returns, { count: step.returns }) : "",
           step.missing ? t(($) => $.bar.missing) : "",
@@ -311,6 +314,7 @@ export function useTaskStepBar(issue: Issue): { steps: StepBarStep[] | null; col
       category: status.category,
       icon: status.icon,
       holder: step.current ? holder : handler(),
+      condition: definition?.optional ? definition.condition : undefined,
     };
   });
 

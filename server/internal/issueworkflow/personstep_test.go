@@ -269,6 +269,24 @@ func TestOptionalStepIsStoredAndKept(t *testing.T) {
 			t.Errorf("write %d: optional = %v, want %v", i, step.Optional, want.then)
 		}
 	}
+	words := " when a screen changes "
+	given := func(text *string) map[string]StepFactoryInput {
+		return map[string]StepFactoryInput{"blick": {Condition: text}}
+	}
+	if err := MergeFactory(&def, def, FactoryInput{}, given(&words), nil, ""); err != nil {
+		t.Fatal(err)
+	}
+	next := Definition{Name: def.Name, Steps: slices.Clone(def.Steps)}
+	if err := MergeFactory(&next, def, FactoryInput{}, given(nil), nil, ""); err != nil {
+		t.Fatal(err)
+	}
+	if step, _ := next.Step("blick"); step.Condition != "when a screen changes" {
+		t.Errorf("condition = %q, want it kept and trimmed", step.Condition)
+	}
+	long := strings.Repeat("a", MaxConditionRunes+1)
+	if err := MergeFactory(&next, def, FactoryInput{}, given(&long), nil, ""); err == nil {
+		t.Error("a condition that long must be refused")
+	}
 	if fmt.Sprint(def.Steps[3].Optional) != "false" {
 		t.Error("a person's step holds unless the workflow says otherwise")
 	}

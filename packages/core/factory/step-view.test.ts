@@ -56,6 +56,25 @@ describe("a workflow as the server answers it", () => {
     expect(read("", "often")).toMatchObject({ status_key: "one" });
     expect(read("", "often")?.optional).toBeUndefined();
   });
+
+  it("reads the words for people of a step and of a lane, and drops what is not words", () => {
+    const parse = (condition: unknown, note: unknown) =>
+      IssueWorkflowSchema.parse({
+        id: "wf",
+        workspace_id: "ws",
+        name: "Flow",
+        project_ids: [],
+        created_at: "",
+        updated_at: "",
+        steps: [{ status_key: "one", condition }],
+        lanes: [{ key: "full", name: "Full", note }],
+      });
+    expect(parse("when needed", "for people")).toMatchObject({
+      steps: [{ condition: "when needed" }],
+      lanes: [{ note: "for people" }],
+    });
+    expect(parse(3, 4)).toMatchObject({ steps: [{ status_key: "one" }], lanes: [{ key: "full" }] });
+  });
 });
 
 describe("followsCanvas", () => {

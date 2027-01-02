@@ -97,7 +97,7 @@ export interface AutomationRoad {
   /** Without a choice the tasks take one of the studios, not the project's own workflow. */
   proposes: boolean;
   workflow_id: string | null;
-  lanes: { key: string; name: string; rule?: string }[];
+  lanes: { key: string; name: string; rule?: string; note?: string }[];
   lane_key: string;
   steps: AutomationRoadStep[];
   merges_code: boolean;

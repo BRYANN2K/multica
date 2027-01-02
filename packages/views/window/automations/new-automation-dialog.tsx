@@ -7,8 +7,10 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { autopilotListOptions } from "@multica/core/autopilots/queries";
 import { useCreateAutomationDraft } from "@multica/core/autopilots/watch";
 import { isAgentRuntimeBound } from "@multica/core/agents";
+import { useAuthStore } from "@multica/core/auth";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { projectListOptions } from "@multica/core/projects/queries";
 import { isImeComposing } from "@multica/core/utils";
@@ -18,6 +20,7 @@ import { ArrowUp } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@multica/ui/components/ui/dialog";
 import { Spinner } from "@multica/ui/components/ui/spinner";
+import { cn } from "@multica/ui/lib/utils";
 import { toast } from "sonner";
 import { AutopilotDialog } from "../../autopilots/components/autopilot-dialog";
 import { AUTOPILOT_TEMPLATES, type AutopilotTemplate } from "../../autopilots/components/autopilot-templates";
@@ -29,6 +32,13 @@ import { useSaveFailed } from "./words";
 
 /** The server's own ceiling (`maxDraftWordsRunes`). */
 const MAX_WORDS = 4000;
+
+/** The templates about the project's own work, shown before the others. */
+const FIRST: readonly AutopilotTemplate["id"][] = ["dependency_audit", "bug_triage", "documentation_check", "weekly_progress"];
+const TEMPLATES = [
+  ...FIRST.flatMap((id) => AUTOPILOT_TEMPLATES.filter((template) => template.id === id)),
+  ...AUTOPILOT_TEMPLATES.filter((template) => !FIRST.includes(template.id)),
+];
 
 export function NewAutomationDialog({
   projectId,
@@ -43,17 +53,27 @@ export function NewAutomationDialog({
   const { t: tAutopilots } = useT("autopilots");
   const wsId = useWorkspaceId();
   const { getActorName } = useActorName();
+  const me = useAuthStore((s) => s.user?.id);
+  const automations = useQuery(autopilotListOptions(wsId)).data;
   const agents = useQuery(agentListOptions(wsId)).data;
   const project = useQuery(projectListOptions(wsId)).data?.find((p) => p.id === projectId);
   const create = useCreateAutomationDraft();
   const failed = useSaveFailed();
   const [words, setWords] = useState("");
   const [picked, setPicked] = useState<AssigneeSelection | null>(null);
+  const [all, setAll] = useState(false);
   const [form, setForm] = useState<AutopilotTemplate | "blank" | null>(null);
 
-  // The project's own lead, or the only agent there is. Otherwise nobody is guessed.
+  // The agent of the person's last automation, then the project's own lead, then
+  // the only agent there is. Otherwise nobody is guessed.
   const able = (agents ?? []).filter((a) => !a.archived_at && isAgentRuntimeBound(a));
-  const usual = able.find((a) => a.id === project?.lead_agent_id) ?? (able.length === 1 ? able[0] : undefined);
+  const last = (automations ?? [])
+    .filter((a) => a.created_by_type === "member" && a.created_by_id === me && a.assignee_type === "agent")
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .map((a) => able.find((agent) => agent.id === a.assignee_id))
+    .find(Boolean);
+  const lead = able.find((a) => a.id === project?.lead_agent_id);
+  const usual = last ?? lead ?? (able.length === 1 ? able[0] : undefined);
   const agent: AssigneeSelection | null = picked ?? (usual ? { type: "agent", id: usual.id } : null);
   const ready = !!words.trim() && !!agent && !create.isPending;
 
@@ -144,12 +164,17 @@ export function NewAutomationDialog({
         </div>
         <div className="flex items-center">
           <h3 className="text-caption text-muted-foreground">{t(($) => $.new.templates)}</h3>
-          <Button size="xs" variant="ghost" className="ml-auto" onClick={() => setForm("blank")}>
+          {!all && TEMPLATES.length > FIRST.length && (
+            <Button size="xs" variant="ghost" className="ml-auto" onClick={() => setAll(true)}>
+              {t(($) => $.new.all_templates)}
+            </Button>
+          )}
+          <Button size="xs" variant="ghost" className={cn(all && "ml-auto")} onClick={() => setForm("blank")}>
             {t(($) => $.new.by_hand)}
           </Button>
         </div>
         <ul aria-label={t(($) => $.new.templates)} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {AUTOPILOT_TEMPLATES.map((template) => {
+          {(all ? TEMPLATES : TEMPLATES.slice(0, FIRST.length)).map((template) => {
             const Icon = template.icon;
             return (
               <li key={template.id} className="flex min-w-0">

@@ -66,13 +66,15 @@ sub-issues follow) and "view" (what a studio shows on this step: document,
 changes, criteria, preview, review, release, dossier or canvas; "" for the default).
 A step a person handles holds for agents: they bring an issue up to it, not
 past it. "optional": true lets them pass it by, for a step that only some
-issues are sent to. A field you leave out keeps its stored value.
+issues are sent to; "condition" says in a few words when, for people. A field
+you leave out keeps its stored value.
 
 --factory-file takes a JSON object with the lanes, zones and default lane:
 
   {
     "lanes": [{"key": "full", "name": "Full", "letter": "F"},
-              {"key": "short", "name": "Short", "rule": "Small fixes"}],
+              {"key": "short", "name": "Short", "rule": "Small fixes",
+               "note": "What people read instead of the rule"}],
     "zones": [{"key": "build", "name": "Build"}],
     "default_lane_key": "full",
     "starting_points": [

@@ -207,3 +207,15 @@ func TestLaneLetter(t *testing.T) {
 		t.Error("three characters must be refused")
 	}
 }
+
+func TestLaneNote(t *testing.T) {
+	merge := func(note string) ([]Lane, error) {
+		return mergeLanes(nil, &[]Lane{{Key: "full", Name: "Full", Rule: "for agents", Note: note}})
+	}
+	if lanes, err := merge(" for people "); err != nil || lanes[0].Note != "for people" || lanes[0].Rule != "for agents" {
+		t.Errorf("lanes = %+v, %v", lanes, err)
+	}
+	if _, err := merge(strings.Repeat("a", MaxLaneRuleRunes+1)); err == nil {
+		t.Error("a note longer than a rule must be refused")
+	}
+}

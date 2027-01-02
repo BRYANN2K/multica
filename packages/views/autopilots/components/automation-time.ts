@@ -27,6 +27,22 @@ export function clockInTimeZone(iso: string, timeZone: string | undefined): stri
   return formatter("en-GB", timeZone, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at);
 }
 
+/** Whether two zones show the same time all year: Brussels and Paris do, whatever their names. */
+export function sameClock(a: string, b: string, year = new Date().getUTCFullYear()): boolean {
+  if (a === b) return true;
+  try {
+    const show = [a, b].map(
+      (timeZone) => new Intl.DateTimeFormat("en-GB", { timeZone, day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
+    );
+    // Every week, since zones of one offset may change their clocks on other dates.
+    return Array.from({ length: 53 }, (_, week) => Date.UTC(year, 0, 1 + week * 7, 12)).every(
+      (at) => show[0]!.format(at) === show[1]!.format(at),
+    );
+  } catch {
+    return false;
+  }
+}
+
 /**
  * When something runs next, as short as the distance allows: "Today 21:00",
  * "Tomorrow 08:00", "Fri 18:00", then "Jan 5 09:00".

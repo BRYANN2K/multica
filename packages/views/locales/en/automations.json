@@ -14,6 +14,7 @@
     "placeholder": "Every Friday evening, check that the documentation still matches the code, and open a task for what is out of date.",
     "send": "Prepare the automation",
     "templates": "Or start from a template",
+    "all_templates": "All templates",
     "by_hand": "Fill it in myself",
     "not_started": "The draft is there, but the agent could not start preparing it"
   },
@@ -51,7 +52,7 @@
     "other": "Its tasks cannot take this road."
   },
   "outcome": {
-    "nothing": "Nothing found",
+    "nothing": "Nothing",
     "over": "Over the limit",
     "running": "Running",
     "failed": "Failed",

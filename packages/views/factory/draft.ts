@@ -339,6 +339,7 @@ export type ChangeKind =
   | "lines"
   | "gate"
   | "returns"
+  | "optional"
   | "child"
   | "step_lanes"
   | "own_name"
@@ -385,6 +386,7 @@ export function changes(base: Draft, next: Draft): Change[] {
       out.push({ kind: "lines", key });
     if ((a.gate ?? "none") !== (b.gate ?? "none")) out.push({ kind: "gate", key });
     if ((a.max_returns ?? 0) !== (b.max_returns ?? 0)) out.push({ kind: "returns", key });
+    if (!same([!!a.optional, a.condition ?? ""], [!!b.optional, b.condition ?? ""])) out.push({ kind: "optional", key });
     if ((a.child_workflow_id ?? "") !== (b.child_workflow_id ?? "")) out.push({ kind: "child", key });
     if (!same(list(a.lane_keys), list(b.lane_keys))) out.push({ kind: "step_lanes", key });
     if ((a.zone_key ?? "") !== (b.zone_key ?? "")) out.push({ kind: "step_zone", key });
