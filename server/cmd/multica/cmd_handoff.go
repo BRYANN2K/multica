@@ -38,7 +38,8 @@ names for passed issues. Passing twice gives the same issue.
 --contract-file is a JSON object that stays with the new issue as it is now:
 criteria [{number, text, result}], decided [text], links [{label, url}],
 fields {key: text} as the workflow names them, not_checked [text]. Criteria
-left out are those this issue received.
+left out are those this issue received. Objections still open in its dossier
+are added by the server.
 
   multica issue pass MUL-12 --workflow <studio-workflow> --contract-file contract.json`,
 		Args: exactArgs(1),

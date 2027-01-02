@@ -253,6 +253,22 @@
     "leads": "通向：{{names}}",
     "go_to": "前往 {{name}}"
   },
+  "objection": {
+    "by": "{{name}} 提出異議：{{text}}",
+    "settle": "標為已解決",
+    "settled_other": "{{count}} 則異議已解決",
+    "object": "對「{{name}}」提出異議",
+    "why": "用一行說明原因",
+    "say": "提出異議",
+    "failed": "異議未儲存",
+    "settle_this": "將 {{name}} 的異議標為已解決：{{text}}"
+  },
+  "source": {
+    "doc": "文件",
+    "official": "官方來源",
+    "code": "程式碼",
+    "issue": "Issue"
+  },
   "options": {
     "chosen": "已選",
     "choose": "選這個",
@@ -314,6 +330,8 @@
     "criteria_other": "{{count}} 條標準",
     "no_criteria": "還沒有寫。無法判斷工作何時算好。",
     "unchecked": "未檢查",
+    "contested": "仍有異議",
+    "contested_by": "{{section}}，{{name}}：{{text}}",
     "open": "仍待決定",
     "empty": "仍為空",
     "to": "移交給",

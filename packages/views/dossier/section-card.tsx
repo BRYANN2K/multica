@@ -3,7 +3,7 @@
 /** One section of a dossier: its state, who wrote it last, its words, and the ways to change it. */
 
 import { useState } from "react";
-import { parseCode, parseCriteria, parseDiagram, parseFindings, parseItems, parseOptions, parseSources } from "@multica/core/dossier";
+import { parseCode, parseCriteria, parseDiagram, parseFindings, parseItems, parseOptions, parseSources, splitObjections } from "@multica/core/dossier";
 import type { IssueDossierSection } from "@multica/core/dossier/schema";
 import { useDossierSectionStore } from "@multica/core/dossier/section-store";
 import type { Attachment } from "@multica/core/types";
@@ -14,6 +14,7 @@ import {
   CircleHelp,
   FileCode,
   FileText,
+  Flag,
   Globe,
   History,
   List,
@@ -26,6 +27,7 @@ import {
 } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { useT, useTimeAgo } from "../i18n";
+import { ObjectForm, Objections } from "./objections";
 import { SectionBody } from "./section-bodies";
 import { SectionEditor } from "./section-editor";
 import { SectionHistory } from "./section-history";
@@ -46,7 +48,9 @@ const ICONS: Record<IssueDossierSection["kind"], IconComponent> = {
 /** What its header says of a section, and how loud. */
 export function useSectionState(section: IssueDossierSection): { text: string; tone?: "success" | "warning" } | null {
   const { t } = useT("dossier");
-  const { body, kind } = section;
+  const { kind } = section;
+  const { objections, rest: body } = splitObjections(section.body);
+  if (objections.some((o) => !o.settled)) return { text: t(($) => $.state.to_settle), tone: "warning" };
   if (!body.trim()) return { text: t(($) => $.state.empty) };
   const count = (n: number, key: "criteria" | "sources" | "items" | "unchecked" | "files", tone?: "warning") =>
     n > 0 ? { text: t(($) => $.state[key], { count: n }), tone } : null;
@@ -105,10 +109,12 @@ export function SectionCard({ issueId, section, help, picked, onPick, fresh, rea
   const { getActorName } = useActorName();
   const drafted = useDossierSectionStore((s) => !!s.drafts[issueId]?.[section.key]);
   const [editing, setEditing] = useState(false);
+  const [objecting, setObjecting] = useState(false);
   const [history, setHistory] = useState(false);
   const state = useSectionState(section);
   const Icon = ICONS[section.kind];
-  const empty = !section.body.trim();
+  const { objections, rest } = splitObjections(section.body);
+  const empty = !rest.trim();
   const canWrite = live && !readOnly;
   const by = section.updated_by_type && section.updated_by_id ? getActorName(section.updated_by_type, section.updated_by_id) : null;
 
@@ -151,6 +157,11 @@ export function SectionCard({ issueId, section, help, picked, onPick, fresh, rea
                 <IconButton variant="ghost" size="icon-xs" label={t(($) => $.history.open, { name: section.title })} onClick={() => setHistory(true)}>
                   <History />
                 </IconButton>
+                {canWrite && !editing && !objecting && (
+                  <IconButton variant="ghost" size="icon-xs" label={t(($) => $.objection.object, { name: section.title })} onClick={() => setObjecting(true)}>
+                    <Flag />
+                  </IconButton>
+                )}
                 {canWrite && !editing && (
                   <IconButton variant="ghost" size="icon-xs" label={t(($) => $.view.edit, { name: section.title })} onClick={() => setEditing(true)}>
                     <Pencil />
@@ -176,6 +187,8 @@ export function SectionCard({ issueId, section, help, picked, onPick, fresh, rea
       ) : (
         (children ?? <SectionBody issueId={issueId} section={section} attachments={attachments} readOnly={!canWrite} />)
       )}
+      {!editing && <Objections issueId={issueId} sectionKey={section.key} objections={objections} readOnly={!canWrite} />}
+      {objecting && !editing && <ObjectForm issueId={issueId} sectionKey={section.key} title={section.title} onClose={() => setObjecting(false)} />}
       {history && <SectionHistory issueId={issueId} section={section} readOnly={readOnly} onClose={() => setHistory(false)} />}
     </section>
   );

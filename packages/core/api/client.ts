@@ -6937,6 +6937,15 @@ export class ApiClient {
     return WrittenSectionSchema.parse(raw).section;
   }
 
+  /** Objects to a section under the caller's own name, or settles an objection by its number. */
+  async objectToDossierSection(issueId: string, key: string, data: { text: string } | { settle: number }): Promise<IssueDossierSection> {
+    const raw = await this.fetch<unknown>(`/api/issues/${issueId}/dossier/sections/${encodeURIComponent(key)}`, {
+      method: "PUT",
+      body: JSON.stringify("settle" in data ? { mode: "settle", objection: data.settle } : { mode: "objection", content: data.text }),
+    });
+    return WrittenSectionSchema.parse(raw).section;
+  }
+
   async setDossierStart(issueId: string, data: { key: string; areas?: string[] }): Promise<void> {
     await this.fetch(`/api/issues/${issueId}/dossier/start`, { method: "PUT", body: JSON.stringify(data) });
   }

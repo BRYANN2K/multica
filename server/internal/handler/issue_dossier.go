@@ -2,6 +2,7 @@ package handler
 
 import (
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -165,7 +166,8 @@ func (h *Handler) ListIssueDossierVersions(w http.ResponseWriter, r *http.Reques
 }
 
 type writeDossierSectionRequest struct {
-	// Mode is "set" (the default), "append" or "finding".
+	// Mode is "set" (the default), "append", "finding", "objection" or "settle".
+	// The words of an objection are the content; who objects is the caller.
 	Mode    string `json:"mode"`
 	Content string `json:"content"`
 	// What the writer read: its version, or its text. Without either, set
@@ -176,6 +178,14 @@ type writeDossierSectionRequest struct {
 	Title   string           `json:"title"`
 	Kind    string           `json:"kind"`
 	Finding *dossier.Finding `json:"finding"`
+	// Objection is the number of the one to settle.
+	Objection int `json:"objection"`
+}
+
+// dossierWriter is who makes a write, as the server knows them.
+type dossierWriter struct {
+	name  string
+	agent bool
 }
 
 type dossierWriteError struct {
@@ -188,24 +198,35 @@ type dossierWriteError struct {
 
 func (e *dossierWriteError) Error() string { return e.message }
 
-// applyDossierWrite is the description after one write of a section, and the
-// id of a finding it added.
-func applyDossierWrite(description, key string, req writeDossierSectionRequest) (string, string, error) {
+// dossierAdded names what a write put in a section: a finding, or the number of
+// an objection.
+type dossierAdded struct {
+	finding   string
+	objection int
+}
+
+// applyDossierWrite is the description after one write of a section, and what
+// it added.
+func applyDossierWrite(description, key string, req writeDossierSectionRequest, by dossierWriter) (string, dossierAdded, error) {
+	var added dossierAdded
 	refused := func(status int, code, message string) error {
 		return &dossierWriteError{status: status, code: code, message: message}
 	}
 	read := dossier.Parse(description)
 	section, exists := read.Section(key)
 	if !exists && strings.TrimSpace(req.Title) == "" {
-		return "", "", refused(http.StatusNotFound, "section_not_found", "the dossier has no section "+key+"; a title creates it")
+		return "", added, refused(http.StatusNotFound, "section_not_found", "the dossier has no section "+key+"; a title creates it")
 	}
-	findingID := ""
 	var body string
 	var err error
 	switch req.Mode {
 	case "", "set":
 		if body, err = dossier.Clean(req.Content); err != nil {
 			break
+		}
+		// An agent settles an objection; it does not write over one.
+		if by.agent {
+			body = dossier.KeepObjections(section.Body, body)
 		}
 		if !exists || dossier.Same(section.Body, body) {
 			break
@@ -220,45 +241,58 @@ func applyDossierWrite(description, key string, req writeDossierSectionRequest) 
 			behind = strings.TrimSpace(section.Body) != ""
 		}
 		if behind {
-			return "", "", &dossierWriteError{status: http.StatusConflict, code: "section_changed",
+			return "", added, &dossierWriteError{status: http.StatusConflict, code: "section_changed",
 				message: "the section changed since it was read; read it again and write over what it says now", current: &section}
 		}
 	case "append":
-		var added string
-		if added, err = dossier.Clean(req.Content); err != nil {
+		var more string
+		if more, err = dossier.Clean(req.Content); err != nil {
 			break
 		}
-		if added == "" {
-			return "", "", refused(http.StatusBadRequest, "invalid_content", "nothing to add")
+		if more == "" {
+			return "", added, refused(http.StatusBadRequest, "invalid_content", "nothing to add")
 		}
-		body = added
+		body = more
 		if section.Body != "" {
-			body = section.Body + "\n\n" + added
+			body = section.Body + "\n\n" + more
 		}
 	case "finding":
 		if req.Finding == nil {
-			return "", "", refused(http.StatusBadRequest, "invalid_content", "a finding is required")
+			return "", added, refused(http.StatusBadRequest, "invalid_content", "a finding is required")
 		}
-		body, findingID, err = dossier.AddFinding(section.Body, *req.Finding)
+		body, added.finding, err = dossier.AddFinding(section.Body, *req.Finding)
 		req.Kind = "findings"
+	case "objection", "settle":
+		if !exists {
+			return "", added, refused(http.StatusNotFound, "section_not_found", "the dossier has no section "+key)
+		}
+		if req.Mode == "objection" {
+			body, added.objection, err = dossier.AddObjection(section.Body, by.name, req.Content)
+			break
+		}
+		var found bool
+		if body, found = dossier.SettleObjection(section.Body, req.Objection); !found {
+			return "", added, refused(http.StatusNotFound, "objection_not_found", fmt.Sprintf("the section has no objection %d", req.Objection))
+		}
+		added.objection = req.Objection
 	default:
-		return "", "", refused(http.StatusBadRequest, "invalid_mode", "mode is set, append or finding")
+		return "", added, refused(http.StatusBadRequest, "invalid_mode", "mode is set, append, finding, objection or settle")
 	}
 	if err != nil {
-		return "", "", refused(http.StatusBadRequest, "invalid_content", err.Error())
+		return "", added, refused(http.StatusBadRequest, "invalid_content", err.Error())
 	}
 	if !exists {
 		out, err := dossier.Add(description, key, req.Title, req.Kind, body)
 		if err != nil {
-			return "", "", refused(http.StatusBadRequest, "invalid_content", err.Error())
+			return "", added, refused(http.StatusBadRequest, "invalid_content", err.Error())
 		}
-		return out, findingID, nil
+		return out, added, nil
 	}
 	if dossier.Same(section.Body, body) {
-		return description, findingID, nil
+		return description, added, nil
 	}
 	out, _ := dossier.Replace(description, key, body)
-	return out, findingID, nil
+	return out, added, nil
 }
 
 func writeDossierError(w http.ResponseWriter, err *dossierWriteError) {
@@ -285,6 +319,10 @@ func (h *Handler) WriteIssueDossierSection(w http.ResponseWriter, r *http.Reques
 	req.Content = sanitizeNullBytes(req.Content)
 	ctx := r.Context()
 	actorType, actorID := h.resolveActor(r, requestUserID(r), uuidToString(issue.WorkspaceID))
+	by := dossierWriter{agent: actorType == "agent"}
+	if req.Mode == "objection" {
+		by.name = h.actorDisplayName(ctx, issue.WorkspaceID, actorType, parseUUID(actorID))
+	}
 	// What people are typing into the live description reaches the row first,
 	// so the check below is against it and nothing typed is lost.
 	client := h.issueCollab(ctx)
@@ -311,7 +349,7 @@ func (h *Handler) WriteIssueDossierSection(w http.ResponseWriter, r *http.Reques
 		}
 		return
 	}
-	content, findingID, err := applyDossierWrite(current.Description.String, key, req)
+	content, added, err := applyDossierWrite(current.Description.String, key, req, by)
 	if err != nil {
 		writeDossierError(w, err.(*dossierWriteError))
 		return
@@ -347,5 +385,5 @@ func (h *Handler) WriteIssueDossierSection(w http.ResponseWriter, r *http.Reques
 		resp.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
 		resp.UpdatedByType, resp.UpdatedByID = &actorType, &actorID
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"section": resp, "revision": updated.DescriptionRevision, "finding_id": findingID})
+	writeJSON(w, http.StatusOK, map[string]any{"section": resp, "revision": updated.DescriptionRevision, "finding_id": added.finding, "objection": added.objection})
 }
