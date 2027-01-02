@@ -52,7 +52,7 @@
     "failed": "La fusión no se inició. Vuelve a intentarlo.",
     "busy": "Ya hay una fusión en curso en este repositorio.",
     "plan_failed": "No se pudo preparar la fusión.",
-    "into_one": "Se fusiona en {{target}} cuando {{checks}} pase.",
+    "into_one": "Se fusiona en {{target}} cuando «{{checks}}» pase.",
     "into_other": "Se fusiona en {{target}} cuando pasen: {{checks}}."
   }
 }
