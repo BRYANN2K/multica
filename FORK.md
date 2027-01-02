@@ -217,7 +217,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/types/agent.ts` | runtime-truth, vibe, lights |
 | `packages/core/types/api.ts` | pipeline, dossier |
 | `packages/core/types/chat.ts` | branch, chat, factory, window, discussion |
-| `packages/core/types/events.ts` | window |
+| `packages/core/types/events.ts` | window, dossier |
 | `packages/core/types/github.ts` | diffs-pr |
 | `packages/core/types/inbox.ts` | stalled |
 | `packages/core/types/index.ts` | diffs-pr, branch, factory, lights, discussion, pipeline, canvas, dossier, handoffs |

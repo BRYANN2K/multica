@@ -23,6 +23,7 @@ import {
   longDossier,
   manyPoints,
 } from "../../dossier/fixtures";
+import { FactoryPage } from "../../factory/factory-page";
 import { PassOnButton } from "../../dossier/pass-on";
 import { StudioStart } from "../../dossier/studio-start";
 import { fixtureApi, fixtureData, type FixtureOptions } from "./fixtures";
@@ -34,6 +35,8 @@ interface Scene {
   look?: string;
   /** The start of a task in place of the centre; a key opens one starting point. */
   start?: string | true;
+  /** The studio's map in place of the centre. */
+  map?: boolean;
   /** The decision, as the chat and the frame's header open it. */
   pass?: boolean;
 }
@@ -59,6 +62,19 @@ const SCENES: Record<string, Scene> = {
   },
   guest: { options: { status: "in_review", role: "guest" } },
   empty: { options: { status: "try", environments: false, running: false } },
+  map: {
+    options: dossierOptions(DOSSIER_EMPTY, {
+      steps: [
+        { key: "todo", name: "Received", icon: "inbox", category: "unstarted" },
+        { key: "read", name: "Read up" },
+        { key: "talk", name: "Talk it over", view: "dossier", back: "read" },
+        { key: "weigh", name: "Weigh" },
+        { key: "done", name: "Decided", category: "done" },
+        { key: "cancelled", name: "Dropped", category: "closed" },
+      ],
+    }),
+    map: true,
+  },
   start: { options: dossierOptions(DOSSIER_EMPTY), start: true },
   "start-fields": { options: dossierOptions(DOSSIER_EMPTY), start: "fault" },
   "start-audit": { options: dossierOptions(DOSSIER_EMPTY), start: "look-over" },
@@ -148,17 +164,27 @@ export function TaskViewHarness({
   height?: number;
 }) {
   const chosen = SCENES[scene] ?? SCENES.changes!;
-  const [{ api, workflowId }] = useState(() => {
+  const [{ api, workflowId, projectId }] = useState(() => {
     const data = fixtureData(chosen.options);
-    const dossier = chosen.options.startingPoints ? dossierServer(data).calls : {};
-    return { api: fixtureApi(data, dossier), workflowId: data.project.workflow_id };
+    const dossier: Record<string, (...args: never[]) => unknown> = chosen.options.startingPoints ? dossierServer(data).calls : {};
+    const map: Record<string, (...args: never[]) => unknown> = chosen.map
+      ? {
+          getFactoryLive: () => ({ supported: true, workflow_id: data.project.workflow_id, steps: [], lost: 0, days: 30, generated_at: new Date().toISOString() }),
+          getFactorySummaries: () => ({ supported: true, workflows: [] }),
+          listFactoryTasks: () => ({ supported: true, tasks: [], total: 0, next_cursor: null }),
+          getIssueViewPreference: () => ({ prefs: { hidden: [], order: [] } }),
+        }
+      : {};
+    return { api: fixtureApi(data, { ...dossier, ...map }), workflowId: data.project.workflow_id, projectId: data.project.id };
   });
   const [sheet, setSheet] = useState(!!chosen.sheet);
   const [looked, setLooked] = useState<string | null>(chosen.look ?? null);
   return (
     <FixtureWorkspace api={api} locale={locale} resources={{ [locale]: RESOURCES[locale] }} host={HOST} planHost={PLAN_HOST}>
       <div className="overflow-hidden bg-background text-body text-foreground" style={{ width, height }}>
-        {chosen.start ? (
+        {chosen.map ? (
+          <FactoryPage projectId={projectId} />
+        ) : chosen.start ? (
           <StudioStart workflowId={workflowId} startKey={chosen.start === true ? null : chosen.start} onCreated={() => {}} />
         ) : (
           <TaskCentre issueId="issue-1" lookedAt={looked} onLook={setLooked} sheet={sheet} onSheetChange={setSheet} />
