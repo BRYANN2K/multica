@@ -160,55 +160,43 @@ export interface CanvasTaskActionsProps {
   onSendMessage?: (content: string) => Promise<boolean>;
   /** Called when approval or a 409 conflict returns a newer frame revision. */
   onFrameUpdated?: (frame: CanvasFrameSummary) => void;
+  /** Whether the task can be moved on without an approval; not where it is passed to another studio instead. */
+  offersNext?: boolean;
   className?: string;
 }
 
-export function CanvasTaskActions({
-  issue,
-  canvasUrl: propCanvasUrl,
-  selection: propSelection,
-  readOnly = false,
-  guest = false,
-  surfaceUnavailable: surfaceGone = false,
-  onSendMessage,
-  onFrameUpdated,
-  className,
-}: CanvasTaskActionsProps) {
-  const { t } = useT("factory");
+/**
+ * The sign-off of the frame in hand, the same wherever it is offered: what the
+ * canvas shows now, whether it can be approved, and the dialog that does it.
+ */
+export function useCanvasApproval(
+  issue: Issue,
+  {
+    canvasUrl: propCanvasUrl,
+    selection: propSelection,
+    readOnly = false,
+    guest = false,
+    surfaceUnavailable: surfaceGone = false,
+    onFrameUpdated,
+  }: Pick<CanvasTaskActionsProps, "canvasUrl" | "selection" | "readOnly" | "guest" | "surfaceUnavailable" | "onFrameUpdated"> = {},
+) {
   const wsId = useWorkspaceId();
   const host = useDesignCanvasHost();
   const { categoryOf } = useIssueStatuses(wsId);
   const workflow = useTaskWorkflow(issue);
   const stored = useTaskCanvasEntry(issue.id);
   const updateStoredFrame = useTaskCanvasLiveStore((s) => s.updateFrame);
-  const { send: defaultSend, isPending: sendingDefault } = useSendTaskChatMessage(issue, guest);
-  const [sendingNotes, setSendingNotes] = useState(false);
   // What the person saw when they asked to approve: nothing that changes behind the dialog changes it.
   const [approving, setApproving] = useState<ApprovalSeen | null>(null);
 
   const canvasUrl = propCanvasUrl ?? stored?.canvasUrl ?? null;
   const selection = propSelection !== undefined ? propSelection : (stored?.selection ?? null);
   const frame = selection?.frame ?? null;
-  const frameId = selection?.location?.frameId ?? null;
-  const frameHref = selection?.href ?? null;
   const signedOut = Boolean(selection?.signedOut);
   const surfaceUnavailable = surfaceGone || !!stored?.unavailable;
 
   const nextStatus = stepExits(workflow && workflowForLane(workflow, issue.lane_key, issue.status), issue.status, (status) => categoryOf(status) === "closed").next;
   const ownCanvasId = canvasUrl ? parseCanvasLocation(canvasUrl, canvasUrl)?.canvasId : undefined;
-
-  const noteCount = frame?.noteCount;
-  const noNotesKnown = noteCount === 0;
-  const notesDisabled =
-    readOnly ||
-    guest ||
-    surfaceUnavailable ||
-    signedOut ||
-    !frameId ||
-    !frameHref ||
-    noNotesKnown ||
-    sendingNotes ||
-    sendingDefault;
 
   // Approval is strictly person-only, requires an exact seen revision and a workflow next step.
   const canApprove =
@@ -224,6 +212,69 @@ export function CanvasTaskActions({
     typeof frame?.updatedAt === "number" &&
     frame.updatedAt >= 0 &&
     Boolean(nextStatus);
+
+  return {
+    selection,
+    signedOut,
+    surfaceUnavailable,
+    nextStatus,
+    canApprove,
+    ask: () => {
+      if (canApprove && canvasUrl && frame && nextStatus) setApproving({ canvasUrl, frame, from: issue.status, next: nextStatus });
+    },
+    dialog: approving && (
+      <CanvasApproveDialog
+        issue={issue}
+        seen={approving}
+        onClose={() => setApproving(null)}
+        onFrameUpdated={(updated) => {
+          updateStoredFrame(issue.id, updated);
+          onFrameUpdated?.(updated);
+        }}
+      />
+    ),
+  };
+}
+
+export function CanvasTaskActions({
+  issue,
+  canvasUrl,
+  selection: propSelection,
+  readOnly = false,
+  guest = false,
+  surfaceUnavailable: surfaceGone = false,
+  onSendMessage,
+  onFrameUpdated,
+  offersNext = true,
+  className,
+}: CanvasTaskActionsProps) {
+  const { t } = useT("factory");
+  const { send: defaultSend, isPending: sendingDefault } = useSendTaskChatMessage(issue, guest);
+  const [sendingNotes, setSendingNotes] = useState(false);
+  const { selection, signedOut, surfaceUnavailable, nextStatus, canApprove, ask, dialog } = useCanvasApproval(issue, {
+    canvasUrl,
+    selection: propSelection,
+    readOnly,
+    guest,
+    surfaceUnavailable: surfaceGone,
+    onFrameUpdated,
+  });
+  const frame = selection?.frame ?? null;
+  const frameId = selection?.location?.frameId ?? null;
+  const frameHref = selection?.href ?? null;
+
+  const noteCount = frame?.noteCount;
+  const noNotesKnown = noteCount === 0;
+  const notesDisabled =
+    readOnly ||
+    guest ||
+    surfaceUnavailable ||
+    signedOut ||
+    !frameId ||
+    !frameHref ||
+    noNotesKnown ||
+    sendingNotes ||
+    sendingDefault;
 
   const handleReadNotes = async () => {
     if (notesDisabled || !frameHref) return;
@@ -243,11 +294,6 @@ export function CanvasTaskActions({
     } finally {
       setSendingNotes(false);
     }
-  };
-
-  const handleFrameUpdated = (updated: CanvasFrameSummary) => {
-    updateStoredFrame(issue.id, updated);
-    onFrameUpdated?.(updated);
   };
 
   if (guest) return null;
@@ -271,7 +317,7 @@ export function CanvasTaskActions({
         )}
       </Button>
 
-      {!readOnly && nextStatus && <NextStepButton issue={issue} next={nextStatus} />}
+      {!readOnly && offersNext && nextStatus && <NextStepButton issue={issue} next={nextStatus} />}
 
       <Button
         type="button"
@@ -279,22 +325,13 @@ export function CanvasTaskActions({
         size="xs"
         disabled={!canApprove}
         title={nextStatus ? undefined : t(($) => $.view.canvas.no_next_step)}
-        onClick={() => {
-          if (canvasUrl && frame && nextStatus) setApproving({ canvasUrl, frame, from: issue.status, next: nextStatus });
-        }}
+        onClick={ask}
       >
         <Stamp aria-hidden className="size-3.5" />
         <span>{t(($) => $.view.canvas.approve)}</span>
       </Button>
 
-      {approving && (
-        <CanvasApproveDialog
-          issue={issue}
-          seen={approving}
-          onClose={() => setApproving(null)}
-          onFrameUpdated={handleFrameUpdated}
-        />
-      )}
+      {dialog}
     </div>
   );
 }

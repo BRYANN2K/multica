@@ -35,6 +35,7 @@ import { useNavigation } from "../navigation";
 import { useDesignHandoff } from "../window/task-view/use-design-handoff";
 import { StepMark } from "../window/task-frame/step-mark";
 import { ChoiceList } from "./choice-list";
+import { FinishButton } from "./finish-button";
 import { Failure, LinkedTask, Refused, useStillOpen, Waiting } from "./parts";
 import { usePassing, type PassStudio } from "./use-passing";
 
@@ -59,7 +60,7 @@ export function PassTaskDialog({ issueId, open, onOpenChange, onOpenChangeComple
   const close = () => onOpenChange(false);
   return (
     <Dialog open={open} onOpenChange={onOpenChange} onOpenChangeComplete={onOpenChangeComplete}>
-      <DialogContent className={cn("flex max-h-[85vh] flex-col", dossier ? "overflow-y-auto sm:max-w-xl" : "sm:max-w-lg")}>
+      <DialogContent className={cn("flex max-h-[85%] flex-col", dossier ? "overflow-y-auto sm:max-w-xl" : "sm:max-w-lg")}>
         <DialogHeader>
           <DialogTitle>{dossier ? tDossier(($) => $.pass.title) : t(($) => $.pass.title)}</DialogTitle>
           <DialogDescription>{dossier ? tDossier(($) => $.pass.lead) : t(($) => $.pass.lead)}</DialogDescription>
@@ -258,6 +259,7 @@ function PassForm({ issue, passing, pass, onClose }: { issue: Issue; passing: Pa
         {pass.isError && <Failure error={pass.error}>{t(($) => $.pass.failed)}</Failure>}
       </div>
       <DialogFooter>
+        <FinishButton issue={issue} className="sm:mr-auto" disabled={pass.isPending} onDone={onClose} />
         <Button type="button" variant="outline" onClick={onClose}>
           {t(($) => $.cancel)}
         </Button>

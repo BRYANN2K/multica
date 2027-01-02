@@ -11,6 +11,7 @@
     "held": "held",
     "asking": "waiting for your answer",
     "yours": "waiting for your decision",
+    "yours_alone": "Your decision is awaited",
     "theirs": "waiting for {{name}}",
     "nobody": "Nobody holds this task",
     "search": "Find in this task",
@@ -27,9 +28,7 @@
     "working": "working...",
     "queued": "waiting to start",
     "stopped": "stopped",
-    "in_progress": "in progress",
-    "quiet_single": "{{name}} ran and had nothing to report",
-    "quiet_several": "{{count}} runs ended with nothing to report"
+    "in_progress": "in progress"
   },
   "message": {
     "you": "you",

@@ -466,6 +466,7 @@
       "waiting": "en espera",
       "skipped": "omitido por su carril",
       "optional": "opcional, no tomado",
+      "bypassed": "no recorrido",
       "upcoming": "por venir",
       "held": "retenida",
       "blocked": "bloqueada",

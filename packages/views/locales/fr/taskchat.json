@@ -11,6 +11,7 @@
     "held": "retenue",
     "asking": "attend votre réponse",
     "yours": "attend votre décision",
+    "yours_alone": "Votre décision est attendue",
     "theirs": "attend {{name}}",
     "nobody": "Personne ne tient cette tâche",
     "search": "Chercher dans cette tâche",
@@ -27,9 +28,7 @@
     "working": "travaille...",
     "queued": "en attente de démarrage",
     "stopped": "arrêtée",
-    "in_progress": "en cours",
-    "quiet_single": "{{name}} a tourné sans rien à signaler",
-    "quiet_several": "{{count}} exécutions terminées sans rien à signaler"
+    "in_progress": "en cours"
   },
   "message": {
     "you": "vous",

@@ -19,6 +19,8 @@ export type TaskStepState =
   | "skipped"
   /** Not needed: never taken, or off the way from one step to the next. */
   | "optional"
+  /** On the way, but the task was placed further on without it. */
+  | "bypassed"
   | "upcoming"
   /** Stopped after too many returns. */
   | "held"
@@ -161,7 +163,7 @@ export function taskSteps(input: TaskStepsInput): TaskStep[] {
     else if (!takes(step, lane, lanes) && !visited) state = "skipped";
     // Where a task on a removed step stood is not known: only its history tells.
     else if (missing) state = visited ? "passed" : "upcoming";
-    else if (before) state = !history || visited ? "passed" : "optional";
+    else if (before) state = !history || visited ? "passed" : way.has(key) ? "bypassed" : "optional";
     else state = way.has(key) ? "upcoming" : "optional";
     return { key, state, current: i === at, returns: history?.returns.get(key) ?? 0, missing: false };
   });

@@ -17,7 +17,7 @@
       "queued": "En file",
       "backlog": "Dans le backlog"
     },
-    "criteria": "{{met}} critères tenus sur {{total}}",
+    "criteria": "Critères tenus : {{met}} sur {{total}}",
     "no_project": "Sans projet",
     "at_rest": "au repos",
     "open_project": "Ouvrir {{name}}",

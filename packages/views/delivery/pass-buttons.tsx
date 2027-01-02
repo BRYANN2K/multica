@@ -28,7 +28,13 @@ export function PassTaskButton({ issue, ...look }: { issue: Issue } & ButtonLook
   return (
     <Button size="sm" variant="outline" {...look} onClick={() => openPassTask(issue.id)}>
       <ArrowRight />
-      {dossier ? tDossier(($) => $.pass.open_dialog) : next ? t(($) => $.pass.send, { studio: next.name }) : t(($) => $.pass.open_dialog)}
+      {next
+        ? dossier
+          ? tDossier(($) => $.pass.go_to, { studio: next.name })
+          : t(($) => $.pass.send, { studio: next.name })
+        : dossier
+          ? tDossier(($) => $.pass.open_dialog)
+          : t(($) => $.pass.open_dialog)}
     </Button>
   );
 }

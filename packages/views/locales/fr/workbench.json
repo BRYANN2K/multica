@@ -644,7 +644,7 @@
     "moved_one": "{{count}} fichier a changé depuis votre lecture",
     "moved_other": "{{count}} fichiers ont changé depuis votre lecture",
     "what": "Ce qui change",
-    "held": "{{held}} critères tenus sur {{total}}",
+    "held": "Critères tenus : {{held}} sur {{total}}",
     "not_checked_one": "{{count}} critère, pas encore contrôlé",
     "not_checked_other": "{{count}} critères, pas encore contrôlés",
     "unreadable": "Le dernier contrôle est illisible",

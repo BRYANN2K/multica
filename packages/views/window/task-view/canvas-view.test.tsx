@@ -7,6 +7,8 @@ import type { CanvasFrameSummary, CanvasOverviewSummary, CanvasSelectionSnapshot
 import { getTestResources } from "../../test/i18n";
 import type { DesignCanvasHost, DesignCanvasSurfaceHandle, DesignCanvasSurfaceProps } from "../../platform";
 import { StepActions } from "../studio-task";
+import { useTaskWorkflow } from "../../issues/components/task-flow";
+import { DecisionCard } from "../../task-chat/decision-card";
 import { DocumentView } from "./document-view";
 import { CanvasDocumentsView } from "./canvas-docs-view";
 import { useTaskCanvasLiveContext, useTaskCanvasLiveStore } from "./canvas-live-context-store";
@@ -492,6 +494,34 @@ describe("Approval while the task or the canvas changes", () => {
     await waitFor(() => expect(updateIssue).toHaveBeenCalledWith("issue-1", { status: "check", expected_revision: 3 }));
     expect(approveFrame).toHaveBeenCalledWith({ canvasUrl: CANVAS_URL, frameId: "fr_1", expectedUpdatedAt: FRAME_A.updatedAt, statusId: "st-b" });
     expect(applyFrame).toHaveBeenCalledWith(approved);
+  });
+
+  it("approves from the chat's card as the header does, and offers no approval without a frame", async () => {
+    const data = fixtureData({ steps: STEPS_ABC, status: "craft", canvasUrl: CANVAS_URL, pull: null, description: "A text of its own." });
+    const updateIssue = vi.fn(async (_id: string, patch: object) => Object.assign(data.issue, patch));
+    const approveFrame = vi.fn(async () => ({ ok: true as const, frame: FRAME_A }));
+    const Card = () => <DecisionCard issue={data.issue as never} workflow={useTaskWorkflow(data.issue as never)} been={[]} />;
+    render(
+      <FixtureWorkspace
+        api={fixtureApi(data, { updateIssue: updateIssue as never })}
+        locale="en"
+        resources={getTestResources("en")}
+        designCanvasHost={{ Surface: makeFakeSurface(null), approveFrame }}
+      >
+        <Card />
+      </FixtureWorkspace>,
+    );
+    // Nothing of the canvas is known: moving on is all there is, under its own name.
+    await screen.findByRole("button", { name: /Gegenprobe/ });
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    act(() => useTaskCanvasLiveStore.getState().setSelection("issue-1", CANVAS_URL, selectionFor(FRAME_A)));
+    expect(screen.queryByRole("button", { name: /Gegenprobe/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    expect((await screen.findByRole("dialog")).textContent).toContain("K1 · Order intake");
+    expect(updateIssue).not.toHaveBeenCalled();
+    confirm();
+    await waitFor(() => expect(updateIssue).toHaveBeenCalledWith("issue-1", { status: "check", expected_revision: 3 }));
+    expect(approveFrame).toHaveBeenCalledWith(expect.objectContaining({ canvasUrl: CANVAS_URL, frameId: "fr_1", expectedUpdatedAt: FRAME_A.updatedAt }));
   });
 
   it("does not take a frame of another canvas of the same site for the project's", async () => {

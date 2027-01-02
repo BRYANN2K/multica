@@ -442,6 +442,7 @@
       "waiting": "待機中",
       "skipped": "レーンによりスキップ",
       "optional": "任意（未実施）",
+      "bypassed": "通過せず",
       "upcoming": "これから",
       "held": "保留中",
       "blocked": "ブロック中",

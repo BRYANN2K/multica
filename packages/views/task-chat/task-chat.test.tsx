@@ -128,8 +128,8 @@ describe("the thread", () => {
     const onStepSelect = vi.fn();
     show(scenario, { onStepSelect });
 
-    const contract = await screen.findByRole("button", { name: "Step Contract, held by Atlas, 6 min" });
-    const reviewed = screen.getByRole("button", { name: "Step Contract review, held by you, 2 min" });
+    const contract = await screen.findByRole("button", { name: "Step Contract, held by Atlas, 4 min" });
+    const reviewed = screen.getByRole("button", { name: "Step Contract review, held by you" });
     const current = screen.getByRole("button", { name: "Implement" });
     const message = await screen.findByText("Keep the desk too.");
     const live = await screen.findByRole("region", { name: "Nova, run" });
@@ -155,6 +155,14 @@ describe("the thread", () => {
     expect(header()).toHaveTextContent("waiting for your decision");
     expect(screen.getByRole("button", { name: "Find in this task" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open the task page" })).toHaveAttribute("href", "/demo/issues/DEM-7");
+  });
+
+  it("does not say that the reader waits for the reader where no agent was ever heard", async () => {
+    const scenario = review();
+    scenario.timeline = scenario.timeline.filter((entry) => entry.actor_type !== "agent");
+    scenario.tasks = [];
+    show(scenario);
+    await waitFor(() => expect(header()).toHaveTextContent(/^Your decision is awaited$/));
   });
 
   it("opens the step of a linked comment and marks it", async () => {

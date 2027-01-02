@@ -16,7 +16,7 @@ export interface TaskStep {
   statusKey: string;
   /** Who held the step, when the history says. */
   owner: { type: string; id: string } | null;
-  /** Time spent in the step; null for the current one and where the history cannot say. */
+  /** How long agents worked in the step; null for the current one and where none did. */
   durationMs: number | null;
   current: boolean;
 }
@@ -33,8 +33,6 @@ export type ThreadItem =
       run?: CommentRun;
     }
   | { kind: "run"; key: string; run: CommentRun; rootId?: string }
-  /** Runs that ended with nothing to read. */
-  | { kind: "quiet"; key: string; runs: CommentRun[] }
   | { kind: "verdicts"; key: string; authorType: string; authorId: string; verdicts: IssueVerdict[] };
 
 export type ThreadRow =
@@ -66,13 +64,24 @@ export function taskSteps(visits: readonly Visit[], statusKey: string): (TaskSte
     id: `${visit.id}`,
     statusKey: visit.status!,
     owner: visit.owner ?? null,
-    durationMs: index === known.length - 1 ? null : visit.duration,
+    durationMs: null,
     current: index === known.length - 1,
     // A visit with no known start takes nothing from the one before it.
     start: visit.start ?? (index === 0 ? 0 : Number.POSITIVE_INFINITY),
   }));
   if (steps.length > 0) return steps;
   return [{ id: "current", statusKey, owner: null, durationMs: null, current: true, start: 0 }];
+}
+
+/** A run that ended well and left nothing to read: its log stays with the task's own history. */
+const isQuiet = (item: ThreadItem) =>
+  item.kind === "run" && item.run.task.status === "completed" && !commentRunOutput(item.run.task);
+
+/** The time these runs took, one after the other. */
+function workedIn(tasks: readonly AgentTask[]): number | null {
+  const spent = tasks.reduce((sum, { started_at, completed_at }) =>
+    sum + (started_at && completed_at ? Math.max(0, time(completed_at) - time(started_at)) : 0), 0);
+  return spent || null;
 }
 
 function allRuns(index: IssueTimelineIndex): CommentRun[] {
@@ -177,36 +186,41 @@ export function layoutThread(
   const places = new Map<string, { stepId: string; rootId?: string; key: string }>();
   const put = (item: ThreadItem, at: number) => {
     const { step, items } = grouped[at]!;
-    const quiet = item.kind === "run" && item.run.task.status === "completed" && !commentRunOutput(item.run.task);
-    const last = items.at(-1);
-    const placed: ThreadItem = !quiet
-      ? item
-      : last?.kind === "quiet"
-        ? { ...last, runs: [...last.runs, item.run] }
-        : { kind: "quiet", key: `quiet:${item.run.task.id}`, runs: [item.run] };
-    if (quiet && last?.kind === "quiet") items[items.length - 1] = placed;
-    else items.push(placed);
+    items.push(item);
     if (item.kind === "comment") {
       places.set(item.entry.id, { stepId: step.id, rootId: item.rootId, key: item.key });
       if (item.run) places.set(item.run.task.id, { stepId: step.id, rootId: item.rootId, key: item.key });
     }
-    if (item.kind === "run") places.set(item.run.task.id, { stepId: step.id, rootId: item.rootId, key: placed.key });
+    if (item.kind === "run") places.set(item.run.task.id, { stepId: step.id, rootId: item.rootId, key: item.key });
   };
-  let at = 0;
+  const stepAt = (when: number) => Math.max(0, steps.findLastIndex((step) => step.start <= when));
+  const startedIn = ({ started_at, created_at }: AgentTask) => stepAt(time(started_at ?? created_at));
   for (const { at: when, item } of timed) {
-    while (at + 1 < steps.length && steps[at + 1]!.start <= when) at++;
-    put(item, at);
+    const heard = stepAt(when);
+    const taskId = item.kind === "run" ? item.run.task.id : item.kind === "comment" && item.entry.actor_type === "agent" ? item.entry.source_task_id : null;
+    const task = taskId ? tasks.get(taskId) : undefined;
+    // An agent moves the task, then says its last words: they belong to the step it worked in,
+    // unless the thread stands on the next one, where they are what the person decides on.
+    put(item, task && heard < steps.length - 1 ? Math.min(heard, startedIn(task)) : heard);
   }
   // What still runs is read last, whenever it was asked for.
   for (const { item } of live) put(item, grouped.length - 1);
-  // A step whose history names no holder was held by the last agent heard in it.
-  for (const group of grouped) {
+  const worked = Map.groupBy(runs.map((run) => run.task), startedIn);
+  for (const [i, group] of grouped.entries()) {
+    if (!group.step.current) group.step = { ...group.step, durationMs: workedIn(worked.get(i) ?? []) };
+  }
+  // A step whose history names no holder was held by the last agent heard in it, or that worked in it.
+  for (const [i, group] of grouped.entries()) {
     if (group.step.owner) continue;
     const agentId = group.items.reduceRight<string | null>((found, item) =>
       found ?? (item.kind === "run" ? item.run.task.agent_id
-        : item.kind === "quiet" ? item.runs.at(-1)!.task.agent_id
-          : item.kind === "comment" && item.entry.actor_type === "agent" ? item.entry.actor_id : null), null);
+        : item.kind === "comment" && item.entry.actor_type === "agent" ? item.entry.actor_id : null), null) ?? (group.step.current ? undefined : worked.get(i)?.at(-1)?.agent_id);
     if (agentId) group.step = { ...group.step, owner: { type: "agent", id: agentId } };
+  }
+  // A run that ended with nothing to read says something only while nothing follows it.
+  for (const { step, items } of grouped) {
+    const kept = items.filter((item, i) => !isQuiet(item) || (step.current && i === items.length - 1));
+    items.splice(0, items.length, ...kept);
   }
 
   const resolutions = new Map<string, ThreadLayout["resolutions"] extends ReadonlyMap<string, infer V> ? V : never>();

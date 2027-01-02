@@ -61,7 +61,7 @@ import { useT } from "../i18n";
 import { ChatComment, type CommentActions } from "./chat-comment";
 import { ChatHeader } from "./chat-header";
 import { DecisionCard, UnmergedCard } from "./decision-card";
-import { QuietRuns, RunTurn } from "./run-turn";
+import { RunTurn } from "./run-turn";
 import { chatStanding } from "./standing";
 import { StepLine, StepTitle, VerdictRow } from "./step-rows";
 import { TaskComposer } from "./task-composer";
@@ -441,8 +441,6 @@ function Conversation({
         return <ResolvedThreadBar entry={row.root} replies={row.replies} onExpand={() => setThreadOpen(issue.id, row.root.id, true)} />;
       case "replies-fold":
         return <CommentsFoldBar replies={row.replies} onExpand={() => setThreadOpen(issue.id, row.root.id, true)} />;
-      case "quiet":
-        return <QuietRuns runs={row.runs} />;
       case "verdicts":
         return <VerdictRow authorType={row.authorType} authorId={row.authorId} verdicts={row.verdicts} />;
       case "run":

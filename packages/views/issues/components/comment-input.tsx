@@ -81,7 +81,7 @@ interface CommentInputProps {
   address?: (content: string) => string;
   /** What is selected beside the box: a pill, and one link line ahead of each message. */
   liveContext?: ChatLiveContext | null;
-  /** One more control beside the send button. */
+  /** One more control: it starts the bottom row, after the attach button. */
   control?: ReactNode;
 }
 
@@ -358,6 +358,8 @@ function CommentInput({
   const { focused, focusProps } = useComposerFocus();
   const showsTriggerChips = recipients.length > 0 || triggerPreview.blocked.length > 0 || triggerPreview.hasAllMembersMention;
 
+  const tools = <ComposerTools voice={voice} onAttach={(file) => lazy.uploadOrQueue([file])} />;
+
   return (<>
     {annotationComposer?.render({
       submit, submitting, uploading: gate.uploading, restart: routing.restartTaskIds.length > 0,
@@ -479,7 +481,8 @@ function CommentInput({
           draftContent={composedContent}
           onActionChange={setAction}
         />}
-        tools={guest ? null : <>{control}<ComposerTools voice={voice} onAttach={(file) => lazy.uploadOrQueue([file])} /></>}
+        lead={control && !guest ? <>{tools}{control}</> : null}
+        tools={control || guest ? null : tools}
         send={routing.restartTaskIds.length > 0 ? (
           <Button
             size="sm"

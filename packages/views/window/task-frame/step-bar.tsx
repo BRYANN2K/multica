@@ -54,6 +54,7 @@ const TONE: Record<TaskStepState, string> = {
   waiting: "bg-warning/15 text-warning",
   skipped: "text-muted-foreground opacity-50",
   optional: "text-muted-foreground opacity-50",
+  bypassed: "text-muted-foreground opacity-50",
   upcoming: "text-muted-foreground",
   held: "bg-warning/15 text-warning",
   blocked: "bg-status-blocked/15 text-status-blocked",

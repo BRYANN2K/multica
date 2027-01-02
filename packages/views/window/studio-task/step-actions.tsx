@@ -148,14 +148,15 @@ function Exits({
   const exits = useStepExits(issue, workflow, been);
   const { next, back, starterOf, target, merge, pending, ends } = exits;
   const words = useExitWords(issue, exits);
-  const { goesOn } = usePassing(issue);
+  const { goesOn, pending: reading } = usePassing(issue);
   const update = useUpdateIssue();
   const askSendBack = useSendBackStore((s) => s.ask);
   const [approving, setApproving] = useState(false);
   const text = issue.description ?? "";
   const approvable = !merge && !!target && !!text.trim() && !!workflowStep(workflow, target.status);
   const passes = ends && !merge && goesOn;
-  if (pending) return null;
+  // Nor until it is known whether a studio follows: the main button would change under the pointer.
+  if (pending || (ends && reading)) return null;
   // Not a per-call callback: the header changes as soon as the task moves, and the failure must still be said.
   const move = (status: string) =>
     void update.mutateAsync({ id: issue.id, status: status as IssueStatus }).catch(() => toast.error(t(($) => $.decision.failed)));
@@ -172,14 +173,15 @@ function Exits({
       {merge ? (
         <TaskMerge issue={issue} pull={merge} label={words.merge} compact />
       ) : canvas ? (
-        <CanvasTaskActions issue={issue} />
+        <CanvasTaskActions issue={issue} offersNext={!passes} />
       ) : approvable ? (
         <Button size="sm" onClick={() => setApproving(true)}>
           <Check />
           {t(($) => $.decision.approve)}
         </Button>
-      ) : next ? (
-        <Button size="sm" variant={ends && goesOn ? "outline" : "default"} title={words.onHint} disabled={update.isPending} onClick={() => move(next)}>
+      ) : next && !passes ? (
+        // At the end of its studio a task is passed on; finishing it there is a choice of that dialog.
+        <Button size="sm" title={words.onHint} disabled={update.isPending} onClick={() => move(next)}>
           {words.onHint ? <Check /> : <ArrowRight />}
           {words.on}
         </Button>

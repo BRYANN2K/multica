@@ -14,7 +14,7 @@ import { useSendBackStore } from "@multica/core/panel";
 import type { Issue, IssueStatus, IssueWorkflow } from "@multica/core/types";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { Button } from "@multica/ui/components/ui/button";
-import { ArrowRight, Check, Undo2 } from "@multica/ui/icons";
+import { ArrowRight, Check, Stamp, Undo2 } from "@multica/ui/icons";
 import { PassTaskButton } from "../delivery/pass-buttons";
 import { usePassing } from "../delivery/use-passing";
 import { ReadonlyContent } from "../editor";
@@ -22,6 +22,7 @@ import { useTaskStepLabel } from "../issues/utils/step-label";
 import { ApproveDialog } from "../projects/components/plan/approve-dialog";
 import { useT } from "../i18n";
 import { TaskMerge } from "../review-queue/task-merge";
+import { useCanvasApproval } from "../window/task-view/canvas-actions";
 import { useExitWords, useStepExits, useUnmergedPulls } from "./step-exits";
 
 export function DecisionCard({
@@ -35,20 +36,26 @@ export function DecisionCard({
   been: readonly string[];
 }) {
   const { t } = useT("taskchat");
+  const { t: tDelivery } = useT("delivery");
+  const { t: tFactory } = useT("factory");
   const stepName = useTaskStepLabel(issue);
   const { getActorName } = useActorName();
   const exits = useStepExits(issue, workflow, been);
-  const { next, back, starterOf, target, merge, pending, ends } = exits;
+  const { next, back, starterOf, target, merge, pending, ends, view } = exits;
   const words = useExitWords(issue, exits);
-  const { goesOn } = usePassing(issue);
+  const { goesOn, next: studio, pending: reading } = usePassing(issue);
+  const canvas = useCanvasApproval(issue);
   const update = useUpdateIssue();
   const askSendBack = useSendBackStore((s) => s.ask);
   const [approving, setApproving] = useState(false);
   const text = issue.description ?? "";
   // Nothing is approved unread, and nothing without a text.
-  const approvable = !merge && !!target && !!text.trim() && !!workflowStep(workflow, target.status);
+  // On the canvas it is the frame that is approved, by the canvas's own action.
+  const onCanvas = view === "canvas" && !merge;
+  const passes = ends && goesOn && !merge;
+  const approvable = !onCanvas && !merge && !!target && !!text.trim() && !!workflowStep(workflow, target.status);
   // Nothing is offered until the pull requests are known: "move on" could finish a task whose code is not in.
-  if (pending || (!next && !back && !merge)) return null;
+  if (pending || (ends && reading) || (!next && !back && !merge)) return null;
   // Not a per-call callback: the card leaves as soon as the task moves, and the failure must still be said.
   const move = (status: string) =>
     void update.mutateAsync({ id: issue.id, status: status as IssueStatus }).catch(() => toast.error(t(($) => $.decision.failed)));
@@ -61,7 +68,7 @@ export function DecisionCard({
       className="flex min-w-0 flex-col gap-2 rounded-card border border-warning/50 bg-warning/5 p-3"
     >
       <p className="text-label text-foreground">
-        {words.question}
+        {passes && studio ? tDelivery(($) => $.pass.question, { studio: studio.name }) : words.question}
       </p>
       {approvable && (
         <div tabIndex={0} className="max-h-40 overflow-y-auto rounded-md border bg-muted/40 px-3 py-2 text-caption">
@@ -82,11 +89,16 @@ export function DecisionCard({
             <Check />
             {t(($) => $.decision.approve)}
           </Button>
-        ) : next ? (
+        ) : onCanvas && canvas.canApprove ? (
+          <Button size="sm" onClick={canvas.ask}>
+            <Stamp />
+            {tFactory(($) => $.view.canvas.approve)}
+          </Button>
+        ) : next && !passes ? (
           <Button
             size="sm"
-            // At the end of its studio a task is passed on first, and closed only if that is the choice.
-            variant={ends && goesOn ? "outline" : "default"}
+            // Without a frame to approve the task can still move on, which approves nothing.
+            variant={onCanvas ? "outline" : "default"}
             className="h-auto min-h-7 max-w-full py-1 whitespace-normal"
             title={words.onHint}
             disabled={update.isPending}
@@ -96,8 +108,9 @@ export function DecisionCard({
             {starts && !words.onHint ? t(($) => $.decision.starts, { step: stepName(next), agent: starts }) : words.on}
           </Button>
         ) : null}
-        {((ends && goesOn && !merge) || isDossier(text)) && <PassTaskButton issue={issue} variant={ends && goesOn && !merge ? "default" : "outline"} />}
+        {(passes || isDossier(text)) && <PassTaskButton issue={issue} variant={passes && !(onCanvas && canvas.canApprove) ? "default" : "outline"} />}
       </div>
+      {canvas.dialog}
       {approving && approvable && (
         <ApproveDialog
           issue={issue}

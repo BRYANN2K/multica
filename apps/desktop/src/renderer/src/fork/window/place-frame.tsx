@@ -47,6 +47,22 @@ function Studios({ wsId }: { wsId: string }) {
   );
 }
 
+/**
+ * The color of the studio in front, said on the document for every page, dialog
+ * and menu: without one the frame keeps its own accent (`place.css`).
+ */
+function StudioAccent({ wsId }: { wsId: string }) {
+  const { shown, lit } = useStudio(wsId);
+  const color = typeof lit === "object" && lit ? shown?.studios.find((studio) => studio.key === lit.studio)?.color : undefined;
+  useLayoutEffect(() => {
+    if (!color) return;
+    const { style } = document.documentElement;
+    style.setProperty("--studio-accent", color);
+    return () => void style.removeProperty("--studio-accent");
+  }, [color]);
+  return null;
+}
+
 /** The phase the frame shows: the chat is done landing before the frame is. */
 function useShownPhase(framed: boolean): PlacePhase {
   const phase = usePlaceStore((state) => state.phase);
@@ -74,6 +90,7 @@ function Beats({ studio }: { studio: boolean }) {
 
 export function PlaceFrame({ framed, studio = false, children }: { framed: boolean; studio?: boolean; children: ReactNode }) {
   const setHost = usePlaceStore((state) => state.setHost);
+  const wsId = useCurrentWorkspace()?.id;
   const background = useChatLookStore((state) => state.firstScene);
   const place = useShownPhase(framed);
   const on = place !== "off";
@@ -98,6 +115,7 @@ export function PlaceFrame({ framed, studio = false, children }: { framed: boole
           <WindowPlace whole={studio} />
         </div>
       ) : null}
+      {studio && wsId ? <StudioAccent wsId={wsId} /> : null}
       {matter ? (
         <>
           <div aria-hidden data-slot="place-ground" />

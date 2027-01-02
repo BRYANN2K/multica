@@ -442,6 +442,7 @@
       "waiting": "等待中",
       "skipped": "所在泳道跳过",
       "optional": "可选，未经过",
+      "bypassed": "未经过",
       "upcoming": "待进行",
       "held": "已暂停",
       "blocked": "受阻",

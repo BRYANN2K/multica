@@ -52,7 +52,7 @@
     "failed": "A mesclagem não começou. Tente de novo.",
     "busy": "Já há uma mesclagem em andamento neste repositório.",
     "plan_failed": "Não foi possível preparar a mesclagem.",
-    "into_one": "Mescla em {{target}} quando {{checks}} passar.",
+    "into_one": "Mescla em {{target}} quando “{{checks}}” passar.",
     "into_other": "Mescla em {{target}} quando passarem: {{checks}}."
   }
 }

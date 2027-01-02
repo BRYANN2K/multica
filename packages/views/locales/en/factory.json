@@ -466,6 +466,7 @@
       "waiting": "waiting",
       "skipped": "skipped by its lane",
       "optional": "optional, not taken",
+      "bypassed": "not gone through",
       "upcoming": "to come",
       "held": "held",
       "blocked": "blocked",
