@@ -79,6 +79,18 @@
   --switch-checked-thumb: var(--brand-foreground);
 }
 
+/* Its ground in the dark: nearly black under bars, pages and panels alike, and
+   what stands on it a few steps above. An installed theme keeps its greys. */
+:root.dark[data-window-frame="studio"]:not([data-backdrop], [data-theme]) {
+  --app-shell: oklch(0.085 0.004 286);
+  --page-canvas: var(--app-shell);
+  --sidebar: var(--app-shell);
+  --surface: oklch(0.165 0.006 286);
+  --surface-raised: oklch(0.21 0.007 286);
+  --surface-hover: oklch(0.215 0.006 286);
+  --surface-selected: oklch(0.245 0.006 286);
+}
+
 [data-frame="studio"] [data-slot="sidebar-wrapper"] {
   background-color: var(--page-canvas);
 }
