@@ -77,14 +77,11 @@ export function taskSteps(visits: readonly Visit[], statusKey: string): (TaskSte
 const isQuiet = (item: ThreadItem) =>
   item.kind === "run" && item.run.task.status === "completed" && !commentRunOutput(item.run.task);
 
-/** The time of the runs these items come from, one after the other. */
-function workedIn(items: readonly ThreadItem[]): number | null {
-  const spent = items.flatMap((item) => {
-    const task = item.kind === "run" || item.kind === "comment" ? item.run?.task : undefined;
-    const length = task?.started_at && task.completed_at ? time(task.completed_at) - time(task.started_at) : 0;
-    return length > 0 ? [length] : [];
-  });
-  return spent.length > 0 ? spent.reduce((sum, length) => sum + length, 0) : null;
+/** The time these runs took, one after the other. */
+function workedIn(tasks: readonly AgentTask[]): number | null {
+  const spent = tasks.reduce((sum, { started_at, completed_at }) =>
+    sum + (started_at && completed_at ? Math.max(0, time(completed_at) - time(started_at)) : 0), 0);
+  return spent || null;
 }
 
 function allRuns(index: IssueTimelineIndex): CommentRun[] {
@@ -196,22 +193,28 @@ export function layoutThread(
     }
     if (item.kind === "run") places.set(item.run.task.id, { stepId: step.id, rootId: item.rootId, key: item.key });
   };
-  let at = 0;
+  const stepAt = (when: number) => Math.max(0, steps.findLastIndex((step) => step.start <= when));
+  const startedIn = ({ started_at, created_at }: AgentTask) => stepAt(time(started_at ?? created_at));
   for (const { at: when, item } of timed) {
-    while (at + 1 < steps.length && steps[at + 1]!.start <= when) at++;
-    put(item, at);
+    const heard = stepAt(when);
+    const taskId = item.kind === "run" ? item.run.task.id : item.kind === "comment" && item.entry.actor_type === "agent" ? item.entry.source_task_id : null;
+    const task = taskId ? tasks.get(taskId) : undefined;
+    // An agent moves the task, then says its last words: they belong to the step it worked in,
+    // unless the thread stands on the next one, where they are what the person decides on.
+    put(item, task && heard < steps.length - 1 ? Math.min(heard, startedIn(task)) : heard);
   }
   // What still runs is read last, whenever it was asked for.
   for (const { item } of live) put(item, grouped.length - 1);
-  for (const group of grouped) {
-    if (!group.step.current) group.step = { ...group.step, durationMs: workedIn(group.items) };
+  const worked = Map.groupBy(runs.map((run) => run.task), startedIn);
+  for (const [i, group] of grouped.entries()) {
+    if (!group.step.current) group.step = { ...group.step, durationMs: workedIn(worked.get(i) ?? []) };
   }
-  // A step whose history names no holder was held by the last agent heard in it.
-  for (const group of grouped) {
+  // A step whose history names no holder was held by the last agent heard in it, or that worked in it.
+  for (const [i, group] of grouped.entries()) {
     if (group.step.owner) continue;
     const agentId = group.items.reduceRight<string | null>((found, item) =>
       found ?? (item.kind === "run" ? item.run.task.agent_id
-        : item.kind === "comment" && item.entry.actor_type === "agent" ? item.entry.actor_id : null), null);
+        : item.kind === "comment" && item.entry.actor_type === "agent" ? item.entry.actor_id : null), null) ?? (group.step.current ? undefined : worked.get(i)?.at(-1)?.agent_id);
     if (agentId) group.step = { ...group.step, owner: { type: "agent", id: agentId } };
   }
   // A run that ended with nothing to read says something only while nothing follows it.

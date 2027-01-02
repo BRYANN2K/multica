@@ -9,6 +9,7 @@ import type { Scenario } from "./harness/fixtures";
 
 const ME = { type: "member", id: IDS.me };
 const NOVA = { type: "agent", id: IDS.nova };
+const ATLAS = { type: "agent", id: IDS.atlas };
 
 function build(parts: Pick<Scenario, "timeline" | "tasks"> & { verdicts?: IssueVerdict[]; status?: string }) {
   const task = issue({ status: parts.status ?? "implement" });
@@ -65,6 +66,27 @@ describe("the order of a thread", () => {
       tasks: [run(RUNS.impl, IDS.nova, { status: "failed", created_at: at(11), completed_at: at(12), error: "exit 1" })],
     });
     expect(rows(layout).map(label)).toEqual(["now:implement", "run:nova"]);
+  });
+
+  it("keeps an agent's last words, its time and its name in the step it worked in, though it moved the task first", () => {
+    const layout = build({
+      status: "code_review",
+      timeline: [
+        ...history,
+        comment("contract-done", ATLAS, "The contract is ready.", at(10), { source_task_id: RUNS.contract }),
+        activity("act-3", "status_changed", at(20), { from: "implement", to: "code_review" }),
+        comment("built", NOVA, "Built.", at(20, 1), { source_task_id: RUNS.impl }),
+      ],
+      tasks: [
+        run(RUNS.contract, IDS.atlas, { created_at: at(2), completed_at: at(10) }),
+        run(RUNS.impl, IDS.nova, { created_at: at(11), completed_at: at(20, 1) }),
+      ],
+    });
+    // The newest words stay in sight: they are what the step in hand is decided on.
+    expect(rows(layout, ["contract"]).map(label)).toEqual(["step:contract", "contract-done+run", "step:implement", "now:code_review", "built+run"]);
+    const [contract, implement] = layout.steps.filter(({ step }) => ["contract", "implement"].includes(step.statusKey));
+    expect(contract!.step).toMatchObject({ owner: { id: IDS.atlas }, durationMs: 8 * 60_000 });
+    expect(implement!.step).toMatchObject({ owner: { id: IDS.nova }, durationMs: 9 * 60_000 + 1000 });
   });
 
   it("leaves out runs that said nothing, but for the one the thread stands on", () => {
