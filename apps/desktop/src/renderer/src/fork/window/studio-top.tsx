@@ -39,8 +39,9 @@ function Dock({ wsId, slug }: { wsId: string; slug: string }) {
   const guest = useIsGuest(wsId);
   const free = useFreeCount();
   const { data: accounts } = useQuery(ticketAccountsOptions());
+  // Without an account the page says how to connect one; a guest has nothing to take in.
   const issues =
-    accounts?.linear || accounts?.github
+    !guest || accounts?.linear || accounts?.github
       ? {
           label: tWindow(($) => $.studio.issues),
           count: free,

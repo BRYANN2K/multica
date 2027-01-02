@@ -17,7 +17,9 @@ vi.mock("@multica/core/permissions", async (original) => ({ ...(await original<o
 vi.mock("@multica/views/window", () => ({ PlanRings: () => <span data-testid="plan-rings" /> }));
 vi.mock("@multica/views/window/studio", () => ({
   StudioAgentsMenu: () => <span data-testid="agents-menu" />,
-  StudioDock: () => <nav />,
+  StudioDock: ({ issues }: { issues?: { label: string; onSelect: () => void } | null }) => (
+    <nav>{issues && <button onClick={issues.onSelect}>{issues.label}</button>}</nav>
+  ),
   StudioProjectMenu: () => null,
 }));
 vi.mock("@multica/views/common/shortcut-keycaps", () => ({ ActionShortcutKeycaps: () => null }));
@@ -83,6 +85,16 @@ describe("studio top bar", () => {
     expect(screen.queryByTestId("agents-menu")).toBeNull();
     fireEvent.click(gear());
     expect(shell.navigate).toHaveBeenLastCalledWith("/acme/settings?tab=you");
+  });
+
+  it("keeps the issues in the dock before a tracker is connected, except for a guest", () => {
+    const view = mount();
+    fireEvent.click(screen.getByRole("button", { name: "Issues" }));
+    expect(shell.navigate).toHaveBeenLastCalledWith("/acme/tracker");
+    view.unmount();
+    shell.guest = true;
+    mount();
+    expect(screen.queryByRole("button", { name: "Issues" })).toBeNull();
   });
 
   it("leaves the tools to the rail", () => {
