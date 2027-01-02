@@ -343,6 +343,7 @@ describe("the sheet's path", () => {
     expect(await within(path).findByText("From ABC-40", {}, TEXT)).toBeDefined();
     expect(within(path).getByText("To ABC-99")).toBeDefined();
     expect(within(path).getByText("On a small screen")).toBeDefined();
+    expect(within(path).getByText("Pitch, Mara: Who is it for?")).toBeDefined();
     fireEvent.click(within(path).getByRole("button", { name: "Pass on..." }));
     expect(useModalStore.getState()).toMatchObject({ modal: "issue-pass", data: { issueId: "issue-1" } });
     fireEvent.click(within(path).getByRole("button", { name: "Go back with a question..." }));
@@ -401,7 +402,7 @@ describe("what was still contested when the task arrived", () => {
   });
 
   it("says nothing when nothing was", async () => {
-    show(centre, { readLinks: async () => links({ came_from: [handed] }) });
+    show(centre, { readLinks: async () => links({ came_from: [link({ contract: { ...handed.contract!, contested: [] } })] }) });
     await waitFor(() => expect(document.querySelector("[data-view]")).not.toBeNull(), TEXT);
     expect(screen.queryByText("Still contested")).toBeNull();
   });

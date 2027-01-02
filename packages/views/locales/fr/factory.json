@@ -69,6 +69,8 @@
     "status_gone": "Statut supprimé",
     "empty_title": "Aucune étape pour l’instant",
     "empty_description": "Ajoutez les étapes par lesquelles passe votre travail.",
+    "draft_waits": "Des changements de ce parcours attendent d’être publiés. Les tâches suivent encore la version en service.",
+    "draft_review": "Relire les changements",
     "error_title": "L’usine ne s’est pas chargée",
     "error_description": "Vérifiez votre connexion, puis réessayez.",
     "retry": "Réessayer",

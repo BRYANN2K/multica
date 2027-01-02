@@ -193,7 +193,7 @@ function Start({ workflow, projects, projectId, startKey, onCreated, className }
                     {t(($) => $.start.other)}
                   </Button>
                   <h2 className="flex min-w-0 items-center gap-2 text-title font-semibold">
-                    <StartingGlyph point={point} className="size-4.5" />
+                    <StartingGlyph point={{ icon: point.icon }} className="size-4.5" />
                     <span dir="auto" className="min-w-0 break-words">{point.name}</span>
                   </h2>
                   {point.help && <p dir="auto" className="text-label text-muted-foreground">{point.help}</p>}

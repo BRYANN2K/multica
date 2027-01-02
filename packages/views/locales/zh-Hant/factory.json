@@ -64,6 +64,8 @@
     "status_gone": "狀態已刪除",
     "empty_title": "還沒有步驟",
     "empty_description": "新增工作要經過的步驟。",
+    "draft_waits": "此工作流程有變更等待發布。任務仍依目前生效的版本進行。",
+    "draft_review": "檢視變更",
     "error_title": "工廠載入失敗",
     "error_description": "請檢查網路連線後重試。",
     "retry": "重試",

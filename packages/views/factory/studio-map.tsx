@@ -20,6 +20,7 @@ import { useT } from "../i18n";
 import { StudioTaskHeader } from "../window/studio-task/header";
 import { ViewFailed, ViewLoading } from "../window/task-view/shell";
 import { useWorkflowPermissions } from "../workflows/permissions";
+import { DraftNotice } from "./draft-notice";
 import { MapScreen } from "./map-screen";
 import { StartingGlyph } from "./starting-glyph";
 
@@ -83,6 +84,7 @@ export function StudioMap({ projectId, workflowId, lead, onStart, onEdit, onTask
           )
         }
       />
+      {workflow?.draft && canEditWorkflow && !guest && <DraftNotice onReview={onEdit} />}
       {workflow ? (
         <MapScreen key={workflow.id} workflow={workflow} projectId={projectId} plain onTask={onTask} />
       ) : workflows.isPending ? (

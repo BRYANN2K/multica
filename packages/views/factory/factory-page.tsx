@@ -43,6 +43,7 @@ import { useNavigation } from "../navigation";
 import { useWorkflowPermissions } from "../workflows/permissions";
 import { CreateFactory } from "./create-factory";
 import { emptyDraft, draftOf, freeName, type Draft } from "./draft";
+import { DraftNotice } from "./draft-notice";
 import { FactoryEditor } from "./factory-editor";
 import { FactoryHeader } from "./factory-header";
 import { FactoryList } from "./factory-list";
@@ -223,7 +224,7 @@ export function FactoryPage({ projectId, lead }: { projectId?: string; /** Stand
     goTo({ project: id, factory: target?.id ?? here, step: null, task: null });
   };
 
-  const { canCreateWorkflow } = useWorkflowPermissions(project, workflow);
+  const { canCreateWorkflow, canEditWorkflow } = useWorkflowPermissions(project, workflow);
   const [seed, setSeed] = useState<{ draft: Draft; round: number } | null>(null);
   const openNew = () => {
     setSeed(null);
@@ -391,6 +392,9 @@ export function FactoryPage({ projectId, lead }: { projectId?: string; /** Stand
       />
       <div ref={setChips} />
       {unused && workflow && <LinkProject workflow={workflow} projects={projectList} />}
+      {workflow?.draft && !everything && canEditWorkflow && !starting && (
+        <DraftNotice onReview={() => url.go({ edit: "1", step: null, task: null, measures: null })} />
+      )}
       {/* The surface draws the tools itself, with what its rows count. */}
       {!starting && (measuring || layout === "map" || waiting) && (
         <ViewStoreProvider store={surface.store}>

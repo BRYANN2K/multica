@@ -183,7 +183,7 @@ function StartBadge({ issueId, points, point, disabled }: { issueId: string; poi
   const start = useStart(issueId);
   const shown = (
     <>
-      {point && <StartingGlyph point={point} className="size-3.5" />}
+      {point && <StartingGlyph point={{ icon: point.icon }} className="size-3.5" />}
       <span dir="auto" className="truncate">{point?.name ?? t(($) => $.view.start_choose)}</span>
     </>
   );
