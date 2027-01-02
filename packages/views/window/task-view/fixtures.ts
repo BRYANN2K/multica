@@ -34,6 +34,8 @@ export interface FixtureOptions {
   lane?: string;
   /** The automation that opened the task. */
   foundBy?: string;
+  /** How serious it said the finding is. */
+  foundSeverity?: string;
   studios?: { key: string; name: string; icon: string; color: string; steps: FixtureStep[] }[];
 }
 
@@ -142,6 +144,7 @@ export function fixtureData(options: FixtureOptions = {}) {
     agentNames = ["Ada", "Blue"],
     lane,
     foundBy,
+    foundSeverity,
   } = options;
   const studios = options.studios ?? [
     { key: "st-a", name: "Explore", icon: "compass", color: "#a855f7", steps: [{ key: "collect", name: "Collect" }, { key: "choose", name: "Choose" }] },
@@ -196,7 +199,7 @@ export function fixtureData(options: FixtureOptions = {}) {
     due_date: null,
     lane_key: lane ?? null,
     metadata: {},
-    ...(foundBy ? { autopilot_origin: { autopilot_id: "auto-1", autopilot_title: foundBy, trigger_source: "schedule" } } : {}),
+    ...(foundBy ? { autopilot_origin: { autopilot_id: "auto-1", autopilot_title: foundBy, trigger_source: "schedule", severity: foundSeverity } } : {}),
     labels: [],
     reactions: [],
     blocked_by: [],

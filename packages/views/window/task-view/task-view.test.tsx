@@ -224,8 +224,9 @@ describe("which view a step opens", () => {
 });
 
 it("opens the review of an automation's task with what it found", async () => {
-  mount(on("review", { foundBy: "Nightly watch", description: "A library has a known flaw." }));
+  mount(on("review", { foundBy: "Nightly watch", foundSeverity: "high", description: "A library has a known flaw." }));
   expect(await screen.findByText("What was found")).toBeDefined();
+  expect(screen.getByText("High")).toBeDefined();
   expect(screen.getByText("A library has a known flaw.")).toBeDefined();
   expect(screen.getByText("Found by Nightly watch")).toBeDefined();
 });

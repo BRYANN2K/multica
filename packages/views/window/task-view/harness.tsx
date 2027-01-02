@@ -39,6 +39,7 @@ const SCENES: Record<string, Scene> = {
       title: "Update a vulnerable library",
       description: "A library of the app has a known flaw. The next version corrects it.",
       foundBy: "Security watch",
+      foundSeverity: "high",
     },
   },
   guest: { options: { status: "in_review", role: "guest" } },
