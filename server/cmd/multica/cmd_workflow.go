@@ -88,7 +88,8 @@ issues are sent to. A field you leave out keeps its stored value.
   }
 
 A lane's "letter" (one or two characters) stands for it where its name has no
-room; without one it is taken from the name.
+room; without one it is taken from the name. "upkeep": true marks the one lane
+that the tasks of automations take unless the automation names another.
 
 "starting_points" are how a task of the workflow can begin: what a person
 picks, the lane it opens, the fields asked at the start, and the sections of

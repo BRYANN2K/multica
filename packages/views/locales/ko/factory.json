@@ -259,7 +259,8 @@
     "own_name": "이 팩토리에서의 이름",
     "own_name_note": "팩토리 밖의 목록에는 상태의 이름과 아이콘이 그대로 표시됩니다.",
     "own_icon_reset": "상태 아이콘 사용",
-    "lane_letter": "{{name}}의 글자"
+    "lane_letter": "{{name}}의 글자",
+    "lane_upkeep": "자동화가 찾은 항목용"
   },
   "changes": {
     "title": "변경 내용",

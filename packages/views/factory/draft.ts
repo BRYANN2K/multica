@@ -217,6 +217,12 @@ export const patchLane = (draft: Draft, key: string, patch: Partial<WorkflowLane
   lanes: draft.lanes.map((l) => (l.key === key ? { ...l, ...patch, key } : l)),
 });
 
+/** Marks the one lane of what automations find, or none. */
+export const setUpkeepLane = (draft: Draft, key: string | null): Draft => ({
+  ...draft,
+  lanes: draft.lanes.map(({ upkeep: _, ...lane }) => (lane.key === key ? { ...lane, upkeep: true } : lane)),
+});
+
 export function removeLane(draft: Draft, key: string): Draft {
   const lanes = draft.lanes.filter((l) => l.key !== key);
   return {

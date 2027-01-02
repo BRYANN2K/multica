@@ -274,7 +274,8 @@
     "own_name": "Nome nesta fábrica",
     "own_name_note": "As listas fora da fábrica mantêm o nome e o ícone do status.",
     "own_icon_reset": "Usar o ícone do status",
-    "lane_letter": "Letra de {{name}}"
+    "lane_letter": "Letra de {{name}}",
+    "lane_upkeep": "Para o que as automações encontram"
   },
   "changes": {
     "title": "O que muda",

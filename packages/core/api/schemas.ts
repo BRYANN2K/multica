@@ -809,6 +809,7 @@ const WorkflowLaneSchema = z.object({
   color: z.string().optional().catch(undefined),
   rule: z.string().optional().catch(undefined),
   letter: z.string().optional().catch(undefined),
+  upkeep: z.boolean().optional().catch(undefined),
 }).loose();
 
 const WorkflowZoneSchema = z.object({

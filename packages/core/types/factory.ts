@@ -21,6 +21,8 @@ export interface WorkflowLane {
   rule?: string;
   /** One or two characters that stand for it. Absent: taken from the name. */
   letter?: string;
+  /** The lane of what automations find; at most one a workflow. */
+  upkeep?: boolean;
 }
 
 /** A named group of consecutive steps, drawn as one block. */

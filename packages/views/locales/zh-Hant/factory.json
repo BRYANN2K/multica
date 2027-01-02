@@ -259,7 +259,8 @@
     "own_name": "在此工廠中的名稱",
     "own_name_note": "工廠之外的清單仍顯示狀態的名稱和圖示。",
     "own_icon_reset": "使用狀態的圖示",
-    "lane_letter": "{{name}} 的字母"
+    "lane_letter": "{{name}} 的字母",
+    "lane_upkeep": "用於自動化發現的事項"
   },
   "changes": {
     "title": "變更內容",

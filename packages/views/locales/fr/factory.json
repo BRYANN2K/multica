@@ -274,7 +274,8 @@
     "own_name": "Nom dans cette usine",
     "own_name_note": "Les listes hors de l’usine gardent le nom et l’icône du statut.",
     "own_icon_reset": "Reprendre l’icône du statut",
-    "lane_letter": "Lettre de {{name}}"
+    "lane_letter": "Lettre de {{name}}",
+    "lane_upkeep": "Pour ce que trouvent les automatisations"
   },
   "changes": {
     "title": "Ce qui change",

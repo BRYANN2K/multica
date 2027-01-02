@@ -12,7 +12,7 @@ import { Textarea } from "@multica/ui/components/ui/textarea";
 import { Copy, Plus, Trash2, X } from "@multica/ui/icons";
 import { useT } from "../i18n";
 import { AfterMergeFields } from "./after-merge-fields";
-import { addLane, addStep, blankStep, patchLane, patchZone, removeLane, removeStep, removeZone, type Draft } from "./draft";
+import { addLane, addStep, blankStep, patchLane, patchZone, removeLane, removeStep, removeZone, setUpkeepLane, type Draft } from "./draft";
 import { Section } from "./step-editor";
 import { laneLetters } from "./model";
 import { PassingFields } from "./passing-fields";
@@ -134,6 +134,10 @@ export function FactorySettings({
               <label className="flex items-center gap-2 text-caption text-muted-foreground">
                 <input type="radio" name="default-lane" checked={draft.default_lane_key === lane.key} disabled={!canEdit} onChange={() => edit((now) => ({ ...now, default_lane_key: lane.key }))} />
                 {t(($) => $.editor.lane_default)}
+              </label>
+              <label className="flex items-center gap-2 text-caption text-muted-foreground">
+                <input type="checkbox" checked={!!lane.upkeep} disabled={!canEdit} onChange={(e) => edit((now) => setUpkeepLane(now, e.target.checked ? lane.key : null))} />
+                {t(($) => $.editor.lane_upkeep)}
               </label>
             </li>
           ))}

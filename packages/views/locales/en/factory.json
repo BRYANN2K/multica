@@ -274,7 +274,8 @@
     "own_name": "Name in this factory",
     "own_name_note": "Lists outside the factory keep the status’s name and icon.",
     "own_icon_reset": "Use the status’s icon",
-    "lane_letter": "Letter of {{name}}"
+    "lane_letter": "Letter of {{name}}",
+    "lane_upkeep": "For what automations find"
   },
   "changes": {
     "title": "What changes",
