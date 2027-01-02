@@ -67,6 +67,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `discussion` | The model of a discussion | A model or effort chosen under the message box belongs to that discussion (migration 1109), is copied onto its runs and handed to the daemon at claim; a run can go to a runtime that is not the agent's. Chat opens on the last discussion, a message or the home's words become a task, and generic starters show only in an empty workspace. A project's own discussion opens in Chat by its link, without appearing in the side list., The model of a discussion | A model or effort chosen under the message box belongs to that discussion (migrations 1109 and 1110), and generic starters show only in an empty workspace. |
 | `pipeline` | Pipeline of studios | A project can name a workflow whose steps name other workflows (`project.pipeline_workflow_id`, migration 1112). `GET`/`PUT /api/projects/{id}/pipeline` reads the studios with their counts and sets it, a new task can name a studio, and the project's factory page opens any of them. |
 | `handoffs` | From one studio to the next, and versions | A task passes to another studio as a new linked task with a versioned contract (`issue_handoff`, migrations 1121 to 1124), a question goes back, findings become tasks, and factory lists carry each task's path. A repository names `release_roads`; a version is a task moved by the merges that reach their branches (`project_version`, `version_arrival`, migrations 1125 to 1128). A project that names no road keeps the one release branch. |
+| `person-steps` | A person's step holds | An agent cannot take a task past a step a person holds, nor off it but back or to cancelled (`issueworkflow/personstep.go`, `handler/person_steps.go`): status changes, batches, passing on, managed runs. A merge made by an agent's run is recorded and leaves the task on that step, with a notice. `optional` on a step, stored with the other factory fields, restricts it to the tasks sent there. Workflows without a person's step behave as before. |
 | `canvas` | Design canvas of a project | A project names its live design canvas, and a studio may have its own (`core/design-canvas`, `views/projects/components/design-canvas-dialog.tsx`). It is a `design_canvas` project resource, named in the agent brief. |
 | `task-chat` | Chat of a task | A task read as one conversation (`views/task-chat`, exported as `TaskChat`): comments, runs, questions, steps and verdicts in the order they happened, a box that writes to the agent holding the step and carries the live context, and the step's decision. It is built from the task page's and the chat's own pieces, which it opens up: comment menu and forms, tool lines, run stop, quick actions. The Studio page mounts it. `apps/desktop/src/renderer/src/fork/task-chat-harness` shows it alone on synthetic data. |
 | `live-context` | Live context in the chat composer | A surface beside a chat passes what is selected there (`liveContext`); the composer shows it as a removable pill and puts one link line ahead of each message (`views/chat/components/chat-live-context.tsx`), in a chat and in the task's comment box. |
@@ -149,6 +150,13 @@ files it **shares** with the original, because those are the ones a merge can br
 | `apps/docs/content/docs/cli.pt-BR.mdx` | handoffs |
 | `apps/docs/content/docs/cli.zh-Hant.mdx` | handoffs |
 | `apps/docs/content/docs/cli.zh.mdx` | handoffs |
+| `apps/docs/content/docs/workflows.fr.mdx` | person-steps |
+| `apps/docs/content/docs/workflows.ja.mdx` | person-steps |
+| `apps/docs/content/docs/workflows.ko.mdx` | person-steps |
+| `apps/docs/content/docs/workflows.mdx` | person-steps |
+| `apps/docs/content/docs/workflows.pt-BR.mdx` | person-steps |
+| `apps/docs/content/docs/workflows.zh-Hant.mdx` | person-steps |
+| `apps/docs/content/docs/workflows.zh.mdx` | person-steps |
 | `apps/mobile/components/chat/chat-message-list.tsx` | chat |
 | `apps/mobile/components/inbox/detail-label.tsx` | stalled, automations |
 | `apps/mobile/components/ui/status-icon.tsx` | factory |
@@ -172,7 +180,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `packages/core/agents/use-workspace-agent-availability.ts` | ux |
 | `packages/core/api/client.test.ts` | diffs-pr, runfiles |
 | `packages/core/api/client.ts` | diffs-pr, annotate, runfiles, external, branch, pulls, window, factory, discussion, plan, pipeline, canvas, handoffs, automations, run-model |
-| `packages/core/api/schemas.ts` | diffs-pr, branch, pulls, runtime-truth, factory, window, discussion, plan, pipeline, canvas, task-view, handoffs, automations, run-model |
+| `packages/core/api/schemas.ts` | diffs-pr, branch, pulls, runtime-truth, factory, window, discussion, plan, pipeline, canvas, task-view, handoffs, automations, run-model, person-steps |
 | `packages/core/appearance/built-in-themes.ts` | look |
 | `packages/core/appearance/index.test.ts` | look |
 | `packages/core/appearance/index.ts` | look |
@@ -569,8 +577,9 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/cmd/multica/cmd_issue.go` | factory |
 | `server/cmd/multica/cmd_issue_status.go` | factory |
 | `server/cmd/multica/cmd_project.go` | factory, handoffs |
-| `server/cmd/multica/cmd_repo_gh_proxy_sync.go` | pulls, factory |
-| `server/cmd/multica/cmd_workflow.go` | factory, task-view, handoffs |
+| `server/cmd/multica/cmd_repo_gh_proxy_sync.go` | pulls, factory, person-steps |
+| `server/cmd/multica/cmd_repo_gh_proxy_test.go` | person-steps |
+| `server/cmd/multica/cmd_workflow.go` | factory, task-view, handoffs, person-steps |
 | `server/cmd/multica/main.go` | panel |
 | `server/cmd/server/listeners.go` | panel, automations |
 | `server/cmd/server/listeners_scope_test.go` | panel |
@@ -579,7 +588,7 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/cmd/server/router.go` | diffs-pr, runfiles, branch, panel, factory, discussion, plan, pipeline, handoffs, automations, run-model |
 | `server/internal/daemon/agents_probe.go` | vibe |
 | `server/internal/daemon/agents_refresh.go` | settings |
-| `server/internal/daemon/client.go` | runfiles, fallback, branch, pickup, factory, automations, run-model |
+| `server/internal/daemon/client.go` | runfiles, fallback, branch, pickup, factory, automations, run-model, person-steps |
 | `server/internal/daemon/client_test.go` | fallback, run-model |
 | `server/internal/daemon/config.go` | vibe |
 | `server/internal/daemon/daemon.go` | runfiles, fallback, branch, runtime-truth, vibe, pickup, factory |
@@ -612,20 +621,21 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/handler/comment_reply_actions.go` | factory |
 | `server/internal/handler/config.go` | discussion, run-model |
 | `server/internal/handler/daemon.go` | stalled, branch, pickup, discussion, automations, run-model |
-| `server/internal/handler/github.go` | diffs-pr, factory, handoffs, automations |
-| `server/internal/handler/github_local_pr.go` | pulls, factory, handoffs, automations |
+| `server/internal/handler/github.go` | diffs-pr, factory, handoffs, automations, person-steps |
+| `server/internal/handler/github_local_pr.go` | pulls, factory, handoffs, automations, person-steps |
 | `server/internal/handler/github_test.go` | diffs-pr |
 | `server/internal/handler/handler.go` | runfiles, factory, automations |
-| `server/internal/handler/issue.go` | factory, pipeline, automations |
+| `server/internal/handler/issue.go` | factory, pipeline, automations, person-steps |
+| `server/internal/handler/issue_batch.go` | person-steps |
 | `server/internal/handler/issue_blocker_plan_test.go` | factory |
 | `server/internal/handler/issue_fields_projection_test.go` | factory, lights |
 | `server/internal/handler/issue_payload_shape_test.go` | factory |
 | `server/internal/handler/issue_status.go` | factory |
 | `server/internal/handler/issue_table_rows.go` | factory |
 | `server/internal/handler/issue_wakeup_test.go` | factory |
-| `server/internal/handler/issue_workflow.go` | factory, pipeline, task-view, handoffs, run-model |
-| `server/internal/handler/issue_workflow_entry.go` | factory |
-| `server/internal/handler/pr_auto_complete.go` | factory, handoffs |
+| `server/internal/handler/issue_workflow.go` | factory, pipeline, task-view, handoffs, run-model, person-steps |
+| `server/internal/handler/issue_workflow_entry.go` | factory, person-steps |
+| `server/internal/handler/pr_auto_complete.go` | factory, handoffs, person-steps |
 | `server/internal/handler/project.go` | pipeline, handoffs |
 | `server/internal/handler/project_resource.go` | factory, canvas, handoffs |
 | `server/internal/handler/runtime.go` | discussion |
@@ -646,13 +656,14 @@ files it **shares** with the original, because those are the ones a merge can br
 | `server/internal/service/autopilot.go` | automations, run-model |
 | `server/internal/service/autopilot_quota.go` | automations |
 | `server/internal/service/builtin_skills/multica-platform/references/environments.md` | envs |
-| `server/internal/service/builtin_skills/multica-platform/references/projects.md` | factory, handoffs |
+| `server/internal/service/builtin_skills/multica-platform/references/projects.md` | factory, handoffs, person-steps |
 | `server/internal/service/chat_quick_actions.go` | choices |
 | `server/internal/service/chat_session_delete.go` | branch |
 | `server/internal/service/chat_wakeup.go` | pulls |
 | `server/internal/service/chat_wakeup_condition.go` | pulls |
 | `server/internal/service/issue.go` | factory, pipeline, handoffs |
 | `server/internal/service/issue_wakeup.go` | stalled |
+| `server/internal/service/qoder_issue_lifecycle.go` | person-steps |
 | `server/internal/service/runtime_teardown.go` | branch, discussion |
 | `server/internal/service/task.go` | choices, factory, discussion, run-model |
 | `server/pkg/agent/agent.go` | branch, vibe, factory |

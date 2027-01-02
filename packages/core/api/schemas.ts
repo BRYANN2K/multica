@@ -798,6 +798,7 @@ const IssueWorkflowStepSchema = z.object({
   model_setting: optionalModelSetting,
   lane_models: z.record(z.string(), ModelSettingSchema).optional().catch(undefined),
   code_role: z.string().optional().catch(undefined),
+  optional: z.boolean().optional().catch(undefined),
 }).loose();
 
 const WorkflowLaneSchema = z.object({

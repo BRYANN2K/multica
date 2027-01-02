@@ -14,6 +14,7 @@ import { projectListOptions } from "@multica/core/projects";
 import { isDecision } from "@multica/core/projects/decisions";
 import { issueRunFailuresOptions } from "@multica/core/projects/plan-failures";
 import { cardOwner, workflowStep, type CardOwner } from "@multica/core/projects/owner";
+import { workflowForLane } from "@multica/core/factory/task-steps";
 import { entryStep, planCard, startedByMove, type PlanCard } from "@multica/core/projects/plan";
 import { usePlanStore } from "@multica/core/projects/plan-store";
 import type { AgentTask, Issue, IssuePullRequestSummary, IssueWorkflow, IssueWorkflowStep, Project } from "@multica/core/types";

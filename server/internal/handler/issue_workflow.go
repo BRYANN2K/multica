@@ -418,6 +418,7 @@ type IssueWorkflowStepInput struct {
 	ModelSetting *modelsetting.Setting            `json:"model_setting,omitempty"`
 	LaneModels   *map[string]modelsetting.Setting `json:"lane_models,omitempty"`
 	CodeRole     *string                          `json:"code_role,omitempty"`
+	Optional     *bool                            `json:"optional,omitempty"`
 }
 
 type IssueWorkflowWriteRequest struct {

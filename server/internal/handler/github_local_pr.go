@@ -72,6 +72,9 @@ type daemonSyncGitHubPRItem struct {
 	CheckRuns         []daemonSyncGitHubPRCheckRun `json:"check_runs,omitempty"`
 	// Opened marks a pull request the run named by task_id has just opened.
 	Opened bool `json:"opened,omitempty"`
+	// MergedByRun marks one that run has just merged. A merge without it may
+	// have any author.
+	MergedByRun bool `json:"merged_by_run,omitempty"`
 }
 
 type daemonSyncGitHubPRsRequest struct {
@@ -255,7 +258,7 @@ func (h *Handler) SyncDaemonGitHubPRs(w http.ResponseWriter, r *http.Request) {
 	synced := 0
 
 	for _, item := range req.PullRequests {
-		if h.syncOneDaemonLocalGitHubPR(r.Context(), ws, ownerUUID, autoLink, resolver, item) {
+		if h.syncOneDaemonLocalGitHubPR(r.Context(), ws, ownerUUID, autoLink, resolver, item, h.mergedByRun(r.Context(), wsUUID, req.TaskID, item)) {
 			synced++
 			h.noteChatTurnPullRequest(r.Context(), ws, ownerUUID, req.TaskID, item)
 		}
@@ -273,6 +276,7 @@ func (h *Handler) syncOneDaemonLocalGitHubPR(
 	autoLink bool,
 	resolver *issuestatus.Resolver,
 	item daemonSyncGitHubPRItem,
+	mergedByRun bool,
 ) bool {
 	owner := strings.TrimSpace(item.RepoOwner)
 	repo := strings.TrimSpace(item.RepoName)
@@ -466,6 +470,9 @@ func (h *Handler) syncOneDaemonLocalGitHubPR(
 	// The merge is known only from this daemon's report, so an issue it
 	// completes is completed by the daemon's owner.
 	completeCtx := withMemberWakeupActor(ctx, ownerUUID)
+	if mergedByRun && state == "merged" && prevState != "merged" {
+		completeCtx = withAgentMerge(completeCtx)
+	}
 	for issueID := range touched {
 		h.maybeAutoCompleteIssue(completeCtx, ws.ID, issueID, resolver)
 	}

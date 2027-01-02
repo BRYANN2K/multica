@@ -1704,6 +1704,8 @@ type SyncGitHubPRItem struct {
 	CheckRuns         []SyncGitHubPRCheckRun `json:"check_runs,omitempty"`
 	// Opened is set by the `gh` shim after `gh pr create`.
 	Opened bool `json:"opened,omitempty"`
+	// MergedByRun is set by the `gh` shim after `gh pr merge`.
+	MergedByRun bool `json:"merged_by_run,omitempty"`
 }
 
 // LocalGitHubPRItem mirrors GET /api/daemon/workspaces/{workspaceId}/github/local-prs.

@@ -1700,6 +1700,9 @@ type ghPullRequestPayload struct {
 			Login     string `json:"login"`
 			AvatarURL string `json:"avatar_url"`
 		} `json:"user"`
+		MergedBy struct {
+			Login string `json:"login"`
+		} `json:"merged_by"`
 	} `json:"pull_request"`
 	Changes    *ghPRChanges `json:"changes"`
 	Repository struct {
@@ -2104,6 +2107,10 @@ func (h *Handler) mirrorPullRequestForWorkspace(ctx context.Context, wsID pgtype
 		// One status-catalog read per workspace per delivery, however many
 		// issues the PR touches.
 		resolver := issuestatus.NewResolver(wsID)
+		ctx := ctx
+		if state == "merged" && prevState != "merged" && mergedByOwnBot(p.PullRequest.MergedBy.Login) {
+			ctx = withAgentMerge(ctx)
+		}
 		for issueID := range touched {
 			h.maybeAutoCompleteIssue(ctx, wsID, issueID, resolver)
 		}

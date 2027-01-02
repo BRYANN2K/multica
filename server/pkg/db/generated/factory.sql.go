@@ -143,6 +143,29 @@ func (q *Queries) GetIssueWorkflowState(ctx context.Context, arg GetIssueWorkflo
 	return i, err
 }
 
+const getLastIssueStepAmong = `-- name: GetLastIssueStepAmong :one
+SELECT status_key FROM issue_step_passage
+WHERE issue_id = $1::uuid
+  AND workspace_id = $2::uuid
+  AND status_key = ANY($3::text[])
+ORDER BY entered_at DESC, left_at DESC NULLS FIRST
+LIMIT 1
+`
+
+type GetLastIssueStepAmongParams struct {
+	IssueID     pgtype.UUID `json:"issue_id"`
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	StatusKeys  []string    `json:"status_keys"`
+}
+
+// The last of the given statuses the issue was on.
+func (q *Queries) GetLastIssueStepAmong(ctx context.Context, arg GetLastIssueStepAmongParams) (string, error) {
+	row := q.db.QueryRow(ctx, getLastIssueStepAmong, arg.IssueID, arg.WorkspaceID, arg.StatusKeys)
+	var status_key string
+	err := row.Scan(&status_key)
+	return status_key, err
+}
+
 const holdIssueWorkflow = `-- name: HoldIssueWorkflow :exec
 INSERT INTO issue_workflow_state (
     issue_id, workspace_id, hold_reason, hold_status_key, hold_returns, hold_max_returns, hold_person_id, held_at

@@ -164,3 +164,12 @@ WHERE connection_id = sqlc.arg('connection_id')::uuid
   AND sha = sqlc.arg('sha')::text
   AND state = 'failed'
 ORDER BY context;
+
+-- name: GetLastIssueStepAmong :one
+-- The last of the given statuses the issue was on.
+SELECT status_key FROM issue_step_passage
+WHERE issue_id = sqlc.arg('issue_id')::uuid
+  AND workspace_id = sqlc.arg('workspace_id')::uuid
+  AND status_key = ANY(sqlc.arg('status_keys')::text[])
+ORDER BY entered_at DESC, left_at DESC NULLS FIRST
+LIMIT 1;

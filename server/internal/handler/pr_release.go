@@ -134,28 +134,38 @@ func (h *Handler) publishes(ctx context.Context, issue db.Issue) (bool, error) {
 // that step.
 func (h *Handler) moveAfterMerge(ctx context.Context, issue db.Issue, d prAutoCompleteDecision) {
 	// Noted before the move, whose write releases the tasks that waited.
+	h.noteMergedSteps(ctx, issue, d)
+	h.moveForMerge(ctx, issue, d.Target, d)
+}
+
+func (h *Handler) noteMergedSteps(ctx context.Context, issue db.Issue, d prAutoCompleteDecision) {
 	if err := h.Queries.SetIssueMergedSteps(ctx, db.SetIssueMergedStepsParams{
 		IssueID: issue.ID, WorkspaceID: issue.WorkspaceID, Steps: d.MergedSteps,
 	}); err != nil {
 		slog.Warn("after merge: the tasks behind it keep waiting", "err", err, "issue_id", uuidToString(issue.ID))
 	}
+}
+
+// moveForMerge moves a merged task to target and reports whether it did.
+func (h *Handler) moveForMerge(ctx context.Context, issue db.Issue, target string, d prAutoCompleteDecision) bool {
 	from := issue.Status
 	why := map[string]any{"pull_requests": prNumberList(d.PRs)}
 	for range moveAfterMergeTries {
-		_, moved, err := h.moveByWorkflowBecause(ctx, issue, d.Target, "pr_automation", why)
+		_, moved, err := h.moveByWorkflowBecause(ctx, issue, target, "pr_automation", why)
 		if err != nil {
 			slog.Warn("after merge: move failed", "err", err, "issue_id", uuidToString(issue.ID))
-			return
+			return false
 		}
 		if moved {
-			return
+			return true
 		}
 		if issue, err = h.Queries.GetIssueInWorkspace(ctx, db.GetIssueInWorkspaceParams{ID: issue.ID, WorkspaceID: issue.WorkspaceID}); err != nil || issue.Status != from {
 			// Someone changed the status since the decision; their write wins.
-			return
+			return false
 		}
 	}
 	slog.Warn("after merge: the task kept changing, it was not moved", "issue_id", uuidToString(issue.ID))
+	return false
 }
 
 // releaseRepository is a repository with the branch its project publishes from,
@@ -328,6 +338,10 @@ func (h *Handler) releaseCarried(ctx context.Context, pr db.GithubPullRequest, p
 		case issuestatus.Done, issuestatus.Cancelled:
 			continue
 		}
+		// Kept on a person's step, it still carries the release.
+		if waits, err := h.skippedPerson(ctx, issue, step); err != nil || waits != nil {
+			return waits != nil, err
+		}
 		byHand, err := h.Queries.GetIssuePRAutoCompleteDisabled(ctx, issue.ID)
 		if err != nil || byHand {
 			return byHand, err
@@ -342,6 +356,17 @@ func (h *Handler) openReleaseTask(ctx context.Context, pr db.GithubPullRequest, 
 		return errors.New("no member to create the task for")
 	}
 	prefix := h.getIssuePrefix(ctx, pr.WorkspaceID)
+	def, _, err := issueworkflow.ForProject(ctx, h.Queries, pr.WorkspaceID, project.ID)
+	if err != nil || def == nil {
+		return err
+	}
+	waits, err := h.skippedPersonOfNew(ctx, *def, project, person, "", step)
+	if err != nil {
+		return err
+	}
+	if waits != nil {
+		step = waits.Step
+	}
 	created, err := h.IssueService.Create(ctx, service.IssueCreateParams{
 		WorkspaceID: pr.WorkspaceID, ProjectID: project.ID,
 		Title: pr.Title, Description: pgtype.Text{String: pr.HtmlUrl, Valid: true},
@@ -364,6 +389,9 @@ func (h *Handler) openReleaseTask(ctx context.Context, pr db.GithubPullRequest, 
 		slog.Warn("release: link the pull request failed", "err", err, "issue_id", uuidToString(created.Issue.ID))
 	}
 	// Entering the step it was created on hands it over and starts its run.
-	_, _, err = h.moveByWorkflow(ctx, created.Issue, step, "release")
+	issue, _, err := h.moveByWorkflow(ctx, created.Issue, step, "release")
+	if err == nil && waits != nil {
+		h.noteKeptForPerson(ctx, issue, waits, arrivalNumber(pr))
+	}
 	return err
 }

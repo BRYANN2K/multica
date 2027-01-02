@@ -97,11 +97,14 @@ type StepFactory struct {
 	LaneModels   map[string]modelsetting.Setting `json:"lane_models,omitempty"`
 	// CodeRole is CodeWrites, CodeChecks or empty.
 	CodeRole string `json:"code_role,omitempty"`
+	// Optional marks a person's step that only tasks sent there stop at: an
+	// agent may go past it. Off, a person's step is on every task's way.
+	Optional bool `json:"optional,omitempty"`
 }
 
 func (f StepFactory) empty() bool {
 	return f.ZoneKey == "" && len(f.LaneKeys) == 0 && f.Gate == "" && f.MaxReturns == 0 && f.ChildWorkflowID == "" && f.View == "" &&
-		f.ModelSetting == nil && len(f.LaneModels) == 0 && f.CodeRole == ""
+		f.ModelSetting == nil && len(f.LaneModels) == 0 && f.CodeRole == "" && !f.Optional
 }
 
 type factoryDocument struct {
@@ -174,6 +177,7 @@ type StepFactoryInput struct {
 	ModelSetting *modelsetting.Setting
 	LaneModels   *map[string]modelsetting.Setting
 	CodeRole     *string
+	Optional     *bool
 }
 
 // WorkflowRefs is every workflow of a workspace with the child workflows its
@@ -358,6 +362,9 @@ func MergeFactory(def *Definition, prev Definition, in FactoryInput, steps map[s
 		}
 		if err := mergeStepModels(&f, given, laneKeys, key); err != nil {
 			return err
+		}
+		if given.Optional != nil {
+			f.Optional = *given.Optional
 		}
 		step.StepFactory = f
 	}

@@ -53,6 +53,11 @@ export interface FactoryStepFields {
   lane_models?: Record<string, ModelSetting>;
   /** "write" or "check": what the step does with the code. */
   code_role?: string;
+  /**
+   * For a step a person handles: only tasks sent there stop at it. Absent or
+   * false: an agent cannot take a task past the step (`waits_for_person`).
+   */
+  optional?: boolean;
 }
 
 export type FactoryStep = IssueWorkflowStep & FactoryStepFields;
